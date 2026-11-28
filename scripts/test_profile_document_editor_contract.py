@@ -54,6 +54,11 @@ assert "Readback method:" in editor
 assert "if (!field.editable)" in editor
 assert "ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument)" in editor
 assert "effective.source" in editor
+assert "Object editorValue = storedValue != null ? storedValue : effective.value;" in editor
+assert "check.setChecked(Boolean.TRUE.equals(editorValue));" in editor
+assert 'edit.setText(editorValue == null ? "" : String.valueOf(editorValue));' in editor
+assert "The value below previews the current effective profile." in editor
+assert "فقط با زدن" in editor
 assert "displayStatuses.get(field.key)" in editor
 assert "Last readback:" in editor
 assert "repository.loadGlobalProfileDocument" in editor
