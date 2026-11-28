@@ -442,10 +442,10 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                     DateFormat.SHORT, DateFormat.MEDIUM)
                     .format(new Date(locationHookResult.verifiedAt));
             message = (fa ? "تأیید Hook موقعیت مکانی: " : "Location hook readback: ")
-                    + status + "\\n" + reason + "\\n" + sources
-                    + "\\n" + (fa ? "آخرین بررسی: " : "Last check: ") + when;
+                    + status + "\n" + reason + "\n" + sources
+                    + "\n" + (fa ? "آخرین بررسی: " : "Last check: ") + when;
             if (locationHookResult.detail != null && !locationHookResult.detail.trim().isEmpty()) {
-                message += "\\n" + (fa ? "جزئیات: " : "Detail: ") + locationHookResult.detail;
+                message += "\n" + (fa ? "جزئیات: " : "Detail: ") + locationHookResult.detail;
             }
         }
         locationHookStatusView.setText(message);
@@ -526,9 +526,9 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         // declarative support/readback metadata, not a claim that the field is applied.
         TextView technical = new TextView(this);
         technical.setText((fa ? "شناسه آداپتور: " : "Adapter: ") + displayAdapter(field.adapterId)
-                + "\\n" + (fa ? "سازگاری API: " : "API support: ") + displayApiSupport(field.apiSupport)
-                + "\\n" + (fa ? "رده حریم خصوصی: " : "Privacy class: ") + displayPrivacyClass(field.privacyClass)
-                + "\\n" + (fa ? "روش بازخوانی: " : "Readback method: ") + displayReadbackMethod(field.readbackMethod));
+                + "\n" + (fa ? "سازگاری API: " : "API support: ") + displayApiSupport(field.apiSupport)
+                + "\n" + (fa ? "رده حریم خصوصی: " : "Privacy class: ") + displayPrivacyClass(field.privacyClass)
+                + "\n" + (fa ? "روش بازخوانی: " : "Readback method: ") + displayReadbackMethod(field.readbackMethod));
         technical.setTextSize(10.5f);
         technical.setTextColor(UiPalette.textSecondary(this));
         technical.setPadding(0, dp(4), 0, dp(6));
