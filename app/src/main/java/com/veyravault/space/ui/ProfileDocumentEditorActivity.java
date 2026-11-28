@@ -525,10 +525,10 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         // Expose the full reviewed capability boundary to the user. These are
         // declarative support/readback metadata, not a claim that the field is applied.
         TextView technical = new TextView(this);
-        technical.setText((fa ? "آداپتور: " : "Adapter: ") + field.adapterId
-                + "\n" + (fa ? "پشتیبانی API: " : "API support: ") + field.apiSupport
-                + "\n" + (fa ? "کلاس حریم خصوصی: " : "Privacy class: ") + field.privacyClass
-                + "\n" + (fa ? "روش Readback: " : "Readback method: ") + field.readbackMethod);
+        technical.setText((fa ? "شناسه آداپتور: " : "Adapter: ") + field.adapterId
+                + "\n" + (fa ? "سازگاری API: " : "API support: ") + field.apiSupport
+                + "\n" + (fa ? "رده حریم خصوصی: " : "Privacy class: ") + displayPrivacyClass(field.privacyClass)
+                + "\n" + (fa ? "روش بازخوانی: " : "Readback method: ") + displayReadbackMethod(field.readbackMethod));
         technical.setTextSize(10.5f);
         technical.setTextColor(UiPalette.textSecondary(this));
         technical.setPadding(0, dp(4), 0, dp(6));
@@ -884,7 +884,6 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private String displayFieldState(ProfileDocument.FieldState state) {
         if (!fa) return state.name();
         switch (state) {
-            case VALUE: return "مقدار اختصاصی";
             case INHERIT_GLOBAL: return "پیروی از تنظیم سراسری";
             case SAFE_DEFAULT: return "پیش‌فرض امن اختصاصی کلون";
             default: return state.name();
