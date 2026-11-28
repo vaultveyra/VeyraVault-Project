@@ -471,4 +471,69 @@ public class ProfileDocumentStoreInstrumentationTest {
         assertEquals((long) fields.length,
                 ProfileDocumentStore.readRevisionStrict(testContext));
     }
+
+    @Test
+    public void differentPackagesWithSameNumericUserIdRemainStrictlyIsolated() throws Exception {
+        // Package name is part of the canonical Clone identity. Two different
+        // packages may legitimately have the same numeric virtual user ID.
+        final int sharedUserId = 55;
+        final String packageA = "com.veyravault.fixture.same-user-a";
+        final String packageB = "com.veyravault.fixture.same-user-b";
+
+        assertTrue("Global baseline must be stored",
+                ProfileDocumentStore.saveGlobalField(testContext, "timeZoneId", "UTC"));
+        assertTrue("Clone A override must be stored",
+                ProfileDocumentStore.saveCloneField(
+                        testContext, packageA, sharedUserId, "timeZoneId", "Asia/Tokyo"));
+        assertTrue("Clone B override must be stored",
+                ProfileDocumentStore.saveCloneField(
+                        testContext, packageB, sharedUserId, "timeZoneId", "Europe/Paris"));
+
+        ProfileDocument cloneA = ProfileDocumentStore.readCloneStrict(
+                testContext, packageA, sharedUserId);
+        ProfileDocument cloneB = ProfileDocumentStore.readCloneStrict(
+                testContext, packageB, sharedUserId);
+        ProfileDocument global = ProfileDocumentStore.readGlobalStrict(testContext);
+
+        assertEquals("Asia/Tokyo", cloneA.get("timeZoneId"));
+        assertEquals("Europe/Paris", cloneB.get("timeZoneId"));
+        assertEquals("UTC", global.get("timeZoneId"));
+
+        ProfileDocumentResolver.FieldResult resolvedA = ProfileDocumentResolver.resolve(
+                "timeZoneId", cloneA, global, ProfileFieldRegistry.createSafeDefaults());
+        ProfileDocumentResolver.FieldResult resolvedB = ProfileDocumentResolver.resolve(
+                "timeZoneId", cloneB, global, ProfileFieldRegistry.createSafeDefaults());
+        assertEquals("Asia/Tokyo", resolvedA.value);
+        assertEquals(ProfileDocumentResolver.Source.CLONE, resolvedA.source);
+        assertEquals("Europe/Paris", resolvedB.value);
+        assertEquals(ProfileDocumentResolver.Source.CLONE, resolvedB.source);
+
+        // Clearing only A must make A inherit Global while B remains unchanged.
+        assertTrue("Resetting Clone A must succeed",
+                ProfileDocumentStore.clearCloneField(
+                        testContext, packageA, sharedUserId, "timeZoneId"));
+
+        ProfileDocument cloneAAfterReset = ProfileDocumentStore.readCloneStrict(
+                testContext, packageA, sharedUserId);
+        ProfileDocument cloneBAfterReset = ProfileDocumentStore.readCloneStrict(
+                testContext, packageB, sharedUserId);
+        ProfileDocument globalAfterReset = ProfileDocumentStore.readGlobalStrict(testContext);
+
+        assertEquals(ProfileDocument.FieldState.INHERIT_GLOBAL,
+                cloneAAfterReset.state("timeZoneId"));
+        assertEquals("Europe/Paris", cloneBAfterReset.get("timeZoneId"));
+        assertEquals("UTC", globalAfterReset.get("timeZoneId"));
+
+        ProfileDocumentResolver.FieldResult inheritedA = ProfileDocumentResolver.resolve(
+                "timeZoneId", cloneAAfterReset, globalAfterReset,
+                ProfileFieldRegistry.createSafeDefaults());
+        ProfileDocumentResolver.FieldResult stillCloneB = ProfileDocumentResolver.resolve(
+                "timeZoneId", cloneBAfterReset, globalAfterReset,
+                ProfileFieldRegistry.createSafeDefaults());
+        assertEquals("UTC", inheritedA.value);
+        assertEquals(ProfileDocumentResolver.Source.GLOBAL, inheritedA.source);
+        assertEquals("Europe/Paris", stillCloneB.value);
+        assertEquals(ProfileDocumentResolver.Source.CLONE, stillCloneB.source);
+    }
+
 }
