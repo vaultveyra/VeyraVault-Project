@@ -525,10 +525,10 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         // Expose the full reviewed capability boundary to the user. These are
         // declarative support/readback metadata, not a claim that the field is applied.
         TextView technical = new TextView(this);
-        technical.setText((fa ? "شناسه آداپتور: " : "Adapter: ") + field.adapterId
-                + "\n" + (fa ? "سازگاری API: " : "API support: ") + field.apiSupport
-                + "\n" + (fa ? "رده حریم خصوصی: " : "Privacy class: ") + displayPrivacyClass(field.privacyClass)
-                + "\n" + (fa ? "روش بازخوانی: " : "Readback method: ") + displayReadbackMethod(field.readbackMethod));
+        technical.setText((fa ? "شناسه آداپتور: " : "Adapter: ") + displayAdapter(field.adapterId)
+                + "\\n" + (fa ? "سازگاری API: " : "API support: ") + displayApiSupport(field.apiSupport)
+                + "\\n" + (fa ? "رده حریم خصوصی: " : "Privacy class: ") + displayPrivacyClass(field.privacyClass)
+                + "\\n" + (fa ? "روش بازخوانی: " : "Readback method: ") + displayReadbackMethod(field.readbackMethod));
         technical.setTextSize(10.5f);
         technical.setTextColor(UiPalette.textSecondary(this));
         technical.setPadding(0, dp(4), 0, dp(6));
@@ -912,6 +912,27 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                     case STRING: default: return "متن غیرخالی، حداکثر ۲۵۶ نویسه";
                 }
         }
+    }
+
+    private String displayAdapter(String adapterId) {
+        if (!fa) return adapterId;
+        if ("profile-runtime-process".equals(adapterId)) return "آداپتور محیط پردازه مجازی";
+        if ("blackbox-engine".equals(adapterId)) return "آداپتور Engine";
+        if ("per-clone-network-provider".equals(adapterId)) return "ارائه‌دهنده شبکه اختصاصی کلون";
+        if ("none".equals(adapterId)) return "بدون آداپتور اجرایی";
+        return adapterId;
+    }
+
+    private String displayApiSupport(String apiSupport) {
+        if (!fa) return apiSupport;
+        if ("API-gated; verify on each supported Android API".equals(apiSupport))
+            return "وابسته به نسخه API؛ نیازمند آزمون روی هر نسخه پشتیبانی‌شده اندروید";
+        if ("Pinned Engine API; per-field readback required".equals(apiSupport))
+            return "API نسخه ثابت Engine؛ بازخوانی جداگانه هر فیلد الزامی است";
+        if ("Requires a real network provider and external leak tests".equals(apiSupport))
+            return "نیازمند ارائه‌دهنده واقعی شبکه و آزمون خارجی نشت اطلاعات";
+        if ("NOT_VERIFIED".equals(apiSupport)) return "هنوز تأیید نشده";
+        return apiSupport;
     }
 
     private String displayPrivacyClass(String privacyClass) {
