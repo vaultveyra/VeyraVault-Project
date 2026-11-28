@@ -549,6 +549,20 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             card.addView(stateText);
         }
 
+        // The editor previews the effective value when this level has no explicit
+        // value. This is display-only until the user deliberately saves an override.
+        Object editorValue = storedValue != null ? storedValue : effective.value;
+        if (cloneMode && storedValue == null) {
+            TextView inheritanceHint = new TextView(this);
+            inheritanceHint.setText(fa
+                    ? "مقدار زیر از پروفایل مؤثر فعلی نمایش داده شده است؛ فقط با زدن «ذخیره Override» برای همین کلون ذخیره می‌شود."
+                    : "The value below previews the current effective profile. It becomes a Clone-only override only when you select Save Override.");
+            inheritanceHint.setTextSize(11f);
+            inheritanceHint.setTextColor(UiPalette.textSecondary(this));
+            inheritanceHint.setPadding(0, dp(2), 0, dp(6));
+            card.addView(inheritanceHint);
+        }
+
         if (!field.editable) {
             TextView readOnly = new TextView(this);
             readOnly.setText(fa ? "فقط خواندنی — این فیلد قابل تنظیم نیست." :
@@ -563,7 +577,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         if (field.type == ProfileFieldRegistry.ValueType.BOOLEAN) {
             CheckBox check = new CheckBox(this);
             check.setText(fa ? "فعال / true" : "Enabled / true");
-            check.setChecked(Boolean.TRUE.equals(storedValue));
+            check.setChecked(Boolean.TRUE.equals(editorValue));
             input = check;
         } else {
             EditText edit = new EditText(this);
@@ -578,7 +592,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             } else {
                 edit.setInputType(InputType.TYPE_CLASS_TEXT);
             }
-            edit.setText(storedValue == null ? "" : String.valueOf(storedValue));
+            edit.setText(editorValue == null ? "" : String.valueOf(editorValue));
             input = edit;
         }
         card.addView(input);
