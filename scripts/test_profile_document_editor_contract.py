@@ -26,6 +26,17 @@ assert "field.adapterId" in editor
 assert "field.apiSupport" in editor
 assert "field.privacyClass" in editor
 assert "field.readbackMethod" in editor
+assert "displayFieldLabel(field)" in editor
+assert "case \"localeTag\": return \"زبان برنامه\"" in editor
+assert "case \"tlsNetworkStackProfile\": return \"پروفایل پشته شبکه TLS\"" in editor
+assert "displayCapability(field.capability)" in editor
+assert "displaySource(effective.source)" in editor
+assert "displayStatus(displayStatus)" in editor
+assert "displayValidation(field)" in editor
+assert "displayPrivacyClass(field.privacyClass)" in editor
+assert "displayReadbackMethod(field.readbackMethod)" in editor
+assert "displayUnsupportedReason(field)" in editor
+assert "displayFieldState(state)" in editor
 assert "Adapter:" in editor
 assert "API support:" in editor
 assert "Privacy class:" in editor
