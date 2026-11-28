@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 root = Path("app/src/main")
 editor = (root / "java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java").read_text(encoding="utf-8")
@@ -26,6 +27,15 @@ assert "field.adapterId" in editor
 assert "field.apiSupport" in editor
 assert "field.privacyClass" in editor
 assert "field.readbackMethod" in editor
+assert "displayPrivacyClass(field.privacyClass)" in editor
+assert "displayReadbackMethod(field.readbackMethod)" in editor
+assert "displayApiSupport(field.apiSupport)" in editor
+assert "displayAdapter(field.adapterId)" in editor
+label_method = editor.split("private String displayFieldLabel", 1)[1].split("private String displayCapability", 1)[0]
+registry_keys = re.findall(r'add\(fields,\s*"([^"]+)"', registry)
+localized_keys = re.findall(r'case "([^"]+)":', label_method)
+assert len(registry_keys) == 104
+assert set(registry_keys) == set(localized_keys), "Every canonical profile field must have a Persian label"
 assert "displayFieldLabel(field)" in editor
 assert "case \"localeTag\": return \"زبان برنامه\"" in editor
 assert "case \"tlsNetworkStackProfile\": return \"پروفایل پشته شبکه TLS\"" in editor
