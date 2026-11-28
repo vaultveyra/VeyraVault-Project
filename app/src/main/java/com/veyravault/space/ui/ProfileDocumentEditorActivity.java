@@ -499,7 +499,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         ProfileDocument.FieldState state = current == null ? null : current.state(field.key);
 
         TextView heading = new TextView(this);
-        heading.setText(field.label + "  ·  " + field.key);
+        heading.setText(displayFieldLabel(field) + "  ·  " + field.key);
         heading.setTextSize(15f);
         heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         heading.setTextColor(UiPalette.textPrimary(this));
@@ -507,16 +507,17 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
         TextView effectiveText = new TextView(this);
         effectiveText.setText((fa ? "مقدار مؤثر: " : "Effective: ")
-                + valueText(effective.value) + "  |  Source: " + effective.source
+                + valueText(effective.value) + "  |  " + (fa ? "منبع: " : "Source: ") + displaySource(effective.source)
                 + "  |  " + (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED
-                        ? "Last readback: " : "Status: ") + displayStatus);
+                        ? (fa ? "آخرین بازخوانی: " : "Last readback: ")
+                        : (fa ? "وضعیت: " : "Status: ")) + displayStatus(displayStatus));
         effectiveText.setTextSize(12f);
         effectiveText.setTextColor(UiPalette.textSecondary(this));
         effectiveText.setPadding(0, dp(7), 0, dp(7));
         card.addView(effectiveText);
 
         TextView capability = new TextView(this);
-        capability.setText(field.capability.name() + "  ·  " + field.validationRule);
+        capability.setText(displayCapability(field.capability) + "  ·  " + displayValidation(field));
         capability.setTextSize(11f);
         capability.setTextColor(UiPalette.textSecondary(this));
         card.addView(capability);
@@ -534,7 +535,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         card.addView(technical);
 
         TextView reason = new TextView(this);
-        reason.setText(field.unsupportedReason);
+        reason.setText(displayUnsupportedReason(field));
         reason.setTextSize(11f);
         reason.setTextColor(UiPalette.textSecondary(this));
         reason.setPadding(0, dp(4), 0, dp(6));
@@ -542,7 +543,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
         if (state != null) {
             TextView stateText = new TextView(this);
-            stateText.setText((fa ? "وضعیت تنظیم: " : "Stored state: ") + state.name());
+            stateText.setText((fa ? "وضعیت ذخیره‌سازی: " : "Stored state: ") + displayFieldState(state));
             stateText.setTextSize(11f);
             stateText.setTextColor(UiPalette.textSecondary(this));
             card.addView(stateText);
@@ -568,7 +569,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             EditText edit = new EditText(this);
             edit.setSingleLine(true);
             edit.setTextSize(14f);
-            edit.setHint(field.validationRule);
+            edit.setHint(displayValidation(field));
             if (field.type == ProfileFieldRegistry.ValueType.INTEGER) {
                 edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
             } else if (field.type == ProfileFieldRegistry.ValueType.DECIMAL) {
@@ -632,7 +633,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             return;
         }
         if (!ProfileFieldRegistry.isValidValue(field, value)) {
-            toast((fa ? "اعتبارسنجی ناموفق: " : "Validation failed: ") + field.validationRule);
+            toast((fa ? "اعتبارسنجی ناموفق: " : "Validation failed: ") + displayValidation(field));
             return;
         }
         if (isCoordinateCriticalField(field.key)) {
@@ -725,6 +726,237 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         if (!isFinishing() && !isDestroyed()) {
             showLoading();
             toast(message);
+        }
+    }
+
+
+    // Presentation-only translations. Stable field keys, enum values and persisted data stay unchanged.
+    private String displayFieldLabel(ProfileFieldRegistry.Field field) {
+        if (!fa) return field.label;
+        switch (field.key) {
+            case "localeTag": return "زبان برنامه";
+            case "timeZoneId": return "منطقه زمانی";
+            case "locationEnabled": return "فعال‌سازی موقعیت مکانی";
+            case "latitude": return "عرض جغرافیایی";
+            case "longitude": return "طول جغرافیایی";
+            case "countryCode": return "کد کشور";
+            case "regionCode": return "کد منطقه";
+            case "cityName": return "نام شهر";
+            case "currencyCode": return "کد ارز";
+            case "dateFormat": return "قالب تاریخ";
+            case "timeFormat": return "قالب ساعت";
+            case "measurementSystem": return "سیستم اندازه‌گیری";
+            case "distanceUnit": return "واحد فاصله";
+            case "temperatureUnit": return "واحد دما";
+            case "weightUnit": return "واحد وزن";
+            case "lengthUnit": return "واحد طول";
+            case "weekStart": return "روز آغاز هفته";
+            case "deviceLabel": return "نام نمایشی دستگاه";
+            case "manufacturer": return "سازنده دستگاه";
+            case "deviceModel": return "مدل دستگاه";
+            case "androidRelease": return "نسخه اندروید";
+            case "screenProfile": return "پروفایل صفحه‌نمایش";
+            case "webViewUserAgentProfile": return "پروفایل User-Agent مرورگر";
+            case "cookieStorageIsolation": return "جداسازی کوکی و فضای ذخیره‌سازی";
+            case "permissionPolicy": return "سیاست مجوزها";
+            case "sensorPolicy": return "سیاست حسگرها";
+            case "appInstallInstanceId": return "شناسه داخلی نمونه نصب";
+            case "advertisingIdPolicy": return "سیاست شناسه تبلیغاتی";
+            case "networkRouteProfileId": return "شناسه پروفایل مسیر شبکه";
+            case "dnsMode": return "حالت DNS";
+            case "dnsServers": return "سرورهای DNS";
+            case "publicIpAddress": return "نشانی IP عمومی";
+            case "buildFingerprint": return "اثر انگشت ساخت سیستم";
+            case "cpuAbiProfile": return "پروفایل معماری پردازنده";
+            case "imei": return "شناسه IMEI";
+            case "meid": return "شناسه MEID";
+            case "imsi": return "شناسه IMSI";
+            case "serialNumber": return "شماره سریال";
+            case "androidId": return "شناسه Android";
+            case "wifiMac": return "نشانی MAC وای‌فای";
+            case "wifiBssid": return "شناسه BSSID وای‌فای";
+            case "phoneNumber": return "شماره تلفن";
+            case "accountId": return "شناسه حساب";
+            case "playIntegrityVerdict": return "نتیجه Play Integrity";
+            case "calendarFormat": return "قالب تقویم";
+            case "numberFormat": return "قالب نمایش اعداد";
+            case "altitude": return "ارتفاع";
+            case "locationAccuracy": return "دقت موقعیت";
+            case "locationBearing": return "جهت حرکت";
+            case "locationSpeed": return "سرعت حرکت";
+            case "locationTimestamp": return "زمان ثبت موقعیت";
+            case "locationPermissionState": return "وضعیت مجوز موقعیت";
+            case "locationProviderState": return "وضعیت ارائه‌دهنده موقعیت";
+            case "screenMetrics": return "ابعاد صفحه‌نمایش";
+            case "screenDensity": return "تراکم صفحه‌نمایش";
+            case "hardwareFeatures": return "ویژگی‌های سخت‌افزاری";
+            case "batteryState": return "وضعیت باتری";
+            case "memoryState": return "وضعیت حافظه RAM";
+            case "storageState": return "وضعیت فضای ذخیره‌سازی";
+            case "sensorAvailability": return "دسترسی‌پذیری حسگرها";
+            case "ipv4RoutingStatus": return "وضعیت مسیریابی IPv4";
+            case "ipv6RoutingStatus": return "وضعیت مسیریابی IPv6";
+            case "networkTransport": return "نوع انتقال شبکه";
+            case "vpnRouteStatus": return "وضعیت مسیر VPN";
+            case "proxyStatus": return "وضعیت پراکسی";
+            case "dnsLeakStatus": return "وضعیت نشت DNS";
+            case "ipv4LeakStatus": return "وضعیت نشت IPv4";
+            case "ipv6LeakStatus": return "وضعیت نشت IPv6";
+            case "latencyMs": return "تأخیر شبکه (میلی‌ثانیه)";
+            case "pingMs": return "زمان Ping (میلی‌ثانیه)";
+            case "throughputMbps": return "سرعت انتقال (Mbps)";
+            case "appSetId": return "شناسه App Set";
+            case "firebaseInstallationId": return "شناسه نصب Firebase";
+            case "iccid": return "شناسه ICCID";
+            case "androidIdSsaid": return "شناسه Android SSAID";
+            case "safetyNetAttestation": return "گواهی SafetyNet";
+            case "simOperatorIdentity": return "هویت اپراتور سیم‌کارت";
+            case "purchaseState": return "وضعیت خرید";
+            case "gsfId": return "شناسه GSF";
+            case "pushToken": return "توکن اعلان Push";
+            case "privateFilesIsolation": return "جداسازی فایل‌های خصوصی";
+            case "databaseIsolation": return "جداسازی پایگاه داده";
+            case "sharedPreferencesIsolation": return "جداسازی تنظیمات برنامه";
+            case "downloadsMediaDocumentsIsolation": return "جداسازی دانلودها و رسانه‌ها";
+            case "contactsIsolation": return "جداسازی مخاطبان";
+            case "calendarDataIsolation": return "جداسازی داده‌های تقویم";
+            case "accountsIsolation": return "جداسازی حساب‌ها";
+            case "sessionDataIsolation": return "جداسازی داده‌های نشست";
+            case "clipboardPolicy": return "سیاست کلیپ‌بورد";
+            case "notificationPolicy": return "سیاست اعلان‌ها";
+            case "cameraPolicy": return "سیاست دوربین";
+            case "microphonePolicy": return "سیاست میکروفون";
+            case "backgroundExecutionPolicy": return "سیاست اجرای پس‌زمینه";
+            case "packageVisibilityPolicy": return "سیاست مشاهده بسته‌ها";
+            case "pushRegistrationPolicy": return "سیاست ثبت اعلان Push";
+            case "webViewLocalStorageIsolation": return "جداسازی ذخیره‌سازی محلی WebView";
+            case "webViewCacheIsolation": return "جداسازی حافظه موقت WebView";
+            case "serviceWorkerIsolation": return "جداسازی Service Worker";
+            case "javascriptLocaleTimeZone": return "زبان و منطقه زمانی JavaScript";
+            case "screenSurfaceProfile": return "پروفایل سطح نمایشگر";
+            case "fontSurfaceProfile": return "پروفایل فونت";
+            case "canvasSurfaceProfile": return "پروفایل Canvas";
+            case "webGlSurfaceProfile": return "پروفایل WebGL";
+            case "tlsNetworkStackProfile": return "پروفایل پشته شبکه TLS";
+            default: return field.label;
+        }
+    }
+
+    private String displayCapability(ProfileFieldRegistry.Capability capability) {
+        if (!fa) return capability.name();
+        switch (capability) {
+            case PROCESS_SCOPED: return "محدوده پردازه";
+            case ENGINE_SCOPED: return "محدوده Engine";
+            case LOCAL_PREFERENCE_ONLY: return "فقط ترجیح محلی";
+            case NETWORK_PROVIDER_REQUIRED: return "نیازمند ارائه‌دهنده شبکه";
+            case PLATFORM_RESTRICTED: return "محدود به پلتفرم";
+            case SERVICE_OWNED: return "متعلق به سرویس";
+            case NOT_IMPLEMENTED: return "پیاده‌سازی‌نشده";
+            case OBSERVED_ONLY: return "فقط مشاهده‌ای";
+            default: return capability.name();
+        }
+    }
+
+    private String displaySource(ProfileDocumentResolver.Source source) {
+        if (!fa) return source.name();
+        switch (source) {
+            case CLONE: return "تنظیم اختصاصی کلون";
+            case GLOBAL: return "تنظیم سراسری";
+            case SAFE_DEFAULT: return "پیش‌فرض ایزوله امن";
+            case UNSET: return "تعریف‌نشده";
+            default: return source.name();
+        }
+    }
+
+    private String displayStatus(ProfileFieldRegistry.ApplyStatus status) {
+        if (!fa) return status.name();
+        switch (status) {
+            case APPLIED: return "اعمال‌شده و تأییدشده";
+            case STORED_ONLY: return "فقط ذخیره‌شده";
+            case UNSUPPORTED: return "پشتیبانی‌نشده";
+            case NOT_TESTED: return "آزمون‌نشده";
+            case FAILED: return "ناموفق";
+            case NOT_APPLICABLE: return "قابل‌اعمال نیست";
+            default: return status.name();
+        }
+    }
+
+    private String displayFieldState(ProfileDocument.FieldState state) {
+        if (!fa) return state.name();
+        switch (state) {
+            case VALUE: return "مقدار اختصاصی";
+            case INHERIT_GLOBAL: return "پیروی از تنظیم سراسری";
+            case SAFE_DEFAULT: return "پیش‌فرض امن اختصاصی کلون";
+            default: return state.name();
+        }
+    }
+
+    private String displayValidation(ProfileFieldRegistry.Field field) {
+        if (!fa) return field.validationRule;
+        switch (field.key) {
+            case "localeTag": return "برچسب زبان استاندارد BCP-47؛ نمونه: en-US";
+            case "timeZoneId": return "شناسه منطقه زمانی IANA؛ نمونه: UTC";
+            case "countryCode": return "کد دوحرفی کشور طبق ISO 3166-1";
+            case "currencyCode": return "کد سه‌حرفی ارز طبق ISO 4217";
+            case "latitude": return "عدد محدود بین ۹۰- تا ۹۰+";
+            case "longitude": return "عدد محدود بین ۱۸۰- تا ۱۸۰+";
+            case "altitude": return "عدد محدود بر حسب متر";
+            case "locationAccuracy": return "عدد محدود؛ صفر یا بیشتر، بر حسب متر";
+            case "locationBearing": return "عدد محدود بین صفر تا ۳۶۰ درجه";
+            case "locationSpeed": return "عدد محدود؛ صفر یا بیشتر، متر بر ثانیه";
+            case "locationTimestamp": return "زمان Epoch غیرمنفی";
+            default:
+                switch (field.type) {
+                    case BOOLEAN: return "مقدار درست یا نادرست";
+                    case INTEGER: return "عدد صحیح";
+                    case DECIMAL: return "عدد اعشاری محدود و معتبر";
+                    case STRING: default: return "متن غیرخالی، حداکثر ۲۵۶ نویسه";
+                }
+        }
+    }
+
+    private String displayPrivacyClass(String privacyClass) {
+        if (!fa) return privacyClass;
+        if ("restricted-sensitive".equals(privacyClass)) return "داده حساس محدودشده";
+        if ("observed-telemetry".equals(privacyClass)) return "داده تله‌متری مشاهده‌ای";
+        if ("pseudonymous-internal".equals(privacyClass)) return "شناسه مستعار داخلی";
+        if ("sensitive-location".equals(privacyClass)) return "داده حساس موقعیت";
+        if ("sensitive-network".equals(privacyClass)) return "داده حساس شبکه";
+        if ("private-app-data".equals(privacyClass)) return "داده خصوصی برنامه";
+        if ("profile-preference".equals(privacyClass)) return "ترجیح پروفایل";
+        return privacyClass;
+    }
+
+    private String displayReadbackMethod(String method) {
+        if (!fa) return method;
+        if ("NOT_VERIFIED".equals(method)) return "هنوز تأیید نشده";
+        if ("Locale.getDefault + Resources.Configuration".equals(method))
+            return "بازخوانی Locale پیش‌فرض و پیکربندی منابع";
+        if ("TimeZone.getDefault".equals(method)) return "بازخوانی منطقه زمانی پیش‌فرض";
+        if (method.startsWith("Engine package/user scoped API"))
+            return "بازخوانی از API محدوده بسته/کاربر Engine";
+        return method;
+    }
+
+    private String displayUnsupportedReason(ProfileFieldRegistry.Field field) {
+        if (!fa) return field.unsupportedReason;
+        switch (field.capability) {
+            case PROCESS_SCOPED:
+            case ENGINE_SCOPED:
+                return "برای اعلام اعمال‌شدن، شواهد بازخوانی واقعی این فیلد لازم است.";
+            case NETWORK_PROVIDER_REQUIRED:
+                return "اعمال واقعی به ارائه‌دهنده شبکه اختصاصی کلون و آزمون نشت خارجی نیاز دارد.";
+            case OBSERVED_ONLY:
+                return "این فیلد فقط برای مشاهده است و امکان نوشتن مقدار پروفایل ندارد.";
+            case PLATFORM_RESTRICTED:
+                return "این مقدار تحت کنترل پلتفرم است؛ مقدار ساختگی یا دورزدن محدودیت مجاز نیست.";
+            case SERVICE_OWNED:
+                return "مالک این مقدار سرویس یا پلتفرم ثالث است و از اینجا قابل تنظیم نیست.";
+            case LOCAL_PREFERENCE_ONLY:
+                return "این مقدار فقط فراداده ترجیحی است و آداپتور اعمال در زمان اجرا ندارد.";
+            case NOT_IMPLEMENTED:
+            default:
+                return "آداپتور این قابلیت هنوز پیاده‌سازی یا تأیید نشده است.";
         }
     }
 
