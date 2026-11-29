@@ -90,6 +90,9 @@ assert "repository.saveCloneProfileField" in editor
 assert "repository.clearGlobalProfileDocumentField" in editor
 assert "repository.clearCloneProfileDocumentField" in editor
 assert "repository.setCloneProfileFieldSafeDefault" in editor
+assert "if (isCoordinateCriticalField(field.key))" in editor
+assert "Location fields are managed as one tuple" in editor
+assert "validLocationConfiguration" not in editor
 assert "ProfileFieldRegistry.isValidValue(field, value)" in editor
 assert "locationPresetButton()" in editor
 assert "locationResetButton()" in editor
