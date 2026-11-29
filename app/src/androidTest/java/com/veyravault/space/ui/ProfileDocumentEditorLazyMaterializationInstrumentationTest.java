@@ -215,9 +215,19 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
 
             assertEquals("Scrolling through the complete editor must materialize all 105 fields",
                     registryFields.size(), bottom.fieldKeys.size());
+            List<String> expectedCategoryOrder = new ArrayList<>(fieldsByCategory.keySet());
+            assertEquals("Category headers must remain in first-appearance registry order",
+                    expectedCategoryOrder, bottom.categoryKeys);
+
             List<String> expectedOrder = new ArrayList<>();
-            for (ProfileFieldRegistry.Field field : registryFields) expectedOrder.add(field.key);
-            assertEquals("All field cards must remain in canonical registry order",
+            for (Map.Entry<String, List<ProfileFieldRegistry.Field>> entry
+                    : fieldsByCategory.entrySet()) {
+                for (ProfileFieldRegistry.Field field : entry.getValue()) {
+                    expectedOrder.add(field.key);
+                }
+            }
+            assertEquals("All field cards must preserve canonical registry order within each category, "
+                            + "with categories in first-appearance order",
                     expectedOrder, bottom.fieldKeys);
             assertEquals("Exactly 105 unique canonical field keys must be present",
                     105, new LinkedHashSet<>(bottom.fieldKeys).size());
