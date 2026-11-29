@@ -227,11 +227,11 @@ note_method = editor.split("private String displayFieldNote", 1)[1].split(
     "private String displayFieldLabel", 1
 )[0]
 canonical_notes = set(re.findall(
-    r'add\\(fields,\\s*"[^"]+",\\s*ValueType\\.\\w+,\\s*Capability\\.\\w+,\\s*([^,]+),\\s*"[^"]*",\\s*"([^"]*)"\\);',
+    r'add\(fields,\s*"[^"]+",\s*ValueType\.\w+,\s*Capability\.\w+,\s*([^,]+),\s*"[^"]*",\s*"([^"]*)"\);',
     registry,
 ))
 canonical_notes = {note for note in canonical_notes if note}
-localized_notes = set(re.findall(r'case "([^"]+)":\\s*return "', note_method))
+localized_notes = set(re.findall(r'case "([^"]+)":\s*return "', note_method))
 assert len(canonical_notes) >= 80, (
     f"Expected the full current set of unique field-note explanations, found {len(canonical_notes)}"
 )
