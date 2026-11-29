@@ -388,3 +388,39 @@ Task states:
 - SPEC_RECORDED: automated registry/audit consistency gate.
 - IN_PROGRESS: update the existing audit contract after the Stage 8.9 document refresh.
 - NOT_VERIFIED: new consistency contract and subsequent full CI.
+
+23. AMENDMENT — BILINGUAL ISOLATION BOUNDARY PANEL IN GLOBAL/CLONE PROFILE EDITOR (2026-11-29)
+
+User-facing requirement:
+- Add one clear, bilingual Persian/English 'Isolation Boundary / مرز ایزوله‌سازی' panel in the approved full Global and per-Clone profile editor. Do not redesign unrelated screens or change the approved Settings Hub.
+- The state must be neutral and explicit: PARTIAL / NOT FULLY VERIFIED (جزئی / هنوز به‌طور کامل تأیید نشده). Do not use a single green Protected/Isolated/All Safe state.
+- Explain that profile resolution precedence is Clone Override -> Global App Profile -> registry-owned Safe Default. A Safe Default is only the last profile-value fallback; it is not a universal Android API firewall.
+- Derive capability totals dynamically from ProfileFieldRegistry.all() (current source: 105 fields; exact counts recorded in section 21) rather than hardcoding display totals.
+- Show current adapter-backed boundaries precisely: PROCESS_SCOPED locale/time-zone (2 fields) and ENGINE_SCOPED package+virtual-user location (3 fields). State that APPLIED requires the relevant target-process or Engine readback, and an old/historical readback does not prove a process is currently alive.
+- State that the other capability groups are preference-only, not implemented, observed-only, provider-required, platform-restricted or service-owned; do not imply that stored fields are runtime enforced.
+- Explicitly state that virtual New York GPS coordinates do not change host GPS, actual network egress, public IP, VPN route, DNS, SIM or carrier identity. Per-Clone routing/DNS requires a real supported network provider and external leak tests.
+- Explicitly disclose the known AccountManager scope blocker: Clone identity is (packageName, virtualUserId), while the pinned Engine's persistent AccountManager bucket uses numeric virtualUserId only. Different package Clones can therefore address the same legacy bucket when numeric IDs overlap. Package-aware account listing visibility is not equivalent to password/userData/persistent-auth-token isolation. Status remains NOT_VERIFIED / KNOWN LIMITATION.
+- State that the pinned Engine has host-derived/fixed proxy results for some system/telephony/Wi-Fi APIs; the mere existence of a hook is not proof of a VeyraVault per-Clone configured adapter.
+- Preserve the current Space number semantics and all legacy AccountManager buckets. Do not reassign global Space IDs, split/re-key/delete/migrate accounts, passwords, tokens, sessions, cookies or app data. Stage 8.44 requires a separately reviewed migration and user-directed consent; no such authorization is present.
+
+Implementation scope:
+- Add a small, accessible, neutral card/panel inside ProfileDocumentEditorActivity.buildEditor(), visible in both Global mode and exact Clone mode, after the priority explanation and before the location controls.
+- Keep Persian/English strings together via the existing LocaleHelper language decision. Use existing UiPalette and rounded-card styles; maintain screen hierarchy and no intrusive badges.
+- Compute category counts from the canonical registry and describe only the exact current adapters. Include the identity-scope warning regardless of whether the editor is Global or Clone, since it is a system-wide known limitation.
+- Update scripts/test_profile_document_editor_contract.py with source-contract checks for panel inclusion, bilingual wording, registry-derived counts, PARTIAL / NOT VERIFIED status, the AccountManager scope mismatch, and the network/host-data limitation. Contract tests must not claim runtime isolation.
+- Do not change the actual Engine AccountManager path, any identifier proxy, network routing, CloneStore, virtual Space IDs, AccountManager files/buckets, Room schema/runtime, account/session/token/cookie/app data or user profile records.
+
+Acceptance criteria:
+1. Panel renders in both Global and per-Clone editor and is bilingual.
+2. The panel status is PARTIAL / NOT FULLY VERIFIED and never says all host data is protected.
+3. Adapter counts come from ProfileFieldRegistry, and separate process-vs-Engine support is explained accurately.
+4. It distinguishes profile resolution from API interception and runtime readback.
+5. It names the AccountManager numeric-userId/composite-Clone mismatch and labels account/token isolation NOT_VERIFIED.
+6. It states that GPS defaults do not alter real GPS/IP/VPN/network egress and that network/DNS provider/leak verification is missing.
+7. Existing editor, registry, location tuple, security, clone identity and CI tests continue to pass.
+8. PR #4 stays Open + Draft + Unmerged; no destructive data operation or main-branch change.
+
+Task states:
+- SPEC_RECORDED: bilingual Isolation Boundary panel content, display and test contract.
+- IN_PROGRESS: implementation in the existing full profile editor and contract test.
+- NOT_VERIFIED: CI after the panel change, visual runtime rendering on a physical device, full host API isolation and AccountManager repair.
