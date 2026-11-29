@@ -230,23 +230,23 @@ public final class ProfileFieldRegistry {
     static {
         Map<String, Field> fields = new LinkedHashMap<>();
         add(fields, "localeTag", ValueType.STRING, Capability.PROCESS_SCOPED, "en-US", "clone/global", "Applied to virtual app process; runtime readback required.");
-        add(fields, "timeZoneId", ValueType.STRING, Capability.PROCESS_SCOPED, "UTC", "clone/global", "Applied to virtual app process; runtime readback required.");
-        add(fields, "locationEnabled", ValueType.BOOLEAN, Capability.ENGINE_SCOPED, Boolean.FALSE, "clone/global", "Package/user-scoped Engine location gate.");
-        add(fields, "latitude", ValueType.DECIMAL, Capability.ENGINE_SCOPED, null, "clone/global", "Requires a valid explicit coordinate pair.");
-        add(fields, "longitude", ValueType.DECIMAL, Capability.ENGINE_SCOPED, null, "clone/global", "Requires a valid explicit coordinate pair.");
+        add(fields, "timeZoneId", ValueType.STRING, Capability.PROCESS_SCOPED, "America/New_York", "clone/global", "Applied to virtual app process; runtime readback required.");
+        add(fields, "locationEnabled", ValueType.BOOLEAN, Capability.ENGINE_SCOPED, Boolean.TRUE, "clone/global", "Package/user-scoped Engine location gate.");
+        add(fields, "latitude", ValueType.DECIMAL, Capability.ENGINE_SCOPED, Double.valueOf(40.7128d), "clone/global", "Requires a valid explicit coordinate pair.");
+        add(fields, "longitude", ValueType.DECIMAL, Capability.ENGINE_SCOPED, Double.valueOf(-74.0060d), "clone/global", "Requires a valid explicit coordinate pair.");
 
-        add(fields, "countryCode", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only; not IP/SIM/account country.");
-        add(fields, "regionCode", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only.");
-        add(fields, "cityName", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only; not GPS or IP geolocation.");
-        add(fields, "currencyCode", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Locale preference metadata only.");
-        add(fields, "dateFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only.");
-        add(fields, "timeFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only.");
-        add(fields, "measurementSystem", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only.");
-        add(fields, "distanceUnit", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only.");
-        add(fields, "temperatureUnit", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only.");
-        add(fields, "weightUnit", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only.");
-        add(fields, "lengthUnit", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only.");
-        add(fields, "weekStart", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Preference metadata only.");
+        add(fields, "countryCode", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "US", "clone/global", "Preference metadata only; not IP/SIM/account country.");
+        add(fields, "regionCode", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "NY", "clone/global", "Preference metadata only.");
+        add(fields, "cityName", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "New York", "clone/global", "Preference metadata only; not GPS or IP geolocation.");
+        add(fields, "currencyCode", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "USD", "clone/global", "Locale preference metadata only.");
+        add(fields, "dateFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "MM/dd/yyyy", "clone/global", "Preference metadata only.");
+        add(fields, "timeFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "h:mm a", "clone/global", "Preference metadata only.");
+        add(fields, "measurementSystem", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "US", "clone/global", "Preference metadata only.");
+        add(fields, "distanceUnit", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "mi", "clone/global", "Preference metadata only.");
+        add(fields, "temperatureUnit", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "F", "clone/global", "Preference metadata only.");
+        add(fields, "weightUnit", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "lb", "clone/global", "Preference metadata only.");
+        add(fields, "lengthUnit", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "in", "clone/global", "Preference metadata only.");
+        add(fields, "weekStart", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "Sunday", "clone/global", "Preference metadata only.");
 
         add(fields, "deviceLabel", ValueType.STRING, Capability.NOT_IMPLEMENTED, null, "clone/global", "No verified package/user-scoped Engine adapter yet.");
         add(fields, "manufacturer", ValueType.STRING, Capability.NOT_IMPLEMENTED, null, "clone/global", "No verified package/user-scoped Engine adapter yet.");
@@ -280,8 +280,8 @@ public final class ProfileFieldRegistry {
 
         // Additional inventory required by the authoritative Clone/Global engine spec.
         // These entries make capability boundaries explicit; definitions do not imply adapters.
-        add(fields, "calendarFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Calendar formatting preference only; no verified Android adapter.");
-        add(fields, "numberFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, null, "clone/global", "Number formatting preference only; no verified Android adapter.");
+        add(fields, "calendarFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "gregorian", "clone/global", "Calendar formatting preference only; no verified Android adapter.");
+        add(fields, "numberFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "en-US", "clone/global", "Number formatting preference only; no verified Android adapter.");
 
         add(fields, "altitude", ValueType.DECIMAL, Capability.NOT_IMPLEMENTED, null, "clone/global", "Authorized test-location metadata only; no verified altitude adapter.");
         add(fields, "locationAccuracy", ValueType.DECIMAL, Capability.NOT_IMPLEMENTED, null, "clone/global", "Authorized test-location metadata only; no verified accuracy adapter.");
