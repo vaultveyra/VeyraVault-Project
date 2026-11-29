@@ -210,7 +210,8 @@ assert "No-match query must report zero results" in lazy_test
 assert "Clearing search must restore all category headers" in lazy_test
 assert "Collapse/re-expand must not add duplicate field cards" in lazy_test
 assert "Scrolling through the complete editor must materialize all 105 fields" in lazy_test
-assert "canonical registry order" in lazy_test
+assert "canonical registry order within each category" in lazy_test
+assert "first-appearance order" in lazy_test
 assert "waitForIdleSync" not in lazy_test and "runOnMainSync" not in lazy_test
 assert "saveGlobalProfile" not in lazy_test and "saveCloneProfile" not in lazy_test
 assert "saveLocationFields" not in lazy_test and "setCloneSafeDefault" not in lazy_test
