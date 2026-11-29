@@ -91,9 +91,12 @@ assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in callback
 assert "ProfileRuntimeApplier.restoreSystemDefaults(packageContext)" not in callback
 assert callback.index("applySafeDefaults(packageContext)") < callback.index("ProfileRuntimeClient.resolve")
 assert 'SAFE_DEFAULT_LOCALE_TAG = "en-US"' in applier
-assert 'SAFE_DEFAULT_TIME_ZONE_ID = "UTC"' in applier
+assert 'SAFE_DEFAULT_TIME_ZONE_ID = "America/New_York"' in applier
 assert "fallback.localeTag = SAFE_DEFAULT_LOCALE_TAG" in applier
 assert "fallback.timeZoneId = SAFE_DEFAULT_TIME_ZONE_ID" in applier
+assert "fallback.locationEnabled = Boolean.TRUE" in applier
+assert "fallback.latitude = Double.valueOf(40.7128d)" in applier
+assert "fallback.longitude = Double.valueOf(-74.0060d)" in applier
 assert "safeFallbackNeverUsesHostLocaleOrTimeZone" in instrumentation
 assert "nextCloneBindStartsFromSafeDefaultsWithoutHostOrPreviousCloneLeakage" in instrumentation
 assert "packageName.equals(appContext.getPackageName())" in callback
