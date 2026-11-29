@@ -289,6 +289,9 @@ public class ProfileDocumentStoreInstrumentationTest {
         LocationProfileCatalog.CityProfile nearby = LocationProfileCatalog.findNearest(40.75d, -74.00d);
         assertNotNull("Point within the conservative 25 km radius may match", nearby);
         assertEquals("new-york", nearby.id);
+        Map<String, Object> nearbyFields = LocationProfileCatalog.resolveCoordinates(40.75d, -74.00d);
+        assertEquals(Double.valueOf(40.75d), nearbyFields.get("latitude"));
+        assertEquals(Double.valueOf(-74.00d), nearbyFields.get("longitude"));
         assertTrue("A distant city must remain unresolved",
                 LocationProfileCatalog.findNearest(48.8566d, 2.3522d) == null);
     }
