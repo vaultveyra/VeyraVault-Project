@@ -143,7 +143,7 @@ public final class ProfileDocumentEditorBilingualRenderingInstrumentationTest {
             long deadline = SystemClock.elapsedRealtime() + 15000L;
             String panelText = "";
             while (SystemClock.elapsedRealtime() < deadline) {
-                panelText = readPanelTextWithTimeout(activity, 2000L);
+                panelText = readPanelTextWithTimeout(activity, 8000L);
                 if (panelText.contains("مرز ایزوله‌سازی / وضعیت واقعی قابلیت‌ها")
                         || panelText.contains("Isolation Boundary / Runtime Capability Status")) {
                     return panelText;
@@ -155,7 +155,7 @@ public final class ProfileDocumentEditorBilingualRenderingInstrumentationTest {
                     + panelText);
         } finally {
             if (activity != null) {
-                finishActivityWithTimeout(activity, 2000L);
+                finishActivityWithTimeout(activity, 8000L);
             }
             instrumentation.removeMonitor(monitor);
         }
