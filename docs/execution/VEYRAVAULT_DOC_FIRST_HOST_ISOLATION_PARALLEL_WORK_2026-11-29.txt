@@ -447,3 +447,44 @@ Safety boundary unchanged:
 - No pinned Engine source, AccountManager AIDL/service, persistent account bucket, CloneStore, Space ID, Clone identity, reservation, account/password/token/session/cookie or app data was changed.
 - No Room schema/runtime/cutover, ID renumbering, network provider, identifier spoofing or physical-device behavior change is claimed.
 - PR #4 remains Open + Draft + Unmerged; main remains untouched.
+23.2. VERIFICATION RESULT — ISOLATION BOUNDARY PANEL CI #1559 (2026-11-29)
+
+Authoritative workflow evidence:
+- Workflow run #1559, ID 46275331467; tested head `06247df282b89701d64ea0c5c215b72fa552c467`.
+- Overall run: SUCCESS.
+- Build/audit job ID: 141385235013 — SUCCESS; 92/92 steps completed; zero failed steps.
+- Isolated signing job ID: 141388207178 — SKIPPED. No signed APK is produced or claimed by this run.
+- PR #4 remains OPEN + DRAFT + UNMERGED; head matches the tested commit; base remains main.
+
+UI/editor and source-contract evidence:
+- Step 18, `Test registry-driven Global and Clone profile editor`: SUCCESS on the commit containing the Isolation Boundary panel and its updated source-contract tests.
+- Step 59, `Test Stage 8.9 Engine device capability audit`: SUCCESS, including live 105-field registry/document/default consistency guard.
+- Step 83, `Test source audit contract`: SUCCESS.
+- Step 84, `Run source audit`: SUCCESS.
+- The panel is therefore source-contract tested and the Android app compiles. This is not a screenshot/visual-layout or accessibility certification on a physical phone; that remains NOT_VERIFIED.
+
+Android instrumentation:
+- Main emulator/API 34: 136 tests started and finished; log explicitly showed 0 skipped and 0 failed. Gradle instrumentation step: SUCCESS.
+- Legacy API 21 emulator: the dedicated compatibility class started 3 tests and finished 3; Gradle step: SUCCESS. The emulator noted additionalTestOutput is unsupported on API 21 because the output directory is unavailable; this warning did not fail the test task.
+- Android 8.1/API 27 emulator: 136 tests started and finished; Gradle step: SUCCESS.
+- Android instrumentation report artifact ID: 15315882904; URL: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46275331467/artifacts/15315882904; size 177506 bytes; ZIP SHA-256 `b5d062d65c0d87e02ae318b19dafd82fc6e3b8b97820e2d903e9fcc3d2c2d36c`.
+
+Release build and binary audit:
+- Release dependency provenance step: SUCCESS.
+- `:app:assembleRelease`: BUILD SUCCESSFUL (76 actionable tasks; 72 executed, 4 up-to-date).
+- Native compatibility report: minSdk/API 21; BlackBox and Veyra NEON probe libraries were listed for arm64-v8a and armeabi-v7a. Independent ARMv7 baseline CPU preflight probe was built without NEON.
+- `scripts/audit_apk.py .../VeyraVault-release.apk --min-api 21` was invoked in the successful `Package and audit APK` step; all release artifacts were collected and uploaded. Do not reinterpret this as physical-device Engine launch certification.
+- Unsigned release artifact ID: 15316226012; URL: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46275331467/artifacts/15316226012; size 5040931 bytes; ZIP SHA-256 `38db35152e14589b196ef77606d7b20a8bad8cf6c2c2222c1140af53101842ba`.
+
+Defect / quality disposition:
+- The earlier CI #1554 failure was a malformed Python regex in the newly added source audit test (`missing ), unterminated subpattern`). The regex was corrected on the next branch head; the Stage 8.9 audit step passed in CI #1555 and remained successful in #1559. The failure was in the audit script, not Android production code.
+- CI #1555 passed on the pre-panel head and is not used as proof for the panel. CI #1559 is the relevant complete successful run for the panel commit.
+- Isolation Boundary panel status: IMPLEMENTED + SOURCE-CONTRACT VERIFIED + BUILD VERIFIED on the exact head above. Physical screen rendering/accessibility remains NOT_VERIFIED.
+- Full Android host-data/API isolation remains PARTIAL. AccountManager package/user-scope mismatch, unsupported device identifiers, carrier/SIM, Wi-Fi, network/IP/DNS and real Clone third-party observations remain known limitations. A green CI does not close them.
+- No signed APK is available from this run because signing was skipped.
+
+Next validation:
+1. Add runtime/instrumentation coverage for actual Global and per-Clone editor rendering, dynamic capability totals, and Persian/English panel content (only if this can be done without mutating persistent Clone/account data; use synthetic isolated fixtures).
+2. Review physical-device validation plan for the supported location/locale/time-zone paths; require readback from actual target Clone process.
+3. Continue the separate non-destructive AccountManager AccountScope design review; no migration/ID reassignment/runtime bucket rewrite without a separately approved plan.
+4. Keep PR #4 Open + Draft + Unmerged and main untouched.
