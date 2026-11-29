@@ -183,7 +183,7 @@ assert "test_stage_8_9_engine_device_capability_audit.py" in workflow, (
 )
 
 print("PASS: Live 105-field registry count and exact capability distribution match the authoritative Stage 8.9 audit table.")
-print("PASS: en-US / America-New_York / New York location Safe Defaults match the live RuntimeApplier source and dated audit correction.")
+print("PASS: en-US / America/New_York / New York location Safe Defaults match the live RuntimeApplier source and dated audit correction.")
 print("PASS: The Engine source audit is tied to the exact immutable build pin.")
 print("PASS: The provider transports an immutable, typed per-field profile snapshot; only verified Locale/Time Zone adapters are applied in this lifecycle.")
 print("PASS: Profile runtime IPC remains same-UID and exposes Clone/Global/Safe Default source, capability and status metadata for every registry field.")
