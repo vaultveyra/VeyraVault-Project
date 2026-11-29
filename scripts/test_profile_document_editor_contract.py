@@ -69,7 +69,7 @@ assert "Adapter:" in editor
 assert "API support:" in editor
 assert "Privacy class:" in editor
 assert "Readback method:" in editor
-assert "if (!field.editable)" in editor
+assert "if (!field.editable || isLocationIdentityField(field.key))" in editor
 assert "ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument)" in editor
 assert "effective.source" in editor
 assert "Object editorValue = storedValue != null ? storedValue : effective.value;" in editor
