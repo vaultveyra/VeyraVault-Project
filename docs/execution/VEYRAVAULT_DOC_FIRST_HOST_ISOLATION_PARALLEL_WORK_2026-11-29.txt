@@ -195,3 +195,42 @@ Required next work (parallel P0 security audit):
 4. Add a visible bilingual Global Profile “Isolation Boundary / مرز ایزوله‌سازی” status section only after its capability matrix is sourced; distinguish ENFORCED, PARTIAL, UNSUPPORTED and NOT_VERIFIED. Never show a single green “Protected” state while any critical API is unsupported.
 5. Preserve the user-approved Settings Hub and Global/Clone editor layout while making security status explicit. No broad spoofing, deceptive identity behavior, or unverified runtime claims.
 Status: requirement SPEC_RECORDED; location/locale/time-zone support is partially implemented; complete host API isolation audit and enforcement are NOT_VERIFIED and remain P0.
+
+
+
+20. AMENDMENT — ENGINEERING QUALITY GATES, PRIMARY SOURCES, AND CI #1545 REPAIR (2026-11-29)
+
+Permanent execution rule requested by the user:
+- Treat every new instruction, correction, acceptance criterion, discovered risk, and engineering decision as part of the authoritative project execution record. Record it in this execution TXT before changing application/runtime/test source. Do not rely on chat memory alone.
+- Implement requests as executable product behavior, not mock UI, placeholder logic represented as complete, metadata presented as enforcement, or contract tests that merely search for strings.
+- Base design and implementation on verifiable primary sources: official Android/AndroidX/Gradle/JDK/Kotlin/Java documentation as relevant; upstream Engine source pinned to the approved commit; official API contracts and platform compatibility notes; source repositories and issue/commit history where relevant; and reproducible tests. Record source URL, version/commit, API level, and the exact claim supported whenever a non-trivial external dependency or platform behavior is relied on.
+- Use independent checks: source review, type/field validation, unit/contract tests, Android instrumentation, build/lint/static analysis where configured, APK/package audit, and device/API compatibility testing. A passing string-contract test alone is not proof of runtime behavior.
+- For each requirement, record observable acceptance criteria, positive and negative tests, scope isolation, failure handling, API-level coverage, rollback/recovery impact, and what evidence is required for VERIFIED.
+- Never weaken validators, delete failing assertions, or change expected values solely to make CI green. First determine whether production code or the test fixture/contract is wrong; then correct the source of truth and preserve coverage.
+- Keep a defect ledger with exact workflow/run/job/test, failure message, root cause, changed files, focused validation, full CI evidence, and remaining limitations. Repeated CI failure is an engineering defect to diagnose, not noise to dismiss.
+- Explicitly record implementation limitations and unsupported Android/Engine APIs; do not invent data, identifiers, IP, location, hardware properties, or claim APPLIED/ENFORCED without target-Clone runtime readback.
+- Maintain safe scope: feature branch only; PR #4 OPEN + DRAFT + UNMERGED; never edit main, merge, force-push, or perform destructive CloneStore/Room/clone/account/session/token/cookie/app-data changes without explicit approval and a reviewed recovery plan.
+
+CI #1545 failure evidence:
+- Workflow run #1545, ID 46271300636, head 6a89bd56a114d5059e6a46ab5b42e6cefaa49fb8.
+- Job "Build and audit unsigned APK", job ID 141372629774, failed in :app:connectedDebugAndroidTest; signing job was skipped because the build job failed.
+- Emulator log: 135 Android instrumentation tests started on emulator API 34. One explicit failure:
+  com.veyravault.space.core.ProfileDocumentStoreInstrumentationTest > everyEditableRegistryFieldRoundTripsAndCloneDocumentsRemainIndependent
+  AssertionError: "Registry field must accept its typed sample: locationResolution".
+- The Gradle build/test task failed because of this instrumentation assertion. Earlier adb "device offline" messages occurred during emulator boot, but the test runner subsequently launched and reported the above assertion; do not misdiagnose transient boot messages as the final failure.
+- Current state before repair: failure reproduced by CI log; source/test root cause not yet verified. Do not call the previous location tuple work VERIFIED.
+
+Required repair sequence:
+1. Inspect ProfileFieldRegistry declaration, allowed-value validation, and the instrumentation test's typed sample factory/round-trip assertions for locationResolution.
+2. Decide from production contract whether CURATED_CITY and CUSTOM_UNRESOLVED are the only accepted canonical values. Preserve strict validation and reject arbitrary strings.
+3. Correct the sample fixture so it uses a documented accepted value, or correct the production validator only if the implementation contradicts the documented field contract. Do not weaken validation or remove the field from the round-trip test.
+4. Add explicit positive and negative tests: both allowed values accepted; unknown/null/malformed value rejected; Global and exact Clone scopes stay independent; round-trip retains canonical value and revision semantics.
+5. Run focused source/contract tests and targeted Android instrumentation, then full CI on the repaired head; inspect every job and APK audit. Require a green run before VERIFIED.
+6. Preserve all earlier atomic location tests, 105-field inventory, API 27 compatibility, and host-isolation constraints.
+
+Task states:
+- SPEC_RECORDED: user's permanent evidence-led, primary-source-backed, executable-implementation and test-quality requirement; CI #1545 defect record and repair plan.
+- IMPLEMENTED: this documentation amendment only.
+- IN_PROGRESS: locate exact test fixture and registry validator mismatch.
+- NOT_VERIFIED: root cause correction, focused instrumentation and full CI.
+- NOT_STARTED: device/physical hardware readback and host API isolation enforcement beyond currently verified hooks.
