@@ -42,9 +42,9 @@ public final class ProfileDocumentContractTest {
 
         ProfileDocumentResolver.FieldResult location =
                 ProfileDocumentResolver.resolve("locationEnabled", clone, global, safe);
-        check(Boolean.FALSE.equals(location.value)
+        check(Boolean.TRUE.equals(location.value)
                 && location.source == ProfileDocumentResolver.Source.SAFE_DEFAULT,
-                "safe default must be selected without host fallback");
+                "New York safe location default must be selected without host fallback");
 
         ProfileDocumentResolver.FieldResult country =
                 ProfileDocumentResolver.resolve("countryCode", clone, global, safe);
@@ -87,7 +87,7 @@ public final class ProfileDocumentContractTest {
         safeOverride.markSafeDefault("timeZoneId");
         ProfileDocumentResolver.FieldResult explicitSafe =
                 ProfileDocumentResolver.resolve("timeZoneId", safeOverride, global, safe);
-        check("UTC".equals(explicitSafe.value)
+        check("America/New_York".equals(explicitSafe.value)
                         && explicitSafe.source == ProfileDocumentResolver.Source.SAFE_DEFAULT,
                 "explicit Clone Safe Default must block Global inheritance");
 
