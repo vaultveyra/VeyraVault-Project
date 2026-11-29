@@ -49,3 +49,27 @@ assert "ProfileDocumentStore.saveCloneFields" in repository
 assert "Typed Clone profile was saved, but its legacy runtime mirror failed" in repository
 
 print("PASS: Clone location UI uses isolated profile persistence, field-source resolution, and explicit reset-to-Global tombstone.")
+
+
+# The location picker must start from the canonical New York safe-default catalog
+# entry, then let the effective Clone -> Global -> Safe Default resolver replace it.
+initial_city_call = source.index("LocationProfileCatalog.CityProfile initialMapCity = initialMapCity();")
+map_creation = source.index("mapView = new MapView(this);")
+assert initial_city_call < map_creation, (
+    "The New York catalog point must be selected before the first map center/marker is created."
+)
+assert "selectedLat = initialMapCity.latitude;" in source
+assert "selectedLng = initialMapCity.longitude;" in source
+initial_city_method = source.split("static LocationProfileCatalog.CityProfile initialMapCity()", 1)[1].split(
+    "private void loadLocationProfiles()", 1
+)[0]
+assert 'LocationProfileCatalog.findById("new-york")' in initial_city_method
+assert "35.6892" not in source and "51.3890" not in source, (
+    "The picker must not initialize its map from the former Tehran hard-coded point."
+)
+assert "ProfileResolver.resolve(" in source[source.index("private void applyLoadedProfilesIfReady()"):]
+assert "ProfileRuntimeApplier.systemFallback()" in source[source.index("private void applyLoadedProfilesIfReady()"):]
+assert "saveButton.setEnabled(false);" in source
+assert "saveButton.setEnabled(true);" not in source[source.index("private void loadLocationProfiles()"):source.index("private void applyLoadedProfilesIfReady()")], (
+    "Loading profile values must not enable saving without explicit point selection."
+)
