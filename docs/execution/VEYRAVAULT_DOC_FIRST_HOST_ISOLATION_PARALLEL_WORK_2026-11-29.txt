@@ -1317,3 +1317,20 @@ State:
 - SPEC_RECORDED: exact second defect and formatting-independent assertion correction.
 - IN_PROGRESS: update only the new read-only source-contract test; no production Engine, AIDL or account data change.
 - PR #4 remains Open + Draft + Unmerged; main untouched.
+27.5. CI #1613 FAILURE — STAGE 8.38 DOCUMENTATION ASSERTION EXPECTED AIDL SEMICOLON
+
+Exact CI result:
+- Run #1613 ID `46298074539`, tested head `c5180e2dcdd7caab63f69014cef6f9deeade9164`.
+- Step 76 failed at `assert "int[] getKnownAccountUserIds();" in stage38_doc`.
+- Earlier assertions in this run passed, including the exact raw upstream 34-method Git-object inventory, prepared AIDL 35-method inventory, unique overlay transaction and markers, service/facade routing for 34 methods, VeyraVault Engine reflection anchors after the line-wrap correction, and Stage 8.38 patch application order.
+- The Stage 8.38 Markdown describes the API in prose as `int[] getKnownAccountUserIds()` (without a Java declaration semicolon); the semicolon exists in AIDL/source, not in the documentation sentence. This is a documentation-anchor punctuation mismatch, not a source/API defect.
+
+Correction:
+- Change only the documentation assertion to require the method identity `getKnownAccountUserIds()` plus the existing read-only/no-allocation-change statements. Do not require source-code punctuation in explanatory prose.
+- Preserve all AIDL, Service, Binder wrapper, storage schema and safety assertions.
+
+State:
+- CI #1613 failed at a documentation punctuation assertion; no runtime account data was accessed or changed.
+- SPEC_RECORDED: exact third assertion issue and correction.
+- IN_PROGRESS: make the Stage 8.38 documentation source anchor semantic rather than punctuation-sensitive.
+- PR #4 Open + Draft + Unmerged; main untouched.
