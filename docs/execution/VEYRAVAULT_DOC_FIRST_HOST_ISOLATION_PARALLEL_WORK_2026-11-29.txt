@@ -833,3 +833,48 @@ Verification boundary:
 - NOT_VERIFIED: test compilation and API27/API34 execution until CI includes and passes this class.
 - The measurement is an emulator/API baseline only. It must not be described as a physical-device benchmark.
 - Production UI source, profile persistence, CloneStore, Engine, user settings and app data are unchanged.
+25.3. BASELINE RESULT — CI #1580 READ-ONLY EDITOR FRAME METRICS (2026-11-29)
+
+Workflow evidence:
+- CI run #1580, ID `46286068850`, URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46286068850.
+- Tested head: `f59cd55cb9d9b8662cb7d42ed450648914003b84`.
+- Overall SUCCESS. Build/audit Job `141418954030`: SUCCESS, 92/92 steps, zero failed. Isolated signing Job `141421876797`: SKIPPED.
+- PR #4 remains OPEN + DRAFT + UNMERGED; branch head matched the tested commit at run time.
+
+Instrumentation:
+- API 34: 139/139 instrumentation tests finished, 0 skipped, 0 failed.
+- New `globalEditorStartupRecordsReadOnlyViewAndFrameMetrics`: PASS; HTML report shows 1 test, 0 failures, 0 skipped, duration 1.642s.
+- Existing bilingual renderer test and Isolation Boundary Activity test also appear in API 34 XML; whole suite XML: 139 tests, 0 failures, 0 errors, 0 skipped.
+- API 21: 3 legacy compatibility smoke tests finished; Gradle step SUCCESS.
+- API 27: 139/139 tests finished, 0 skipped, 0 failed; the same full instrumentation task includes the added performance baseline class. API 27-specific FrameMetrics log values were not present in the retained report artifact/job console, so no numeric API27 performance values are claimed.
+
+API 34 observed performance baseline (emulator-5554 - 14):
+- Log tag `VeyraPerfBaseline` reports: `api=34`, `language=fa`, density `2.63`, `registryFields=105`.
+- `launchToActivityMs=70`; `launchToCreatedMs=20`; `launchToResumedMs=66`; `launchToPanelMs=1317`.
+- Actual Activity View tree: `viewCount=987`, `textViewCount=683`, `categoryCount=24`.
+- Frame instrumentation: `frameSamples=4`; `frameSamplesBeforePanel=2`; `droppedFrameReports=0`; `firstDrawFrames=1`.
+- `TOTAL_DURATION` milliseconds: p50 187.020, p95 1200.161, max 1200.161.
+- `LAYOUT_MEASURE_DURATION` milliseconds: p50 1.098, p95 269.344, max 269.344.
+- `DRAW_DURATION` milliseconds: p50 24.939, p95 99.224, max 99.224.
+- `UNKNOWN_DELAY_DURATION` milliseconds: p50 84.254, p95 808.888, max 808.888.
+- Logcat also recorded 48 skipped Choreographer frames and a long OpenGLRenderer frame around 1200ms; ActivityTaskManager displayed the Activity at +248ms while the fully populated panel was observed at +1317ms from test launch.
+
+Interpretation guardrails:
+- The 987 Views / 683 TextViews / 24 categories are direct measurements from the actual API34 Activity View tree with 105 live registry fields.
+- The four FrameMetrics samples are a very small sample; p95 equals the maximum in this dataset and must not be treated as a stable percentile or as a physical-device benchmark.
+- Emulator GPU/host rendering and scheduling may contribute to frame delays; this single run does not prove every delay is caused by app View creation.
+- The launch-to-panel interval includes asynchronous profile read/resolve plus View construction/layout; it is not a pure `buildEditor()` duration.
+- This evidence justifies a targeted follow-up investigation of synchronous creation of all 105 field cards, but does not yet authorize a production refactor without inspecting search, category expand/collapse and save/reset behavior.
+
+Release pipeline:
+- Source audit contract, full source audit and Release runtime dependency provenance: SUCCESS.
+- `:app:assembleRelease`: BUILD SUCCESSFUL in 1m14s; 76 actionable tasks, 72 executed, 4 up-to-date.
+- `scripts/audit_apk.py .../VeyraVault-release.apk --min-api 21` executed; Package and audit APK step SUCCESS.
+- Unsigned APK artifact ID `15320815186`; URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46286068850/artifacts/15320815186; size 5040931 bytes; SHA-256 `7653c61ad8c776c1fb08d83ca363b41af4c2d0571622a8185a078896d71ea5f0`.
+- Signed APK remains unavailable from this run because signing was skipped.
+
+Task-state update:
+- FrameMetrics/View-tree baseline test: IMPLEMENTED + VERIFIED on API34; full test suite including the class also SUCCESS on API27.
+- API34 quantitative baseline: RECORDED; low sample count and emulator-only scope are explicit.
+- API27 numerical baseline: NOT_RETAINED in current CI evidence; do not infer numbers.
+- Production optimization/lazy rendering: NOT_STARTED; inspect category/search behavior before design.
