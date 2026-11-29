@@ -384,8 +384,9 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         scroll.setTag(SCROLL_VIEW_TAG);
         scroll.addView(root);
         editorScrollView = scroll;
-        attachViewportListeners();
         setContentView(scroll);
+        // Attach observers only after the ScrollView/root are attached to the Window.
+        attachViewportListeners();
         scheduleViewportMaterialization();
     }
 
