@@ -1109,3 +1109,73 @@ CI #1596 verification meaning:
 
 Next:
 - Wait for the current latest feature-head workflow to verify updated Python contract + corrected test. Require full API34, API27, API21 and release binary audit before marking this lazy feature VERIFIED.
+26. CI #1572 FAILURE ROOT CAUSE AND #1600 CURRENT-HEAD RECOVERY (2026-11-29)
+
+CI #1572 exact failure evidence:
+- Run #1572, ID `46283302858`, tested head `5b669130ad9acbfa808cc52e5013e340c8b8ca07`; main API34 Instrumentation Step 79 FAILED. Job completed 92/92 steps, but dependent API21/API27, source audit and Release build/audit steps were skipped. No signed APK was produced.
+- Android report artifact ID `15318903800`; size 188905 bytes; ZIP SHA-256 `7b68a9a37c55bdaee098f25ee2014ec6223d7989635cb791dd02d44ce738526a`.
+- Exactly one of 138 API34 tests failed: `ProfileDocumentEditorBilingualRenderingInstrumentationTest.globalIsolationPanelRendersPersianAndEnglishAndRestoresSavedLanguage`. The dedicated HTML report records duration 2.726s and `Timed out waiting for the Activity main thread to expose the panel` at `readPanelTextWithTimeout`, called from the first Persian launch.
+- The exact Logcat shows `ActivityTaskManager: Displayed ... ProfileDocumentEditorActivity ... +2s449ms`; immediately before the timeout, Choreographer recorded `Skipped 46 frames` and `Skipped 81 frames`, and OpenGL frame rendering took about 2070ms. This supports the diagnosis that the test's 2-second main-thread read deadline was shorter than the real cold Activity/render path on that emulator. It was a test synchronization deadline failure, not a failed Persian/English content assertion.
+- The other 137 tests passed; API21/API27 and release build stages were skipped only because the main instrumentation task failed.
+
+Current-head correction and complete verification:
+- Compare from failed test head `5b669130...` to current PR head `fa17fecc1ce897e83d960552492738e233f6ebb8` shows 28 subsequent commits. The bilingual test increased its bounded main-thread read and Activity-finish deadlines from 2 seconds to 8 seconds. The Global editor also gained lazy category materialization, stable View tags, safe lifecycle teardown and dedicated instrumentation coverage. Do not attribute the recovery to timeout change alone; the editor's cold-render implementation changed too.
+- Current CI #1600, run ID `46293899022`, URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46293899022, tested exact head `fa17fecc1ce897e83d960552492738e233f6ebb8` and completed SUCCESS.
+- Main build/audit Job `141443423754`: SUCCESS, 92/92 steps complete, zero failed steps. Isolated signing job `141446089624`: SKIPPED.
+- API34 report suite: 140 tests, 0 failures, 0 errors, 0 skipped. The four UI-specific instrumentation tests all passed:
+  - `ProfileDocumentEditorBilingualRenderingInstrumentationTest.globalIsolationPanelRendersPersianAndEnglishAndRestoresSavedLanguage` — 0.839s, PASS.
+  - `ProfileDocumentEditorIsolationBoundaryInstrumentationTest.globalEditorRendersTruthfulIsolationBoundaryFromLiveRegistry` — 0.205s, PASS.
+  - `ProfileDocumentEditorLazyMaterializationInstrumentationTest.globalEditorBuildsCategoriesOnDemandAndEventuallyRendersAll105Fields` — 5.730s, PASS.
+  - `ProfileDocumentEditorPerformanceBaselineInstrumentationTest.globalEditorStartupRecordsReadOnlyViewAndFrameMetrics` — 0.638s, PASS.
+- API21 legacy compatibility: 3 tests started and finished; Gradle step SUCCESS (the known additionalTestOutput unsupported warning remains non-fatal).
+- Android API27 compatibility: 140 tests started and finished; Gradle step SUCCESS.
+- Registry-driven editor contract, Stage 8.9 field audit, source audit contract, full source audit, Release dependency provenance, Release assemble and binary audit all passed.
+- Instrumentation report Artifact ID `15322763429`; size 192644 bytes; SHA-256 `e8644142fea6068fa2d35bc732229be2e8c0422a31ad26b0add9dde87fec69cd`.
+- Unsigned APK Artifact ID `15323452205`; size 5043363 bytes; SHA-256 `efa202d5d20e147cc70270635609d4eb8dfd7177346ed1a8227f185cf7b266ff`. APK is unsigned; signing job was skipped.
+
+Current repository/PR state:
+- Current PR #4 head at verification: `fa17fecc1ce897e83d960552492738e233f6ebb8`.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base is `main`. No main-branch mutation or PR merge occurred.
+- Global Activity panel is runtime verified in both Persian and English on API34. Lazy category materialization and final 105-field completion are emulator-verified by the new test. Performance Baseline test passes and records read-only metrics; do not claim quantified speed improvement because this record does not contain comparative timing thresholds or a before/after measured delta.
+- Clone-mode Activity remains source-contract verified through the shared builder; no Clone Activity runtime launch was added because its startup reconciles Engine location Hook state. Physical phone layout/accessibility remain NOT_VERIFIED.
+- The account/session/network isolation blocker remains unresolved by these UI or emulator tests.
+
+27. NEXT ENGINEERING WORKSTREAM — COMPLETE READ-ONLY ACCOUNTMANAGER API SCOPE MATRIX
+
+Authoritative design sources re-read on current feature head:
+- `docs/STAGE_8_35_SESSION_DATA_ISOLATION_AUDIT.md` (cross-package numeric bucket mismatch and package-scoped uninstall/orphan retention).
+- `docs/STAGE_8_37_ACCOUNT_MANAGER_TOKEN_USER_SCOPE.md` (embedded `BUserAccounts.userId` normalization from outer bucket key; build-time hardening only, not composite package isolation).
+- `docs/STAGE_8_38_ACCOUNT_MANAGER_ID_ONLY_INVENTORY.md` (sorted numeric keys only; fail-closed inventory; never an allocation/migration command).
+- `docs/STAGE_8_40_ACCOUNT_MANAGER_PACKAGE_SCOPE_GATE.md` (direct credential/token and persistent-cache path distinctions; source blocker).
+- `docs/STAGE_8_42_ACCOUNT_MANAGER_PACKAGE_SCOPE_DESIGN.md` (target `(virtualPackageName, virtualUserId)`; Space/userId product semantics and package-scoped Clone allocator remain unchanged).
+- `docs/STAGE_8_44_ACCOUNT_MANAGER_BINDER_IDENTITY_AUDIT.md` (trusted PID→ProcessRecord exists, requested userId is not validated, caller-supplied Bundle package is untrusted, async Session lacks immutable scope, listener methods are empty).
+
+Non-negotiable scope decision:
+- Preserve numeric virtualUserId as Space identity; preserve package-scoped CloneStore allocation exactly as implemented. Do not globally renumber Space IDs or assume all packages on the same Space should share credentials by default.
+- New account scope must be the trusted tuple `(virtualPackageName, virtualUserId)`, captured from Binder PID→virtual ProcessRecord and validated against the requested userId at the synchronous Binder boundary. Missing/stale/mismatched PID mapping must fail closed.
+- Scope must be immutable and explicitly propagated through asynchronous authenticator Sessions and callbacks. Never depend on a later Binder.getCallingPid() call after the original synchronous Binder transaction.
+- Package-aware account listing visibility is not credential isolation. Direct password/userData/persistent-token mutations and reads, the in-memory TokenCache and persistent BAccount.authTokens must be audited separately.
+- Legacy accounts.conf buckets contain no authoritative package owner when multiple Clone packages share one numeric userId. Preserve such buckets byte-for-byte and mark ownership unresolved. No split/copy/re-key/delete/dual-write/migration is permitted without separately reviewed user-directed backup/rollback and explicit approval.
+
+Read-only matrix required before any production Engine change:
+1. Enumerate every IBAccountManagerService AIDL transaction and map it to BAccountManager facade, IAccountManagerProxy Binder route, BAccountManagerService implementation, actual bucket lookup, direct storage key, cache key and async continuation.
+2. Cover account add/remove/copy and enumeration; account type/visibility and app permission; password get/set/clear; userData get/set; auth-token peek/set/invalidate/get; persistent authTokens; custom TokenCache get/put/invalidate; authenticator Session/result/error callbacks; listener registration, delivery, Binder death and unregister.
+3. For each method, distinguish `caller AccountScope` from any `target package` used for visibility/permission APIs; target package arguments must not redefine the caller's trusted identity.
+4. Record whether the current implementation uses numeric userId only, a caller-supplied package, trusted PID package, trusted PID userId, or a captured immutable scope. Record async re-entry and cache/persistence side effects individually.
+5. Add a source audit/contract that parses or anchors all AIDL methods and fails if any new transaction is absent from the matrix. Keep it read-only: no source patch, account-store reads, migration, allocator activation or Clone mutation during this stage.
+6. Only after matrix review, write a separate Engine implementation specification plus synthetic test matrix. Runtime tests must use disposable package identities, fake Accounts and sentinel passwords/tokens; no real app account or user Clone.
+
+Required synthetic acceptance once implementation is separately approved:
+- same numeric userId under package A and package B: direct password, userData, account mutation, persistent authTokens, custom TokenCache and visibility are independently scoped;
+- same package under two userIds: independent buckets and token namespaces;
+- caller-supplied Bundle package spoof, missing/stale PID mapping, ProcessRecord.userId mismatch and process reuse all fail closed;
+- authenticator callback after original Binder call continues with the original immutable AccountScope;
+- package uninstall/reinstall cannot delete or inherit another package's bucket; listener notifications and Binder death cleanup are scope-specific;
+- process restart and accounts.conf reload preserve both new scopes and legacy unresolved data;
+- ambiguous old numeric buckets remain byte-for-byte preserved and are not auto-assigned.
+
+State:
+- SPEC_RECORDED: complete read-only method-by-method AccountManager scope matrix is the next task.
+- NOT_STARTED: no new Engine/AIDL production behavior or account-store migration has been implemented by this section.
+- Existing Stage 8.37 build-time normalization only fixes embedded userId to match the outer numeric bucket key; it must not be represented as package/user composite isolation.
+- PR #4 Open + Draft + Unmerged; main untouched.
