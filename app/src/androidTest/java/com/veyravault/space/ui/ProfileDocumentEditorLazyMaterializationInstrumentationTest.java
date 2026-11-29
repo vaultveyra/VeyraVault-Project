@@ -62,6 +62,10 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
         View emptyState;
         ScrollView scrollView;
         String searchCountText = "";
+        int emptyStateVisibility = View.GONE;
+        int scrollY;
+        int viewportHeight;
+        int scrollRange;
 
         void addFieldKey(String key) {
             if (fieldKeys.contains(key)) duplicateFieldKeys.add(key);
@@ -95,13 +99,11 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
 
             Snapshot initial = awaitSnapshot(activity, snapshot ->
                     snapshot.searchInput != null && snapshot.searchCount != null
-                            && !snapshot.fieldKeys.isEmpty());
+                            && snapshot.categoryKeys.size() == fieldsByCategory.size());
             assertEquals("Every registry category header must exist immediately",
                     fieldsByCategory.size(), initial.categoryKeys.size());
             assertEquals("Every registry category header must be unique",
                     fieldsByCategory.size(), new LinkedHashSet<>(initial.categoryKeys).size());
-            assertTrue("Initial lazy screen must contain at least one visible category of cards",
-                    !initial.fieldKeys.isEmpty());
             assertTrue("Initial screen must not eagerly build all 105 field cards",
                     initial.fieldKeys.size() < registryFields.size());
             assertTrue("Initial search denominator must represent the full registry",
@@ -109,13 +111,20 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
             assertTrue("Initial field-card tags must not contain duplicates",
                     initial.duplicateFieldKeys.isEmpty());
 
-            // Select a field from a category that has not yet been materialized.
-            String initiallyBuiltCategory = categoryForFirstBuiltKey(initial.fieldKeys, registryFields);
+            // The top-of-page isolation summary can be taller than one viewport. Zero
+            // cards is valid until a category header actually enters the prefetch window.
+            Snapshot firstVisibleCategory = scrollUntilFirstCategoryMaterialized(activity);
+            assertTrue("Incremental scrolling must materialize a category when its header enters the viewport",
+                    !firstVisibleCategory.fieldKeys.isEmpty());
+            assertTrue("The first visible category must not expand the whole 105-field registry",
+                    firstVisibleCategory.fieldKeys.size() < registryFields.size());
+            assertTrue("First viewport materialization must not duplicate cards",
+                    firstVisibleCategory.duplicateFieldKeys.isEmpty());
+
+            // Select a field from another category that is still unmaterialized.
             Map.Entry<String, List<ProfileFieldRegistry.Field>> lazyTarget =
-                    firstUnmaterializedCategory(initial, fieldsByCategory);
-            assertNotNull("At least one category must remain unmaterialized initially", lazyTarget);
-            assertFalse("The selected search category must not already be built",
-                    lazyTarget.getKey().equals(initiallyBuiltCategory));
+                    firstUnmaterializedCategory(firstVisibleCategory, fieldsByCategory);
+            assertNotNull("At least one additional category must remain unmaterialized", lazyTarget);
             String targetFieldKey = lazyTarget.getValue().get(0).key;
 
             setSearchText(activity, targetFieldKey);
@@ -137,7 +146,7 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
             setSearchText(activity, "__veyra_lazy_search_no_match_7f3a9c__");
             Snapshot noMatch = awaitSnapshot(activity, snapshot ->
                     snapshot.emptyState != null
-                            && snapshot.emptyState.getVisibility() == View.VISIBLE
+                            && snapshot.emptyStateVisibility == View.VISIBLE
                             && snapshot.searchCountText.contains("105"));
             assertTrue("No-match query must report zero results",
                     noMatch.searchCountText.contains("0") || noMatch.searchCountText.contains("۰"));
@@ -149,7 +158,7 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
             Snapshot cleared = awaitSnapshot(activity, snapshot ->
                     snapshot.searchCountText.contains("105")
                             && snapshot.emptyState != null
-                            && snapshot.emptyState.getVisibility() != View.VISIBLE);
+                            && snapshot.emptyStateVisibility != View.VISIBLE);
             assertEquals("Clearing search must restore all category headers",
                     fieldsByCategory.size(), cleared.categoryKeys.size());
             assertTrue("Clearing search must retain the original registry total",
@@ -184,13 +193,24 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
             // ScrollView and schedule the next viewport check. Continue until all 105 keys exist.
             long deadline = SystemClock.elapsedRealtime() + 45000L;
             Snapshot bottom = repeated;
+            int stagnantAtBottom = 0;
             while (SystemClock.elapsedRealtime() < deadline
                     && bottom.fieldKeys.size() < registryFields.size()) {
-                scrollToBottom(activity);
-                SystemClock.sleep(100L);
+                int previousCount = bottom.fieldKeys.size();
+                scrollForwardByViewport(activity);
+                SystemClock.sleep(80L);
                 bottom = readSnapshot(activity);
                 assertTrue("Lazy materialization must never create duplicate canonical keys",
                         bottom.duplicateFieldKeys.isEmpty());
+                if (bottom.fieldKeys.size() > previousCount) {
+                    stagnantAtBottom = 0;
+                } else if (bottom.scrollRange > 0
+                        && bottom.scrollY >= bottom.scrollRange - 2) {
+                    stagnantAtBottom++;
+                    if (stagnantAtBottom >= 12) break;
+                } else {
+                    stagnantAtBottom = 0;
+                }
             }
 
             assertEquals("Scrolling through the complete editor must materialize all 105 fields",
@@ -223,16 +243,6 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
             category.add(field);
         }
         return grouped;
-    }
-
-    private static String categoryForFirstBuiltKey(List<String> builtKeys,
-                                                    List<ProfileFieldRegistry.Field> fields) {
-        if (builtKeys.isEmpty()) return null;
-        String first = builtKeys.get(0);
-        for (ProfileFieldRegistry.Field field : fields) {
-            if (field.key.equals(first)) return field.category;
-        }
-        return null;
     }
 
     private static Map.Entry<String, List<ProfileFieldRegistry.Field>> firstUnmaterializedCategory(
@@ -280,13 +290,32 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
         }, UI_READ_TIMEOUT_MS);
     }
 
-    private static void scrollToBottom(Activity activity) throws Exception {
+    private static void scrollForwardByViewport(Activity activity) throws Exception {
         runOnMainWithTimeout(activity, () -> {
             View view = activity.getWindow().getDecorView().findViewWithTag(SCROLL_TAG);
             assertNotNull("Stable tagged ScrollView must exist", view);
             assertTrue("Scroll tag must resolve to ScrollView", view instanceof ScrollView);
-            ((ScrollView) view).fullScroll(View.FOCUS_DOWN);
+            ScrollView scroll = (ScrollView) view;
+            int step = Math.max(1, scroll.getHeight() / 2);
+            scroll.scrollBy(0, step);
         }, UI_READ_TIMEOUT_MS);
+    }
+
+    private static Snapshot scrollUntilFirstCategoryMaterialized(Activity activity)
+            throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + 20000L;
+        Snapshot latest = readSnapshot(activity);
+        while (SystemClock.elapsedRealtime() < deadline && latest.fieldKeys.isEmpty()) {
+            scrollForwardByViewport(activity);
+            SystemClock.sleep(100L);
+            latest = readSnapshot(activity);
+        }
+        if (latest.fieldKeys.isEmpty()) {
+            throw new AssertionError("No field cards materialized after incrementally scrolling category headers into the viewport. "
+                    + "scrollY=" + latest.scrollY + ", viewport=" + latest.viewportHeight
+                    + ", range=" + latest.scrollRange + ", categories=" + latest.categoryKeys.size());
+        }
+        return latest;
     }
 
     private interface SnapshotCondition {
@@ -347,8 +376,16 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
                 snapshot.searchCountText = text == null ? "" : text.toString();
             } else if (EMPTY_TAG.equals(value)) {
                 snapshot.emptyState = view;
+                snapshot.emptyStateVisibility = view.getVisibility();
             } else if (SCROLL_TAG.equals(value) && view instanceof ScrollView) {
                 snapshot.scrollView = (ScrollView) view;
+                ScrollView scroll = (ScrollView) view;
+                snapshot.scrollY = scroll.getScrollY();
+                snapshot.viewportHeight = scroll.getHeight();
+                if (scroll.getChildCount() > 0) {
+                    snapshot.scrollRange = Math.max(0,
+                            scroll.getChildAt(0).getHeight() - scroll.getHeight());
+                }
             }
         }
         if (view instanceof ViewGroup) {
