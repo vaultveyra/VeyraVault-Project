@@ -977,3 +977,25 @@ Task-state update:
 - Lazy field-card materialization: SPEC_RECORDED + implementation readiness inspected; production implementation NOT_STARTED at this checkpoint.
 - AccountManager package/user composite-scope remediation remains separate and unstarted; no persistent account/token migration is authorized.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+25.6. IMPLEMENTATION START — REGISTRY METADATA + CATEGORY-ATOMIC LAZY VIEW CONSTRUCTION (2026-11-29)
+
+Implementation decisions:
+- Keep the current seven logical category groupings in registry order; the complete category header list is created up front and retains the original expanded-by-default state.
+- Introduce one immutable-in-practice `FieldPresentation` metadata entry per registered field containing the original Field object, already-resolved effective value/status and complete lowercase searchable text. Metadata remains complete even when no card View exists.
+- Maintain `fieldsByCategory` in registry order, `fieldIndex` keyed by canonical field key, and `materializedCategories` as an idempotence set. Only a whole category is built at once; never build half a category on viewport entry.
+- Each field card receives an internal stable View tag `veyra.profile.field:<canonicalKey>`; category headers and sections receive `veyra.profile.category:<category>` and `veyra.profile.category-content:<category>`. Search input, count, empty state and ScrollView receive stable private tags for read-only instrumentation. Tags do not change user-visible content or persistence.
+- Build the first eligible expanded category only when its header enters viewport + bounded prefetch margin. After insertion, wait for layout/global-layout callback before evaluating subsequent headers. Scroll and layout callbacks are Main Looper only.
+- Search matches against `fieldIndex`, not the materialized-card collection. Any category with at least one full-metadata match is built as a whole, then nonmatching cards in that category are hidden. Clearing search restores every category/header and all 105/105 counts, retains prior expanded/collapsed state, and resumes viewport building.
+- Explicit expansion of an unbuilt category materializes it before showing it. Collapse/re-expand does not create duplicate card Views or replace existing editor state.
+- Attach scroll/global-layout listeners only while the editor screen is active; detach listeners and remove pending materialization callbacks during rebuild/onDestroy. The scroll view and all listener work are lifecycle/generation guarded.
+- `buildFieldCard(...)`, `saveField`, `resetField`, `setCloneSafeDefault`, all repository persistence calls, Location tuple controls, and ProfileStore/ProfileDocumentStore semantics remain unchanged.
+
+Read-only instrumentation plan:
+- New `ProfileDocumentEditorLazyMaterializationInstrumentationTest` will launch the Global editor with `mode_global=true`, inspect stable View tags, ensure fewer than 105 cards exist initially while all category headers and 105 search denominator remain, find an unbuilt field by canonical key, transiently search it, clear search, exercise collapse/re-expand for an unbuilt category, test a no-match query and clear, then scroll to bottom until exactly all 105 canonical keys exist once in registry order.
+- It will never press Save, Reset, Safe Default or the location selector and will never change LocaleHelper preference or create a Clone/Engine Hook.
+- API34 + API27 full instrumentation suites; API21 legacy smoke; source contract and full release audits remain required.
+
+Task state:
+- LAZY FIELD-CARD MATERIALIZATION: SPEC_RECORDED → IN_PROGRESS.
+- NOT_VERIFIED: production change, source contract, search semantics, category idempotence, all-105 completion and performance improvement until full CI evidence.
+- Current production file before this implementation still eagerly creates every field card; no production behavior is claimed changed yet.
