@@ -46,6 +46,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private String packageName;
     private int userId;
     private String cloneDisplayName;
+    private int cloneSpaceNumber = -1;
     private boolean cloneLoaded;
     private boolean globalLoaded;
     private boolean registryLoaded;
@@ -142,6 +143,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                     if (entry != null && packageName.equals(entry.packageName) && userId == entry.userId) {
                         found = true;
                         cloneDisplayName = entry.displayName;
+                        cloneSpaceNumber = entry.getSpaceNumber();
                         break;
                     }
                 }
@@ -226,7 +228,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         identity.setText(cloneMode
                 ? ((cloneDisplayName == null || cloneDisplayName.trim().isEmpty()
                         ? packageName : cloneDisplayName) + "  ·  "
-                        + (fa ? "شماره فضا: " : "Space: ") + (userId + 1)
+                        + (fa ? "شماره فضا: " : "Space: ") + (cloneSpaceNumber > 0 ? cloneSpaceNumber : (fa ? "نامشخص" : "Unknown"))
                         + "  ·  " + packageName)
                 : (fa ? "مرجع اصلی تنظیمات مشترک برای Cloneهای فاقد Override معتبر؛ مستقل از حذف Cloneها"
                         : "Persistent global defaults for Clones without valid overrides; independent of Clone deletion"));
