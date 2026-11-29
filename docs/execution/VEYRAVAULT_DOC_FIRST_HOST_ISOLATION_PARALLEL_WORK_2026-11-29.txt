@@ -668,3 +668,31 @@ Verification boundary:
 - NOT_VERIFIED: compile/runtime results until a complete CI run includes and passes this new class.
 - This adds one more API 34 instrumentation test if included in the main connected suite; expected full API 34/API 27 count becomes 138, but only actual report output may confirm it.
 - No physical-device certification, Clone Activity runtime launch, or full API/account/network isolation claim is made.
+24.7. ROOT-CAUSE RECORD — CI #1572 BILINGUAL TEST TIMEOUT ON FIRST (PERSIAN) LAUNCH (2026-11-29)
+
+Evidence:
+- Workflow #1572, run ID `46283302858`, tested head `5b669130ad9acbfa808cc52e5013e340c8b8ca07`; overall FAILURE limited to Step 79 `Run Room Android instrumentation tests`. Artifact `15318903800` was preserved.
+- API 34 suite began 138 tests; 127/138 passed before the one bilingual Activity test failure; final runner summary: 138/138, 0 skipped, 1 failed.
+- Failed method: `globalIsolationPanelRendersPersianAndEnglishAndRestoresSavedLanguage`.
+- HTML/JUnit stack trace: `Timed out waiting for the Activity main thread to expose the panel` at `readPanelTextWithTimeout` line 185, called by `launchGlobalEditorAndReadPanel` line 146, called by the test method line 59. That source line is the FIRST `fa` (Persian) Activity launch; the test never reached English launch assertions.
+- Logcat proves the Activity was created, STARTED and RESUMED, and ActivityTaskManager logged it displayed at `+2s449ms`. At the same launch, Choreographer reported skipped 46 and then 81 frames and OpenGLRenderer logged a long frame (2070ms). The View-tree read's 2-second latch deadline was too aggressive for this slow emulator/main-thread render cycle.
+- Emulator also emitted `Failed to find ColorBuffer` and `Failed to bind to texture`; these correlate with the slow emulator rendering, but no proof establishes them as the sole cause.
+- Existing single-language Activity test passed in CI #1567 on API 34, but does not prove bilingual switching.
+
+Root-cause classification:
+- CONFIRMED immediate failure: the instrumentation test's 2-second Main-Looper View-tree response timeout expired on the initial Persian Activity launch.
+- EVIDENCE-SUPPORTED likely cause: emulator UI rendering/main-thread workload exceeded the strict 2-second test budget (Activity visible after 2.449 seconds and frame skips logged).
+- NOT_CONFIRMED: app defect, LocaleHelper failure, preference-restore failure, Persian layout failure or failure of the English launch. None of those was reached/established by this first-launch timeout.
+- The test failure is genuine; it must not be relabeled as runner cancellation. The issue is currently in the new test's overly restrictive timing threshold, not proven production behavior.
+
+Planned bounded correction:
+1. Raise per-read Main-Looper latch timeout from 2 seconds to 8 seconds for this two-launch test only.
+2. Raise Activity-finish latch timeout from 2 seconds to 8 seconds; preserve bounded cleanup.
+3. Retain the 15-second per-Activity content deadline and 90-second outer JUnit timeout; all waits remain finite.
+4. Keep every Persian/English text, 105-field, network, AccountManager, language-mismatch and no-full-protection assertion intact.
+5. Re-run full CI and inspect exact HTML/XML for both launches and exact restoration assertions. Do not claim bilingual success until report passes.
+
+Status:
+- SPEC_RECORDED: timing adjustment and non-relaxation of content assertions.
+- IN_PROGRESS: adjust only test harness timeout constants.
+- NOT_VERIFIED: both languages until a subsequent report passes.
