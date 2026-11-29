@@ -1513,3 +1513,116 @@ Evidence available before this specification:
 - The updated async location persistence UI source contract (step 33) has completed SUCCESS on this head. The new instrumentation test still awaits Android execution.
 - No claim of final CI success or APK artifact production is made until the run completes and artifacts are inspected.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+28.0. USER-REQUESTED PRIORITY-ONE MASTER CHECKLIST — SETTINGS VISUAL POLISH + GLOBAL + CLONE (2026-11-29)
+
+USER REQUEST CONFIRMED:
+Create one persistent, itemized checklist for Priority 1 / first-priority work, including the professional visual refinement of the approved Settings screens, Global VeyraVault settings, and per-Clone app settings. Work strictly one item at a time. Tick [x] only after its acceptance evidence is recorded in this same checklist. Keep the checklist in this execution TXT and in the project prompt Library as a separately maintained checklist artifact. Do not mark implementation as verified merely because a source file exists or CI is green.
+
+SCOPE / DESIGN AUTHORITY:
+- First priority (P0) includes the complete Global Settings and exact per-Clone Settings experience, profile storage/resolution, runtime/session integration and safety acceptance below.
+- The Settings Hub and Global System Profile editor mockups are already approved for implementation. The same visual system must be applied to the per-Clone profile editor, with the Clone identity header.
+- Other screens (Dashboard, Spaces, Add, VPN, Diagnostics/About and unrelated settings pages) are NOT authorized for a visual redesign by this checklist. Preserve their existing behavior/navigation. For each additional screen, create and show a separate mockup and obtain user approval before visual implementation.
+- Preserve the five-item bottom navigation: Dashboard, Spaces, Add (+), VPN, Settings.
+- Design target: professional Android Settings-like UI; visually clean, compact, consistent spacing/typography/icons; categorized and collapsible groups; readable field labels; technical details kept inside field help; Persian/English with true RTL/LTR; Light/Dark/System; accessibility and supported API 27 behavior.
+- Do not use inert switches/buttons, invented capability claims, fake IP/GPS/VPN/network values, or mark profile data APPLIED without target-Clone adapter readback.
+- Global profile header: “تنظیمات اصلی VeyraVault / VeyraVault Global App Settings”.
+- Clone header: validated Clone app display name, canonical human-visible Space number via CloneEntry.getSpaceNumber(), and package name. Scope key is exact (packageName, virtualUserId).
+- Every field source and lifecycle state must be separate: Clone Override / Global Profile / Safe Isolated Default; Configured/Stored / Resolved / Observed / Applied & Verified / Unsupported / Not Tested / Failed.
+- Profile precedence per field: valid exact Clone override → valid Global value → validated Safe Isolated Default → explicit UNCONFIGURED/UNKNOWN. Host phone is never a Clone fallback.
+- New York safe virtual profile baseline remains USA / NY / New York City, en-US, America/New_York, USD, US customary, 40.7128/-74.0060. It never changes host settings, physical GPS or public IP.
+- Data preservation: no broad deletion, CloneStore/reservation changes, account/session/token/cookie/app-data mutation, storage migration or Room cutover without separate explicit approval and safeguards.
+
+CHECKLIST STATE LEGEND:
+[ ] NOT_STARTED / SPEC_RECORDED / IN_PROGRESS / IMPLEMENTED_NOT_VERIFIED / BLOCKED / DEFERRED
+[x] VERIFIED only when the exact evidence is recorded on that item.
+A checked item is not reopened unless new evidence shows regression. A green CI run does not prove physical-device behavior or signed APK status.
+
+A. SETTINGS HUB — VISUAL / FUNCTIONAL BASE
+[ ] A-01 — Review and freeze the approved Settings Hub visual baseline: hierarchy, spacing, typography, icons, cards, dividers, corner radius, density, empty/error/loading states. State: IN_PROGRESS. Evidence required: approved reference/mockup and source-to-mockup comparison.
+[ ] A-02 — Polish the Settings Hub screen to the approved visual baseline without changing unrelated screens. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: Persian and English screenshots on supported emulator/device, accessibility inspection.
+[ ] A-03 — Confirm language selector behavior and true Persian RTL / English LTR across the complete Settings Hub, dialogs, rows, controls and navigation. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: UI instrumentation plus screenshots in both languages.
+[ ] A-04 — Confirm Light / Dark / System appearance is genuinely applied to every Settings Hub and profile-editor surface, including dialogs, text fields, cards and icons. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: three-mode UI screenshots and theme persistence test.
+[ ] A-05 — Verify quick-lock control is functional, its Persian label is exactly “قفل فوری” below the lock icon, English label is correct, and lock state persists and is reflected accurately. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: click/state/persistence instrumentation; no visual-only switch.
+[ ] A-06 — Verify Settings Hub navigation opens the canonical Global editor and does not create a duplicate profile/store. State: IN_PROGRESS. Evidence required: route/source contract and persistence identity test.
+[ ] A-07 — Verify Backup & Restore is a clearly labeled visible placeholder only; no false active behavior or backup claim. State: IN_PROGRESS. Full backup implementation remains DEFERRED until P0 is complete.
+[ ] A-08 — Accessibility: touch targets, content descriptions, focus order, text scaling, contrast, TalkBack labels and keyboard navigation. State: NOT_STARTED.
+
+B. GLOBAL VEYRAVAULT SETTINGS — COMPLETE SCREEN
+[ ] B-01 — Confirm exact Global header “تنظیمات اصلی VeyraVault / VeyraVault Global App Settings” and visible explanation that this is the shared program-level profile. State: VERIFIED. Evidence: ProfileDocumentEditorActivity source + registry-driven editor contract, CI #1629 / run 46311340976 step 18 SUCCESS.
+[ ] B-02 — Confirm Global profile uses a single canonical persistent Global scope and can be opened from Settings Hub and Spaces shortcut without duplicate storage. State: IN_PROGRESS. Evidence required: route and store-identity tests.
+[ ] B-03 — Polish Global editor layout to approved visual baseline: clear title/header, compact profile summary, section hierarchy, consistent field rows, spacing, icons, status/source chips and primary actions. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: Persian/English screenshots and design review.
+[ ] B-04 — Organize all supported profile fields into understandable collapsible categories (device/display, language/region, location, date/time, units/currency, network/connection, privacy/permissions, app/service capabilities as actually supported). State: IMPLEMENTED_NOT_VERIFIED. Evidence required: full registry-to-category inventory and screen capture; unsupported fields must remain honestly labeled.
+[ ] B-05 — Verify field search matches localized Persian help and English canonical terms. State: VERIFIED. Evidence: bilingual field-note source contract and instrumentation included in CI #1623 and #1629; 105 fields / 87 distinct canonical notes covered.
+[ ] B-06 — Verify every field help dialog is localized, understandable, and capability-accurate in Persian and English. State: VERIFIED. Evidence: everyCanonicalFieldNoteHasPersianHelpAndEnglishRemainsExact instrumentation test, CI #1623 / run 46309277819 and subsequent CI #1629 success.
+[ ] B-07 — Verify value editor validation, Save, per-field Use Global/Reset, and validated Safe Isolated Default controls; reject invalid data and show actionable errors. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: field-type matrix and instrumentation for success/failure cases.
+[ ] B-08 — Verify Global changes persist after app restart and do not mutate any Clone override. State: IN_PROGRESS. Evidence required: restart + Global/Clone isolation tests.
+[ ] B-09 — Verify Global reset targets only Global and uses validated Safe Isolated Defaults; never clears Clone profiles. State: IN_PROGRESS. Evidence required: scoped reset instrumentation.
+[ ] B-10 — Verify Global editor source/status labels distinguish Stored, Resolved, Observed, Applied & Verified, Unsupported, Not Tested and Failed. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: status transition/readback tests; no UI-only APPLIED.
+[ ] B-11 — Verify profile revision changes invalidate stale runtime readback/status. State: IN_PROGRESS. Evidence required: stale-revision instrumentation.
+
+C. PER-CLONE APP SETTINGS — COMPLETE SCREEN
+[ ] C-01 — Verify Clone header displays validated app display name, canonical Space number from matched CloneEntry.getSpaceNumber(), and package name. State: VERIFIED. Evidence: exact composite Clone lookup and canonical helper contract + CI #1629 step 18 SUCCESS.
+[ ] C-02 — Verify Clone identity is always exact composite (packageName, virtualUserId), including same numeric userId across different packages. State: IN_PROGRESS. Evidence required: Clone A/B same-userId isolation instrumentation.
+[ ] C-03 — Polish Clone editor visual layout to match Global editor while making the Clone identity unmistakable. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: multiple Clone screenshots in Persian/English and visual review.
+[ ] C-04 — Verify Clone field rows show the Clone value and clearly distinguish Clone Override from inherited Global and Safe Isolated Default values. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: mixed-profile screenshot and resolver-source tests.
+[ ] C-05 — Verify each Clone field can independently Use Global / reset to Global without overwriting other Clone fields, Global, or another Clone. State: IN_PROGRESS. Evidence required: partial-field update isolation tests.
+[ ] C-06 — Verify Clone Save writes only to the exact Clone profile and survives restart/reopen. State: IN_PROGRESS. Evidence required: persistent Clone scope tests.
+[ ] C-07 — Verify Clone Safe Default action affects only the selected Clone and is distinct from Clone deletion. State: IN_PROGRESS. Evidence required: scoped reset tests.
+[ ] C-08 — Verify removal of one Clone removes only that Clone's profile through its normal lifecycle, preserving Global, other Clones, reservations, accounts, sessions, tokens, cookies and app data. State: BLOCKED pending complete deletion-path/storage audit. Do not implement cleanup until exact scope is proven.
+[ ] C-09 — Verify a Clone with no override inherits Global independently per field; invalid Clone value falls to Global for that field; missing/invalid Global then falls to safe default. State: IN_PROGRESS. Evidence required: full matrix tests and target-process readback.
+[ ] C-10 — Verify Clone editor clearly identifies unresolved/unsupported/not-tested/failed capability and never implies universal virtualization. State: IMPLEMENTED_NOT_VERIFIED. Evidence required: capability/status matrix review.
+
+D. LOCATION / REGION / DATE / UNITS COHERENCE
+[ ] D-01 — Verify Global and Clone location edits write complete coherent typed tuples in their own scope: enabled, coordinates, country, region, city, resolution, timezone and supported locale/format/unit fields. State: IN_PROGRESS.
+[ ] D-02 — Verify curated city selection synchronizes city/country/region/coordinates/timezone/format preferences atomically. State: IN_PROGRESS.
+[ ] D-03 — Verify custom coordinates are preserved and only trusted curated matches update city metadata; otherwise show Custom/Unresolved without stale city claims. State: IN_PROGRESS.
+[x] D-04 — Initial location picker now sources its initial map point from the canonical New York LocationProfileCatalog entry, before map creation; opening the picker itself does not persist the profile. State: VERIFIED. Evidence: SetLocationActivity source + test_async_location_persistence_ui_contract step 33 and SetLocationActivityInitialMapInstrumentationTest in CI #1629 / run 46311340976; API 27 compatibility step 83 SUCCESS.
+[ ] D-05 — Verify effective location after async reads is exact Clone override → Global → Safe Default; no host GPS/device fallback. State: IN_PROGRESS.
+[ ] D-06 — Verify location changes never fabricate/change public IP or VPN state. State: IN_PROGRESS.
+
+E. RUNTIME / SESSION / HOST ISOLATION — P0 ACCEPTANCE
+[ ] E-01 — Audit complete path UI → scoped storage → validation → per-field resolver → immutable effective snapshot → provider/IPC → Clone lifecycle → supported adapter → target-process readback. State: IN_PROGRESS.
+[ ] E-02 — Prove locale/timezone runtime application/readback independently per Clone, cold start and restart. State: IN_PROGRESS.
+[ ] E-03 — Prove location runtime hook/readback is scoped to exact Clone and distinguish stored/resolved from applied. State: IN_PROGRESS.
+[ ] E-04 — Audit all remaining registered fields individually; classify supported adapter, unsupported, not tested or failed. Registry count alone is not evidence. State: IN_PROGRESS.
+[ ] E-05 — Verify provider/IPC failure, stale cache, process rebind, profile revision, multiprocess and previous-Clone leakage fail closed without exposing host values. State: IN_PROGRESS.
+[ ] E-06 — Verify Session/device-profile UI reports Configured, Resolved, Observed and Application Status truthfully. State: IN_PROGRESS.
+[ ] E-07 — Network/IP per-Clone isolation only passes with actual routing and external egress/leak tests; a profile string or location is not evidence. State: NOT_STARTED.
+[ ] E-08 — Protected identifiers, attestation, anti-fraud and service-owned identity remain unmodified/unspoofed; unsupported capabilities are explicit. State: IN_PROGRESS.
+
+F. NAVIGATION / CROSS-SCREEN GUARDRAILS
+[x] F-01 — Preserve approved five-item bottom navigation: Dashboard, Spaces, Add (+), VPN, Settings. State: VERIFIED for current tested build. Evidence: dashboard/Spaces bottom-navigation contract tests and CI #1629 overall SUCCESS. Do not redesign navigation without approval.
+[ ] F-02 — Verify Spaces Global shortcut opens the same canonical Global settings screen/store. State: IN_PROGRESS.
+[ ] F-03 — Review Dashboard, Spaces, Add, VPN, Diagnostics/About for navigation regressions only. State: NOT_STARTED.
+[ ] F-04 — Any visual redesign outside approved Settings Hub / Global / Clone editors requires a separate mockup and explicit user approval before source edits. State: GOVERNANCE GATE — always enforced.
+
+G. VISUAL / DEVICE / RELEASE VERIFICATION
+[ ] G-01 — Capture and compare Settings Hub, Global editor and Clone editor in Persian RTL, English LTR, Light, Dark and System themes. State: NOT_STARTED.
+[ ] G-02 — Review spacing, typography, icon consistency, hierarchy, density, empty/loading/error states and scrolling on small and large screens. State: NOT_STARTED.
+[ ] G-03 — Validate accessibility and font scaling. State: NOT_STARTED.
+[ ] G-04 — Verify API 27 emulator behavior for the exact current head. State: VERIFIED for CI #1629 / run 46311340976 step 83 SUCCESS; physical Android 8.1 device remains NOT_TESTED.
+[ ] G-05 — Verify API 34 emulator instrumentation and full source/build/audit. State: VERIFIED for CI #1629 / run 46311340976: 93-step unsigned build/audit job SUCCESS; steps 18, 33, 80, 83, 88 and 89 SUCCESS.
+[ ] G-06 — Verify physical Huawei DUB-LX1 device behavior, exact model/Android version from device evidence, and actual Clone session/runtime readback. State: NOT_TESTED.
+[ ] G-07 — Signed APK verification for the exact current HEAD. State: NOT_TESTED; isolated signing job was SKIPPED in CI #1629. Do not call unsigned APK signed.
+
+CURRENT CHECKLIST BASELINE (2026-11-29):
+- Current live PR #4: OPEN, DRAFT, UNMERGED; current HEAD at checklist preparation: 61241e8f5b6acdab0232a9d06f2e86403aae8422; base main unchanged.
+- CI #1629 / run ID 46311340976 on the current PR head: completed SUCCESS. Build/audit job ID 141498224143 completed SUCCESS (93/93 steps). Sign APK job ID 141501421114 SKIPPED.
+- Confirmed successful steps: step 18 “Test registry-driven Global and Clone profile editor”; step 33 “Test async location persistence UI contract”; step 80 “Run Room Android instrumentation tests”; step 83 “Run Android 8.1 API 27 target-device compatibility instrumentation tests”; step 88 “Package and audit APK”; step 89 “Upload unsigned APK and audit reports”.
+- Artifacts: unsigned APK ID 15330437487; Android instrumentation reports ID 15330002473. No signed APK artifact is claimed.
+- Previously completed bilingual note coverage: 105 registry fields / 87 distinct canonical English notes have Persian help mappings; English original notes remain exact. Instrumentation: everyCanonicalFieldNoteHasPersianHelpAndEnglishRemainsExact.
+- Implemented but not yet visual/device verified: Settings Hub and ProfileDocumentEditorActivity. The source contains the Global header, canonical Clone identity header, category/search/help/edit actions, Persian note localization, bilingual Hub, quick-lock Persian label, theme/language controls. This does NOT mean the complete aesthetic redesign is verified.
+- Verified location picker bounded fix: initial point is canonical New York catalog entry and does not persist on open. Full location editor scope/tuple/runtime sync remains IN_PROGRESS.
+- Physical device validation: NOT_TESTED. Signed APK: NOT_TESTED.
+- Main branch untouched; no CloneStore/account/session/token/cookie destructive operation performed.
+
+RULE FOR EACH FUTURE CONTINUATION:
+1. Read this checklist and current priority index first.
+2. Select the earliest unchecked item in the highest-priority active section; one bounded task at a time.
+3. Before any source change, append the detailed item-specific spec and test/rollback plan to this execution TXT and fetch it back. Update the checklist state to IN_PROGRESS only after that doc-first gate.
+4. Implement only that item; add focused source-contract/instrumentation tests.
+5. Re-run CI and inspect exact relevant steps. Mark [x] only when the acceptance evidence for that item is present; otherwise keep it unchecked and record IMPLEMENTED_NOT_VERIFIED / BLOCKED.
+6. After each verified item, update this same TXT and the standalone Library checklist artifact; preserve history and commit SHA/evidence.
+7. Do not batch unrelated visual changes, do not redesign unapproved screens, and do not close PR #4 or modify main.
