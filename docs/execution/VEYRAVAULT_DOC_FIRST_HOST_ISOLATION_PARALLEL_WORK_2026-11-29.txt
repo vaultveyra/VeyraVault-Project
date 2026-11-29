@@ -1300,3 +1300,20 @@ Status:
 - SPEC_RECORDED: 34 upstream + 1 VeyraVault overlay, exact origin-specific checks above.
 - IN_PROGRESS: update Stage 8.47 matrix documentation and read-only parser; next full CI must pass Step 76.
 - PR #4 Open + Draft + Unmerged; main untouched.
+27.4. CI #1611 FAILURE — REFLECTION SOURCE ASSERTION ASSUMED A ONE-LINE JAVA EXPRESSION
+
+Exact CI result:
+- Run #1611 ID `46297917902`, tested head `a899e7b7cc6ffe4f4b0efec7fbc518ef7a296fbb`.
+- Stage 8.47 advanced beyond the upstream/workspace AIDL count checks and failed at the Engine wrapper source assertion: `assert 'Class.forName("top.niunaijun.blackbox.fake.frameworks.BAccountManager")' in engine_inventory`.
+- The current `Engine.java` source formats this valid call across two lines: `Class<?> managerClass = Class.forName(` followed by the class-name string on the next line. The assertion incorrectly required the opening parenthesis and string to be contiguous.
+- This is a source-contract formatting assumption, not an Engine runtime defect or a change in AccountManager behavior. No account-store data or credentials were accessed or changed.
+
+Correction:
+- Assert `Class.forName(` and the exact fully-qualified class name as independent source anchors. Apply the same whitespace-safe pattern to the `IBAccountManagerService` class name, while retaining checks for `getService()`, `getKnownAccountUserIds()`, `int[]` result type, nonnegative/unique ID validation, immutable sorted return, and absence of a catch-to-empty fallback.
+- Do not reduce semantic checks; make only the formatting-sensitive assertion resilient to normal Java line wrapping.
+
+State:
+- CI #1611 fails only at the formatting-sensitive Stage 8.47 wrapper-source assertion. AIDL base/overlay checks and earlier Stage 8.35/8.40/8.44 checks had passed before that assertion.
+- SPEC_RECORDED: exact second defect and formatting-independent assertion correction.
+- IN_PROGRESS: update only the new read-only source-contract test; no production Engine, AIDL or account data change.
+- PR #4 remains Open + Draft + Unmerged; main untouched.
