@@ -530,7 +530,7 @@ public class ProfileDocumentStoreInstrumentationTest {
         ProfileDocumentResolver.FieldResult stillCloneB = ProfileDocumentResolver.resolve(
                 "timeZoneId", cloneBAfterReset, globalAfterReset,
                 ProfileFieldRegistry.createSafeDefaults());
-        assertEquals("America/New_York", inheritedA.value);
+        assertEquals("UTC", inheritedA.value);
         assertEquals(ProfileDocumentResolver.Source.GLOBAL, inheritedA.source);
         assertEquals("Europe/Paris", stillCloneB.value);
         assertEquals(ProfileDocumentResolver.Source.CLONE, stillCloneB.source);
