@@ -62,7 +62,7 @@ public final class ProfileDocumentEditorIsolationBoundaryInstrumentationTest {
                         && (persian || panelText.contains("Isolation Boundary"))) {
                     break;
                 }
-                if (active.isFinishing() || active.isDestroyed()) break;
+                if (activity.isFinishing() || activity.isDestroyed()) break;
                 SystemClock.sleep(50L);
             }
 
