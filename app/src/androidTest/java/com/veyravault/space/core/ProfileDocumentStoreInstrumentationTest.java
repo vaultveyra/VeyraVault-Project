@@ -220,6 +220,79 @@ public class ProfileDocumentStoreInstrumentationTest {
         assertTrue(ProfileDocumentStore.readGlobalStrict(testContext).isEmpty());
     }
 
+    @Test
+    public void completeCloneLocationTupleCanInheritGlobalInOneRevision() throws Exception {
+        LocationProfileCatalog.CityProfile globalCity = LocationProfileCatalog.findById("new-york");
+        LocationProfileCatalog.CityProfile cloneCity = LocationProfileCatalog.findById("london");
+        assertTrue(ProfileDocumentStore.saveGlobalFields(testContext, globalCity.fields()));
+        assertTrue(ProfileDocumentStore.saveCloneFields(
+                testContext, "com.veyravault.fixture.location-reset", 22, cloneCity.fields()));
+        long beforeReset = ProfileDocumentStore.readRevisionStrict(testContext);
+
+        ProfileDocument clone = ProfileDocumentStore.readCloneStrict(
+                testContext, "com.veyravault.fixture.location-reset", 22);
+        for (String field : new String[]{"locationEnabled", "latitude", "longitude", "countryCode",
+                "regionCode", "cityName", "locationResolution", "timeZoneId", "localeTag",
+                "currencyCode", "dateFormat", "timeFormat", "measurementSystem", "distanceUnit",
+                "temperatureUnit", "weightUnit", "lengthUnit", "weekStart"}) {
+            clone.markInheritGlobal(field);
+        }
+        assertTrue(ProfileDocumentStore.saveCloneDocument(
+                testContext, "com.veyravault.fixture.location-reset", 22, clone));
+        assertEquals(beforeReset + 1L, ProfileDocumentStore.readRevisionStrict(testContext));
+
+        Map<String, ProfileDocumentResolver.FieldResult> resolved =
+                ProfileDocumentResolver.resolveAll(clone,
+                        ProfileDocumentStore.readGlobalStrict(testContext));
+        for (String field : new String[]{"locationEnabled", "latitude", "longitude", "countryCode",
+                "regionCode", "cityName", "locationResolution", "timeZoneId", "localeTag",
+                "currencyCode", "dateFormat", "timeFormat", "measurementSystem", "distanceUnit",
+                "temperatureUnit", "weightUnit", "lengthUnit", "weekStart"}) {
+            assertEquals("Every reset location field must inherit Global: " + field,
+                    ProfileDocumentResolver.Source.GLOBAL, resolved.get(field).source);
+        }
+        assertEquals("New York", resolved.get("cityName").value);
+        assertEquals("America/New_York", resolved.get("timeZoneId").value);
+    }
+
+    @Test
+    public void completeGlobalLocationTupleCanSelectSafeDefaultsInOneRevision() throws Exception {
+        LocationProfileCatalog.CityProfile london = LocationProfileCatalog.findById("london");
+        assertTrue(ProfileDocumentStore.saveGlobalFields(testContext, london.fields()));
+        long beforeReset = ProfileDocumentStore.readRevisionStrict(testContext);
+
+        ProfileDocument global = ProfileDocumentStore.readGlobalStrict(testContext);
+        for (String field : new String[]{"locationEnabled", "latitude", "longitude", "countryCode",
+                "regionCode", "cityName", "locationResolution", "timeZoneId", "localeTag",
+                "currencyCode", "dateFormat", "timeFormat", "measurementSystem", "distanceUnit",
+                "temperatureUnit", "weightUnit", "lengthUnit", "weekStart"}) {
+            global.markSafeDefault(field);
+        }
+        assertTrue(ProfileDocumentStore.saveGlobalDocument(testContext, global));
+        assertEquals(beforeReset + 1L, ProfileDocumentStore.readRevisionStrict(testContext));
+
+        ProfileDocumentResolver.FieldResult city = ProfileDocumentResolver.resolve(
+                "cityName", new ProfileDocument(), global, ProfileFieldRegistry.createSafeDefaults());
+        ProfileDocumentResolver.FieldResult zone = ProfileDocumentResolver.resolve(
+                "timeZoneId", new ProfileDocument(), global, ProfileFieldRegistry.createSafeDefaults());
+        assertEquals("New York", city.value);
+        assertEquals(ProfileDocumentResolver.Source.SAFE_DEFAULT, city.source);
+        assertEquals("America/New_York", zone.value);
+        assertEquals(ProfileDocumentResolver.Source.SAFE_DEFAULT, zone.source);
+    }
+
+    @Test
+    public void reverseGeocoderUsesOnlyConservativeCuratedRadius() {
+        LocationProfileCatalog.CityProfile exact = LocationProfileCatalog.findNearest(40.7128d, -74.0060d);
+        assertNotNull(exact);
+        assertEquals("new-york", exact.id);
+        LocationProfileCatalog.CityProfile nearby = LocationProfileCatalog.findNearest(40.75d, -74.00d);
+        assertNotNull("Point within the conservative 25 km radius may match", nearby);
+        assertEquals("new-york", nearby.id);
+        assertTrue("A distant city must remain unresolved",
+                LocationProfileCatalog.findNearest(48.8566d, 2.3522d) == null);
+    }
+
     private static Object sampleValue(ProfileFieldRegistry.Field field) {
         if ("localeTag".equals(field.key)) return "en-US";
         if ("timeZoneId".equals(field.key)) return "UTC";
