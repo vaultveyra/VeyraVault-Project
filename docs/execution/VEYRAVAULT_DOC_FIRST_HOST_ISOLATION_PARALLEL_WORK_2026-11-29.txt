@@ -1264,3 +1264,39 @@ Current state:
 - NOT_VERIFIED: the new Python audit until Step 8.47 passes in CI #1605 (or a later head including the same step).
 - NOT_IMPLEMENTED: composite AccountScope runtime enforcement, Engine/AIDL changes, legacy migration or package/user composite persistence.
 - PR #4 remains Open + Draft + Unmerged; main unchanged.
+27.3. STAGE 8.47 CI #1606 FAILURE — PREPARED WORKSPACE HAS ONE VERIFIED VeyraVault EXTENSION
+
+Exact CI failure:
+- Run #1606 ID `46297426188`, tested head `92ade8a91c3a5eab6ae5ffd62fc26bb1ce1bbf22`.
+- Step 76 `Test Stage 8.47 complete AccountManager AIDL scope matrix` failed at the initial AIDL count assertion: the prepared workspace contained 35 active methods while the source-contract initially expected 34.
+- Steps 72–75 (Stage 8.13, 8.35, 8.40 and 8.44) succeeded. Steps 77–78 were skipped due to fail-fast dependency. No Android instrumentation/Release build should be claimed from this failed run.
+- Exact failure: `AssertionError: Expected exactly 34 active AccountManager AIDL transactions, found 35`.
+
+Confirmed root cause — no upstream drift:
+- Immutable upstream `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820` AIDL file contains exactly 34 active transactions when comments are removed.
+- VeyraVault `scripts/prepare_workspace.py` intentionally applies `harden_account_manager_id_inventory(workspace)` after verifying the pinned upstream checkout and after Stage 8.37 token user-scope hardening.
+- That Stage 8.38 transformation inserts one extra AIDL transaction: `int[] getKnownAccountUserIds();`, guarded by marker `VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY_AIDL`, and adds its service implementation guarded by `VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY`.
+- The API is exposed to VeyraVault by `Engine.getKnownAccountUserIds()` using reflection to the exact `IBAccountManagerService` Binder interface. The method returns sorted numeric map keys only, fails closed if the account-map load was not confirmed or any bucket is invalid, and does not expose account names, passwords, userData, visibility, tokens or session contents.
+- Stage 8.38 documentation explicitly says this is a read-only numeric-ID inventory; it does not enable/alter ID allocation and does not mutate account records or `accounts.conf`.
+
+Corrected Stage 8.47 inventory definition:
+- 34 active transactions belong to the immutable pinned upstream Engine AIDL.
+- Exactly one additional active method belongs to the VeyraVault-only ephemeral build-workspace overlay: `getKnownAccountUserIds()`.
+- The fully prepared VeyraVault build interface therefore has 35 active transactions: 34 upstream + 1 documented Stage 8.38 read-only extension.
+- Keep the two origins separately classified in Stage 8.47. Do not rewrite the upstream pin, count the extension as upstream, or weaken the exact 34+1 acceptance.
+
+Required source-contract corrections:
+1. Parse and assert the raw upstream AIDL has exactly 34 active methods, using a clean-source fixture/provenance contract or the immutable pinned-source inventory.
+2. Parse the post-prepare workspace AIDL and require exactly 35 methods: the exact 34-method upstream set plus exactly one `getKnownAccountUserIds` overlay transaction.
+3. Require the AIDL overlay marker and `prepare_workspace.harden_account_manager_id_inventory()` invocation after the pinned checkout/source verification and Stage 8.37 patch.
+4. Verify the service implementation is ID-only, sorted, complete-map/read-state fail-closed, rejects invalid bucket entries, and does not read account payload values, clear caches or call save/persistence mutation.
+5. Verify `Engine.getKnownAccountUserIds()` resolves the exact Binder interface by reflection, validates the returned `int[]`, rejects invalid/duplicate IDs and returns an immutable sorted list without converting errors into an empty result.
+6. Keep facade mapping limited to the 34 upstream methods; the VeyraVault extension is intentionally accessed through the validated Engine wrapper/direct Binder interface, not through BAccountManager facade.
+7. Preserve all no-runtime-data/no-migration/no-allocator safety boundaries.
+
+Status:
+- CI #1606: FAILED only because the new contract did not distinguish immutable upstream base methods from VeyraVault's documented workspace overlay. No production account data was accessed or changed.
+- Root cause is CONFIRMED from Stage 8.38 docs, prepare_workspace patch, Stage 8.38 fixture test and Engine wrapper.
+- SPEC_RECORDED: 34 upstream + 1 VeyraVault overlay, exact origin-specific checks above.
+- IN_PROGRESS: update Stage 8.47 matrix documentation and read-only parser; next full CI must pass Step 76.
+- PR #4 Open + Draft + Unmerged; main untouched.
