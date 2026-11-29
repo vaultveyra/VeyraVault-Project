@@ -514,3 +514,22 @@ Task states:
 - SPEC_RECORDED: read-only UI instrumentation scope and safety constraints.
 - IN_PROGRESS: add Android Activity/View-tree rendering test and strengthen common-builder source contract.
 - NOT_VERIFIED: actual Activity rendering until the instrumentation suite passes.
+24.1. IMPLEMENTATION CHECKPOINT — READ-ONLY GLOBAL ACTIVITY VIEW-TREE TEST (2026-11-29)
+
+Implemented:
+- Added `app/src/androidTest/java/com/veyravault/space/ui/ProfileDocumentEditorIsolationBoundaryInstrumentationTest.java`.
+- The test launches the actual `ProfileDocumentEditorActivity` explicitly in Global mode using Android Instrumentation `ActivityMonitor`, waits up to a bounded 15-second deadline for asynchronous load/render, locates the Isolation Boundary card in the real Activity decor View tree, and validates selected-language heading, PARTIAL / NOT FULLY VERIFIED, dynamic total 105, process/Engine field counts 2 and 3, AccountManager limitation, public-IP/network warning, host-derived/fixed Engine-hook warning, and no full-protection claim.
+- Test cleanup finishes the launched Activity and removes the monitor. The test does not invoke any write/reset/location-selection control and does not modify CloneStore, Engine hook state, profile stores, AccountManager, sessions, tokens, cookies or app data.
+- Strengthened `scripts/test_profile_document_editor_contract.py` to prove `root.addView(buildIsolationBoundaryPanel())` occurs exactly once in the shared `buildEditor()` method and before the first Clone-only `if (cloneMode) {` block. This confirms the same builder places the panel in both Global and Clone modes without requiring a synthetic Clone or Engine mutation.
+- Contract update commit: `de4ceaa543231b1b1505f9453f26abca1acfa794`.
+- New instrumentation file commit: `c85858b4e8feef9f68e52e32d10a2d0355f03247`.
+
+Verification boundary:
+- IMPLEMENTED: read-only Activity/View-tree instrumentation and common-builder assertion.
+- NOT_VERIFIED: Java instrumentation compilation and actual Activity launch/render until the next CI run completes.
+- The test exercises the Global Activity at runtime. Clone mode is proven to share the same unconditional builder insertion through the source contract, not yet by a separate runtime launch. Physical-device visual/accessibility checks remain NOT_VERIFIED.
+- No new test framework dependency was added; the test uses Android Instrumentation APIs and the existing AndroidJUnit4 runner.
+
+Required next action:
+- Run full CI for the current feature-branch head; inspect the instrumentation report and verify the new Activity test actually appears and passes. Do not mark it verified solely because its source file exists.
+- If the test fails due to real loading/Activity behavior, inspect the exact stack trace and repair only the test seam or actual defect; do not weaken assertions about AccountManager/network limits.
