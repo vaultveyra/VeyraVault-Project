@@ -1626,3 +1626,78 @@ RULE FOR EACH FUTURE CONTINUATION:
 5. Re-run CI and inspect exact relevant steps. Mark [x] only when the acceptance evidence for that item is present; otherwise keep it unchecked and record IMPLEMENTED_NOT_VERIFIED / BLOCKED.
 6. After each verified item, update this same TXT and the standalone Library checklist artifact; preserve history and commit SHA/evidence.
 7. Do not batch unrelated visual changes, do not redesign unapproved screens, and do not close PR #4 or modify main.
+
+
+
+29.0. DOC-FIRST SPEC — PRIORITY-ONE CHECKLIST A-01 VISUAL BASELINE FREEZE (2026-11-29)
+Status: SPEC_RECORDED / IN_PROGRESS — NOT VERIFIED.
+User request: review and continue the persistent Priority-One checklist carefully, without repeating verified work or marking unchecked work complete without evidence.
+Bounded item: A-01 only. No source/UI implementation is authorized by this item.
+
+INTENT AND SCOPE
+Freeze one measurable visual/interaction baseline shared by the already-approved Settings Hub, Global Profile editor and Per-Clone Profile editor. This baseline is a design contract for subsequent A-02/A-03/A-04/A-08 work; it is not a claim that the current implementation matches it.
+Do not redesign Dashboard, Spaces, Add, VPN, Diagnostics/About, or any other unapproved screen. Preserve existing navigation and behavior outside the approved Settings surfaces.
+
+DESIGN BASELINE
+1. Hierarchy:
+   - Each screen has one clear page identity/title, concise scope explanation, then primary actions and categorized settings content.
+   - Global title remains exactly “تنظیمات اصلی VeyraVault / VeyraVault Global App Settings”.
+   - Clone header shows validated app display name, canonical Space number from CloneEntry.getSpaceNumber(), and package name; the technical package identifier is secondary to the human-readable app/Space identity.
+   - Settings Hub separates global profile entry, appearance/language/lock controls, and informational/placeholder entries without implying unsupported actions.
+   - Profile editors keep category/field hierarchy consistent; detailed technical explanations remain in per-field help, not crowded into every row.
+2. Spacing and density:
+   - Use a consistent 4dp base grid; allowed rhythm: 4, 8, 12, 16, 20, 24dp.
+   - Standard screen horizontal content inset: 20dp (adapt responsively for narrow/large widths; never clip).
+   - Standard section separation: 20–24dp; card internal padding: 16dp; field-row vertical padding: 12dp; divider: 1dp with content inset.
+   - Compact density must remain readable; no overlapping text, truncated primary labels, or touch targets below 48dp.
+3. Typography:
+   - Page title 22–24sp, section title 16–18sp, primary row/field label 15–16sp, supporting text 13–14sp, secondary technical metadata 12–13sp.
+   - Use existing app typography/theme resources where available; maintain consistent weights and line heights. Scale with system font settings.
+4. Icons and surfaces:
+   - Use consistent professional vector/material-style icons from the project's existing supported icon system; avoid emoji/text glyphs as functional icons.
+   - Standard icon visual size 20–24dp; align icon baselines and RTL/LTR placement consistently.
+   - Cards use consistent 12–16dp corner treatment, restrained elevation (or theme surface separation), and semantic theme colors. Do not introduce an unapproved brand palette or hard-coded light-only colors in this baseline.
+5. Components and interaction:
+   - Categorized/collapsible sections; clear expanded/collapsed affordance and state.
+   - Search remains available where field inventory requires it; empty search, no-result, loading, validation-error and provider/read failure states must be explicit and non-destructive.
+   - Save/reset/Use Global/Safe Default controls must remain truthful, scoped and accessible; no inert switch/button.
+   - Quick-lock Persian text is exactly “قفل فوری” and appears below the lock icon; English localization is clear and equivalent.
+   - Backup & Restore remains a visible, explicitly future/placeholder entry only; full backup is DEFERRED until P0 is complete.
+6. Localization, direction and themes:
+   - Persian must use true RTL layout, mirrored directional affordances and correct text alignment; English must use true LTR.
+   - Support Light, Dark and System through theme resources; status/navigation bars, dialogs, text fields, cards, icons and disabled/error states must remain legible in all modes.
+7. Navigation:
+   - Preserve exactly the existing five destinations and order: Dashboard / Spaces / Add (+) / VPN / Settings.
+   - Do not visually restyle unrelated destination screens under A-01.
+8. Accessibility and compatibility:
+   - Minimum interactive target 48dp; meaningful content descriptions, logical focus order, keyboard operation, TalkBack semantics, sufficient contrast and system font scaling.
+   - Preserve supported API 27 behavior; avoid APIs unavailable on API 27 without guarded alternatives.
+
+REFERENCE / EVIDENCE RULE
+A searchable Library pass on 2026-11-29 found the checklist, decisions and brand assets but did not surface a dedicated approved Settings Hub/Profile UI mockup image. Therefore this section freezes the measurable textual baseline only; it does not invent exact colors, screenshots, or claim a pixel-match to an unavailable reference. Before A-01 can be VERIFIED, locate the approved Settings UI reference in project files or obtain the user's approved reference again, then compare current source screenshots against it. Until that evidence exists, keep A-01 unchecked.
+
+ACCEPTANCE CRITERIA
+- The baseline above is recorded in this authoritative execution TXT and mirrored in the standalone Priority-One checklist.
+- Approved scope and explicit out-of-scope screens are unambiguous.
+- Exact Global/Clone identity headers, quick-lock label/placement, theme/language, spacing/type/icon/accessibility and UI-state requirements are testable.
+- No application source, profile data, CloneStore, reservations, accounts, sessions, tokens, cookies, app data, Room schema or main branch is changed by A-01.
+- A-01 is not marked VERIFIED until the approved reference is located and a source-to-reference review is recorded.
+
+TEST / REVIEW PLAN FOR FOLLOWING IMPLEMENTATION ITEMS
+- Capture Settings Hub, Global editor and at least two distinct Clone editor identities in Persian RTL and English LTR.
+- Review Light, Dark and System on all three approved surfaces, including dialogs, disabled controls, loading/empty/error states.
+- Check narrow and larger layouts, scrolling, text scaling, 48dp targets, TalkBack labels/focus order, keyboard navigation and contrast.
+- Run focused UI/source-contract tests, API 27 compatibility instrumentation and full CI on the exact feature-branch head.
+- Keep emulator evidence separate from physical Huawei DUB-LX1 evidence; no physical-device claim from CI alone.
+
+SAFETY / DEPENDENCIES / ROLLBACK
+- Dependency: retrieve the approved Settings mockup/reference before visual comparison; existing code and green CI are not substitutes.
+- This item is design/specification only. Do not change source files, UI behavior, profile schemas, storage, runtime adapters or navigation.
+- For later UI implementation, change only approved Settings Hub/Global/Clone UI resources and tests. If a regression appears, revert only the isolated UI commit(s) on the feature branch; do not reset/clean CloneStore or alter clone/session/account data.
+- Keep PR #4 OPEN + DRAFT + UNMERGED; never modify main, force-push, or merge.
+
+CURRENT A-01 STATE
+- SPEC_RECORDED: this dated specification.
+- IN_PROGRESS: textual design baseline frozen; approved visual reference and source-to-reference comparison still outstanding.
+- VERIFIED: no.
+- Next bounded action: locate the approved Settings mockup/reference and perform a structured comparison. Only after that, proceed to A-02 visual implementation/verification.
