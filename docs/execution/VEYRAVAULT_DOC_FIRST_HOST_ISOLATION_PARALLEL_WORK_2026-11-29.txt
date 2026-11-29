@@ -120,3 +120,11 @@ Task states at amendment time:
 
 12. AMENDMENT — EXPLICIT LOCATION RESOLUTION STATE (2026-11-29)
 The curated location catalog requires a typed profile field named locationResolution so an unknown coordinate pair cannot be mistaken for a verified city. Allowed current values are CURATED_CITY and CUSTOM_UNRESOLVED. This field is metadata only and never changes IP/network location. The authoritative registry field count therefore increases from 104 to 105; update exact-count contract tests to 105 and add assertions that locationResolution exists, is editable profile metadata, and accepts the two documented values. Do not weaken or remove the inventory-count contract. Existing profile documents remain backward-compatible because absent locationResolution resolves through the registry Safe Default (CURATED_CITY) only for legacy/default profile interpretation; every newly selected custom point explicitly persists CUSTOM_UNRESOLVED.
+
+
+13. AMENDMENT — LOCATION TUPLE RESET AND LEGACY MIRROR (2026-11-29)
+- A city selection is one complete location tuple. The existing Clone “Reset location to Global” action must clear the entire typed location tuple (country, region, city, resolution, coordinates, locale/time-zone and country formatting preferences written by the city catalog) by writing INHERIT_GLOBAL states in one typed-document commit, not by clearing only latitude/longitude/locationEnabled or committing fields one at a time.
+- Add a corresponding Global action to restore the complete location tuple to registry Safe Isolated Defaults by writing SAFE_DEFAULT states in one typed-document commit.
+- The legacy ProfileStore mirror is a compatibility layer. Clear/update only its supported locale/time-zone/location fields after the typed commit. If legacy cleanup fails, report typed commit success plus mirror failure explicitly; do not claim full success or APPLIED.
+- Do not modify CloneStore, Room, clone identity, sessions, accounts, cookies, tokens, or app data.
+- UI must provide whole-tuple reset actions; individual reset controls for linked city/coordinate metadata must not silently create a partial tuple.
