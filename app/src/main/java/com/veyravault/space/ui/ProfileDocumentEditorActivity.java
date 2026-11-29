@@ -1,11 +1,14 @@
 package com.veyravault.space.ui;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.app.AlertDialog;
 import android.text.InputType;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -30,15 +33,43 @@ import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** Registry-driven Global / per-Clone profile editor with asynchronous, field-scoped writes. */
 public final class ProfileDocumentEditorActivity extends BaseActivity {
     private interface Mutation {
         void run(AsyncCloneRepository.Callback<Boolean> callback);
+    }
+
+    private static final String FIELD_VIEW_TAG_PREFIX = "veyra.profile.field:";
+    private static final String CATEGORY_HEADER_TAG_PREFIX = "veyra.profile.category:";
+    private static final String CATEGORY_CONTENT_TAG_PREFIX = "veyra.profile.category-content:";
+    private static final String SEARCH_INPUT_TAG = "veyra.profile.search";
+    private static final String SEARCH_COUNT_TAG = "veyra.profile.search-count";
+    private static final String SEARCH_EMPTY_TAG = "veyra.profile.search-empty";
+    private static final String SCROLL_VIEW_TAG = "veyra.profile.scroll";
+
+    private static final class FieldPresentation {
+        final ProfileFieldRegistry.Field field;
+        final ProfileDocumentResolver.FieldResult effective;
+        final ProfileFieldRegistry.ApplyStatus status;
+        final String searchableText;
+        View card;
+
+        FieldPresentation(ProfileFieldRegistry.Field field,
+                          ProfileDocumentResolver.FieldResult effective,
+                          ProfileFieldRegistry.ApplyStatus status,
+                          String searchableText) {
+            this.field = field;
+            this.effective = effective;
+            this.status = status;
+            this.searchableText = searchableText;
+        }
     }
 
     private AsyncCloneRepository repository;
@@ -63,15 +94,54 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private ProfileDocument cloneDocument;
     private ProfileDocument globalDocument;
     private LinearLayout root;
+    private ScrollView editorScrollView;
     private EditText searchInput;
     private TextView searchCount;
     private TextView searchEmpty;
-    private final List<View> searchableCards = new ArrayList<>();
-    private final Map<View, String> searchableText = new HashMap<>();
-    private final Map<View, String> searchableCategories = new HashMap<>();
+    private final Map<String, FieldPresentation> fieldIndex = new LinkedHashMap<>();
+    private final Map<String, List<FieldPresentation>> fieldsByCategory = new LinkedHashMap<>();
+    private final Set<String> materializedCategories = new HashSet<>();
     private final Map<String, View> categoryHeaders = new LinkedHashMap<>();
     private final Map<String, LinearLayout> categoryContents = new LinkedHashMap<>();
     private final Map<String, Boolean> categoryExpanded = new HashMap<>();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private ViewTreeObserver.OnScrollChangedListener viewportScrollListener;
+    private ViewTreeObserver.OnGlobalLayoutListener viewportLayoutListener;
+    private boolean viewportMaterializationPosted;
+    private boolean editorDestroyed;
+
+    private final Runnable viewportMaterializationCheck = new Runnable() {
+        @Override public void run() {
+            viewportMaterializationPosted = false;
+            if (editorDestroyed || editorScrollView == null || root == null) return;
+            if (searchInput != null && !searchInput.getText().toString().trim().isEmpty()) return;
+
+            int viewportHeight = editorScrollView.getHeight();
+            if (viewportHeight <= 0) return;
+            int scrollY = editorScrollView.getScrollY();
+            int prefetch = Math.max(dp(96), Math.min(dp(240), viewportHeight / 3));
+            int viewportTop = scrollY - prefetch;
+            int viewportBottom = scrollY + viewportHeight + prefetch;
+
+            for (Map.Entry<String, View> entry : categoryHeaders.entrySet()) {
+                String categoryKey = entry.getKey();
+                if (materializedCategories.contains(categoryKey)
+                        || !Boolean.TRUE.equals(categoryExpanded.get(categoryKey))) {
+                    continue;
+                }
+                View header = entry.getValue();
+                if (header.getVisibility() != View.VISIBLE || header.getHeight() <= 0) continue;
+                int headerTop = header.getTop();
+                int headerBottom = headerTop + header.getHeight();
+                if (headerBottom >= viewportTop && headerTop <= viewportBottom) {
+                    materializeCategory(categoryKey);
+                    // One category per pass. Its next layout recalculates all header
+                    // positions before another category can be considered.
+                    return;
+                }
+            }
+        }
+    };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -92,6 +162,10 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     }
 
     private void showLoading() {
+        detachViewportListeners();
+        mainHandler.removeCallbacks(viewportMaterializationCheck);
+        viewportMaterializationPosted = false;
+        editorScrollView = null;
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -212,15 +286,20 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     }
 
     private void buildEditor() {
+        detachViewportListeners();
+        mainHandler.removeCallbacks(viewportMaterializationCheck);
+        viewportMaterializationPosted = false;
+
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(24), dp(20), dp(40));
         root.setBackgroundColor(UiPalette.page(this));
         root.addView(title());
-        searchableCards.clear();
-        searchableText.clear();
-        searchableCategories.clear();
+
+        fieldIndex.clear();
+        fieldsByCategory.clear();
+        materializedCategories.clear();
         categoryHeaders.clear();
         categoryContents.clear();
         categoryExpanded.clear();
@@ -257,62 +336,172 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         Map<String, ProfileDocumentResolver.FieldResult> resolved =
                 ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument);
         Map<String, ProfileFieldRegistry.ApplyStatus> displayStatuses = displayStatuses(resolved);
+        prepareFieldPresentationIndex(resolved, displayStatuses);
         addSummary(resolved, displayStatuses);
-        addSearchControls(resolved.size());
-        String lastCategory = null;
-        for (ProfileFieldRegistry.Field field : ProfileFieldRegistry.all()) {
-            if (!field.category.equals(lastCategory)) {
-                lastCategory = field.category;
-                LinearLayout section = new LinearLayout(this);
-                section.setOrientation(LinearLayout.VERTICAL);
-                TextView category = new TextView(this);
-                category.setTextSize(15f);
-                category.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                category.setTextColor(UiPalette.textPrimary(this));
-                category.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                category.setMinHeight(dp(52));
-                category.setPadding(dp(14), dp(8), dp(14), dp(8));
-                category.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
-                category.setContentDescription(fa ? "باز و بسته کردن دسته " + displayCategory(field.category)
-                        : "Expand or collapse " + displayCategory(field.category));
-                categoryHeaders.put(field.category, category);
-                categoryContents.put(field.category, section);
-                categoryExpanded.put(field.category, Boolean.TRUE);
-                updateCategoryHeader(field.category);
-                category.setOnClickListener(v -> {
-                    boolean expanded = !Boolean.TRUE.equals(categoryExpanded.get(field.category));
-                    categoryExpanded.put(field.category, expanded);
-                    String query = searchInput == null ? "" : searchInput.getText().toString().trim();
-                    if (query.isEmpty()) section.setVisibility(expanded ? View.VISIBLE : View.GONE);
-                    updateCategoryHeader(field.category);
-                });
-                LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                headerParams.topMargin = dp(14);
-                root.addView(category, headerParams);
-                root.addView(section);
-            }
-            View fieldCard = buildFieldCard(field, resolved.get(field.key), displayStatuses.get(field.key));
-            String searchable = (field.label + " " + field.key + " " + field.category + " "
-                    + displayCategory(field.category) + " " + field.note + " " + field.validationRule + " " + field.unsupportedReason + " "
-                    + field.capability + " " + field.adapterId + " " + field.apiSupport + " "
-                    + field.privacyClass + " " + field.readbackMethod).toLowerCase(Locale.ROOT);
-            searchableCards.add(fieldCard);
-            searchableText.put(fieldCard, searchable);
-            searchableCategories.put(fieldCard, field.category);
-            categoryContents.get(field.category).addView(fieldCard);
+        addSearchControls(fieldIndex.size());
+
+        // All category headers and empty sections remain available immediately.
+        // The field-card View trees are built lazily as whole categories enter the viewport.
+        for (Map.Entry<String, List<FieldPresentation>> entry : fieldsByCategory.entrySet()) {
+            final String categoryKey = entry.getKey();
+            LinearLayout section = new LinearLayout(this);
+            section.setOrientation(LinearLayout.VERTICAL);
+            section.setTag(CATEGORY_CONTENT_TAG_PREFIX + categoryKey);
+
+            TextView category = new TextView(this);
+            category.setTextSize(15f);
+            category.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            category.setTextColor(UiPalette.textPrimary(this));
+            category.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            category.setMinHeight(dp(52));
+            category.setPadding(dp(14), dp(8), dp(14), dp(8));
+            category.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+            category.setContentDescription(fa ? "باز و بسته کردن دسته " + displayCategory(categoryKey)
+                    : "Expand or collapse " + displayCategory(categoryKey));
+            category.setTag(CATEGORY_HEADER_TAG_PREFIX + categoryKey);
+            categoryHeaders.put(categoryKey, category);
+            categoryContents.put(categoryKey, section);
+            categoryExpanded.put(categoryKey, Boolean.TRUE);
+            updateCategoryHeader(categoryKey);
+            category.setOnClickListener(v -> toggleCategory(categoryKey));
+
+            LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            headerParams.topMargin = dp(14);
+            root.addView(category, headerParams);
+            root.addView(section);
         }
+
         searchEmpty = new TextView(this);
         searchEmpty.setText(fa ? "فیلدی با این عبارت پیدا نشد." : "No profile fields match this search.");
         searchEmpty.setTextSize(13f);
         searchEmpty.setTextColor(UiPalette.textSecondary(this));
         searchEmpty.setPadding(dp(12), dp(16), dp(12), dp(16));
+        searchEmpty.setTag(SEARCH_EMPTY_TAG);
         searchEmpty.setVisibility(View.GONE);
         root.addView(searchEmpty);
+
+        scroll.setTag(SCROLL_VIEW_TAG);
         scroll.addView(root);
+        editorScrollView = scroll;
+        attachViewportListeners();
         setContentView(scroll);
+        scheduleViewportMaterialization();
     }
 
+    private void prepareFieldPresentationIndex(
+            Map<String, ProfileDocumentResolver.FieldResult> resolved,
+            Map<String, ProfileFieldRegistry.ApplyStatus> displayStatuses) {
+        for (ProfileFieldRegistry.Field field : ProfileFieldRegistry.all()) {
+            String searchable = (field.label + " " + displayFieldLabel(field) + " " + field.key + " "
+                    + field.category + " " + displayCategory(field.category) + " " + field.note + " "
+                    + field.validationRule + " " + field.unsupportedReason + " " + field.capability + " "
+                    + field.adapterId + " " + field.apiSupport + " " + field.privacyClass + " "
+                    + field.readbackMethod).toLowerCase(Locale.ROOT);
+            FieldPresentation presentation = new FieldPresentation(
+                    field, resolved.get(field.key), displayStatuses.get(field.key), searchable);
+            fieldIndex.put(field.key, presentation);
+            List<FieldPresentation> categoryFields = fieldsByCategory.get(field.category);
+            if (categoryFields == null) {
+                categoryFields = new ArrayList<>();
+                fieldsByCategory.put(field.category, categoryFields);
+            }
+            categoryFields.add(presentation);
+        }
+    }
+
+    private void materializeCategory(String categoryKey) {
+        if (categoryKey == null || materializedCategories.contains(categoryKey)) return;
+        List<FieldPresentation> fields = fieldsByCategory.get(categoryKey);
+        LinearLayout content = categoryContents.get(categoryKey);
+        if (fields == null || content == null) return;
+
+        // Build the complete category before attaching any card. The category is marked
+        // materialized only after all Views have been successfully attached.
+        List<View> cards = new ArrayList<>(fields.size());
+        for (FieldPresentation presentation : fields) {
+            View card = buildFieldCard(
+                    presentation.field, presentation.effective, presentation.status);
+            card.setTag(FIELD_VIEW_TAG_PREFIX + presentation.field.key);
+            cards.add(card);
+        }
+        for (int i = 0; i < fields.size(); i++) {
+            FieldPresentation presentation = fields.get(i);
+            View card = cards.get(i);
+            presentation.card = card;
+            content.addView(card);
+        }
+        materializedCategories.add(categoryKey);
+
+        String query = searchInput == null ? "" : searchInput.getText().toString().trim()
+                .toLowerCase(Locale.ROOT);
+        if (!query.isEmpty()) {
+            for (FieldPresentation presentation : fields) {
+                if (presentation.card != null) {
+                    presentation.card.setVisibility(
+                            presentation.searchableText.contains(query) ? View.VISIBLE : View.GONE);
+                }
+            }
+        }
+    }
+
+    private void toggleCategory(String categoryKey) {
+        boolean expanded = !Boolean.TRUE.equals(categoryExpanded.get(categoryKey));
+        categoryExpanded.put(categoryKey, expanded);
+        String query = searchInput == null ? "" : searchInput.getText().toString().trim();
+        if (expanded) materializeCategory(categoryKey);
+
+        LinearLayout section = categoryContents.get(categoryKey);
+        if (section != null) {
+            section.setVisibility(!query.isEmpty() || expanded ? View.VISIBLE : View.GONE);
+        }
+        updateCategoryHeader(categoryKey);
+        if (expanded && query.isEmpty()) scheduleViewportMaterialization();
+    }
+
+    private void attachViewportListeners() {
+        detachViewportListeners();
+        if (editorScrollView == null || root == null) return;
+        viewportScrollListener = this::scheduleViewportMaterialization;
+        viewportLayoutListener = this::scheduleViewportMaterialization;
+
+        ViewTreeObserver scrollObserver = editorScrollView.getViewTreeObserver();
+        if (scrollObserver.isAlive()) {
+            scrollObserver.addOnScrollChangedListener(viewportScrollListener);
+        }
+        ViewTreeObserver rootObserver = root.getViewTreeObserver();
+        if (rootObserver.isAlive()) {
+            rootObserver.addOnGlobalLayoutListener(viewportLayoutListener);
+        }
+    }
+
+    private void detachViewportListeners() {
+        if (editorScrollView != null && viewportScrollListener != null) {
+            ViewTreeObserver observer = editorScrollView.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnScrollChangedListener(viewportScrollListener);
+        }
+        if (root != null && viewportLayoutListener != null) {
+            ViewTreeObserver observer = root.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnGlobalLayoutListener(viewportLayoutListener);
+        }
+        viewportScrollListener = null;
+        viewportLayoutListener = null;
+    }
+
+    private void scheduleViewportMaterialization() {
+        if (editorDestroyed || editorScrollView == null || viewportMaterializationPosted) return;
+        viewportMaterializationPosted = true;
+        mainHandler.post(viewportMaterializationCheck);
+    }
+
+    @Override
+    protected void onDestroy() {
+        editorDestroyed = true;
+        mainHandler.removeCallbacks(viewportMaterializationCheck);
+        viewportMaterializationPosted = false;
+        detachViewportListeners();
+        super.onDestroy();
+    }
 
     /**
      * Displays the actual runtime-isolation boundary. Profile fields and Safe Defaults
@@ -408,11 +597,8 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     }
 
     private int categoryFieldCount(String categoryKey) {
-        int count = 0;
-        for (ProfileFieldRegistry.Field field : ProfileFieldRegistry.all()) {
-            if (categoryKey.equals(field.category)) count++;
-        }
-        return count;
+        List<FieldPresentation> fields = fieldsByCategory.get(categoryKey);
+        return fields == null ? 0 : fields.size();
     }
 
     private void showFieldHelp(ProfileFieldRegistry.Field field,
@@ -457,12 +643,14 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         root.addView(label);
 
         searchInput = new EditText(this);
+        searchInput.setTag(SEARCH_INPUT_TAG);
         searchInput.setSingleLine(true);
         searchInput.setTextSize(14f);
         searchInput.setHint(fa ? "نام فیلد، دسته، قابلیت یا توضیح…" : "Field, category, capability or description…");
         root.addView(searchInput);
 
         searchCount = new TextView(this);
+        searchCount.setTag(SEARCH_COUNT_TAG);
         searchCount.setTextSize(11f);
         searchCount.setTextColor(UiPalette.textSecondary(this));
         searchCount.setPadding(0, dp(4), 0, dp(8));
@@ -479,36 +667,53 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
     private void filterFields(String query) {
         String normalized = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        Map<String, Integer> visibleByCategory = new HashMap<>();
-        int visible = 0;
-        for (View card : searchableCards) {
-            boolean matches = normalized.isEmpty()
-                    || searchableText.get(card).contains(normalized);
-            card.setVisibility(matches ? View.VISIBLE : View.GONE);
+        boolean searching = !normalized.isEmpty();
+        Set<String> matchingFieldKeys = new HashSet<>();
+        Set<String> matchingCategories = new HashSet<>();
+
+        // Search the complete registry-backed metadata index, including fields whose
+        // card Views have not yet been materialized.
+        for (FieldPresentation presentation : fieldIndex.values()) {
+            boolean matches = !searching || presentation.searchableText.contains(normalized);
             if (matches) {
-                visible++;
-                String category = searchableCategories.get(card);
-                Integer count = visibleByCategory.get(category);
-                visibleByCategory.put(category, count == null ? 1 : count + 1);
+                matchingFieldKeys.add(presentation.field.key);
+                matchingCategories.add(presentation.field.category);
             }
         }
-        boolean searching = !normalized.isEmpty();
+
+        if (searching) {
+            // Materialize every category with at least one hit before applying visibility.
+            for (String categoryKey : fieldsByCategory.keySet()) {
+                if (matchingCategories.contains(categoryKey)) materializeCategory(categoryKey);
+            }
+        }
+
+        for (FieldPresentation presentation : fieldIndex.values()) {
+            if (presentation.card != null) {
+                boolean matches = !searching || matchingFieldKeys.contains(presentation.field.key);
+                presentation.card.setVisibility(matches ? View.VISIBLE : View.GONE);
+            }
+        }
+
         for (Map.Entry<String, View> entry : categoryHeaders.entrySet()) {
-            String category = entry.getKey();
-            Integer count = visibleByCategory.get(category);
-            boolean hasMatches = count != null && count > 0;
+            String categoryKey = entry.getKey();
+            boolean hasMatches = !searching || matchingCategories.contains(categoryKey);
             entry.getValue().setVisibility(hasMatches ? View.VISIBLE : View.GONE);
-            LinearLayout content = categoryContents.get(category);
+            LinearLayout content = categoryContents.get(categoryKey);
             if (content != null) {
-                boolean expanded = searching || Boolean.TRUE.equals(categoryExpanded.get(category));
+                boolean expanded = searching || Boolean.TRUE.equals(categoryExpanded.get(categoryKey));
                 content.setVisibility(hasMatches && expanded ? View.VISIBLE : View.GONE);
             }
-            updateCategoryHeader(category);
+            updateCategoryHeader(categoryKey);
         }
-        if (searchEmpty != null) searchEmpty.setVisibility(visible == 0 ? View.VISIBLE : View.GONE);
-        updateSearchCount(visible, searchableCards.size());
-    }
 
+        int matchedCount = matchingFieldKeys.size();
+        if (searchEmpty != null) {
+            searchEmpty.setVisibility(searching && matchedCount == 0 ? View.VISIBLE : View.GONE);
+        }
+        updateSearchCount(matchedCount, fieldIndex.size());
+        if (!searching) scheduleViewportMaterialization();
+    }
     private void updateSearchCount(int visible, int total) {
         if (searchCount == null) return;
         searchCount.setText(fa
