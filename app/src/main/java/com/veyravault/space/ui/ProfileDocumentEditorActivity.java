@@ -345,7 +345,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         StringBuilder details = new StringBuilder();
         details.append(displayFieldLabel(field)).append("\n\n");
         details.append(fa ? "معنی فیلد: " : "Meaning: ").append(field.note).append("\n\n");
-        details.append(fa ? "مقدار مؤثر: " : "Effective value: ").append(valueText(effective.value)).append("\n");
+        details.append(fa ? "مقدار مؤثر: " : "Effective value: ").append(valueTextForField(field.key, effective.value)).append("\n");
         details.append(fa ? "منبع مقدار: " : "Value source: ").append(displaySource(effective.source)).append("\n");
         details.append(fa ? "وضعیت: " : "Status: ").append(displayStatus(status)).append("\n");
         details.append(fa ? "قابلیت: " : "Capability: ").append(displayCapability(field.capability)).append("\n");
@@ -626,7 +626,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
         TextView effectiveText = new TextView(this);
         effectiveText.setText((fa ? "مقدار مؤثر: " : "Effective: ")
-                + valueText(effective.value) + "  |  " + (fa ? "منبع: " : "Source: ") + displaySource(effective.source)
+                + valueTextForField(field.key, effective.value) + "  |  " + (fa ? "منبع: " : "Source: ") + displaySource(effective.source)
                 + "  |  " + (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED
                         ? (fa ? "آخرین بازخوانی: " : "Last readback: ")
                         : (fa ? "وضعیت: " : "Status: ")) + displayStatus(displayStatus));
@@ -946,6 +946,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             case "countryCode": return "کد کشور";
             case "regionCode": return "کد منطقه";
             case "cityName": return "نام شهر";
+            case "locationResolution": return "وضعیت شناسایی موقعیت";
             case "currencyCode": return "کد ارز";
             case "dateFormat": return "قالب تاریخ";
             case "timeFormat": return "قالب ساعت";
@@ -1198,6 +1199,14 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
     private String valueText(Object value) {
         return value == null ? (fa ? "بدون مقدار / تعریف‌نشده" : "Not configured") : String.valueOf(value);
+    }
+
+    private String valueTextForField(String key, Object value) {
+        if ("locationResolution".equals(key) && value instanceof String) {
+            if ("CURATED_CITY".equals(value)) return fa ? "شهر معتبر از فهرست" : "Curated city match";
+            if ("CUSTOM_UNRESOLVED".equals(value)) return fa ? "موقعیت سفارشی / شناسایی‌نشده" : "Custom / unresolved location";
+        }
+        return valueText(value);
     }
 
     private void toast(String message) {
