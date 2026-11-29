@@ -387,6 +387,7 @@ public final class ProfileFieldRegistry {
                         || ((String) value).length() > 256) return false;
                 String text = (String) value;
                 if ("countryCode".equals(field.key)) return COUNTRY.matcher(text).matches();
+                if ("locationResolution".equals(field.key)) return "CURATED_CITY".equals(text) || "CUSTOM_UNRESOLVED".equals(text);
                 if ("currencyCode".equals(field.key)) return CURRENCY.matcher(text).matches();
                 if ("localeTag".equals(field.key)) {
                     try { return !new java.util.Locale.Builder().setLanguageTag(text).build().getLanguage().isEmpty(); }
