@@ -15,6 +15,14 @@ isolation_panel = editor.split("private View buildIsolationBoundaryPanel()", 1)[
     "private void addIsolationBoundaryText", 1
 )[0]
 assert "root.addView(buildIsolationBoundaryPanel());" in editor
+build_editor = editor.split("private void buildEditor()", 1)[1].split(
+    "private View buildIsolationBoundaryPanel()", 1
+)[0]
+panel_insert = "root.addView(buildIsolationBoundaryPanel());"
+assert build_editor.count(panel_insert) == 1, "Isolation panel must be attached exactly once by the shared editor builder."
+assert build_editor.index(panel_insert) < build_editor.index("if (cloneMode) {"), (
+    "Isolation panel insertion must not be inside the Clone-only UI branch."
+)
 assert "Isolation Boundary / Runtime Capability Status" in isolation_panel
 assert "مرز ایزوله‌سازی / وضعیت واقعی قابلیت‌ها" in isolation_panel
 assert "PARTIAL / NOT FULLY VERIFIED" in isolation_panel
