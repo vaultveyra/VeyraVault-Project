@@ -167,3 +167,15 @@ Task states:
 - IMPLEMENTED_NOT_VERIFIED: atomic profile store/repository, curated catalog, editor and Clone location UI wiring, full-tuple reset.
 - IN_PROGRESS: CI and instrumentation verification.
 - NOT_STARTED: final cross-screen visual polish beyond the approved Settings Hub/Global editor, runtime readback verification on device, APK install test.
+
+
+18. FAILURE ANALYSIS & FIX PLAN — CI #1542 (2026-11-29)
+Observed failure: Run #1542 (46270528362), head c933d331bd003ec13818d2177add281c1393cd40, failed during :app:compileDebugJavaWithJavac. Exact compiler diagnostic: ProfileDocumentEditorActivity.java:865 calls validLocationConfiguration(candidateClone, globalDocument), but that method no longer exists. This is a stale legacy validation branch left after the location tuple was migrated to the curated selector and atomic save API. The initial adb device-offline messages are not the terminal cause; the compile error is.
+Required repair sequence:
+1. Inspect the complete saveField() method and the candidate profile mutation path around the failing line.
+2. Remove the obsolete field-by-field coordinate validation only if all location identity edits are already selector-managed and coordinate fields are validated as a complete pair before repository persistence. Otherwise replace it with the new tuple validator; do not reintroduce the removed legacy helper.
+3. Confirm the location preset selector and coordinate editor both use LocationProfileCatalog / atomic repository methods, and that no direct ProfileStore writes or early Clone hook sync remain.
+4. Update the editor source contract to assert the new flow and explicitly assert that no reference to validLocationConfiguration remains.
+5. Commit the source repair and contract test; let CI rebuild and run emulator/instrumentation/API 27 and APK audit. Do not call the fix verified until CI completes successfully.
+Safety constraints unchanged: no main edits, no PR merge, PR #4 remains Open + Draft; no destructive changes to CloneStore, clone IDs, Room, accounts, sessions, credentials, cookies, tokens or app data.
+Status: SPEC_RECORDED; repair IN_PROGRESS; CI #1542 FAILED (compile blocker); verification NOT_STARTED for repaired head.
