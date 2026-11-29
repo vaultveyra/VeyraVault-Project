@@ -1701,3 +1701,48 @@ CURRENT A-01 STATE
 - IN_PROGRESS: textual design baseline frozen; approved visual reference and source-to-reference comparison still outstanding.
 - VERIFIED: no.
 - Next bounded action: locate the approved Settings mockup/reference and perform a structured comparison. Only after that, proceed to A-02 visual implementation/verification.
+
+
+30.0. DOC-FIRST SPEC — USER-APPROVED SETTINGS UI REFERENCE SET RECEIVED (2026-11-29)
+Status: REFERENCE_RECEIVED / SPEC_UPDATED / IMPLEMENTATION_NOT_STARTED.
+User explicitly supplied and approved the following four reference images in the current conversation:
+- VeyraVault Persian Settings Dashboard (1).png — Persian Settings landing / Global App Settings overview page.
+- VeyraVault Persian Settings Dashboard (2).png — Persian Global Profile editor page, with scope banner, field search, saved/applicable/review counters, expandable category cards, per-field status chips/help, Save Changes and Restore Safe Values.
+- VeyraVault Persian Settings Dashboard(2).png — duplicate/alternate copy of the Persian Settings landing reference; use as consistency confirmation, not as a separate screen.
+- VeyraVault Settings Dashboard(1).png — English Settings Hub reference with top brand/language/Instant Lock header, Personalize, Environment Profiles, Security & Privacy, Tools & Diagnostics, and five-item bottom navigation.
+
+USER'S EXPLICIT INTENT
+Beautify and implement the Settings-related app screens to match these supplied designs as closely as the Android app and existing architecture permit. This means actual application screens, not editing chat conversations. Scope includes:
+A. Settings Hub / Settings landing page (English reference plus equivalent Persian RTL localization).
+B. Global App Settings / Global Profile editor (Persian editor reference plus equivalent English LTR localization).
+C. Clone Settings / per-app per-space Profile editor, using the Global editor's component/layout language but with a mandatory identity header showing the actual cloned app display name, official Space number and package name. Clone editor must remain scoped to that clone.
+D. The top Settings header controls visible in the reference: language selector and Instant Lock; Instant Lock must be a real functional control, not decorative.
+E. Settings Hub groups/entries shown in the English reference: Personalize (Appearance, Language, Instant Lock); Environment Profiles (Global App Settings, Clone Settings); Security & Privacy (Security & App Lock, Permissions, Privacy & Data); Tools & Diagnostics (Compatibility Report, Clone Diagnostics, Pending ID Reservations). Entries may navigate only to existing/implemented destinations; unsupported functions must be clearly marked unavailable/placeholder and must not falsely claim functionality.
+
+VISUAL MATCH REQUIREMENTS — DO NOT SUBSTITUTE WITH A GENERIC SETTINGS LIST
+- Preserve the reference's brand identity: VeyraVault shield/logo, deep navy typography, vivid blue primary accents, pale blue/lavender flowing wave header artwork, soft pale background, rounded white/light cards, subtle blue borders/shadows, circular pale icon holders, clear section marker bars, compact but readable vertical rhythm.
+- Settings Hub: brand/language/Instant Lock row at top; prominent Settings title/subtitle; grouped cards; distinct Global App Settings and Clone Settings profile cards (blue and violet accents respectively); security/privacy and tools/diagnostics groups; fixed five-destination bottom navigation exactly Dashboard, Spaces, Add (+), VPN, Settings with Settings selected.
+- Persian landing/profile screens: genuine RTL alignment and mirrored directional affordances, Persian labels with English technical values where appropriate; match the uploaded Persian references. English screens: genuine LTR layout and matching English labels.
+- Global Profile editor: header identifies “VeyraVault Global App Settings / تنظیمات اصلی VeyraVault” and “Global Profile / پروفایل سراسری”; explanatory banner says clone fields without explicit overrides inherit global values and global settings remain independent of clone deletion; field search; live accurate status counts (Saved / Applicable / Needs review); collapsible groups with category icon/title/subtitle; field rows with help action and truthful status; bottom Save Changes and Restore Safe Values actions.
+- Clone Profile editor: same editor visual system, but header must identify actual app display name + official Space number + package name; explanatory banner states Clone Override → Global App Settings → isolated safe default. Deleting a clone must delete only its own profile/settings according to the already-approved lifecycle policy; never affect global profile or another clone.
+- Per-field help must contain the full Persian explanation and matching English source text already recorded for the 105 fields; don't replace the complete inventory with invented fields or fake completion percentages.
+- All values/statuses/counters must come from actual persisted settings/validation state, never hardcoded visual demo data.
+- Keep approved five-item bottom navigation unchanged.
+- Support Light/Dark/System, correct status/navigation bars and dialogs, accessibility targets >=48dp, font scaling, TalkBack, and API 27 compatibility.
+- Preserve the previously approved safe defaults and isolation rules: United States / New York / America/New_York as safe global baseline where applicable; Clone override → Global → isolated safe default; never silently inherit host device or another clone's device identity, MAC, time/date, location, region, or network values. Existing user-approved global values must not be silently overwritten.
+
+ENGINEERING / SAFETY CONSTRAINTS
+- Before source edits, update the standalone Priority-One checklist and architecture decision map with this full reference-driven scope and acceptance criteria.
+- Work only on feat/veyra-vault-product-foundation through isolated commits/PR #4. PR #4 must remain OPEN + DRAFT + UNMERGED. Never modify main, force-push, or merge.
+- Do not alter CloneStore, existing clone records, ID reservations, accounts, sessions, tokens, cookies, installed app data, or profile records as part of UI styling.
+- Separate UI presentation from persistence/resolver/runtime logic. Do not create fake controls or claim unsupported device/network spoofing.
+- No destructive migrations or schema changes under this UI task. Any required functional capability must be separately specified and tested.
+- Build/test the three screen families (Hub, Global editor, Clone editor) in Persian RTL and English LTR, Light/Dark/System, API 27 and a modern API; verify real values, save/reload, reset-to-safe-default, fallback display and clone isolation.
+- Keep physical Huawei DUB-LX1 verification separate from emulator CI evidence.
+
+ACCEPTANCE / STATUS
+- REFERENCE_RECEIVED: yes (four images inspected; third image is a duplicate/alternate of the first).
+- A-01 textual baseline: reference-specific requirements now grounded by user images.
+- A-01 VERIFIED: no; source comparison still required.
+- A-02/A-03 implementation: not started under this new reference-driven spec. Earlier "implemented but unverified" notes remain historical claims only until source and tests confirm.
+- Next action: update standalone checklist and decision map, then inspect current Settings Hub, Global editor and Clone editor source/UI resources and produce a file-by-file implementation plan. Only then begin bounded implementation.
