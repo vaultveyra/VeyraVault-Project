@@ -30,7 +30,9 @@ Files inspected:
 - `ProcessRecord.java`
 - `BProcessManagerService.java`
 
-The AIDL declares **34 active methods**. Commented-out declarations (`hasAccountAccess`, `createRequestAccountAccessIntentSenderAsUser`, and `onAccountAccessed`) are not active transactions and are excluded.
+The immutable upstream AIDL at the pinned Engine commit declares **34 active methods**. Commented-out declarations (`hasAccountAccess`, `createRequestAccountAccessIntentSenderAsUser`, and `onAccountAccessed`) are not active transactions and are excluded.
+
+The prepared VeyraVault build workspace intentionally adds **one VeyraVault-only AIDL extension** after the exact upstream checkout: `int[] getKnownAccountUserIds();`. It is inserted by `scripts/prepare_workspace.py:harden_account_manager_id_inventory()` as the Stage 8.38 read-only numeric AccountManager bucket inventory. Therefore the actual prepared build interface has **35 active methods = 34 pinned upstream methods + 1 documented VeyraVault overlay extension**. The extension is not part of the upstream commit and must be audited separately from the 34 base methods.
 
 ## Complete active AIDL method matrix
 
@@ -70,6 +72,16 @@ The AIDL declares **34 active methods**. Commented-out declarations (`hasAccount
 | 32 | `getAccountsAndVisibilityForPackage` | Numeric bucket; explicit `packageName` targets visibility query | Target package must be separately authorized |
 | 33 | `registerAccountListener` | Empty implementation | Listener registration is not implemented |
 | 34 | `unregisterAccountListener` | Empty implementation | Listener unregistration is not implemented |
+
+## VeyraVault prepared-workspace extension (method 35)
+
+| # | Prepared AIDL method | Origin | Current source behavior | Scope finding |
+|---:|---|---|---|---|
+| 35 | `getKnownAccountUserIds` | VeyraVault Stage 8.38 overlay only; not in the immutable upstream AIDL | Returns a sorted `int[]` containing validated numeric keys from `mUserAccountsMap`; throws `RemoteException` when the initial account-map load is unconfirmed or an invalid bucket is found | ID-only inventory; no account payload, package attribution, credential or token is returned |
+
+The overlay is applied only to the disposable `build_workspace` after the exact upstream Engine commit has been verified. Its source markers are `VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY_AIDL` and `VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY`. The app wrapper `Engine.getKnownAccountUserIds()` resolves the exact `IBAccountManagerService` Binder interface by reflection, validates the returned `int[]`, rejects negative or duplicate IDs, and returns an immutable sorted list. It deliberately calls the service interface directly; it is not a `BAccountManager` facade transaction.
+
+This extension only supports diagnostics/ID-only inventory. It does not change Clone ID allocation, promote a global allocator, claim account isolation, read account names/passwords/userData/tokens, or mutate `accounts.conf`.
 
 ## Cross-cutting source findings
 
@@ -126,13 +138,14 @@ In addition, `getPackagesAndVisibilityForAccount` returns an empty map. These me
 
 The Stage 8.47 audit test must:
 
-1. Parse active AIDL method declarations and require exactly the 34 named methods in this document, with no missing, duplicate or unexpected transaction.
-2. Verify that every AIDL method has a service implementation and is assigned exactly one documented classification.
+1. Read the raw upstream AIDL from the pinned Engine Git object (`git show <pinned-commit>:<AIDL path>`) and require exactly the 34 named upstream methods, with no missing, duplicate or unexpected transaction.
+2. Parse the prepared workspace AIDL and require exactly 35 active methods: those same 34 upstream methods plus exactly one Stage 8.38 `getKnownAccountUserIds` extension. Verify both overlay markers and that the patch function is invoked only after pinned-source verification.
+3. Verify all 34 upstream AIDL methods have service and `BAccountManager` facade implementations and exactly one upstream classification. Verify the additional inventory method is a direct Binder-service extension (not a facade method) with a matching service implementation and fail-closed ID-only semantics.
 3. Guard the numeric map and record schema (`Map<Integer, BUserAccounts>`, no package owner in BUserAccounts/BAccount).
 4. Guard the known Binder identity gap (PID→ProcessRecord package helper exists but does not validate requested userId).
 5. Guard the getAuthToken Bundle package input and distinguish custom TokenCache from persistent authTokens.
 6. Guard the Session's missing immutable AccountScope and the six empty/stub methods.
-7. Remain strictly read-only: no account-store file opening, account/password/token enumeration, cache mutation, Engine install/uninstall, CloneStore write, allocator activation or migration.
+8. Remain strictly read-only: no account-store file opening by this audit, account/password/token enumeration, cache mutation, Engine install/uninstall, CloneStore write, allocator activation or migration.
 
 A PASS means the pinned source was inventoried consistently. It does **not** mean AccountManager isolation is implemented or verified.
 
