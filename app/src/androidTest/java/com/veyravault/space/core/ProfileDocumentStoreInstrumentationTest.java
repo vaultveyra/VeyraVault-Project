@@ -231,7 +231,7 @@ public class ProfileDocumentStoreInstrumentationTest {
         ProfileDocumentResolver.FieldResult safe =
                 ProfileDocumentResolver.resolve("timeZoneId", cloneAfterReset,
                         globalAfterClear, ProfileFieldRegistry.createSafeDefaults());
-        assertEquals("UTC", safe.value);
+        assertEquals("America/New_York", safe.value);
         assertEquals(ProfileDocumentResolver.Source.SAFE_DEFAULT, safe.source);
     }
 
@@ -252,7 +252,7 @@ public class ProfileDocumentStoreInstrumentationTest {
         ProfileDocumentResolver.FieldResult safe = ProfileDocumentResolver.resolve(
                 "timeZoneId", loadedSafe, ProfileDocumentStore.readGlobalStrict(testContext),
                 ProfileFieldRegistry.createSafeDefaults());
-        assertEquals("UTC", safe.value);
+        assertEquals("America/New_York", safe.value);
         assertEquals(ProfileDocumentResolver.Source.SAFE_DEFAULT, safe.source);
 
         ProfileDocument inheritGlobal = new ProfileDocument();
@@ -530,7 +530,7 @@ public class ProfileDocumentStoreInstrumentationTest {
         ProfileDocumentResolver.FieldResult stillCloneB = ProfileDocumentResolver.resolve(
                 "timeZoneId", cloneBAfterReset, globalAfterReset,
                 ProfileFieldRegistry.createSafeDefaults());
-        assertEquals("UTC", inheritedA.value);
+        assertEquals("America/New_York", inheritedA.value);
         assertEquals(ProfileDocumentResolver.Source.GLOBAL, inheritedA.source);
         assertEquals("Europe/Paris", stillCloneB.value);
         assertEquals(ProfileDocumentResolver.Source.CLONE, stillCloneB.source);
