@@ -1,0 +1,183 @@
+# Stage 8.46 — Profile Settings UX and Session Source-of-Truth Contract
+
+Status: design contract only. No runtime code, profile values, CloneStore records, sessions, accounts, tokens, cookies, app data, or Engine state are changed by this stage.
+
+## 1. Goals
+
+Deliver a consistent, phone-Settings-style experience for both:
+- Global Environment Profile
+- Per-Clone Environment Profile
+
+Make the profile editor, effective-value resolver, runtime application evidence, and per-Clone session diagnostics describe the same profile snapshot for the exact Clone identity.
+
+This stage does not promise that every Android API, hardware property, network identity, or third-party service value can be overridden. A field is represented as applied only after a supported adapter performs a scoped operation and a trustworthy readback confirms the expected value.
+
+## 2. UI contract
+
+### 2.1 Settings-style layout
+
+- Use a clear page title, short description, and search field.
+- Group fields into expandable/collapsible settings categories with a leading category icon, category title, and optional field count.
+- Render each field as a compact settings row: field icon where available, localized title, one-line current/effective value, inheritance/source hint, status indicator, and a trailing help affordance.
+- Keep touch targets accessible and support Persian RTL and English LTR.
+- Preserve existing five-item bottom navigation and existing Settings/Clone entry points.
+- Avoid displaying long implementation metadata permanently in every row. Show technical details inside the field's help sheet/dialog.
+- Use existing app theme colors and support light, dark, and system appearance without changing profile persistence.
+
+### 2.2 Per-field help
+
+Every registry field must have a contextual help view opened by a visible question-mark/help icon. It must be generated from reviewed field metadata and localized labels, not generic repeated copy.
+
+The help view should show:
+1. What the field means.
+2. Which virtual-app/runtime surface may consume it.
+3. Effective value and source: Clone override, Global fallback, or Safe Default.
+4. Capability and honest state: APPLIED, STORED_ONLY, NOT_TESTED, FAILED, UNSUPPORTED, or NOT_APPLICABLE.
+5. Adapter ID, Android/API support, privacy class, and readback method where relevant.
+6. A clear limitation/explanation and safe configuration guidance.
+7. Whether the field is editable. Read-only, observed-only, platform-restricted, and service-owned fields must not display an editable control.
+
+Do not imply that city/country metadata changes GPS or IP geolocation; a configured IP string changes network egress; device metadata changes Android Build; or a saved value is consumed by a third-party app.
+
+### 2.3 Field defaults and reset actions
+
+Preserve and clarify the existing per-field operations:
+- Global profile: “Use Safe Default” marks only the selected field as Safe Default.
+- Clone profile: “Use Global” clears only the selected Clone override and marks it as inherited.
+- Clone profile: “Use Safe Default” marks only the selected Clone field as Safe Default.
+- Editable fields may expose a clearly labeled “Use default value” action only when the registry defines a validated, non-null safe default.
+- If no safe default exists, do not invent one or silently substitute the host phone's value. Show “No safe default — configure manually” or the equivalent localized explanation.
+- Boolean fields use a switch; enumerated values use a selection control; numeric and text values use validated inputs.
+- Resetting one field must not alter neighboring fields. Coordinate-pair invariants remain enforced; disabling/resetting location must not leave an enabled location profile with incomplete coordinates.
+- All mutations remain asynchronous, commit-aware, and followed by a fresh read. UI must not show success before persistence reports success.
+
+## 3. Effective profile source-of-truth
+
+### 3.1 Identity
+
+The profile scope is the composite tuple:
+
+`CloneIdentity = (packageName, virtualUserId)`
+
+Never key profile snapshots, caches, runtime evidence, or session summaries by numeric userId alone. Two package names may legitimately share a numeric virtual userId and must remain isolated.
+
+### 3.2 Per-field precedence
+
+For each field independently:
+
+1. Valid explicit Clone override.
+2. Valid Global profile value.
+3. Registry Safe Default, only if a reviewed safe default exists.
+4. Otherwise explicit UNCONFIGURED / UNKNOWN state.
+
+An explicit Clone INHERIT_GLOBAL state blocks legacy Clone fallback. An explicit SAFE_DEFAULT state blocks legacy fallback. Invalid values fail closed and must not resurrect stale legacy data.
+
+### 3.3 Immutable effective snapshot
+
+Introduce/retain one immutable effective profile snapshot per composite Clone identity and revision. It must include:
+- packageName and virtualUserId;
+- Clone document revision and Global document revision;
+- schema version;
+- per-field resolved value, source, validation result, capability and apply status;
+- deterministic fingerprint over the effective values relevant to runtime;
+- creation/read time and stale/current state.
+
+The editor, runtime provider, runtime applier, and session diagnostics should consume the same resolved snapshot contract. Do not create a second independently editable “session identity” document.
+
+A settings mutation increments the relevant revision/fingerprint and invalidates older runtime evidence. A stale readback must be shown as NOT_TESTED/STALE, not APPLIED.
+
+## 4. Session and runtime evidence contract
+
+The per-Clone session/environment screen must display three distinct layers:
+- Configured: value stored in Clone or Global profile.
+- Resolved: effective value selected by precedence for this exact Clone.
+- Observed: value read back from the actual target runtime/API.
+
+A field can be APPLIED only when:
+- the runtime operation is supported and completed;
+- the observed process/package identity matches the expected Clone scope;
+- readback is from the relevant target runtime, not the host app's UI;
+- observed value matches the resolved value;
+- evidence revision/fingerprint matches the current effective profile.
+
+Otherwise use truthful states such as STORED_ONLY, NOT_TESTED, FAILED, UNSUPPORTED, or OBSERVED_ONLY. Historical evidence must be labeled with its timestamp and must not imply the process is currently alive.
+
+For unsupported fields, display the configured/resolved metadata and the precise limitation; do not report that a third-party app receives it.
+
+## 5. Runtime and privacy boundaries
+
+- Supported process-scoped locale/time-zone application and package/user-scoped Engine hooks may be extended only with exact-scope validation and readback tests.
+- Location behavior must remain scoped to the target Clone and must be verified through the Engine's own readback and device tests.
+- Network profile fields require an actual supported routing provider, DNS/IPv4/IPv6 routing, and external egress/leak tests. A stored IP string is never proof of routing.
+- Manufacturer/model/build, hardware, ABI, sensor, battery, memory, and display facts must not be fabricated as physical facts.
+- Platform-restricted identifiers (IMEI, MEID, IMSI, serial, Android ID, MAC/BSSID and similar) remain read-only/platform-controlled.
+- Account IDs, authenticator tokens, push tokens, Play Integrity and other service-owned values must remain truthful and service-controlled.
+- Do not bypass anti-fraud, account eligibility, device-integrity, or security controls. Do not conceal virtualization or claim a cloned app is a separate physical handset.
+
+## 6. Account and session isolation blocker
+
+The existing source audit identified that the pinned Engine's persistent AccountManager bucket is keyed by numeric virtual userId in `accounts.conf`, while VeyraVault's Clone identity is packageName + userId and its allocator can reuse/share numeric IDs across packages.
+
+This is a known architectural blocker, not a UI issue. Before changing Engine AccountManager, Session, token, or persistent account paths:
+- complete the method-by-method AIDL/facade/proxy/service/storage/cache/session scope matrix;
+- capture and validate trusted Binder caller identity at synchronous entry;
+- carry immutable validated scope through asynchronous callbacks;
+- add synthetic package/account/token isolation tests;
+- preserve legacy ambiguous account buckets byte-for-byte;
+- provide a reviewed backup, migration, rollback and explicit user-consent plan.
+
+No account/session migration, re-keying, copying, deletion, ID remapping, or token cleanup is authorized by this design document.
+
+## 7. Acceptance tests
+
+### UI and localization
+- Global and Clone editors use the same visual components and category ordering.
+- Every field with a registry entry has a help affordance and accurate localized explanation.
+- Help content correctly describes capability, adapter, API support, privacy class and readback.
+- Persian RTL and English LTR render without clipping on small screens.
+- Light, dark and system theme render legibly.
+- Search finds localized label, stable key, category and help terms.
+
+### Default/reset semantics
+- Global Safe Default changes only the selected field.
+- Clone Use Global removes only the selected override.
+- Clone Safe Default changes only the selected field.
+- Missing safe defaults remain unconfigured; no host value is imported.
+- Invalid input and incomplete location coordinate pairs are rejected.
+- Persistence failure leaves the prior UI/document state intact and displays an error.
+
+### Resolver and isolation
+- Clone override wins over Global per field.
+- Unset Clone field inherits Global per field.
+- Explicit Safe Default and INHERIT_GLOBAL suppress stale legacy Clone values.
+- Same numeric userId with different package names yields distinct snapshots, caches, fingerprints and statuses.
+- Same package with different userIds yields distinct snapshots.
+- Global revision changes refresh inherited values but do not overwrite explicit Clone overrides.
+
+### Runtime/session evidence
+- Editor and session diagnostics resolve the same composite identity and profile fingerprint.
+- Locale/time-zone tests assert target-process readback.
+- Location tests assert exact package/user Engine readback.
+- A profile revision change invalidates previous APPLIED evidence.
+- A host-process readback cannot satisfy target-Clone APPLIED status.
+- STORED_ONLY and NOT_TESTED never render as APPLIED.
+- Third-party app/server observations are recorded as external evidence, not assumed from the VeyraVault UI.
+
+### Preservation and regression
+- Existing CloneStore keys/records, IDs, app data, accounts, credentials, tokens, sessions and cookies remain unchanged.
+- No Room activation, schema migration, cleanup, re-key, or startup lifecycle change is included.
+- Existing five-item navigation and current Clone launch behavior remain unchanged.
+
+## 8. Delivery sequence
+
+1. Implement settings-style category/row components and contextual help, presentation-only.
+2. Add source-contract and UI instrumentation tests; run CI and inspect APK.
+3. Add only validated safe-default actions and reset labels, preserving existing repository APIs.
+4. Add/align immutable effective snapshot and revision/fingerprint diagnostics without changing account/session persistence.
+5. Complete AccountManager scope design and synthetic tests before any Engine account/session runtime patch.
+6. Expand runtime adapters one capability at a time, with exact-scope readback and physical-device verification.
+7. Keep PR #4 open, Draft and unmerged; do not modify `main`.
+
+## 9. Explicit non-actions
+
+This document-only stage does not change Java/Kotlin runtime code, Android manifest, Gradle dependencies, profile values, CloneStore, clone IDs, pending reservations, Engine installation, Room state, account/session/token/cookie data, network routing, GPS, device identifiers, or the signed APK. Physical-device behavior remains unverified until tested on the user's device.
