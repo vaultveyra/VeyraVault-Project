@@ -393,7 +393,14 @@ public final class AsyncCloneRepository implements AutoCloseable {
         }, callback);
     }
 
-    /** Clears all clone location overrides atomically while preserving locale/time-zone fields. */
+    private static final String[] LOCATION_PROFILE_FIELDS = new String[]{
+            "locationEnabled", "latitude", "longitude", "countryCode", "regionCode",
+            "cityName", "locationResolution", "timeZoneId", "localeTag", "currencyCode",
+            "dateFormat", "timeFormat", "measurementSystem", "distanceUnit",
+            "temperatureUnit", "weightUnit", "lengthUnit", "weekStart"
+    };
+
+    /** Resets the complete typed location tuple to Global in one document revision. */
     public void clearCloneLocationOverrides(String packageName, int userId,
                                              Callback<Boolean> callback) {
         if (packageName == null || packageName.trim().isEmpty() || userId < 0) {
@@ -401,10 +408,41 @@ public final class AsyncCloneRepository implements AutoCloseable {
             return;
         }
         enqueue(() -> {
-            for (String field : new String[]{"locationEnabled", "latitude", "longitude"}) {
-                if (!ProfileDocumentStore.clearCloneField(appContext, packageName, userId, field)) throw new PersistenceFailureException("Typed Clone inheritance marker failed: " + field);
+            ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
+            for (String field : LOCATION_PROFILE_FIELDS) typed.markInheritGlobal(field);
+            if (!ProfileDocumentStore.saveCloneDocument(appContext, packageName, userId, typed))
+                throw new PersistenceFailureException("Complete typed Clone location inheritance was not committed");
+            try {
+                for (String field : new String[]{"locationEnabled", "latitude", "longitude", "localeTag", "timeZoneId"}) {
+                    if (!ProfileStore.clearCloneOverrideField(appContext, packageName, userId, field))
+                        throw new IllegalStateException("Legacy Clone field cleanup returned false: " + field);
+                }
+            } catch (Exception mirrorFailure) {
+                throw new PersistenceFailureException(
+                        "Typed Clone location now inherits Global, but legacy mirror cleanup failed: "
+                                + safeMessage(mirrorFailure));
             }
-            if (!ProfileStore.clearCloneLocationOverrides(appContext, packageName, userId)) throw new PersistenceFailureException("Clone inherits Global safely, but Legacy location cleanup failed");
+            return Boolean.TRUE;
+        }, callback);
+    }
+
+    /** Resets the complete Global location tuple to registry Safe Isolated Defaults in one revision. */
+    public void resetGlobalLocationProfileToSafeDefaults(Callback<Boolean> callback) {
+        enqueue(() -> {
+            ProfileDocument typed = ProfileDocumentStore.readGlobalStrict(appContext);
+            for (String field : LOCATION_PROFILE_FIELDS) typed.markSafeDefault(field);
+            if (!ProfileDocumentStore.saveGlobalDocument(appContext, typed))
+                throw new PersistenceFailureException("Complete Global Safe Default location tuple was not committed");
+            try {
+                for (String field : new String[]{"locationEnabled", "latitude", "longitude", "localeTag", "timeZoneId"}) {
+                    if (!ProfileStore.clearGlobalField(appContext, field))
+                        throw new IllegalStateException("Legacy Global field cleanup returned false: " + field);
+                }
+            } catch (Exception mirrorFailure) {
+                throw new PersistenceFailureException(
+                        "Global typed location now uses Safe Isolated Defaults, but legacy mirror cleanup failed: "
+                                + safeMessage(mirrorFailure));
+            }
             return Boolean.TRUE;
         }, callback);
     }
