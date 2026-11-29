@@ -1,0 +1,76 @@
+VEYRAVAULT — DOC-FIRST EXECUTION ADDENDUM
+Date: 2026-11-29
+Status: ACTIVE — AUTHORITATIVE EXECUTION REQUIREMENTS
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4 MUST REMAIN OPEN, DRAFT, AND UNMERGED.
+
+1. MANDATORY DOCUMENT-FIRST GATE
+Before implementing any new user request, correction, feature, UI change, runtime change, or test change:
+- Convert the full request into an actionable engineering specification.
+- Update the authoritative TXT prompt/execution documents FIRST.
+- The spec must contain intent, scope, exact behavior, UI/UX, architecture/data flow, dependencies, data-safety limits, platform capabilities, acceptance criteria, automated/manual tests, rollback/recovery, out-of-scope items, and reproducible commands when applicable.
+- Never include secrets, tokens, passwords, or signing credentials.
+- Preserve history. Append dated amendments; do not silently replace earlier decisions.
+- Verify the TXT update. If it cannot be verified, STOP before application source changes.
+- Track each task as SPEC_RECORDED, IN_PROGRESS, IMPLEMENTED_NOT_VERIFIED, VERIFIED, BLOCKED, or DEFERRED. A commit is not verification.
+
+2. HOST DEVICE IS NOT A CLONE PROFILE SOURCE
+The real Android host device is outside the target Clone's profile precedence chain. A Clone must never receive host-derived locale, timezone, country/region, city, coordinates, device identity, network identity, or other host values as an implicit fallback when its own settings are absent, invalid, unavailable, stale, or fail to apply.
+
+Strict per-field precedence:
+1) Valid override for exact composite Clone identity (packageName, virtualUserId).
+2) Valid Global VeyraVault profile value.
+3) Validated deterministic Safe Isolated Default owned by VeyraVault.
+4) Explicit UNCONFIGURED / UNKNOWN / UNSUPPORTED / FAILED state.
+
+Host information is NOT a fourth fallback. Global Profile is the final shared user-configured baseline ("last wall") for Clone fields without valid Clone overrides. Program-owned Safe Isolated Defaults are the deterministic fallback beneath Global. Host data is outside this chain.
+
+Controlled APIs must receive safe deterministic values before target app code can observe them. Provider/IPC/runtime failure must fail closed according to field severity and never silently expose host baseline. Host baseline may be used internally only for safe process cleanup/rebinding, never as target Clone effective values. Prevent previous-Clone cache leakage, same-numeric-userId cross-package collisions, stale revisions and multiprocess leakage. Effective snapshots must be immutable and cache keys include exact Clone identity, revision and schema.
+
+Stored or Resolved does not mean Applied. APPLIED requires a supported adapter and readback from the target Clone process. Unsupported, Not Tested and Failed states must remain explicit. Do not fabricate protected identifiers, spoof platform attestation, evade anti-fraud/security, or claim unsupported Android APIs are virtualized.
+
+3. APPROVED VIRTUAL PROFILE BASELINE
+United States / New York / New York City; locale en-US; timezone America/New_York; currency USD; US customary units; latitude 40.7128; longitude -74.0060. This applies only to virtual profile documents and must not change host settings, real GPS, network route or public IP. Location-enabled is a virtual-profile preference only where a verified scoped adapter supports it.
+
+4. BIDIRECTIONAL LOCATION COHERENCE
+- Selecting a known city updates curated country/region/city, coordinates, IANA timezone and relevant formatting preferences in the same scope.
+- Coordinate reverse mapping may update city/country/timezone only with a trusted local catalog or verified high-confidence geocoder result.
+- Unknown/custom coordinates remain Custom/Unresolved. Never guess, retain misleading stale city metadata, or claim an unverified reverse-geocode.
+- Global writes affect Global only. Clone writes affect only exact (packageName, virtualUserId).
+- GPS/city selection never fabricates or changes public IP/VPN status; those are real network observations/routing.
+
+5. APPROVED SETTINGS UI
+Settings Hub and Global System Profile editor designs have user approval for implementation. Implement Persian/English, real RTL/LTR, professional consistent icons, categorized fields, clear help, validation, source and honest runtime status, Light/Dark/System, accessibility, and the five-item navigation: Dashboard, Spaces, Add (+), VPN, Settings. Persian quick-lock label must be "قفل فوری" below its lock icon. Global header: "تنظیمات اصلی VeyraVault / VeyraVault Global App Settings". Clone header: validated app display name, canonical human-visible Space number from CloneStore helper, and package name. Other screens require individual mockup and user approval before visual implementation.
+
+6. PARALLEL WORKSTREAMS
+A. P0 Global/Clone profile, strict precedence, host isolation, runtime provider/hooks and readback.
+B. Approved Settings Hub and Global Profile UI in Persian/English/RTL/LTR.
+C. Bidirectional location/country/city/coordinate synchronization.
+D. Automated tests, CI, APK audit and compatibility.
+Keep all workstreams visible; CI debugging must not silently cancel approved UI work. Sequence conflicting edits to the same source file; retrieve fresh SHAs before each write.
+
+7. REQUIRED ACCEPTANCE TESTS
+- Clone override wins only for its field; other fields inherit Global independently.
+- Missing/invalid Clone falls to Global; invalid/missing Global falls to Safe Isolated Default; no host-derived value becomes target Clone effective value.
+- Different package names with same numeric virtualUserId remain isolated.
+- Global writes do not rewrite Clone overrides; Clone writes do not rewrite Global/other Clones.
+- Provider failure, cold start, rebind, stale cache, profile revision change and multiprocess access do not expose host/previous-Clone values through controlled APIs.
+- Clone header uses validated identity and canonical Space number; Global survives Clone deletion.
+- Known city -> coordinates/timezone works; trusted coordinates -> city works; unknown coordinates remain Custom/Unresolved without stale metadata.
+- GPS changes never fabricate/change IP/VPN.
+- Persian/English, RTL/LTR, theme, navigation and supported API 27 paths are tested.
+- Every APPLIED claim has target-process readback evidence.
+- Full required CI jobs pass. Emulator and physical-device evidence are separate.
+
+8. EXECUTION REPORT
+Every continuation reports previous PASS/FAIL/IN_PROGRESS with evidence; live branch/HEAD/PR/CI; each workstream state; changed files and commit; tests and outcomes; unverified/blocked/deferred items; next bounded action.
+
+9. GOVERNANCE
+PR #4 remains OPEN + DRAFT + UNMERGED. Never modify main directly, merge or force-push. No destructive CloneStore, clone, reservation, account, credential, token, session, cookie or app-data changes without separate explicit approval and reviewed recovery plan. No Room migration/cutover or storage re-key in this scope. Never claim permanent GitHub access or physical-device success without current evidence.
+
+10. CHECKPOINT 2026-11-29
+Live PR #4 HEAD at documentation checkpoint: cc7ed668b006252ac5cd58af3202b1d295987dd3.
+CI run #1511 (ID 46265865407) passed on that HEAD: unsigned build/audit job passed; isolated signing job skipped. No signed artifact or physical-device validation is claimed.
+Source audit confirms SetLocationActivity currently persists legacy locationEnabled/latitude/longitude for a Clone, while city presets only select coordinates; typed country/region/city/timezone synchronization and explicit unknown-coordinate state are not yet implemented.
+Next P0 unit: implement a scope-aware atomic location profile update/catalog, then tests for city presets, custom coordinates, Global/Clone isolation, and legacy runtime mirror partial-failure reporting before UI wiring.
