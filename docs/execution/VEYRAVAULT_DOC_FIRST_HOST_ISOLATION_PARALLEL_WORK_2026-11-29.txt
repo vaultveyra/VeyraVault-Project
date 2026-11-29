@@ -1179,3 +1179,65 @@ State:
 - NOT_STARTED: no new Engine/AIDL production behavior or account-store migration has been implemented by this section.
 - Existing Stage 8.37 build-time normalization only fixes embedded userId to match the outer numeric bucket key; it must not be represented as package/user composite isolation.
 - PR #4 Open + Draft + Unmerged; main untouched.
+27.1. PINNED ENGINE SOURCE INVENTORY — ALL 34 ACCOUNTMANAGER AIDL TRANSACTIONS
+
+Source provenance:
+- Exact upstream source repository: `ALEX5402/NewBlackbox`.
+- Exact immutable Engine commit audited: `89b59836c66f173756a4ae258cf379a957649820`.
+- Read-only source paths: `Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/accounts/IBAccountManagerService.aidl`, `BAccountManagerService.java`, `BUserAccounts.java`, `BAccount.java`, `TokenCache.java`, `BAccountManager.java`, `IAccountManagerProxy.java`, `ProcessRecord.java`, and `BProcessManagerService.java`.
+- The AIDL declares exactly 34 active method transactions. The commented `hasAccountAccess`, `createRequestAccountAccessIntentSenderAsUser` and `onAccountAccessed` declarations are not active transactions and are not counted.
+
+Complete AIDL transaction inventory (34):
+1. `getPassword` — numeric userId bucket direct read.
+2. `getUserData` — numeric userId bucket direct read.
+3. `getAuthenticatorTypes` — numeric bucket account-type scan.
+4. `getAccountsForPackage` — numeric bucket plus explicit target package visibility filter; target package is not trusted caller identity.
+5. `getAccountsByTypeForPackage` — numeric bucket plus explicit target package visibility filter.
+6. `getAccountsAsUser` — numeric bucket enumeration.
+7. `getAccountByTypeAndFeatures` — numeric bucket + Binder PID-derived package filter; helper does not validate the requested userId against ProcessRecord.userId.
+8. `getAccountsByFeatures` — same caller-package helper and userId validation gap.
+9. `addAccountExplicitly` — delegates to `addAccountExplicitlyWithVisibility`, which selects numeric bucket.
+10. `removeAccountAsUser` — numeric bucket, asynchronous RemoveAccountSession.
+11. `removeAccountExplicitly` — numeric bucket direct mutation.
+12. `copyAccountToUser` — independently selects numeric `userFrom` and `userTo` buckets, then runs an asynchronous Session; no package scope is passed.
+13. `invalidateAuthToken` — numeric bucket plus custom TokenCache invalidation keyed in part by numeric userId.
+14. `peekAuthToken` — persistent numeric bucket token read.
+15. `setAuthToken` — persistent numeric bucket token write.
+16. `setPassword` — numeric bucket password write and clears that account's persistent token map; invalidates cache entries by userId/account.
+17. `clearPassword` — delegates to `setPassword`.
+18. `setUserData` — numeric bucket user-data write.
+19. `updateAppPermission` — empty implementation; AIDL signature does not carry userId.
+20. `getAuthToken` — numeric bucket + persistent token lookup; custom TokenCache package string comes from `loginOptions[KEY_ANDROID_PACKAGE_NAME]`, while Binder PID is separately placed into `KEY_CALLER_PID`; this is not a validated AccountScope.
+21. `addAccount` — numeric bucket and asynchronous Session.
+22. `addAccountAsUser` — empty implementation.
+23. `updateCredentials` — numeric bucket and asynchronous Session.
+24. `editProperties` — numeric bucket and asynchronous Session.
+25. `confirmCredentialsAsUser` — empty implementation.
+26. `accountAuthenticated` — numeric bucket read/update.
+27. `getAuthTokenLabel` — numeric bucket and asynchronous Session.
+28. `getPackagesAndVisibilityForAccount` — currently returns an empty `HashMap`; not an implemented visibility inventory.
+29. `addAccountExplicitlyWithVisibility` — numeric bucket write plus caller-supplied visibility map.
+30. `setAccountVisibility` — numeric bucket; explicit packageName is the target visibility entry.
+31. `getAccountVisibility` — numeric bucket; explicit packageName is the target visibility entry.
+32. `getAccountsAndVisibilityForPackage` — numeric bucket; explicit packageName is the target visibility query.
+33. `registerAccountListener` — empty implementation.
+34. `unregisterAccountListener` — empty implementation.
+
+Additional confirmed source facts:
+- `mUserAccountsMap` is `Map<Integer, BUserAccounts>`; persistent `accounts.conf` stores that numeric-key map. Stage 8.37 build-workspace normalization repairs `BUserAccounts.userId` from the authoritative outer numeric key; it does not add package ownership or composite storage scope.
+- `BUserAccounts` has `int userId` and `List<BAccount> accounts`, but no packageName. `BAccount` holds account, password, accountUserData, visibility, authTokens and last-authenticated time, but no packageName.
+- Persistent `BAccount.authTokens` is a `HashMap<String,String>` within the numeric bucket and keyed by token type; it is not package-scoped.
+- `TokenCache` has `(userId, Account, authTokenType, packageName)` fields. Its packageName is populated from the callerPkg passed to its constructor; in getAuthToken the source callerPkg is read from the Bundle `KEY_ANDROID_PACKAGE_NAME`, not the trusted Binder helper.
+- `BAccountManager` facade forwards `BActivityThread.getUserId()` for the ordinary user-scoped methods. It forwards target packageName explicitly for package-visibility methods. `updateAppPermission` has no userId in its AIDL/facade route and is currently empty.
+- `IAccountManagerProxy.invoke()` delegates to the base proxy; the active facade route supplies the numeric userId. `GoogleAccountManagerProxy.inject()` remains empty per Stage 8.40; do not describe its mock values as an active path.
+- `getCallingPackageName()` uses `Binder.getCallingPid()` → `BProcessManagerService.findProcessByPid()` → `ProcessRecord.getPackageName()`, but does not validate `ProcessRecord.userId` and has no requested userId parameter. Only the two feature-listing APIs use this helper in the audited service code; getAuthToken uses the untrusted Bundle value.
+- Session objects retain `BUserAccounts mAccounts` and do not capture a validated immutable `(packageName,userId)` scope. Binder identity cannot safely be re-read from an asynchronous callback.
+
+Read-only result:
+- The current AccountManager boundary remains NOT ISOLATED by VeyraVault's Clone pair identity. The source inventory confirms numeric-bucket selection, untrusted/missing caller scope, incomplete/stub APIs and asynchronous scope loss.
+- This inventory did not call a running AccountManager, access accounts.conf, read an account/password/userData/token/session, or mutate persistent data.
+- No Engine source, AIDL, CloneStore, Space/Clone ID, account data, reservation, or allocator was changed.
+
+Next implementation step (still read-only):
+- Create Stage 8.47 source matrix documentation plus a CI source-contract parser that requires all 34 active AIDL names to be covered exactly once and validates the high-risk source anchors above. Run it after the pinned Engine checkout/preparation in the same build job.
+- Do not implement AccountScope, composite persistence, dual-write or migration until the complete matrix is reviewed and synthetic cross-package tests are specified. Preserve all legacy ambiguous buckets.
