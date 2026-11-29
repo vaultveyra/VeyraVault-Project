@@ -311,7 +311,27 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         View view = categoryHeaders.get(categoryKey);
         if (!(view instanceof TextView)) return;
         boolean expanded = Boolean.TRUE.equals(categoryExpanded.get(categoryKey));
-        ((TextView) view).setText((expanded ? "▾  " : "▸  ") + displayCategory(categoryKey));
+        ((TextView) view).setText((expanded ? "▾  " : "▸  ")
+                + categoryIcon(categoryKey) + "  " + displayCategory(categoryKey)
+                + "  ·  " + categoryFieldCount(categoryKey));
+    }
+
+    private String categoryIcon(String categoryKey) {
+        if ("Locale & Formatting".equals(categoryKey)) return "🌐";
+        if ("Location".equals(categoryKey)) return "📍";
+        if ("Device & OS".equals(categoryKey)) return "📱";
+        if ("Network".equals(categoryKey)) return "🌐";
+        if ("Identifiers & Services".equals(categoryKey)) return "🪪";
+        if ("Browser & WebView".equals(categoryKey)) return "🧭";
+        return "🔒";
+    }
+
+    private int categoryFieldCount(String categoryKey) {
+        int count = 0;
+        for (ProfileFieldRegistry.Field field : ProfileFieldRegistry.all()) {
+            if (categoryKey.equals(field.category)) count++;
+        }
+        return count;
     }
 
     private void showFieldHelp(ProfileFieldRegistry.Field field,
