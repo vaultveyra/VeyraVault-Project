@@ -1052,3 +1052,25 @@ Test correction (no weakening of lazy acceptance):
 Status:
 - SPEC_RECORDED: allow zero cards before any category header enters prefetch; incremental scroll required for first visible materialization and full traversal.
 - NOT_VERIFIED: actual visible materialization, search/category semantics and complete bottom traversal until the corrected test passes CI.
+25.9. IMPLEMENTATION CHECKPOINT — INCREMENTAL VIEWPORT TEST AND MAIN-THREAD SNAPSHOT FIX (2026-11-29)
+
+CI #1591 exact test result:
+- Run ID `46292216319`, tested head `b2c29abe8440da04ac5319a8c900b3d553051f49`, main instrumentation Step 79 failed exactly one test out of 140; all other 139 tests passed.
+- Artifact ID `15322169833`, size 195343 bytes, ZIP SHA-256 `60e6b43909bc0da82ba78e3d03c55b164259a652cd6e2b7472731efcb6bb0629`.
+- New lazy test failed at its initial wait after 20.369s with `cards=0, categories=7, searchCount=نمایش 105 از 105 فیلد` (line 96). It was waiting for at least one card before any category header had entered viewport/prefetch. Category headers and complete search index were present; no materialization assertion had yet been exercised.
+
+Test-only corrections:
+- Initial launch now asserts all category headers + full 105/105 search denominator + fewer than 105 field cards, and deliberately allows 0 cards before the tall Isolation Summary/Global controls have been scrolled past.
+- Added a bounded first-visible-category scroll phase using `ScrollView.scrollBy(0, max(1, viewportHeight / 2))`; the test waits for a category to enter the actual viewport/prefetch, then asserts its card Views appear and the editor remains lazy.
+- Changed final document traversal from repeated `fullScroll(FOCUS_DOWN)` jumps to incremental half-viewport scroll steps. This ensures every category header can pass through the viewport/prefetch window rather than potentially jumping over intermediate sections.
+- Snapshot now captures `scrollY`, `viewportHeight`, `scrollRange`, and empty-state visibility on Main Looper; the test thread no longer reads `View.getVisibility()` from a stale View object.
+- Full 45-second traversal deadline, no-duplicate/canonical-order/all-105 requirements, search semantics, category materialization and zero-write restrictions remain unchanged.
+- Test correction commit: `f712aef2e1ef2260b168bd8551da066f1dbeed74`.
+- Updated Python source contract to enforce incremental viewport scrolling and allow zero initial cards: `818398dec8ea5bad63969fe250a8139b8e0f362b`.
+- Corrected the exact zero-card comment anchor in the Python source contract: `23124177cf04c95340fa23e73899e25a567491e3`.
+
+Current validation state:
+- CI #1591 confirms compilation and execution of the new test class (1 failure / 0 skipped for that class; 139 other tests passed).
+- The new test did NOT yet validate first viewport materialization, search/category actions, or all-105 completion because it timed out before seeing the first card.
+- Corrected test source and source contract are implemented; next CI must verify Step 18 and the exact new instrumentation test before any performance claim.
+- Production viewport algorithm remains IMPLEMENTED but NOT_VERIFIED on Emulator until the corrected test passes. The failure does not justify reverting the lazy architecture or weakening the complete-105 acceptance.
