@@ -74,3 +74,45 @@ Live PR #4 HEAD at documentation checkpoint: cc7ed668b006252ac5cd58af3202b1d2959
 CI run #1511 (ID 46265865407) passed on that HEAD: unsigned build/audit job passed; isolated signing job skipped. No signed artifact or physical-device validation is claimed.
 Source audit confirms SetLocationActivity currently persists legacy locationEnabled/latitude/longitude for a Clone, while city presets only select coordinates; typed country/region/city/timezone synchronization and explicit unknown-coordinate state are not yet implemented.
 Next P0 unit: implement a scope-aware atomic location profile update/catalog, then tests for city presets, custom coordinates, Global/Clone isolation, and legacy runtime mirror partial-failure reporting before UI wiring.
+
+
+11. AMENDMENT — ATOMIC LOCATION PROFILE COHERENCE (2026-11-29)
+Status: SPEC_RECORDED — implementation not yet verified.
+
+Observed source behavior:
+- SetLocationActivity currently saves only the legacy Clone locationEnabled/latitude/longitude values, then synchronizes the location hook.
+- Quick city presets currently update only the map coordinates.
+- ProfileDocumentStore supports per-field writes, but there is no atomic multi-field profile-document update API.
+- ProfileDocumentEditorActivity saves location-related fields independently; city/country/timezone/locale/units are not kept coherent as one scoped operation.
+
+Required implementation:
+A. Add an immutable curated LocationProfile catalog with explicit records for the existing presets: Singapore, New York (USA/New York), London (UK/England), Frankfurt (Germany/Hesse), Dubai (UAE/Dubai), Istanbul (Turkey/Istanbul), Tehran (Iran/Tehran), and Tokyo (Japan/Tokyo). Each record must include countryCode, regionCode, cityName, latitude, longitude, IANA timeZoneId, localeTag, currencyCode, dateFormat, timeFormat, measurementSystem, distanceUnit, temperatureUnit, and weightUnit only where the values are reviewed and valid. Never infer currency, locale, or units from coordinates at runtime.
+B. Add a scope-aware atomic ProfileDocumentStore operation that applies a complete validated map of fields to exactly one scope (Global OR exact packageName+virtualUserId Clone) in one SharedPreferences commit/revision. Reject unknown, non-editable, invalid, null, or incomplete required coordinate pairs before writing. Preserve unrelated fields and future keys. Do not implement the operation as a loop of independent commits.
+C. Add AsyncCloneRepository wrappers for atomic Global and Clone location-profile writes. Clone writes must use the composite identity; Global writes must never touch Clone documents. Do not alter CloneStore, Room, accounts, sessions, tokens, cookies, app data, or package/space identity.
+D. Selecting a catalog city writes the complete curated set in one scope-atomic operation. For arbitrary coordinates, use a trusted curated-city reverse match only within a documented conservative radius (initial maximum 25 km); otherwise write coordinates plus explicit custom/unresolved location metadata if the registry supports it. If the current registry cannot represent an explicit unresolved state safely, do not invent a city; preserve coordinates and clear/mark stale city metadata using a separately validated design.
+E. For Global profile editor, city and coordinate edits must route through the same scope-aware coordinator. For Clone editor, the same applies to the exact Clone. Field-by-field editing of unrelated fields remains unchanged. A Clone with no location override inherits the complete Global location tuple per field; no partial city tuple may be presented as a coherent city profile.
+F. The legacy ProfileStore / CloneStore GPS mirror and VirtualHookManager are a separate compatibility/runtime layer. Report typed profile commit and legacy mirror/hook result separately. Never claim APPLIED without target-Clone runtime readback. If a typed write succeeds but mirror fails, surface a partial-failure state and do not roll back unrelated profile data or claim full success.
+G. GPS/profile location must never change real host GPS, public IP, VPN route, SIM/account identity, or network observations.
+
+Acceptance tests:
+1. Each catalog city writes the expected complete field tuple and increments the profile revision exactly once.
+2. Invalid map or missing coordinate pair produces no partial write and no revision increment.
+3. Global location write leaves every Clone document unchanged; Clone write leaves Global and other Clones unchanged.
+4. Same numeric virtualUserId under different package names remains isolated.
+5. Exact catalog coordinates and coordinates within 25 km resolve only to the intended curated city; points outside every catalog radius remain Custom/Unresolved and never retain misleading old city/country/timezone values.
+6. Clone with no location override resolves all location fields from Global; Clone location override wins only for its own complete tuple.
+7. Legacy mirror or runtime hook failure is reported separately from typed persistence; no false APPLIED status.
+8. Existing location, profile precedence, host-isolation, and instrumentation suites continue to pass.
+
+Execution sequence:
+1. Record this amendment (this section) and verify the saved TXT.
+2. Inspect exact registry field validation and repository serialization APIs.
+3. Implement the atomic store and repository methods.
+4. Add instrumentation tests for atomicity, catalog mappings, custom coordinates, scope isolation, and revision behavior.
+5. Wire city/coordinate selection and profile editor to the coordinator only after tests exist.
+6. Run focused Android instrumentation tests, full CI, and review PR state. PR #4 remains Open + Draft + Unmerged.
+
+Task states at amendment time:
+- SPEC_RECORDED: atomic location coherence contract.
+- IN_PROGRESS: source/API audit.
+- NOT_STARTED: implementation, UI wiring, tests, runtime readback.
