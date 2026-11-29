@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,6 +15,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.runner.RunWith;
 
 import static org.junit.Assert.assertNotNull;
@@ -30,7 +36,7 @@ import static org.junit.Assert.assertFalse;
 @RunWith(AndroidJUnit4.class)
 public final class ProfileDocumentEditorIsolationBoundaryInstrumentationTest {
 
-    @Test
+    @Test(timeout = 45000L)
     public void globalEditorRendersTruthfulIsolationBoundaryFromLiveRegistry() throws Exception {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context targetContext = instrumentation.getTargetContext();
@@ -50,18 +56,7 @@ public final class ProfileDocumentEditorIsolationBoundaryInstrumentationTest {
             String panelText = "";
             boolean persian = false;
             while (SystemClock.elapsedRealtime() < deadline) {
-                instrumentation.waitForIdleSync();
-                final Activity active = activity;
-                final String[] rendered = new String[1];
-                instrumentation.runOnMainSync(new Runnable() {
-                    @Override public void run() {
-                        View decor = active.getWindow() == null
-                                ? null : active.getWindow().getDecorView();
-                        View panel = findIsolationPanel(decor);
-                        rendered[0] = collectText(panel);
-                    }
-                });
-                panelText = rendered[0] == null ? "" : rendered[0];
+                panelText = readPanelTextWithTimeout(activity, 2000L);
                 persian = panelText.contains("مرز ایزوله‌سازی");
                 if (panelText.contains("PARTIAL / NOT FULLY VERIFIED")
                         && (persian || panelText.contains("Isolation Boundary"))) {
@@ -96,15 +91,40 @@ public final class ProfileDocumentEditorIsolationBoundaryInstrumentationTest {
         } finally {
             if (activity != null) {
                 final Activity active = activity;
-                instrumentation.runOnMainSync(new Runnable() {
+                new Handler(active.getMainLooper()).post(new Runnable() {
                     @Override public void run() {
                         if (!active.isFinishing()) active.finish();
                     }
                 });
-                instrumentation.waitForIdleSync();
             }
             instrumentation.removeMonitor(monitor);
         }
+    }
+
+    private static String readPanelTextWithTimeout(Activity activity, long timeoutMillis)
+            throws InterruptedException {
+        final AtomicReference<String> result = new AtomicReference<>("");
+        final CountDownLatch completed = new CountDownLatch(1);
+        Handler main = new Handler(Looper.getMainLooper());
+        boolean posted = main.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    View decor = activity.getWindow() == null
+                            ? null : activity.getWindow().getDecorView();
+                    View panel = findIsolationPanel(decor);
+                    result.set(collectText(panel));
+                } finally {
+                    completed.countDown();
+                }
+            }
+        });
+        if (!posted) {
+            throw new AssertionError("Could not post the bounded View-tree read to the UI thread.");
+        }
+        if (!completed.await(timeoutMillis, TimeUnit.MILLISECONDS)) {
+            throw new AssertionError("Timed out waiting for the Activity main thread to expose the panel.");
+        }
+        return result.get();
     }
 
     private static View findIsolationPanel(View view) {
