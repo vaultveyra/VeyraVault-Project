@@ -310,3 +310,48 @@ Governance check:
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main.
 - No main-branch edits or PR merge.
 - No signed APK is provided by this run because the signing job was skipped.
+
+
+21. AMENDMENT — REFRESH STAGE 8.9 CAPABILITY AUDIT AGAINST LIVE 105-FIELD REGISTRY (2026-11-29)
+
+Why this audit refresh is required:
+- The current docs/STAGE_8_9_ENGINE_DEVICE_CAPABILITY_AUDIT.md still describes a 104-field registry and UTC as the deterministic time-zone safe default.
+- Direct inspection of the current branch's ProfileFieldRegistry.java at source SHA d9959b4d807959d5877e2e115c94cf2aa8ed20d8 found 105 field declarations and this exact capability count:
+  PROCESS_SCOPED 2; ENGINE_SCOPED 3; LOCAL_PREFERENCE_ONLY 15; NOT_IMPLEMENTED 40; NETWORK_PROVIDER_REQUIRED 3; OBSERVED_ONLY 21; PLATFORM_RESTRICTED 11; SERVICE_OWNED 10; total 105.
+- ProfileRuntimeApplier.java at SHA aa377550134484c9e162465db481e4997036096d explicitly defines en-US and America/New_York as deterministic isolated defaults. Location fallback is enabled and uses coordinates 40.7128, -74.0060 (New York); this is a virtual profile value only and does not alter host GPS or IP.
+- The registry includes locationResolution as the 105th field; the previous Stage 8.9 document is therefore stale and must not be treated as the current authoritative count/default record.
+
+Confirmed live source boundaries:
+- ProfileRuntimeApplier applies and reads back locale and time zone only inside the virtual package Context; these are PROCESS_SCOPED.
+- VirtualHookManager uses pinned Engine setLocation/setPattern and getLocation/getPattern with both userId and packageName, and records readback bound to that exact package+user identity. This is the only current location apply/readback adapter. Do not generalize its guarantees to unrelated device or network APIs.
+- ProfileRuntimeProvider rejects callers outside the application UID and verifies a virtual worker's Binder PID against the pinned Engine mapping and registered Clone identity before serving Clone profile data. Preserve these checks exactly.
+- The registry declares three ENGINE_SCOPED fields: locationEnabled, latitude, longitude; two PROCESS_SCOPED fields: localeTag, timeZoneId. The remaining registry fields do not become runtime adapters merely by existing in the typed document.
+- GlobalEnvironmentActivity explicitly labels legacy device/model/country/SIM controls as metadata-only. Do not promote those values to an applied state.
+
+Additional primary Android platform sources reviewed:
+- Settings.Secure.ANDROID_ID API reference: https://developer.android.com/reference/android/provider/Settings.Secure#ANDROID_ID — from API 26, scoped to app-signing key + Android user + device, and can change after factory reset or signing-key change.
+- TelephonyManager.getImei/getDeviceId API reference: https://developer.android.com/reference/android/telephony/TelephonyManager — persistent device IDs have additional access restrictions from API 29; privileged permission/owner/carrier/default-SMS-role conditions apply. Do not invent or promise IMEI/MEID/IMSI access.
+- Android 10 privacy changes: https://developer.android.com/about/versions/10/privacy/changes#mac-address-randomization — MAC handling is OS-controlled and randomized by default on Android 10+; a stored field is not evidence of a controllable MAC value.
+- AndroidX TelephonyManagerCompat API reference: https://developer.android.com/reference/androidx/core/telephony/TelephonyManagerCompat — confirms permission/role constraints vary by Android release; API-level testing must not assume one universal telephony behavior.
+
+Required correction to docs/STAGE_8_9_ENGINE_DEVICE_CAPABILITY_AUDIT.md:
+1. Add a dated 2026-11-29 correction with the exact 105-field count and current capability breakdown.
+2. Replace obsolete UTC statement with America/New_York for the current Product-approved Global Safe Default, while preserving en-US. Clarify the New York location tuple is virtual profile data and not a network/IP or host GPS change.
+3. Preserve the immutable Engine commit reference 89b59836c66f173756a4ae258cf379a957649820 and all exact source-level distinctions about host-derived/fixed service proxies, cell API gaps and package/user scope.
+4. Explicitly state that a hook which returns a host-derived or fixed value is not the same as a VeyraVault-configurable per-Clone profile adapter.
+5. Keep Android identifiers, IMEI/MEID/IMSI/serial, Wi-Fi identity, carrier/SIM, public IP/DNS, integrity/service-owned IDs, sensors, clipboard, accounts and contacts as restricted / unsupported / observed / service-owned unless a separate verified adapter and readback exists.
+6. No engine hook implementation, device identity spoofing, AccountManager mutation, CloneStore mutation, Room schema/runtime changes, account/session/cookie/token/app-data mutation or other destructive operation is authorized by this audit refresh.
+
+Acceptance criteria:
+- Document count must exactly match a parser/count of the live ProfileFieldRegistry declarations (105 total).
+- Capability breakdown must sum to 105.
+- Safe default locale/time zone/location must match the live production source.
+- Every claimed runtime-supported field must name its adapter and readback; metadata-only and unverified APIs must remain explicitly non-APPLIED.
+- CI source audit must continue to pass.
+- PR #4 stays Open + Draft + Unmerged; no main edits.
+
+Task states:
+- SPEC_RECORDED: current registry/doc mismatch and source audit refresh contract.
+- AUDIT_EVIDENCE_GATHERED: live Registry, RuntimeApplier, VirtualHookManager, Provider and official Android references inspected.
+- IN_PROGRESS: refresh Stage 8.9 audit document and revalidate against branch source.
+- NOT_STARTED: UI Isolation Boundary panel review/implementation (requires accurate capability matrix), physical-device target-Clone readback, any Engine API additions.
