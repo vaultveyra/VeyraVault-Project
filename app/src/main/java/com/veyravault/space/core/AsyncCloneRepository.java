@@ -413,9 +413,11 @@ public final class AsyncCloneRepository implements AutoCloseable {
             if (!ProfileDocumentStore.saveCloneDocument(appContext, packageName, userId, typed))
                 throw new PersistenceFailureException("Complete typed Clone location inheritance was not committed");
             try {
-                for (String field : new String[]{"locationEnabled", "latitude", "longitude", "localeTag", "timeZoneId"}) {
+                if (!ProfileStore.clearCloneLocationOverrides(appContext, packageName, userId))
+                    throw new IllegalStateException("Legacy Clone location tombstone cleanup returned false");
+                for (String field : new String[]{"localeTag", "timeZoneId"}) {
                     if (!ProfileStore.clearCloneOverrideField(appContext, packageName, userId, field))
-                        throw new IllegalStateException("Legacy Clone field cleanup returned false: " + field);
+                        throw new IllegalStateException("Legacy Clone preference cleanup returned false: " + field);
                 }
             } catch (Exception mirrorFailure) {
                 throw new PersistenceFailureException(
