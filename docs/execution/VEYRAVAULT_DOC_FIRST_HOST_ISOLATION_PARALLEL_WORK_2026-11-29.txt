@@ -1503,3 +1503,13 @@ Evidence available before this specification:
 - VERIFIED: none yet for section 27.8.1. CI #1623 is prior evidence only and cannot verify this new code.
 - Latest known implementation commits: Activity 9a891f18123ff29ce968caa790771b0246bfec1a; source contract 5f176ab6d616e044f87823ffe4ac8312ea5dc1b7; instrumentation test 458c1d19a18c19a310dc41b1ab6874f78fc718b9.
 - PR #4 remains open + Draft + unmerged. main untouched. No signing job or signed APK is implied.
+
+
+27.8.2. CI EXECUTION STARTED (2026-11-29)
+
+- The new implementation and test files are committed on the feature branch; current PR HEAD is 84f70a64fce72783c28ddbed868a356faf23e365.
+- Workflow run #1628 / run ID 46311220765 was automatically queued by the PR update and is currently IN_PROGRESS.
+- At the latest read, 66 of 92 job steps were completed, no failed steps were reported, and Android Room instrumentation was in progress (step 80); Android 8.1/API 27 compatibility run is step 83 and has not started yet.
+- The updated async location persistence UI source contract (step 33) has completed SUCCESS on this head. The new instrumentation test still awaits Android execution.
+- No claim of final CI success or APK artifact production is made until the run completes and artifacts are inspected.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
