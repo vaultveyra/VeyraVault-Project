@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Map;
+
 /**
  * Additive, versioned persistence for the expanded typed profile documents.
  *
@@ -224,6 +226,52 @@ public final class ProfileDocumentStore {
         try {
             return saveField(context, cloneKey(packageName, userId), fieldKey, value);
         } catch (RuntimeException invalidIdentity) {
+            return false;
+        }
+    }
+
+    /** Commits a validated set of related profile fields with one revision increment. */
+    public static synchronized boolean saveGlobalFields(Context context, Map<String, ?> fields) {
+        return saveFields(context, null, fields);
+    }
+
+    /** Commits related fields only for the exact composite Clone identity. */
+    public static synchronized boolean saveCloneFields(
+            Context context, String packageName, int userId, Map<String, ?> fields) {
+        try {
+            return saveFields(context, cloneKey(packageName, userId), fields);
+        } catch (RuntimeException invalidIdentity) {
+            return false;
+        }
+    }
+
+    private static boolean saveFields(Context context, String cloneIdentity, Map<String, ?> fields) {
+        if (fields == null || fields.isEmpty()) return false;
+        boolean hasLatitude = fields.containsKey("latitude");
+        boolean hasLongitude = fields.containsKey("longitude");
+        if (hasLatitude != hasLongitude) return false;
+        if (Boolean.TRUE.equals(fields.get("locationEnabled"))
+                && (!hasLatitude || !hasLongitude)) return false;
+        for (Map.Entry<String, ?> entry : fields.entrySet()) {
+            ProfileFieldRegistry.Field field = ProfileFieldRegistry.get(entry.getKey());
+            if (field == null || !field.canBeStoredAsProfileInput()
+                    || !ProfileFieldRegistry.isValidValue(field, entry.getValue())) return false;
+        }
+        try {
+            JSONObject root = readRoot(context);
+            JSONObject existing = readProfileObject(root, cloneIdentity);
+            parseDocument(existing, cloneIdentity != null);
+            JSONObject updated = new JSONObject(existing.toString());
+            JSONObject states = updated.optJSONObject("_fieldStates");
+            if (states == null) states = new JSONObject();
+            for (Map.Entry<String, ?> entry : fields.entrySet()) {
+                updated.put(entry.getKey(), entry.getValue());
+                states.remove(entry.getKey());
+            }
+            if (states.length() == 0) updated.remove("_fieldStates");
+            else updated.put("_fieldStates", states);
+            return commitProfile(context, root, cloneIdentity, updated);
+        } catch (Exception invalidOrCorrupt) {
             return false;
         }
     }
