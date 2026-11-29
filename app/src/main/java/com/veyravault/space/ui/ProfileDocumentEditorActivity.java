@@ -357,7 +357,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                 ? (fa ? "بله" : "Yes") : (fa ? "خیر؛ فقط خواندنی" : "No — read-only"));
         if (cloneMode) {
             details.append("\n").append(fa ? "دامنه Clone: " : "Clone scope: ")
-                    .append(packageName).append(" / ").append(userId + 1);
+                    .append(packageName).append(" / ").append(cloneSpaceNumber > 0 ? cloneSpaceNumber : (fa ? "نامشخص" : "Unknown"));
         } else {
             details.append("\n").append(fa ? "دامنه: تنظیمات اصلی VeyraVault" : "Scope: VeyraVault Global Settings");
         }
