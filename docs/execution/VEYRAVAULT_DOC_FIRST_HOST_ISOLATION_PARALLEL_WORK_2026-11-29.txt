@@ -1034,3 +1034,21 @@ Current verification boundary:
 - No persistent app/profile/Clone/account/session data was changed by the implementation or test source.
 - Production Save/Reset/Location controls were not intentionally modified; CI source contract and full instrumentation must confirm all behavior remains intact.
 - PR #4 remains Open + Draft + Unmerged; main untouched.
+25.8. TEST ADJUSTMENT — EMPTY INITIAL VIEWPORT IS A VALID LAZY STATE (2026-11-29)
+
+CI #1591 evidence:
+- Run ID `46292216319`, tested head `b2c29abe8440da04ac5319a8c900b3d553051f49`; Android API34 Instrumentation Step 79 failed only one test, the new `ProfileDocumentEditorLazyMaterializationInstrumentationTest`.
+- The exact test failed after 20.369s at its initial `awaitSnapshot` condition because the snapshot showed `cards=0`, `categories=7`, `searchCount=نمایش 105 از 105 فیلد`.
+- All 7 category headers and the full 105/105 search metadata were already rendered. No card header was yet within the initial ScrollView viewport/prefetch region, therefore zero field-card Views is a valid lazy-load state. The test incorrectly required at least one card before the user had scrolled to the first category.
+- This specific failure does NOT prove the viewport trigger is broken; it demonstrates the test's initial-view assumption was too strict. Production implementation is not yet runtime-verified either way.
+
+Test correction (no weakening of lazy acceptance):
+1. Initial launch assertion must require all registry category headers + 105/105 search denominator and card count strictly below 105; allow zero because all field categories may begin below the first viewport.
+2. Test then scrolls downward incrementally by a bounded fraction of the viewport until a category header enters viewport/prefetch and at least one complete category is materialized. It must assert positive cards at that point and the total remains less than 105.
+3. Only after first viewport materialization does it select an unmaterialized category for canonical-key search. Search, complete-category, no-match, clear-search, category expand/collapse, no-duplicate, and final 105-key registry-order assertions remain mandatory.
+4. Replace repeated `fullScroll(FOCUS_DOWN)` jumps with incremental `ScrollView.scrollBy(0, viewportHeight / 2)` so the test actually traverses the scrollable document and doesn't skip intermediate category headers.
+5. Keep global 45-second bottom traversal deadline and outer 150-second JUnit bound; retain all read-only constraints.
+
+Status:
+- SPEC_RECORDED: allow zero cards before any category header enters prefetch; incremental scroll required for first visible materialization and full traversal.
+- NOT_VERIFIED: actual visible materialization, search/category semantics and complete bottom traversal until the corrected test passes CI.
