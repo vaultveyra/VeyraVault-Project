@@ -579,6 +579,18 @@ public final class AsyncCloneRepository implements AutoCloseable {
         enqueue(() -> {
             if (!ProfileDocumentStore.saveGlobalFields(appContext, snapshot))
                 throw new PersistenceFailureException("Global profile field set was not committed");
+            if (containsLegacyRuntimeFields(snapshot)) {
+                try {
+                    ProfileSettings legacy = ProfileStore.readGlobalStrict(appContext);
+                    mergeLegacyRuntimeFields(legacy, snapshot);
+                    if (!ProfileStore.saveGlobal(appContext, legacy))
+                        throw new IllegalStateException("Legacy Global mirror commit returned false");
+                } catch (Exception mirrorFailure) {
+                    throw new PersistenceFailureException(
+                            "Typed Global profile was saved, but its legacy runtime mirror failed: "
+                                    + safeMessage(mirrorFailure));
+                }
+            }
             return Boolean.TRUE;
         }, callback);
     }
@@ -596,8 +608,34 @@ public final class AsyncCloneRepository implements AutoCloseable {
         enqueue(() -> {
             if (!ProfileDocumentStore.saveCloneFields(appContext, packageName, userId, snapshot))
                 throw new PersistenceFailureException("Clone profile field set was not committed");
+            if (containsLegacyRuntimeFields(snapshot)) {
+                try {
+                    ProfileSettings legacy = ProfileStore.readCloneOverrideStrict(appContext, packageName, userId);
+                    mergeLegacyRuntimeFields(legacy, snapshot);
+                    if (!ProfileStore.saveCloneOverride(appContext, packageName, userId, legacy))
+                        throw new IllegalStateException("Legacy Clone mirror commit returned false");
+                } catch (Exception mirrorFailure) {
+                    throw new PersistenceFailureException(
+                            "Typed Clone profile was saved, but its legacy runtime mirror failed: "
+                                    + safeMessage(mirrorFailure));
+                }
+            }
             return Boolean.TRUE;
         }, callback);
+    }
+
+    private static boolean containsLegacyRuntimeFields(Map<String, ?> fields) {
+        return fields.containsKey("localeTag") || fields.containsKey("timeZoneId")
+                || fields.containsKey("locationEnabled") || fields.containsKey("latitude")
+                || fields.containsKey("longitude");
+    }
+
+    private static void mergeLegacyRuntimeFields(ProfileSettings target, Map<String, ?> fields) {
+        if (fields.containsKey("localeTag")) target.localeTag = (String) fields.get("localeTag");
+        if (fields.containsKey("timeZoneId")) target.timeZoneId = (String) fields.get("timeZoneId");
+        if (fields.containsKey("locationEnabled")) target.locationEnabled = (Boolean) fields.get("locationEnabled");
+        if (fields.containsKey("latitude")) target.latitude = (Double) fields.get("latitude");
+        if (fields.containsKey("longitude")) target.longitude = (Double) fields.get("longitude");
     }
 
     private static boolean isValidDocumentFieldMap(Map<String, ?> fields) {
