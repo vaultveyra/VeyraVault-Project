@@ -50,9 +50,9 @@ public class SettingsHubActivity extends BaseActivity {
         addSectionTitle(root, fa ? "پروفایل‌های محیط" : "Environment Profiles", "◉");
         addRow(root, "◎", fa ? "تنظیمات اصلی VeyraVault" : "VeyraVault Global App Settings",
                 fa ? "مقادیر پایه مشترک برای Cloneهایی که Override معتبر ندارند"
-                   : "Shared baseline values for Clones without valid overrides",
+                   : "Complete Environment Profile (All Fields): shared baseline values for Clones without valid overrides",
                 ProfileDocumentEditorActivity.class, true);
-        addRow(root, "⌖", fa ? "موقعیت مکانی و کنترل‌های سازگاری" : "Location & Legacy Controls",
+        addRow(root, "⌖", fa ? "موقعیت مکانی و کنترل‌های سازگاری" : "Advanced Location & Legacy Controls",
                 fa ? "مدیریت Master GPS و تنظیمات سازگاری قدیمی؛ مستقل از پروفایل کامل"
                    : "Manage Master GPS and legacy-compatible controls separately",
                 GlobalEnvironmentActivity.class);
