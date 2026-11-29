@@ -647,3 +647,24 @@ Task states:
 - SPEC_RECORDED: bilingual Activity rendering scope and preference restoration.
 - NOT_STARTED: add bilingual instrumentation test implementation.
 - NOT_VERIFIED: Persian and English rendering until CI report confirms both.
+24.6. IMPLEMENTATION CHECKPOINT — PREFERENCE-RESTORING PERSIAN + ENGLISH INSTRUMENTATION (2026-11-29)
+
+Implemented:
+- Added `app/src/androidTest/java/com/veyravault/space/ui/ProfileDocumentEditorBilingualRenderingInstrumentationTest.java`.
+- Reads the actual LocaleHelper storage contract (`veyra_locale_pref` / `app_lang`) and temporarily commits `fa`, applies LocaleHelper, launches the actual Global editor and checks the Persian title, Persian overall status, Persian network-boundary label, AccountManager disclosure and live 105-field total.
+- It then commits `en`, reapplies LocaleHelper, launches a fresh Global editor Activity and checks the exact English title/status/network label, AccountManager disclosure, live 105-field total, absence of Persian-only heading/status text and absence of a full-protection claim.
+- Both Activity launches use bounded ActivityMonitor waits; View-tree inspection uses Main-Looper Handler + bounded CountDownLatch; cleanup posts finish on the Activity main Looper and waits with a deadline. Outer JUnit timeout is 90 seconds for the two launches.
+- Test captures original key presence and value, restores the exact prior preference in `finally`, asserts the value/presence restoration, and reapplies LocaleHelper in a nested `finally` so process Locale/resources return to the saved selection.
+- New instrumentation test file creation commit: `27388371f99c1c2bb4fa3e79b1d1f66f27ec96de`.
+- Exact preference restoration assertion commit: `de6870946312cf9d2912e2eb5f401c7fc04a775b`.
+
+Source-review checks:
+- Java braces are balanced; expected Persian and English copy anchors are present.
+- No `waitForIdleSync()` or `runOnMainSync()` occurs in the new test; no profile save/reset calls, CloneStore calls, ProfileDocumentStore writes or Engine hooks appear.
+- Only the dedicated app-language SharedPreferences key is temporarily changed; exact prior presence/value is restored and LocaleHelper is reapplied.
+
+Verification boundary:
+- IMPLEMENTED: bilingual runtime Activity test and exact language-preference restoration assertions.
+- NOT_VERIFIED: compile/runtime results until a complete CI run includes and passes this new class.
+- This adds one more API 34 instrumentation test if included in the main connected suite; expected full API 34/API 27 count becomes 138, but only actual report output may confirm it.
+- No physical-device certification, Clone Activity runtime launch, or full API/account/network isolation claim is made.
