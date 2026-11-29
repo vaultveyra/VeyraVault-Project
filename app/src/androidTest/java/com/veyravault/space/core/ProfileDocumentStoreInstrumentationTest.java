@@ -144,6 +144,82 @@ public class ProfileDocumentStoreInstrumentationTest {
                 ProfileDocumentResolver.resolveAll(loadedA, loadedGlobal).size());
     }
 
+    @Test
+    public void curatedCityProfilesCommitAtomicallyAndIncrementOneRevisionEach() throws Exception {
+        long revision = ProfileDocumentStore.readRevisionStrict(testContext);
+        for (LocationProfileCatalog.CityProfile city : LocationProfileCatalog.all()) {
+            assertTrue("Curated profile must be persisted atomically: " + city.id,
+                    ProfileDocumentStore.saveGlobalFields(testContext, city.fields()));
+            revision++;
+            assertEquals("One atomic profile must produce exactly one revision",
+                    revision, ProfileDocumentStore.readRevisionStrict(testContext));
+            ProfileDocument loaded = ProfileDocumentStore.readGlobalStrict(testContext);
+            assertEquals(city.displayName.contains(",") ? city.displayName.substring(0, city.displayName.indexOf(',')) : city.displayName,
+                    loaded.get("cityName"));
+            assertEquals("CURATED_CITY", loaded.get("locationResolution"));
+            assertEquals(Double.valueOf(city.latitude), loaded.get("latitude"));
+            assertEquals(Double.valueOf(city.longitude), loaded.get("longitude"));
+        }
+    }
+
+    @Test
+    public void customCoordinatesAreExplicitlyUnresolvedAndDoNotRetainStaleCityMetadata()
+            throws Exception {
+        LocationProfileCatalog.CityProfile newYork = LocationProfileCatalog.findById("new-york");
+        assertNotNull(newYork);
+        assertTrue(ProfileDocumentStore.saveGlobalFields(testContext, newYork.fields()));
+
+        Map<String, Object> custom = LocationProfileCatalog.resolveCoordinates(48.8566d, 2.3522d);
+        assertEquals("CUSTOM_UNRESOLVED", custom.get("locationResolution"));
+        assertEquals("Custom location", custom.get("cityName"));
+        assertEquals("ZZ", custom.get("countryCode"));
+        assertEquals("CUSTOM", custom.get("regionCode"));
+        assertTrue(ProfileDocumentStore.saveGlobalFields(testContext, custom));
+
+        ProfileDocument loaded = ProfileDocumentStore.readGlobalStrict(testContext);
+        assertEquals("Custom location", loaded.get("cityName"));
+        assertEquals("ZZ", loaded.get("countryCode"));
+        assertEquals("CUSTOM", loaded.get("regionCode"));
+        assertEquals("CUSTOM_UNRESOLVED", loaded.get("locationResolution"));
+        // Time zone remains an explicit independent preference; it is not claimed as
+        // a reverse-geocoded result for unknown coordinates.
+        assertEquals("America/New_York", loaded.get("timeZoneId"));
+    }
+
+    @Test
+    public void atomicLocationWritesRemainIsolatedAcrossGlobalAndCompositeCloneScopes()
+            throws Exception {
+        LocationProfileCatalog.CityProfile newYork = LocationProfileCatalog.findById("new-york");
+        LocationProfileCatalog.CityProfile london = LocationProfileCatalog.findById("london");
+        assertTrue(ProfileDocumentStore.saveGlobalFields(testContext, newYork.fields()));
+        assertTrue(ProfileDocumentStore.saveCloneFields(
+                testContext, "com.veyravault.fixture.location-a", 9, london.fields()));
+
+        ProfileDocument global = ProfileDocumentStore.readGlobalStrict(testContext);
+        ProfileDocument cloneA = ProfileDocumentStore.readCloneStrict(
+                testContext, "com.veyravault.fixture.location-a", 9);
+        ProfileDocument cloneB = ProfileDocumentStore.readCloneStrict(
+                testContext, "com.veyravault.fixture.location-b", 9);
+
+        assertEquals("New York", global.get("cityName"));
+        assertEquals("London", cloneA.get("cityName"));
+        assertEquals("America/New_York", global.get("timeZoneId"));
+        assertEquals("Europe/London", cloneA.get("timeZoneId"));
+        assertTrue("Same numeric user id under another package must remain empty", cloneB.isEmpty());
+    }
+
+    @Test
+    public void incompleteCoordinatePairIsRejectedWithoutPartialWriteOrRevisionChange()
+            throws Exception {
+        Map<String, Object> invalid = new java.util.LinkedHashMap<String, Object>();
+        invalid.put("latitude", Double.valueOf(40.7128d));
+        invalid.put("cityName", "New York");
+        long before = ProfileDocumentStore.readRevisionStrict(testContext);
+        assertFalse(ProfileDocumentStore.saveGlobalFields(testContext, invalid));
+        assertEquals(before, ProfileDocumentStore.readRevisionStrict(testContext));
+        assertTrue(ProfileDocumentStore.readGlobalStrict(testContext).isEmpty());
+    }
+
     private static Object sampleValue(ProfileFieldRegistry.Field field) {
         if ("localeTag".equals(field.key)) return "en-US";
         if ("timeZoneId".equals(field.key)) return "UTC";
