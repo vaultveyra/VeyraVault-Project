@@ -51,7 +51,8 @@ assert "displayAdapter(field.adapterId)" in editor
 label_method = editor.split("private String displayFieldLabel", 1)[1].split("private String displayCapability", 1)[0]
 registry_keys = re.findall(r'add\(fields,\s*"([^"]+)"', registry)
 localized_keys = re.findall(r'case "([^"]+)":', label_method)
-assert len(registry_keys) == 104
+assert len(registry_keys) == 105
+assert "locationResolution" in registry_keys
 assert set(registry_keys) == set(localized_keys), "Every canonical profile field must have a Persian label"
 assert "displayFieldLabel(field)" in editor
 assert "case \"localeTag\": return \"زبان برنامه\"" in editor
