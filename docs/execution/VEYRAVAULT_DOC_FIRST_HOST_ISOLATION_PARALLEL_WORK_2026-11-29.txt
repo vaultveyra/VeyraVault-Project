@@ -116,3 +116,7 @@ Task states at amendment time:
 - SPEC_RECORDED: atomic location coherence contract.
 - IN_PROGRESS: source/API audit.
 - NOT_STARTED: implementation, UI wiring, tests, runtime readback.
+
+
+12. AMENDMENT — EXPLICIT LOCATION RESOLUTION STATE (2026-11-29)
+The curated location catalog requires a typed profile field named locationResolution so an unknown coordinate pair cannot be mistaken for a verified city. Allowed current values are CURATED_CITY and CUSTOM_UNRESOLVED. This field is metadata only and never changes IP/network location. The authoritative registry field count therefore increases from 104 to 105; update exact-count contract tests to 105 and add assertions that locationResolution exists, is editable profile metadata, and accepts the two documented values. Do not weaken or remove the inventory-count contract. Existing profile documents remain backward-compatible because absent locationResolution resolves through the registry Safe Default (CURATED_CITY) only for legacy/default profile interpretation; every newly selected custom point explicitly persists CUSTOM_UNRESOLVED.
