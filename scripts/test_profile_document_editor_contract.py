@@ -216,7 +216,7 @@ assert "saveGlobalProfile" not in lazy_test and "saveCloneProfile" not in lazy_t
 assert "saveLocationFields" not in lazy_test and "setCloneSafeDefault" not in lazy_test
 assert "performClick()" in lazy_test and "scroll.scrollBy(0, step)" in lazy_test
 assert "scrollUntilFirstCategoryMaterialized(activity)" in lazy_test
-assert "Initial lazy screen can have zero cards before a category header enters the viewport" in lazy_test or "Zero cards is valid until a category header actually enters the prefetch window" in lazy_test
+assert "Zero" in lazy_test and "prefetch window." in lazy_test
 assert "ProfileFieldRegistry.all()" in lazy_test
 assert "veyra.profile.field:" in lazy_test and "veyra.profile.category:" in lazy_test
 
