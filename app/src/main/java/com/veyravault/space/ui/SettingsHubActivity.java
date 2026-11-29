@@ -234,7 +234,7 @@ public class SettingsHubActivity extends BaseActivity {
         card.addView(cardTitle(fa ? "پشتیبان‌گیری و بازیابی داده‌ها" : "Backup & Restore"));
         card.addView(bodyText(fa
                 ? "جایگاه این قابلیت برای نسخه آینده رزرو شده است. هنوز هیچ پشتیبان‌گیری یا بازیابی انجام نمی‌شود و داده‌ای تغییر نمی‌کند."
-                : "Reserved for a future release. Backup and restore are not active; no data is read, written, exported or restored."));
+                : "Reserved for a future release. Backup and restore are not active yet; no data is read, written, exported or restored."));
         root.addView(card);
     }
 
