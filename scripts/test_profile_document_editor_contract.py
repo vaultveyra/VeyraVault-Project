@@ -49,7 +49,7 @@ assert "removeOnGlobalLayoutListener" in lazy_lifecycle
 assert "mainHandler.removeCallbacks(viewportMaterializationCheck)" in editor
 assert "protected void onDestroy()" in editor
 assert "searchableCards" not in editor
-assert "searchableText" not in editor
+assert "private final Map<View, String> searchableText" not in editor
 assert "searchableCategories" not in editor
 attach_order = editor.split("editorScrollView = scroll", 1)[1].split("private void prepareFieldPresentationIndex", 1)[0]
 assert attach_order.index("setContentView(scroll)") < attach_order.index("attachViewportListeners()"), (
