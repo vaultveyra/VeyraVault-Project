@@ -355,3 +355,36 @@ Task states:
 - AUDIT_EVIDENCE_GATHERED: live Registry, RuntimeApplier, VirtualHookManager, Provider and official Android references inspected.
 - IN_PROGRESS: refresh Stage 8.9 audit document and revalidate against branch source.
 - NOT_STARTED: UI Isolation Boundary panel review/implementation (requires accurate capability matrix), physical-device target-Clone readback, any Engine API additions.
+
+22. AMENDMENT — AUTOMATED REGISTRY-TO-AUDIT DOCUMENT CONSISTENCY GATE (2026-11-29)
+
+Problem:
+- Stage 8.9's field-count and safe-default claims drifted behind the live Java registry/runtime source. A manual audit correction alone would permit the same mismatch to recur silently.
+- The existing Stage 8.9 audit contract already reads ProfileFieldRegistry, ProfileRuntimeApplier, ProfileRuntimeProvider, VirtualHookManager and the audit Markdown; extend that existing test rather than create a second overlapping validator.
+
+Required test implementation:
+1. Parse every canonical add(fields, key, ValueType, Capability, ...) declaration from ProfileFieldRegistry.java.
+2. Assert exact total 105 and exact current capability distribution:
+   PROCESS_SCOPED=2; ENGINE_SCOPED=3; LOCAL_PREFERENCE_ONLY=15; NOT_IMPLEMENTED=40; NETWORK_PROVIDER_REQUIRED=3; OBSERVED_ONLY=21; PLATFORM_RESTRICTED=11; SERVICE_OWNED=10.
+3. Assert current ProfileRuntimeApplier safe values are en-US, America/New_York, enabled location, 40.7128/-74.0060. Do not treat host baseline capture as target profile source.
+4. Assert the dated authoritative 2026-11-29 correction exists in docs/STAGE_8_9_ENGINE_DEVICE_CAPABILITY_AUDIT.md and that every capability count / total matches the live parser count.
+5. Assert the document identifies the earlier 104-field / UTC table as historical/superseded and preserves the pinned Engine commit.
+6. Keep existing exact Engine source pin, same-UID Provider, PID-to-Clone identity gate, package/user location API readback, unsupported Build/identifier and CI-wiring assertions.
+7. The test must fail on an added/removed field, unexpected capability drift, changed safe default, stale document count or stale safe-default contract. Updating expected counts requires deliberate source review and an execution TXT amendment; never make the test auto-accept arbitrary source changes.
+
+Safety and scope:
+- Modify only scripts/test_stage_8_9_engine_device_capability_audit.py and its required source/document assertions.
+- No production runtime/Engine hooks, device identifiers, network routing, AccountManager, CloneStore, Room schema/runtime, clone records, accounts, sessions, tokens, cookies or app-private data are modified.
+- Keep existing unsupported capabilities clearly unsupported.
+- PR #4 remains Open + Draft + Unmerged and main remains untouched.
+
+Acceptance:
+- Run the audit contract locally in CI and full workflow.
+- The new check must print explicit PASS evidence for registry count/distribution and defaults/document parity.
+- It must not assert that 105 fields equal 105 runtime adapters; only five fields have current runtime adapters (two process-scoped and three Engine-scoped).
+- Physical-device API readback and complete host-data isolation remain separate unverified requirements.
+
+Task states:
+- SPEC_RECORDED: automated registry/audit consistency gate.
+- IN_PROGRESS: update the existing audit contract after the Stage 8.9 document refresh.
+- NOT_VERIFIED: new consistency contract and subsequent full CI.
