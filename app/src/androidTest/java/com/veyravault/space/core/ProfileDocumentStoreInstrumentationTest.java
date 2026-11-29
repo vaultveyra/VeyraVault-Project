@@ -296,7 +296,63 @@ public class ProfileDocumentStoreInstrumentationTest {
                 LocationProfileCatalog.findNearest(48.8566d, 2.3522d) == null);
     }
 
+    @Test
+    public void locationResolutionAcceptsOnlyCanonicalValuesAndRejectsUnknownWithoutMutation()
+            throws Exception {
+        ProfileFieldRegistry.Field field = ProfileFieldRegistry.get("locationResolution");
+        assertNotNull("locationResolution must remain in the canonical registry", field);
+        assertTrue("CURATED_CITY is a valid canonical state",
+                ProfileFieldRegistry.isValidValue(field, "CURATED_CITY"));
+        assertTrue("CUSTOM_UNRESOLVED is a valid canonical state",
+                ProfileFieldRegistry.isValidValue(field, "CUSTOM_UNRESOLVED"));
+        assertFalse("Unknown states must be rejected",
+                ProfileFieldRegistry.isValidValue(field, "HOST_LOCATION"));
+        assertFalse("Blank states must be rejected",
+                ProfileFieldRegistry.isValidValue(field, " "));
+
+        long initialRevision = ProfileDocumentStore.readRevisionStrict(testContext);
+        assertFalse("Invalid Global state must not be persisted",
+                ProfileDocumentStore.saveGlobalField(
+                        testContext, "locationResolution", "HOST_LOCATION"));
+        assertEquals("Rejected Global write must not increment revision",
+                initialRevision, ProfileDocumentStore.readRevisionStrict(testContext));
+
+        assertTrue("Global accepts the curated state",
+                ProfileDocumentStore.saveGlobalField(
+                        testContext, "locationResolution", "CURATED_CITY"));
+        assertEquals("CURATED_CITY",
+                ProfileDocumentStore.readGlobalStrict(testContext).get("locationResolution"));
+
+        String clonePackage = "com.veyravault.fixture.location-resolution";
+        int cloneUserId = 73;
+        assertTrue("Exact Clone accepts the unresolved custom state",
+                ProfileDocumentStore.saveCloneField(
+                        testContext, clonePackage, cloneUserId,
+                        "locationResolution", "CUSTOM_UNRESOLVED"));
+        assertEquals("Global state must remain unchanged by a Clone override",
+                "CURATED_CITY",
+                ProfileDocumentStore.readGlobalStrict(testContext).get("locationResolution"));
+        assertEquals("Clone state must round-trip independently",
+                "CUSTOM_UNRESOLVED",
+                ProfileDocumentStore.readCloneStrict(
+                        testContext, clonePackage, cloneUserId).get("locationResolution"));
+
+        long beforeRejectedCloneWrite = ProfileDocumentStore.readRevisionStrict(testContext);
+        assertFalse("Invalid Clone state must be rejected",
+                ProfileDocumentStore.saveCloneField(
+                        testContext, clonePackage, cloneUserId,
+                        "locationResolution", "UNRECOGNIZED"));
+        assertEquals("Rejected Clone write must not increment revision",
+                beforeRejectedCloneWrite,
+                ProfileDocumentStore.readRevisionStrict(testContext));
+        assertEquals("Rejected Clone write must preserve its previous valid value",
+                "CUSTOM_UNRESOLVED",
+                ProfileDocumentStore.readCloneStrict(
+                        testContext, clonePackage, cloneUserId).get("locationResolution"));
+    }
+
     private static Object sampleValue(ProfileFieldRegistry.Field field) {
+        if ("locationResolution".equals(field.key)) return "CUSTOM_UNRESOLVED";
         if ("localeTag".equals(field.key)) return "en-US";
         if ("timeZoneId".equals(field.key)) return "UTC";
         if ("countryCode".equals(field.key)) return "US";
