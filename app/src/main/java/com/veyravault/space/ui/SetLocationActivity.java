@@ -18,6 +18,7 @@ import android.widget.Toast;
 import com.veyravault.space.R;
 import com.veyravault.space.core.CloneStore;
 import com.veyravault.space.core.LocaleHelper;
+import com.veyravault.space.core.LocationProfileCatalog;
 import com.veyravault.space.core.ProfileSettings;
 import com.veyravault.space.core.ProfileResolver;
 import com.veyravault.space.core.ProfileRuntimeApplier;
@@ -29,6 +30,8 @@ import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
+
+import java.util.Map;
 
 public class SetLocationActivity extends BaseActivity {
 
@@ -50,6 +53,7 @@ public class SetLocationActivity extends BaseActivity {
     private TextView sourceTv;
     private TextView citiesButton;
     private boolean locationPointSelected;
+    private Map<String, Object> selectedLocationFields;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -197,21 +201,23 @@ public class SetLocationActivity extends BaseActivity {
                 if (cloneProfile == null || globalProfile == null) return;
                 saveButton.setEnabled(false);
                 resetButton.setEnabled(false);
-                ProfileSettings updated = cloneProfile.copy();
-                updated.locationEnabled = true;
-                updated.latitude = selectedLat;
-                updated.longitude = selectedLng;
-                repository.saveCloneProfile(cloneEntry.packageName, cloneEntry.userId, updated, result -> {
+                Map<String, Object> fields = selectedLocationFields != null
+                        ? selectedLocationFields
+                        : LocationProfileCatalog.resolveCoordinates(selectedLat, selectedLng);
+                repository.saveCloneProfileFields(cloneEntry.packageName, cloneEntry.userId, fields, result -> {
                     if (isFinishing() || isDestroyed()) return;
-                    if (!result.isSuccess()) {
+                    if (!result.isSuccess() || !Boolean.TRUE.equals(result.getValue())) {
                         saveButton.setEnabled(true);
                         resetButton.setEnabled(true);
                         Toast.makeText(SetLocationActivity.this,
-                                (fa ? "ذخیره پروفایل موقعیت ناموفق بود: " : "Location profile save failed: ")
+                                (fa ? "ذخیره پروفایل موقعیت کامل نشد: " : "Location profile update did not fully complete: ")
                                         + result.getMessage(), Toast.LENGTH_LONG).show();
                         return;
                     }
-                    cloneProfile = updated;
+                    if (cloneProfile == null) cloneProfile = new ProfileSettings();
+                    cloneProfile.locationEnabled = Boolean.TRUE;
+                    cloneProfile.latitude = Double.valueOf(selectedLat);
+                    cloneProfile.longitude = Double.valueOf(selectedLng);
                     syncSavedCloneLocation();
                 });
             }
@@ -287,7 +293,9 @@ public class SetLocationActivity extends BaseActivity {
         ProfileResolver.ResolvedProfile effective = ProfileResolver.resolve(
                 cloneProfile, globalProfile, ProfileRuntimeApplier.systemFallback());
         if (effective.latitude != null && effective.longitude != null) {
-            updateSelectedPoint(effective.latitude, effective.longitude);
+            renderPoint(effective.latitude, effective.longitude);
+            locationPointSelected = false;
+            selectedLocationFields = null;
         } else if (!locationPointSelected) {
             saveButton.setEnabled(false);
         }
@@ -340,11 +348,9 @@ public class SetLocationActivity extends BaseActivity {
                 + result.status + " (" + result.detail + ")", Toast.LENGTH_LONG).show();
     }
 
-    private void updateSelectedPoint(double lat, double lng) {
+    private void renderPoint(double lat, double lng) {
         selectedLat = lat;
         selectedLng = lng;
-        locationPointSelected = true;
-        if (saveButton != null && cloneProfileLoaded && globalProfileLoaded) saveButton.setEnabled(true);
         GeoPoint gp = new GeoPoint(lat, lng);
         pinMarker.setPosition(gp);
         mapView.getController().animateTo(gp);
@@ -352,29 +358,32 @@ public class SetLocationActivity extends BaseActivity {
         coordsTv.setText(String.format("%.4f, %.4f  📍", selectedLat, selectedLng));
     }
 
+    private void updateSelectedPoint(double lat, double lng) {
+        if (Double.isNaN(lat) || Double.isInfinite(lat) || lat < -90.0d || lat > 90.0d
+                || Double.isNaN(lng) || Double.isInfinite(lng) || lng < -180.0d || lng > 180.0d) {
+            Toast.makeText(this, fa ? "مختصات واردشده معتبر نیست." : "Coordinates are invalid.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        renderPoint(lat, lng);
+        selectedLocationFields = LocationProfileCatalog.resolveCoordinates(lat, lng);
+        locationPointSelected = true;
+        if (saveButton != null && cloneProfileLoaded && globalProfileLoaded) saveButton.setEnabled(true);
+    }
+
+    private void selectCity(LocationProfileCatalog.CityProfile city) {
+        if (city == null) return;
+        selectedLocationFields = city.fields();
+        renderPoint(city.latitude, city.longitude);
+        locationPointSelected = true;
+        if (saveButton != null && cloneProfileLoaded && globalProfileLoaded) saveButton.setEnabled(true);
+    }
+
     private void showCitiesDialog() {
-        final String[] names = {
-            fa ? "ورود دستی مختصات (Lat, Lng)" : "Manual Coordinates Input",
-            "Singapore (1.3588, 103.8742)",
-            "New York, USA (40.7128, -74.0060)",
-            "London, UK (51.5074, -0.1278)",
-            "Frankfurt, Germany (50.1109, 8.6821)",
-            "Dubai, UAE (25.2048, 55.2708)",
-            "Istanbul, Turkey (41.0082, 28.9784)",
-            "Tehran, Iran (35.6892, 51.3890)",
-            "Tokyo, Japan (35.6762, 139.6503)"
-        };
-        final double[][] coords = {
-            {0, 0},
-            {1.3588, 103.8742},
-            {40.7128, -74.0060},
-            {51.5074, -0.1278},
-            {50.1109, 8.6821},
-            {25.2048, 55.2708},
-            {41.0082, 28.9784},
-            {35.6892, 51.3890},
-            {35.6762, 139.6503}
-        };
+        final java.util.List<LocationProfileCatalog.CityProfile> cities = LocationProfileCatalog.all();
+        final String[] names = new String[cities.size() + 1];
+        names[0] = fa ? "ورود دستی مختصات (Lat, Lng)" : "Manual Coordinates Input";
+        for (int i = 0; i < cities.size(); i++) names[i + 1] = cities.get(i).displayName;
         new AlertDialog.Builder(this)
                 .setTitle(fa ? "انتخاب شهر یا مختصات" : "Select City or Coordinates")
                 .setItems(names, new DialogInterface.OnClickListener() {
@@ -391,12 +400,17 @@ public class SetLocationActivity extends BaseActivity {
                                         public void onClick(DialogInterface d2, int w2) {
                                             try {
                                                 String[] p = et.getText().toString().split(",");
-                                                updateSelectedPoint(Double.parseDouble(p[0].trim()), Double.parseDouble(p[1].trim()));
-                                            } catch (Exception ignored) {}
+                                                updateSelectedPoint(Double.parseDouble(p[0].trim()),
+                                                        Double.parseDouble(p[1].trim()));
+                                            } catch (Exception invalid) {
+                                                Toast.makeText(SetLocationActivity.this,
+                                                        fa ? "فرمت مختصات معتبر نیست." : "Invalid coordinate format.",
+                                                        Toast.LENGTH_SHORT).show();
+                                            }
                                         }
                                     }).show();
-                        } else {
-                            updateSelectedPoint(coords[which][0], coords[which][1]);
+                        } else if (which > 0 && which <= cities.size()) {
+                            selectCity(cities.get(which - 1));
                         }
                     }
                 }).show();
