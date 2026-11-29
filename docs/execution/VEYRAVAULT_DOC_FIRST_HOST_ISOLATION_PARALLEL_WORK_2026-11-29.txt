@@ -140,3 +140,30 @@ The Global/Clone editor now exposes a curated city selector and whole-location r
 
 16. AMENDMENT — LOCATION SCREEN CONTRACT AFTER ATOMIC REPOSITORY MIGRATION (2026-11-29)
 SetLocationActivity no longer writes the legacy ProfileSettings object directly. It must first submit the complete selected location tuple through AsyncCloneRepository.saveCloneProfileFields; that repository method commits the typed document and then mirrors supported legacy runtime fields with explicit partial-failure reporting. After both persistence layers succeed, the screen synchronizes the exact Clone location hook. Update scripts/test_location_persistence_ui_contract.py to assert this new sequence, city catalog integration, coordinate validation, and that hook sync is not called before persistence succeeds. Do not restore the old direct saveCloneProfile call merely to satisfy a stale test.
+
+
+17. IMPLEMENTATION CHECKPOINT — 2026-11-29
+Current implementation head at checkpoint: c19fff68e1f36270a4311170600eb896d6a864ad.
+
+Implemented in source (not yet marked VERIFIED pending full CI/instrumentation):
+- ProfileFieldRegistry adds locationResolution with strict CURATED_CITY / CUSTOM_UNRESOLVED validation and deterministic default CURATED_CITY; canonical inventory is now 105 fields.
+- ProfileDocumentStore adds saveGlobalFields/saveCloneFields: validate all fields and coordinate-pair constraints before one scoped JSON commit and one revision increment.
+- AsyncCloneRepository exposes atomic Global/Clone field-set APIs, mirrors supported locale/time-zone/GPS values to legacy ProfileStore after typed commit, and reports partial mirror failure explicitly.
+- LocationProfileCatalog provides eight reviewed offline city records and conservative 25 km reverse matching. A nearby match preserves the exact user-selected coordinates; unknown points use Custom location / ZZ / CUSTOM / CUSTOM_UNRESOLVED without inventing a city or country.
+- AsyncCloneRepository whole-tuple reset marks all linked location/profile fields INHERIT_GLOBAL for a Clone or SAFE_DEFAULT for Global in one typed-document commit, then performs narrowly scoped legacy cleanup. Clone legacy reset uses the existing tombstone mechanism to prevent legacy location resurrection.
+- ProfileDocumentEditorActivity adds a bilingual curated-city picker, atomic coordinate edits, selector-managed country/region/city/resolution fields, whole-tuple reset controls, and translated location-resolution values.
+- SetLocationActivity uses the curated catalog and atomic Clone field-set persistence; exact Clone hook sync runs only after repository persistence succeeds.
+- Instrumentation coverage added for catalog city tuple writes, single revision increments, invalid partial coordinate rejection, custom/unresolved points, reverse-match radius, exact coordinate preservation, Global/Clone isolation, and whole-tuple inheritance/Safe Default behavior.
+- Contract scripts updated for the 105-field registry and the new editor/location persistence sequence.
+
+Remaining verification:
+- CI run #1540 (ID 46270427757) is the current validation run at this checkpoint; it must complete successfully before implementation is called verified.
+- Android instrumentation tests must execute on the CI emulator; physical-device behavior remains unverified until tested on a real device.
+- Review generated APK audit and all job outcomes; signing is separate and may be skipped for PR builds.
+- Review the current diff for legacy mirror ordering, reset tombstone semantics, API 27 compatibility, and all touched tests.
+
+Task states:
+- SPEC_RECORDED: Sections 11–16 amendments.
+- IMPLEMENTED_NOT_VERIFIED: atomic profile store/repository, curated catalog, editor and Clone location UI wiring, full-tuple reset.
+- IN_PROGRESS: CI and instrumentation verification.
+- NOT_STARTED: final cross-screen visual polish beyond the approved Settings Hub/Global editor, runtime readback verification on device, APK install test.
