@@ -424,3 +424,26 @@ Task states:
 - SPEC_RECORDED: bilingual Isolation Boundary panel content, display and test contract.
 - IN_PROGRESS: implementation in the existing full profile editor and contract test.
 - NOT_VERIFIED: CI after the panel change, visual runtime rendering on a physical device, full host API isolation and AccountManager repair.
+
+23.1. IMPLEMENTATION CHECKPOINT — ISOLATION BOUNDARY PANEL (2026-11-29)
+
+Implemented in source:
+- `app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java` adds `buildIsolationBoundaryPanel()` to the approved full profile editor, immediately after the profile precedence explanation and before the location selector/reset controls. It is shown in both Global mode and exact Clone mode.
+- The panel displays neutral `PARTIAL / NOT FULLY VERIFIED` status in Persian and English. It does not claim full protection.
+- Capability counts are computed from `ProfileFieldRegistry.all()` at runtime, not separately hardcoded into the UI. It reports process-scoped Locale/Time Zone and Engine-scoped package/user Location as the current adapter paths, and displays the counts for the other capability groups.
+- It explains Clone -> Global -> Safe Default precedence, that Safe Defaults are not a universal API firewall, that location coordinates do not change GPS/IP/VPN/network egress, and that a real network provider plus external leak tests are still required.
+- It explicitly discloses the current persistent AccountManager numeric-userId bucket versus VeyraVault composite Clone identity mismatch and labels full account/token isolation NOT VERIFIED.
+- It discloses that some pinned Engine system/telephony/Wi-Fi hooks may return host-derived or fixed values; hook existence is not proof of a configurable per-Clone adapter.
+- `scripts/test_profile_document_editor_contract.py` now asserts the panel is included, bilingual, neutral/partial, registry-derived, and visibly discloses AccountManager and network/host-data limitations.
+- Changes currently committed in branch: editor source commit `e44e84182680f6e682e59ec299480175aee3d49c`; profile editor contract commit `6a302e5498d58d0abf26fa046a37deb71ad24854`. Subsequent doc checkpoint commit follows.
+
+Verification status:
+- IMPLEMENTED: panel source and source-contract assertions.
+- NOT_VERIFIED: the new panel contract and Java compile until the new full CI run completes; visual rendering on physical device remains unverified.
+- CI #1555 (run ID 46274184600, head 3279b209f49a6bb16d30499d0a7c53ee37b8de01) completed SUCCESS before the panel commits. It passed the registry consistency gate, 136/136 API34 tests, 3 API21 tests, 136 API27 tests, source audit, release dependency provenance, unsigned release compile and APK audit. That success does NOT yet cover the later panel commits.
+- The earlier CI #1555 status at intermediate polling was in progress; its final observed run conclusion was SUCCESS. It is not evidence for the subsequent panel source commit.
+
+Safety boundary unchanged:
+- No pinned Engine source, AccountManager AIDL/service, persistent account bucket, CloneStore, Space ID, Clone identity, reservation, account/password/token/session/cookie or app data was changed.
+- No Room schema/runtime/cutover, ID renumbering, network provider, identifier spoofing or physical-device behavior change is claimed.
+- PR #4 remains Open + Draft + Unmerged; main remains untouched.
