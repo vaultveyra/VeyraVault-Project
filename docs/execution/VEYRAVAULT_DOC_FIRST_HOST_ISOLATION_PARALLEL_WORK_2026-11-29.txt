@@ -488,3 +488,29 @@ Next validation:
 2. Review physical-device validation plan for the supported location/locale/time-zone paths; require readback from actual target Clone process.
 3. Continue the separate non-destructive AccountManager AccountScope design review; no migration/ID reassignment/runtime bucket rewrite without a separately approved plan.
 4. Keep PR #4 Open + Draft + Unmerged and main untouched.
+
+24. AMENDMENT — READ-ONLY ANDROID UI RENDERING TEST FOR THE ISOLATION PANEL (2026-11-29)
+
+Reason:
+- CI #1559 now proves the panel compiles and its source contract passes, but no instrumentation test has launched the actual editor Activity and inspected the rendered Android View tree. Add runtime view-tree evidence without changing persistent user data.
+
+Implementation:
+1. Add `ProfileDocumentEditorIsolationBoundaryInstrumentationTest` under `app/src/androidTest/java/com/veyravault/space/ui/` (or the closest existing instrumentation package). Use Android Instrumentation APIs already available to the project (e.g. ActivityMonitor), not a new test framework dependency.
+2. Launch `ProfileDocumentEditorActivity` explicitly in Global mode (`mode_global=true`) using the target app Context. Wait for asynchronous profile loading to complete with a bounded timeout; fail clearly if the Activity finishes or profile load fails.
+3. Traverse the actual Activity content View tree and collect TextView content. Assert the Isolation Boundary heading in either supported language, `PARTIAL / NOT FULLY VERIFIED`, dynamic current field total `105`, the process/Engine adapter totals (`2`, `3`), AccountManager warning, network egress warning and unsupported/fixed-host hook wording. Assert that no full-protection success wording appears.
+4. Do not tap Save, Safe Default, location selection, reset, navigation mutations, or any other write control.
+5. Strengthen `scripts/test_profile_document_editor_contract.py` so it proves the panel is added unconditionally inside the shared `buildEditor()` method (not inside `if (cloneMode)`), ensuring both Global and Clone editor modes use the same panel insertion path. Keep the exact Clone identity header checks.
+6. Do not fabricate a CloneStore row or call AsyncLocationHookRepository / VirtualHookManager as part of the UI rendering test: opening Clone mode currently reconciles the location Hook and could write an Engine test profile. Clone-mode rendering remains covered by the shared builder/source contract until a non-mutating isolated Clone test seam exists.
+7. Preserve and restore any app-language/theme preference only if test setup explicitly changes it; preferred test does not change language/theme. Global profile reads are read-only.
+
+Acceptance:
+- Instrumentation test runs on API 34 in the regular connectedDebugAndroidTest suite, and succeeds without modifying ProfileStore, ProfileDocumentStore, ProfileRuntimeStatusStore, CloneStore, Engine hook state, AccountManager, sessions, tokens, cookies, or app data.
+- The panel must render with the expected language selected by LocaleHelper, and dynamic counts must match the live ProfileFieldRegistry.
+- Source contract proves the common buildEditor insertion is outside Clone-only conditionals; do not mark Clone rendering independently runtime-verified.
+- Physical-device visual rendering/accessibility remains separately NOT_VERIFIED.
+- PR #4 remains Open + Draft + Unmerged; main is untouched.
+
+Task states:
+- SPEC_RECORDED: read-only UI instrumentation scope and safety constraints.
+- IN_PROGRESS: add Android Activity/View-tree rendering test and strengthen common-builder source contract.
+- NOT_VERIFIED: actual Activity rendering until the instrumentation suite passes.
