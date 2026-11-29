@@ -567,6 +567,50 @@ public final class AsyncCloneRepository implements AutoCloseable {
         }, callback);
     }
 
+    /** Atomically persists a complete Global location/profile tuple in one document revision. */
+    public void saveGlobalProfileFields(Map<String, ?> fields, Callback<Boolean> callback) {
+        if (!isValidDocumentFieldMap(fields)) {
+            deliver(callback, Result.<Boolean>failure(Failure.INVALID_INPUT, "Global profile field set is invalid"));
+            return;
+        }
+        Map<String, Object> snapshot = new java.util.LinkedHashMap<String, Object>();
+        for (Map.Entry<String, ?> entry : fields.entrySet()) snapshot.put(entry.getKey(), entry.getValue());
+        enqueue(() -> {
+            if (!ProfileDocumentStore.saveGlobalFields(appContext, snapshot))
+                throw new PersistenceFailureException("Global profile field set was not committed");
+            return Boolean.TRUE;
+        }, callback);
+    }
+
+    /** Atomically persists a complete location/profile tuple for one exact Clone identity. */
+    public void saveCloneProfileFields(String packageName, int userId, Map<String, ?> fields,
+                                       Callback<Boolean> callback) {
+        if (packageName == null || packageName.trim().isEmpty() || userId < 0
+                || !isValidDocumentFieldMap(fields)) {
+            deliver(callback, Result.<Boolean>failure(Failure.INVALID_INPUT, "Clone profile field set is invalid"));
+            return;
+        }
+        Map<String, Object> snapshot = new java.util.LinkedHashMap<String, Object>();
+        for (Map.Entry<String, ?> entry : fields.entrySet()) snapshot.put(entry.getKey(), entry.getValue());
+        enqueue(() -> {
+            if (!ProfileDocumentStore.saveCloneFields(appContext, packageName, userId, snapshot))
+                throw new PersistenceFailureException("Clone profile field set was not committed");
+            return Boolean.TRUE;
+        }, callback);
+    }
+
+    private static boolean isValidDocumentFieldMap(Map<String, ?> fields) {
+        if (fields == null || fields.isEmpty()) return false;
+        boolean latitude = fields.containsKey("latitude");
+        boolean longitude = fields.containsKey("longitude");
+        if (latitude != longitude) return false;
+        if (Boolean.TRUE.equals(fields.get("locationEnabled")) && (!latitude || !longitude)) return false;
+        for (Map.Entry<String, ?> entry : fields.entrySet()) {
+            if (!isValidDocumentField(entry.getKey(), entry.getValue())) return false;
+        }
+        return true;
+    }
+
     public void clearGlobalProfileDocumentField(String field, Callback<Boolean> callback) {
         ProfileFieldRegistry.Field registered = ProfileFieldRegistry.get(field);
         if (registered == null || !registered.canBeStoredAsProfileInput()) {
