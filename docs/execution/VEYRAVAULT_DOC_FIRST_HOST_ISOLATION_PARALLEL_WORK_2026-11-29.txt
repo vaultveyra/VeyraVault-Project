@@ -936,3 +936,44 @@ Task states:
 - SPEC_RECORDED: lazy, viewport-driven card construction with preserved UI and persistence behavior.
 - NOT_STARTED: production implementation and lazy-materialization instrumentation.
 - NOT_VERIFIED: performance improvement until comparative post-change CI measurements complete.
+24.7. VERIFICATION UPDATE — BILINGUAL ACTIVITY TEST SUBSEQUENT PASSES (2026-11-29)
+
+CI #1572 failure retained as historical evidence:
+- Run ID `46283302858`, tested head `5b669130ad9acbfa808cc52e5013e340c8b8ca07`, failed only API34 instrumentation Step 79. Exact failing test: `ProfileDocumentEditorBilingualRenderingInstrumentationTest.globalIsolationPanelRendersPersianAndEnglishAndRestoresSavedLanguage`; failure: `Timed out waiting for the Activity main thread to expose the panel` from the 2-second Main-Looper read. API34 suite completed 138 tests, 1 failure, 0 skipped. The earlier single-language Isolation Boundary Activity test passed (1.268s). Logcat shows the Global Activity was displayed and main-thread Choreographer skipped 30–80 frames during initial rendering. This is a test-read timeout under slow first-launch/UI work, not evidence of wrong Persian copy or data corruption.
+- Test-only bounded read/finish timeout was increased from 2s to 8s; no assertions, language passes, original preference restoration, or production source behavior were removed. The 15s Activity/panel deadline and 90s outer JUnit cap remain.
+
+Exact subsequent report evidence:
+- CI #1575, run ID `46284540631`, tested head `42564a7b98daf971a8225ea13ec3afac5984d965`: overall SUCCESS, build/audit Job `141414073843` 92/92, API34 suite 138 tests / 0 failures / 0 skipped. The exact bilingual method passed in 2.951s. API21 3 legacy tests and API27 138 tests completed successfully. Reports Artifact ID `15320235005`; ZIP SHA-256 `8cf72cad72909a7d0a1a30f152481e40a6bc084fb90f43578cddc5c7dcc8f2db`. Unsigned APK Artifact ID `15319778124`, ZIP SHA-256 `fdd7e462dc1c71c595902680041b63fbcbb185a93b17714f6961d9932ec87894`. Signing job skipped.
+- CI #1580, run ID `46286068850`, tested head `f59cd55cb9d9b8662cb7d42ed450648914003b84`: overall SUCCESS, build/audit Job `141418954030` 92/92. API34 suite 139 tests / 0 failures / 0 skipped; bilingual method passed in 2.978s. Performance baseline class passed in 1.642s. API21 3 legacy tests and API27 139 tests completed successfully. Reports Artifact ID `15320475627`; ZIP SHA-256 `c55e763cc6ac9f83de5e5a8b624fa80cf178317bb5fbd899f900242b4c1ea0b5`. Unsigned APK Artifact ID `15320815186`, ZIP SHA-256 `7653c61ad8c776c1fb08d83ca363b41af4c2d0571622a8185a078896d71ea5f0`. Signing job skipped.
+- CI #1582, run ID `46287880961`, tested latest feature head `71ea8917356d12211db4cdca803914aed6fbc266`: overall SUCCESS, build/audit Job `141424590567` 92/92. API34 suite 139 tests / 0 failures / 0 skipped; bilingual method passed in 2.880s and performance baseline test passed in 1.294s. API21 3 legacy tests and API27 139 tests completed successfully. Reports Artifact ID `15320937739`; ZIP SHA-256 `f0a637440d58d3125cc31b6a70668bfc25c97b3df97781b1e461417e46fea941`. Unsigned APK Artifact ID `15320724133`, ZIP SHA-256 `419d763b4019301f4f36ef2090d04c3a95f8b3d91e3a61db7f004c2b100b8df3`. Signing job skipped.
+
+Bilingual verification state:
+- Persian and English actual Global Activity rendering: IMPLEMENTED + VERIFIED on API34 through the same test method in three successful reports (#1575/#1580/#1582).
+- Exact prior app-language preference presence/value restoration is asserted by the test; process Locale/resources are reapplied from restored preference in `finally`.
+- This does not prove physical-device visual/accessibility quality or a separate Clone Activity launch.
+
+25.5. IMPLEMENTATION READINESS — LAZY FIELD-CARD MATERIALIZATION
+
+Source inspection before production refactor:
+- Latest branch `ProfileDocumentEditorActivity.java` still contains the eager all-field construction path. The method `buildEditor()` resolves all fields and, in the category loop, calls `root.addView(buildFieldCard(field, effective, status))` for every registry item before `setContentView()` completes. `searchableCards` and category contents are based on the eagerly created card Views.
+- The current search function iterates `searchableCards` and updates card visibility/category counts from materialized Views; this must be changed to use a complete metadata index, otherwise lazy Views could make not-yet-built matches invisible.
+- `categoryExpanded` defaults every category to expanded. Preserve that behavior. `categoryHeaders`, `categoryContents`, `searchableText`, `displayStatuses`, `categoryExpanded`, help dialogs, editor controls, save/reset handlers, and per-field repository methods must retain their semantics.
+- `buildFieldCard` creates controls and callbacks and should remain the authoritative card factory. Store the canonical field key as a stable View tag on its card/control for instrumentation and avoid duplicate materialization.
+- Activity currently has no `onDestroy()` override for a ScrollView listener/post lifecycle; add deterministic listener removal and generation/lifecycle checks for posted materialization work.
+
+Implementation refinement:
+1. Split registry/resolution metadata preparation from View construction. Keep complete `Field` objects, resolver results and display status in registry order and keyed by field key; metadata/search counts must not depend on whether card Views exist.
+2. Build all category headers and empty category containers immediately. Since all categories default expanded, lazily materialize the first viewport category and its next adjacent category only; after each category insertion, re-run viewport geometry after layout to account for changed header positions.
+3. Materialize complete categories rather than partial rows so the current category UX and search/category count are consistent. Use an idempotent `Set<String>` of materialized category keys.
+4. Search matches against full metadata and materializes every category containing a match; once materialized, hide only non-matching cards. Clearing search restores all fields in materialized categories, the original expanded state and all 105/105 registry total; unvisited categories resume viewport loading.
+5. Category expansion explicitly materializes that entire category before showing it. Collapse/re-expand never duplicates a card or loses its values.
+6. Instrument using read-only transient search/scroll/category expansion only. No Save/Reset/Location controls are activated.
+7. Retain source contract and test the exact 105 key set/count in registry order at bottom; search one key from a not-yet-materialized category; no-match/clear behavior; repeated expand/collapse; and global initial View count materially below baseline 987. Do not lock a brittle fixed percentage until multiple CI samples.
+8. Before code edits, capture current relevant method ranges, callback semantics and scroll hierarchy; then implement in a focused change. Keep every production write method unchanged.
+
+Task-state update:
+- Bilingual Global Activity rendering: VERIFIED on API34 (3 successive reports).
+- Read-only performance baseline: VERIFIED as an observational test; baseline #1580 numeric evidence recorded, #1582 has no FrameMetrics callbacks and is not used for frame percentiles.
+- Lazy field-card materialization: SPEC_RECORDED + implementation readiness inspected; production implementation NOT_STARTED at this checkpoint.
+- AccountManager package/user composite-scope remediation remains separate and unstarted; no persistent account/token migration is authorized.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
