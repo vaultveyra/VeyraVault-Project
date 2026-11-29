@@ -91,8 +91,13 @@ assert "repository.clearGlobalProfileDocumentField" in editor
 assert "repository.clearCloneProfileDocumentField" in editor
 assert "repository.setCloneProfileFieldSafeDefault" in editor
 assert "ProfileFieldRegistry.isValidValue(field, value)" in editor
-assert "validLocationConfiguration(candidateClone, candidateGlobal)" in editor
-assert "both valid latitude and longitude" in editor
+assert "locationPresetButton()" in editor
+assert "locationResetButton()" in editor
+assert "LocationProfileCatalog.resolveCoordinates" in editor
+assert "repository.saveGlobalProfileFields" in editor
+assert "repository.saveCloneProfileFields" in editor
+assert "repository.clearCloneLocationOverrides" in editor
+assert "repository.resetGlobalLocationProfileToSafeDefaults" in editor
 assert "ProfileDocumentStore" not in editor
 assert "ProfileStore" not in editor
 assert "ProfileDocumentEditorActivity.class" in settings
