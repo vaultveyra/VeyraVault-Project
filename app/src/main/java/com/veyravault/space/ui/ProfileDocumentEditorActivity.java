@@ -859,12 +859,10 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     }
 
     private void setCloneSafeDefault(ProfileFieldRegistry.Field field, View card) {
-        ProfileDocument candidateClone = cloneDocument.copy();
-        candidateClone.markSafeDefault(field.key);
-        if (isCoordinateCriticalField(field.key)
-                && !validLocationConfiguration(candidateClone, globalDocument)) {
-            toast(fa ? "پیش‌فرض امن موقعیت باید غیرفعال بماند." :
-                    "The Safe Default must keep location disabled.");
+        if (isCoordinateCriticalField(field.key)) {
+            toast(fa
+                    ? "فیلدهای موقعیت به‌صورت یک مجموعه مدیریت می‌شوند؛ ابتدا پیش‌فرض امن را در تنظیمات سراسری تعیین کنید و سپس Clone را به Global بازنشانی کنید."
+                    : "Location fields are managed as one tuple. Set the Global Safe Default first, then reset this Clone location to Global.");
             return;
         }
         performMutation(card, callback ->
