@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
-"""Read-only complete AIDL-to-AccountManager scope matrix audit for the pinned Engine."""
+"""Read-only audit of pinned upstream and VeyraVault overlay AccountManager AIDL scope."""
 from pathlib import Path
 import re
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT / "build_workspace"
+ENGINE_COMMIT = "89b59836c66f173756a4ae258cf379a957649820"
 BASE = "Bcore/src/main/java/top/niunaijun/blackbox/"
 AIDL_PATH = (
     "Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/accounts/"
     "IBAccountManagerService.aidl"
 )
+INVENTORY_EXTENSION = "getKnownAccountUserIds"
 
 
-def read(relative: str) -> str:
+def read_workspace(relative: str) -> str:
     path = WORKSPACE / relative
     assert path.is_file(), f"Expected prepared pinned source missing: {path}"
+    return path.read_text(encoding="utf-8")
+
+
+def read_project(relative: str) -> str:
+    path = ROOT / relative
+    assert path.is_file(), f"Expected VeyraVault project source missing: {path}"
     return path.read_text(encoding="utf-8")
 
 
@@ -80,7 +89,7 @@ def method_body(source: str, name: str, visibility: str = "public") -> str:
 
 
 def parse_aidl_methods(aidl: str) -> list[str]:
-    # Strip comments first so commented-out future transactions are not counted.
+    """Parse active AIDL declarations; comments (including commented-out methods) are ignored."""
     clean = re.sub(r"/\*.*?\*/", "", aidl, flags=re.DOTALL)
     clean = re.sub(r"(?m)//.*$", "", clean)
     pattern = re.compile(
@@ -89,8 +98,19 @@ def parse_aidl_methods(aidl: str) -> list[str]:
     return pattern.findall(clean)
 
 
-# Each active AIDL transaction must appear in exactly one category.
-METHOD_GROUPS = {
+def run_git(*args: str) -> str:
+    result = subprocess.run(
+        ["git", *args],
+        cwd=WORKSPACE,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout
+
+
+# Each immutable upstream transaction must appear in exactly one category.
+UPSTREAM_METHOD_GROUPS = {
     "numeric_bucket": {
         "getPassword",
         "getUserData",
@@ -137,38 +157,74 @@ METHOD_GROUPS = {
     },
 }
 
-EXPECTED_METHODS = set().union(*METHOD_GROUPS.values())
-assert sum(len(values) for values in METHOD_GROUPS.values()) == len(EXPECTED_METHODS), (
-    "AIDL method classification contains duplicates"
+EXPECTED_UPSTREAM_METHODS = set().union(*UPSTREAM_METHOD_GROUPS.values())
+assert sum(len(values) for values in UPSTREAM_METHOD_GROUPS.values()) == len(
+    EXPECTED_UPSTREAM_METHODS
+), "Upstream AIDL classification contains duplicate method names"
+
+# First prove the source origin: the build workspace must remain checked out at the exact pin.
+checked_out_commit = run_git("rev-parse", "HEAD").strip()
+assert checked_out_commit == ENGINE_COMMIT, (
+    f"Prepared Engine HEAD changed: expected {ENGINE_COMMIT}, found {checked_out_commit}"
 )
 
-aidl = read(AIDL_PATH)
-aidl_methods = parse_aidl_methods(aidl)
-assert len(aidl_methods) == 34, (
-    f"Expected exactly 34 active AccountManager AIDL transactions, found {len(aidl_methods)}"
+# Read raw upstream AIDL from the Git object, before any VeyraVault workspace overlay.
+upstream_aidl = run_git("show", f"{ENGINE_COMMIT}:{AIDL_PATH}")
+upstream_methods = parse_aidl_methods(upstream_aidl)
+assert len(upstream_methods) == 34, (
+    f"Expected 34 active upstream AccountManager AIDL transactions, found {len(upstream_methods)}"
 )
-assert len(aidl_methods) == len(set(aidl_methods)), "AIDL contains duplicate method names"
-assert set(aidl_methods) == EXPECTED_METHODS, (
-    "AIDL transaction inventory differs from Stage 8.47 matrix; "
-    f"missing={sorted(set(aidl_methods) - EXPECTED_METHODS)}, "
-    f"unexpected={sorted(EXPECTED_METHODS - set(aidl_methods))}"
+assert len(upstream_methods) == len(set(upstream_methods)), (
+    "Pinned upstream AIDL contains duplicate method names"
+)
+assert set(upstream_methods) == EXPECTED_UPSTREAM_METHODS, (
+    "Pinned upstream AIDL differs from Stage 8.47 base matrix; "
+    f"missing={sorted(set(upstream_methods) - EXPECTED_UPSTREAM_METHODS)}, "
+    f"unexpected={sorted(EXPECTED_UPSTREAM_METHODS - set(upstream_methods))}"
 )
 
-service = read(BASE + "core/system/accounts/BAccountManagerService.java")
-facade = read("Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BAccountManager.java")
-process_record = read("Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java")
-process_manager = read("Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java")
-user_accounts = read(BASE + "core/system/accounts/BUserAccounts.java")
-account_record = read(BASE + "core/system/accounts/BAccount.java")
-token_cache = read(BASE + "core/system/accounts/TokenCache.java")
+# Then audit the actual AIDL after prepare_workspace.py's documented Stage 8.38 overlay.
+workspace_aidl = read_workspace(AIDL_PATH)
+workspace_methods = parse_aidl_methods(workspace_aidl)
+EXPECTED_WORKSPACE_METHODS = EXPECTED_UPSTREAM_METHODS | {INVENTORY_EXTENSION}
+assert len(workspace_methods) == 35, (
+    f"Expected 35 prepared methods (34 upstream + one VeyraVault extension), "
+    f"found {len(workspace_methods)}"
+)
+assert len(workspace_methods) == len(set(workspace_methods)), (
+    "Prepared AccountManager AIDL contains duplicate method names"
+)
+assert set(workspace_methods) == EXPECTED_WORKSPACE_METHODS, (
+    "Prepared AccountManager AIDL differs from 34+1 matrix; "
+    f"missing={sorted(EXPECTED_WORKSPACE_METHODS - set(workspace_methods))}, "
+    f"unexpected={sorted(set(workspace_methods) - EXPECTED_WORKSPACE_METHODS)}"
+)
+assert workspace_aidl.count("int[] getKnownAccountUserIds();") == 1
+assert "VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY_AIDL" in workspace_aidl
 
-service_methods = {name: method_body(service, name) for name in EXPECTED_METHODS}
-facade_methods = {name: method_body(facade, name) for name in EXPECTED_METHODS}
+# Confirm the extension has exactly one prepared service implementation.
+service = read_workspace(BASE + "core/system/accounts/BAccountManagerService.java")
+facade = read_workspace("Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BAccountManager.java")
+process_record = read_workspace("Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java")
+process_manager = read_workspace("Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java")
+user_accounts = read_workspace(BASE + "core/system/accounts/BUserAccounts.java")
+account_record = read_workspace(BASE + "core/system/accounts/BAccount.java")
+token_cache = read_workspace(BASE + "core/system/accounts/TokenCache.java")
 
-# All normal facade calls pass the virtual userId; target package parameters remain distinct.
+service_methods = {
+    name: method_body(service, name) for name in EXPECTED_UPSTREAM_METHODS
+}
+facade_methods = {
+    name: method_body(facade, name) for name in EXPECTED_UPSTREAM_METHODS
+}
+inventory_method = method_body(service, INVENTORY_EXTENSION)
+assert service.count("public int[] getKnownAccountUserIds() throws RemoteException") == 1
+assert "VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY" in service
+
+# All 34 upstream transactions map to the service and the corresponding facade route.
 for name, body in facade_methods.items():
     assert f"getService().{name}(" in body, (
-        f"Facade no longer routes {name} through the audited AccountManager service"
+        f"Facade no longer routes upstream transaction {name} through the audited service"
     )
 for name, body in facade_methods.items():
     if name == "updateAppPermission":
@@ -182,7 +238,38 @@ for name, body in facade_methods.items():
             f"{name} no longer forwards the virtual userId from BActivityThread"
         )
 
-# Numeric-only account bucket remains the current storage boundary.
+# The VeyraVault inventory extension is intentionally not a BAccountManager facade transaction.
+assert INVENTORY_EXTENSION not in facade
+engine_wrapper = read_project("app/src/main/java/com/veyravault/space/core/Engine.java")
+engine_inventory = method_body(engine_wrapper, INVENTORY_EXTENSION)
+assert 'Class.forName("top.niunaijun.blackbox.fake.frameworks.BAccountManager")' in engine_inventory
+assert 'getMethod("getService")' in engine_inventory
+assert 'Class.forName("top.niunaijun.blackbox.core.system.accounts.IBAccountManagerService")' in engine_inventory
+assert 'getMethod("getKnownAccountUserIds")' in engine_inventory
+assert "rawIds instanceof int[]" in engine_inventory
+assert "id < 0 || !ids.add(id)" in engine_inventory
+assert "Collections.unmodifiableList(new ArrayList<Integer>(ids))" in engine_inventory
+assert "catch (" not in engine_inventory, (
+    "Engine inventory wrapper must not convert Binder failures into an empty result"
+)
+
+# Guard the exact VeyraVault overlay source and its safe application order.
+prepare = read_project("scripts/prepare_workspace.py")
+stage38_doc = read_project("docs/STAGE_8_38_ACCOUNT_MANAGER_ID_ONLY_INVENTORY.md")
+stage38_tests = read_project("scripts/test_stage_8_38_account_manager_id_inventory.py")
+assert "def harden_account_manager_id_inventory(workspace):" in prepare
+assert "VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY_AIDL" in prepare
+assert "VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY" in prepare
+prepare_tail = prepare[prepare.index("def prepare_workspace"): ]
+assert prepare_tail.index("verify_engine_source(WORKSPACE)") < prepare_tail.index(
+    "harden_account_manager_token_user_scope(WORKSPACE)"
+) < prepare_tail.index("harden_account_manager_id_inventory(WORKSPACE)")
+assert "int[] getKnownAccountUserIds();" in stage38_doc
+assert "read-only" in stage38_doc.lower()
+assert "does **not** enable or change ID allocation" in stage38_doc
+assert "getKnownAccountUserIds" in stage38_tests
+
+# Numeric-only account bucket remains the current upstream storage boundary.
 assert "Map<Integer, BUserAccounts> mUserAccountsMap" in service
 assert "BEnvironment.getAccountsConf()" in service
 assert "public int userId;" in user_accounts
@@ -227,7 +314,7 @@ for name in direct_numeric_methods:
         f"{name} no longer resolves its numeric userId bucket directly; re-audit"
     )
 
-# Two feature-list methods use PID-derived package filtering but still lack userId binding.
+# Two feature-list methods use PID-derived package filtering but do not validate userId binding.
 for name in ("getAccountByTypeAndFeatures", "getAccountsByFeatures"):
     body = service_methods[name]
     assert "getUserAccounts(userId)" in body
@@ -284,6 +371,35 @@ assert "mAccounts = accounts;" in session
 assert "AccountScope" not in session
 assert "mPackageName" not in session
 
+# VeyraVault's Stage 8.38 extension is ID-only, sorted, fail-closed and read-only.
+assert "if (!mAccountsLoadSucceeded)" in inventory_method
+assert "throw new RemoteException(" in inventory_method
+assert "new int[mUserAccountsMap.size()]" in inventory_method
+assert "Map.Entry<Integer, BUserAccounts> entry" in inventory_method
+assert "entry.getValue() == null" in inventory_method
+assert "ids[index++] = key.intValue();" in inventory_method
+assert "Arrays.sort(ids);" in inventory_method
+assert "return ids;" in inventory_method
+for forbidden in (
+    "getPassword(",
+    "getUserData(",
+    "readPasswordInternal",
+    "readUserDataInternal",
+    "readAuthTokenInternal",
+    "authTokens",
+    "accountUserData",
+    "saveAllAccounts(",
+    "mTokenCaches",
+    "removeAccount(",
+    "setPassword(",
+    "setUserData(",
+    "setAuthToken(",
+    "FileInputStream",
+):
+    assert forbidden not in inventory_method, (
+        f"ID-only inventory extension must not access or mutate account payloads: {forbidden}"
+    )
+
 # These are real no-op methods in the pinned source; do not count them as implemented features.
 for name in (
     "updateAppPermission",
@@ -296,11 +412,10 @@ for name in (
     assert not body.strip(), f"{name} is no longer an empty stub; re-audit its new behavior"
 assert "return new HashMap<>()" in service_methods["getPackagesAndVisibilityForAccount"]
 
-print("PASS: all 34 active AccountManager AIDL transactions are present and classified exactly once.")
-print("PASS: every AIDL transaction maps to the BAccountManager facade and pinned service implementation.")
-print("PASS: numeric storage, direct methods, target visibility methods, delegates and two-bucket copy are guarded.")
-print("KNOWN GAP: Binder helper resolves package from PID but does not validate ProcessRecord.userId.")
-print("KNOWN GAP: getAuthToken uses the package name supplied in loginOptions for custom-token scope.")
-print("KNOWN GAP: async Session retains BUserAccounts but no immutable composite AccountScope.")
-print("KNOWN GAP: six APIs are empty or return a stub empty map in this Engine pin.")
+print("PASS: the exact pinned upstream AIDL Git object has all 34 expected active transactions.")
+print("PASS: the prepared VeyraVault AIDL has exactly those 34 plus the single Stage 8.38 inventory extension (35 total).")
+print("PASS: the workspace extension is applied after upstream verification and is not misclassified as an upstream method.")
+print("PASS: all 34 upstream transactions map to the BAccountManager facade and pinned service implementation.")
+print("PASS: numeric storage, target visibility, Binder, TokenCache, Session and stub boundaries are guarded.")
+print("PASS: getKnownAccountUserIds returns validated sorted numeric IDs only and fails closed.")
 print("AUDIT ONLY: no account data, credentials, tokens, sessions, caches or persistent runtime records were read or changed.")
