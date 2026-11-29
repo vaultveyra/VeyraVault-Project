@@ -2,7 +2,10 @@ from pathlib import Path
 
 source = Path("app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java").read_text(encoding="utf-8")
 assert "AsyncCloneRepository.getInstance(getApplicationContext())" in source
-assert "repository.saveCloneProfile(cloneEntry.packageName, cloneEntry.userId, updated" in source
+assert "repository.saveCloneProfileFields(cloneEntry.packageName, cloneEntry.userId, fields" in source
+assert "LocationProfileCatalog.resolveCoordinates" in source
+assert "LocationProfileCatalog.all()" in source
+assert "selectedLocationFields" in source
 assert "repository.clearCloneLocationOverrides(cloneEntry.packageName, cloneEntry.userId" in source
 assert "repository.loadCloneProfile(cloneEntry.packageName, cloneEntry.userId" in source
 assert "repository.loadGlobalProfile" in source
@@ -23,8 +26,8 @@ assert "hookRepository.syncCloneLocationHook(cloneEntry.packageName, cloneEntry.
 assert "Engine result verified:" in source
 assert "Profile saved, but engine application was not verified:" in source
 
-save_start = source.index("repository.saveCloneProfile(")
-save_success = source.index("if (!result.isSuccess())", save_start)
+save_start = source.index("repository.saveCloneProfileFields(")
+save_success = source.index("if (!result.isSuccess() || !Boolean.TRUE.equals(result.getValue()))", save_start)
 save_hook = source.index("syncSavedCloneLocation();", save_success)
 assert save_start < save_success < save_hook
 
@@ -41,5 +44,8 @@ assert "KEY_LEGACY_LOCATION_CLEARED" in store[store.index("migrateLegacyLocation
 
 repository = Path("app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java").read_text(encoding="utf-8")
 assert "clearCloneLocationOverrides(" in repository
+assert "saveCloneProfileFields(" in repository
+assert "ProfileDocumentStore.saveCloneFields" in repository
+assert "Typed Clone profile was saved, but its legacy runtime mirror failed" in repository
 
 print("PASS: Clone location UI uses isolated profile persistence, field-source resolution, and explicit reset-to-Global tombstone.")
