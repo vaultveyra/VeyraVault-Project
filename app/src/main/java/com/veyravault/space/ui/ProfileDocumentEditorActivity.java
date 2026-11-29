@@ -849,17 +849,6 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                     : "Location fields must be reset as a complete tuple; use the location profile controls.");
             return;
         }
-        if (isCoordinateCriticalField(field.key)) {
-            ProfileDocument candidateClone = cloneDocument.copy();
-            ProfileDocument candidateGlobal = globalDocument.copy();
-            if (cloneMode) candidateClone.markInheritGlobal(field.key);
-            else candidateGlobal.markSafeDefault(field.key);
-            if (!validLocationConfiguration(candidateClone, candidateGlobal)) {
-                toast(fa ? "ابتدا موقعیت را غیرفعال کنید یا مختصات کامل جایگزین کنید."
-                        : "Disable location first or provide a complete replacement coordinate pair.");
-                return;
-            }
-        }
         performMutation(card, callback -> {
             if (cloneMode) repository.clearCloneProfileDocumentField(packageName, userId, field.key, callback);
             else repository.clearGlobalProfileDocumentField(field.key, callback);
@@ -881,15 +870,6 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
     private boolean isCoordinateCriticalField(String key) {
         return "locationEnabled".equals(key) || "latitude".equals(key) || "longitude".equals(key);
-    }
-
-    private boolean validLocationConfiguration(ProfileDocument candidateClone,
-                                                ProfileDocument candidateGlobal) {
-        Map<String, ProfileDocumentResolver.FieldResult> fields =
-                ProfileDocumentResolver.resolveAll(candidateClone, candidateGlobal);
-        Object enabled = fields.get("locationEnabled").value;
-        if (!Boolean.TRUE.equals(enabled)) return true;
-        return fields.get("latitude").value != null && fields.get("longitude").value != null;
     }
 
     private void performMutation(View card, Mutation mutation) {
