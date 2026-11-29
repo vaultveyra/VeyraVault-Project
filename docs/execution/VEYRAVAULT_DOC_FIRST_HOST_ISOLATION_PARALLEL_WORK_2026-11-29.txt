@@ -1241,3 +1241,26 @@ Read-only result:
 Next implementation step (still read-only):
 - Create Stage 8.47 source matrix documentation plus a CI source-contract parser that requires all 34 active AIDL names to be covered exactly once and validates the high-risk source anchors above. Run it after the pinned Engine checkout/preparation in the same build job.
 - Do not implement AccountScope, composite persistence, dual-write or migration until the complete matrix is reviewed and synthetic cross-package tests are specified. Preserve all legacy ambiguous buckets.
+27.2. STAGE 8.47 IMPLEMENTATION CHECKPOINT — READ-ONLY 34-TRANSACTION CI MATRIX
+
+Files added:
+- `docs/STAGE_8_47_ACCOUNT_MANAGER_AIDL_SCOPE_MATRIX.md` — complete documented 34-method AIDL inventory, service/facade/current storage behavior, Binder and Session gaps, package-visibility distinction, stub APIs, and future synthetic-only acceptance. Commit `59b1b1e12f9b9638a5dfad2dbdd55d6fd4afd843`.
+- `scripts/test_stage_8_47_account_manager_aidl_scope_matrix.py` — parses active AIDL declarations (comments excluded), requires exactly 34 unique transactions and one classification per method, maps all AIDL methods to BAccountManager facade/service implementations, and asserts current numeric-bucket/Binder/TokenCache/Session/visibility/stub source behavior. Commit `e7374e37488a98f8e22fa4804b5de0871f4f7054`.
+- `.github/workflows/build-and-audit.yml` — adds `Test Stage 8.47 complete AccountManager AIDL scope matrix` immediately after Stage 8.44 so it runs against the prepared exact pinned Engine workspace. Commit `363d614ebd3edbd761c29838183f892707ccce57`.
+
+Test safety boundary:
+- Reads only prepared pinned source text from `build_workspace` (AIDL and Java source); no production `accounts.conf` is opened.
+- Does not instantiate/call AccountManager, read account/credential/token/session/cache values, write/clear buckets, invoke listeners, mutate Engine state, create/uninstall Clones or reserve/reassign IDs.
+- A PASS is source-contract consistency only and does not prove real account/token isolation.
+
+CI tracking:
+- Run #1604 ID `46297270232` started on code commit `e7374e...` before the Workflow step was added; it cannot validate Step 8.47.
+- Run #1605 ID `46297388358` started on Workflow commit `363d614...`; this is the authoritative run for the new Stage 8.47 CI step.
+- Both run outcomes must be recorded independently; cancellation from a later commit is not a test failure.
+
+Current state:
+- SPEC_RECORDED: Section 27 and 27.1; full 34-method matrix documented.
+- IMPLEMENTED: Stage 8.47 matrix doc, read-only Python audit script and Workflow step.
+- NOT_VERIFIED: the new Python audit until Step 8.47 passes in CI #1605 (or a later head including the same step).
+- NOT_IMPLEMENTED: composite AccountScope runtime enforcement, Engine/AIDL changes, legacy migration or package/user composite persistence.
+- PR #4 remains Open + Draft + Unmerged; main unchanged.
