@@ -260,7 +260,7 @@ stage38_tests = read_project("scripts/test_stage_8_38_account_manager_id_invento
 assert "def harden_account_manager_id_inventory(workspace):" in prepare
 assert "VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY_AIDL" in prepare
 assert "VEYRAVAULT_ACCOUNT_MANAGER_ID_ONLY_INVENTORY" in prepare
-prepare_tail = prepare[prepare.index("def prepare_workspace"): ]
+prepare_tail = prepare[prepare.index("def main():"): ]
 assert prepare_tail.index("verify_engine_source(WORKSPACE)") < prepare_tail.index(
     "harden_account_manager_token_user_scope(WORKSPACE)"
 ) < prepare_tail.index("harden_account_manager_id_inventory(WORKSPACE)")
