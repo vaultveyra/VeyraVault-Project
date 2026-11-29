@@ -238,6 +238,7 @@ public final class ProfileFieldRegistry {
         add(fields, "countryCode", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "US", "clone/global", "Preference metadata only; not IP/SIM/account country.");
         add(fields, "regionCode", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "NY", "clone/global", "Preference metadata only.");
         add(fields, "cityName", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "New York", "clone/global", "Preference metadata only; not GPS or IP geolocation.");
+        add(fields, "locationResolution", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "CURATED_CITY", "clone/global", "CURATED_CITY or CUSTOM_UNRESOLVED; metadata only, never IP geolocation.");
         add(fields, "currencyCode", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "USD", "clone/global", "Locale preference metadata only.");
         add(fields, "dateFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "MM/dd/yyyy", "clone/global", "Preference metadata only.");
         add(fields, "timeFormat", ValueType.STRING, Capability.LOCAL_PREFERENCE_ONLY, "h:mm a", "clone/global", "Preference metadata only.");
