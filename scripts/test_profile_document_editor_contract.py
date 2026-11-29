@@ -27,7 +27,9 @@ assert "field.note" in editor
 assert "field.editable" in editor
 assert 'fa ? "شماره فضا: " : "Space: "' in editor
 assert "cloneDisplayName = entry.displayName" in editor
-assert "userId + 1" in editor
+assert "cloneSpaceNumber = entry.getSpaceNumber()" in editor
+assert "cloneSpaceNumber > 0" in editor
+assert "userId + 1" not in editor
 assert "تنظیمات اصلی VeyraVault" in editor
 assert "App-specific Clone Settings" in editor
 assert "No profile fields match this search." in editor
