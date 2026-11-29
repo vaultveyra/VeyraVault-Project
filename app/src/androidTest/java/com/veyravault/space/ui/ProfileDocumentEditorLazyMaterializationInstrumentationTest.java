@@ -294,9 +294,9 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
         if (value == null) return false;
         for (int i = 0; i < value.length(); i++) {
             char ch = value.charAt(i);
-            if ((ch >= '\\u0600' && ch <= '\\u06FF')
-                    || (ch >= '\\u0750' && ch <= '\\u077F')
-                    || (ch >= '\\u08A0' && ch <= '\\u08FF')) return true;
+            if ((ch >= 0x0600 && ch <= 0x06FF)
+                    || (ch >= 0x0750 && ch <= 0x077F)
+                    || (ch >= 0x08A0 && ch <= 0x08FF)) return true;
         }
         return false;
     }
