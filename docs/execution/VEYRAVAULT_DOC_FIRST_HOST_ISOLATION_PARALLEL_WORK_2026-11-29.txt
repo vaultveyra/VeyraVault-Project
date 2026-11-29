@@ -577,3 +577,44 @@ Current evidence state:
 - IMPLEMENTED: bounded main-thread test read and outer timeout; stale local variable fixed.
 - NOT_VERIFIED: actual Activity launch and content assertions until full CI confirms.
 - Production UI/runtime code unchanged by this hardening; no data-store, Engine, CloneStore, account, session, token, cookie or app-data mutation.
+24.4. VERIFICATION RESULT — CI #1567 AND REAL GLOBAL ACTIVITY VIEW-TREE PASS (2026-11-29)
+
+Exact workflow identity:
+- CI run #1567, ID `46277631378`, URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46277631378.
+- Exact tested head: `99cc5748a5cf6bd1d3fb4c7d457915f7052a6517` (matches the feature branch / PR #4 head at verification time).
+- Workflow overall SUCCESS. Main build/audit Job `141392448145`: SUCCESS, 92/92 steps completed, zero failed steps.
+- Isolated signing Job `141395584168`: SKIPPED. No signed APK is available from this run.
+- PR #4 remained OPEN + DRAFT + UNMERGED; base `main` unchanged.
+
+Exact new Activity test evidence from downloaded report artifact:
+- Artifact `android-instrumentation-reports`, ID `15316982976`; ZIP size 182136 bytes; SHA-256 `18c145c9ef79d9cc79cd0f334ae3fa9facd22dac055dacdf7c9ac070cebf8dba`.
+- The ZIP contains `reports/androidTests/connected/debug/com.veyravault.space.ui.ProfileDocumentEditorIsolationBoundaryInstrumentationTest.html`.
+- Exact test `globalEditorRendersTruthfulIsolationBoundaryFromLiveRegistry`: PASSED on `emulator-5554 - 14` (Android API 34), duration 1.679 seconds; report: 1 test, 0 failures, 0 skipped, 100% successful.
+- Raw instrumentation XML lists the exact `testcase` under `com.veyravault.space.ui.ProfileDocumentEditorIsolationBoundaryInstrumentationTest` and suite totals `tests=137`, `failures=0`, `errors=0`, `skipped=0`. Raw runner log ends with `OK (137 tests)`.
+- API 34 instrumentation: 137/137 passed, zero skipped, zero failed. This count includes the new Activity/View-tree test.
+
+Compatibility and release build evidence:
+- API 21 legacy compatibility emulator: 3 tests started and 3 finished; Gradle step SUCCESS. The API 21 runner emits the known non-fatal `additionalTestOutput is not supported` warning.
+- Android API 27 emulator: 137 tests started and 137 finished; Gradle step SUCCESS.
+- Registry-driven Global/Clone editor contract (Step 18): SUCCESS.
+- Stage 8.9 105-field Engine capability audit (Step 59): SUCCESS.
+- Source audit contract and full source audit (Steps 83–84): SUCCESS.
+- Release runtime dependency provenance (Step 85): SUCCESS.
+- `:app:assembleRelease`: BUILD SUCCESSFUL (76 actionable tasks; 72 executed, 4 up-to-date). Package and APK audit Step 87: SUCCESS; audit command runs with `--min-api 21`.
+- Unsigned APK artifact ID `15317167291`; URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46277631378/artifacts/15317167291; size 5040931 bytes; SHA-256 `66a480506ddee2cc025dc7b2dafecf2564f357bb77ebbf8aa5a0042e7cada2f3`.
+
+Verification state update:
+- Isolation Boundary panel: IMPLEMENTED + source-contract verified + actual Global Activity/View-tree instrumentation VERIFIED on Android API 34.
+- The test asserts selected-language heading, explicit PARTIAL / NOT FULLY VERIFIED, live 105-field total, Process/Engine counts, AccountManager limitation, public-IP/network limitation, host-derived/fixed Hook limitation, and absence of complete-protection claims.
+- Clone mode is not launched in the runtime test because its current Activity startup reconciles a location Hook. Instead, the shared `buildEditor()` source contract proves the panel insertion occurs once outside the Clone-only branch; do not claim Clone Activity separately runtime-launched.
+- Persian and English copy both exist in the panel source and the test accepts whichever language is active; this run does not prove two separate fresh Activity launches, one in each language.
+- Physical phone rendering, accessibility traversal/contrast, and device-specific layout remain NOT_VERIFIED.
+- Android host-data, AccountManager and network isolation remain PARTIAL; green CI and the UI panel do not resolve the underlying Engine scope blockers.
+
+Historical CI #1563 disposition:
+- Run #1563 (run ID `46277070326`) was cancelled after the bounded-wait test hardening commit triggered a newer run. It is not treated as a test failure. The exact new test is conclusively passed in #1567.
+
+Next safe validation:
+1. Add explicit Persian + English Activity rendering coverage only after documenting a preference-preserving test strategy (capture/restore existing locale preference and avoid writes to profile/Clone/account data).
+2. Keep Clone Activity runtime rendering as a separate, non-mutating follow-up; do not create a synthetic Clone or trigger Engine Hook reconciliation merely to test a panel.
+3. Keep PR #4 Open + Draft + Unmerged; keep main untouched. Signing remains a separate skipped workflow gate.
