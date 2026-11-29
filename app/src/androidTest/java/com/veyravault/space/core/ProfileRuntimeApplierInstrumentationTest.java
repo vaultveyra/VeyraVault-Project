@@ -129,7 +129,7 @@ public class ProfileRuntimeApplierInstrumentationTest {
             ProfileRuntimeClient.ResolvedDocument safeDocument =
                     ProfileRuntimeClient.resolveDocument(context, packageName, userId);
             assertEquals(ProfileFieldRegistry.all().size(), safeDocument.fields().size());
-            assertEquals("UTC", safeDocument.field("timeZoneId").value);
+            assertEquals("America/New_York", safeDocument.field("timeZoneId").value);
             assertEquals(ProfileDocumentResolver.Source.SAFE_DEFAULT,
                     safeDocument.field("timeZoneId").source);
             assertEquals(ProfileFieldRegistry.ApplyStatus.NOT_TESTED,
@@ -141,7 +141,10 @@ public class ProfileRuntimeApplierInstrumentationTest {
                     safeDocument.field("imei").capability);
             assertFalse(safeDocument.field("imei").editable);
             ProfileResolver.ResolvedProfile safe = safeDocument.toRuntimeProfile();
-            assertEquals("UTC", safe.timeZoneId);
+            assertEquals("America/New_York", safe.timeZoneId);
+            assertEquals(Boolean.TRUE, safe.locationEnabled);
+            assertEquals(Double.valueOf(40.7128d), safe.latitude);
+            assertEquals(Double.valueOf(-74.0060d), safe.longitude);
             assertEquals(ProfileResolver.Source.SAFE_DEFAULT, safe.timeZoneSource);
 
             ProfileDocument cloneInherit = new ProfileDocument();
@@ -310,7 +313,7 @@ public class ProfileRuntimeApplierInstrumentationTest {
             // The next target bind must clear Clone A directly to safe values, never host values.
             ProfileRuntimeApplier.applySafeDefaults(context);
             assertEquals("en", Locale.getDefault().getLanguage());
-            assertEquals("UTC", TimeZone.getDefault().getID());
+            assertEquals("America/New_York", TimeZone.getDefault().getID());
 
             ProfileSettings cloneB = new ProfileSettings();
             ProfileSettings global = new ProfileSettings();
@@ -324,7 +327,7 @@ public class ProfileRuntimeApplierInstrumentationTest {
             // A Clone with no override and no Global value receives only the deterministic default.
             ProfileRuntimeApplier.applySafeDefaults(context);
             assertEquals("en", Locale.getDefault().getLanguage());
-            assertEquals("UTC", TimeZone.getDefault().getID());
+            assertEquals("America/New_York", TimeZone.getDefault().getID());
         } finally {
             Locale.setDefault(originalLocale);
             TimeZone.setDefault(originalZone);
@@ -347,15 +350,15 @@ public class ProfileRuntimeApplierInstrumentationTest {
                     new ProfileSettings(), new ProfileSettings(),
                     ProfileRuntimeApplier.systemFallback());
             assertEquals("en-US", resolved.localeTag);
-            assertEquals("UTC", resolved.timeZoneId);
+            assertEquals("America/New_York", resolved.timeZoneId);
             ProfileRuntimeApplier.apply(context, resolved);
             assertEquals("en", Locale.getDefault().getLanguage());
-            assertEquals("UTC", TimeZone.getDefault().getID());
+            assertEquals("America/New_York", TimeZone.getDefault().getID());
             assertEquals("en", context.getResources().getConfiguration().locale.getLanguage());
 
             ProfileRuntimeApplier.applySafeDefaults(context);
             assertEquals("en", Locale.getDefault().getLanguage());
-            assertEquals("UTC", TimeZone.getDefault().getID());
+            assertEquals("America/New_York", TimeZone.getDefault().getID());
         } finally {
             Locale.setDefault(originalLocale);
             TimeZone.setDefault(originalZone);
