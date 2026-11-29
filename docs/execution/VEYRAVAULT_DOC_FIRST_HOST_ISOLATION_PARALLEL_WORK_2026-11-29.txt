@@ -128,3 +128,7 @@ The curated location catalog requires a typed profile field named locationResolu
 - The legacy ProfileStore mirror is a compatibility layer. Clear/update only its supported locale/time-zone/location fields after the typed commit. If legacy cleanup fails, report typed commit success plus mirror failure explicitly; do not claim full success or APPLIED.
 - Do not modify CloneStore, Room, clone identity, sessions, accounts, cookies, tokens, or app data.
 - UI must provide whole-tuple reset actions; individual reset controls for linked city/coordinate metadata must not silently create a partial tuple.
+
+
+14. AMENDMENT — BILINGUAL LOCATION RESOLUTION LABEL (2026-11-29)
+The new canonical locationResolution field must have a reviewed Persian label and category/help text in the Global/Clone profile editor, matching the existing contract that every canonical registry field has Persian localization. Its user-facing states must be translated as “شهر معتبر از فهرست” for CURATED_CITY and “موقعیت سفارشی / شناسایی‌نشده” for CUSTOM_UNRESOLVED. Keep the English labels equally clear. Do not suppress or weaken the bilingual completeness contract.
