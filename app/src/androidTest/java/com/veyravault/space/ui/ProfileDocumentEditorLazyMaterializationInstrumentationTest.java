@@ -21,6 +21,8 @@ import com.veyravault.space.core.ProfileFieldRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -239,6 +241,64 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
             }
             instrumentation.removeMonitor(monitor);
         }
+    }
+
+
+    @Test(timeout = 60000L)
+    public void everyCanonicalFieldNoteHasPersianHelpAndEnglishRemainsExact()
+            throws Exception {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context targetContext = instrumentation.getTargetContext();
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                ProfileDocumentEditorActivity.class.getName(), null, false);
+        Activity activity = null;
+        try {
+            Intent intent = new Intent(targetContext, ProfileDocumentEditorActivity.class);
+            intent.putExtra("mode_global", true);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            targetContext.startActivity(intent);
+            activity = instrumentation.waitForMonitorWithTimeout(monitor, 15000L);
+            assertNotNull("Global profile editor must launch for help-localization verification", activity);
+
+            Field languageFlag = ProfileDocumentEditorActivity.class.getDeclaredField("fa");
+            languageFlag.setAccessible(true);
+            Method displayNote = ProfileDocumentEditorActivity.class.getDeclaredMethod(
+                    "displayFieldNote", ProfileFieldRegistry.Field.class);
+            displayNote.setAccessible(true);
+
+            List<ProfileFieldRegistry.Field> fields = ProfileFieldRegistry.all();
+            assertEquals("The test must cover the complete canonical profile registry", 105, fields.size());
+            languageFlag.setBoolean(activity, true);
+            for (ProfileFieldRegistry.Field field : fields) {
+                String persian = (String) displayNote.invoke(activity, field);
+                assertNotNull("Persian note must exist for " + field.key, persian);
+                assertFalse("Persian note must not fall back to the raw English note for " + field.key,
+                        field.note.equals(persian));
+                assertTrue("Persian note must contain Persian/Arabic-script text for " + field.key,
+                        containsPersianScript(persian));
+            }
+
+            languageFlag.setBoolean(activity, false);
+            for (ProfileFieldRegistry.Field field : fields) {
+                String english = (String) displayNote.invoke(activity, field);
+                assertEquals("English note must remain byte-for-byte equivalent to the registry for "
+                        + field.key, field.note, english);
+            }
+        } finally {
+            if (activity != null) finishActivityWithTimeout(activity, 5000L);
+            instrumentation.removeMonitor(monitor);
+        }
+    }
+
+    private static boolean containsPersianScript(String value) {
+        if (value == null) return false;
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if ((ch >= '\\u0600' && ch <= '\\u06FF')
+                    || (ch >= '\\u0750' && ch <= '\\u077F')
+                    || (ch >= '\\u08A0' && ch <= '\\u08FF')) return true;
+        }
+        return false;
     }
 
     private static LinkedHashMap<String, List<ProfileFieldRegistry.Field>> groupFieldsByCategory(
