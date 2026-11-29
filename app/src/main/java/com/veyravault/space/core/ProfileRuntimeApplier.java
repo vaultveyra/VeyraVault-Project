@@ -20,7 +20,7 @@ public final class ProfileRuntimeApplier {
     // Deterministic isolated defaults: never expose the host phone's locale/time zone
     // to a virtual app when neither its Clone profile nor Global profile defines a value.
     private static final String SAFE_DEFAULT_LOCALE_TAG = "en-US";
-    private static final String SAFE_DEFAULT_TIME_ZONE_ID = "UTC";
+    private static final String SAFE_DEFAULT_TIME_ZONE_ID = "America/New_York";
 
     private static volatile String systemLocaleTag;
     private static volatile String systemTimeZoneId;
@@ -207,8 +207,11 @@ public final class ProfileRuntimeApplier {
         ProfileSettings fallback = new ProfileSettings();
         fallback.localeTag = SAFE_DEFAULT_LOCALE_TAG;
         fallback.timeZoneId = SAFE_DEFAULT_TIME_ZONE_ID;
-        // Safe location fallback: never enable location without an explicit clone/global choice.
-        fallback.locationEnabled = Boolean.FALSE;
+        // Product-approved deterministic Safe Default: New York, USA.
+        // This is a virtual profile fallback only; it does not change the host device location or IP.
+        fallback.locationEnabled = Boolean.TRUE;
+        fallback.latitude = Double.valueOf(40.7128d);
+        fallback.longitude = Double.valueOf(-74.0060d);
         return fallback;
     }
 
