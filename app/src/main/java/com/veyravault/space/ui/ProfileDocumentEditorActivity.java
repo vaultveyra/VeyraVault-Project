@@ -898,8 +898,18 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             if (isFinishing() || isDestroyed()) return;
             if (!result.isSuccess() || !Boolean.TRUE.equals(result.getValue())) {
                 setCardEnabled(card, true);
-                toast((fa ? "ذخیره تغییر ناموفق بود: " : "Profile update failed: ")
-                        + result.getMessage());
+                String detail = result.getMessage() == null ? "" : result.getMessage();
+                boolean typedCommitSucceeded = detail.contains("was saved, but")
+                        || detail.contains("now inherits Global, but")
+                        || detail.contains("now uses Safe Isolated Defaults, but");
+                if (typedCommitSucceeded) {
+                    toast((fa ? "تنظیمات پروفایل ذخیره شد، اما همگام‌سازی لایه قدیمی Runtime ناموفق بود: "
+                            : "Typed profile was saved, but legacy Runtime synchronization failed: ") + detail);
+                    showLoading();
+                    loadDocuments();
+                    return;
+                }
+                toast((fa ? "ذخیره تغییر ناموفق بود: " : "Profile update failed: ") + detail);
                 return;
             }
             showLoading();
