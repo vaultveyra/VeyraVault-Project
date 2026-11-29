@@ -246,6 +246,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         explanation.setTextColor(UiPalette.textSecondary(this));
         explanation.setPadding(0, 0, 0, dp(16));
         root.addView(explanation);
+        root.addView(buildIsolationBoundaryPanel());
         root.addView(locationPresetButton());
         root.addView(locationResetButton());
         if (cloneMode) {
@@ -310,6 +311,81 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         root.addView(searchEmpty);
         scroll.addView(root);
         setContentView(scroll);
+    }
+
+
+    /**
+     * Displays the actual runtime-isolation boundary. Profile fields and Safe Defaults
+     * are not a universal Android API firewall; every APPLIED state still needs readback.
+     */
+    private View buildIsolationBoundaryPanel() {
+        int[] capabilityCounts = new int[ProfileFieldRegistry.Capability.values().length];
+        for (ProfileFieldRegistry.Field field : ProfileFieldRegistry.all()) {
+            capabilityCounts[field.capability.ordinal()]++;
+        }
+        int processScoped = capabilityCounts[ProfileFieldRegistry.Capability.PROCESS_SCOPED.ordinal()];
+        int engineScoped = capabilityCounts[ProfileFieldRegistry.Capability.ENGINE_SCOPED.ordinal()];
+        int localOnly = capabilityCounts[ProfileFieldRegistry.Capability.LOCAL_PREFERENCE_ONLY.ordinal()];
+        int notImplemented = capabilityCounts[ProfileFieldRegistry.Capability.NOT_IMPLEMENTED.ordinal()];
+        int networkRequired = capabilityCounts[ProfileFieldRegistry.Capability.NETWORK_PROVIDER_REQUIRED.ordinal()];
+        int observedOnly = capabilityCounts[ProfileFieldRegistry.Capability.OBSERVED_ONLY.ordinal()];
+        int platformRestricted = capabilityCounts[ProfileFieldRegistry.Capability.PLATFORM_RESTRICTED.ordinal()];
+        int serviceOwned = capabilityCounts[ProfileFieldRegistry.Capability.SERVICE_OWNED.ordinal()];
+        int total = ProfileFieldRegistry.all().size();
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(14), dp(14), dp(14));
+        card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardParams.bottomMargin = dp(12);
+        card.setLayoutParams(cardParams);
+
+        TextView heading = new TextView(this);
+        heading.setText(fa ? "مرز ایزوله‌سازی / وضعیت واقعی قابلیت‌ها" : "Isolation Boundary / Runtime Capability Status");
+        heading.setTextSize(14.5f);
+        heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        heading.setTextColor(UiPalette.textPrimary(this));
+        card.addView(heading);
+
+        addIsolationBoundaryText(card, fa
+                ? "وضعیت کلی: جزئی · هنوز به‌طور کامل تأیید نشده (PARTIAL / NOT FULLY VERIFIED)"
+                : "Overall status: PARTIAL / NOT FULLY VERIFIED", true);
+        addIsolationBoundaryText(card, fa
+                ? "اولویت منبع هر فیلد: Override همین کلون ← پروفایل سراسری ← Safe Default مستقل. Safe Default فقط مقدار نهایی پروفایل است و به‌تنهایی مانع دسترسی همه APIهای اندروید به داده میزبان نمی‌شود."
+                : "Per-field source precedence: this Clone override → Global App Profile → deterministic Safe Default. A Safe Default is only the final profile value; by itself it does not block every Android API from exposing host data.", false);
+
+        addIsolationBoundaryText(card, fa
+                ? "مسیرهای دارای Adapter مشخص: زبان و منطقه زمانی (" + processScoped + " فیلد Process)؛ موقعیت مکانی محدود به بسته و کاربر مجازی (" + engineScoped + " فیلد Engine). مجموع مسیرهای Adapterدار: " + (processScoped + engineScoped) + " از " + total + ". وضعیت APPLIED فقط با Readback واقعی همان فرایند یا Clone معتبر است."
+                : "Adapter-backed paths: locale and time zone (" + processScoped + " process-scoped fields); package-and-virtual-user-scoped location (" + engineScoped + " Engine fields). Total adapter-backed fields: " + (processScoped + engineScoped) + " of " + total + ". APPLIED requires a real readback from the corresponding process or exact Clone.", false);
+
+        addIsolationBoundaryText(card, fa
+                ? "سایر گروه‌ها هنوز Adapter اجرایی تأییدشده عمومی ندارند: فقط ترجیحی " + localOnly + "، پیاده‌سازی‌نشده " + notImplemented + "، نیازمند ارائه‌دهنده شبکه " + networkRequired + "، صرفاً مشاهده‌ای " + observedOnly + "، محدودشده توسط پلتفرم " + platformRestricted + " و متعلق به سرویس " + serviceOwned + ". ذخیره‌شدن این فیلدها به معنی اعمال‌شدن نیست."
+                : "Other groups do not have a generally verified runtime adapter: preference-only " + localOnly + ", not implemented " + notImplemented + ", network-provider required " + networkRequired + ", observed-only " + observedOnly + ", platform-restricted " + platformRestricted + ", and service-owned " + serviceOwned + ". Stored values are not proof of runtime application.", false);
+
+        addIsolationBoundaryText(card, fa
+                ? "محدودیت شبکه: مختصات مجازی نیویورک GPS واقعی، IP عمومی، مسیر VPN، DNS، اپراتور یا خروجی شبکه را تغییر نمی‌دهد. مسیریابی اختصاصی و کنترل نشت IPv4/IPv6/DNS هنوز به ارائه‌دهنده واقعی و آزمون بیرونی نیاز دارد."
+                : "Network boundary: virtual New York coordinates do not change real GPS, public IP, VPN route, DNS, carrier or network egress. Per-Clone routing and IPv4/IPv6/DNS leak protection still require a real provider and external tests.", false);
+
+        addIsolationBoundaryText(card, fa
+                ? "محدودیت مهم حساب‌ها و Tokenها: هویت Clone در VeyraVault برابر (packageName, virtualUserId) است، اما Bucket پایدار AccountManager در نسخه فعلی Engine فقط با virtualUserId عددی کلیدگذاری می‌شود. در نتیجه دو بسته با شماره فضای یکسان ممکن است به Bucket مشترک برسند. فیلتر نمایش حساب‌ها، جداسازی رمز عبور و Token را ثابت نمی‌کند؛ ایزوله‌سازی کامل حساب و Token تأیید نشده است."
+                : "Critical Account/Token limitation: VeyraVault Clone identity is (packageName, virtualUserId), but the pinned Engine's persistent AccountManager bucket is keyed only by numeric virtualUserId. Different packages with the same Space number may therefore address one bucket. Account-list visibility does not prove password or token isolation; full account/token isolation is NOT VERIFIED.", false);
+
+        addIsolationBoundaryText(card, fa
+                ? "برخی Hookهای سیستم، مخابرات و Wi-Fi در Engine ممکن است مقدار میزبان یا مقدار ثابت برگردانند؛ وجود Hook به معنی پروفایل اختصاصی و قابل‌تنظیم برای هر کلون نیست. شناسه‌های سخت‌افزاری و اطلاعات سرویس‌ها تا زمان اثبات Adapter و Readback، پشتیبانی‌شده محسوب نمی‌شوند."
+                : "Some pinned Engine system, telephony and Wi-Fi hooks may return host-derived or fixed values; a hook's existence does not make it a configurable per-Clone profile adapter. Hardware identifiers and service-owned data remain unsupported until a real adapter and readback are proven.", false);
+        return card;
+    }
+
+    private void addIsolationBoundaryText(LinearLayout parent, String value, boolean strong) {
+        TextView text = new TextView(this);
+        text.setText(value);
+        text.setTextSize(strong ? 12.5f : 11.5f);
+        text.setTypeface(strong ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+        text.setTextColor(strong ? UiPalette.textPrimary(this) : UiPalette.textSecondary(this));
+        text.setPadding(0, dp(8), 0, dp(2));
+        parent.addView(text);
     }
 
     private void updateCategoryHeader(String categoryKey) {
