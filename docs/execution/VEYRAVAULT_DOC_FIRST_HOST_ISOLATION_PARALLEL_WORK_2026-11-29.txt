@@ -1093,3 +1093,19 @@ Task state:
 - Lazy UI actual partial/full materialization and search/category behavior: reached final ordering assertion; this is runtime evidence that the lifecycle/viewport/search path progressed through all categories to 105 keys, but whole test remains FAILED due to the incorrect flat-order expectation.
 - IMPLEMENTED test-order clarification: category order first appearance; per-category field order canonical.
 - NOT_VERIFIED as a passing CI until the corrected order contract and instrumentation report pass.
+25.11. IMPLEMENTATION CHECKPOINT — CATEGORY-FIRST ORDER ASSERTION (2026-11-29)
+
+Changes:
+- Replaced the lazy UI test's incorrect flat-registry-order expectation with deterministic category-first DOM order: category keys in first-appearance order in the canonical registry; fields inside each category in exact registry-relative order.
+- Test now independently asserts final category header order equals `new ArrayList<>(fieldsByCategory.keySet())`, then constructs expected field keys by concatenating each `fieldsByCategory` entry's values in insertion order.
+- The test still requires exactly 105 cards, exactly 105 unique canonical keys, complete bottom scroll traversal and full registry search denominator. No count/uniqueness/search/category assertions were weakened.
+- Lazy test order correction commit: `f029419f6a801ecbacf60747d041e5d450fc29c6`.
+- Python source contract order update: `226710eeade6e97af5d02785ecff55db9556109a`.
+
+CI #1596 verification meaning:
+- The only runtime failure was this final flat-order equality assertion. The assertion output shows all 105 keys are present, no count deficiency, but actual DOM is category-grouped and the expected list was globally flat. The preceding test phases completed, including first category viewport materialization, unbuilt-field search, no-match, clear, expand/collapse and full bottom traversal.
+- The category-first order is now explicit and deterministic, and preserves canonical field order inside each category. It is not alphabetical ordering and does not drop/reorder items within their category.
+- Whole test remains FAILED in #1596; lazy implementation remains NOT_VERIFIED as passing CI until corrected #160x workflow succeeds.
+
+Next:
+- Wait for the current latest feature-head workflow to verify updated Python contract + corrected test. Require full API34, API27, API21 and release binary audit before marking this lazy feature VERIFIED.
