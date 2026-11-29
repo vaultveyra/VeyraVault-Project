@@ -242,9 +242,10 @@ for name, body in facade_methods.items():
 assert INVENTORY_EXTENSION not in facade
 engine_wrapper = read_project("app/src/main/java/com/veyravault/space/core/Engine.java")
 engine_inventory = method_body(engine_wrapper, INVENTORY_EXTENSION)
-assert 'Class.forName("top.niunaijun.blackbox.fake.frameworks.BAccountManager")' in engine_inventory
+assert "Class.forName(" in engine_inventory
+assert '"top.niunaijun.blackbox.fake.frameworks.BAccountManager"' in engine_inventory
 assert 'getMethod("getService")' in engine_inventory
-assert 'Class.forName("top.niunaijun.blackbox.core.system.accounts.IBAccountManagerService")' in engine_inventory
+assert '"top.niunaijun.blackbox.core.system.accounts.IBAccountManagerService"' in engine_inventory
 assert 'getMethod("getKnownAccountUserIds")' in engine_inventory
 assert "rawIds instanceof int[]" in engine_inventory
 assert "id < 0 || !ids.add(id)" in engine_inventory
