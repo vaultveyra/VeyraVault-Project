@@ -618,3 +618,32 @@ Next safe validation:
 1. Add explicit Persian + English Activity rendering coverage only after documenting a preference-preserving test strategy (capture/restore existing locale preference and avoid writes to profile/Clone/account data).
 2. Keep Clone Activity runtime rendering as a separate, non-mutating follow-up; do not create a synthetic Clone or trigger Engine Hook reconciliation merely to test a panel.
 3. Keep PR #4 Open + Draft + Unmerged; keep main untouched. Signing remains a separate skipped workflow gate.
+24.5. SPECIFICATION — EXPLICIT PERSIAN AND ENGLISH GLOBAL ACTIVITY RENDERING TEST (2026-11-29)
+
+Requirement:
+- Verify both localized variants of the actual Global ProfileDocumentEditorActivity Isolation Boundary panel in one Android Instrumentation test, rather than accepting whichever language happens to be active.
+
+Safe preference handling:
+- LocaleHelper stores app language in SharedPreferences file `veyra_locale_pref`, key `app_lang`; valid values used by the UI are `fa` and `en`, default is `fa`.
+- Capture both the original key-presence bit and its exact original String value before changing anything.
+- Before each Activity launch, synchronously commit the desired language (`fa`, then `en`) and call `LocaleHelper.applyLocale(targetContext)` so BaseActivity.attachBaseContext and the Activity's onCreate observe the intended language.
+- Launch the actual Global editor only. Do not open Clone mode, do not call language toggle UI and do not touch ProfileStore/ProfileDocumentStore, CloneStore, location Hook state, AccountManager, sessions, tokens, cookies or any app data.
+- Finish each launched Activity through its Main Looper Handler using a bounded CountDownLatch; do not use unbounded `waitForIdleSync()` or `runOnMainSync()`.
+- In `finally`, restore the exact original `app_lang` value if it existed, otherwise remove the test key, commit restoration, and call `LocaleHelper.applyLocale(targetContext)` to restore process Locale/resources configuration.
+
+Assertions:
+- Persian launch: exact panel heading `مرز ایزوله‌سازی / وضعیت واقعی قابلیت‌ها`, Persian overall status phrase, network boundary wording, and explicit `AccountManager` disclosure are visible; English-only heading/status labels must not replace the Persian heading/status.
+- English launch: exact heading `Isolation Boundary / Runtime Capability Status`, `Overall status: PARTIAL / NOT FULLY VERIFIED`, network boundary wording, and AccountManager disclosure are visible; Persian-only heading/status labels must not replace English heading/status.
+- Both launches must still display live registry total 105 and must not claim full protection.
+- Reuse the bounded View-tree helper pattern (Handler + CountDownLatch), with bounded ActivityMonitor wait, bounded content polling, and an outer JUnit timeout appropriate for two launches.
+
+Acceptance:
+- CI API 34 instrumentation report contains the new bilingual test method with PASS, 0 failures and 0 skips.
+- Original app-language preference and process Locale are restored even when either language assertion fails.
+- This test does not certify Clone Activity runtime startup, physical-phone appearance/accessibility, or any full Android API/account/network isolation.
+- Preserve PR #4 Open + Draft + Unmerged; never edit main.
+
+Task states:
+- SPEC_RECORDED: bilingual Activity rendering scope and preference restoration.
+- NOT_STARTED: add bilingual instrumentation test implementation.
+- NOT_VERIFIED: Persian and English rendering until CI report confirms both.
