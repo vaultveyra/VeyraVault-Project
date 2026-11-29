@@ -179,3 +179,19 @@ Required repair sequence:
 5. Commit the source repair and contract test; let CI rebuild and run emulator/instrumentation/API 27 and APK audit. Do not call the fix verified until CI completes successfully.
 Safety constraints unchanged: no main edits, no PR merge, PR #4 remains Open + Draft; no destructive changes to CloneStore, clone IDs, Room, accounts, sessions, credentials, cookies, tokens or app data.
 Status: SPEC_RECORDED; repair IN_PROGRESS; CI #1542 FAILED (compile blocker); verification NOT_STARTED for repaired head.
+
+
+19. SECURITY BOUNDARY CLARIFICATION — GLOBAL SAFE PROFILE IS NOT BY ITSELF A HOST-DATA FIREWALL (2026-11-29)
+The user requirement is that cloned apps must not receive host-phone identity or host device/network/location data as a fallback; the Global System Profile is the final configured fallback layer before any host-derived value is exposed. Implement this as a fail-closed, API-by-API virtual runtime isolation boundary, not as a UI-only setting or a claim that a stored profile value is enforced.
+Current evidence from source audit:
+- ProfileRuntimeApplier applies and reads back only process locale and time zone; New York location defaults are profile values, not host GPS or IP controls.
+- VirtualHookManager applies packageName + virtualUserId-scoped Engine location mode/coordinates and verifies readback; this is a real supported hook path.
+- ProfileFieldRegistry explicitly marks several device/network/SIM fields PLATFORM_RESTRICTED or SERVICE_OWNED, and many capabilities are NOT_IMPLEMENTED / STORED_ONLY. Stored metadata is not proof that Android APIs are intercepted.
+- ProfileRuntimeProvider authenticates virtual-worker Binder callers against the pinned Engine PID mapping and registered Clone identity before resolving profile data; preserve this boundary.
+Required next work (parallel P0 security audit):
+1. Inventory every host-derived API surface available to cloned apps: Build/device properties, Android ID/SSAID, serial/IMEI/MEID, Telephony/SIM/subscriber/carrier, Wi-Fi MAC/BSSID/SSID, Bluetooth identity, sensors, clipboard, accounts, contacts, installed packages, locale/time zone, location, network interfaces/IP/DNS/proxy, and permission/service-backed data.
+2. For each API, record exact Engine hook, package+virtualUser scope, Android API coverage, fail-closed behavior, and readback test. If no verified hook exists, label UNSUPPORTED/NOT_IMPLEMENTED and never imply isolation or APPLIED.
+3. Global Safe Defaults are the last configured profile fallback only. They must not silently fabricate hardware IDs, carrier values, IP, or credentials. Network/IP remains actual VPN/network exit unless a supported Engine network hook exists.
+4. Add a visible bilingual Global Profile “Isolation Boundary / مرز ایزوله‌سازی” status section only after its capability matrix is sourced; distinguish ENFORCED, PARTIAL, UNSUPPORTED and NOT_VERIFIED. Never show a single green “Protected” state while any critical API is unsupported.
+5. Preserve the user-approved Settings Hub and Global/Clone editor layout while making security status explicit. No broad spoofing, deceptive identity behavior, or unverified runtime claims.
+Status: requirement SPEC_RECORDED; location/locale/time-zone support is partially implemented; complete host API isolation audit and enforcement are NOT_VERIFIED and remain P0.
