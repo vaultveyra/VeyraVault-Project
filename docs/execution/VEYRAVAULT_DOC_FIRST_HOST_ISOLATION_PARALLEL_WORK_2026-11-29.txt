@@ -533,3 +533,27 @@ Verification boundary:
 Required next action:
 - Run full CI for the current feature-branch head; inspect the instrumentation report and verify the new Activity test actually appears and passes. Do not mark it verified solely because its source file exists.
 - If the test fails due to real loading/Activity behavior, inspect the exact stack trace and repair only the test seam or actual defect; do not weaken assertions about AccountManager/network limits.
+
+24.2. AMENDMENT — BOUND EVERY UI TEST WAIT; AVOID UNTIMED WAITFORIDLESYNC (2026-11-29)
+
+Observed CI condition:
+- Workflow #1563, run ID 46277070326, head `b78773d4da38c7355b7ec60580b3cc582446b184`, remains in progress at Step 79 (`Run Room Android instrumentation tests`) with 78/91 steps complete and no reported failure. The run/job API has not advanced `updated_at` since 15:12:28Z and the in-progress job logs are not downloadable yet (GitHub 404 for the log blob). This is NOT recorded as a confirmed test failure or confirmed root cause.
+- The new instrumentation test has a bounded 15-second content deadline and a bounded ActivityMonitor wait, but it calls `Instrumentation.waitForIdleSync()` and `runOnMainSync()` synchronously inside the polling loop / cleanup. `waitForIdleSync()` is documented by Android as synchronously waiting for application idle, with no timeout parameter. An unexpectedly busy main queue could therefore outlive the explicit content deadline.
+
+Hardening change authorized in test-only source:
+1. Remove unbounded `waitForIdleSync()` and synchronous UI traversal from the poll loop.
+2. Post the View-tree read to the Activity main Looper with `Handler`; signal completion through `CountDownLatch`; require `await` with a short explicit timeout (e.g. 2 seconds per read) and keep the overall content deadline bounded.
+3. Schedule Activity finish through a main-Looper Handler without blocking the test thread in cleanup.
+4. Add an outer JUnit timeout (45 seconds) so any unexpected wait fails as a diagnosable test timeout rather than hanging the full suite.
+5. Preserve every current content assertion; do not drop or relax claims about PARTIAL status, 105 registry fields, AccountManager, network egress or host-derived/fixed hooks.
+6. Keep the test read-only: Global profile Activity launch only; no CloneStore entry, virtual Hook, ProfileStore/DocumentStore write, AccountManager/session/token/cookie access or app-data mutation.
+
+Primary platform source:
+- Android Developers, Instrumentation API: https://developer.android.com/reference/android/app/Instrumentation — `waitForIdleSync()` is a synchronous wait for application idle; `waitForMonitorWithTimeout()` provides a bounded ActivityMonitor wait.
+- Android Developers, Instrumentation.ActivityMonitor: https://developer.android.com/reference/android/app/Instrumentation.ActivityMonitor — documents ActivityMonitor class matching and timed wait methods.
+
+Status:
+- SPEC_RECORDED: bounded UI synchronization hardening.
+- IN_PROGRESS: change only the new instrumentation test source; production Java/UI source remains unchanged.
+- NOT_VERIFIED: new test behavior until subsequent CI runs.
+- CI #1563 may be superseded/cancelled by the new commit; a cancellation caused by a new commit is not a test failure.
