@@ -221,6 +221,54 @@ assert "Zero" in lazy_test and "prefetch window." in lazy_test
 assert "ProfileFieldRegistry.all()" in lazy_test
 assert "veyra.profile.field:" in lazy_test and "veyra.profile.category:" in lazy_test
 
+
+# Persian field-help explanations are exhaustive against the live canonical registry.
+note_method = editor.split("private String displayFieldNote", 1)[1].split(
+    "private String displayFieldLabel", 1
+)[0]
+canonical_notes = set(re.findall(
+    r'add\\(fields,\\s*"[^"]+",\\s*ValueType\\.\\w+,\\s*Capability\\.\\w+,\\s*([^,]+),\\s*"[^"]*",\\s*"([^"]*)"\\);',
+    registry,
+))
+canonical_notes = {note for note in canonical_notes if note}
+localized_notes = set(re.findall(r'case "([^"]+)":\\s*return "', note_method))
+assert len(canonical_notes) >= 80, (
+    f"Expected the full current set of unique field-note explanations, found {len(canonical_notes)}"
+)
+assert canonical_notes == localized_notes, (
+    "Every distinct canonical ProfileFieldRegistry note must have exactly one explicit Persian mapping; "
+    f"missing={sorted(canonical_notes - localized_notes)!r}, "
+    f"stale={sorted(localized_notes - canonical_notes)!r}"
+)
+assert "if (!fa) return field.note;" in note_method, (
+    "English Help must retain the exact canonical field.note explanation."
+)
+assert "توضیح فارسی این فیلد هنوز" in note_method, (
+    "Unknown future notes must fail visibly rather than silently leaking English into Persian UI."
+)
+search_index = editor.split("private void prepareFieldPresentationIndex", 1)[1].split(
+    "private void materializeCategory", 1
+)[0]
+help_dialog = editor.split("private void showFieldHelp", 1)[1].split(
+    "private void addSearchControls", 1
+)[0]
+assert "displayFieldNote(field)" in search_index and "field.note" not in search_index, (
+    "Persian search must index the localized field explanation."
+)
+assert "displayFieldNote(field)" in help_dialog and ".append(field.note)" not in help_dialog, (
+    "The Help dialog must display the localized field explanation."
+)
+
+# The Clone header must use a validated composite identity and CloneStore's canonical Space helper.
+assert "packageName.equals(entry.packageName) && userId == entry.userId" in editor
+assert "cloneSpaceNumber = entry.getSpaceNumber();" in editor
+identity_header = editor.split("TextView identity = new TextView(this);", 1)[1].split(
+    "root.addView(identity);", 1
+)[0]
+assert "cloneDisplayName" in identity_header and "cloneSpaceNumber" in identity_header
+assert "packageName" in identity_header
+assert "userId + 1" not in editor, "Do not duplicate canonical Space-number arithmetic in the editor."
+
 print("PASS: Global and per-Clone editor is generated from the canonical registry.")
 print("PASS: Effective source, capability, validation and status are displayed per field.")
 print("PASS: Adapter mapping, API support, privacy class and readback method are visible for every registry-generated field.")
