@@ -50,8 +50,8 @@ public final class ProfileDocumentContractTest {
                 ProfileDocumentResolver.resolve("countryCode", clone, global, safe);
         check("US".equals(country.value) && country.source == ProfileDocumentResolver.Source.SAFE_DEFAULT,
                 "New York safe country must be selected without host fallback");
-        check(country.status == ProfileFieldRegistry.ApplyStatus.NOT_TESTED,
-                "unconfigured local preference is not applied");
+        check(country.status == ProfileFieldRegistry.ApplyStatus.STORED_ONLY,
+                "New York country preference is stored-only until a runtime adapter exists");
 
         ProfileDocumentResolver.FieldResult ip =
                 ProfileDocumentResolver.resolve("publicIpAddress", clone, global, safe);
