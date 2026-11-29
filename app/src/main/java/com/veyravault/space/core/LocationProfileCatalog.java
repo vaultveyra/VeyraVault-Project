@@ -134,8 +134,16 @@ public final class LocationProfileCatalog {
     }
 
     public static Map<String, Object> resolveCoordinates(double latitude, double longitude) {
+        if (!validCoordinates(latitude, longitude)) {
+            throw new IllegalArgumentException("Coordinates are invalid");
+        }
         CityProfile match = findNearest(latitude, longitude);
-        return match == null ? customCoordinates(latitude, longitude) : match.fields();
+        if (match == null) return customCoordinates(latitude, longitude);
+        // Keep the exact selected point; the curated city contributes metadata only.
+        Map<String, Object> values = new LinkedHashMap<String, Object>(match.fields());
+        values.put("latitude", Double.valueOf(latitude));
+        values.put("longitude", Double.valueOf(longitude));
+        return Collections.unmodifiableMap(values);
     }
 
     private static boolean validCoordinates(double latitude, double longitude) {
