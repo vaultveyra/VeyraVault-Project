@@ -806,3 +806,30 @@ Acceptance:
 - CI logs contain observational timings and view/frame metrics; test results are treated as baseline evidence only.
 - API 21 is not expected to execute FrameMetrics because its supported API level predates API 24.
 - No layout/lazy-construction optimization is implemented until metrics are inspected and a separate implementation decision is recorded.
+25.2. IMPLEMENTATION CHECKPOINT — READ-ONLY FRAME-METRICS BASELINE TEST ADDED (2026-11-29)
+
+Implemented:
+- Added `app/src/androidTest/java/com/veyravault/space/ui/ProfileDocumentEditorPerformanceBaselineInstrumentationTest.java`.
+- Registers `Application.ActivityLifecycleCallbacks` before launch and attaches `Window.OnFrameMetricsAvailableListener` to the Global editor Window in `onActivityCreated` on the Main Looper.
+- Copies each `FrameMetrics` instance inside the listener and keeps callback processing minimal on dedicated `HandlerThread` `Veyra-FrameMetrics`.
+- Records monotonic launch-to-Activity, Activity-created, Activity-resumed and launch-to-panel-visible times.
+- Uses a bounded Main-Looper Handler + CountDownLatch read to count actual View nodes, TextViews and category-header labels and checks that the Isolation Boundary panel is visible.
+- Logs live 105-field registry total, API level, saved language (read-only), display density, View/TextView/category counts, frame sample count, dropped frame reports, first-draw count and p50/p95/max of total/layout/draw/unknown-delay durations.
+- No fixed jank/performance threshold is enforced; missing FrameMetrics samples are logged rather than failing the test. Activity/panel readiness and View-tree presence remain required.
+- Cleanup unregisters lifecycle callbacks, removes the frame listener and finishes the Activity through a bounded Main-Looper wait; HandlerThread is quit/joined within a nested `finally` so cleanup continues on exceptions.
+- Initial test-file commit: `41a8eecd568e7ec1593a31875ecb44f95ed82e82`.
+- Cleanup/import hardening commit: `336f22fff9363d31982f8bee2672357b6fd12e00`.
+
+Static source-review checks performed:
+- Balanced Java braces.
+- API 24+ guard is present; API21 legacy smoke workflow remains class-filtered and does not run this FrameMetrics test.
+- Uses documented `FrameMetrics` totals/layout/draw metrics and copies the callback object.
+- All View-tree reads and Activity cleanup waits are bounded.
+- No profile save/reset calls, CloneStore calls, AccountManager access, security/session/token/cookie access, app-language writes or Engine Hook calls appear in the test.
+- Logging includes p50/p95/max and structural counts; the test does not assert hard timing budgets.
+
+Verification boundary:
+- IMPLEMENTED: read-only timing/View-count/frame-metrics instrumentation.
+- NOT_VERIFIED: test compilation and API27/API34 execution until CI includes and passes this class.
+- The measurement is an emulator/API baseline only. It must not be described as a physical-device benchmark.
+- Production UI source, profile persistence, CloneStore, Engine, user settings and app data are unchanged.
