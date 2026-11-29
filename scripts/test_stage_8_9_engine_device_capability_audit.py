@@ -123,7 +123,7 @@ for evidence in (
 # Keep the living engineering audit synchronized with the exact canonical source.
 # Do not let a field-count or Safe Default drift remain hidden in documentation.
 field_declarations = re.findall(
-    r'^\\s*add\\(fields,\\s*"([^"]+)",\\s*ValueType\\.\\w+,\\s*Capability\\.(\\w+),',
+    r'^\s*add\(fields,\s*"([^"]+)",\s*ValueType\.\w+,\s*Capability\.(\w+),',
     registry,
     re.MULTILINE,
 )
