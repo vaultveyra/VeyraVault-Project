@@ -1334,3 +1334,57 @@ State:
 - SPEC_RECORDED: exact third assertion issue and correction.
 - IN_PROGRESS: make the Stage 8.38 documentation source anchor semantic rather than punctuation-sensitive.
 - PR #4 Open + Draft + Unmerged; main untouched.
+27.6. FINAL VERIFICATION — CI #1615 COMPLETE SUCCESS, STAGE 8.47 PASS, RELEASE APK AUDITED (2026-11-29)
+
+Workflow identity and PR safety:
+- CI #1615 run ID `46298253459`; URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46298253459.
+- Exact tested feature head `41ed950a391be4758f42c0352b1f3841e1dea8b5`.
+- Main build/audit job `141457081065`: SUCCESS, 93/93 steps, zero failed steps.
+- Separate signing job `141460244670`: SKIPPED. This workflow did not generate a signed APK.
+- PR #4 remained OPEN + DRAFT + UNMERGED; base `main`; head matches the tested commit. No direct main mutation or PR merge occurred.
+
+Stage 8.47 complete AccountManager AIDL audit — PASS:
+- Step 76, `Test Stage 8.47 complete AccountManager AIDL scope matrix`: SUCCESS in the exact full run #1615.
+- Log output confirms the raw upstream AIDL Git object at the immutable Engine pin has exactly the expected 34 active transactions.
+- Log output confirms the prepared VeyraVault AIDL contains exactly those 34 plus the single Stage 8.38 `getKnownAccountUserIds` overlay extension (35 total), with no misclassification of the extension as upstream.
+- Log output confirms all 34 upstream methods map to the `BAccountManager` facade and pinned service; numeric storage, target visibility, Binder, TokenCache, Session and stub boundaries are guarded; the ID-only extension returns validated sorted numeric IDs and fails closed.
+- This is source-contract verification of the pinned/prepared Engine shape, not runtime proof that account passwords, userData, sessions or tokens are isolated by `(packageName, userId)`.
+
+Android instrumentation and compatibility:
+- API 34 Step 80: SUCCESS. Raw XML from instrumentation Artifact `15325390489` records suite `tests=140`, `failures=0`, `errors=0`, `skipped=0`; Gradle log records `Starting 140 tests`, `Finished 140 tests`, and `BUILD SUCCESSFUL`.
+- The exact bilingual Global Activity method `globalIsolationPanelRendersPersianAndEnglishAndRestoresSavedLanguage` passed in 0.990s; the test validates Persian and English and restores the user's original language preference.
+- Isolation Boundary Global Activity View-tree method passed in 0.410s.
+- Lazy Materialization method passed in 6.466s.
+- Performance Baseline method passed in 0.818s. This test records metrics; no before/after comparison or quantified speedup is claimed.
+- Android API 21 Step 82: SUCCESS; 3 tests started and 3 finished. The emulator emits a known non-fatal `additionalTestOutput is not supported` warning because its output directory is unavailable.
+- Android 8.1 / API 27 Step 83: SUCCESS; 140 tests started and 140 finished; Gradle reports `BUILD SUCCESSFUL`.
+- Instrumentation report Artifact ID `15325390489`; size 193136 bytes; ZIP SHA-256 `9d3201cf571294a3a2ce609d082472e314c003a2b3804b037210b4c33ad3a4e2`; URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46298253459/artifacts/15325390489.
+- API 34 Logcat also contains Emulator graphics diagnostics `Failed to find ColorBuffer` / `Failed to bind to texture`. The instrumentation suite still finished 140/140, zero skipped/failed, and its Gradle task succeeded. These are recorded as emulator-side non-fatal graphics warnings, not ignored test failures.
+
+Source and Release verification:
+- Step 84 source audit contract: SUCCESS.
+- Step 85 full source audit: SUCCESS.
+- Step 86 Release runtime dependency provenance: SUCCESS.
+- Step 87 `:app:assembleRelease`: `BUILD SUCCESSFUL in 1m 15s` (76 actionable tasks; 72 executed, 4 up-to-date).
+- Step 88 `scripts/audit_apk.py .../VeyraVault-release.apk --min-api 21` was executed and the Package/Audit step completed SUCCESS; all release artifacts were collected.
+- Native ELF report lists 4 `.so` files for `arm64-v8a` and `armeabi-v7a`, including BlackBox and Veyra NEON probe libraries; both target Android API 21 in the audit output. Independent ARMv7 baseline CPU preflight probe is built without NEON.
+- Unsigned APK Artifact ID `15324752813`; size 5043363 bytes; ZIP SHA-256 `d15ebad415c8aa6a1f401b4568dcf0950665d7533a1f58067ee4f2d2045ab047`; URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46298253459/artifacts/15324752813.
+- Signing skipped; no signed APK is claimed from #1615.
+
+Stage 8.47 defect ledger closure:
+- CI #1606 exposed the distinction between the 34 raw pinned upstream transactions and the one VeyraVault Stage 8.38 overlay extension; this was corrected in the matrix and parser.
+- CI #1611 exposed a one-line Java Reflection string assertion that did not tolerate the actual multi-line `Class.forName(...)` formatting; assertions were made line-wrap tolerant without removing semantic checks.
+- CI #1613 exposed an assumption that Markdown prose included a Java semicolon; the check now anchors the method name semantically while source AIDL checks still require the full declaration.
+- All three audit-only test defects are resolved by the successful Step 76 in CI #1615. No Engine AccountManager runtime method, AIDL production contract, CloneStore data, account record, password, token, session, cookie or app data was changed by those fixes.
+
+Final verification status:
+- IMPLEMENTED + VERIFIED: Stage 8.47 source matrix and exact 34+1 overlay contract; CI #1615 full pass.
+- VERIFIED on emulator: Global Isolation Boundary panel in Persian and English; API34, API21 and API27 instrumentation compatibility; Release compile and binary audit.
+- NOT_VERIFIED: physical-device UI rendering/accessibility on the user's Huawei device; Clone Activity runtime panel launch; end-to-end cross-package AccountManager password/userData/token/session isolation.
+- NOT_IMPLEMENTED: trusted immutable composite AccountScope in Engine, package-aware persistent AccountManager buckets, async Session scope propagation, any legacy bucket migration or dual-write.
+- The product identity invariant remains: numeric virtualUserId is stable Space identity; Clone identity remains packageName + virtualUserId; do not globally renumber or activate a global allocator.
+
+Next workstream:
+- Continue Stage 8.48 design review for a trusted immutable AccountScope captured from Binder PID→ProcessRecord package AND userId, propagated through async Sessions and callbacks, and separately enforced in persistent account/password/userData/token/visibility/cache paths.
+- Stage8.47 is only the inventory prerequisite. No production Engine/AIDL implementation or legacy migration begins until the full method matrix and synthetic cross-package test design are reviewed and all legacy ownership ambiguity is preserved.
+- PR #4 stays Open + Draft + Unmerged; main remains untouched.
