@@ -14,8 +14,19 @@ public final class ProfileDocumentContractTest {
         check(global.put("localeTag", "en-US"), "valid global locale");
         check(global.put("timeZoneId", "America/New_York"), "valid global timezone");
         check("en-US".equals(safe.get("localeTag")), "registry safe locale");
-        check("UTC".equals(safe.get("timeZoneId")), "registry safe timezone");
-        check(Boolean.FALSE.equals(safe.get("locationEnabled")), "registry safe location disabled");
+        check("America/New_York".equals(safe.get("timeZoneId")), "New York safe timezone");
+        check(Boolean.TRUE.equals(safe.get("locationEnabled")), "New York safe location enabled");
+        check(Double.valueOf(40.7128d).equals(safe.get("latitude")), "New York safe latitude");
+        check(Double.valueOf(-74.0060d).equals(safe.get("longitude")), "New York safe longitude");
+        check("US".equals(safe.get("countryCode")), "New York safe country");
+        check("NY".equals(safe.get("regionCode")), "New York safe region");
+        check("New York".equals(safe.get("cityName")), "New York safe city");
+        check("USD".equals(safe.get("currencyCode")), "US dollar safe currency");
+        check("MM/dd/yyyy".equals(safe.get("dateFormat")), "US date format");
+        check("h:mm a".equals(safe.get("timeFormat")), "US time format");
+        check("US".equals(safe.get("measurementSystem")), "US measurement system");
+        check("mi".equals(safe.get("distanceUnit")), "US distance unit");
+        check("F".equals(safe.get("temperatureUnit")), "US temperature unit");
 
         ProfileDocumentResolver.FieldResult tz =
                 ProfileDocumentResolver.resolve("timeZoneId", clone, global, safe);
@@ -37,8 +48,8 @@ public final class ProfileDocumentContractTest {
 
         ProfileDocumentResolver.FieldResult country =
                 ProfileDocumentResolver.resolve("countryCode", clone, global, safe);
-        check(country.source == ProfileDocumentResolver.Source.UNSET,
-                "no host country fallback is allowed");
+        check("US".equals(country.value) && country.source == ProfileDocumentResolver.Source.SAFE_DEFAULT,
+                "New York safe country must be selected without host fallback");
         check(country.status == ProfileFieldRegistry.ApplyStatus.NOT_TESTED,
                 "unconfigured local preference is not applied");
 
@@ -97,7 +108,7 @@ public final class ProfileDocumentContractTest {
         globalSafe.markSafeDefault("timeZoneId");
         ProfileDocumentResolver.FieldResult globalSafeResult =
                 ProfileDocumentResolver.resolve("timeZoneId", new ProfileDocument(), globalSafe, safe);
-        check("UTC".equals(globalSafeResult.value)
+        check("America/New_York".equals(globalSafeResult.value)
                         && globalSafeResult.source == ProfileDocumentResolver.Source.SAFE_DEFAULT,
                 "Global Safe Default must override its former value");
         check(!clone.put("latitude", 91.0), "invalid coordinates rejected");
