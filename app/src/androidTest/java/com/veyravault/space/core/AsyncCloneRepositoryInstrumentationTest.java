@@ -792,7 +792,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         ProfileDocumentResolver.FieldResult safe = ProfileDocumentResolver.resolve(
                 "timeZoneId", new ProfileDocument(), mergedInvalidGlobal,
                 ProfileFieldRegistry.createSafeDefaults());
-        assertEquals("UTC", safe.value);
+        assertEquals("America/New_York", safe.value);
         assertEquals(ProfileDocumentResolver.Source.SAFE_DEFAULT, safe.source);
 
         // A truly absent typed field retains the backwards-compatible Legacy fallback.
@@ -1058,7 +1058,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
         ProfileResolver.ResolvedProfile safe = ProfileRuntimeProvider.resolveMergedProfile(
                 context, packageName, userId, ProfileRuntimeApplier.systemFallback());
-        assertEquals("UTC", safe.timeZoneId);
+        assertEquals("America/New_York", safe.timeZoneId);
         assertEquals(ProfileResolver.Source.SAFE_DEFAULT, safe.timeZoneSource);
 
         // Runtime resolution is read-only; neither legacy nor typed storage is rewritten.
