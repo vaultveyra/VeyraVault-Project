@@ -1490,3 +1490,16 @@ Evidence available before this specification:
 - Android 8.1 / API 27 emulator log: 141 tests started, 0 skipped, 0 failed, finished; BUILD SUCCESSFUL. This is emulator evidence, not physical Huawei DUB-LX1 evidence.
 - Artifacts: unsigned APK artifact ID 15329368247; android-instrumentation-reports artifact ID 15328524866. Isolated signing job remains SKIPPED; no signed APK is produced by this run.
 - Main remains untouched. PR #4 must remain open and Draft; no merge or destructive operation authorized.
+
+
+27.8.1. IMPLEMENTATION PROGRESS (2026-11-29)
+
+- SPEC_RECORDED: completed and fetched back successfully before code edits (documentation commit 40efdfb11c5c192ae5087b42233f447a405560e9).
+- IMPLEMENTED (pending CI): SetLocationActivity no longer initializes its map point to Tehran. It now resolves the canonical "new-york" LocationProfileCatalog.CityProfile before constructing MapView, marker and coordinate label, and initializes selectedLat/selectedLng from that entry. The existing async Clone -> Global -> ProfileRuntimeApplier.systemFallback() resolution remains the authority after reads complete.
+- IMPLEMENTED (pending CI): scripts/test_location_persistence_ui_contract.py now asserts the catalog-backed New York initial point occurs before MapView construction, the former Tehran coordinates are absent, the existing effective resolver remains in place, and saving is not enabled merely by profile loading.
+- IMPLEMENTED (pending CI): Added SetLocationActivityInitialMapInstrumentationTest. It verifies New York's canonical catalog tuple (coordinates, location metadata, locale, timezone, currency and measurement system) and verifies that obtaining the initial point does not mutate the persisted profile preferences.
+- No persisted data, CloneStore, Clone identity/reservations, account/session/token/cookie stores, Engine, host settings, GPS hardware, IP, VPN or network routing was changed by these source edits.
+- NOT_STARTED: full CI for these newest commits, API 27 and API 34 execution of the new instrumentation test, and final artifact verification.
+- VERIFIED: none yet for section 27.8.1. CI #1623 is prior evidence only and cannot verify this new code.
+- Latest known implementation commits: Activity 9a891f18123ff29ce968caa790771b0246bfec1a; source contract 5f176ab6d616e044f87823ffe4ac8312ea5dc1b7; instrumentation test 458c1d19a18c19a310dc41b1ab6874f78fc718b9.
+- PR #4 remains open + Draft + unmerged. main untouched. No signing job or signed APK is implied.
