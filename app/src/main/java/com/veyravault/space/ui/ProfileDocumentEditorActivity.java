@@ -247,6 +247,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         explanation.setPadding(0, 0, 0, dp(16));
         root.addView(explanation);
         root.addView(locationPresetButton());
+        root.addView(locationResetButton());
         if (cloneMode) {
             root.addView(runtimeStatusSummary());
             root.addView(locationRuntimeStatusSummary());
@@ -743,6 +744,19 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                         }
                     }).show();
         });
+        return button;
+    }
+
+    private Button locationResetButton() {
+        Button button = new Button(this);
+        button.setAllCaps(false);
+        button.setText(cloneMode
+                ? (fa ? "بازنشانی کامل موقعیت به پروفایل سراسری" : "Reset Complete Location to Global")
+                : (fa ? "بازنشانی کامل موقعیت به پیش‌فرض امن" : "Reset Complete Location to Safe Defaults"));
+        button.setOnClickListener(v -> performMutation(button, callback -> {
+            if (cloneMode) repository.clearCloneLocationOverrides(packageName, userId, callback);
+            else repository.resetGlobalLocationProfileToSafeDefaults(callback);
+        }));
         return button;
     }
 
