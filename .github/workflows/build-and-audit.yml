@@ -242,6 +242,9 @@ jobs:
       - name: Test Stage 8.44 AccountManager Binder identity audit
         run: python3 scripts/test_stage_8_44_account_manager_binder_identity_audit.py
 
+      - name: Test Stage 8.47 complete AccountManager AIDL scope matrix
+        run: python3 scripts/test_stage_8_47_account_manager_aidl_scope_matrix.py
+
       - name: Test Stage 8.41 Space identity semantics guard
         run: python3 scripts/test_stage_8_41_space_identity_semantics.py
 
