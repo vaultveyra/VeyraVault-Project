@@ -1448,3 +1448,45 @@ Current live baseline:
 - Current HEAD before this documentation amendment: 0da892af70daa58c9acde9c6203672cafe2029d4.
 - CI #1616 / run ID 46299428368 on that exact HEAD: Build and audit unsigned APK SUCCESS; isolated signing job SKIPPED. This does not produce a signed APK and does not validate this not-yet-implemented task.
 - main remains untouched. No destructive data operation is authorized.
+
+
+27.8. P0 LOCATION PICKER — NEW YORK SAFE-DEFAULT INITIAL MAP ALIGNMENT (2026-11-29)
+
+User-approved baseline and reason:
+- The product-approved isolated safe location baseline is New York, USA: 40.7128, -74.0060; en-US; America/New_York; US/NY/New York; USD; US customary units.
+- Source inspection found SetLocationActivity initializes selectedLat/selectedLng and its first map marker/coordinate label to Tehran (35.6892, 51.3890), then asynchronously replaces that point after Clone and Global profiles load. This creates a misleading transient map state inconsistent with the approved safe default.
+- Existing applyLoadedProfilesIfReady() correctly resolves Clone -> Global -> ProfileRuntimeApplier.systemFallback() and should continue to replace the initial point with the effective values once both profiles are loaded.
+
+Bounded implementation:
+1. Make the initial map center, marker and coordinate label derive from the canonical offline LocationProfileCatalog New York city entry, not a second hard-coded Tehran or duplicated New York coordinate literal.
+2. Keep asynchronous effective-profile resolution authoritative: after both exact Clone and Global profile loads succeed, render the effective Clone override first, otherwise Global value, otherwise the deterministic New York safe fallback.
+3. Preserve exact selected coordinates for custom coordinate points and curated city selections. Keep LocationProfileCatalog.resolveCoordinates() behavior, curated metadata, 25 km match rule and CUSTOM_UNRESOLVED behavior unchanged.
+4. Opening the location picker must not persist a profile, alter CloneStore, create a pending reservation, update mock GPS state, call Engine hooks, or enable Save. Save remains disabled until the user explicitly chooses a city or coordinates; only then can the complete location tuple be saved.
+5. Keep clone identity validation exact (packageName + userId), the displayName + canonical getSpaceNumber() header, Clone -> Global reset behavior, profile source display, runtime hook verification and fail-closed load errors unchanged.
+6. Do not change Global or Clone safe-default values, ProfileFieldRegistry, ProfileResolver precedence, ProfileRuntimeApplier fallback, GPS hardware, Android host location, IP, VPN, SIM, carrier, network routing, account/session/token/cookie data, or any persisted profile.
+7. Add a source contract proving the initial point is sourced from LocationProfileCatalog's "new-york" profile and no Tehran literal/default is used as the picker initial state. Add Android instrumentation that verifies initial map coordinates/marker are New York before async load completes; after profile reads, an explicit Clone override wins over Global; if Clone and Global location fields are absent, safe fallback is New York; opening without selection leaves Save disabled and stored profile snapshots unchanged.
+8. Run full CI and inspect both API 34 and API 27 test results; preserve evidence distinctions between emulators and physical hardware.
+
+Acceptance criteria:
+- No transient Tehran initial center/marker/coordinate label is shown by the location picker.
+- New York initial map position is a UI starting point only, not a persisted setting or claim about actual GPS/IP.
+- Clone override -> Global -> New York safe fallback precedence remains unchanged and source labels are accurate.
+- The user must explicitly choose a point before Save is enabled.
+- No persisted state is mutated by opening/canceling the picker.
+- API 27 / Android 8.1 and API 34 instrumentation pass.
+
+Rollback:
+- Revert only the initial-map source/initialization and its bounded tests if regressions occur. Do not alter stored profiles, CloneStore, reservations, accounts, sessions, credentials, Engine or host location state.
+
+Work-item states:
+- SPEC_RECORDED: this bounded initial-map alignment and no-write verification task.
+- IN_PROGRESS: source review completed; implementation may begin only after this TXT amendment is fetched back and verified.
+- NOT_STARTED: source change and new contract/instrumentation assertions.
+- VERIFIED: no evidence yet for this new bounded task.
+
+Evidence available before this specification:
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; branch feat/veyra-vault-product-foundation; HEAD 43ed7b1325e6d128d666e27ed5a080f4dabcb8f8.
+- CI #1623 / run ID 46309277819 completed SUCCESS. Android 14 emulator report: 141 tests, 0 failures, 0 errors, 0 skipped. This includes everyCanonicalFieldNoteHasPersianHelpAndEnglishRemainsExact and globalIsolationPanelRendersPersianAndEnglishAndRestoresSavedLanguage.
+- Android 8.1 / API 27 emulator log: 141 tests started, 0 skipped, 0 failed, finished; BUILD SUCCESSFUL. This is emulator evidence, not physical Huawei DUB-LX1 evidence.
+- Artifacts: unsigned APK artifact ID 15329368247; android-instrumentation-reports artifact ID 15328524866. Isolated signing job remains SKIPPED; no signed APK is produced by this run.
+- Main remains untouched. PR #4 must remain open and Draft; no merge or destructive operation authorized.
