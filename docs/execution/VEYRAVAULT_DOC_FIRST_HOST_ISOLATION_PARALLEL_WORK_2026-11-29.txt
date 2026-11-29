@@ -264,3 +264,49 @@ Primary references consulted for the testing approach:
 Evidence boundary:
 - CI #1545 run ID 46271300636 remains FAILED due to the incorrect sample fixture. The commit above is the proposed correction; no successful targeted instrumentation or subsequent full CI result is available at this checkpoint.
 - Do not mark this defect VERIFIED until the new workflow completes and its exact test result is inspected.
+
+
+20.2. VERIFICATION RESULT — CI #1548 FULL SUCCESS (2026-11-29)
+
+Authoritative CI evidence:
+- Workflow run #1548, ID 46272399786.
+- Tested head: c237b9d766a7b208f2a59e40ea94d9f7e5616f90.
+- Run conclusion: SUCCESS.
+- Main job "Build and audit unsigned APK" (job ID 141376076034): SUCCESS.
+- Isolated signing job (job ID 141379073237): SKIPPED for this PR workflow. No signed artifact is claimed from this run.
+
+Android instrumentation results extracted from the successful job log:
+- API 34 emulator: 136 tests started; 136/136 completed; 0 skipped; 0 failed.
+- The corrected locationResolution fixture and the new strict canonical-value/invalid-write tests are included in this 136-test suite and the run passed.
+- API 21 emulator: the dedicated LegacyApi21CompatibilityInstrumentationTest class started 3 tests and finished 3 tests; Gradle step and overall job succeeded.
+- Android 8.1 / API 27 emulator: 136 tests started and finished; Gradle step and overall job succeeded.
+- Emulator startup emitted transient adb offline / console warnings, but the API 34, API 21 and API 27 test tasks subsequently completed successfully. These startup warnings are not the final job result and are not recorded as test failures.
+
+Build and audit:
+- Compile unsigned release APK: PASS.
+- Source audit: PASS.
+- Release APK package and binary audit with --min-api 21: PASS.
+- Native ELF report listed BlackBox and Veyra NEON probe libraries for ARM64-v8a and armeabi-v7a at Android API 21. This validates the audited binary metadata; it does not certify physical-device Engine launch.
+- Unsigned release build/audit artifact:
+  URL: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46272399786/artifacts/15314494862
+  Artifact ID: 15314494862
+  ZIP SHA-256: ae971be3f78529f48eef8024c90af944c7940e6004c533c24791897aba5af09c
+- Android instrumentation report artifact:
+  URL: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46272399786/artifacts/15314996830
+  Artifact ID: 15314996830
+  ZIP SHA-256: 1445f529da5516d99b87606bfe9e00b357d08bf63eb4c5320191bdf70280d1bb
+
+Root cause disposition:
+- CI #1545 failed because the generic string fixture generated an invalid value for the newly constrained locationResolution field.
+- Production validation was correctly strict and was not weakened.
+- The test fixture was corrected to CUSTOM_UNRESOLVED, and explicit accepted/rejected value, scope-independence and no-revision-on-rejection checks were added.
+- CI #1548 executed the corrected tests and passed all 136 API 34 tests, plus API 21/API 27 compatibility steps.
+- Defect status: VERIFIED by CI #1548 on the exact tested head above.
+- Atomic location/profile feature as a whole: CI-covered code is VERIFIED on this head; physical-device location hook/readback and real third-party Clone behavior remain NOT_VERIFIED.
+- API-by-API host-data isolation: remains IN_PROGRESS / NOT_VERIFIED beyond currently audited supported adapters. Do not describe all host identifiers, SIM, Wi-Fi, network/IP as isolated.
+- Device API 21/27 CI checks are emulator evidence, not real-device certification.
+
+Governance check:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+- No main-branch edits or PR merge.
+- No signed APK is provided by this run because the signing job was skipped.
