@@ -329,7 +329,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         details.append(fa ? "آداپتور: " : "Adapter: ").append(displayAdapter(field.adapterId)).append("\n");
         details.append(fa ? "پشتیبانی API: " : "API support: ").append(displayApiSupport(field.apiSupport)).append("\n");
         details.append(fa ? "حریم خصوصی: " : "Privacy class: ").append(displayPrivacyClass(field.privacyClass)).append("\n");
-        details.append(fa ? "روش بازخوانی: " : "Readback: ").append(displayReadbackMethod(field.readbackMethod)).append("\n");
+        details.append(fa ? "روش بازخوانی: " : "Readback method: ").append(displayReadbackMethod(field.readbackMethod)).append("\n");
         details.append(fa ? "محدودیت: " : "Limitation: ").append(displayUnsupportedReason(field)).append("\n");
         details.append(fa ? "قابل ویرایش: " : "Editable: ").append(field.editable
                 ? (fa ? "بله" : "Yes") : (fa ? "خیر؛ فقط خواندنی" : "No — read-only"));
