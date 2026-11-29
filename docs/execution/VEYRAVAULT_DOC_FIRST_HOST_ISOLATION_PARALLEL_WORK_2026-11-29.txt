@@ -782,3 +782,27 @@ Task states:
 - SPEC_RECORDED: observational profile-editor performance investigation and safe optimization constraints.
 - NOT_STARTED: measurement harness implementation.
 - NOT_VERIFIED: physical-device performance.
+25.1. IMPLEMENTATION DETAIL — READ-ONLY PROFILE EDITOR FRAME-METRICS BASELINE (2026-11-29)
+
+Platform/API constraint:
+- Android `FrameMetrics` and `Window.OnFrameMetricsAvailableListener` are available from API 24. Use them only in the normal API 27 and API 34 full instrumentation suites; the dedicated API 21 step continues to run only its legacy smoke-test class.
+- Official references: https://developer.android.com/reference/android/view/FrameMetrics and https://developer.android.com/reference/android/view/Window.OnFrameMetricsAvailableListener.
+- Copy each incoming `FrameMetrics` within the listener callback because Android reuses the supplied object and callbacks may be dropped if the listener performs long work. Defer aggregation to a dedicated HandlerThread; keep the callback itself minimal.
+
+Measurement test design:
+1. Add a separate `ProfileDocumentEditorPerformanceBaselineInstrumentationTest` in the UI instrumentation package; only Global editor mode is launched.
+2. Capture monotonic `elapsedRealtimeNanos` before `startActivity`; record launch-to-ActivityMonitor and launch-to-Isolation-Panel-visible durations.
+3. Register `Application.ActivityLifecycleCallbacks` before launch and attach a `Window.OnFrameMetricsAvailableListener` in the target editor's `onActivityCreated` callback; collect copied `TOTAL_DURATION`, `LAYOUT_MEASURE_DURATION`, `DRAW_DURATION`, `UNKNOWN_DELAY_DURATION`, `FIRST_DRAW_FRAME`, callback timestamp and dropped-report count.
+4. Use a dedicated HandlerThread for metric callback processing; never aggregate/sort metrics on the app UI thread.
+5. After the panel is visible, traverse the actual View tree on the Main Looper using Handler + bounded CountDownLatch and record total View count, TextView count, category count and registry field count. Preserve the existing 105-field live-registry derivation.
+6. Log API level, display density, existing app language (read-only), launch-to-Activity, launch-to-panel, View count, TextView count, category count, collected frame sample count, dropped frame report count and median/p95/max values for total/layout/draw durations.
+7. The first run is observational only: no hard performance pass/fail threshold, no benchmark claims for physical phones, no forced invalidation/animation, and no app data or preference writes.
+8. Always remove the frame listener, unregister lifecycle callbacks, finish the Activity on its Main Looper with a bounded wait, and stop/join the HandlerThread safely.
+9. If FrameMetrics samples are unavailable, log that fact; do not fail the whole test solely due to missing frame telemetry. The Activity launch, panel visibility, and View-tree counts must still be validated.
+10. No production code changes are part of this measurement implementation.
+
+Acceptance:
+- Test passes on API 27 and API 34 without changing locale, profile documents, CloneStore, Engine Hook state, AccountManager, sessions, tokens, cookies or user data.
+- CI logs contain observational timings and view/frame metrics; test results are treated as baseline evidence only.
+- API 21 is not expected to execute FrameMetrics because its supported API level predates API 24.
+- No layout/lazy-construction optimization is implemented until metrics are inspected and a separate implementation decision is recorded.
