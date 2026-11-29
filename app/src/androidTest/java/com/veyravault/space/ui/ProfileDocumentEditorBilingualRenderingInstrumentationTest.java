@@ -98,9 +98,21 @@ public final class ProfileDocumentEditorBilingualRenderingInstrumentationTest {
             } else {
                 restore.remove(LOCALE_KEY);
             }
-            assertTrue("Original app-language preference must be restored",
-                    restore.commit());
-            LocaleHelper.applyLocale(targetContext);
+            boolean restored = restore.commit();
+            try {
+                assertTrue("Original app-language preference must be restored", restored);
+                if (hadOriginalValue) {
+                    assertTrue("Original app-language key must remain present",
+                            preferences.contains(LOCALE_KEY));
+                    assertTrue("Original app-language value must be restored exactly",
+                            ((String) originalValue).equals(preferences.getString(LOCALE_KEY, null)));
+                } else {
+                    assertFalse("Test must remove the temporary app-language key",
+                            preferences.contains(LOCALE_KEY));
+                }
+            } finally {
+                LocaleHelper.applyLocale(targetContext);
+            }
         }
     }
 
