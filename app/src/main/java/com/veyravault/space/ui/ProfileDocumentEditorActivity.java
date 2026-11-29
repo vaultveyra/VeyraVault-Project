@@ -19,6 +19,7 @@ import com.veyravault.space.core.AsyncCloneRepository;
 import com.veyravault.space.core.AsyncLocationHookRepository;
 import com.veyravault.space.core.CloneStore;
 import com.veyravault.space.core.LocaleHelper;
+import com.veyravault.space.core.LocationProfileCatalog;
 import com.veyravault.space.core.ProfileDocument;
 import com.veyravault.space.core.ProfileDocumentResolver;
 import com.veyravault.space.core.ProfileFieldRegistry;
@@ -245,6 +246,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         explanation.setTextColor(UiPalette.textSecondary(this));
         explanation.setPadding(0, 0, 0, dp(16));
         root.addView(explanation);
+        root.addView(locationPresetButton());
         if (cloneMode) {
             root.addView(runtimeStatusSummary());
             root.addView(locationRuntimeStatusSummary());
@@ -724,6 +726,38 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         return card;
     }
 
+    private Button locationPresetButton() {
+        Button button = new Button(this);
+        button.setAllCaps(false);
+        button.setText(fa ? "انتخاب شهر و همگام‌سازی پروفایل موقعیت" :
+                "Choose City & Sync Location Profile");
+        button.setOnClickListener(v -> {
+            List<LocationProfileCatalog.CityProfile> cities = LocationProfileCatalog.all();
+            String[] labels = new String[cities.size()];
+            for (int i = 0; i < cities.size(); i++) labels[i] = cities.get(i).displayName;
+            new AlertDialog.Builder(this)
+                    .setTitle(fa ? "انتخاب شهر معتبر" : "Choose a Curated City")
+                    .setItems(labels, (dialog, which) -> {
+                        if (which >= 0 && which < cities.size()) {
+                            saveLocationFields(cities.get(which).fields(), button);
+                        }
+                    }).show();
+        });
+        return button;
+    }
+
+    private void saveLocationFields(Map<String, ?> fields, View actionView) {
+        performMutation(actionView, callback -> {
+            if (cloneMode) repository.saveCloneProfileFields(packageName, userId, fields, callback);
+            else repository.saveGlobalProfileFields(fields, callback);
+        });
+    }
+
+    private boolean isLocationIdentityField(String key) {
+        return "countryCode".equals(key) || "regionCode".equals(key)
+                || "cityName".equals(key) || "locationResolution".equals(key);
+    }
+
     private void saveField(ProfileFieldRegistry.Field field, View input, View card) {
         Object value;
         try {
@@ -747,17 +781,47 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             toast((fa ? "اعتبارسنجی ناموفق: " : "Validation failed: ") + displayValidation(field));
             return;
         }
-        if (isCoordinateCriticalField(field.key)) {
-            ProfileDocument candidateClone = cloneDocument.copy();
-            ProfileDocument candidateGlobal = globalDocument.copy();
-            boolean accepted = cloneMode
-                    ? candidateClone.put(field.key, value)
-                    : candidateGlobal.put(field.key, value);
-            if (!accepted || !validLocationConfiguration(candidateClone, candidateGlobal)) {
-                toast(fa ? "برای فعال‌بودن موقعیت، طول و عرض جغرافیایی معتبر هر دو باید تنظیم شوند."
-                        : "Enabled location requires both valid latitude and longitude values.");
+        if (isLocationIdentityField(field.key)) {
+            toast(fa ? "برای جلوگیری از ناسازگاری، کشور و شهر را از انتخاب‌گر شهر تغییر دهید."
+                    : "Use the curated city selector to keep country and city metadata coherent.");
+            return;
+        }
+        if ("latitude".equals(field.key) || "longitude".equals(field.key)) {
+            Map<String, ProfileDocumentResolver.FieldResult> effective =
+                    ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument);
+            Object currentLatitude = effective.get("latitude").value;
+            Object currentLongitude = effective.get("longitude").value;
+            if (!(currentLatitude instanceof Number) || !(currentLongitude instanceof Number)) {
+                toast(fa ? "برای تغییر مختصات، ابتدا هر دو مختصات معتبر را تنظیم کنید."
+                        : "Both effective coordinates are required before editing either coordinate.");
                 return;
             }
+            double latitude = "latitude".equals(field.key)
+                    ? ((Number) value).doubleValue() : ((Number) currentLatitude).doubleValue();
+            double longitude = "longitude".equals(field.key)
+                    ? ((Number) value).doubleValue() : ((Number) currentLongitude).doubleValue();
+            saveLocationFields(LocationProfileCatalog.resolveCoordinates(latitude, longitude), card);
+            return;
+        }
+        if ("locationEnabled".equals(field.key) && Boolean.TRUE.equals(value)) {
+            Map<String, ProfileDocumentResolver.FieldResult> effective =
+                    ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument);
+            Object latitude = effective.get("latitude").value;
+            Object longitude = effective.get("longitude").value;
+            if (!(latitude instanceof Number) || !(longitude instanceof Number)) {
+                toast(fa ? "برای فعال‌سازی موقعیت، مختصات کامل لازم است."
+                        : "A complete effective coordinate pair is required to enable location.");
+                return;
+            }
+            saveLocationFields(LocationProfileCatalog.resolveCoordinates(
+                    ((Number) latitude).doubleValue(), ((Number) longitude).doubleValue()), card);
+            return;
+        }
+        if ("locationEnabled".equals(field.key) && Boolean.FALSE.equals(value)) {
+            Map<String, Object> disabled = new LinkedHashMap<String, Object>();
+            disabled.put("locationEnabled", Boolean.FALSE);
+            saveLocationFields(disabled, card);
+            return;
         }
         performMutation(card, callback -> {
             if (cloneMode) repository.saveCloneProfileField(packageName, userId, field.key, value, callback);
@@ -766,6 +830,11 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     }
 
     private void resetField(ProfileFieldRegistry.Field field, View card) {
+        if (isLocationIdentityField(field.key) || isCoordinateCriticalField(field.key)) {
+            toast(fa ? "فیلدهای موقعیت باید به‌صورت یک مجموعه بازنشانی شوند؛ از انتخاب‌گر شهر استفاده کنید."
+                    : "Location fields must be reset as a complete tuple; use the location profile controls.");
+            return;
+        }
         if (isCoordinateCriticalField(field.key)) {
             ProfileDocument candidateClone = cloneDocument.copy();
             ProfileDocument candidateGlobal = globalDocument.copy();
