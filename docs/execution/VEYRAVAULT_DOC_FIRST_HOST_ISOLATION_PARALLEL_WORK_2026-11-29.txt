@@ -714,3 +714,71 @@ Status:
 - IMPLEMENTED: bounded timeout adjustment for slow API 34 emulator rendering.
 - NOT_VERIFIED: test compilation, both language launches and exact preference restoration until the next CI report.
 - CI #1572 remains recorded as a real instrumentation failure due to a 2-second timeout on the first Persian launch; it must not be overwritten as success.
+24.9. FINAL VERIFICATION — CI #1575 BILINGUAL TEST AND FULL RELEASE PIPELINE PASS (2026-11-29)
+
+Workflow identity and final status:
+- CI run #1575, ID `46284540631`, URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46284540631.
+- Exact tested head: `42564a7b98daf971a8225ea13ec3afac5984d965`.
+- Overall workflow SUCCESS. Build/audit job `141414073843`: SUCCESS, 92/92 steps, zero failures.
+- Isolated signing job `141417134653`: SKIPPED. No signed APK produced by this run.
+- PR #4 remains OPEN + DRAFT + UNMERGED; tested head matches current PR head at verification; base is `main`.
+
+API 34 bilingual Activity evidence:
+- Instrumentation report artifact ID `15320235005`; ZIP size 186233 bytes; SHA-256 `8cf72cad72909a7d0a1a30f152481e40a6bc084fb90f43578cddc5c7dcc8f2db`.
+- HTML report: `com.veyravault.space.ui.ProfileDocumentEditorBilingualRenderingInstrumentationTest.html` — test `globalIsolationPanelRendersPersianAndEnglishAndRestoresSavedLanguage`: PASSED, 0 failures, 0 skipped, duration 2.951 seconds.
+- The passed test explicitly launched and read the Global editor in Persian and English; it asserted exact localized headings/status/network limitations, AccountManager disclosure, live 105-field count, no cross-language title/status leakage, and no false full-protection claim.
+- Test `finally` restored original `veyra_locale_pref/app_lang` key presence/value exactly; assertions for restoration passed, and `LocaleHelper.applyLocale()` was reapplied. Therefore saved app-language preference restoration is VERIFIED by the passed test.
+- Logcat confirms two distinct Activity instances/lifecycles. ActivityTaskManager recorded first launch displayed in +1.613s and second in +1.186s. Emulator still reported skipped frames (30 and 51) and OpenGL long frames (1349ms and 1016ms); the test passed despite these emulator frame delays. This is not a physical-phone performance benchmark.
+- The same API 34 suite also passed `globalEditorRendersTruthfulIsolationBoundaryFromLiveRegistry`; API 34 total: 138/138 tests, zero skips, zero failures.
+
+Other platform tests:
+- API 21 legacy smoke: 3 tests started and 3 finished; step SUCCESS. Known nonfatal `additionalTestOutput` warning remains.
+- Android 8.1 / API 27: full instrumentation command completed 138/138 tests with `(0 skipped) (0 failed)`; step SUCCESS. This full suite includes the same newly added bilingual rendering test class (not a physical-device certification). Known nonfatal `additionalTestOutput` warning remains.
+- Registry-driven Global/Clone editor contract and Stage 8.9 capability matrix audit: SUCCESS.
+- Source audit contract and full source audit: SUCCESS.
+- Release runtime dependency provenance: SUCCESS.
+
+Release APK:
+- `:app:assembleRelease`: BUILD SUCCESSFUL in 1m13s; 76 actionable tasks, 72 executed, 4 up-to-date.
+- Native ABI report lists BlackBox and Veyra NEON probe for `arm64-v8a` and `armeabi-v7a` with Android API 21 compatibility; separate ARMv7 preflight probe is built without NEON.
+- `scripts/audit_apk.py .../VeyraVault-release.apk --min-api 21` executed; Package and audit APK step SUCCESS.
+- Unsigned APK artifact ID `15319778124`; URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46284540631/artifacts/15319778124; size 5040931 bytes; SHA-256 `fdd7e462dc1c71c595902680041b63fbcbb185a93b17714f6961d9932ec87894`.
+
+Final status update:
+- Bilingual Global Activity rendering on API 34: VERIFIED.
+- Exact restoration of prior app-language preference: VERIFIED by test assertions.
+- Shared editor source contract for Global + Clone: VERIFIED; separate Clone Activity runtime launch remains intentionally NOT_VERIFIED because it currently triggers per-Clone location Hook reconciliation.
+- Physical phone appearance/accessibility and hardware-specific rendering: NOT_VERIFIED.
+- Complete Android API/account/network isolation remains PARTIAL; CI does not resolve AccountManager bucket identity mismatch or real network routing/leak-protection requirements.
+- Signed Release APK: NOT_AVAILABLE from this run because signing job was skipped.
+- CI #1572 remains a recorded failed attempt from the 2-second Main-Looper timeout; it is not overwritten. The 8-second bounded read/finish change in #1575 resolved the failure without relaxing content or restoration assertions.
+
+25. FOLLOW-UP SPECIFICATION — PROFILE EDITOR MAIN-THREAD PERFORMANCE INVESTIGATION (2026-11-29)
+
+Evidence and motivation:
+- `ProfileDocumentEditorActivity.buildEditor()` currently iterates through all `ProfileFieldRegistry.all()` entries (105 fields) and calls `buildFieldCard(...)` for every entry synchronously before `setContentView(scroll)`; the category-expanded state is initialized to TRUE for each category.
+- CI #1575 API 34 Logcat for the two Global Activity launches reports 30 and 51 skipped frames and long rendering frames of 1349ms and 1016ms. Activity display timestamps are +1.613s and +1.186s. These are emulator observations and must not be presented as physical-device benchmark results.
+- The screen may be doing excessive View creation/layout on the main thread. The previous CI #1572 ColorBuffer errors indicate emulator rendering instability may also contribute; root cause of frame delays is not fully isolated.
+
+Investigation scope before production optimization:
+1. Add a read-only, observational instrumentation/benchmark measurement for Global ProfileDocumentEditorActivity startup and first stable frame on API 34 and API 27; collect monotonic timestamps and frame data without profile writes.
+2. Report buildEditor entry/exit and first rendered frame separately where feasible; distinguish Activity lifecycle launch, profile data load completion, synchronous View construction, first draw and first stable frame.
+3. Record number of View objects/cards constructed and number of visible/expanded categories; correlate with the 105-field registry rather than hardcoding the total.
+4. Do not enforce a brittle hard performance threshold in the first measurement run; establish a baseline and separate emulator rendering noise from app-side synchronous work.
+5. Inspect `buildFieldCard(...)` and its descendants for repeated expensive resource lookups, string assembly, drawable inflation or nested layout depth.
+6. Evaluate lazy construction of category card contents while preserving current default-visible behavior and exact editor usability; no category may silently lose fields, search results, per-field state, save/reset handlers or accessibility labels.
+7. Any later lazy-rendering optimization must preserve registry-driven order, all 105 field entries, safe read-only/restricted-field behavior, typed per-field Clone→Global→Safe Default precedence, and must not alter persistence semantics.
+8. Do not introduce background View construction; Android Views remain created and mutated on the UI thread. Move only safe data preparation off-thread if profiling demonstrates a benefit and snapshot data is immutable.
+9. Keep the Isolation Boundary panel and its counters correct in both Global and Clone modes.
+
+Acceptance for next performance subtask:
+- Baseline timings and methodology recorded in the active TXT with exact CI run/API evidence.
+- No production optimization until the measurement identifies a concrete bottleneck.
+- No changes to CloneStore, profile persistence, Space IDs, Engine Hook state, AccountManager, credentials, tokens, sessions or app data.
+- Any optimization is followed by the full 138-test API 34 and API 27 suites, API 21 legacy smoke and APK binary audit.
+- PR #4 remains Open + Draft + Unmerged; main remains untouched.
+
+Task states:
+- SPEC_RECORDED: observational profile-editor performance investigation and safe optimization constraints.
+- NOT_STARTED: measurement harness implementation.
+- NOT_VERIFIED: physical-device performance.
