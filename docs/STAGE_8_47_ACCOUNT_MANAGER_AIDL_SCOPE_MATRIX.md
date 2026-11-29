@@ -141,11 +141,10 @@ The Stage 8.47 audit test must:
 1. Read the raw upstream AIDL from the pinned Engine Git object (`git show <pinned-commit>:<AIDL path>`) and require exactly the 34 named upstream methods, with no missing, duplicate or unexpected transaction.
 2. Parse the prepared workspace AIDL and require exactly 35 active methods: those same 34 upstream methods plus exactly one Stage 8.38 `getKnownAccountUserIds` extension. Verify both overlay markers and that the patch function is invoked only after pinned-source verification.
 3. Verify all 34 upstream AIDL methods have service and `BAccountManager` facade implementations and exactly one upstream classification. Verify the additional inventory method is a direct Binder-service extension (not a facade method) with a matching service implementation and fail-closed ID-only semantics.
-3. Guard the numeric map and record schema (`Map<Integer, BUserAccounts>`, no package owner in BUserAccounts/BAccount).
-4. Guard the known Binder identity gap (PID→ProcessRecord package helper exists but does not validate requested userId).
-5. Guard the getAuthToken Bundle package input and distinguish custom TokenCache from persistent authTokens.
-6. Guard the Session's missing immutable AccountScope and the six empty/stub methods.
-8. Remain strictly read-only: no account-store file opening by this audit, account/password/token enumeration, cache mutation, Engine install/uninstall, CloneStore write, allocator activation or migration.
+4. Guard the numeric map and record schema (`Map<Integer, BUserAccounts>`, no package owner in BUserAccounts/BAccount).
+5. Guard the known Binder identity gap (PID→ProcessRecord package helper exists but does not validate requested userId).
+6. Guard the getAuthToken Bundle package input and distinguish custom TokenCache from persistent authTokens; guard the Session's missing immutable AccountScope and the six empty/stub APIs.
+7. Remain strictly read-only: no account-store file opening by this audit, account/password/token enumeration, cache mutation, Engine install/uninstall, CloneStore write, allocator activation or migration.
 
 A PASS means the pinned source was inventoried consistently. It does **not** mean AccountManager isolation is implemented or verified.
 
