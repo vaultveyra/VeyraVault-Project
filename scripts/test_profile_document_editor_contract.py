@@ -11,6 +11,50 @@ repository = (root / "java/com/veyravault/space/core/AsyncCloneRepository.java")
 registry = (root / "java/com/veyravault/space/core/ProfileFieldRegistry.java").read_text(encoding="utf-8")
 
 assert "ProfileFieldRegistry.all()" in editor
+lazy_builder = editor.split("private void buildEditor()", 1)[1].split(
+    "private void prepareFieldPresentationIndex", 1
+)[0]
+lazy_materializer = editor.split("private void materializeCategory", 1)[1].split(
+    "private void toggleCategory", 1
+)[0]
+lazy_search = editor.split("private void filterFields", 1)[1].split(
+    "private void updateSearchCount", 1
+)[0]
+lazy_lifecycle = editor.split("private void attachViewportListeners", 1)[1].split(
+    "private void updateCategoryHeader", 1
+)[0]
+assert "prepareFieldPresentationIndex(resolved, displayStatuses)" in lazy_builder
+assert "addSearchControls(fieldIndex.size())" in lazy_builder
+assert "fieldsByCategory.entrySet()" in lazy_builder
+assert "categoryExpanded.put(categoryKey, Boolean.TRUE)" in lazy_builder
+assert "CATEGORY_HEADER_TAG_PREFIX + categoryKey" in lazy_builder
+assert "CATEGORY_CONTENT_TAG_PREFIX + categoryKey" in lazy_builder
+assert "buildFieldCard(" not in lazy_builder, "Initial buildEditor must not eagerly construct field-card Views."
+assert "fieldIndex.put(field.key, presentation)" in editor
+assert "fieldsByCategory.put(field.category, categoryFields)" in editor
+assert "field.capability" in editor and "field.readbackMethod" in editor
+assert "materializedCategories.contains(categoryKey)" in lazy_materializer
+assert "materializedCategories.add(categoryKey)" in lazy_materializer
+assert "buildFieldCard(" in lazy_materializer
+assert "FIELD_VIEW_TAG_PREFIX + presentation.field.key" in lazy_materializer
+assert "presentation.searchableText.contains(normalized)" in lazy_search
+assert "fieldIndex.values()" in lazy_search
+assert "materializeCategory(categoryKey)" in lazy_search
+assert "updateSearchCount(matchedCount, fieldIndex.size())" in lazy_search
+assert "searchEmpty.setVisibility(searching && matchedCount == 0 ? View.VISIBLE : View.GONE)" in lazy_search
+assert "viewportScrollListener = this::scheduleViewportMaterialization" in lazy_lifecycle
+assert "viewportLayoutListener = this::scheduleViewportMaterialization" in lazy_lifecycle
+assert "removeOnScrollChangedListener" in lazy_lifecycle
+assert "removeOnGlobalLayoutListener" in lazy_lifecycle
+assert "mainHandler.removeCallbacks(viewportMaterializationCheck)" in editor
+assert "protected void onDestroy()" in editor
+assert "searchableCards" not in editor
+assert "searchableText" not in editor
+assert "searchableCategories" not in editor
+attach_order = editor.split("editorScrollView = scroll", 1)[1].split("private void prepareFieldPresentationIndex", 1)[0]
+assert attach_order.index("setContentView(scroll)") < attach_order.index("attachViewportListeners()"), (
+    "Viewport listeners must attach after the ScrollView is connected to the Window."
+)
 isolation_panel = editor.split("private View buildIsolationBoundaryPanel()", 1)[1].split(
     "private void addIsolationBoundaryText", 1
 )[0]
@@ -45,15 +89,16 @@ assert "host-derived or fixed values" in isolation_panel
 assert "Hardware identifiers" in isolation_panel
 assert "Protected" not in isolation_panel
 assert "FULLY PROTECTED" not in isolation_panel
-assert "addSearchControls(resolved.size())" in editor
+assert "addSearchControls(fieldIndex.size())" in editor
 assert "filterFields(s == null ? \"\" : s.toString())" in editor
-assert "searchableText.put(fieldCard, searchable)" in editor
-assert "categoryHeaders.put(field.category, category)" in editor
-assert "categoryContents.put(field.category, section)" in editor
-assert "categoryExpanded.put(field.category, Boolean.TRUE)" in editor
-assert "updateCategoryHeader(field.category)" in editor
-assert "category.setOnClickListener" in editor
-assert "content.setVisibility(hasMatches && expanded ? View.VISIBLE : View.GONE)" in editor
+assert "fieldIndex.put(field.key, presentation)" in editor
+assert "presentation.searchableText" in editor
+assert "categoryHeaders.put(categoryKey, category)" in editor
+assert "categoryContents.put(categoryKey, section)" in editor
+assert "categoryExpanded.put(categoryKey, Boolean.TRUE)" in editor
+assert "updateCategoryHeader(categoryKey)" in editor
+assert "category.setOnClickListener(v -> toggleCategory(categoryKey))" in editor
+assert "content.setVisibility(hasMatches && expanded ? View.VISIBLE : View.GONE)" in editor or "section.setVisibility(hasMatches && expanded ? View.VISIBLE : View.GONE)" in editor
 assert "new AlertDialog.Builder(this)" in editor
 assert "showFieldHelp(field, effective, displayStatus)" in editor
 assert 'details.append(fa ? "روش بازخوانی: " : "Readback method: ")' in editor
