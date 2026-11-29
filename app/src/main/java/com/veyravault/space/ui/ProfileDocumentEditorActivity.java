@@ -663,10 +663,13 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             card.addView(inheritanceHint);
         }
 
-        if (!field.editable) {
+        if (!field.editable || isLocationIdentityField(field.key)) {
             TextView readOnly = new TextView(this);
-            readOnly.setText(fa ? "فقط خواندنی — این فیلد قابل تنظیم نیست." :
-                    "Read-only — this field cannot be configured.");
+            readOnly.setText(isLocationIdentityField(field.key)
+                    ? (fa ? "برای حفظ هماهنگی موقعیت، این فیلد از انتخاب‌گر شهر مدیریت می‌شود."
+                            : "Managed by the curated city selector to keep the location tuple coherent.")
+                    : (fa ? "فقط خواندنی — این فیلد قابل تنظیم نیست."
+                            : "Read-only — this field cannot be configured."));
             readOnly.setTextSize(12f);
             readOnly.setTextColor(UiPalette.textSecondary(this));
             card.addView(readOnly);
