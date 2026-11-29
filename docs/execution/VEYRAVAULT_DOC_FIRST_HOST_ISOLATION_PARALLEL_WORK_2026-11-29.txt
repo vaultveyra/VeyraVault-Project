@@ -999,3 +999,38 @@ Task state:
 - LAZY FIELD-CARD MATERIALIZATION: SPEC_RECORDED → IN_PROGRESS.
 - NOT_VERIFIED: production change, source contract, search semantics, category idempotence, all-105 completion and performance improvement until full CI evidence.
 - Current production file before this implementation still eagerly creates every field card; no production behavior is claimed changed yet.
+25.7. IMPLEMENTATION CHECKPOINT — CATEGORY-ATOMIC LAZY FIELD VIEWS + READ-ONLY UI TEST (2026-11-29)
+
+Production implementation:
+- Updated `app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java` to separate all-field registry metadata from field-card Views.
+- Added `FieldPresentation` metadata entries and ordered `fieldIndex` / `fieldsByCategory` maps carrying the canonical registry field, resolved effective value/status and full searchable metadata.
+- `buildEditor()` now creates summary/search controls, all category headers and empty category containers immediately but no longer calls `buildFieldCard(...)` inside the initial registry loop.
+- Added idempotent `materializeCategory(...)`: creates every card in one complete category, tags each card with its canonical field key, and prevents duplicate category construction.
+- Added viewport/prefetch-driven Main-Looper scheduling from ScrollView scrolling + root global layout. Only one new eligible category is built per pass; subsequent geometry is recalculated after layout.
+- Explicit category expansion materializes that category; collapse/re-expand keeps the same card Views and editor state.
+- Search reads the full 105-field metadata index, materializes every category containing a hit, filters the cards only after those categories are built, counts matches against the full registry and restores categories/count when cleared.
+- Added stable View tags for field cards, category headers, category sections, search input/count/empty state and ScrollView to support deterministic read-only instrumentation.
+- Added lifecycle teardown of scroll/global-layout listeners and pending Viewport callbacks in `showLoading()` and `onDestroy()`.
+- Production implementation commit: `79781e64cb41172f1cb4c12159be60dde812bddd`.
+- Follow-up fix attaches viewport observers only after `setContentView(scroll)`: `ef1acfad32af7b1009d22c0e2ce90e39fe87ae94`.
+
+Read-only Android Instrumentation:
+- Added `app/src/androidTest/java/com/veyravault/space/ui/ProfileDocumentEditorLazyMaterializationInstrumentationTest.java`.
+- Test launches Global editor only, confirms every category header exists and initial card count is greater than zero but less than 105, searches a field from an unmaterialized category, checks full category materialization, no-match/empty state, clear-search restoration, collapse/re-expand idempotence, then scrolls to bottom until all 105 canonical field tags exist exactly once in registry order.
+- All test UI interactions are transient (search input, category header click, ScrollView fullScroll). It never calls Save, Reset, Safe Default, Location selector, CloneStore, Engine Hook, AccountManager or profile persistence write APIs. Test does not alter LocaleHelper preferences.
+- Test has bounded ActivityMonitor, Handler/CountDownLatch UI reads and main-thread actions, with an outer JUnit timeout of 150 seconds; no `waitForIdleSync()` / `runOnMainSync()`.
+- Instrumentation test creation commit: `b80effaac5127578071a2af64760a1df852f268f`.
+
+Source contract updates:
+- Updated `scripts/test_profile_document_editor_contract.py` to assert metadata-first builder with no eager `buildFieldCard(...)`, full registry metadata search, category idempotence, stable tags, listener lifecycle and attach-after-Window sequence.
+- Added assertions that the lazy Android instrumentation test covers all acceptance paths and contains no persistent write calls or unbounded instrumentation waits.
+- Initial lazy contract commit: `12803bab99b1f67698bea2511fa21309890c25c8`.
+- Corrected an over-broad legacy map absence assertion so the new metadata property named `searchableText` is allowed while the old `Map<View,String>` index is still prohibited: `014503a4162f43364e5312aa6d6367262031338a`.
+- Added lazy UI instrumentation contract checks: `b34703192a022fd19aa60c196c0163d1713e7791`.
+
+Current verification boundary:
+- IMPLEMENTED: lazy metadata/category architecture, viewport trigger and stable tags; read-only instrumentation source and Python source contract are present.
+- NOT_VERIFIED: Java compile, source-contract execution, Activity startup, actual initial card count, search/full-category behavior, bottom-scroll completion, API27/API34 pass and comparative performance after code change.
+- No persistent app/profile/Clone/account/session data was changed by the implementation or test source.
+- Production Save/Reset/Location controls were not intentionally modified; CI source contract and full instrumentation must confirm all behavior remains intact.
+- PR #4 remains Open + Draft + Unmerged; main untouched.
