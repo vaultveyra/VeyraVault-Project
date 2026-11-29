@@ -1074,3 +1074,22 @@ Current validation state:
 - The new test did NOT yet validate first viewport materialization, search/category actions, or all-105 completion because it timed out before seeing the first card.
 - Corrected test source and source contract are implemented; next CI must verify Step 18 and the exact new instrumentation test before any performance claim.
 - Production viewport algorithm remains IMPLEMENTED but NOT_VERIFIED on Emulator until the corrected test passes. The failure does not justify reverting the lazy architecture or weakening the complete-105 acceptance.
+25.10. ORDERING ACCEPTANCE CLARIFICATION — CATEGORY-FIRST DOM ORDER WITH REGISTRY ORDER WITHIN EACH CATEGORY (2026-11-29)
+
+CI #1596 exact evidence:
+- Run #1596, ID `46293083082`, tested head `cb40284e9a16ef0a8d3a5b85042881474b2503a3`, failed only the new lazy UI test at its final order assertion. Main API34 instrumentation ran 140 tests; only 1 failed, zero skipped; 139 other tests passed.
+- Report Artifact ID `15323137519`; size 202146 bytes; ZIP SHA-256 `4f561e0d9d0e9f87b144200e0ab560a04875b2b8f765d3bb919c9bc4d5ac54d8`.
+- The lazy test passed its initial partial-materialization assertion, unbuilt-field search materialization, no-match/empty state, clear-search restoration, category expand/collapse idempotence, scrolling to completion, and 105 unique field cardinality checks before failing only the final global flat-list order assertion.
+- Observed actual card View order is category-grouped: categories ordered by their first appearance in `ProfileFieldRegistry.all()`, and fields within each category remain in their canonical registry-relative order. This matches the deliberate complete-category materialization and the UI's category-first layout.
+
+Clarified deterministic acceptance (not a weaker count/uniqueness standard):
+1. Category headers must appear exactly once, in category first-appearance order from the canonical registry.
+2. Field cards must appear exactly once per canonical key, in category-first DOM order; within each category, card order must exactly match the relative order of those fields in `ProfileFieldRegistry.all()`.
+3. The concatenation of all category field lists must contain exactly 105 unique keys and equal a deterministic `LinkedHashMap` grouping of the original registry (first-seen category order; in-category registry order).
+4. Do NOT require flat global registry order when fields of multiple categories are intentionally grouped into distinct category sections. Do NOT sort alphabetically; the stable registry order within each category is authoritative.
+5. Preserve all other acceptance: less than 105 initial cards, full 105 search denominator, search can materialize an unbuilt category, no-match and clear search, full-category materialization, collapse/re-expand no duplicates, full bottom traversal and 105/105 completion.
+
+Task state:
+- Lazy UI actual partial/full materialization and search/category behavior: reached final ordering assertion; this is runtime evidence that the lifecycle/viewport/search path progressed through all categories to 105 keys, but whole test remains FAILED due to the incorrect flat-order expectation.
+- IMPLEMENTED test-order clarification: category order first appearance; per-category field order canonical.
+- NOT_VERIFIED as a passing CI until the corrected order contract and instrumentation report pass.
