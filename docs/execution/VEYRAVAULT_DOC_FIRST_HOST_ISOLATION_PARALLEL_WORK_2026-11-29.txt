@@ -696,3 +696,21 @@ Status:
 - SPEC_RECORDED: timing adjustment and non-relaxation of content assertions.
 - IN_PROGRESS: adjust only test harness timeout constants.
 - NOT_VERIFIED: both languages until a subsequent report passes.
+24.8. IMPLEMENTATION CHECKPOINT — 8-SECOND BOUNDED UI READ / FINISH TIMEOUT (2026-11-29)
+
+Change:
+- Updated only `ProfileDocumentEditorBilingualRenderingInstrumentationTest.java`: each bounded View-tree Main-Looper response timeout is now 8000ms instead of 2000ms; Activity finish wait is also 8000ms.
+- Per-Activity content deadline remains 15000ms and outer JUnit timeout remains 90000ms. The timeout is larger but still bounded.
+- All Persian/English wording, 105-field, AccountManager, network, mismatch and no-full-protection assertions are retained verbatim; no assertion or language launch was removed.
+- Test source commit: `e3970ebf8b9eee15701565aab94cb3018ae4b016`.
+
+Source verification:
+- Both updated timeout call sites are present.
+- JUnit 90-second cap remains.
+- Required Persian and English exact headings and limitation anchors remain in the file.
+- Production code and `LocaleHelper` were not changed by this fix.
+
+Status:
+- IMPLEMENTED: bounded timeout adjustment for slow API 34 emulator rendering.
+- NOT_VERIFIED: test compilation, both language launches and exact preference restoration until the next CI report.
+- CI #1572 remains recorded as a real instrumentation failure due to a 2-second timeout on the first Persian launch; it must not be overwritten as success.
