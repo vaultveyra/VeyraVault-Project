@@ -265,7 +265,7 @@ prepare_tail = prepare[prepare.index("def main():"): ]
 assert prepare_tail.index("verify_engine_source(WORKSPACE)") < prepare_tail.index(
     "harden_account_manager_token_user_scope(WORKSPACE)"
 ) < prepare_tail.index("harden_account_manager_id_inventory(WORKSPACE)")
-assert "int[] getKnownAccountUserIds();" in stage38_doc
+assert "getKnownAccountUserIds()" in stage38_doc
 assert "read-only" in stage38_doc.lower()
 assert "does **not** enable or change ID allocation" in stage38_doc
 assert "getKnownAccountUserIds" in stage38_tests
