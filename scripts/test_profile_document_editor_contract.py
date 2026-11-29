@@ -11,6 +11,32 @@ repository = (root / "java/com/veyravault/space/core/AsyncCloneRepository.java")
 registry = (root / "java/com/veyravault/space/core/ProfileFieldRegistry.java").read_text(encoding="utf-8")
 
 assert "ProfileFieldRegistry.all()" in editor
+isolation_panel = editor.split("private View buildIsolationBoundaryPanel()", 1)[1].split(
+    "private void addIsolationBoundaryText", 1
+)[0]
+assert "root.addView(buildIsolationBoundaryPanel());" in editor
+assert "Isolation Boundary / Runtime Capability Status" in isolation_panel
+assert "مرز ایزوله‌سازی / وضعیت واقعی قابلیت‌ها" in isolation_panel
+assert "PARTIAL / NOT FULLY VERIFIED" in isolation_panel
+assert "PARTIAL / NOT FULLY VERIFIED" in isolation_panel
+assert "ProfileFieldRegistry.all()" in isolation_panel
+assert "field.capability.ordinal()" in isolation_panel
+assert "PROCESS_SCOPED" not in isolation_panel or "processScoped" in isolation_panel
+assert "ENGINE_SCOPED" not in isolation_panel or "engineScoped" in isolation_panel
+assert "networkRequired" in isolation_panel and "observedOnly" in isolation_panel
+assert "platformRestricted" in isolation_panel and "serviceOwned" in isolation_panel
+assert "profile value" in isolation_panel.lower() or "Safe Default is only the final profile value" in isolation_panel
+assert "does not block every Android API" in isolation_panel
+assert "real GPS, public IP, VPN route, DNS" in isolation_panel
+assert "packageName, virtualUserId" in isolation_panel
+assert "numeric virtualUserId" in isolation_panel
+assert "full account/token isolation is NOT VERIFIED" in isolation_panel
+assert "محدودیت مهم حساب‌ها و Tokenها" in isolation_panel
+assert "رمز عبور و Token" in isolation_panel
+assert "host-derived or fixed values" in isolation_panel
+assert "Hardware identifiers" in isolation_panel
+assert "Protected" not in isolation_panel
+assert "FULLY PROTECTED" not in isolation_panel
 assert "addSearchControls(resolved.size())" in editor
 assert "filterFields(s == null ? \"\" : s.toString())" in editor
 assert "searchableText.put(fieldCard, searchable)" in editor
