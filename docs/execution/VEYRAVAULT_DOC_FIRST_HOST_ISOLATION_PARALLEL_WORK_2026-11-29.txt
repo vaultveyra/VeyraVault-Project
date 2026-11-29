@@ -234,3 +234,33 @@ Task states:
 - IN_PROGRESS: locate exact test fixture and registry validator mismatch.
 - NOT_VERIFIED: root cause correction, focused instrumentation and full CI.
 - NOT_STARTED: device/physical hardware readback and host API isolation enforcement beyond currently verified hooks.
+
+
+20.1. ROOT CAUSE CONFIRMED, FIX COMMITTED, AND PRIMARY SOURCE BASIS (2026-11-29)
+
+Confirmed code-level root cause:
+- Production ProfileFieldRegistry correctly restricts locationResolution to the exact canonical values CURATED_CITY and CUSTOM_UNRESOLVED using exact String equality.
+- ProfileDocumentInstrumentationTest.sampleValue() used the generic STRING fixture "fixture-" + field.key. That generated fixture-locationResolution, which is intentionally invalid under the production contract.
+- The failing round-trip instrumentation assertion therefore exposed a defect in the test fixture, not a reason to weaken the production validator.
+- Production validator is unchanged.
+
+Change committed:
+- Test fixture now returns CUSTOM_UNRESOLVED for locationResolution.
+- Added dedicated instrumentation coverage that verifies both canonical values, rejects unknown and blank values, confirms invalid Global/Clone writes do not increment the revision, confirms valid Global/Clone values round-trip independently, and confirms a rejected Clone write preserves the previous valid value.
+- Changed instrumentation file: app/src/androidTest/java/com/veyravault/space/core/ProfileDocumentStoreInstrumentationTest.java
+- Change commit: 25339937581a215138abd69679364940b9f5242f
+- Source change state: IMPLEMENTED; Android execution and full CI are still NOT_VERIFIED until the new run completes.
+
+Primary references consulted for the testing approach:
+- Android Developers — Build instrumented tests: https://developer.android.com/training/testing/instrumented-tests
+  Supports that files in src/androidTest/java execute on Android devices/emulators and can exercise Android framework behavior; relevant because this assertion is executed against the real SharedPreferences backend in the emulator.
+- Android Developers — Fundamentals of testing Android apps: https://developer.android.com/training/testing/fundamentals
+  Supports the distinction between host-side local tests and instrumented tests running on device/emulator; use the right test layer for persistence/runtime contracts.
+- Android Developers — Testing strategies: https://developer.android.com/training/testing/fundamentals/strategies
+  Supports layered verification, early failure detection, CI execution and broader device coverage rather than relying on one contract/string check.
+- Oracle Java SE — String API: https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/String.html
+  Documents exact content equality semantics for String.equals; the profile state is a closed, canonical vocabulary and case-/value-exact checks are intentional rather than arbitrary free text.
+
+Evidence boundary:
+- CI #1545 run ID 46271300636 remains FAILED due to the incorrect sample fixture. The commit above is the proposed correction; no successful targeted instrumentation or subsequent full CI result is available at this checkpoint.
+- Do not mark this defect VERIFIED until the new workflow completes and its exact test result is inspected.
