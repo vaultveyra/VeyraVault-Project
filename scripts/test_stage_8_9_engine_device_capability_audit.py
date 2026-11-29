@@ -120,10 +120,70 @@ for evidence in (
 ):
     assert evidence in audit, f"Stage 8.9 audit is missing a required source finding: {evidence}"
 
+# Keep the living engineering audit synchronized with the exact canonical source.
+# Do not let a field-count or Safe Default drift remain hidden in documentation.
+field_declarations = re.findall(
+    r'^\\s*add\\(fields,\\s*"([^"]+)",\\s*ValueType\\.\\w+,\\s*Capability\\.(\\w+),',
+    registry,
+    re.MULTILINE,
+)
+field_keys = [key for key, _ in field_declarations]
+assert len(field_keys) == len(set(field_keys)), "ProfileFieldRegistry contains duplicate field keys."
+capability_counts = {}
+for _, capability in field_declarations:
+    capability_counts[capability] = capability_counts.get(capability, 0) + 1
+expected_capability_counts = {
+    "PROCESS_SCOPED": 2,
+    "ENGINE_SCOPED": 3,
+    "LOCAL_PREFERENCE_ONLY": 15,
+    "NOT_IMPLEMENTED": 40,
+    "NETWORK_PROVIDER_REQUIRED": 3,
+    "OBSERVED_ONLY": 21,
+    "PLATFORM_RESTRICTED": 11,
+    "SERVICE_OWNED": 10,
+}
+assert len(field_declarations) == 105, (
+    f"Expected 105 canonical profile fields, found {len(field_declarations)}."
+)
+assert capability_counts == expected_capability_counts, (
+    f"Profile capability distribution drifted: {capability_counts!r}"
+)
+assert sum(capability_counts.values()) == len(field_declarations)
+
+assert 'SAFE_DEFAULT_LOCALE_TAG = "en-US"' in runtime_applier
+assert 'SAFE_DEFAULT_TIME_ZONE_ID = "America/New_York"' in runtime_applier
+for safe_default in (
+    "fallback.locationEnabled = Boolean.TRUE;",
+    "fallback.latitude = Double.valueOf(40.7128d);",
+    "fallback.longitude = Double.valueOf(-74.0060d);",
+):
+    assert safe_default in runtime_applier, (
+        f"Live New York Safe Default is missing or changed: {safe_default}"
+    )
+
+assert "Authoritative dated correction — 2026-11-29" in audit
+for row in (
+    "| PROCESS_SCOPED | 2 |",
+    "| ENGINE_SCOPED | 3 |",
+    "| LOCAL_PREFERENCE_ONLY | 15 |",
+    "| NOT_IMPLEMENTED | 40 |",
+    "| NETWORK_PROVIDER_REQUIRED | 3 |",
+    "| OBSERVED_ONLY | 21 |",
+    "| PLATFORM_RESTRICTED | 11 |",
+    "| SERVICE_OWNED | 10 |",
+    "| **Total** | **105** |",
+):
+    assert row in audit, f"Stage 8.9 current capability table is stale: {row}"
+assert "Historical 104-field capability snapshot — superseded 2026-11-29" in audit
+assert "America/New_York" in audit and "en-US" in audit
+assert "89b59836c66f173756a4ae258cf379a957649820" in audit
+
 assert "test_stage_8_9_engine_device_capability_audit.py" in workflow, (
     "CI must run the Stage 8.9 Engine capability audit contract."
 )
 
+print("PASS: Live 105-field registry count and exact capability distribution match the authoritative Stage 8.9 audit table.")
+print("PASS: en-US / America-New_York / New York location Safe Defaults match the live RuntimeApplier source and dated audit correction.")
 print("PASS: The Engine source audit is tied to the exact immutable build pin.")
 print("PASS: The provider transports an immutable, typed per-field profile snapshot; only verified Locale/Time Zone adapters are applied in this lifecycle.")
 print("PASS: Profile runtime IPC remains same-UID and exposes Clone/Global/Safe Default source, capability and status metadata for every registry field.")
