@@ -1388,3 +1388,63 @@ Next workstream:
 - Continue Stage 8.48 design review for a trusted immutable AccountScope captured from Binder PID→ProcessRecord package AND userId, propagated through async Sessions and callbacks, and separately enforced in persistent account/password/userData/token/visibility/cache paths.
 - Stage8.47 is only the inventory prerequisite. No production Engine/AIDL implementation or legacy migration begins until the full method matrix and synthetic cross-package test design are reviewed and all legacy ownership ambiguity is preserved.
 - PR #4 stays Open + Draft + Unmerged; main remains untouched.
+
+27.7. P0 CLONE/GLOBAL PROFILE EDITOR — BILINGUAL FIELD HELP AND CANONICAL CLONE HEADER (2026-11-29)
+
+User intent / continuation scope:
+- Continue the already-approved P0 Clone + Global profile settings work without redesigning unrelated screens or changing profile semantics.
+- Ensure the shared Profile Document Editor is genuinely bilingual: Persian UI must not expose untranslated English field-note explanations in the Help dialog or search index; English UI must retain the canonical English explanation.
+- Preserve and explicitly verify the Clone identity header: validated Clone display name, canonical human-visible Space number from CloneStore.CloneEntry.getSpaceNumber(), and exact package name. Clone lookup remains the composite (packageName, virtualUserId), never numeric ID alone.
+- Preserve the approved US / New York / New York City baseline, en-US, America/New_York, USD, US customary units, and coordinates 40.7128/-74.0060 wherever already defined. This bounded task must not change baseline values or imply that profile location changes public IP, SIM country, carrier, VPN or actual network routing.
+
+Source inspection at specification time (live feature head 0da892af70daa58c9acde9c6203672cafe2029d4):
+- app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java already loads the Clone registry asynchronously and matches both packageName and userId; it stores entry.getSpaceNumber() and displays app displayName, Space number and packageName in the shared editor header.
+- The same Activity's showFieldHelp() currently appends field.note directly in both language modes. Therefore Persian Help dialogs display the English note text despite Persian labels and other localized metadata. prepareFieldPresentationIndex() also indexes the raw English field.note.
+- scripts/test_profile_document_editor_contract.py validates 105 Persian field labels and editor behavior, but does not prove Persian localization/coverage of all unique field-note explanations.
+- ProfileFieldRegistry currently declares 105 fields. The field note is explanatory capability/safety metadata; it must remain semantically aligned with the canonical English note and must not upgrade a field's capability or status.
+
+Required implementation (bounded):
+1. Add one centralized displayFieldNote(ProfileFieldRegistry.Field) localization method in ProfileDocumentEditorActivity. In English, return the exact field.note unchanged. In Persian, return an accurate, natural Persian explanation for every distinct canonical note string used by all 105 registry fields. Reuse one translation for genuinely identical notes; do not invent field support, adapters, readback or privacy guarantees.
+2. Use the localized note in showFieldHelp() and in the searchable text index. The Help dialog must keep the existing field meaning, effective value, source, status, capability, validation, field key, adapter, API support, privacy class, readback method, limitation and editability information.
+3. Keep the Clone header sourced only from the validated registry entry matched by exact packageName + userId. Use CloneEntry.getSpaceNumber(); do not duplicate userId+1 arithmetic in the Activity. If the exact Clone is absent or the registry cannot be read, keep the current fail-closed behavior; never fabricate an identity or show another Clone's name.
+4. Keep Global settings header, storage, per-field resolution, Save/Use Global/Safe Default actions, location tuple handling, runtime status and five-item navigation unchanged.
+5. Preserve all 105 registry keys, field note source strings, capability classifications, validation rules, adapter IDs, privacy classes and readback declarations. Do not change profile values, stored data, CloneStore, Clone IDs/reservations, account/session/token/cookie stores, Engine source, Android host settings, GPS hardware state, IP, VPN or network routing.
+6. Keep all field-note text explicit and source-reviewable; no automatic machine translation at runtime, remote translation service, network dependency or hidden fallback to English in Persian mode. If a new canonical note is introduced later, the contract test must fail until its Persian explanation is added.
+
+Acceptance criteria:
+- The Persian Help dialog renders a Persian explanation for every unique note string in the 105-field registry; no raw English note is silently displayed as the Persian explanation.
+- English Help continues to display the exact canonical field.note text.
+- Search in Persian can match the localized field explanation; search in English continues to match the canonical English note.
+- Contract coverage is exhaustive against the actual registry note strings, not a hard-coded field count alone.
+- Clone header shows the validated display name, canonical getSpaceNumber() result and exact packageName; same numeric userId under a different package cannot leak identity.
+- Global header remains distinct and persistent; Clone editor remains bound to its exact composite identity.
+- Existing resolver precedence remains Clone Override -> Global -> Safe Isolated Default -> explicit unresolved state; host-device data is never introduced as a fallback.
+- Location metadata remains distinct from IP/VPN/network observation; no location change fabricates a network result.
+- No persisted profile, Clone, account, session, credential, token, cookie or app-private data is mutated by localization/header tests.
+
+Test plan:
+- Extend scripts/test_profile_document_editor_contract.py to parse all canonical note strings from ProfileFieldRegistry.java and assert every distinct note has an explicit Persian mapping in displayFieldNote().
+- Assert English path returns field.note unchanged; Persian Help and search use displayFieldNote(field), not raw field.note.
+- Assert Clone identity lookup checks both packageName and userId, assigns cloneSpaceNumber from entry.getSpaceNumber(), and displays cloneDisplayName + Space number + packageName.
+- Add focused Android instrumentation/UI assertions for representative notes from locale/location, network/IP, restricted identifiers, observed-only telemetry, service-owned data, and session/storage isolation; verify Persian/English language switching and restore the prior language preference after tests.
+- Run the source-contract test, full CI on the exact feature head, inspect every job and test count; distinguish emulator evidence from physical-device evidence.
+- Do not claim physical-device UI validation without a test on the actual device.
+
+Rollback/recovery:
+- Revert only the bounded Activity localization/header-test changes if the UI or contract test regresses. Do not revert or rewrite existing profile documents, CloneStore preferences, Clone IDs, account/session data or unrelated P0 work.
+- A localization failure must leave the existing stored profile values and resolver behavior untouched.
+
+Explicitly out of scope:
+- No new fields, no schema/key changes, no new runtime adapters, no claims that unsupported fields are applied, no new location/geocoder behavior, no IP/VPN changes, no settings redesign outside the already-approved editor, no Engine/AccountManager changes, no data migration or cleanup, and no physical-device success claim.
+
+Work-item states at specification time:
+- SPEC_RECORDED: this bounded bilingual field-help and canonical Clone-header verification task.
+- IN_PROGRESS: source review completed; implementation may begin only after this TXT amendment is fetched back and verified.
+- NOT_STARTED: Activity localization implementation and contract/instrumentation test additions.
+- VERIFIED: none yet for this task; the current successful CI #1616 predates this specification and cannot validate future changes.
+
+Current live baseline:
+- PR #4: OPEN + DRAFT + UNMERGED; base main; feature branch feat/veyra-vault-product-foundation.
+- Current HEAD before this documentation amendment: 0da892af70daa58c9acde9c6203672cafe2029d4.
+- CI #1616 / run ID 46299428368 on that exact HEAD: Build and audit unsigned APK SUCCESS; isolated signing job SKIPPED. This does not produce a signed APK and does not validate this not-yet-implemented task.
+- main remains untouched. No destructive data operation is authorized.
