@@ -395,7 +395,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             Map<String, ProfileFieldRegistry.ApplyStatus> displayStatuses) {
         for (ProfileFieldRegistry.Field field : ProfileFieldRegistry.all()) {
             String searchable = (field.label + " " + displayFieldLabel(field) + " " + field.key + " "
-                    + field.category + " " + displayCategory(field.category) + " " + field.note + " "
+                    + field.category + " " + displayCategory(field.category) + " " + displayFieldNote(field) + " "
                     + field.validationRule + " " + field.unsupportedReason + " " + field.capability + " "
                     + field.adapterId + " " + field.apiSupport + " " + field.privacyClass + " "
                     + field.readbackMethod).toLowerCase(Locale.ROOT);
@@ -607,7 +607,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                                ProfileFieldRegistry.ApplyStatus status) {
         StringBuilder details = new StringBuilder();
         details.append(displayFieldLabel(field)).append("\n\n");
-        details.append(fa ? "معنی فیلد: " : "Meaning: ").append(field.note).append("\n\n");
+        details.append(fa ? "معنی فیلد: " : "Meaning: ").append(displayFieldNote(field)).append("\n\n");
         details.append(fa ? "مقدار مؤثر: " : "Effective value: ").append(valueTextForField(field.key, effective.value)).append("\n");
         details.append(fa ? "منبع مقدار: " : "Value source: ").append(displaySource(effective.source)).append("\n");
         details.append(fa ? "وضعیت: " : "Status: ").append(displayStatus(status)).append("\n");
@@ -1198,6 +1198,190 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
 
     // Presentation-only translations. Stable field keys, enum values and persisted data stay unchanged.
+    /** Returns the canonical English explanation or its reviewed Persian equivalent. */
+    private String displayFieldNote(ProfileFieldRegistry.Field field) {
+        if (field == null) return "";
+        if (!fa) return field.note;
+        switch (field.note) {
+            case "Applied to virtual app process; runtime readback required.":
+                return "این مقدار در فرایند برنامه مجازی اعمال می‌شود؛ تأیید آن به بازخوانی واقعی از همان فرایند نیاز دارد.";
+            case "Package/user-scoped Engine location gate.":
+                return "فعال‌سازی موقعیت از مسیر Engine و در محدوده دقیق بسته و کاربر مجازی انجام می‌شود.";
+            case "Requires a valid explicit coordinate pair.":
+                return "برای معتبر بودن، هر دو مختصات عرض و طول جغرافیایی باید صریحاً ثبت و اعتبارسنجی شوند.";
+            case "Preference metadata only; not IP/SIM/account country.":
+                return "فقط فراداده ترجیح کشور است؛ کشور IP، سیم‌کارت یا حساب کاربری را تعیین یا تغییر نمی‌دهد.";
+            case "Preference metadata only.":
+                return "صرفاً فراداده ترجیحی است و به‌تنهایی موجب تغییر APIهای سیستم یا محیط واقعی نمی‌شود.";
+            case "Preference metadata only; not GPS or IP geolocation.":
+                return "فقط فراداده ترجیح شهر است؛ موقعیت GPS یا مکان‌یابی مبتنی بر IP را تعیین یا تغییر نمی‌دهد.";
+            case "CURATED_CITY or CUSTOM_UNRESOLVED; metadata only, never IP geolocation.":
+                return "وضعیت باید CURATED_CITY یا CUSTOM_UNRESOLVED باشد؛ این فقط فراداده است و مکان‌یابی IP محسوب نمی‌شود.";
+            case "Locale preference metadata only.":
+                return "فقط فراداده ترجیح زبان و منطقه است؛ این توضیح به‌تنهایی اثبات‌کننده اعمال سیستمی آن نیست.";
+            case "No verified package/user-scoped Engine adapter yet.":
+                return "هنوز آداپتور تأییدشده Engine در محدوده بسته و کاربر مجازی برای این فیلد وجود ندارد.";
+            case "No verified virtual display adapter yet.":
+                return "هنوز آداپتور تأییدشده‌ای برای شبیه‌سازی یا اعمال نمایشگر مجازی وجود ندارد.";
+            case "No verified per-Clone WebView adapter yet.":
+                return "هنوز آداپتور تأییدشده WebView به‌صورت اختصاصی برای هر Clone وجود ندارد.";
+            case "Requires verified Engine-owned per-Clone WebView/storage isolation.":
+                return "نیازمند جداسازی WebView و فضای ذخیره‌سازی تحت مدیریت Engine و آزمون اختصاصی هر Clone است.";
+            case "Requires enforced package/user-scoped permission hooks.":
+                return "نیازمند Hookهای اجرایی و آزموده‌شده برای اعمال مجوزها در محدوده دقیق بسته و کاربر است.";
+            case "Requires verified package/user-scoped sensor adapters.":
+                return "نیازمند آداپتورهای حسگر تأییدشده در محدوده بسته و کاربر مجازی و آزمون عملی است.";
+            case "VeyraVault-owned internal per-Clone ID; must be generated internally, never user-entered. Generation is not yet wired.":
+                return "شناسه داخلی متعلق به VeyraVault و مختص هر Clone است؛ باید فقط داخل برنامه تولید شود و کاربر نباید آن را وارد کند. تولید آن هنوز به جریان اجرایی متصل نشده است.";
+            case "Requires a compliant app-scoped identifier adapter.":
+                return "نیازمند آداپتور شناسه‌گذاری سازگار با سیاست‌ها و محدود به همان برنامه است.";
+            case "Requires a real per-Clone traffic-routing provider.":
+                return "نیازمند ارائه‌دهنده واقعی مسیریابی ترافیک به‌صورت اختصاصی برای هر Clone است.";
+            case "Requires a real network adapter and leak tests.":
+                return "نیازمند آداپتور واقعی شبکه و آزمون‌های مستقل نشت اطلاعات است.";
+            case "Observed egress result, never a manually asserted profile value.":
+                return "نتیجه مشاهده‌شده خروجی شبکه است و هرگز نباید به‌صورت دستی به‌عنوان مقدار پروفایل ادعا شود.";
+            case "Host OS/build identity is not an editable profile input.":
+                return "هویت سیستم‌عامل و Build دستگاه میزبان ورودی قابل ویرایش پروفایل Clone نیست.";
+            case "Native ABI must match the actual host process and packaged libraries.":
+                return "ABI بومی باید با فرایند واقعی میزبان و کتابخانه‌های بسته‌بندی‌شده سازگار باشد؛ جعل آن مجاز نیست.";
+            case "Restricted hardware identifier; never configurable.":
+                return "شناسه سخت‌افزاری محدودشده است و نباید قابل تنظیم، جعل یا بازنویسی باشد.";
+            case "Restricted SIM identifier; never configurable.":
+                return "شناسه محدودشده سیم‌کارت است و نباید قابل تنظیم، جعل یا بازنویسی باشد.";
+            case "OS/app-scoped identifier; no generic editable hardware override.":
+                return "شناسه تحت کنترل سیستم‌عامل یا محدوده برنامه است؛ امکان Override عمومی سخت‌افزاری برای آن وجود ندارد.";
+            case "OS-controlled identifier; never configurable.":
+                return "این شناسه تحت کنترل سیستم‌عامل است و نباید به‌صورت دستی تنظیم یا جعل شود.";
+            case "OS/network-controlled value; never configurable.":
+                return "این مقدار تحت کنترل سیستم‌عامل یا شبکه است و نباید به‌صورت دستی تنظیم یا جعل شود.";
+            case "SIM/account/provider-owned data, not a VeyraVault profile field.":
+                return "این داده متعلق به سیم‌کارت، حساب یا ارائه‌دهنده سرویس است و فیلد قابل کنترل در پروفایل VeyraVault نیست.";
+            case "Third-party service account identity is not controlled by this profile.":
+                return "هویت حساب سرویس شخص ثالث تحت کنترل این پروفایل نیست و نباید با تنظیمات Clone تغییر داده شود.";
+            case "Security verdict is platform/service-owned and must remain truthful.":
+                return "نتیجه ارزیابی امنیتی متعلق به پلتفرم یا سرویس است و باید بدون جعل یا تغییر، صادقانه نمایش داده شود.";
+            case "Calendar formatting preference only; no verified Android adapter.":
+                return "فقط ترجیح قالب تقویم است؛ آداپتور اندرویدی تأییدشده برای اعمال آن هنوز وجود ندارد.";
+            case "Number formatting preference only; no verified Android adapter.":
+                return "فقط ترجیح قالب نمایش اعداد است؛ آداپتور اندرویدی تأییدشده برای اعمال آن هنوز وجود ندارد.";
+            case "Authorized test-location metadata only; no verified altitude adapter.":
+                return "فقط فراداده ارتفاع برای موقعیت آزمایشی مجاز است؛ آداپتور تأییدشده ارتفاع وجود ندارد.";
+            case "Authorized test-location metadata only; no verified accuracy adapter.":
+                return "فقط فراداده دقت موقعیت آزمایشی مجاز است؛ آداپتور تأییدشده‌ای برای اعمال دقت وجود ندارد.";
+            case "Authorized test-location metadata only; no verified bearing adapter.":
+                return "فقط فراداده جهت موقعیت آزمایشی مجاز است؛ آداپتور تأییدشده جهت حرکت وجود ندارد.";
+            case "Authorized test-location metadata only; no verified speed adapter.":
+                return "فقط فراداده سرعت موقعیت آزمایشی مجاز است؛ آداپتور تأییدشده سرعت وجود ندارد.";
+            case "Authorized test-location metadata only; timestamp is not a live location readback.":
+                return "فقط فراداده زمان موقعیت آزمایشی مجاز است؛ این زمان، بازخوانی زنده موقعیت مکانی محسوب نمی‌شود.";
+            case "Effective permission state must be observed from the platform; not user-asserted.":
+                return "وضعیت مؤثر مجوز باید از خود پلتفرم مشاهده شود و نباید صرفاً بر اساس ادعای کاربر ثبت شود.";
+            case "Provider availability must be measured from the actual runtime.":
+                return "در دسترس بودن ارائه‌دهنده باید از محیط اجرایی واقعی اندازه‌گیری شود.";
+            case "Actual display metrics are observed compatibility data; no virtual display adapter.":
+                return "ابعاد واقعی نمایشگر فقط داده مشاهده‌ای سازگاری است؛ آداپتور نمایشگر مجازی وجود ندارد.";
+            case "Actual display density is observed compatibility data.":
+                return "تراکم واقعی نمایشگر داده مشاهده‌ای برای بررسی سازگاری است و مقدار ساختگی محسوب نمی‌شود.";
+            case "Actual hardware feature availability must not be fabricated.":
+                return "وجود یا نبود قابلیت سخت‌افزاری باید واقعی مشاهده شود و نباید جعل یا شبیه‌سازی ادعایی شود.";
+            case "Battery telemetry is measured, not a profile override.":
+                return "اطلاعات باتری از دستگاه اندازه‌گیری می‌شود و مقدار قابل Override در پروفایل نیست.";
+            case "Memory telemetry is measured, not a profile override.":
+                return "اطلاعات حافظه از محیط واقعی اندازه‌گیری می‌شود و مقدار قابل Override در پروفایل نیست.";
+            case "Storage telemetry is measured, not a profile override.":
+                return "اطلاعات فضای ذخیره‌سازی از محیط واقعی اندازه‌گیری می‌شود و مقدار قابل Override در پروفایل نیست.";
+            case "Sensor availability is observed; no synthetic safety-critical readings.":
+                return "دسترسی‌پذیری حسگرها باید مشاهده شود؛ برای داده‌های حساس به ایمنی نباید قرائت مصنوعی ساخته شود.";
+            case "IPv4 route status requires live route observation.":
+                return "وضعیت مسیر IPv4 فقط با مشاهده زنده مسیر شبکه قابل تأیید است.";
+            case "IPv6 route status requires live route observation.":
+                return "وضعیت مسیر IPv6 فقط با مشاهده زنده مسیر شبکه قابل تأیید است.";
+            case "Network transport/type is measured from the active route.":
+                return "نوع انتقال شبکه باید از مسیر فعال و واقعی شبکه اندازه‌گیری شود.";
+            case "VPN route status requires verified route observation.":
+                return "وضعیت مسیر VPN فقط با مشاهده و تأیید واقعی مسیر شبکه قابل اعلام است.";
+            case "Proxy state is observed from the actual network path.":
+                return "وضعیت پراکسی از مسیر واقعی شبکه مشاهده می‌شود و نباید از روی تنظیمات مکانی حدس زده شود.";
+            case "DNS leak result requires an external leak test.":
+                return "نتیجه نشت DNS به آزمون مستقل و خارجی نشت نیاز دارد.";
+            case "IPv4 leak result requires external egress verification.":
+                return "نتیجه نشت IPv4 به بررسی خارجی و تأیید خروجی واقعی شبکه نیاز دارد.";
+            case "IPv6 leak result requires external egress verification.":
+                return "نتیجه نشت IPv6 به بررسی خارجی و تأیید خروجی واقعی شبکه نیاز دارد.";
+            case "Latency is a measured observation, never a configured value.":
+                return "تأخیر شبکه یک مقدار اندازه‌گیری‌شده است و هرگز نباید به‌عنوان مقدار تنظیمی وارد شود.";
+            case "Ping is a measured observation, never a configured value.":
+                return "زمان Ping یک مشاهده اندازه‌گیری‌شده است و مقدار قابل تنظیم در پروفایل نیست.";
+            case "Throughput is a measured observation, never a configured value.":
+                return "سرعت انتقال داده باید اندازه‌گیری شود و نباید به‌عنوان مقدار تنظیمی ادعا شود.";
+            case "Google Play services-owned identifier; never fabricate or configure.":
+                return "این شناسه متعلق به Google Play services است و نباید جعل یا به‌صورت دستی تنظیم شود.";
+            case "Firebase service-owned installation identifier.":
+                return "این شناسه نصب متعلق به سرویس Firebase است و کنترل آن در اختیار پروفایل Clone نیست.";
+            case "Android app-scoped SSAID is OS-controlled; never fabricate or configure.":
+                return "شناسه SSAID در محدوده برنامه و تحت کنترل اندروید است؛ نباید جعل یا دستی تنظیم شود.";
+            case "Attestation result is platform/service-owned and must remain truthful.":
+                return "نتیجه Attestation متعلق به پلتفرم یا سرویس است و باید دقیق و بدون دست‌کاری باقی بماند.";
+            case "Carrier/SIM operator identity is service-owned and cannot be asserted as a profile override.":
+                return "هویت اپراتور سیم‌کارت متعلق به سرویس مخابراتی است و نمی‌توان آن را به‌عنوان Override پروفایل ادعا کرد.";
+            case "Purchase entitlement is store/service-owned and must remain truthful.":
+                return "وضعیت حق خرید یا اشتراک متعلق به فروشگاه یا سرویس است و باید واقعی و بدون جعل نمایش داده شود.";
+            case "Google Services Framework ID is platform/service-owned; never fabricate, configure or expose as a Clone override.":
+                return "شناسه Google Services Framework متعلق به پلتفرم یا سرویس است؛ نباید جعل، تنظیم یا به‌عنوان Override کلون افشا شود.";
+            case "Push token is provider-owned and sensitive; never fabricate or configure. Registration isolation requires provider-specific tests.":
+                return "توکن Push داده‌ای حساس و متعلق به ارائه‌دهنده است؛ نباید جعل یا تنظیم شود. جداسازی ثبت‌نام آن به آزمون اختصاصی همان ارائه‌دهنده نیاز دارد.";
+            case "Requires per-Clone private-directory isolation tests.":
+                return "برای تأیید، جداسازی پوشه خصوصی هر Clone باید به‌صورت مستقل آزموده شود.";
+            case "Requires per-Clone database isolation tests.":
+                return "برای تأیید، جداسازی پایگاه داده هر Clone باید به‌صورت مستقل آزموده شود.";
+            case "Requires per-Clone preferences isolation tests.":
+                return "برای تأیید، جداسازی فایل‌ها و فضای تنظیمات هر Clone باید به‌صورت مستقل آزموده شود.";
+            case "Requires URI/media/document isolation tests.":
+                return "برای تأیید، جداسازی URIها، رسانه‌ها و اسناد باید با آزمون‌های مستقل بررسی شود.";
+            case "Requires explicit provider/permission isolation tests.":
+                return "نیازمند آزمون‌های مشخص برای جداسازی ارائه‌دهنده محتوا و مجوزهای دسترسی است.";
+            case "Requires account-provider isolation; cannot imply independent Android accounts.":
+                return "نیازمند جداسازی ارائه‌دهنده حساب است؛ این مورد به معنی وجود حساب‌های مستقل اندروید نیست.";
+            case "Requires verified per-Clone session-state isolation across process death and relaunch; stored setting does not clear or reset existing sessions.":
+                return "نیازمند آزمون جداسازی وضعیت نشست هر Clone پس از مرگ فرایند و اجرای مجدد است؛ ذخیره این تنظیم، نشست‌های موجود را پاک یا بازنشانی نمی‌کند.";
+            case "Requires verified package/user-scoped clipboard adapter.":
+                return "نیازمند آداپتور کلیپ‌بورد تأییدشده در محدوده بسته و کاربر مجازی است.";
+            case "Requires notification and listener isolation tests.":
+                return "نیازمند آزمون جداسازی اعلان‌ها و شنونده‌های دریافت آن‌ها است.";
+            case "Requires verified package/user-scoped camera permission adapter.":
+                return "نیازمند آداپتور تأییدشده مجوز دوربین در محدوده بسته و کاربر مجازی است.";
+            case "Requires verified package/user-scoped microphone permission adapter.":
+                return "نیازمند آداپتور تأییدشده مجوز میکروفون در محدوده بسته و کاربر مجازی است.";
+            case "Requires lifecycle and background execution isolation tests.":
+                return "نیازمند آزمون جداسازی چرخه حیات و اجرای پس‌زمینه هر Clone است.";
+            case "Requires package visibility enforcement and tests.":
+                return "نیازمند اعمال واقعی سیاست مشاهده بسته‌ها و آزمون‌های مرتبط است.";
+            case "Push tokens and service registrations remain provider-owned until isolated.":
+                return "توکن‌های Push و ثبت‌نام سرویس‌ها تا زمان اثبات جداسازی، متعلق به ارائه‌دهنده باقی می‌مانند.";
+            case "Requires per-Clone WebView local-storage isolation tests.":
+                return "نیازمند آزمون جداسازی Local Storage در WebView برای هر Clone است.";
+            case "Requires per-Clone WebView cache isolation tests.":
+                return "نیازمند آزمون جداسازی Cache در WebView برای هر Clone است.";
+            case "Requires per-Clone Service Worker isolation tests.":
+                return "نیازمند آزمون جداسازی Service Worker برای هر Clone است.";
+            case "Requires WebView JavaScript API readback; User-Agent alone is insufficient.":
+                return "نیازمند بازخوانی APIهای JavaScript در WebView است؛ تغییر User-Agent به‌تنهایی کافی نیست.";
+            case "Requires verified screen-surface adapter; no fingerprint evasion.":
+                return "نیازمند آداپتور تأییدشده برای سطح نمایشگر است؛ این قابلیت نباید برای دور زدن اثرانگشت‌گیری استفاده شود.";
+            case "Requires verified font-surface adapter; no fingerprint evasion.":
+                return "نیازمند آداپتور تأییدشده برای سطح فونت است؛ این قابلیت نباید برای دور زدن اثرانگشت‌گیری استفاده شود.";
+            case "Requires verified canvas-surface adapter; no fingerprint evasion.":
+                return "نیازمند آداپتور تأییدشده برای سطح Canvas است؛ این قابلیت نباید برای دور زدن اثرانگشت‌گیری استفاده شود.";
+            case "Requires verified WebGL-surface adapter; no fingerprint evasion.":
+                return "نیازمند آداپتور تأییدشده برای سطح WebGL است؛ این قابلیت نباید برای دور زدن اثرانگشت‌گیری استفاده شود.";
+            case "TLS/network stack is not a cosmetic profile; requires supported engine routing and security review.":
+                return "پشته TLS و شبکه یک ظاهر نمایشی نیست؛ به مسیریابی پشتیبانی‌شده Engine و بازبینی امنیتی نیاز دارد.";
+            default:
+                return "توضیح فارسی این فیلد هنوز در واژه‌نامه تأییدشده ثبت نشده است.";
+        }
+    }
+
     private String displayFieldLabel(ProfileFieldRegistry.Field field) {
         if (!fa) return field.label;
         switch (field.key) {
