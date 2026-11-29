@@ -38,8 +38,8 @@ public class SetLocationActivity extends BaseActivity {
     private MapView mapView;
     private Marker pinMarker;
     private TextView coordsTv;
-    private double selectedLat = 35.6892;
-    private double selectedLng = 51.3890;
+    private double selectedLat;
+    private double selectedLng;
     private CloneStore.CloneEntry cloneEntry;
     private boolean fa;
     private com.veyravault.space.core.AsyncCloneRepository repository;
@@ -77,6 +77,10 @@ public class SetLocationActivity extends BaseActivity {
             finish();
             return;
         }
+        LocationProfileCatalog.CityProfile initialMapCity = initialMapCity();
+        selectedLat = initialMapCity.latitude;
+        selectedLng = initialMapCity.longitude;
+
         repository = com.veyravault.space.core.AsyncCloneRepository.getInstance(getApplicationContext());
         hookRepository = com.veyravault.space.core.AsyncLocationHookRepository.getInstance(getApplicationContext());
 
@@ -261,6 +265,18 @@ public class SetLocationActivity extends BaseActivity {
         root.addView(bottomCard);
         setContentView(root);
         loadLocationProfiles();
+    }
+
+    /**
+     * Canonical visual starting point only. Effective Clone/Global profile values
+     * replace it after both asynchronous reads complete; this method never persists.
+     */
+    static LocationProfileCatalog.CityProfile initialMapCity() {
+        LocationProfileCatalog.CityProfile city = LocationProfileCatalog.findById("new-york");
+        if (city == null) {
+            throw new IllegalStateException("The reviewed New York safe-default city is unavailable");
+        }
+        return city;
     }
 
     private void loadLocationProfiles() {
