@@ -8,6 +8,7 @@ settings = (root / "java/com/veyravault/space/ui/SettingsHubActivity.java").read
 spaces = (root / "java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
 manifest = (root / "AndroidManifest.xml").read_text(encoding="utf-8")
 repository = (root / "java/com/veyravault/space/core/AsyncCloneRepository.java").read_text(encoding="utf-8")
+lazy_test = Path("app/src/androidTest/java/com/veyravault/space/ui/ProfileDocumentEditorLazyMaterializationInstrumentationTest.java").read_text(encoding="utf-8")
 registry = (root / "java/com/veyravault/space/core/ProfileFieldRegistry.java").read_text(encoding="utf-8")
 
 assert "ProfileFieldRegistry.all()" in editor
@@ -199,6 +200,23 @@ assert "clearGlobalField" in repository
 
 for field in ("altitude", "ipv6LeakStatus", "cameraPolicy", "webViewLocalStorageIsolation"):
     assert f'"{field}"' in registry
+
+assert "globalEditorBuildsCategoriesOnDemandAndEventuallyRendersAll105Fields" in lazy_test
+assert "@Test(timeout = 150000L)" in lazy_test
+assert "Initial screen must not eagerly build all 105 field cards" in lazy_test
+assert "Every registry category header must exist immediately" in lazy_test
+assert "Searching an unbuilt field must materialize its canonical card" in lazy_test
+assert "No-match query must report zero results" in lazy_test
+assert "Clearing search must restore all category headers" in lazy_test
+assert "Collapse/re-expand must not add duplicate field cards" in lazy_test
+assert "Scrolling through the complete editor must materialize all 105 fields" in lazy_test
+assert "canonical registry order" in lazy_test
+assert "waitForIdleSync" not in lazy_test and "runOnMainSync" not in lazy_test
+assert "saveGlobalProfile" not in lazy_test and "saveCloneProfile" not in lazy_test
+assert "saveLocationFields" not in lazy_test and "setCloneSafeDefault" not in lazy_test
+assert "performClick()" in lazy_test and "fullScroll(View.FOCUS_DOWN)" in lazy_test
+assert "ProfileFieldRegistry.all()" in lazy_test
+assert "veyra.profile.field:" in lazy_test and "veyra.profile.category:" in lazy_test
 
 print("PASS: Global and per-Clone editor is generated from the canonical registry.")
 print("PASS: Effective source, capability, validation and status are displayed per field.")
