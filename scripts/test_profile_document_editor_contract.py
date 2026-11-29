@@ -15,6 +15,21 @@ assert "addSearchControls(resolved.size())" in editor
 assert "filterFields(s == null ? \"\" : s.toString())" in editor
 assert "searchableText.put(fieldCard, searchable)" in editor
 assert "categoryHeaders.put(field.category, category)" in editor
+assert "categoryContents.put(field.category, section)" in editor
+assert "categoryExpanded.put(field.category, Boolean.TRUE)" in editor
+assert "updateCategoryHeader(field.category)" in editor
+assert "category.setOnClickListener" in editor
+assert "content.setVisibility(hasMatches && expanded ? View.VISIBLE : View.GONE)" in editor
+assert "new AlertDialog.Builder(this)" in editor
+assert "showFieldHelp(field, effective, displayStatus)" in editor
+assert 'details.append(fa ? "روش بازخوانی: " : "Readback method: ")' in editor
+assert "field.note" in editor
+assert "field.editable" in editor
+assert 'fa ? "شماره فضا: " : "Space: "' in editor
+assert "cloneDisplayName = entry.displayName" in editor
+assert "userId + 1" in editor
+assert "تنظیمات اصلی VeyraVault" in editor
+assert "App-specific Clone Settings" in editor
 assert "No profile fields match this search." in editor
 assert "نمایش " in editor
 assert "فقط ذخیره‌شده:" in editor
