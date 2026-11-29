@@ -557,3 +557,23 @@ Status:
 - IN_PROGRESS: change only the new instrumentation test source; production Java/UI source remains unchanged.
 - NOT_VERIFIED: new test behavior until subsequent CI runs.
 - CI #1563 may be superseded/cancelled by the new commit; a cancellation caused by a new commit is not a test failure.
+24.3. IMPLEMENTATION CHECKPOINT — BOUNDED MAIN-THREAD READ AND TEST GUARD (2026-11-29)
+
+Changes committed:
+- New instrumentation test now uses a main-Looper `Handler` + `CountDownLatch.await(timeout, TimeUnit.MILLISECONDS)` for View-tree inspection; a failed post or a UI-thread response beyond 2 seconds is reported as an assertion failure.
+- The loop retains an overall 15-second content deadline; the ActivityMonitor start wait is bounded at 15 seconds; the JUnit test has an outer 45-second timeout.
+- Cleanup posts Activity.finish() to the Activity main Looper without blocking the instrumentation thread.
+- Removed all calls to `Instrumentation.waitForIdleSync()` and `Instrumentation.runOnMainSync()` from this test. No unbounded synchronous UI-idle wait remains.
+- During final source reread, a stale local name from the earlier synchronization refactor was found (`active` instead of the launched `activity`) and corrected before the next CI run.
+- Bounded-wait implementation commit: `350802463c7b35849c643a5deffb7567233ae2a5`.
+- Follow-up compile-source correction commit: `16d14b66c3a8f4012e382fd6f71b7f8324d18cfa`.
+
+Prior-run disposition:
+- CI #1563 (run ID 46277070326, head `b78773d4da38c7355b7ec60580b3cc582446b184`) was last observed still in progress at Step 79 with 78/91 steps completed and no reported failure; job logs were not yet downloadable. Do not label it failed or successful for the new Activity test.
+- The new bounded-wait source commit is intended to prevent an unbounded idle-queue wait. This is test-harness hardening based on the source path, not a confirmed diagnosis of the prior run's stall.
+- The next full CI head must compile and run the Activity test; its instrumentation XML/log must confirm the exact new test method passed.
+
+Current evidence state:
+- IMPLEMENTED: bounded main-thread test read and outer timeout; stale local variable fixed.
+- NOT_VERIFIED: actual Activity launch and content assertions until full CI confirms.
+- Production UI/runtime code unchanged by this hardening; no data-store, Engine, CloneStore, account, session, token, cookie or app-data mutation.
