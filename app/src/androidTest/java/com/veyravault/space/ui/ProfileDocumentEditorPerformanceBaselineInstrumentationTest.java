@@ -14,7 +14,6 @@ import android.util.Log;
 import android.view.FrameMetrics;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.TextView;
 
@@ -179,18 +178,21 @@ public final class ProfileDocumentEditorPerformanceBaselineInstrumentationTest {
                     activityCreatedNanos.get(), activityResumedNanos.get(), panelReadyNanos,
                     panelSnapshot, frameSnapshot, droppedReports.get());
         } finally {
-            if (callbacksRegistered) {
-                application.unregisterActivityLifecycleCallbacks(lifecycleCallbacks);
+            try {
+                if (callbacksRegistered) {
+                    application.unregisterActivityLifecycleCallbacks(lifecycleCallbacks);
+                }
+                Activity activity = launchedActivity != null
+                        ? launchedActivity : activityReference.get();
+                if (activity != null) {
+                    finishAndDetachMetrics(activity, windowReference.get(),
+                            listenerReference.get(), 8000L);
+                }
+            } finally {
+                instrumentation.removeMonitor(monitor);
+                metricsThread.quitSafely();
+                metricsThread.join(3000L);
             }
-            Activity activity = launchedActivity != null
-                    ? launchedActivity : activityReference.get();
-            if (activity != null) {
-                finishAndDetachMetrics(activity, windowReference.get(),
-                        listenerReference.get(), 8000L);
-            }
-            instrumentation.removeMonitor(monitor);
-            metricsThread.quitSafely();
-            metricsThread.join(3000L);
         }
     }
 
