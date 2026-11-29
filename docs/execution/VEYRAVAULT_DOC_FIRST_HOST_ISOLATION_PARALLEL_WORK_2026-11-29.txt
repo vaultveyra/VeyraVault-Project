@@ -878,3 +878,61 @@ Task-state update:
 - API34 quantitative baseline: RECORDED; low sample count and emulator-only scope are explicit.
 - API27 numerical baseline: NOT_RETAINED in current CI evidence; do not infer numbers.
 - Production optimization/lazy rendering: NOT_STARTED; inspect category/search behavior before design.
+25.4. SPECIFICATION — VIEWPORT-DRIVEN LAZY FIELD-CARD MATERIALIZATION (PRESERVE CURRENT UX) (2026-11-29)
+
+Problem confirmed by source + baseline:
+- `ProfileDocumentEditorActivity.buildEditor()` currently creates all 105 field-card View trees synchronously before `setContentView()`, even though field sections are inside a ScrollView.
+- API34 emulator baseline #1580 recorded 987 Views, 683 TextViews and 24 category headers, with launch-to-panel-visible 1317ms and only four FrameMetrics samples (p95/max total frame 1200.161ms). Treat as emulator-only, low-sample observational evidence; no physical-device claim.
+
+Optimization goal:
+- Defer creation of a category's field-card Views until that category enters the ScrollView viewport/prefetch window or a user search explicitly matches one or more fields in that category.
+- Preserve the current visible UI intent: every category remains expanded by default (`categoryExpanded=true`); category headers and all 105 field definitions remain available. This is deferred View construction, not removal, pagination that drops fields, or default-collapsing categories.
+
+Data/model preparation:
+1. Build a complete ordered registry metadata index for all 105 fields before first frame: category -> ordered Field list; field key -> searchable text; field key -> effective resolver result; field key -> display status.
+2. Search index must contain the same canonical data currently used by search: label, key, category, localized category, note, validation rule, unsupported reason, capability, adapter ID, API support, privacy class and readback method.
+3. Keep category field counts derived from registry metadata, not from materialized card counts.
+4. Add an explicit set of category keys whose View cards have already been materialized; a category must be materialized at most once per Activity instance.
+
+Viewport materialization:
+1. Create the ScrollView, root, summary, search field, all category headers and empty category sections; retain the initial expanded state `true` for every category.
+2. After layout and on scroll, inspect category header positions relative to the viewport plus a small bounded prefetch margin. Materialize only the first eligible, expanded, not-yet-built category, then post a follow-up check after layout so newly inserted cards can move later headers before the next decision.
+3. If a user explicitly expands a category, materialize all its cards once before exposing its section. If they collapse it, hide the section but retain already-built Views and all field state in memory.
+4. Keep all View creation and mutation on the Main Looper. Do not construct Views on a background thread.
+5. Detach the ScrollView/ViewTreeObserver listener in Activity `onDestroy()`; pending posts must check Activity lifecycle before touching Views.
+
+Search behavior — non-negotiable:
+1. Calculate matches against the complete 105-field metadata index, not `searchableCards` (which now contains only built Views).
+2. For a non-empty query, identify every matching category and materialize its complete category card set exactly once, then display only the matching cards and show matching categories regardless of their prior expanded/collapsed state.
+3. Search count numerator/denominator must describe all matching fields / all 105 registry fields, never the current number of materialized cards.
+4. When search clears, restore the user's saved `categoryExpanded` states, show all field cards in already-materialized expanded categories, preserve the unbuilt status of untouched categories, and resume viewport-driven materialization.
+5. A no-match query continues to show the existing bilingual empty state; clearing it restores category headers and the original 105-of-105 count.
+
+Field-card behavior to preserve exactly:
+- Same registry order, canonical key identity and per-category grouping.
+- Exact same effective resolver results and Clone -> Global -> Safe Default precedence.
+- Same value editor, boolean CheckBox, validation/input type, help dialog metadata, read-only/restricted handling and accessibility descriptions.
+- Same Save Override and Reset-to-Global/Safe-Default event handlers and field-scoped repository methods; same explicit Clone Safe Default action.
+- Same location identity tuple read-only controls and curated city selector behavior.
+- No changes to ProfileStore/ProfileDocumentStore semantics, revisions, atomic writes, CloneStore, IDs, Engine Hook reconciliation, AccountManager, accounts, credentials, sessions, tokens, cookies or app data.
+
+Instrumentation and contract acceptance:
+1. A read-only Global Activity instrumentation test proves initial screen builds fewer than all 105 cards on the standard API27/API34 emulator viewport while still presenting every category header and search total 105/105.
+2. Search by a canonical key from a category not yet materialized must create that category once and display the exact matching field; clearing search restores all categories and total 105.
+3. Expand a previously untouched category and verify all its field-card tags appear exactly once; collapse/re-expand must not duplicate Views.
+4. Scroll through the complete editor to bottom and verify all 105 canonical field keys exist exactly once across the built View tree, in registry/category order.
+5. Verify no search result is lost because its category was not previously visible; verify the empty-search state and restored expanded states.
+6. Source contract proves no eager `buildFieldCard(...)` call remains in the initial registry metadata/header pass, metadata index includes all registered fields, category materialization is idempotent, search counts use registry size, and Save/Reset handlers remain unchanged.
+7. The instrumentation test must not press Save, Reset, Safe Default, city selector or any profile mutation. Search text and scrolling are transient Activity UI state only.
+8. Run full API34 and API27 instrumentation suites plus API21 legacy smoke, full source audit and Release APK binary audit.
+9. Record a post-change FrameMetrics/View-count baseline next to #1580, using the same instrumentation method; no brittle performance threshold until multiple runs establish stability.
+
+Decision boundary:
+- This is an internal rendering optimization that preserves current expanded-category semantics. No user-visible design change to the Settings Hub or navigation is authorized by this subtask.
+- If the test cannot reliably prove complete 105-field search and restoration, do not ship lazy materialization; revert only the test/feature commit without touching persistent user data.
+- PR #4 must remain Open + Draft + Unmerged; main untouched.
+
+Task states:
+- SPEC_RECORDED: lazy, viewport-driven card construction with preserved UI and persistence behavior.
+- NOT_STARTED: production implementation and lazy-materialization instrumentation.
+- NOT_VERIFIED: performance improvement until comparative post-change CI measurements complete.
