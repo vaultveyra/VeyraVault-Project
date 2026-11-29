@@ -1,6 +1,7 @@
 package com.veyravault.space.ui;
 
 import android.os.Bundle;
+import android.app.AlertDialog;
 import android.text.InputType;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -44,6 +45,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private boolean cloneMode;
     private String packageName;
     private int userId;
+    private String cloneDisplayName;
     private boolean cloneLoaded;
     private boolean globalLoaded;
     private boolean registryLoaded;
@@ -66,6 +68,8 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private final Map<View, String> searchableText = new HashMap<>();
     private final Map<View, String> searchableCategories = new HashMap<>();
     private final Map<String, View> categoryHeaders = new LinkedHashMap<>();
+    private final Map<String, LinearLayout> categoryContents = new LinkedHashMap<>();
+    private final Map<String, Boolean> categoryExpanded = new HashMap<>();
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -104,8 +108,8 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private TextView title() {
         TextView title = new TextView(this);
         title.setText(cloneMode
-                ? (fa ? "پروفایل کامل محیط کلون" : "Complete Clone Environment Profile")
-                : (fa ? "پروفایل کامل سراسری" : "Complete Global Environment Profile"));
+                ? (fa ? "تنظیمات اختصاصی اپ" : "App-specific Clone Settings")
+                : (fa ? "تنظیمات اصلی VeyraVault" : "VeyraVault Global App Settings"));
         title.setTextSize(22f);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(UiPalette.textPrimary(this));
@@ -137,6 +141,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                 for (CloneStore.CloneEntry entry : result.getValue()) {
                     if (entry != null && packageName.equals(entry.packageName) && userId == entry.userId) {
                         found = true;
+                        cloneDisplayName = entry.displayName;
                         break;
                     }
                 }
@@ -214,11 +219,17 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         searchableText.clear();
         searchableCategories.clear();
         categoryHeaders.clear();
+        categoryContents.clear();
+        categoryExpanded.clear();
 
         TextView identity = new TextView(this);
-        identity.setText(cloneMode ? packageName + "  ·  user " + userId
-                : (fa ? "پیش‌فرض عمومی برای کلون‌های بدون Override معتبر" :
-                        "Global fallback for Clones without a valid per-field override"));
+        identity.setText(cloneMode
+                ? ((cloneDisplayName == null || cloneDisplayName.trim().isEmpty()
+                        ? packageName : cloneDisplayName) + "  ·  "
+                        + (fa ? "شماره فضا: " : "Space: ") + (userId + 1)
+                        + "  ·  " + packageName)
+                : (fa ? "مرجع اصلی تنظیمات مشترک برای Cloneهای فاقد Override معتبر؛ مستقل از حذف Cloneها"
+                        : "Persistent global defaults for Clones without valid overrides; independent of Clone deletion"));
         identity.setTextSize(12f);
         identity.setTextColor(UiPalette.textSecondary(this));
         identity.setPadding(0, dp(8), 0, dp(10));
@@ -246,14 +257,34 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         for (ProfileFieldRegistry.Field field : ProfileFieldRegistry.all()) {
             if (!field.category.equals(lastCategory)) {
                 lastCategory = field.category;
+                LinearLayout section = new LinearLayout(this);
+                section.setOrientation(LinearLayout.VERTICAL);
                 TextView category = new TextView(this);
-                category.setText(displayCategory(field.category));
-                category.setTextSize(17f);
+                category.setTextSize(15f);
                 category.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 category.setTextColor(UiPalette.textPrimary(this));
-                category.setPadding(0, dp(22), 0, dp(10));
-                root.addView(category);
+                category.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                category.setMinHeight(dp(52));
+                category.setPadding(dp(14), dp(8), dp(14), dp(8));
+                category.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+                category.setContentDescription(fa ? "باز و بسته کردن دسته " + displayCategory(field.category)
+                        : "Expand or collapse " + displayCategory(field.category));
                 categoryHeaders.put(field.category, category);
+                categoryContents.put(field.category, section);
+                categoryExpanded.put(field.category, Boolean.TRUE);
+                updateCategoryHeader(field.category);
+                category.setOnClickListener(v -> {
+                    boolean expanded = !Boolean.TRUE.equals(categoryExpanded.get(field.category));
+                    categoryExpanded.put(field.category, expanded);
+                    String query = searchInput == null ? "" : searchInput.getText().toString().trim();
+                    if (query.isEmpty()) section.setVisibility(expanded ? View.VISIBLE : View.GONE);
+                    updateCategoryHeader(field.category);
+                });
+                LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                headerParams.topMargin = dp(14);
+                root.addView(category, headerParams);
+                root.addView(section);
             }
             View fieldCard = buildFieldCard(field, resolved.get(field.key), displayStatuses.get(field.key));
             String searchable = (field.label + " " + field.key + " " + field.category + " "
@@ -263,7 +294,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             searchableCards.add(fieldCard);
             searchableText.put(fieldCard, searchable);
             searchableCategories.put(fieldCard, field.category);
-            root.addView(fieldCard);
+            categoryContents.get(field.category).addView(fieldCard);
         }
         searchEmpty = new TextView(this);
         searchEmpty.setText(fa ? "فیلدی با این عبارت پیدا نشد." : "No profile fields match this search.");
@@ -274,6 +305,45 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         root.addView(searchEmpty);
         scroll.addView(root);
         setContentView(scroll);
+    }
+
+    private void updateCategoryHeader(String categoryKey) {
+        View view = categoryHeaders.get(categoryKey);
+        if (!(view instanceof TextView)) return;
+        boolean expanded = Boolean.TRUE.equals(categoryExpanded.get(categoryKey));
+        ((TextView) view).setText((expanded ? "▾  " : "▸  ") + displayCategory(categoryKey));
+    }
+
+    private void showFieldHelp(ProfileFieldRegistry.Field field,
+                               ProfileDocumentResolver.FieldResult effective,
+                               ProfileFieldRegistry.ApplyStatus status) {
+        StringBuilder details = new StringBuilder();
+        details.append(displayFieldLabel(field)).append("\n\n");
+        details.append(fa ? "معنی فیلد: " : "Meaning: ").append(field.note).append("\n\n");
+        details.append(fa ? "مقدار مؤثر: " : "Effective value: ").append(valueText(effective.value)).append("\n");
+        details.append(fa ? "منبع مقدار: " : "Value source: ").append(displaySource(effective.source)).append("\n");
+        details.append(fa ? "وضعیت: " : "Status: ").append(displayStatus(status)).append("\n");
+        details.append(fa ? "قابلیت: " : "Capability: ").append(displayCapability(field.capability)).append("\n");
+        details.append(fa ? "اعتبارسنجی: " : "Validation: ").append(displayValidation(field)).append("\n");
+        details.append(fa ? "شناسه فیلد: " : "Field key: ").append(field.key).append("\n");
+        details.append(fa ? "آداپتور: " : "Adapter: ").append(displayAdapter(field.adapterId)).append("\n");
+        details.append(fa ? "پشتیبانی API: " : "API support: ").append(displayApiSupport(field.apiSupport)).append("\n");
+        details.append(fa ? "حریم خصوصی: " : "Privacy class: ").append(displayPrivacyClass(field.privacyClass)).append("\n");
+        details.append(fa ? "روش بازخوانی: " : "Readback: ").append(displayReadbackMethod(field.readbackMethod)).append("\n");
+        details.append(fa ? "محدودیت: " : "Limitation: ").append(displayUnsupportedReason(field)).append("\n");
+        details.append(fa ? "قابل ویرایش: " : "Editable: ").append(field.editable
+                ? (fa ? "بله" : "Yes") : (fa ? "خیر؛ فقط خواندنی" : "No — read-only"));
+        if (cloneMode) {
+            details.append("\n").append(fa ? "دامنه Clone: " : "Clone scope: ")
+                    .append(packageName).append(" / ").append(userId + 1);
+        } else {
+            details.append("\n").append(fa ? "دامنه: تنظیمات اصلی VeyraVault" : "Scope: VeyraVault Global Settings");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(fa ? "راهنمای فیلد" : "Field help")
+                .setMessage(details.toString())
+                .setPositiveButton(fa ? "متوجه شدم" : "Close", null)
+                .show();
     }
 
     private void addSearchControls(int totalFields) {
@@ -321,9 +391,18 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                 visibleByCategory.put(category, count == null ? 1 : count + 1);
             }
         }
+        boolean searching = !normalized.isEmpty();
         for (Map.Entry<String, View> entry : categoryHeaders.entrySet()) {
-            Integer count = visibleByCategory.get(entry.getKey());
-            entry.getValue().setVisibility(count != null && count > 0 ? View.VISIBLE : View.GONE);
+            String category = entry.getKey();
+            Integer count = visibleByCategory.get(category);
+            boolean hasMatches = count != null && count > 0;
+            entry.getValue().setVisibility(hasMatches ? View.VISIBLE : View.GONE);
+            LinearLayout content = categoryContents.get(category);
+            if (content != null) {
+                boolean expanded = searching || Boolean.TRUE.equals(categoryExpanded.get(category));
+                content.setVisibility(hasMatches && expanded ? View.VISIBLE : View.GONE);
+            }
+            updateCategoryHeader(category);
         }
         if (searchEmpty != null) searchEmpty.setVisibility(visible == 0 ? View.VISIBLE : View.GONE);
         updateSearchCount(visible, searchableCards.size());
@@ -498,12 +577,27 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         Object storedValue = current == null ? null : current.get(field.key);
         ProfileDocument.FieldState state = current == null ? null : current.state(field.key);
 
+        LinearLayout headingRow = new LinearLayout(this);
+        headingRow.setOrientation(LinearLayout.HORIZONTAL);
+        headingRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView heading = new TextView(this);
-        heading.setText(displayFieldLabel(field) + "  ·  " + field.key);
-        heading.setTextSize(15f);
+        heading.setText(displayFieldLabel(field));
+        heading.setTextSize(14.5f);
         heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         heading.setTextColor(UiPalette.textPrimary(this));
-        card.addView(heading);
+        headingRow.addView(heading, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button help = new Button(this);
+        help.setText("?");
+        help.setAllCaps(false);
+        help.setTextSize(14f);
+        help.setMinWidth(dp(44));
+        help.setMinHeight(dp(44));
+        help.setContentDescription(fa ? "راهنمای فیلد " + displayFieldLabel(field)
+                : "Help for " + displayFieldLabel(field));
+        help.setOnClickListener(v -> showFieldHelp(field, effective, displayStatus));
+        headingRow.addView(help, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        card.addView(headingRow);
 
         TextView effectiveText = new TextView(this);
         effectiveText.setText((fa ? "مقدار مؤثر: " : "Effective: ")
@@ -517,29 +611,10 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         card.addView(effectiveText);
 
         TextView capability = new TextView(this);
-        capability.setText(displayCapability(field.capability) + "  ·  " + displayValidation(field));
-        capability.setTextSize(11f);
+        capability.setText(displayCapability(field.capability) + "  ·  " + displayStatus(displayStatus));
+        capability.setTextSize(10.5f);
         capability.setTextColor(UiPalette.textSecondary(this));
         card.addView(capability);
-
-        // Expose the full reviewed capability boundary to the user. These are
-        // declarative support/readback metadata, not a claim that the field is applied.
-        TextView technical = new TextView(this);
-        technical.setText((fa ? "شناسه آداپتور: " : "Adapter: ") + displayAdapter(field.adapterId)
-                + "\n" + (fa ? "سازگاری API: " : "API support: ") + displayApiSupport(field.apiSupport)
-                + "\n" + (fa ? "رده حریم خصوصی: " : "Privacy class: ") + displayPrivacyClass(field.privacyClass)
-                + "\n" + (fa ? "روش بازخوانی: " : "Readback method: ") + displayReadbackMethod(field.readbackMethod));
-        technical.setTextSize(10.5f);
-        technical.setTextColor(UiPalette.textSecondary(this));
-        technical.setPadding(0, dp(4), 0, dp(6));
-        card.addView(technical);
-
-        TextView reason = new TextView(this);
-        reason.setText(displayUnsupportedReason(field));
-        reason.setTextSize(11f);
-        reason.setTextColor(UiPalette.textSecondary(this));
-        reason.setPadding(0, dp(4), 0, dp(6));
-        card.addView(reason);
 
         if (state != null) {
             TextView stateText = new TextView(this);
