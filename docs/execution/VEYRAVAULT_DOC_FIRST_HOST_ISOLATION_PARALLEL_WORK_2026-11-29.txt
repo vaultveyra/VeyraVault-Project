@@ -2386,3 +2386,36 @@ Task states:
 - BLOCKED: obtaining a new current-head PR run via available connector actions.
 - DEFERRED: physical Huawei DUB-LX1 test and signed release artifact for corrected code.
 No application source change was made during this investigation. No CloneStore, clone, account, session, token, cookie, Room runtime, or main-branch data was changed.
+
+
+
+37. FOLLOW-UP LIVE AUDIT — CURRENT PR HEAD AND WORKFLOW DISPATCH ELIGIBILITY (2026-11-30)
+Status: INVESTIGATION_COMPLETE — no application source change; corrected-header CI remains NOT VERIFIED.
+Exact live PR state at audit:
+- PR #4: OPEN, DRAFT=true, MERGED=false; base=main; head branch=feat/veyra-vault-product-foundation.
+- Exact PR head before this documentation-only update: 53c164499f253ad9d03349155b965760d5b3ebe5.
+- No PR state transition, merge, base change, force-push, or main modification was performed.
+Workflow dispatch cross-check:
+- .github/workflows/build-and-audit.yml was fetched independently from both main and feat/veyra-vault-product-foundation.
+- Both copies contain the workflow_dispatch trigger.
+- Both copies also contain pull_request targeting main. Feature-branch push alone is not covered by the push filter, which targets main only.
+- This proves that the workflow_dispatch declaration is present on the default branch and feature branch at this audit. It does NOT prove why a previous GitHub UI attempt displayed “Workflow dispatch unavailable”; the exact UI selection/state and any transient GitHub behavior were not observable.
+- The connector exposes GET-only generic GitHub fetch and read/rerun actions for existing runs; no create/dispatch workflow-run action is available in this session. No manual dispatch was attempted or claimed.
+Run association and validation:
+- Live Actions branch listing still shows Run #1681 (ID 46366329706) as the latest run in the returned recent list: event=pull_request, conclusion=success, created=2026-11-30T06:26:25Z, workflow head_sha=c850986c826d7198e7c1c1a4171bce0c83903344.
+- The PR object embedded in a historical run response can reflect the PR's later/current head dynamically. It is not sufficient to establish which branch commit that run built. Use the workflow run head_sha / event snapshot and the commit diff to establish the tested snapshot.
+- Compare c850986c826d7198e7c1c1a4171bce0c83903344...53c164499f253ad9d03349155b965760d5b3ebe5 reports 7 commits ahead, 0 behind, with changes in exactly three paths: ProfileDocumentEditorActivity.java (58 additions, 10 deletions), test_profile_document_editor_contract.py (20 additions, 2 deletions), and this execution TXT (139 additions).
+- Therefore Run #1681 is not accepted as validation of the later source/header correction or the updated contract assertions. The current corrected source and test remain IMPLEMENTED_NOT_VERIFIED.
+Required next action:
+1. Use GitHub Actions UI to open the exact “Build and audit VeyraVault APK” workflow, select feat/veyra-vault-product-foundation, and attempt Run workflow only if GitHub presents the workflow and branch selector as available. Do not alter workflow source merely to bypass a UI message.
+2. After a run appears, inspect its run event snapshot and confirm the intended PR head SHA, then verify all contract, Android 14, API 21, API 27, source audit and APK audit results. A workflow_dispatch run on a branch should be checked for its checked-out ref/SHA; a PR run should be checked against its PR head / merge ref relationship.
+3. Capture/review actual Global and Clone loaded-editor screenshots in Persian RTL and English LTR before claiming visual parity.
+4. Keep physical Huawei DUB-LX1 validation and corrected-code signed artifact deferred until exact-head CI evidence is available.
+Task states:
+- VERIFIED: PR #4 Open + Draft + Unmerged, base main, exact pre-documentation head 53c164499f253ad9d03349155b965760d5b3ebe5.
+- VERIFIED: workflow_dispatch exists on both main and feature branch; pull_request targets main.
+- VERIFIED: latest listed Run #1681 is successful for its earlier workflow snapshot only.
+- IMPLEMENTED_NOT_VERIFIED: loaded Global/Clone branded header and updated source-contract assertions.
+- BLOCKED: dispatching a new workflow run through the available connector; UI/manual dispatch is the remaining authorized route.
+- NOT_VERIFIED: screenshots, physical device, and signed artifact for corrected code.
+Safety: no source code, CloneStore, clone, account, session, token, cookie, Room runtime, signing secret, or main-branch data was changed in this follow-up.
