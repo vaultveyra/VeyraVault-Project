@@ -3067,3 +3067,32 @@ Task states:
 Safety:
 - Source/test-only change. No persisted values, clones, sessions, accounts, Engine data, or main branch modifications.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+48.1 IMPLEMENTATION RECORD — PROFILE DOCUMENT CLEANUP COMPILE GUARD (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — Python source-contract assertions added and re-read from GitHub; execution remains pending.
+
+Implementation:
+- Updated scripts/test_profile_document_editor_contract.py.
+- Added a guard that the complete ProfileDocumentStore.java contains no `isCompatibleRoot` reference.
+- Extracted removeCloneDocument and asserted it still calls readRoot(context) and parseDocument((JSONObject) raw, true).
+- Extracted readRoot and asserted supported numeric schemaVersion, numeric revision, numeric updatedAt, and JSONObject type validation for clones remain present.
+- Existing exact cleanup order, Engine absence, single/batch absent-first retry, and partial-cleanup retry assertions remain in the script.
+
+Commit:
+- 4835f8d61133c680e9418f9e59edf662d35bc325 — test: guard profile document cleanup compile contract.
+
+Source review:
+- PASS: insertion is in the existing ProfileDocument cleanup contract section.
+- PASS: test path points to app/src/androidTest for partial cleanup retry.
+- PASS: contract guard targets current method and validation contract.
+- NOT VERIFIED: Python script execution, full source-contract suite, Java compile, Android instrumentation, APK build/audit or device validation.
+
+Task states:
+- VERIFIED: specification in Section 48 was committed before contract edit.
+- IMPLEMENTED_NOT_VERIFIED: source-contract compile regression guard added.
+- NOT VERIFIED: execution on current head.
+
+Safety:
+- Only the Python contract script and execution TXT were modified in this work item; production Java behavior is unchanged.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
