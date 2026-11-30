@@ -150,6 +150,8 @@ public class AppIconNameActivity extends BaseActivity {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             RadioButton selected = new RadioButton(this);
+            selected.setButtonTintList(veyraSelectionTint());
+            selected.setMinHeight(dp(48));
             selected.setClickable(false);
             selected.setFocusable(false);
             selected.setChecked(i == activeIndex);
