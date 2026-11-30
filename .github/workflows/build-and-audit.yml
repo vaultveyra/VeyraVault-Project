@@ -128,6 +128,9 @@ jobs:
         run: python3 scripts/test_main_activity_clone_mutations_async_contract.py
       - name: Test compact Spaces bottom navigation UI contract
         run: python3 scripts/test_spaces_bottom_navigation_ui_contract.py
+
+      - name: Test VeyraVault premium Spaces design contract
+        run: python3 scripts/test_spaces_premium_design_contract.py
       - name: Test Spaces cards UI contract
         run: python3 scripts/test_spaces_cards_ui_contract.py
       - name: Test Dashboard clocks and device info contract
