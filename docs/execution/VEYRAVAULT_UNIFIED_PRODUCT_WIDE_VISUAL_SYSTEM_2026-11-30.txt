@@ -1,0 +1,131 @@
+VEYRAVAULT — UNIFIED PRODUCT-WIDE VISUAL SYSTEM & FUNCTIONAL PRESERVATION
+Date: 2026-11-30
+Target: feat/veyra-vault-product-foundation / PR #4
+Status: SPEC_RECORDED — implementation must be audited against this specification; no page is declared complete from source appearance alone.
+
+1. PRODUCT OUTCOME
+Deliver one coherent, premium, calm, modern Android product. Every end-user screen must look like a member of the same VeyraVault design family while retaining the real function, data flow, permissions, identity boundaries, and failure semantics of that screen. This is a whole-product pass, not isolated decorative edits.
+
+2. GOVERNANCE AND NON-NEGOTIABLE SAFETY
+- Work only on feat/veyra-vault-product-foundation and PR #4.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Never merge, close, rebase, force-push, or modify main.
+- Before every implementation slice, record its scope, constraints, acceptance checks, and rollback in an execution TXT before touching production source.
+- Never clear, migrate, reset, rewrite, or fabricate existing CloneStore records, clone identities, pending ID reservations, app-private virtual package data, credentials, accounts, sessions, cookies, tokens, media, or location data for visual work.
+- Do not change Engine install/launch/uninstall ordering, repository transaction ordering, asynchronous worker boundaries, security/authentication semantics, profile resolution, preference keys, or error/fail-closed behavior to achieve a visual effect.
+- Do not represent a feature as implemented when it is only metadata or a system-state indicator. VPN page continues to report Android system VPN state only; it must not imply VeyraVault provides a VPN tunnel.
+- Preserve accessibility, content descriptions, minimum 48dp touch targets, responsive layout, API 21 compatibility, Persian RTL and English LTR.
+- No network images, remote fonts, large bitmap backgrounds, or added runtime dependencies for visual decoration.
+
+3. SHARED VISUAL LANGUAGE
+Use the existing UiPalette semantic tokens and existing vector/shape resources as the source of truth. Do not scatter literal colors across Activities.
+- Light: soft lavender page (#F4F2FF), white elevated cards, subtle lavender secondary surfaces, deep indigo text, restrained blue/violet accent, semantic success/warning/error.
+- Dark: deep navy page (#080D2B), layered navy cards, readable near-white text, restrained luminous blue/violet accent, semantic status colors.
+- Components: consistent rounded cards, subtle 1dp borders, measured spacing, restrained shadows/elevation, consistent icon family, consistent typography scale and hierarchy, predictable section spacing, consistent primary/secondary/destructive actions.
+- The existing VeyraVault shield/brand mark and wave header are used consistently where a branded page header belongs; do not duplicate oversized branding on every nested card.
+- Header pattern: back affordance where appropriate, brand mark, screen title, concise subtitle, and contextual actions. Language switch and instant-lock control belong in the top-level Settings/primary shell according to the existing shared design; do not put a security lock toggle on the dedicated lock gate.
+- Use semantic vector icons, not emoji as the primary icon system. Keep meaningful labels and content descriptions.
+- Empty, loading, error, retry, disabled, selected, expanded and success states must use the same semantic design language.
+- Forms and data editors must have clear labels, grouping, helper/effective-value text, validation, and save/reset affordances. Do not compress controls into visually crowded rows.
+- Persian layouts must be true RTL (including icon/action order and alignment); English layouts true LTR. No hardcoded left/right assumptions where start/end can be used.
+
+4. NAVIGATION AND PAGE FAMILY
+Primary destinations retain exactly five bottom navigation items in this order and role: Dashboard, Spaces, Add (+), VPN, Settings. Keep the selected state, icon style, labels, 48dp+ target, safe bottom spacing, and navigation behavior consistent. Do not introduce duplicate bottom bars on nested detail/gate screens.
+Audit and unify these screen groups:
+A. Primary shell: DashboardActivity, MainActivity (Spaces), AddAppActivity, VpnStatusActivity, SettingsHubActivity.
+B. Settings details: SecuritySettingsActivity, PermissionsActivity, PendingReservationsActivity, AppCompatibilityDiagnosticsActivity, CompatibilityReportActivity, AboutActivity, AppIconNameActivity.
+C. Environment/profile: GlobalEnvironmentActivity, ProfileDocumentEditorActivity in Global and exact Clone contexts, SetLocationActivity. CloneEnvironmentProfileActivity remains a compatibility/delegation route, not a second editor.
+D. Security gate: SecurityLockActivity remains a focused PIN/Pattern gate without the five-tab navigation and without any bypass.
+
+5. SCREEN-SPECIFIC VISUAL AND FUNCTIONAL ACCEPTANCE
+Dashboard:
+- Keep Tehran and New York clock/date presentation, device/region summary, actual IP/VPN state, clone/Space counts, and shortcuts.
+- Use a coherent hero/status region, balanced stat cards and shortcut grid. Distinguish verified facts from unavailable/unknown states. Do not fabricate IP, region, device profile, VPN ownership, or counts.
+- Date refresh, network lookup, async clone count reads, lock lifecycle, and navigation remain non-blocking and generation-safe.
+
+Spaces:
+- Keep the existing five-destination navigation and current Space/Clone inventory.
+- Space headers, collapsible sections, clone tiles, status chips, overflow/action sheet, and empty/loading/error/retry states must share card geometry and iconography.
+- Preserve exact packageName + virtual userId identity in every action; preserve all action labels, confirmation steps, Engine queues, async repository calls, and reservation-aware install/uninstall behavior.
+- Do not hide persistence errors or turn corrupt reads into empty inventory. Keep responsive grid sizing and frame-batched rendering.
+
+Add (+):
+- Preserve the loading-before-scan state, background PackageManager enumeration, query/filter, original app labels/icons, selection, cancel, batch and single clone flows.
+- Responsive grid must remain density-aware and content-width-derived. Selection and primary provisioning actions must be visually distinct.
+- Preserve reservation -> Engine install -> token-bound registry commit and cleanup behavior. No app inventory hardcoding or scan on main thread.
+
+VPN:
+- Premium but truthful status page with clear system VPN active/inactive/unknown status and explanatory details.
+- Keep Android ConnectivityManager/system VPN detection; no false connect button, fake tunnel, fabricated server, or claim of VeyraVault-owned transport.
+
+Settings:
+- Cohesive settings hub with clear groups, compact expandable sections, language selector, System/Light/Dark appearance control and real immediate-lock switch near the top.
+- Preserve existing preference keys, persisted appearance behavior, localization, and authenticated lock semantics. Turning the switch off must never bypass authentication.
+- Make the route to profile, security, permissions, diagnostics, pending reservations, About and future Backup & Restore placeholder clear. Backup & Restore remains a clearly labeled future placeholder until separately implemented; do not imply backup of app packages/accounts/media exists.
+
+Security & Permissions:
+- Keep security settings visually distinct from informational settings; use clear primary/warning/destructive semantics.
+- Preserve PIN/Pattern creation, verification, throttling, lockout, Device Admin state, anti-uninstall setting, and timeout policy. The focused lock gate remains focused and has no navigation bypass.
+- Permissions page remains truthful read-only inventory unless a permission is genuinely user-changeable through supported Android APIs. Preserve exact Clone identity when opened from a Clone.
+
+Global / Clone profile:
+- The page header must clearly identify scope: Global Program Settings or exact Clone app name + Space/virtual user ID.
+- Resolution remains Clone field override -> Global fallback -> System/default. Missing Clone field inherits Global; explicit null/absence semantics must not be changed.
+- Preserve all registry fields, lazy category creation, search, effective/resolved/applied status, async field writes, reset/inherit semantics, and hook sync only after confirmed persistence.
+- Device/SIM values that are metadata-only must be labeled honestly; do not imply host-process mutation or unsupported runtime APIs.
+- Keep Global and Clone editor visual parity while preserving their different scope and data source.
+
+Location:
+- Keep map, pin, coordinate entry, preset city selection, source/effective state, save/reset controls. Use the same field/card/action styles.
+- Preserve package/user scoped location application and asynchronous save confirmation; no host process static Build/LocationManager mutation or false applied status.
+
+Pending reservations and diagnostics:
+- Clear status hierarchy for INSTALLED / ABSENT / UNKNOWN and concise explanation.
+- Only ABSENT plus a fresh Engine query and explicit user confirmation may release a reservation. Installed/unknown remain blocked. Never add automatic cleanup or uninstall.
+- Compatibility and About pages use the same shell and typography, but report only verified capabilities.
+
+6. FUNCTIONAL / PERFORMANCE PRESERVATION
+- Keep all I/O, package enumeration, network work, Engine reflection and database operations off the main thread.
+- Maintain generation guards, lifecycle cancellation, serialized repositories, defensive copies, strict validation, typed failures and visible recoverable errors.
+- No new synchronous disk/network work, no unbounded list rendering, no heavy animations, no expensive blur, and no main-thread image decoding.
+- No changes to app start, clone install/launch/uninstall, permissions, settings persistence, profile apply, lock/unlock, or backup/migration behavior unless a separate behavior-specific spec explicitly authorizes it.
+
+7. IMPLEMENTATION AND VERIFICATION CHECKLIST
+Each screen is tracked separately as NOT_STARTED, SPEC_RECORDED, IMPLEMENTED_NOT_VERIFIED, VERIFIED_BY_SOURCE_REVIEW, VERIFIED_BY_AUTOMATED_TEST, VERIFIED_BY_BUILD, or VERIFIED_BY_SCREENSHOT. Do not collapse these into one generic complete state.
+- [ ] Inventory every Activity/fragment/dialog and map it to one of the screen groups above.
+- [ ] Audit shared BaseActivity / UiPalette / typography / card / header / button / selection / status components.
+- [ ] Audit Dashboard.
+- [ ] Audit Spaces and Clone action sheet.
+- [ ] Audit Add (+) picker and batch selection.
+- [ ] Audit VPN truthfulness and status layout.
+- [ ] Audit Settings hub, language, appearance, instant lock and future backup placeholder.
+- [ ] Audit Security Settings and focused lock gate.
+- [ ] Audit Permissions and Pending Reservations.
+- [ ] Audit Global profile and exact Clone profile editor.
+- [ ] Audit Set Location.
+- [ ] Audit About, App Icon/Name and compatibility diagnostics/report.
+- [ ] Verify Persian RTL and English LTR contracts for all screen groups.
+- [ ] Run all source-contract tests.
+- [ ] Run full Android Emulator instrumentation suite; count only tests that actually execute, with 0 skipped and 0 failed.
+- [ ] Run API 21 and API 27 compatibility gates.
+- [ ] Run source/security audit.
+- [ ] Build, package and audit Release APK; run isolated signing and verify APK v2/v3 signature.
+- [ ] Capture/review emulator screenshots in Light/Dark and Persian/English for every page group; verify visual consistency and overflow.
+- [ ] Review performance-sensitive flows and ensure no new main-thread work.
+- [ ] Keep real-device testing as a separate validation item; do not ask the user to perform it as a prerequisite to completing repository-side work.
+
+8. ROLLBACK
+Rollback only the specific presentation commit and its narrowly scoped regression-contract additions. Never roll back by clearing preferences, CloneStore, reservations, accounts, sessions, app data, credentials, or by changing main/merging PR #4.
+
+9. CURRENT BASELINE / KNOWN VERIFICATION LIMITS
+- PR #4 is OPEN + DRAFT + UNMERGED, base main.
+- Current branch head at specification time: 892dfa51b074212c4214814cc0108cd1eb62a80f.
+- Run #1690 previously passed 148/148 emulator tests and produced a signed Release APK, but it predates later visual UI edits and is not proof for current HEAD.
+- Run #1691 failed during the Android instrumentation step on older SHA b7f69aecee51aca2a995d0d3108a27b2826a975e; API 21/API 27, source audit and Release build were skipped. It is not proof for current HEAD.
+- Recent visual changes include responsive Add grid, shared theme-aware controls, status-bar surface alignment, native Clone action vector icons, and Profile editor checkbox tint. Their implementation/readback is recorded, but exact-head CI and screenshot verification remain outstanding.
+- The available GitHub connection in this workflow supports repository reads and selected write operations, but does not expose a workflow-dispatch action. Do not claim a new workflow was started unless a run is observed from GitHub.
+
+10. TASK STATE
+- SPEC_RECORDED: this unified visual-system specification.
+- NOT_STARTED: consolidated page-by-page audit and any additional visual corrections after the current source inventory.
+- IMPLEMENTED_NOT_VERIFIED: previously recorded screen-level changes as listed above.
+- NOT_VERIFIED: exact current-head CI, API 21/API 27, release APK, signed APK, screenshot matrix, physical-device validation.
