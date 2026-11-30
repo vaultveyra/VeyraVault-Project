@@ -169,6 +169,19 @@ for old in (
 ):
     assert old not in main, f"Raw pixel-like Clone sheet dimension remains: {old}"
 
+# Responsive Clone action sheet: adaptive columns, semantic warning tiles, and exact Clone identity.
+assert "int minimumActionTileWidth = dp(112);" in main
+assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in main
+assert "GridLayout.LayoutParams tileParams" in main
+assert "GridLayout.spec(GridLayout.UNDEFINED, 1f)" in main
+assert "actionGrid.addView(makeSheetActionBtn(item," in main
+assert main.count("actionGrid.addView(makeSheetActionBtn(item,") == 10
+assert main.count("}, true));") >= 4
+assert "wrap.setContentDescription(label +" in main
+assert "item.getSpaceNumber()" in main
+assert "warning ? UiPalette.errorSurface(this) : UiPalette.surfaceElevated(this)" in main
+assert "warning ? UiPalette.error(this) : UiPalette.textPrimary(this)" in main
+
 for source, markers in (
     (global_environment, (
         "presetTitle.setPadding(0, dp(24), 0, dp(12));",
