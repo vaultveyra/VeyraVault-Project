@@ -2744,3 +2744,35 @@ Safety:
 - Preserve all neighboring readback records; stale is not deleted.
 - No production preference values are rewritten by this test; instrumentation remains isolated to its dedicated test namespaces.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main remains untouched.
+
+
+43.1 IMPLEMENTATION RECORD — READBACK FRESHNESS TEST CORRECTION (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — test source updated and re-read from GitHub; execution remains pending.
+
+Implementation:
+- Updated only app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java.
+- The target Clone readback is still required to be absent after cleanup.
+- Neighboring Clone readback records are now asserted to exist independently of freshness.
+- Because removal increments the shared ProfileDocumentStore root revision, neighboring readbacks are expected to report current=false until a fresh runtime readback is recorded.
+- The test records a fresh readback for one neighboring Clone at the new revision and asserts it can report current=true again.
+- Production ProfileDocumentStore, ProfileRuntimeStatusStore, Engine, CloneStore and runtime behavior were not changed for this correction.
+
+Commit:
+- 2b0fe081f61c735c6b424a48d33395a91ec73e41 — test: align clone cleanup readback freshness with revision contract.
+
+Source review:
+- PASS: test source contains the preserved-but-stale assertions for both neighboring identity shapes.
+- PASS: test source contains the fresh-readback recovery assertion.
+- PASS: the Section 43 specification was committed before this test source edit.
+- NOT VERIFIED: Python source contract, Android instrumentation, compile/build, API 21/API 27 smoke, source audit, APK audit and device behavior have not been executed on the updated head.
+
+Task states:
+- VERIFIED: shared revision invalidation behavior and original contradictory test expectation identified by source review.
+- IMPLEMENTED_NOT_VERIFIED: instrumentation assertions corrected to test record preservation separately from freshness.
+- NOT VERIFIED: test execution and exact-head CI.
+- DEFERRED: physical-device uninstall/retry test and visual RTL/LTR validation.
+
+Safety:
+- No production runtime code changed in this correction.
+- No CloneStore/Engine/account/session/token/cookie/app-private data operation performed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main remains untouched.
