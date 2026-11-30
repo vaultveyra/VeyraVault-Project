@@ -5387,3 +5387,40 @@ Checklist:
 [ ] LOCK_SUBMISSION_UI_STATE_AND_STALE_CALLBACK_GUARD_IMPLEMENTED.
 [ ] SECURITY_AUTHORITY_AND_LOCKOUT_CONTRACT_PRESERVED.
 [ ] EXACT_HEAD_CI_AND_LOCK_LATENCY_REVIEW_RECORDED.
+
+54.0.12 IMPLEMENTATION RECORD — OFF-MAIN-THREAD SECURITY CREDENTIAL PROCESSING (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head CI and runtime lock checks.
+
+Source:
+- SecurityLockActivity.java:
+  - prior blob baf7b26b3eb10e4ae2dc6deb6d96793f75e5b1b1
+  - current blob ee50b6a0fd7643cdc0c93a1f5cbf8f57880f59bb
+  - implementation commit d60cbc0cc667d99a5de294e37ad13ccdf0205d86
+  - A single bounded worker thread now invokes SecurityManager.setLockCredential(), verifyCredential(), and getCredentialLockoutRemainingMillis() after UI submission.
+  - PIN/Pattern entry controls disable immediately; an accessible progress label is shown while the operation is running.
+  - Only the main Handler updates views or finishes the Activity; callbacks are guarded by Activity lifecycle and a request generation.
+  - Application context is passed to the security authority; the worker does not retain an Activity context for preference/cryptographic work.
+  - Credential success, incorrect credential, lockout, setup-save failure, minimum lengths and Back behavior retain their existing semantic outcomes.
+  - onDestroy invalidates stale requests, shuts down the owned worker and removes pending UI callbacks.
+- Regression contract:
+  - scripts/test_settings_detail_visual_system_contract.py current blob 34f881e6d498f135ca6c2bbcc8605c1ea068feea; test update commit d7bd5553802ec276b0232f86fb485da22a364af8.
+  - The already wired Python design contract asserts the cryptographic and durable preference APIs appear only inside the credential worker block, plus single-thread execution, disabled controls, progress state, main-thread callback and destruction guards.
+  - Existing security credential/lockout test scripts remain untouched.
+
+Safety review:
+- SecurityManager.java and SecurityCredentialHasher.java were not edited.
+- No credential key, hash format, PBKDF parameters, lockout state, session flag or Device Admin state was changed.
+- Failed verification remains a SecurityManager result; the Activity only displays the returned lockout duration.
+- No second authentication authority, retry bypass, unlock shortcut, or new preference was introduced.
+- No Clone/runtime/account/session data was changed.
+
+Verification:
+- Source readback confirms all three synchronous credential APIs execute in the worker block and UI updates are posted through mainHandler.
+- Static contract was updated but not executed by GitHub Actions on this exact branch head.
+- Device latency and keyboard/Pattern interaction remain NOT_VERIFIED; no hardware claim is made.
+
+Checklist:
+[ x ] LOCK_CREDENTIAL_OPERATIONS_OFF_MAIN_THREAD_IMPLEMENTED.
+[ x ] LOCK_SUBMISSION_UI_STATE_AND_STALE_CALLBACK_GUARD_IMPLEMENTED.
+[ x ] SECURITY_AUTHORITY_AND_LOCKOUT_CONTRACT_PRESERVED (source comparison only).
+[ ] EXACT_HEAD_CI_AND_LOCK_LATENCY_REVIEW_RECORDED.
