@@ -1028,7 +1028,7 @@ public class MainActivity extends BaseActivity {
             TextView chip = makePillChip(p, "#F3F4F6", "#1F2937");
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = 10;
+            lp.topMargin = dp(10);
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
