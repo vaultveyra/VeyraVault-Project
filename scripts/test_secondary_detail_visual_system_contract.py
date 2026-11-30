@@ -3,6 +3,9 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 ui = root / "app/src/main/java/com/veyravault/space/ui"
 base = (ui / "BaseActivity.java").read_text(encoding="utf-8")
+main = (ui / "MainActivity.java").read_text(encoding="utf-8")
+global_environment = (ui / "GlobalEnvironmentActivity.java").read_text(encoding="utf-8")
+security_settings = (ui / "SecuritySettingsActivity.java").read_text(encoding="utf-8")
 pending = (ui / "PendingReservationsActivity.java").read_text(encoding="utf-8")
 identity = (ui / "CloneIdentityDiagnosticsActivity.java").read_text(encoding="utf-8")
 app_diag = (ui / "AppCompatibilityDiagnosticsActivity.java").read_text(encoding="utf-8")
@@ -125,3 +128,51 @@ print("PASS: Clone Identity Audit remains numeric-only, immutable and fail-close
 print("PASS: App/Compatibility reports retain strict async/queued read-only generation and sharing.")
 print("PASS: Launcher options remain the five real available manifest aliases with real apply action.")
 print("PASS: About shows installed build information and honest capability/support status.")
+
+# All remaining Clone/detail-sheet geometry uses density-independent spacing.
+for marker in (
+    "root.setPadding(dp(42), dp(32), dp(42), dp(48));",
+    "btnSetLoc.setPadding(dp(42), dp(22), dp(42), dp(22));",
+    "infoCol.setPadding(dp(24), 0, dp(24), 0);",
+    "new LinearLayout.LayoutParams(dp(120), dp(120))",
+    "cfgHeader.setPadding(0, dp(36), 0, dp(24));",
+    "int btnW = Math.max(dp(1), (getResources().getDisplayMetrics().widthPixels - dp(120)) / 3);",
+    "wrap.setPadding(dp(12), dp(16), dp(12), dp(16));",
+    "new LinearLayout.LayoutParams(dp(144), dp(144))",
+    "tv.setPadding(0, dp(10), 0, 0);",
+    "box.setPadding(dp(48), dp(32), dp(48), dp(16));",
+):
+    assert marker in main, f"Spaces Clone configuration sheet dimension must use dp: {marker}"
+for old in (
+    "root.setPadding(42, 32, 42, 48)",
+    "btnSetLoc.setPadding(42, 22, 42, 22)",
+    "new LinearLayout.LayoutParams(120, 120)",
+    "new LinearLayout.LayoutParams(144, 144)",
+    "box.setPadding(48, 32, 48, 16)",
+):
+    assert old not in main, f"Raw pixel-like Clone sheet dimension remains: {old}"
+
+for source, markers in (
+    (global_environment, (
+        "presetTitle.setPadding(0, dp(24), 0, dp(12));",
+        "masterGps.setPadding(0, dp(24), 0, dp(24));",
+        "locationTitle.setPadding(0, dp(20), 0, dp(8));",
+        "resetGlobalLocationButton.setPadding(0, dp(12), 0, dp(18));",
+        "section.setPadding(0, 0, 0, dp(16));",
+        "description.setPadding(0, dp(8), 0, dp(12));",
+        "card.setPadding(dp(16), dp(12), dp(16), dp(16));",
+        "effective.setPadding(0, dp(6), 0, dp(8));",
+    )),
+    (security_settings, ("antiDesc.setPadding(0, dp(10), 0, dp(16));",)),
+    (pending, (
+        "rowsParams.topMargin = dp(16);",
+        "cardParams.bottomMargin = dp(16);",
+        "detail.setPadding(0, dp(12), 0, dp(8));",
+    )),
+    (compat, (
+        "footer.setPadding(0, dp(8), 0, dp(8));",
+        "lp.bottomMargin = dp(16);",
+    )),
+):
+    for marker in markers:
+        assert marker in source, f"Detail page spacing is not density-independent: {marker}"
