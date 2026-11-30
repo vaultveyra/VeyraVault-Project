@@ -371,5 +371,18 @@ batch_uninstall = spaces.split("private void runBatchUninstall", 1)[1].split(
 )[0]
 assert "Engine.isCloneConfirmedAbsent(item.packageName, item.userId)" in single_uninstall
 assert "Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)" in batch_uninstall
+assert "Engine.isCloneConfirmedAbsent(item.packageName, item.userId)\\n                                    || Engine.uninstallClone(item.packageName, item.userId)" in single_uninstall
+assert "Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)\\n                        || Engine.uninstallClone(entry.packageName, entry.userId)" in batch_uninstall
 assert "Boolean.TRUE.equals(removed), result ->" in single_uninstall
 assert "Boolean.TRUE.equals(removed), result ->" in batch_uninstall
+
+# The partial-cleanup retry test proves that the registry identity is retained
+# until typed, legacy, and readback cleanup all succeed on a later attempt.
+retry_test = (root / "androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java").read_text(encoding="utf-8")
+retry_test = retry_test.split("failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair", 1)[1].split(
+    "private void recordReadbackStatus", 1
+)[0]
+assert retry_test.count("repository.removeClone(") == 2
+assert "Retry should finish the earlier partial cleanup" in retry_test
+assert "CloneStore.nextFreeUserIdForPackage(context, packageName)" in retry_test
+assert "ProfileRuntimeStatusStore.read(context, packageName, userId).exists" in retry_test
