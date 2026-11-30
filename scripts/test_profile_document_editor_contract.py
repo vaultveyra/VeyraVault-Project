@@ -298,6 +298,21 @@ assert '🌐' not in editor and '📍' not in editor and '📱' not in editor an
 assert '((TextView) view).setText((expanded ?' not in editor
 
 
+vector_root = Path("app/src/main/res/drawable")
+for icon in (
+    "ic_vv_settings_global.xml", "ic_vv_settings_location.xml",
+    "ic_vv_settings_launcher.xml", "ic_vv_category_network.xml",
+    "ic_vv_category_identity.xml", "ic_vv_category_browser.xml",
+    "ic_vv_category_privacy.xml", "ic_vv_settings_security.xml",
+    "ic_vv_nav_dashboard.xml", "ic_vv_nav_spaces.xml", "ic_vv_nav_add.xml",
+    "ic_vv_nav_vpn.xml", "ic_vv_nav_settings.xml",
+    "ic_vv_nav_chevron_down.xml", "ic_vv_nav_chevron_right.xml",
+):
+    xml = (vector_root / icon).read_text(encoding="utf-8")
+    assert "<vector " in xml and 'android:width="24dp"' in xml and "android:pathData=" in xml, (
+        f"Invalid or incomplete Profile Editor VectorDrawable: {icon}"
+    )
+
 print("PASS: Global and per-Clone editor is generated from the canonical registry.")
 print("PASS: Effective source, capability, validation and status are displayed per field.")
 print("PASS: Adapter mapping, API support, privacy class and readback method are visible for every registry-generated field.")
