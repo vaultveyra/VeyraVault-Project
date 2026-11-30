@@ -288,11 +288,12 @@ public class SettingsHubActivity extends BaseActivity {
         card.addView(copy, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView arrow = new TextView(this);
-        arrow.setText(LocaleHelper.isPersian(this) ? "‹" : "›");
-        arrow.setTextSize(27f);
-        arrow.setTextColor(UiPalette.textSecondary(this));
-        card.addView(arrow);
+        ImageView arrow = new ImageView(this);
+        arrow.setImageResource(android.R.drawable.ic_media_next);
+        arrow.setColorFilter(UiPalette.textSecondary(this));
+        arrow.setRotation(LocaleHelper.isPersian(this) ? 180f : 0f);
+        arrow.setContentDescription(LocaleHelper.isPersian(this) ? "باز کردن بخش" : "Open section");
+        card.addView(arrow, new LinearLayout.LayoutParams(dp(22), dp(22)));
         card.setContentDescription(heading + ". " + detail);
         card.setOnClickListener(v -> startActivity(new Intent(SettingsHubActivity.this, target)));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -346,28 +347,28 @@ public class SettingsHubActivity extends BaseActivity {
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(dp(6), dp(8), dp(6), dp(8));
         nav.setBackgroundColor(UiPalette.surface(this));
-        addNavItem(nav, "⌂", fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
-        addNavItem(nav, "▦", fa ? "فضاها" : "Spaces", MainActivity.class, false);
-        addNavItem(nav, "+", fa ? "افزودن" : "Add", AddAppActivity.class, false);
-        addNavItem(nav, "⬡", "VPN", VpnStatusActivity.class, false);
-        addNavItem(nav, "⚙", fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
+        addNavItem(nav, android.R.drawable.ic_menu_view, fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
+        addNavItem(nav, android.R.drawable.ic_menu_agenda, fa ? "فضاها" : "Spaces", MainActivity.class, false);
+        addNavItem(nav, android.R.drawable.ic_input_add, fa ? "افزودن" : "Add", AddAppActivity.class, false);
+        addNavItem(nav, android.R.drawable.ic_menu_share, "VPN", VpnStatusActivity.class, false);
+        addNavItem(nav, android.R.drawable.ic_menu_preferences, fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
         return nav;
     }
 
-    private void addNavItem(LinearLayout nav, String icon, String label,
+    private void addNavItem(LinearLayout nav, int iconResource, String label,
                             Class<?> target, boolean selected) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
         item.setPadding(dp(5), dp(7), dp(5), dp(7));
+        item.setMinimumHeight(dp(56));
+        item.setContentDescription(label);
         if (selected) item.setBackground(roundFill(UiPalette.accentSurface(this), dp(18)));
-        TextView glyph = new TextView(this);
-        glyph.setText(icon);
-        glyph.setTextSize(20f);
-        glyph.setTypeface(Typeface.DEFAULT_BOLD);
-        glyph.setTextColor(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
-        glyph.setGravity(Gravity.CENTER);
-        item.addView(glyph);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconResource);
+        icon.setColorFilter(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
+        icon.setContentDescription(label);
+        item.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
         TextView text = new TextView(this);
         text.setText(label);
         text.setTextSize(10f);
