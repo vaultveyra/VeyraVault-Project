@@ -132,7 +132,9 @@ lower = dashboard.lower()
 for forbidden in ("api.ipify", "ifconfig.me", "icanhazip", "fake vpn", "mock connected"):
     assert forbidden not in lower
 
-assert "ic_vv_nav_vpn" not in on_create, "VPN navigation glyph must not be used as the Dashboard brand mark"\nassert "dashboardCardBackground()" in dashboard
+assert "shield.setImageResource(com.veyravault.space.R.drawable.ic_veyra_shield_mark);" in on_create
+assert "shield.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_vpn);" not in on_create
+assert "dashboardCardBackground()" in dashboard
 assert "UiPalette.surfaceElevated(this)" in dashboard
 assert "setElevation(dp(2))" in dashboard
 print("PASS: dual-theme VeyraVault semantic palette and resource parity.")
