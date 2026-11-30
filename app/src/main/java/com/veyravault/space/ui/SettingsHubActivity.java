@@ -34,11 +34,7 @@ public class SettingsHubActivity extends BaseActivity {
     }
 
     private android.graphics.drawable.Drawable headerBackdrop() {
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                new int[]{UiPalette.accentSurface(this), UiPalette.page(this), UiPalette.page(this)});
-        d.setCornerRadius(dp(24));
-        return d;
+        return getResources().getDrawable(com.veyravault.space.R.drawable.bg_settings_wave);
     }
 
     private int dp(int value) {
