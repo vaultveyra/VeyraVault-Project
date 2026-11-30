@@ -44,7 +44,11 @@ assert "Do not silently expand every Space" in refresh
 # bounded card/tile batch completes. Each batch checks the current refresh generation.
 assert "private static final int SPACE_CARDS_PER_BATCH = 1;" in source
 assert "private static final int CLONE_TILES_PER_BATCH = 8;" in source
-assert "CLONE_TILES_PER_BATCH <= 18" in source
+batch_match = re.search(r"CLONE_TILES_PER_BATCH = (\d+)", source)
+assert batch_match is not None
+clone_tiles_per_batch = int(batch_match.group(1))
+assert clone_tiles_per_batch == 8
+assert 1 <= clone_tiles_per_batch <= 18
 assert "private static final long SPACES_RENDER_FRAME_DELAY_MS = 16L;" in source
 assert "private void stageSpacesSnapshot(" in source
 assert "private void renderSpaceCardsBatch(" in source
