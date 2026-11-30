@@ -5231,3 +5231,45 @@ Acceptance:
 - Light theme remains white-on-royal-blue; dark theme uses deep-navy on electric-blue for readable contrast.
 - Existing design tests, Java compile, Android instrumentation and exact-head CI remain required.
 - No Clone/runtime/profile/security data or navigation behavior changes.
+
+54.0.8 IMPLEMENTATION RECORD — CENTRAL CONTRAST-SAFE ACCENT FOREGROUND (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head CI.
+
+Implementation:
+- UiPalette.java:
+  - prior blob 81a0e57ce71609661488743662de9effe9767ead
+  - current blob 68bc5310abdf7469e82b93758da8ab25a4f51103
+  - implementation commit accfa5e014d3a87ff253d5287b24adf1ed3a7828
+  - onAccent(context) now resolves white foreground for Light and deep navy (#080D2B) for Dark against the electric-blue accent surface.
+- Applied the centralized foreground to primary-accent controls:
+  - BaseActivity center Add glyph
+  - MainActivity Space badge and Set Location action
+  - AddAppActivity batch Clone action
+  - GlobalEnvironmentActivity Save action
+  - SetLocationActivity Save action
+  - PendingReservationsActivity Refresh action
+  - CloneIdentityDiagnosticsActivity Refresh action
+  - AppCompatibilityDiagnosticsActivity Share action
+- The stateful quick-lock Switch thumb stays white; it is not a text/icon foreground placed on the accent background.
+- No button action, text, navigation, profile state, data, persistence or operation order changed.
+
+Files/blobs:
+- BaseActivity.java: prior 2713f300ff2770c6d7b3deaffddaa798665c9fb1; current 6164ee1249a08b34f80afed322f6af57c6f49b3f.
+- MainActivity.java: prior a4a3c2fcf17d423a76f192ff95c0050dda22a2c9; current 11bb224ae41213ee7423ab4e45cc2c96cb1a44ad.
+- AddAppActivity.java: prior 0b3884c8db337f79f34a6e38d83f9f4c1301be5d; current 2018fd44c8fc80d0ad77a033237a44418f870d52.
+- GlobalEnvironmentActivity.java: prior 1604fe1de4589a9871f38575f8012f7f940c0f90; current 3304df453f98314a3cfad44a595eda822c77ef86.
+- SetLocationActivity.java: prior 92c465d294e603178510fb55590db614274fbeb6; current 80f2fe32bb2bc254e049cc5ee8184c5394cadcc9.
+- PendingReservationsActivity.java: prior e4d53c1fc1381a36e5e4a13b494a3715392a4bfb; current 04e12e259e1fa9510d0764ace35061f96bfa3855.
+- CloneIdentityDiagnosticsActivity.java: prior bba8468754f6cac00b8069f63d5031cd231c4f0e; current 10dbb76a1a45ac54631dc21e0b0bc3bc9915907b.
+- AppCompatibilityDiagnosticsActivity.java: prior 3c5415eadbacb3ac8b66d06603162cd7e5943651; current 10c70f109517d46ff789e6a169c7093d6add384c.
+- Regression contract: scripts/test_settings_detail_visual_system_contract.py, prior blob 026b1a02c7513b1defa1c13456a7d2e1bb6c2e57; current blob 8096629ffb490cebb65a4c131f0397a5ef72c512; test commit ae55ebd489adfa2ce7aab54477cdb2a4bd3e4749. The already-wired workflow invokes this contract.
+
+Verification:
+- Every touched file was fetched from the feature branch after updating; current blobs above confirm source readback.
+- The regression contract now asserts the two-theme onAccent rule and each listed screen usage.
+- The contract has not yet been executed by CI on this exact head. No visual/device evidence is claimed.
+
+Checklist:
+[ x ] CONTRAST_SAFE_PRIMARY_ACCENT_TOKEN_IMPLEMENTED.
+[ x ] PRIMARY_ACTION_FOREGROUNDS_CONNECTED_TO_SHARED_TOKEN.
+[ ] EXACT_HEAD_CI_AND_VISUAL_CONTRAST_REVIEW_RECORDED.
