@@ -14,4 +14,11 @@
     <color name="status_warning">#9A5A08</color>
     <color name="status_error">#B42335</color>
     <color name="border_subtle">#D9DDF7</color>
+    <color name="settings_wave_start">#EAF0FF</color>
+    <color name="settings_wave_center">#F4F2FF</color>
+    <color name="settings_wave_end">#FFFFFF</color>
+    <color name="settings_wave_layer_1">#557CB8FF</color>
+    <color name="settings_wave_layer_2">#447048D8</color>
+    <color name="settings_wave_layer_3">#338E7CFF</color>
+    <color name="settings_wave_layer_4">#22C6B8FF</color>
 </resources>
