@@ -20,6 +20,50 @@ for marker in (
 assert "SecurityManager.lockSession()" in base
 assert "SecurityLockActivity.class" in base
 
+# The secure lock gate and custom Pattern canvas are responsive and dual-theme,
+# while the authentication authority and Back behavior remain unchanged.
+lock = (ui / "SecurityLockActivity.java").read_text(encoding="utf-8")
+pattern = (ui / "PatternLockView.java").read_text(encoding="utf-8")
+for marker in (
+    "UiPalette.page(this)",
+    "UiPalette.surfaceElevated(this)",
+    "UiPalette.textPrimary(this)",
+    "UiPalette.textSecondary(this)",
+    "UiPalette.accent(this)",
+    "Math.min(dp(320), availableWidth)",
+    "SecurityManager.getLockMode(this)",
+    "SecurityManager.setLockCredential(",
+    "SecurityManager.verifyCredential(",
+    "SecurityManager.getCredentialLockoutRemainingMillis(this)",
+    "if (getIntent().getIntExtra(\"setup_mode\", -1) != -1)",
+    "moveTaskToBack(true)",
+):
+    assert marker in lock, f"Secure lock screen missing required presentation/auth marker: {marker}"
+for marker in (
+    "UiPalette.border(context)",
+    "UiPalette.accent(context)",
+    "UiPalette.accentSecondary(context)",
+    "linePaint.setStrokeWidth(dp(4))",
+    "float normalRadius = dp(10)",
+    "float selectedRadius = dp(14)",
+    "MotionEvent.ACTION_DOWN",
+    "MotionEvent.ACTION_MOVE",
+    "MotionEvent.ACTION_UP",
+    "MotionEvent.ACTION_CANCEL",
+    "for (int dot : selectedDots) sequence.append(dot)",
+    "Math.max(dp(22), Math.min(getWidth(), getHeight()) / 8f)",
+):
+    assert marker in pattern, f"Pattern canvas missing required theme/scaling marker: {marker}"
+for forbidden in (
+    "#1E293B",
+    "Color.WHITE",
+    "Color.GRAY",
+    "720, 720",
+):
+    assert forbidden not in lock, f"Fixed lock-screen presentation value remains: {forbidden}"
+for forbidden in ("#CBD5E1", "#2563EB", "#60A5FA"):
+    assert forbidden not in pattern, f"Fixed Pattern color remains: {forbidden}"
+
 # Settings Hub background must be semantic in both themes, while its four operational disclosures remain.
 header_start = hub.index("private android.graphics.drawable.Drawable headerBackdrop()")
 header_end = hub.index("private int dp(int value)", header_start)
