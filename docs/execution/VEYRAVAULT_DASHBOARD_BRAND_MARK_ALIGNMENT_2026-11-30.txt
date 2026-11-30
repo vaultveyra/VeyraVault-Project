@@ -1,0 +1,25 @@
+54.0.60 IMPLEMENTATION SPEC — DASHBOARD BRAND MARK CONSISTENCY
+Date: 2026-11-30
+Status: SPEC_RECORDED.
+
+Finding:
+DashboardActivity currently uses ic_vv_nav_vpn as the image described to users as the VeyraVault shield/brand mark. The other primary/detail headers use ic_veyra_shield_mark. This is a semantic asset mismatch and breaks brand consistency.
+
+Authorized scope:
+- app/src/main/java/com/veyravault/space/ui/DashboardActivity.java
+- The narrowest existing Dashboard UI source-contract test that covers the brand mark.
+
+Exact change:
+- Use the existing bundled R.drawable.ic_veyra_shield_mark for the Dashboard brand hero, matching Spaces, Add, VPN, Settings and profile editor.
+- Preserve the existing 42dp frame, content description, placement, spacing and text.
+- Remove the VPN navigation icon's accent ColorFilter from the brand mark only; retain its native brand blue/white vector colors.
+- Do not change the separate VPN status/shortcut icons.
+
+Acceptance:
+- Dashboard brand hero uses ic_veyra_shield_mark, not ic_vv_nav_vpn.
+- Existing clock, date, host device, network, VPN, clone count, shortcuts, async refresh, navigation and lock lifecycle behavior remain unchanged.
+- No new asset, dependency, data/persistence change, Clone/Engine/security behavior change.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main untouched.
+
+Rollback:
+Revert only the Dashboard image resource and matching assertion if the brand mark renders incorrectly in the supported themes.
