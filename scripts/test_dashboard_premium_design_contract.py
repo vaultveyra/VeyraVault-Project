@@ -48,7 +48,7 @@ on_create = dashboard[create_start:create_end]
 for marker in (
     "createLanguageAction(fa)",
     "createQuickLockControl(fa)",
-    "ic_vv_nav_vpn",
+    "ic_veyra_shield_mark",
     "VeyraVault",
     "root.addView(pageTitleRow)",
     'clockCard(fa ? "تهران" : "Tehran", "Asia/Tehran", fa, true)',
@@ -132,7 +132,7 @@ lower = dashboard.lower()
 for forbidden in ("api.ipify", "ifconfig.me", "icanhazip", "fake vpn", "mock connected"):
     assert forbidden not in lower
 
-assert "dashboardCardBackground()" in dashboard
+assert "ic_vv_nav_vpn" not in on_create, "VPN navigation glyph must not be used as the Dashboard brand mark"\nassert "dashboardCardBackground()" in dashboard
 assert "UiPalette.surfaceElevated(this)" in dashboard
 assert "setElevation(dp(2))" in dashboard
 print("PASS: dual-theme VeyraVault semantic palette and resource parity.")
