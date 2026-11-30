@@ -3788,3 +3788,60 @@ Task states:
 - NOT_STARTED: update the one stale assertion.
 - NOT VERIFIED: full execution of step 37 and all later contracts, instrumentation, API 21/API 27, source audit, Release build/package/APK audit, physical device.
 
+52.11 IMPLEMENTATION RECORD — BATCH UNINSTALL SUMMARY EXPECTATION ALIGNED TO CURRENT USER-FACING RESULT (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — stale test wording corrected and fetched back; complete Python execution and exact-head CI remain pending.
+
+Run #1686 evidence:
+- Run ID `46488938662`, workflow_dispatch run #1686, exact head `6c209562162d81dcc755321361abee519e50c188`.
+- Step 36, MainActivity async Spaces persistence contract, PASSED. This confirms the queue-guard changes from 52.9 are included and the previous Step 36 global absence prohibition no longer blocks CI.
+- Step 37, MainActivity async Clone mutations contract, failed at line 71 on `assert "registry failures" in batch`.
+- Raw job log and exact test source were inspected. No Android instrumentation, API 21/API 27, source audit, Release APK build/package or artifact upload ran after this failure. Artifact list was empty.
+- Actual MainActivity summary label is `profile/registry cleanup failures: ` and it prints the value of `counts[2]`. The registry-removal callback increments `counts[2]++` on a failed repository commit. The previous test expected the obsolete contiguous substring `registry failures`.
+- The failure is a stale text expectation in the Python source contract, not evidence that batch removal, Registry persistence or the count is malfunctioning.
+
+Test-only correction:
+- Changed only `scripts/test_main_activity_clone_mutations_async_contract.py`.
+- Test commit: `084e17e86dda02aa92dda51d4fcc396568282f3b`.
+- Current re-read test blob: `f64040267bc24c1b9ad1a363ce51cf59c4e9d492`.
+- Replaced the obsolete exact phrase assertion with three semantic checks:
+  - actual user-facing English label `profile/registry cleanup failures` exists in the batch section;
+  - failure counter is incremented with `counts[2]++`;
+  - the summary reports `counts[2]`.
+- Preserved all existing batch Engine-before-Registry ordering, callback lifecycle, async repository reads, refresh, single-uninstall, clone creation, profile revert and Engine queue assertions.
+- No MainActivity code or strings were changed.
+
+Focused source-level validation:
+- Re-read the modified test from GitHub after commit; the prior exact phrase is absent and all three replacement assertions are present.
+- Re-evaluated every source predicate in the complete Stage 37 contract against the current MainActivity source: 34/34 passed.
+- This includes:
+  - no direct CloneStore mutation/read calls in MainActivity;
+  - shortcut and duplicate Clone delegation;
+  - profile/name updates revert in-memory state when persistence fails;
+  - single uninstall submits Engine work first, removes Registry only after confirmed Engine success, and commits independently of Activity lifetime;
+  - batch selection uses strict async repository data;
+  - each Engine uninstall precedes Registry removal;
+  - registry failure counter increments and is reflected in the final summary;
+  - every Engine absence-check, uninstall, stop, clear-data, GMS query and GMS toggle call is enclosed by `EngineOperationQueue.submit(...)`.
+- 34/34 is a focused JS-based source predicate evaluation on fetched GitHub files. It does NOT mean the complete Python script ran. It does not replace CI, Gradle build, emulator instrumentation or physical device validation.
+
+Safety:
+- Only the Python contract expectation changed. No Java/Kotlin production source, resources, workflow YAML, Engine, CloneStore, reservation journal, profile, installed Clone package, account, credential, token, session, cookie, media or any user data was changed or touched.
+- No production batch counter, removal operation, or user-facing message was altered.
+- No Clone or reservation was created, deleted, reset, or released for this work.
+
+Next action:
+- Start a NEW full workflow-dispatch on the latest feature head after this doc record is committed. A rerun of run #1686 would use its old SHA and cannot validate this correction.
+- Confirm run `head_sha` matches the latest PR #4 feature head. Inspect Step 37 first, then all subsequent UI contracts, Android instrumentation, API 21/API 27, source audit, Release compile and APK audit. Treat skipped steps as not run, not passed.
+- The available GitHub connection in this session exposes read/fetch and rerun-existing-run actions but no manual workflow-dispatch/create-run action; therefore no new run is claimed here.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1686 Step 36 passed; Step 37 failed only at the obsolete `registry failures` substring assertion.
+- VERIFIED_BY_SOURCE_REVIEW: actual summary label, `counts[2]++` failure handling and `counts[2]` reporting are present.
+- IMPLEMENTED_NOT_VERIFIED: corrected one-file Python contract committed and read back.
+- FOCUSED_SOURCE_REVIEW: 34/34 Stage 37 source-predicate checks passed.
+- NOT VERIFIED: full Python Step 37 execution, later workflow contracts, instrumentation, API 21/API 27, source audit, Release APK build/package/audit, physical device.
+
+PR governance:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base `main`; no merge, rebase or force-push.
+- Main remains untouched.
+
