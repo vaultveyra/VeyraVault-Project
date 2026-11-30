@@ -117,84 +117,169 @@ public class MainActivity extends BaseActivity {
     private void buildDashboardUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(UiPalette.page(getApplicationContext()));
+        root.setBackgroundColor(UiPalette.page(this));
 
-        LinearLayout topBar = new LinearLayout(this);
-        topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(36, 32, 36, 20);
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(16), dp(12), dp(16), dp(8));
 
+        LinearLayout brandLine = new LinearLayout(this);
+        brandLine.setOrientation(LinearLayout.HORIZONTAL);
+        brandLine.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView shield = new ImageView(this);
+        shield.setImageResource(R.drawable.ic_veyra_shield_mark);
+        shield.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        shield.setContentDescription(fa ? "نشان سپر VeyraVault" : "VeyraVault shield");
+        brandLine.addView(shield, new LinearLayout.LayoutParams(dp(42), dp(46)));
+
+        LinearLayout brandCopy = new LinearLayout(this);
+        brandCopy.setOrientation(LinearLayout.VERTICAL);
+        brandCopy.setPadding(dp(9), 0, dp(8), 0);
         TextView brandTitle = new TextView(this);
         brandTitle.setText("VeyraVault");
-        brandTitle.setTextSize(22f);
-        brandTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        brandTitle.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        topBar.addView(brandTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        brandTitle.setTextSize(20f);
+        brandTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        brandTitle.setTextColor(UiPalette.textPrimary(this));
+        brandCopy.addView(brandTitle);
+        TextView subtitle = new TextView(this);
+        subtitle.setText(fa ? "مدیریت فضاها و برنامه‌های مستقل" : "Manage your independent app spaces");
+        subtitle.setTextSize(11f);
+        subtitle.setTextColor(UiPalette.muted(this));
+        brandCopy.addView(subtitle);
+        brandLine.addView(brandCopy, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(brandLine);
 
-        topBar.addView(createLanguageAction(fa));
-        topBar.addView(createImmediateLockSwitch(fa));
-        root.addView(topBar);
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setPadding(0, dp(12), 0, 0);
+        actions.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
+        lockParams.setMarginStart(dp(8));
+        actions.addView(createQuickLockControl(fa), lockParams);
+        header.addView(actions);
+        root.addView(header);
 
+        // One clickable route to the canonical Global Profile document, never a duplicate store.
         LinearLayout banner = new LinearLayout(this);
-        banner.setOrientation(LinearLayout.VERTICAL);
-        banner.setBackgroundResource(R.drawable.bg_pill_blue);
-        banner.setPadding(42, 32, 42, 32);
+        banner.setOrientation(LinearLayout.HORIZONTAL);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(14), dp(14), dp(14), dp(14));
+        banner.setBackground(globalProfileCardBackground());
+        banner.setElevation(dp(2));
         LinearLayout.LayoutParams bannerLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bannerLp.setMargins(36, 8, 36, 20);
+        bannerLp.setMargins(dp(16), dp(4), dp(16), dp(10));
 
-        TextView bTitle = new TextView(this);
-        bTitle.setTextColor(Color.WHITE);
-        bTitle.setTextSize(16f);
-        bTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        bTitle.setText(fa ? "فضاهای چندگانه و موقعیت مکانی هوشمند" : "Multi-Space & Global Virtual Locations");
-        banner.addView(bTitle);
+        ImageView globalIcon = new ImageView(this);
+        globalIcon.setImageResource(R.drawable.ic_vv_settings_global);
+        globalIcon.setColorFilter(UiPalette.accent(this));
+        globalIcon.setPadding(dp(8), dp(8), dp(8), dp(8));
+        android.graphics.drawable.GradientDrawable iconSurface =
+                new android.graphics.drawable.GradientDrawable();
+        iconSurface.setColor(UiPalette.accentSurface(this));
+        iconSurface.setCornerRadius(dp(14));
+        globalIcon.setBackground(iconSurface);
+        globalIcon.setContentDescription(fa ? "تنظیمات اصلی VeyraVault" : "VeyraVault Global App Settings");
+        banner.addView(globalIcon, new LinearLayout.LayoutParams(dp(48), dp(48)));
+
+        LinearLayout globalCopy = new LinearLayout(this);
+        globalCopy.setOrientation(LinearLayout.VERTICAL);
+        globalCopy.setPadding(dp(12), 0, dp(8), 0);
+        TextView globalTitle = new TextView(this);
+        globalTitle.setText(fa ? "تنظیمات اصلی VeyraVault" : "Global App Settings");
+        globalTitle.setTextSize(14f);
+        globalTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        globalTitle.setTextColor(UiPalette.textPrimary(this));
+        globalCopy.addView(globalTitle);
 
         TextView bSub = new TextView(this);
-        bSub.setTextColor(UiPalette.accentSurface(getApplicationContext()));
-        bSub.setTextSize(12f);
-        bSub.setText(fa ? "در حال خواندن پروفایل ذخیره‌شده..." : "Loading saved profile...");
+        bSub.setText(fa ? "در حال خواندن پروفایل سراسری…" : "Loading the canonical Global profile…");
+        bSub.setTextSize(11f);
+        bSub.setTextColor(UiPalette.textSecondary(this));
+        bSub.setPadding(0, dp(4), 0, 0);
         globalProfileSummary = bSub;
-        banner.addView(bSub);
-        banner.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, ProfileDocumentEditorActivity.class));
-            }
-        });
+        globalCopy.addView(bSub);
+        banner.addView(globalCopy, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView globalArrow = new TextView(this);
+        globalArrow.setText(fa ? "‹" : "›");
+        globalArrow.setTextSize(25f);
+        globalArrow.setTextColor(UiPalette.accentSecondary(this));
+        banner.addView(globalArrow);
+        banner.setClickable(true);
+        banner.setFocusable(true);
+        banner.setContentDescription(fa
+                ? "تنظیمات اصلی VeyraVault؛ باز کردن پروفایل سراسری"
+                : "Global App Settings; open the canonical Global profile");
+        banner.setOnClickListener(v ->
+                startActivity(new Intent(MainActivity.this, ProfileDocumentEditorActivity.class)));
         root.addView(banner, bannerLp);
 
-        LinearLayout secRow = new LinearLayout(this);
-        secRow.setOrientation(LinearLayout.HORIZONTAL);
-        secRow.setGravity(Gravity.CENTER_VERTICAL);
-        secRow.setPadding(42, 8, 42, 12);
+        LinearLayout sectionRow = new LinearLayout(this);
+        sectionRow.setOrientation(LinearLayout.HORIZONTAL);
+        sectionRow.setGravity(Gravity.CENTER_VERTICAL);
+        sectionRow.setPadding(dp(18), dp(5), dp(18), dp(10));
 
-        TextView myClonesTv = new TextView(this);
-        myClonesTv.setText(getString(R.string.my_clones));
-        myClonesTv.setTextSize(18f);
-        myClonesTv.setTypeface(Typeface.DEFAULT_BOLD);
-        myClonesTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        secRow.addView(myClonesTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView spacesTitle = new TextView(this);
+        spacesTitle.setText(fa ? "فضاهای من" : "My Spaces");
+        spacesTitle.setTextSize(19f);
+        spacesTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        spacesTitle.setTextColor(UiPalette.textPrimary(this));
+        sectionRow.addView(spacesTitle, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView btnToggleAll = makePillChip(fa ? "جمع/باز کردن همه ⊞" : "Collapse/Expand All ⊞", "#FFFFFF", "#374151");
+        TextView btnToggleAll = makePillChip(
+                fa ? "جمع / باز کردن همه" : "Collapse / Expand all",
+                "#E4E9FF", "#111B5E");
+        btnToggleAll.setMinHeight(dp(42));
+        btnToggleAll.setPadding(dp(13), dp(9), dp(13), dp(9));
+        btnToggleAll.setContentDescription(fa
+                ? "تغییر وضعیت باز یا بسته همه فضاها"
+                : "Collapse or expand all Spaces");
         toggleAllButton = btnToggleAll;
         btnToggleAll.setOnClickListener(v -> toggleAllSpaces());
-        secRow.addView(btnToggleAll);
-        root.addView(secRow);
+        sectionRow.addView(btnToggleAll);
+        root.addView(sectionRow);
 
         ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(false);
+        sv.setClipToPadding(false);
         spacesContainer = new LinearLayout(this);
         spacesContainer.setOrientation(LinearLayout.VERTICAL);
-        spacesContainer.setPadding(32, 8, 32, 40);
+        spacesContainer.setPadding(dp(16), dp(4), dp(16), dp(18));
         sv.addView(spacesContainer);
-        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(sv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         root.addView(createVeyraBottomNavigation(fa, "spaces"));
-
         setContentView(root);
     }
 
-    private void loadGlobalProfileSummary() {
+    private android.graphics.drawable.GradientDrawable globalProfileCardBackground() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(18));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
+    }
+
+    private android.graphics.drawable.GradientDrawable spaceCardBackground() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(18));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
+    }
+
+        private void loadGlobalProfileSummary() {
         repository.loadGlobalProfileDocument(result -> {
             if (isFinishing() || isDestroyed() || globalProfileSummary == null) return;
             if (!result.isSuccess() || result.getValue() == null) {
@@ -329,7 +414,7 @@ public class MainActivity extends BaseActivity {
                                 final boolean collapsed) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_card_rounded);
+        card.setBackground(spaceCardBackground());
         card.setPadding(dp(18), dp(16), dp(18), dp(16));
         card.setElevation(dp(2));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
