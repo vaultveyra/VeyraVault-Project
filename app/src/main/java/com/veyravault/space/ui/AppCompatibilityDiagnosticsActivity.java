@@ -32,22 +32,14 @@ public final class AppCompatibilityDiagnosticsActivity extends BaseActivity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(24), dp(20), dp(24));
+        root.setPadding(dp(16), dp(12), dp(16), dp(24));
         root.setBackgroundColor(UiPalette.page(this));
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView title = new TextView(this);
-        title.setText(fa ? "عیب‌یابی برنامه‌های Clone" : "Clone App Diagnostics");
-        title.setTextSize(21f);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(this));
-        header.addView(title, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        header.addView(createLanguageAction(fa));
-        header.addView(createImmediateLockSwitch(fa));
-        root.addView(header);
+        root.addView(createVeyraDetailHeader(fa,
+                fa ? "عیب‌یابی برنامه‌های Clone" : "Clone App Diagnostics",
+                fa
+                        ? "گزارش فنی فقط‌خواندنی برای یک Clone دقیق؛ بدون اجرای برنامه یا خواندن داده خصوصی"
+                        : "Read-only technical snapshot for one exact Clone; no app launch or private data access"));
 
         TextView intro = new TextView(this);
         intro.setText(fa
@@ -68,7 +60,8 @@ public final class AppCompatibilityDiagnosticsActivity extends BaseActivity {
         reportView.setTextSize(12f);
         reportView.setTextColor(UiPalette.textPrimary(this));
         reportView.setPadding(dp(12), dp(12), dp(12), dp(12));
-        reportView.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        reportView.setBackground(diagnosticsSurface());
+        reportView.setElevation(dp(2));
         LinearLayout.LayoutParams reportParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         reportParams.topMargin = dp(14);
@@ -79,15 +72,27 @@ public final class AppCompatibilityDiagnosticsActivity extends BaseActivity {
         shareButton.setEnabled(false);
         shareButton.setText(fa ? "اشتراک‌گذاری گزارش" : "Share diagnostic report");
         shareButton.setOnClickListener(v -> shareCurrentReport());
+        shareButton.setBackgroundResource(R.drawable.bg_pill_blue);
+        shareButton.setTextColor(android.graphics.Color.WHITE);
         LinearLayout.LayoutParams shareParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         shareParams.topMargin = dp(10);
         root.addView(shareButton, shareParams);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(UiPalette.page(this));
         scroll.addView(root);
         setContentView(scroll);
         loadClonesReadOnly();
+    }
+
+    private android.graphics.drawable.GradientDrawable diagnosticsSurface() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(18));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
     }
 
     private void loadClonesReadOnly() {
