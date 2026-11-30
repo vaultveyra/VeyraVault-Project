@@ -3333,3 +3333,47 @@ Task states:
 Safety:
 - No broader package/session/account data mutation is authorized. Sync is limited to the existing registered Clone list and existing location Hook API; it must not create/delete/reinstall Clones or alter accounts, sessions, tokens, cookies or media.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+52.1 IMPLEMENTATION RECORD — GLOBAL EDITOR LOCATION HOOK RECONCILIATION (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — Global location save/reset now explicitly requests post-commit all-Clone Hook reconciliation; the source-contract regression guard is committed and source-reviewed, but not executed.
+
+Production source change:
+- Updated app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java.
+- Added a mutation-intent overload: the existing performMutation(card, mutation) delegates with reconcileGlobalLocationHooks=false, preserving the metadata-only default.
+- saveLocationFields() now opts into location-hook reconciliation. This method is used by curated city selection and the complete latitude/longitude/locationEnabled update paths.
+- locationResetButton() opts into the same intent for both modes. In Clone mode, the existing loadDocuments() exact packageName + userId sync remains the only Hook operation. In Global mode, the explicit flag triggers syncAllCloneLocationHooks() after the repository reports a successful full location save/reset.
+- The Global sync callback reports callback errors/null summaries, unreadable Clone registry, unsupported Engine APIs and failed Clone outcomes separately. It includes applied/disabled/unsupported/failed counts and never labels partial/unsupported results as complete success.
+- The editor reloads after the Hook callback even when the outcome is partial; destroyed/finishing Activities do not receive UI updates.
+- No all-Clone Engine synchronization is triggered for metadata-only mutation paths or when persistence reports failure. Locale/time-zone edits remain outside this location-Hook task.
+
+Regression contract:
+- Updated scripts/test_profile_document_editor_contract.py.
+- Added assertions that complete Global location reset and location tuple saves opt into the intent, while ordinary mutations default to false.
+- Added assertions that all-Clone sync is gated by both Global mode and the explicit intent, and appears only after the successful persistence branch.
+- Added checks for error/null summary, registry readability, unsupported/failed counts, applied/disabled counts, and reload after the Hook callback.
+- The first callback-order assertion accidentally scanned an earlier persistence-warning reload path; this was corrected in a follow-up contract-only commit to isolate the sync callback body. The corrected source was re-read and the equivalent source assertions all evaluated true.
+
+Commits:
+- 4011ad1d861b6372bfcf992e10f92b64080da9fb — specification committed before source changes.
+- 155836d1f0d5cd8e6b8471209996772a98f8697d — Global editor post-commit location Hook reconciliation.
+- e68847787cf3019548779e44700610661a55be6c — add Global editor reconciliation source-contract checks.
+- db107145bf41f4084b8253b9255dc5bb987fe3be — scope callback ordering assertion to the Global Hook callback.
+
+Source readback:
+- PASS: Global location tuple save and complete Global reset pass explicit reconciliation intent.
+- PASS: default mutation path is false; all-Clone sync requires !cloneMode and the explicit intent.
+- PASS: one syncAllCloneLocationHooks() call exists in the full editor and it follows the successful persistence branch.
+- PASS: Hook summary UI handles error/null, unreadable registry, unsupported/failed outcomes and applied/disabled counts.
+- PASS: editor reload is ordered after the sync callback's user-facing result; five Section 49.1 load generation guards remain present.
+- PASS: contract source includes the same guards; the corrected callback-order assertion inspects only the sync callback body.
+- NOT VERIFIED: Python contract execution, Java compilation, Android instrumentation, exact-head CI, APK build/audit or physical-device behavior. No tests are claimed passed.
+
+Task states:
+- VERIFIED_BY_SOURCE_REVIEW: the prior Global editor path persisted/reloaded without all-Clone location Hook reconciliation; the updated source now has the specified explicit post-commit route.
+- IMPLEMENTED_NOT_VERIFIED: production Global location Hook reconciliation and source-contract regression assertions.
+- NOT VERIFIED: execution/build/CI and live Engine behavior.
+
+Safety:
+- Source/UI and contract changes only. The operation reads the existing strict Clone registry and uses the existing package/user-scoped location Hook manager; it does not create/delete/reinstall Clones or mutate accounts, sessions, tokens, cookies or media.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base is main; main untouched.
