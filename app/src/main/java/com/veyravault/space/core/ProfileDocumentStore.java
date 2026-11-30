@@ -11,9 +11,16 @@ import java.util.Map;
 /**
  * Additive, versioned persistence for the expanded typed profile documents.
  *
- * This store is intentionally separate from ProfileStore: the existing five-field
- * runtime path remains authoritative until a separately reviewed provider/runtime
- * migration is complete. All operations are host-process serialized and commit-aware.
+ * This store is separate from ProfileStore and is read by the host-side
+ * ProfileRuntimeProvider for the full-document Clone resolution path. The provider
+ * merges valid legacy ProfileStore values only as a lower-priority compatibility
+ * source for fields without an explicit typed value or field state. Older five-field
+ * consumers may continue to use ProfileStore; its keys are not retired here.
+ *
+ * All operations are host-process serialized and commit-aware. This document store
+ * does not imply that every registered field has a runtime adapter: verified
+ * capability metadata and same-process readback remain required before a field is
+ * reported as applied.
  */
 public final class ProfileDocumentStore {
     private static final String PREFS = "veyravault_profile_documents_v1";
