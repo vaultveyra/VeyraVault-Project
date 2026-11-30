@@ -939,8 +939,8 @@ private TextView title() {
         searchInput = new EditText(this);
         searchInput.setTag(SEARCH_INPUT_TAG);
         searchInput.setSingleLine(true);
-        searchInput.setTextSize(14f);
         searchInput.setHint(fa ? "نام فیلد، دسته، قابلیت یا توضیح…" : "Field, category, capability or description…");
+        styleProfileInput(searchInput);
         root.addView(searchInput);
 
         searchCount = new TextView(this);
