@@ -62,6 +62,8 @@ assert "SecurityManager.isSessionUnlocked(this)" in base
 for screen in (settings, main, dashboard, app_icon, about):
     assert "createLanguageAction(fa)" in screen
     assert "headerBackdrop()" in settings
+assert "bg_settings_wave" in settings
+assert "getResources().getDrawable(com.veyravault.space.R.drawable.bg_settings_wave)" in settings
 assert "roundStroke(UiPalette.surface(this), UiPalette.border(this)" in settings
 assert 'fa ? "قفل فوری" : "Instant Lock"' in settings
 assert "ImageView lockIcon" in settings
