@@ -5978,3 +5978,47 @@ Acceptance:
 
 Rollback:
 - Revert only input/card/button styling helpers and their calls if field editing, click routing, input readability or theme contrast regression occurs. Never alter profile data or reset fields as rollback.
+
+54.0.28 IMPLEMENTATION RECORD — THEMED PROFILE FIELD INPUTS AND SEMANTIC ACTIONS (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head UI contract, Android instrumentation and both-theme render review.
+
+Source:
+- app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java
+- prior blob: a92c3fa4acf8f55fc0ea621a482ca639aaa37994
+- current blob: 8f4bb94eda4c310c629c05cafb9e7bad07b21a37
+- implementation commit: c896525aa411bd86832c39cb59bbcd1af0550e27.
+- Field-card surfaces now use the same semantic rounded elevated surface/border helper as the editor's visual system.
+- New styleProfileInput() makes every editable EditText use semantic primary text, muted hint, a secondary-surface rounded border, dp padding and at least 48dp height; its input type, value, validation and Save path are unchanged.
+- New styleProfileCheckBox() applies semantic label color, accent tint and dp touch geometry without changing checked state or mutation listener.
+- New styleProfileAction() establishes three explicit roles:
+  - PRIMARY for Save Override and curated Location synchronization.
+  - SECONDARY for Use Global, Safe Default and complete Location reset.
+  - TERTIARY violet-surface treatment for explicit Clone-only Safe Default.
+- The Help action uses a 48dp accent-surface control and retains its exact showFieldHelp() listener.
+- Existing button listeners are unchanged: saveField(field,input,card), resetField(field,card), setCloneSafeDefault(field,card), saveLocationFields(...), and existing locationResetButton mutation.
+- Profile registry fields, exact Global/Clone identity, resolver precedence, stored/effective/readback status, location tuple rules, async repositories and persistence paths were not modified.
+
+Regression contract:
+- scripts/test_profile_document_editor_contract.py current blob: 7068e737554425062093329ee52a0b882fd87ac8; test update commit fd4257ce3f2466f25ddde3ded3e4eec3b3844c48.
+- Contract verifies the new semantic helper roles, minimum touch/input height, exact field card surface, and primary/secondary/tertiary styling plus unchanged Save/Reset/Help callback routes.
+- Existing registry completeness (105 fields), localized labels/help, lazy frame-batched rendering, runtime status and persistence contracts remain.
+- The contract has not been executed by CI on this exact head.
+
+Safety and verification:
+- No new widget action or profile setting was added; only visual styling and helper methods.
+- No SharedPreferences/CloneStore key, Clone record, package/user mapping, credentials, accounts, sessions, tokens, cookies, Engine operation or runtime application status was changed.
+- Source and test files were fetched after writes; readback confirms their current blobs.
+- No visual screenshot, device test or exact-head CI result is claimed.
+
+Checklist:
+[ x ] PROFILE_FIELD_CARD_SURFACE_USES_SEMANTIC_DUAL_THEME.
+[ x ] TEXT_INPUTS_AND_BOOLEAN_CONTROLS_USE_SHARED_THEME_TOKENS.
+[ x ] PRIMARY_SECONDARY_TERTIARY_ACTION_ROLES_APPLIED.
+[ x ] EXISTING_SAVE_RESET_HELP_HANDLERS_PRESERVED.
+[ x ] PROFILE_EDITOR_CONTROL_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_LIGHT_DARK_RTL_LTR_VISUAL_REVIEW_RECORDED.
+
+PR governance at record:
+- PR #4 head before this doc update: fd4257ce3f2466f25ddde3ded3e4eec3b3844c48.
+- State open; Draft true; merged false; base main.
+- Main remains untouched.
