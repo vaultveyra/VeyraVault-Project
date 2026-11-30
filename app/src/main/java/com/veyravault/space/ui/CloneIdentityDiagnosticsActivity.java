@@ -54,25 +54,15 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(24), dp(20), dp(40));
+        root.setPadding(dp(16), dp(12), dp(16), dp(28));
         root.setBackgroundColor(UiPalette.page(this));
         scroll.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText(fa ? "گزارش هم‌پوشانی شناسه Clone" : "Clone Identity Overlap Audit");
-        title.setTextSize(22f);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(this));
-        root.addView(title);
-
-        TextView intro = new TextView(this);
-        intro.setText(fa
-                ? "این گزارش فقط رجیستری Cloneها و دو فهرست عددی Engine را می‌خواند: شناسه کاربران مجازی و کلیدهای عددی AccountManager. هیچ نام حساب، رمز، userData، Token، Cookie، فایل خصوصی یا محتوای نشست خوانده نمی‌شود و هیچ شناسه یا داده‌ای تغییر نمی‌کند."
-                : "This report reads the Clone registry and two numeric-only Engine inventories: virtual-user IDs and AccountManager bucket keys. It never reads account names, passwords, userData, tokens, cookies, private files or session content, and never changes an ID or stored record.");
-        intro.setTextSize(13f);
-        intro.setTextColor(UiPalette.textSecondary(this));
-        intro.setPadding(0, dp(10), 0, dp(14));
-        root.addView(intro);
+        root.addView(createVeyraDetailHeader(fa,
+                fa ? "ممیزی هم‌پوشانی هویت Clone" : "Clone Identity Overlap Audit",
+                fa
+                        ? "گزارش فقط‌خواندنی شناسه‌های عددی رجیستری و Engine؛ بدون خواندن محتوای حساب و نشست"
+                        : "Read-only audit of numeric Clone and Engine identity inventories; no account or session content is read"));
 
         TextView limitation = new TextView(this);
         limitation.setText(fa
@@ -81,7 +71,8 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         limitation.setTextSize(12f);
         limitation.setTextColor(UiPalette.warning(this));
         limitation.setPadding(dp(12), dp(12), dp(12), dp(12));
-        limitation.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        limitation.setBackground(warningSurface());
+        limitation.setElevation(dp(1));
         root.addView(limitation);
 
         status = new TextView(this);
@@ -93,6 +84,8 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         Button refresh = new Button(this);
         refresh.setAllCaps(false);
         refresh.setText(fa ? "بررسی دوباره رجیستری و موتور" : "Refresh registry and Engine audit");
+        refresh.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_blue);
+        refresh.setTextColor(android.graphics.Color.WHITE);
         refresh.setOnClickListener(v -> refreshAudit());
         root.addView(refresh);
 
@@ -333,7 +326,8 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        card.setBackground(diagnosticSurface());
+        card.setElevation(dp(2));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.bottomMargin = dp(12);
@@ -411,6 +405,24 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         detail.setTextColor(UiPalette.textSecondary(this));
         detail.setPadding(0, dp(10), 0, 0);
         card.addView(detail);
+    }
+
+    private android.graphics.drawable.GradientDrawable diagnosticSurface() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(17));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
+    }
+
+    private android.graphics.drawable.GradientDrawable warningSurface() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.warningSurface(this));
+        surface.setCornerRadius(dp(17));
+        surface.setStroke(dp(1), UiPalette.warning(this));
+        return surface;
     }
 
     private boolean isCurrent(int generation) {
