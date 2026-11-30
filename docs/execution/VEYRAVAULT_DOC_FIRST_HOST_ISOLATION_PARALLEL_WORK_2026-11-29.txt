@@ -2986,3 +2986,56 @@ Safety:
 - No production preferences or Clone records changed; test setup uses isolated instrumentation preferences.
 - No production runtime code, Engine, CloneStore, account/session/token/cookie/media data changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+47. PROFILE FIELD CAPABILITY INVENTORY AND UI TRUTHFULNESS AUDIT (2026-11-30)
+Status: VERIFIED_BY_SOURCE_REVIEW — inventory, resolver precedence, reset semantics, and UI transparency were checked against current feature-branch source. Runtime/device execution remains pending.
+
+Authoritative field inventory from ProfileFieldRegistry:
+- Total registered fields: 105.
+- PROCESS_SCOPED: 2 — localeTag and timeZoneId. Applied in the exact virtual package process and require process readback.
+- ENGINE_SCOPED: 3 — locationEnabled, latitude and longitude. Applied through package + virtual-user scoped Engine location APIs and require Engine readback.
+- LOCAL_PREFERENCE_ONLY: 15 — saved as profile metadata/preferences; not a claim that every Android API or third-party app consumes the values.
+- NOT_IMPLEMENTED: 40 — persisted where permitted but no verified runtime adapter is wired.
+- NETWORK_PROVIDER_REQUIRED: 3 — require a real per-Clone network provider and external route/leak testing.
+- OBSERVED_ONLY: 21 — live telemetry values, not writable profile settings.
+- PLATFORM_RESTRICTED: 11 — platform-controlled/restricted values, read-only and never fabricated.
+- SERVICE_OWNED: 10 — third-party/platform-owned values, not user-asserted profile overrides.
+
+Verified default profile values in the registry:
+- Locale: en-US.
+- Time zone: America/New_York.
+- Package/user-scoped location defaults: enabled, latitude 40.7128, longitude -74.0060.
+- Location metadata: US / NY / New York, currency USD, and U.S. date/time/measurement formats. Metadata-only labels remain explicit.
+
+UI truthfulness review:
+- ProfileDocumentEditorActivity calculates capability counts from the registry and displays Overall status PARTIAL / NOT FULLY VERIFIED.
+- It reports adapter-backed paths as 5 of 105: two process-scoped fields plus three Engine-scoped location fields.
+- It explicitly describes the other groups as preference-only, not implemented, network-provider-required, observed-only, platform-restricted, or service-owned, and says stored does not mean applied.
+- Each field card shows capability + status; field help includes effective value, source, validation, adapter, API support, privacy class, readback method, limitation, and editability.
+- Current UI does not claim Safe Isolated Default blocks every Android API or that metadata-only values change IP, SIM, account, hardware, or network identity.
+
+Persistence and precedence source/test review:
+- ProfileDocumentResolver implements field-by-field Clone override → Global → Safe Isolated Default, with explicit Clone SAFE_DEFAULT and INHERIT_GLOBAL states.
+- ProfileRuntimeProvider.mergeLegacyFields adds legacy values only when the typed field is absent, valid, and has no explicit field state; typed reset markers suppress stale legacy values.
+- ProfileDocumentStoreInstrumentationTest covers Global/Clone round-trip isolation, Clone override winning for a field, other fields inheriting Global, Clone clear → Global inheritance, Global clear → Safe Default, and explicit Clone Safe Default overriding Global.
+- AsyncCloneRepositoryInstrumentationTest covers async repository round-trip, mixed Clone/Global source selection, reset markers, and suppression of stale legacy values.
+- ProfileRuntimeStatusStoreInstrumentationTest covers unrelated metadata edits retaining unchanged effective Locale/Time Zone readback, Clone-specific effective changes staling only that Clone, and Global effective changes staling dependent Clones.
+
+Task states:
+- VERIFIED: 105-field capability counts and defaults by source inspection.
+- VERIFIED: source resolver implements Clone → Global → Safe Default field-level precedence.
+- VERIFIED: existing instrumentation source contains the described persistence, reset, isolation and fingerprint-status cases.
+- VERIFIED: UI source makes PARTIAL / NOT FULLY VERIFIED and stored-vs-applied boundaries explicit.
+- NOT VERIFIED: execution of those instrumentation tests on the current head, actual third-party app session display, or physical-device behavior.
+- NOT_IMPLEMENTED: the 40 fields labeled NOT_IMPLEMENTED remain intentionally unclaimed; do not convert them to APPLIED or imply runtime behavior without a reviewed adapter, security/privacy analysis, and package/user scoped test.
+- DEFERRED: real network provider (3 fields), independent third-party session verification, and device-level validation.
+
+Next engineering boundary:
+- Do not bulk-enable every editable field or fabricate platform/service-owned identifiers.
+- Prioritize only supported, legitimate, package/user-scoped adapters with source-pinned API verification, per-field readback, API 21/API 27 compatibility tests, and exact-Clone isolation evidence.
+- Keep the Global/Clone visual editor and persistence independent from adapter rollout; unsupported metadata remains clearly labeled.
+
+Safety:
+- Source review only; no profile values, user Clone records, Engine data, app-private data, accounts, sessions, tokens, cookies, media or service-owned identifiers were changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
