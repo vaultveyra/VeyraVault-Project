@@ -91,6 +91,14 @@ assert "host-derived or fixed values" in isolation_panel
 assert "Hardware identifiers" in isolation_panel
 assert "Protected" not in isolation_panel
 assert "FULLY PROTECTED" not in isolation_panel
+assert "addEditorHeader();" in editor
+assert "Global App Profile" in editor and "Independent app & space profile" in editor
+assert "createEditorBottomNavigation()" in editor
+assert "page.addView(createEditorBottomNavigation())" in editor
+assert "metricCard(saved" in editor and "metricCard(configurable" in editor
+assert "metricCard(review" in editor
+assert "current.contains(field.key)" in editor, "Saved count must include explicit stored values as well as state markers."
+assert "editorSurface(UiPalette.accentSurface(this))" in editor
 assert "addSearchControls(fieldIndex.size())" in editor
 assert "filterFields(s == null ? \"\" : s.toString())" in editor
 assert "fieldIndex.put(field.key, presentation)" in editor
