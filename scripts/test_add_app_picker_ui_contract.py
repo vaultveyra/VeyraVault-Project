@@ -17,8 +17,13 @@ assert "persistence.reserveNextUserId(packageName" in provision
 assert "persistence.commitReservedClone(entry, reservation" in provision
 assert provision.index("persistence.reserveNextUserId(packageName") < provision.index("Engine.installPackageAsUser(")
 assert provision.index("Engine.installPackageAsUser(") < provision.index("persistence.commitReservedClone(entry, reservation")
-assert "grid.setColumnCount(3)" in source
-assert "getDisplayMetrics().widthPixels - dp(48)) / 3" in source
+assert "grid.setColumnCount(calculateAppGridColumnCount());" in source
+assert "private int calculateAppGridAvailableWidth()" in source
+assert "getResources().getDisplayMetrics().widthPixels - dp(28)" in source
+assert "int minimumTileWidth = dp(112);" in source
+assert "Math.max(1, Math.min(4, columns))" in source
+assert "final int cellW = Math.max(dp(1), calculateAppGridAvailableWidth() / columns);" in source
+assert "grid.setColumnCount(3)" not in source
 assert "private void renderGridBatch(" in source
 assert "Math.min(startIndex + 18, visibleApps.size())" in source
 assert "grid.post(() -> renderGridBatch(visibleApps, endIndex, generation, query))" in source
