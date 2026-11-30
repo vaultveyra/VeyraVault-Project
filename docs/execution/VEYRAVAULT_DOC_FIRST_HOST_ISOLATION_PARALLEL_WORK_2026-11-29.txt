@@ -5709,3 +5709,48 @@ Acceptance:
 
 Rollback:
 - Revert only the buildContent() presentation grouping and card factory if layout/field/action regression occurs. Keep all persistence, resolver, async repository and Engine code unchanged.
+
+54.0.22 IMPLEMENTATION RECORD — PREMIUM GLOBAL ENVIRONMENT CARD GROUPING (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head CI and visual/behavior verification.
+
+Source:
+- app/src/main/java/com/veyravault/space/ui/GlobalEnvironmentActivity.java
+- prior blob: d019a5a663b2a7c14caa4d0db6babe72d28c8869
+- current blob: a6a0e35cf05a26e91b54e92c3a55ab7993fab9e1
+- implementation commit: 3ddbe54590201cadf9828163470262320eec0199.
+- BuildContent now groups existing controls into clearly separated surfaces:
+  1. Existing locale/time-zone profile section with its per-field cards.
+  2. Saved Device Metadata card: enable checkbox, brand, model, country ISO, SIM MCC/MNC and existing preset choices, with explicit metadata-only disclosure.
+  3. Master Mock GPS card with its existing switch and a concise explanation of its independent global master-switch role.
+  4. Global Location Defaults card with existing inherit/enable checkboxes, latitude/longitude, reset action and prominent Save & Sync button.
+- Added private card factory, semantic card heading, input styling and rounded field surface helpers. All spacing and control touch heights are dp-based; colors use UiPalette.
+- Existing field object references are preserved: enableGlobal, brandEt/modelEt/countryEt/simOpEt, masterGps, globalLocationInherit/globalLocationEnabled, globalLatitudeEt/globalLongitudeEt, resetGlobalLocationButton and saveButton.
+
+Behavior preservation:
+- The existing detail header and canonical locale/time-zone profile section remain.
+- No change to loadSettings(), setControlsEnabled(), updateGlobalLocationControls(), resetGlobalLocation(), saveSettings(), individual field Save/Reset methods, validation, asynchronous repository calls, separate commits, partial-success reporting or hook synchronization.
+- The Save & Sync control still calls exactly saveSettings(); Reset still calls exactly resetGlobalLocation().
+- Metadata-only wording remains visible near brand/model/country/operator fields; no claim that these fields are applied inside third-party Clone apps was introduced.
+- No storage schema/key, Clone identity, Engine operation, reservation, account, credential, session, location source or network route was changed.
+
+Regression contract:
+- scripts/test_settings_detail_visual_system_contract.py current blob: a6f6acca4061242727a67fd740301548a9abe01d; update commit c436f1a1278e435c8a0adf1ea318b751b12fb482.
+- New assertions cover all four section/card helpers, semantic surfaces, exact existing view fields, card membership and preserved Save/Reset listeners.
+- Existing separate profile/location/Master GPS commit-order and hook-sync contract assertions remain.
+- This Python contract has not been run on the exact current head.
+
+Review:
+- Both source and test were fetched after writes; readback confirms their current blobs.
+- This is not a claim of final visual correctness or physical-device verification.
+
+Checklist:
+[ x ] GLOBAL_ENVIRONMENT_PAGE_SPECIFIC_CARD_GROUPING_IMPLEMENTED.
+[ x ] METADATA_ONLY_DISCLOSURE_PRESERVED.
+[ x ] MASTER_GPS_AND_GLOBAL_LOCATION_ACTIONS_PRESERVED.
+[ x ] GLOBAL_ENVIRONMENT_CARD_CONTRACT_ADDED.
+[ ] EXACT_HEAD_CI_AND_RTL_LTR_THEME_VISUAL_REVIEW_RECORDED.
+
+PR governance at record:
+- PR #4 head before this documentation record: c436f1a1278e435c8a0adf1ea318b751b12fb482.
+- State open; Draft true; merged false; base main.
+- Main remains untouched.
