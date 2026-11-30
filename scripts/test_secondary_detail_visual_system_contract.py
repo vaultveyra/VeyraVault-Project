@@ -37,6 +37,7 @@ for source, marker in (
     (compat, "styleVeyraSecondaryAction(cloneDiagnostics);"),
     (launcher, "selected.setButtonTintList(veyraSelectionTint());"),
     (about, "styleVeyraSecondaryAction(button);"),
+    ((ui / "AddAppActivity.java").read_text(encoding="utf-8"), "styleVeyraPrimaryAction(batchConfirmBtn);"),
 ):
     assert marker in source, f"Semantic detail action contract missing: {marker}"
 
