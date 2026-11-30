@@ -86,40 +86,61 @@ public class SetLocationActivity extends BaseActivity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(UiPalette.page(getApplicationContext()));
+        root.setBackgroundColor(UiPalette.page(this));
 
-        LinearLayout topBar = new LinearLayout(this);
-        topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(36, 28, 36, 28);
+        // Compact brand row keeps the map as the dominant touch surface.
+        LinearLayout brandBar = new LinearLayout(this);
+        brandBar.setOrientation(LinearLayout.HORIZONTAL);
+        brandBar.setGravity(Gravity.CENTER_VERTICAL);
+        brandBar.setPadding(dp(12), dp(6), dp(12), dp(4));
 
-        citiesButton = new TextView(this);
-        citiesButton.setText(fa ? "🌍 انتخاب سریع شهر / مختصات" : "🌍 Quick Cities / Coords");
-        citiesButton.setTextColor(UiPalette.accent(getApplicationContext()));
-        citiesButton.setBackgroundResource(R.drawable.bg_pill_lightblue);
-        citiesButton.setPadding(28, 14, 28, 14);
-        citiesButton.setEnabled(false);
-        citiesButton.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { showCitiesDialog(); }
-        });
-        topBar.addView(citiesButton);
+        ImageView shield = new ImageView(this);
+        shield.setImageResource(R.drawable.ic_veyra_shield_mark);
+        shield.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        shield.setContentDescription(fa ? "نشان VeyraVault" : "VeyraVault shield");
+        brandBar.addView(shield, new LinearLayout.LayoutParams(dp(32), dp(36)));
 
-        TextView title = new TextView(this);
-        title.setText(getString(R.string.set_location));
-        title.setTextSize(19f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setGravity(Gravity.CENTER);
-        topBar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout titleCopy = new LinearLayout(this);
+        titleCopy.setOrientation(LinearLayout.VERTICAL);
+        titleCopy.setPadding(dp(8), 0, dp(8), 0);
+        TextView brandName = new TextView(this);
+        brandName.setText("VeyraVault");
+        brandName.setTextSize(15f);
+        brandName.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        brandName.setTextColor(UiPalette.textPrimary(this));
+        titleCopy.addView(brandName);
+        TextView pageTitle = new TextView(this);
+        pageTitle.setText(getString(R.string.set_location));
+        pageTitle.setTextSize(11f);
+        pageTitle.setTextColor(UiPalette.muted(this));
+        titleCopy.addView(pageTitle);
+        brandBar.addView(titleCopy, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView back = new TextView(this);
-        back.setText("›");
-        back.setTextSize(28f);
-        back.setPadding(20, 0, 20, 0);
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
-        });
-        topBar.addView(back);
-        root.addView(topBar);
+        back.setText(fa ? "→" : "←");
+        back.setTextSize(21f);
+        back.setTextColor(UiPalette.textPrimary(this));
+        back.setGravity(Gravity.CENTER);
+        back.setMinimumWidth(dp(44));
+        back.setMinimumHeight(dp(44));
+        back.setContentDescription(fa ? "بازگشت" : "Back");
+        back.setOnClickListener(v -> finish());
+        brandBar.addView(back);
+        brandBar.setBackground(locationSurface());
+        root.addView(brandBar);
+
+        LinearLayout utilityRow = new LinearLayout(this);
+        utilityRow.setOrientation(LinearLayout.HORIZONTAL);
+        utilityRow.setGravity(Gravity.CENTER_VERTICAL);
+        utilityRow.setPadding(dp(12), dp(5), dp(12), dp(8));
+        utilityRow.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams lockControlParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
+        lockControlParams.setMarginStart(dp(8));
+        utilityRow.addView(createQuickLockControl(fa), lockControlParams);
+        root.addView(utilityRow);
 
         FrameLayout mapFrame = new FrameLayout(this);
         mapView = new MapView(this);
@@ -154,23 +175,40 @@ public class SetLocationActivity extends BaseActivity {
 
         LinearLayout bottomCard = new LinearLayout(this);
         bottomCard.setOrientation(LinearLayout.VERTICAL);
-        bottomCard.setBackgroundResource(R.drawable.bg_card_rounded);
-        bottomCard.setPadding(48, 36, 48, 48);
+        bottomCard.setBackground(locationSurface());
+        bottomCard.setElevation(dp(3));
+        bottomCard.setPadding(dp(16), dp(12), dp(16), dp(16));
 
         TextView locTitle = new TextView(this);
         locTitle.setText(fa ? "موقعیت مکانی (Location)" : "Location");
-        locTitle.setTextSize(17f);
+        locTitle.setTextSize(16f);
         locTitle.setTypeface(Typeface.DEFAULT_BOLD);
         locTitle.setTextColor(UiPalette.textPrimary(getApplicationContext()));
         bottomCard.addView(locTitle);
 
+        citiesButton = new TextView(this);
+        citiesButton.setText(fa ? "🌍 انتخاب سریع شهر / مختصات" : "🌍 Quick Cities / Coordinates");
+        citiesButton.setTextColor(UiPalette.accent(this));
+        citiesButton.setTextSize(12f);
+        citiesButton.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        citiesButton.setGravity(Gravity.CENTER);
+        citiesButton.setPadding(dp(12), dp(10), dp(12), dp(10));
+        citiesButton.setBackground(locationActionSurface());
+        citiesButton.setEnabled(false);
+        citiesButton.setContentDescription(fa ? "انتخاب شهر یا ورود مختصات" : "Choose city or enter coordinates");
+        citiesButton.setOnClickListener(v -> showCitiesDialog());
+        LinearLayout.LayoutParams cityParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cityParams.topMargin = dp(8);
+        bottomCard.addView(citiesButton, cityParams);
+
         LinearLayout coordBox = new LinearLayout(this);
         coordBox.setOrientation(LinearLayout.VERTICAL);
-        coordBox.setBackgroundResource(R.drawable.bg_pill_lightblue);
-        coordBox.setPadding(36, 28, 36, 28);
+        coordBox.setBackground(locationActionSurface());
+        coordBox.setPadding(dp(14), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cblp.setMargins(0, 20, 0, 28);
+        cblp.setMargins(0, dp(10), 0, dp(12));
 
         coordsTv = new TextView(this);
         coordsTv.setTextSize(19f);
@@ -189,7 +227,7 @@ public class SetLocationActivity extends BaseActivity {
         sourceTv = new TextView(this);
         sourceTv.setTextSize(12f);
         sourceTv.setTextColor(UiPalette.muted(getApplicationContext()));
-        sourceTv.setPadding(0, 10, 0, 0);
+        sourceTv.setPadding(0, dp(8), 0, 0);
         sourceTv.setText(fa ? "در حال خواندن تنظیمات مؤثر..." : "Loading effective profile...");
         coordBox.addView(sourceTv);
 
@@ -233,7 +271,7 @@ public class SetLocationActivity extends BaseActivity {
                 "Reset this clone's location to Global profile");
         resetButton.setTextColor(UiPalette.accent(getApplicationContext()));
         resetButton.setGravity(Gravity.CENTER);
-        resetButton.setPadding(0, 24, 0, 0);
+        resetButton.setPadding(0, dp(14), 0, 0);
         resetButton.setEnabled(false);
         resetButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -265,6 +303,24 @@ public class SetLocationActivity extends BaseActivity {
         root.addView(bottomCard);
         setContentView(root);
         loadLocationProfiles();
+    }
+
+    private android.graphics.drawable.GradientDrawable locationSurface() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(18));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
+    }
+
+    private android.graphics.drawable.GradientDrawable locationActionSurface() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.accentSurface(this));
+        surface.setCornerRadius(dp(14));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
     }
 
     /**
