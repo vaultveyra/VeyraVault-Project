@@ -20,6 +20,31 @@ for marker in (
 ):
     assert marker in source, f"Missing verified host-network behavior: {marker}"
 
+# Host ConnectivityManager observation is asynchronous and never runs in onCreate.
+on_create = source[source.index("protected void onCreate(Bundle state)"):
+                   source.index("private android.graphics.drawable.GradientDrawable dashboardCardBackground()")]
+assert "loadHostNetworkSummary(networkSummary, fa)" in on_create
+assert "describeHostNetwork(" not in on_create
+network_loader = source[source.index("private void loadHostNetworkSummary("):
+                        source.index("private void loadGlobalDeviceMetadata(")]
+for marker in (
+    "dashboardNetworkExecutor.execute(() ->",
+    "describeHostNetwork(appContext, fa)",
+    "new WeakReference<>(this)",
+    "new WeakReference<>(target)",
+    "mainHandler.post(() ->",
+    "activity.dashboardNetworkGeneration != generation",
+    "dashboardNetworkExecutor.shutdownNow()",
+    "catch (RejectedExecutionException unavailable)",
+):
+    assert marker in source, f"Missing async Dashboard network lifecycle marker: {marker}"
+network_observer = source[source.index("private String describeHostNetwork("):
+                          source.index("private void loadGlobalDeviceMetadata(")]
+assert "Context context" in network_observer
+assert "context.getSystemService(Context.CONNECTIVITY_SERVICE)" in network_observer
+assert "getActiveNetwork()" in network_observer
+assert "catch (RuntimeException failure)" in network_observer
+
 # The Dashboard must not infer or fabricate a public IP.
 assert "Public IP" in source
 assert "Not checked" in source
