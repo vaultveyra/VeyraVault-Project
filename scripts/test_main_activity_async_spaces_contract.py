@@ -138,6 +138,10 @@ for token in (
     "MAIN.post(() ->",
     "PackageManager.NameNotFoundException | RuntimeException",
     "WORKERS.execute(() -> {",
-    "WORKERS.getQueue()",
 ):
     assert token in icon_loader, f"Async icon loader contract missing: {token}"
+assert "LinkedBlockingQueue" not in icon_loader
+assert "Executors.newCachedThreadPool" not in icon_loader
+assert "CACHE_CAPACITY = 96" in icon_loader
+assert "QUEUE_CAPACITY = 96" in icon_loader
+assert "IN_FLIGHT.remove(requestedPackage)" in icon_loader
