@@ -1,0 +1,16 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#EAF1FF"
+                android:centerColor="#F6F8FF"
+                android:endColor="#FFFFFF" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item
+        android:drawable="@drawable/veyra_settings_wave_overlay"
+        android:gravity="top|fill_horizontal"
+        android:height="164dp" />
+</layer-list>
