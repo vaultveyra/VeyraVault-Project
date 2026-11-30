@@ -3675,3 +3675,71 @@ Task states:
 - NOT_STARTED: update the two Python contracts.
 - NOT VERIFIED: full execution of steps 36/37, downstream contracts, instrumentation, API 21/API 27, source audit, Release build/package/APK audit, physical device.
 
+52.9 IMPLEMENTATION RECORD — MAINACTIVITY SPACES AND CLONE MUTATION QUEUE-GUARD CORRECTIONS (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — both Python contract edits are committed and read back; full Python execution and exact-head CI remain pending.
+
+Run #1685 evidence:
+- Run ID `46485034599`, #1685, workflow_dispatch, exact head `d3ab615c5c7734da4a7a5dd60e5fa2f1b8528db9`.
+- Steps 31–35 passed:
+  - serialized asynchronous Clone provisioning contract,
+  - Stage 8.24 destructive safety / serialized Engine diagnostics,
+  - async location persistence UI contract,
+  - global environment async persistence UI contract,
+  - per-Clone environment profile UI contract.
+- Step 36 failed at `scripts/test_main_activity_async_spaces_contract.py:49`, the file-wide `Engine.isCloneConfirmedAbsent(...)` prohibition. No Android instrumentation, API 21/API 27, source audit, Release build or APK packaging ran after the failure; artifacts list was empty.
+- Source review also found the same stale assertion in Step 37's contract, `scripts/test_main_activity_clone_mutations_async_contract.py`, before it ran. This was an anticipated latent failure, not a reported failure from run #1685.
+
+Authorized implementation performed:
+1. `scripts/test_main_activity_async_spaces_contract.py`
+   - Removed the whole-file prohibition on `Engine.isCloneConfirmedAbsent(...)`.
+   - Added `import re`.
+   - Added a queue-boundary audit over all MainActivity synchronous Engine calls: absence check, uninstall, stop, clear data, GMS state read and GMS enable/disable. Every occurrence must be inside `EngineOperationQueue.submit(...)`.
+   - Change commits: `4cb100116feb1be214dd1e52c75e7924f8865406` and import correction `7c0a95d77b1da8387faa6f2cd9844c2df9b950fe`.
+   - Final re-read blob: `393714e32d291a7eb63ed7930cafb65e6c5efaca`.
+
+2. `scripts/test_main_activity_clone_mutations_async_contract.py`
+   - Removed the same whole-file absence-check prohibition.
+   - Added `import re`.
+   - Added the same all-call-sites Engine queue guard while retaining the more specific single/batch ordering assertions and Registry-commit-after-Engine-confirmation checks.
+   - Change commits: `a6de9525086f5dc1f75248be5db991089b347984` and import correction `cbe1d24a35aa6781aa72c2e2ca4072d574b46bd1`.
+   - Final re-read blob: `d5bb4a0debad285d238b4a625497c172aa98b9e3`.
+
+Readback and focused source-level validation:
+- PASS: both test scripts were fetched back from the feature branch with the recorded final blob SHAs.
+- PASS: both import `re`; both stale file-wide absence-check assertions are gone.
+- PASS: both tests now check the shared Engine queue boundary for absence-check and uninstall calls, plus the other synchronous Engine operations.
+- PASS: Spaces async reads, collapsed-space persistence, refresh failure handling, last-known UI and commit-aware interactions remain asserted.
+- PASS: Clone creation delegation, single/batch uninstall ordering, Registry removal ordering, profile transaction checks and direct installer prohibitions remain asserted.
+- PASS: AddAppActivity is still prohibited from calling Engine installer, uninstall or absence-check directly; its shared provision-repository delegation remains present.
+- PASS: Engine queue remains a process-wide single-thread executor.
+- PASS: source-level call-site audit against the exact MainActivity blob found:
+  - `Engine.isCloneConfirmedAbsent(...)`: 2/2 inside shared queue.
+  - `Engine.uninstallClone(...)`: 2/2 inside shared queue.
+  - `Engine.stopClone(...)`: 1/1 inside shared queue.
+  - `Engine.clearCloneData(...)`: 1/1 inside shared queue.
+  - `Engine.isGmsInstalled(...)`: 4/4 inside shared queue.
+  - `Engine.setGmsEnabled(...)`: 1/1 inside shared queue.
+- Focused validation total: 11/11 checks passed.
+- LIMITATION: this is source-level validation of fetched files and test invariants. It is not execution of either full Python contract, Android Gradle compilation, emulator instrumentation or physical-device validation.
+
+Safety / implementation scope:
+- Only the two named Python test files were changed for this correction. No Java/Kotlin source, Android resources, workflow YAML, Engine, CloneStore, reservation journal, profiles or user data were changed.
+- AddApp guards and all fail-closed creation/rollback logic remain unchanged.
+- No Clone, account, credential, token, session, cookie, media or reservation was created, deleted, reset or released for this work.
+
+Next action:
+- The available GitHub connection does not expose a manual workflow-dispatch action; no new run is claimed.
+- Start a NEW full workflow-dispatch on the latest feature head after this doc commit. Do not retry failed steps from run #1685 because they would run against old SHA `d3ab615c5c7734da4a7a5dd60e5fa2f1b8528db9`.
+- Verify new run head SHA, then inspect steps 36 and 37 and all subsequent steps, full Android instrumentation, API 21/API 27, source audit, Release compile and APK audit. Do not treat skipped steps as passed.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1685 steps 31–35 passed; step 36 failed at the broad stale assertion; step 37 and later steps were skipped.
+- VERIFIED_BY_SOURCE_REVIEW: all MainActivity Engine method calls checked for shared queue containment; six categories, 11/11 call sites queued.
+- IMPLEMENTED_NOT_VERIFIED: two Python contract files updated, committed and read back.
+- FOCUSED_SOURCE_REVIEW: 11/11 source-level checks passed.
+- NOT VERIFIED: full execution of step 36/37 scripts, remaining workflow contracts, instrumentation, API 21/API 27, source audit, Release build/package/APK audit, physical device.
+
+PR governance:
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base `main`; no merge, rebase or force-push.
+- Main remains untouched.
+
