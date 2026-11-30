@@ -260,3 +260,11 @@ for index in range(1, 5):
     assert f'android:fillColor="@color/settings_wave_layer_{index}"' in wave_overlay
 assert "#" not in wave_background and "#" not in wave_overlay
 assert "R.drawable.bg_settings_wave" in profile_editor
+
+# Product microcopy must not promise unlimited capacity or unverified complete isolation.
+truthful_tagline = 'tagline.setText(fa ? "مدیریت چندفضایی · حریم خصوصی · کنترل" : "Multi-space · privacy · control");'
+assert truthful_tagline in hub
+assert truthful_tagline in profile_editor
+for source in (hub, profile_editor):
+    assert "Secure · Isolated · Unlimited" not in source
+    assert "امن · ایزوله · نامحدود" not in source
