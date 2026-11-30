@@ -104,6 +104,13 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private final Map<String, View> categoryHeaders = new LinkedHashMap<>();
     private final Map<String, LinearLayout> categoryContents = new LinkedHashMap<>();
     private final Map<String, Boolean> categoryExpanded = new HashMap<>();
+    private final Map<String, Integer> categoryRenderPositions = new HashMap<>();
+    private final Set<String> materializingCategories = new HashSet<>();
+    private final List<String> pendingCategoryRenders = new ArrayList<>();
+    private boolean categoryRenderBatchPosted;
+    private static final int FIELD_CARDS_PER_BATCH = 4;
+    private static final long FIELD_RENDER_FRAME_DELAY_MS = 16L;
+    private final Runnable categoryRenderBatch = this::renderPendingCategoryBatch;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private ViewTreeObserver.OnScrollChangedListener viewportScrollListener;
     private ViewTreeObserver.OnGlobalLayoutListener viewportLayoutListener;
@@ -126,7 +133,8 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             for (Map.Entry<String, View> entry : categoryHeaders.entrySet()) {
                 String categoryKey = entry.getKey();
                 if (materializedCategories.contains(categoryKey)
-                        || !Boolean.TRUE.equals(categoryExpanded.get(categoryKey))) {
+                        || !Boolean.TRUE.equals(categoryExpanded.get(categoryKey))
+                        || materializingCategories.contains(categoryKey)) {
                     continue;
                 }
                 View header = entry.getValue();
@@ -402,6 +410,10 @@ private TextView title() {
         categoryHeaders.clear();
         categoryContents.clear();
         categoryExpanded.clear();
+        categoryRenderPositions.clear();
+        materializingCategories.clear();
+        pendingCategoryRenders.clear();
+        categoryRenderBatchPosted = false;
 
         TextView identity = new TextView(this);
         identity.setText(cloneMode
@@ -520,38 +532,123 @@ private TextView title() {
         }
     }
 
+    /**
+     * Enqueues one category without constructing field Views synchronously. All profile
+     * cards share one fair renderer, so searching several categories cannot multiply the
+     * per-frame work budget.
+     */
     private void materializeCategory(String categoryKey) {
-        if (categoryKey == null || materializedCategories.contains(categoryKey)) return;
+        if (categoryKey == null || materializedCategories.contains(categoryKey)
+                || materializingCategories.contains(categoryKey)) return;
         List<FieldPresentation> fields = fieldsByCategory.get(categoryKey);
         LinearLayout content = categoryContents.get(categoryKey);
         if (fields == null || content == null) return;
 
-        // Build the complete category before attaching any card. The category is marked
-        // materialized only after all Views have been successfully attached.
-        List<View> cards = new ArrayList<>(fields.size());
-        for (FieldPresentation presentation : fields) {
-            View card = buildFieldCard(
-                    presentation.field, presentation.effective, presentation.status);
-            card.setTag(FIELD_VIEW_TAG_PREFIX + presentation.field.key);
-            cards.add(card);
-        }
-        for (int i = 0; i < fields.size(); i++) {
-            FieldPresentation presentation = fields.get(i);
-            View card = cards.get(i);
-            presentation.card = card;
-            content.addView(card);
-        }
-        materializedCategories.add(categoryKey);
+        content.removeAllViews();
+        categoryRenderPositions.put(categoryKey, 0);
+        materializingCategories.add(categoryKey);
+        pendingCategoryRenders.add(categoryKey);
+        scheduleCategoryRenderBatch();
+    }
 
-        String query = searchInput == null ? "" : searchInput.getText().toString().trim()
-                .toLowerCase(Locale.ROOT);
+    private void scheduleCategoryRenderBatch() {
+        if (editorDestroyed || categoryRenderBatchPosted || pendingCategoryRenders.isEmpty()) return;
+        categoryRenderBatchPosted = true;
+        mainHandler.postDelayed(categoryRenderBatch, FIELD_RENDER_FRAME_DELAY_MS);
+    }
+
+    private boolean categoryStillNeeded(String categoryKey) {
+        if (editorDestroyed) return false;
+        String query = searchInput == null ? ""
+                : searchInput.getText().toString().trim().toLowerCase(Locale.ROOT);
+        List<FieldPresentation> fields = fieldsByCategory.get(categoryKey);
+        if (fields == null) return false;
         if (!query.isEmpty()) {
             for (FieldPresentation presentation : fields) {
-                if (presentation.card != null) {
-                    presentation.card.setVisibility(
-                            presentation.searchableText.contains(query) ? View.VISIBLE : View.GONE);
-                }
+                if (presentation.searchableText.contains(query)) return true;
             }
+            return false;
+        }
+        return Boolean.TRUE.equals(categoryExpanded.get(categoryKey));
+    }
+
+    private void cancelCategoryMaterialization(String categoryKey) {
+        if (categoryKey == null || !materializingCategories.remove(categoryKey)) return;
+        for (int i = pendingCategoryRenders.size() - 1; i >= 0; i--) {
+            if (categoryKey.equals(pendingCategoryRenders.get(i))) {
+                pendingCategoryRenders.remove(i);
+            }
+        }
+        categoryRenderPositions.remove(categoryKey);
+        LinearLayout content = categoryContents.get(categoryKey);
+        if (content != null) content.removeAllViews();
+        List<FieldPresentation> fields = fieldsByCategory.get(categoryKey);
+        if (fields != null) {
+            for (FieldPresentation presentation : fields) presentation.card = null;
+        }
+    }
+
+    private void renderPendingCategoryBatch() {
+        categoryRenderBatchPosted = false;
+        if (editorDestroyed) return;
+
+        int cardsBuilt = 0;
+        int categoriesVisited = 0;
+        while (!pendingCategoryRenders.isEmpty()
+                && cardsBuilt < FIELD_CARDS_PER_BATCH
+                && categoriesVisited < pendingCategoryRenders.size() + 1) {
+            String categoryKey = pendingCategoryRenders.remove(0);
+            categoriesVisited++;
+            if (!materializingCategories.contains(categoryKey)) continue;
+            if (!categoryStillNeeded(categoryKey)) {
+                cancelCategoryMaterialization(categoryKey);
+                continue;
+            }
+
+            List<FieldPresentation> fields = fieldsByCategory.get(categoryKey);
+            LinearLayout content = categoryContents.get(categoryKey);
+            if (fields == null || content == null) {
+                cancelCategoryMaterialization(categoryKey);
+                continue;
+            }
+
+            Integer savedPosition = categoryRenderPositions.get(categoryKey);
+            int position = savedPosition == null ? 0 : savedPosition;
+            while (position < fields.size() && cardsBuilt < FIELD_CARDS_PER_BATCH) {
+                if (!categoryStillNeeded(categoryKey)) {
+                    cancelCategoryMaterialization(categoryKey);
+                    break;
+                }
+                FieldPresentation presentation = fields.get(position);
+                View card = buildFieldCard(
+                        presentation.field, presentation.effective, presentation.status);
+                card.setTag(FIELD_VIEW_TAG_PREFIX + presentation.field.key);
+                String query = searchInput == null ? ""
+                        : searchInput.getText().toString().trim().toLowerCase(Locale.ROOT);
+                card.setVisibility(query.isEmpty()
+                        || presentation.searchableText.contains(query) ? View.VISIBLE : View.GONE);
+                presentation.card = card;
+                content.addView(card);
+                position++;
+                cardsBuilt++;
+            }
+
+            if (!materializingCategories.contains(categoryKey)) continue;
+            if (position >= fields.size()) {
+                categoryRenderPositions.remove(categoryKey);
+                materializingCategories.remove(categoryKey);
+                materializedCategories.add(categoryKey);
+            } else {
+                categoryRenderPositions.put(categoryKey, position);
+                // Round-robin: unfinished categories move behind the other queued categories.
+                pendingCategoryRenders.add(categoryKey);
+            }
+        }
+
+        if (!pendingCategoryRenders.isEmpty()) {
+            scheduleCategoryRenderBatch();
+        } else if (searchInput == null || searchInput.getText().toString().trim().isEmpty()) {
+            scheduleViewportMaterialization();
         }
     }
 
@@ -559,7 +656,11 @@ private TextView title() {
         boolean expanded = !Boolean.TRUE.equals(categoryExpanded.get(categoryKey));
         categoryExpanded.put(categoryKey, expanded);
         String query = searchInput == null ? "" : searchInput.getText().toString().trim();
-        if (expanded) materializeCategory(categoryKey);
+        if (expanded) {
+            materializeCategory(categoryKey);
+        } else if (searchInput == null || searchInput.getText().toString().trim().isEmpty()) {
+            cancelCategoryMaterialization(categoryKey);
+        }
 
         LinearLayout section = categoryContents.get(categoryKey);
         if (section != null) {
@@ -608,7 +709,12 @@ private TextView title() {
     protected void onDestroy() {
         editorDestroyed = true;
         mainHandler.removeCallbacks(viewportMaterializationCheck);
+        mainHandler.removeCallbacks(categoryRenderBatch);
         viewportMaterializationPosted = false;
+        categoryRenderBatchPosted = false;
+        pendingCategoryRenders.clear();
+        materializingCategories.clear();
+        categoryRenderPositions.clear();
         detachViewportListeners();
         super.onDestroy();
     }
@@ -815,9 +921,17 @@ private TextView title() {
         }
 
         if (searching) {
-            // Materialize every category with at least one hit before applying visibility.
+            // Search matches are queued; a single fair renderer builds their cards in bounded batches.
             for (String categoryKey : fieldsByCategory.keySet()) {
                 if (matchingCategories.contains(categoryKey)) materializeCategory(categoryKey);
+            }
+        }
+
+        for (String categoryKey : new ArrayList<String>(materializingCategories)) {
+            if (searching && !matchingCategories.contains(categoryKey)) {
+                cancelCategoryMaterialization(categoryKey);
+            } else if (!searching && !Boolean.TRUE.equals(categoryExpanded.get(categoryKey))) {
+                cancelCategoryMaterialization(categoryKey);
             }
         }
 
