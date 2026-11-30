@@ -195,7 +195,9 @@ assert "ProfileDocumentStore" not in editor
 assert "ProfileStore" not in editor
 assert "ProfileDocumentEditorActivity.class" in settings
 assert "Advanced Location & Legacy Controls" in settings
-assert "Complete Environment Profile" in settings
+assert "Advanced Location & Legacy Controls" in settings
+assert "Clone Settings" in settings
+assert "CloneEnvironmentProfileActivity.class" not in settings, "Clone profile entry must route through the validated Spaces selection flow."
 global_legacy = (root / "java/com/veyravault/space/ui/GlobalEnvironmentActivity.java").read_text(encoding="utf-8")
 assert "Advanced Location & Legacy Metadata" in global_legacy
 assert "use Complete Environment Profile for the full Global field registry" in global_legacy
