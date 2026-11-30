@@ -4041,3 +4041,154 @@ PR governance:
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main. Do not merge, rebase or force-push.
 - Main remains untouched.
 
+
+
+53.0 DOC-FIRST SPEC — PRODUCT-WIDE SCREEN REDESIGN, SHARED NAVIGATION, COLLAPSIBLE SETTINGS AND NON-BLOCKING ADD-APP LOADING (2026-11-30)
+Status: SPEC_RECORDED — user explicitly requested a coordinated visual redesign and these functional UI corrections. Implementation must proceed in bounded, reviewable slices and be verified on the exact feature head. A design mockup or source commit alone is not a verified app screen.
+
+User intent:
+- Give every VeyraVault app screen one consistent, premium visual language while retaining page-specific information architecture and all working actions.
+- Produce an individual design composition for each primary destination and major settings/profile surface; do not treat a multi-screen collage as the implementation design.
+- Keep the five persistent destinations consistent: Dashboard, Spaces, Add (+), VPN, Settings.
+- Improve the Global Profile screen using the user's supplied 1024x1536 Persian RTL screenshot as the visual/structure reference.
+- Fix the Persian/English language action contrast/readability, improve the authenticated quick-lock control, and make the four major Settings categories genuinely collapsible.
+- Remove the several-second black/blank wait after Add (+) by showing immediate meaningful loading UI and moving package enumeration/label/icon resolution away from the main thread.
+- Continue outstanding P0 profile/runtime/data-isolation work without representing UI changes as proof that those P0 behaviors are complete.
+
+Repository baseline and source findings:
+- Feature branch at specification time: feat/veyra-vault-product-foundation; expected parent/head: d49af89db4c23e9e9b814ad5511be1c5cf3e14ff.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Main must remain untouched.
+- SettingsHubActivity currently adds Personalize, Environment Profiles, Security & Privacy and Tools & Diagnostics as sequential headings and rows; the headings do not own collapsible content containers.
+- BaseActivity.createLanguageAction() currently uses the lang_switch string resource and bg_pill_lightblue with a fixed accent foreground; this pairing is insufficiently contrast-safe in at least one Persian rendering configuration.
+- BaseActivity.createImmediateLockSwitch() correctly reuses SecurityManager, the configured PIN/Pattern and SecurityLockActivity; it must remain the only lock/unlock authority. The Settings header composition currently separates the SwitchCompat from the icon/label in an awkward order.
+- DashboardActivity, MainActivity/Spaces, SettingsHubActivity and ProfileDocumentEditorActivity maintain separate bottom-navigation implementations; AddAppActivity and VpnStatusActivity currently lack parity. The five destinations therefore do not use one shared visual component.
+- AddAppActivity.loadInstalledApps() currently enumerates launcher activities, loads labels/icons, sorts apps and fills allApps synchronously from onCreate on the UI thread. This is a credible cause of the visible blank/black delay immediately after Add (+).
+- VpnStatusActivity currently reports only Android's detected system VPN transport and explicitly says a dedicated VeyraVault VPN service/server has not been implemented. Redesign must preserve this honest read-only behavior.
+- ProfileDocumentEditorActivity already uses asynchronous repository reads/writes, exact Clone identity validation, Global/Clone-specific headers, lazy category materialization and a dedicated bottom navigation. Preserve these behaviors.
+
+Design system:
+- Use one semantic palette backed by UiPalette and the existing System/Light/Dark preference: soft neutral/lavender-tinted page background, clean surface cards, VeyraVault blue accent, restrained success/warning/error statuses, high-contrast primary text and quieter secondary text.
+- Consistent 16–22dp corner radii, density-independent spacing, card padding, subtle borders/elevation, consistent vector icon sizes, typography hierarchy and touch targets. Avoid excessive gradients, excessive pills and large decorative waves that consume vertical space.
+- Build layouts responsive to screen width, Android density, font scale and insets; use real RTL/LTR directionality rather than hard-coded right/left assumptions.
+- Persian/English text must be paired with localized contentDescriptions and readable button foreground/background combinations in both Light and Dark modes.
+- Bottom navigation: identical height, item widths, icon/label alignment, selected state, accessibility descriptions, center Add visual emphasis and click behavior. The five routes must point to the existing Activities; preserve Add's existing entry behavior and never represent an unconfigured VPN as connected.
+
+Individual page design requirements:
+A. DashboardActivity: premium brand header and readable locale/quick-lock actions; two separate Tehran and New York clock/date cards; honest device/region/network/VPN summaries; clone and space counts; security/Engine summary; preserve existing asynchronous read-only status loading, privacy hiding on pause and five-destination navigation.
+B. MainActivity (Spaces): preserve current Space groups, clone cards, GMS state, per-Clone configuration, launch, asynchronous refresh and safe uninstall behavior; refine hierarchy, card spacing, selection/accessibility and use the shared bottom bar. Do not change CloneStore/Engine semantics or package/user identity.
+C. AddAppActivity ("برنامه‌های من"): keep actual launchable-app enumeration, search, single Clone and batch Clone workflows. Show a branded loading/skeleton/Progress state immediately; enumerate PackageManager launchers and resolve labels/icons on a bounded background executor; publish immutable results to the main thread only while Activity is alive; preserve currentQuery typed during load; show explicit empty/error states; cancel/interruption-check work on destruction. Never move Clone provisioning off the existing AsyncCloneProvisionRepository or change its transaction ownership. Add the common bottom bar with Add selected.
+D. VpnStatusActivity: redesign as a dedicated honest status page with clear detected/not-detected state, explanatory card and setup/unconfigured state. It may show only live Android VPN transport detection; it must not fabricate server inventory, IP, country, duration, connect/disconnect or provider success. Add the shared bottom bar with VPN selected.
+E. SettingsHubActivity: maintain the four requested groups exactly: Personalize, Environment Profiles, Security & Privacy, Tools & Diagnostics. Each group has a real clickable header, chevron that changes direction/description, and child container switched GONE/VISIBLE; child clicks continue routing to the existing destinations. Use a sensible initial expanded state that reduces clutter and test it. Existing theme, launcher, Global/Clone, security, permissions, About, pending-reservation, diagnostics and backup placeholder entries remain discoverable. Add common bottom bar with Settings selected.
+F. ProfileDocumentEditorActivity (Global and per-Clone): use the supplied screenshot as content/structure reference: branded scope-aware title, Global/Clone badge, validated Clone display name/package/Space number when Clone mode, informative inheritance note, responsive search, accurate saved/applicable/review counters, category cards, field status/source clarity, accessible help affordances and sticky/clear save/reset actions where existing behavior supports them. Preserve async data loading/writes, lazy materialization, strict per-field Clone -> Global -> safe-default precedence, readback semantics and exact Clone identity. Do not label Stored/Resolved as Applied.
+G. GlobalEnvironmentActivity and Settings detail screens (Security, Permissions, About, Pending Reservations, Compatibility/Identity diagnostics, App Icon & Name): bring each to the same semantic design system incrementally; preserve screen-specific truthful statuses, existing navigation and permission/runtime boundaries. Each screen needs an individual design review, not blind conversion into a generic card list.
+H. Shared five-item navigation on every primary destination; use the same common implementation for Dashboard, Spaces, Add, VPN, Settings, and profile editor subpages. Deep settings subpages may also adopt it only where it does not conflict with their existing system flows or return affordances.
+
+Language action:
+- Replace low-contrast fixed styling with a semantic, theme-aware pill/surface and guaranteed contrast in Persian and English.
+- Keep the two languages visible in the control (for example Persian and English names) and indicate the action/current language clearly; do not rely on an opaque background tint.
+- Keep LocaleHelper.toggleLanguage() and recreation semantics; do not create a second language preference.
+
+Quick lock:
+- Use one compact aligned group with lock glyph, localized "قفل فوری / Instant Lock" label and a clearly visible real state switch.
+- Apply UiPalette-aware track/thumb/text colors and sufficient minimum touch target.
+- Keep SecurityManager.lockSession(), isLockEnabled(), isSessionUnlocked(), and SecurityLockActivity as the only authority. Switching OFF never unlocks; no PIN/Pattern still routes to Security Settings and resets the toggle OFF. No new credential store or bypass.
+
+Settings expand/collapse:
+- Four categories: Personalization, Environment Profiles, Security & Privacy, Tools & Diagnostics.
+- Chevron is a real button/header affordance with state description; tapping toggles only the corresponding child container.
+- Preserve all child views and their click handlers; collapsed children are GONE and excluded from accessibility traversal.
+- No settings value, profile value, Clone record or preference is changed when expanding/collapsing.
+- Search, if added to Settings Hub, filters child rows without making hidden or inaccessible actions silently unreachable; do not introduce a nonfunctional decorative field.
+
+Add (+) latency:
+- onCreate must not perform unbounded PackageManager query, icon loading, sorting or full-grid view construction on the main thread.
+- Loading UI must be installed before background work begins; there must be no empty black Activity surface while enumeration is in flight.
+- Worker results must be posted to main only when Activity is not finishing/destroyed and generation/query state is current.
+- Prevent duplicate workers on recreation where feasible; clear references and shut down owned executor on destroy.
+- Surface a stable empty state if no launchable apps exist, and a retryable failure state on SecurityException/PackageManager failure. Do not silently report zero apps for an enumeration failure.
+
+Safety and architecture boundaries:
+- UI-only changes must not rewrite or migrate SharedPreferences schemas, CloneStore, reservation journal, package/user mapping, Clone identities, installed packages, accounts, credentials, tokens, cookies, sessions, databases, app-private data, Engine data, VPN routes, host GPS or host system settings.
+- Do not alter Engine/Clone provisioning transaction or delete/clear app data to improve performance.
+- Keep all app profile writes in existing asynchronous repositories and retain exact composite Clone identity (packageName, virtualUserId).
+- Keep Global profile persistence separate from Clone documents. A visual status chip must derive from actual existing state, not from color alone.
+- Keep the VPN screen read-only and honest until a separately approved, real provider/VpnService design exists.
+- Do not add permissions or exported components for purely visual changes.
+- Maintain minSdk/API 21 compatibility and API 27 / modern API behavior; avoid APIs unavailable on minSdk without guarded fallback.
+- Do not claim physical-device rendering/performance verified from emulator or static source contracts.
+
+Implementation slices and checklist:
+Slice 0 — SPEC / inventory:
+[ ] SPEC_RECORDED: append this full request, baseline findings, page design requirements, boundaries and acceptance tests to the authoritative execution TXT.
+[ ] SPEC_RECORDED: maintain an individual page inventory and shared design tokens; preserve the user's screenshot as a Global Profile editor design reference.
+[ ] SPEC_RECORDED: inspect existing contract tests before source edits and update stale expectations instead of removing regression coverage.
+
+Slice 1 — shared shell:
+[ ] IN_PROGRESS after spec verification: implement theme-aware language action and improved real quick-lock presentation in BaseActivity.
+[ ] Implement one reusable five-destination bottom-navigation component with Dashboard/Spaces/Add/VPN/Settings routes and a per-screen selected state.
+[ ] Wire Dashboard, Spaces, Add, VPN, Settings and Profile Document editor to that exact shared component.
+[ ] Add source-contract checks for consistent destinations, active state, accessibility and RTL/LTR.
+
+Slice 2 — Settings:
+[ ] Implement four real collapsible Settings categories and test expand/collapse, chevrons, child reachability and no data mutation.
+[ ] Restyle Global/Clone Profile editor to the screenshot's hierarchy while preserving all async/lazy resolver/readback behavior.
+[ ] Correct the language button's foreground/background contrast in both themes and verify visible text.
+[ ] Improve quick-lock control without altering authentication semantics.
+[ ] Add RTL/LTR and accessibility checks.
+
+Slice 3 — Add App:
+[ ] Install loading/empty/error UI synchronously before dispatching PackageManager enumeration.
+[ ] Move queryIntentActivities/loadLabel/loadIcon and sorting to a background worker; post only immutable/current results to UI.
+[ ] Preserve search, single/batch Clone and repository-owned transaction semantics.
+[ ] Add a deterministic contract test for non-blocking startup and stale/destroyed Activity guards.
+[ ] Verify with timing/instrumentation that the first frame/loading state precedes PackageManager result rendering.
+
+Slice 4 — page-specific visual redesign:
+[ ] Dashboard individual redesign and functional regression tests.
+[ ] Spaces individual redesign while preserving card/action semantics.
+[ ] VPN individual redesign with honest read-only state.
+[ ] Settings Hub individual redesign, including collapsible categories.
+[ ] Add App individual redesign with immediate loading screen.
+[ ] Profile Global and Clone editor individual redesign.
+[ ] Global Environment, Security, Permissions, About, Pending Reservations, Diagnostics, Compatibility and App Icon/Name page-by-page consistency pass.
+
+Slice 5 — P0 priority continuation:
+[ ] Re-read remaining P0 profile/runtime/account/session isolation blockers and current stage statuses in this execution document.
+[ ] Continue only the next bounded P0 task with its own DOC-FIRST specification, read-only inventory and non-destructive tests.
+[ ] Do not mark AccountManager package-scope, unique virtual-user allocation, cookies/database/SharedPreferences isolation or real-device runtime readback complete without their specified evidence.
+
+Verification and acceptance criteria:
+1. All five primary destinations show the same bottom navigation structure, with correct active item and working route; Add remains the centered prominent action.
+2. Dashboard, Spaces, Add, VPN and Settings each retain their own screen-specific information hierarchy, current actions and truthful status.
+3. Global editor header reads "تنظیمات اصلی VeyraVault / VeyraVault Global App Settings". Clone editor shows validated display name, exact package name and canonical Space number.
+4. Language control text remains legible in Persian RTL and English LTR under Light, Dark and System modes; no same-color text/background pairing.
+5. Quick-lock label/icon/switch is aligned; actual authenticated lock behavior remains unchanged; toggle OFF cannot unlock.
+6. Each Settings category collapses/expands with an accessible chevron; child destinations remain reachable; no data write occurs from toggling.
+7. Add screen renders a non-black loading state immediately; package scan/icon work is off main thread; results/empty/error states render correctly; no stale callbacks update destroyed Activity.
+8. Add single and batch Clone flow still uses AsyncCloneProvisionRepository and original exact transaction outcome handling.
+9. Existing Dashboard clocks/date, async clone counts, security privacy hiding, network/VPN truthfulness and Engine summary remain unchanged.
+10. Existing Spaces Clone list/card/launch/configuration/GMS/uninstall/undo/error handling remains unchanged.
+11. Profile resolution remains per-field exact Clone override -> Global -> safe isolated default; host remains outside Clone fallback; Stored/Resolved never equals APPLIED without readback.
+12. No CloneStore identity/record, reservation, account, credential, token, session, cookie, media, app-private data or VPN/GPS/network data is changed by UI redesign.
+13. Run all existing and new Python contract tests, Android instrumentation, API 21 and API 27 tests, Source Audit, unsigned Release compile/APK audit, and signed-job verification on exact head.
+14. Review every primary screen in Persian RTL and English LTR; run theme/accessibility/font-scale checks. Emulator is not physical-device proof.
+
+Rollback/recovery:
+- Keep changes grouped by page/shared component in separate small commits where possible; no force-push/rebase.
+- If a screen fails compile or regression, revert only its presentation-layer commit while preserving approved docs and unrelated page work.
+- Do not delete user data or uninstall Clones to recover a UI test.
+- Never disable tests, skip instrumentation, or weaken production safety checks to obtain a green workflow.
+- Preserve PR #4 OPEN + DRAFT + UNMERGED and main untouched.
+
+Out of scope:
+- Actual VPN provider/service/server implementation, fake IP/server inventory or connect/disconnect controls without a real provider.
+- Clone identity/allocator/Engine/account/session/cookie/database storage redesign, Room migration/cutover or any deletion/reset.
+- Claims that profile values are applied to third-party apps without target-process readback.
+- Any change to Android host locale, timezone, GPS, public IP, VPN route or network identity.
+
+Task state at specification time:
+- SPEC_RECORDED: full page inventory, requested UX behavior, safety boundaries and acceptance criteria are recorded by this amendment.
+- IMPLEMENTED_NOT_VERIFIED: existing prior foundations (five destinations, theme manager, quick lock, profile editor hierarchy/lazy materialization) exist but are not a complete all-screen redesign.
+- IN_PROGRESS: detailed source/test audit and bounded shared-shell implementation planning.
+- NOT_VERIFIED: new mockups, all-screen source changes, Settings collapsing behavior, language contrast fix, quick-lock redesign, AddApp latency correction, visual RTL/LTR, physical-device behavior.
+
