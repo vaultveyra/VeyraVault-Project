@@ -5172,3 +5172,45 @@ Checklist:
 [ ] PATTERN_CANVAS_DP_AND_CONTRAST_IMPLEMENTED.
 [ ] PIN_PATTERN_AUTHENTICATION_CONTRACT_REVIEWED.
 [ ] EXACT_HEAD_CI_AND_DEVICE_LOCK_REVIEW_RECORDED.
+
+54.0.6 IMPLEMENTATION RECORD — RESPONSIVE DUAL-THEME SECURITY LOCK AND PATTERN CANVAS (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head CI and runtime checks.
+
+Source changes:
+- SecurityLockActivity.java:
+  - prior blob 2d988bc0ba6e0af8dc966ce29c5fcf41d14b0bb0
+  - current blob baf7b26b3eb10e4ae2dc6deb6d96793f75e5b1b1
+  - commit 823885ff051763ca0251513458a73cde7167d650
+  - Replaces the fixed navy page, white/gray-only labels, raw pixel padding and fixed 720x720 Pattern canvas with the shared UiPalette, an elevated branded security card, density-independent spacing, a scrollable surface and a square Pattern canvas bounded by measured screen width.
+  - PIN/Pattern selection, minimum PIN length, minimum Pattern length, setLockCredential, verifyCredential, lockout handling and onBackPressed behavior are retained.
+- PatternLockView.java:
+  - prior blob 198073247e1d31f05b7d28042442f069a0c0c94d
+  - current blob 18b20e05d300bb3af935c1af4decc12482e4ba21
+  - commit c240e29dca62c2eb2895cdd8b8c1b22013a30392
+  - Replaces fixed colors and raw drawing dimensions with semantic theme colors and dp-scaled dot/stroke dimensions; touch radius is tied to actual canvas dimensions and density. The nine node indices and ordered encoded sequence are unchanged. MotionEvent.ACTION_CANCEL safely resets an interrupted gesture.
+- Regression contract:
+  - scripts/test_settings_detail_visual_system_contract.py
+  - previous blob 026b1a02c7513b1defa1c13456a7d2e1bb6c2e57
+  - current blob dd6c026b846fe82744c878bece3d95819206f628
+  - commit 74c12d6613e7b2e122d37afc079c5530f54adf12
+  - Existing Settings/Global Environment/Security Settings/Permissions checks remain. Added static assertions for lock theme tokens, responsive dimensions, PIN/Pattern authority, lockout and Back behavior, semantic Pattern colors/dimensions and removal of fixed lock colors/dimensions.
+- The already existing workflow invokes test_settings_detail_visual_system_contract.py in its Python contract job. Workflow definition is unchanged by this slice.
+
+Safety review:
+- No SecurityManager credential store, PIN hash, Pattern hash, lockout timestamp, timeout policy, session flag or Device Admin state was edited.
+- No new unlock path, back-door, biometric claim, permission, manifest or persistence key was introduced.
+- SecurityLockActivity still has no ordinary five-destination navigation, because an active lock must not offer a shortcut away from authentication.
+- The Pattern sequence still concatenates the same selected logical indices in order. Only display geometry and palette changed.
+- No data/Clone/Engine/repository path was changed.
+
+Verification state:
+- Changes and the test contract were fetched back from GitHub after writes; readback confirms their current blobs.
+- Static source review confirms the required credential call sites and Back branch remain.
+- The test contract has been added but has not yet been executed by GitHub Actions on the final head.
+- No physical-device lock/pattern interaction is claimed as verified.
+
+Checklist:
+[ x ] SECURITY_LOCK_DUAL_THEME_RESPONSIVE_IMPLEMENTED.
+[ x ] PATTERN_CANVAS_DP_AND_CONTRAST_IMPLEMENTED.
+[ x ] PIN_PATTERN_AUTHENTICATION_CONTRACT_REVIEWED (source comparison only; runtime remains not verified).
+[ ] EXACT_HEAD_CI_AND_DEVICE_LOCK_REVIEW_RECORDED.
