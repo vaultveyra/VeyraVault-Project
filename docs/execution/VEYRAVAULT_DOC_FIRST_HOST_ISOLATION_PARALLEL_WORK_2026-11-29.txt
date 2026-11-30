@@ -2352,3 +2352,37 @@ Task states:
 - NOT_VERIFIED: all tests and screenshot review on corrected head.
 - OUTSTANDING: determine why no CI run/status is associated with the current PR head; inspect workflow triggers and PR checks without changing PR state.
 - PR #4 must remain OPEN + DRAFT + UNMERGED; main remains untouched.
+
+
+36. CI TRIGGER INVESTIGATION AND PRECISE VALIDATION BOUNDARY (2026-11-30)
+Status: INVESTIGATION_COMPLETE — corrected-head CI remains BLOCKED / NOT VERIFIED.
+Live PR metadata:
+- PR #4 is OPEN, DRAFT=true, MERGED=false.
+- Head branch: feat/veyra-vault-product-foundation.
+- Current PR head: 8eb1a93779c408e3ff66bd09c01c461411118914.
+- Base branch: main; base SHA 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- No PR state transition, merge, base change or main modification was performed.
+Workflow investigation:
+- .github/workflows/build-and-audit.yml exists on the feature branch.
+- It declares pull_request targeting main, workflow_dispatch, and push targeting main only.
+- Therefore a push to the feature branch alone is not expected to trigger the push event; PR synchronize events should trigger because PR #4 targets main.
+- GitHub Actions API query for branch feat/veyra-vault-product-foundation returned 1540 total workflow runs; latest listed run at investigation time was #1681, ID 46366329706, event pull_request, conclusion SUCCESS, created 2026-11-30T06:26:25Z.
+- Run #1681 jobs: Build and audit unsigned APK SUCCESS; isolated signing job SKIPPED (expected for pull_request). It uploaded instrumentation report artifact 15353170239 and unsigned build artifact 15353056894.
+- Run #1681's workflow-run head_sha is c850986c826d7198e7c1c1a4171bce0c83903344; its pull_requests payload shows current PR head 8eb1a93779c408e3ff66bd09c01c461411118914. The run was created before the header source correction commits and cannot validate them. Its successful result is evidence for the earlier pre-correction workflow snapshot only.
+- Runs #1680 and many earlier rapid intermediate runs were cancelled; they are not final validation evidence.
+- fetch_commit_workflow_runs wrapper and combined-status wrapper returned empty results for current head 8eb1a937...; direct Actions API listing confirms no newer run after the latest source/test/doc commits in the returned recent run list.
+- The workflow YAML itself is present and correctly declares pull_request; no missing workflow_dispatch trigger was found. The precise reason why the later API-written commits did not create a newer PR run is not proven. One possible cause is the credential/event behavior used for API commits, but this remains a hypothesis, not a verified diagnosis.
+- Available GitHub connector actions in this session expose workflow run/job reads and rerun of existing jobs, but no workflow_dispatch/create-run action. The generic GitHub fetch action is GET-only. Do not pretend a manual dispatch was performed.
+Required next step:
+1. Obtain a new PR-triggered workflow run for the exact current PR head 8eb1a937... through an authorized GitHub Actions UI/manual dispatch or a push performed by a credential/event path that is confirmed to trigger PR synchronize.
+2. Verify the run's pull_requests[].head.sha equals the intended current PR head; do not confuse workflow run head_sha (which may be a PR merge ref) with PR head SHA.
+3. Confirm all source contract checks, Android instrumentation, API 21, API 27, Release build, source audit and APK audit succeed on that run. PR signing remains skipped by workflow design; do not call its unsigned artifact signed.
+4. Review actual screenshots for Global/Clone in Persian RTL and English LTR before claiming visual parity.
+Task states:
+- VERIFIED: PR #4 remains Open + Draft + Unmerged; base main; exact current PR head recorded.
+- VERIFIED: workflow file exists and pull_request trigger targets main.
+- VERIFIED: Run #1681 completed SUCCESS for its earlier snapshot; build/audit job succeeded and signing was skipped.
+- NOT_VERIFIED: header source correction and test-contract correction at current PR head.
+- BLOCKED: obtaining a new current-head PR run via available connector actions.
+- DEFERRED: physical Huawei DUB-LX1 test and signed release artifact for corrected code.
+No application source change was made during this investigation. No CloneStore, clone, account, session, token, cookie, Room runtime, or main-branch data was changed.
