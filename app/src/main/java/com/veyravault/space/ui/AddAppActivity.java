@@ -67,104 +67,172 @@ public class AddAppActivity extends BaseActivity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(UiPalette.page(getApplicationContext()));
+        root.setBackgroundColor(UiPalette.page(this));
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(20), dp(22), dp(20), dp(12));
+        // Brand identity and a real back affordance; icons are local vectors.
+        LinearLayout brandHeader = new LinearLayout(this);
+        brandHeader.setOrientation(LinearLayout.HORIZONTAL);
+        brandHeader.setGravity(Gravity.CENTER_VERTICAL);
+        brandHeader.setPadding(dp(16), dp(10), dp(16), dp(4));
 
-        final TextView batchBtn = new TextView(this);
-        batchBtn.setText(getString(R.string.batch_clone));
-        batchBtn.setTextColor(UiPalette.accent(getApplicationContext()));
-        batchBtn.setBackgroundResource(R.drawable.bg_pill_lightblue);
-        batchBtn.setPadding(dp(16), dp(9), dp(16), dp(9));
-        batchBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        batchBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                batchMode = !batchMode;
-                batchSelected.clear();
-                batchConfirmBtn.setVisibility(batchMode ? View.VISIBLE : View.GONE);
-                renderGrid(currentQuery);
-            }
-        });
-        header.addView(batchBtn);
+        ImageView shield = new ImageView(this);
+        shield.setImageResource(R.drawable.ic_veyra_shield_mark);
+        shield.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        shield.setContentDescription(fa ? "نشان VeyraVault" : "VeyraVault shield");
+        brandHeader.addView(shield, new LinearLayout.LayoutParams(dp(38), dp(42)));
 
-        TextView title = new TextView(this);
-        title.setText(getString(R.string.my_apps));
-        title.setTextSize(20f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        title.setGravity(Gravity.CENTER);
-        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout brandCopy = new LinearLayout(this);
+        brandCopy.setOrientation(LinearLayout.VERTICAL);
+        brandCopy.setPadding(dp(9), 0, dp(8), 0);
+        TextView brandName = new TextView(this);
+        brandName.setText("VeyraVault");
+        brandName.setTextSize(18f);
+        brandName.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        brandName.setTextColor(UiPalette.textPrimary(this));
+        brandCopy.addView(brandName);
+        TextView brandTagline = new TextView(this);
+        brandTagline.setText(fa ? "فضاهای مستقل و مدیریت امن" : "Independent spaces, managed securely");
+        brandTagline.setTextSize(10.5f);
+        brandTagline.setTextColor(UiPalette.muted(this));
+        brandCopy.addView(brandTagline);
+        brandHeader.addView(brandCopy, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView backBtn = new TextView(this);
-        backBtn.setText("→");
-        backBtn.setTextSize(24f);
-        backBtn.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        backBtn.setPadding(dp(12), 0, dp(12), 0);
-        backBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
+        backBtn.setText(fa ? "→" : "←");
+        backBtn.setTextSize(23f);
+        backBtn.setTextColor(UiPalette.textPrimary(this));
+        backBtn.setGravity(Gravity.CENTER);
+        backBtn.setMinimumWidth(dp(44));
+        backBtn.setMinimumHeight(dp(44));
+        backBtn.setContentDescription(fa ? "بازگشت" : "Back");
+        backBtn.setOnClickListener(v -> finish());
+        brandHeader.addView(backBtn);
+        root.addView(brandHeader);
+
+        // These are the same locale and authenticated quick-lock actions used elsewhere.
+        LinearLayout utilityRow = new LinearLayout(this);
+        utilityRow.setOrientation(LinearLayout.HORIZONTAL);
+        utilityRow.setGravity(Gravity.CENTER_VERTICAL);
+        utilityRow.setPadding(dp(16), dp(6), dp(16), dp(12));
+        utilityRow.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams lockControlParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
+        lockControlParams.setMarginStart(dp(8));
+        utilityRow.addView(createQuickLockControl(fa), lockControlParams);
+        root.addView(utilityRow);
+
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.setPadding(dp(18), dp(3), dp(18), dp(8));
+
+        LinearLayout titleCopy = new LinearLayout(this);
+        titleCopy.setOrientation(LinearLayout.VERTICAL);
+        TextView title = new TextView(this);
+        title.setText(getString(R.string.my_apps));
+        title.setTextSize(21f);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        title.setTextColor(UiPalette.textPrimary(this));
+        titleCopy.addView(title);
+        TextView subtitle = new TextView(this);
+        subtitle.setText(fa
+                ? "فهرست برنامه‌های قابل اجرا روی این دستگاه"
+                : "Launchable apps available on this device");
+        subtitle.setTextSize(11f);
+        subtitle.setTextColor(UiPalette.muted(this));
+        subtitle.setPadding(0, dp(3), 0, 0);
+        titleCopy.addView(subtitle);
+        titleRow.addView(titleCopy, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView batchBtn = new TextView(this);
+        batchBtn.setText(fa ? "انتخاب چندگانه" : "Select multiple");
+        batchBtn.setTextColor(UiPalette.accent(this));
+        batchBtn.setBackgroundResource(R.drawable.bg_pill_lightblue);
+        batchBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
+        batchBtn.setMinHeight(dp(42));
+        batchBtn.setTextSize(11.5f);
+        batchBtn.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        batchBtn.setGravity(Gravity.CENTER);
+        batchBtn.setOnClickListener(v -> {
+            batchMode = !batchMode;
+            batchSelected.clear();
+            batchConfirmBtn.setVisibility(batchMode ? View.VISIBLE : View.GONE);
+            batchBtn.setText(batchMode
+                    ? (fa ? "لغو انتخاب" : "Cancel selection")
+                    : (fa ? "انتخاب چندگانه" : "Select multiple"));
+            renderGrid(currentQuery);
         });
-        header.addView(backBtn);
-        root.addView(header);
+        titleRow.addView(batchBtn);
+        root.addView(titleRow);
 
         EditText searchEt = new EditText(this);
-        searchEt.setHint("🔍  " + getString(R.string.search_apps));
-        searchEt.setBackgroundResource(R.drawable.bg_card_rounded);
+        searchEt.setHint("⌕  " + getString(R.string.search_apps));
+        searchEt.setHintTextColor(UiPalette.muted(this));
+        searchEt.setTextColor(UiPalette.textPrimary(this));
+        searchEt.setBackground(searchFieldBackground());
         searchEt.setSingleLine(true);
         searchEt.setTextSize(14f);
-        searchEt.setPadding(dp(18), dp(13), dp(18), dp(13));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+        searchEt.setPadding(dp(16), dp(12), dp(16), dp(12));
+        searchEt.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        searchEt.setContentDescription(fa ? "جست‌وجوی برنامه‌ها" : "Search installed apps");
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.setMargins(dp(20), dp(8), dp(20), dp(16));
-        root.addView(searchEt, slp);
+        searchParams.setMargins(dp(16), dp(5), dp(16), dp(12));
+        root.addView(searchEt, searchParams);
 
         ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(false);
+        sv.setClipToPadding(false);
         LinearLayout appContent = new LinearLayout(this);
         appContent.setOrientation(LinearLayout.VERTICAL);
-        appContent.setPadding(dp(14), dp(10), dp(14), dp(16));
+        appContent.setPadding(dp(14), dp(8), dp(14), dp(16));
+
         loadingStatus = new TextView(this);
-        loadingStatus.setText(fa ? "در حال آماده‌سازی فهرست برنامه‌ها…" : "Preparing your app list…");
+        loadingStatus.setText(fa
+                ? "در حال آماده‌سازی فهرست برنامه‌ها…"
+                : "Preparing your app list…");
         loadingStatus.setTextSize(13f);
         loadingStatus.setTextColor(UiPalette.textSecondary(this));
         loadingStatus.setGravity(Gravity.CENTER);
         loadingStatus.setPadding(dp(18), dp(22), dp(18), dp(22));
-        loadingStatus.setBackgroundResource(R.drawable.bg_card_rounded);
+        loadingStatus.setBackground(loadStateBackground());
         appContent.addView(loadingStatus, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         grid = new GridLayout(this);
         grid.setColumnCount(3);
         grid.setPadding(0, dp(8), 0, dp(24));
         grid.setVisibility(View.GONE);
         appContent.addView(grid);
         sv.addView(appContent);
-        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(sv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         batchConfirmBtn = new Button(this);
         batchConfirmBtn.setBackgroundResource(R.drawable.bg_pill_blue);
         batchConfirmBtn.setTextColor(Color.WHITE);
         batchConfirmBtn.setVisibility(View.GONE);
         batchConfirmBtn.setText(fa ? "کلون کردن برنامه‌های انتخابی" : "Clone Selected Apps");
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams batchConfirmParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.setMargins(dp(20), dp(10), dp(20), dp(20));
-        batchConfirmBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (cloneOperationRunning || batchSelected.isEmpty()) return;
-                List<InstalledApp> selected = new ArrayList<InstalledApp>();
-                for (InstalledApp app : allApps) {
-                    if (batchSelected.contains(app.pkg)) selected.add(app);
-                }
-                cloneOperationRunning = true;
-                batchConfirmBtn.setEnabled(false);
-                cloneBatchAt(selected, 0, 0, 0);
+        batchConfirmParams.setMargins(dp(16), dp(8), dp(16), dp(12));
+        batchConfirmBtn.setOnClickListener(v -> {
+            if (cloneOperationRunning || batchSelected.isEmpty()) return;
+            List<InstalledApp> selected = new ArrayList<InstalledApp>();
+            for (InstalledApp app : allApps) {
+                if (batchSelected.contains(app.pkg)) selected.add(app);
             }
+            cloneOperationRunning = true;
+            batchConfirmBtn.setEnabled(false);
+            cloneBatchAt(selected, 0, 0, 0);
         });
-        root.addView(batchConfirmBtn, blp);
+        root.addView(batchConfirmBtn, batchConfirmParams);
         root.addView(createVeyraBottomNavigation(fa, "add"));
+
+        // Install the first useful frame before starting PackageManager discovery.
         setContentView(root);
         loadInstalledApps();
 
@@ -178,7 +246,25 @@ public class AddAppActivity extends BaseActivity {
         });
     }
 
-    @Override
+    private android.graphics.drawable.GradientDrawable searchFieldBackground() {
+        android.graphics.drawable.GradientDrawable field =
+                new android.graphics.drawable.GradientDrawable();
+        field.setColor(UiPalette.surfaceElevated(this));
+        field.setCornerRadius(dp(16));
+        field.setStroke(dp(1), UiPalette.border(this));
+        return field;
+    }
+
+    private android.graphics.drawable.GradientDrawable loadStateBackground() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(18));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
+    }
+
+        @Override
     protected void onDestroy() {
         appEnumerationGeneration++;
         gridRenderGeneration++;
