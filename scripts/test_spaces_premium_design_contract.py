@@ -57,6 +57,8 @@ assert "request == refreshGeneration" in main
 # Canonical Space number and Clone package/user identity remain unchanged.
 assert "clone.getSpaceNumber()" in main
 assert "String.valueOf(spaceNum)" in main
+assert 'TextView badge = makePillChip(String.valueOf(spaceNum), "#2563EB", "#FFFFFF");' in main
+assert "badge.setTextColor(UiPalette.onAccent(this));" in main
 assert "launchRepository.launchClone(item.packageName, item.userId" in main
 assert "Intent intent = new Intent(MainActivity.this, CloneEnvironmentProfileActivity.class)" in main
 
