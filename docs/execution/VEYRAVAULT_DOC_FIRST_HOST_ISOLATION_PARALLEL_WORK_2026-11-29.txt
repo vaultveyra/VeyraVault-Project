@@ -4867,3 +4867,24 @@ Task state:
 - IMPLEMENTED_NOT_VERIFIED until source commits and exact-head CI.
 - VERIFIED_FOR_CI only after all required CI jobs pass.
 - VERIFIED_ON_DEVICE only after actual visual and interaction evidence.
+
+54.6.1 DOC-FIRST PERMISSION SCREEN CONTEXT SPEC — SETTINGS HUB HOST VIEW VS EXACT CLONE METADATA (2026-11-30)
+Status: SPEC_RECORDED — this clarifies the read-only information source for PermissionsActivity before source changes. The Settings Hub route currently sends no Clone identity; the existing Activity therefore finds no Clone entry and shows no requested permission rows. The new behavior makes the general Settings destination useful without weakening exact Clone scoping.
+
+Authorized display rules:
+- If neither pkg nor uid is supplied by the launching Intent, display VeyraVault's own package requested-permission list using PackageManager.getPackageInfo(getPackageName(), GET_PERMISSIONS) and report actual host app Android permission state using PackageManager.checkPermission for each declared permission. This is a read-only OS state query; it does not request, grant, revoke or toggle a permission.
+- If a Clone context is requested, require a nonblank packageName and valid nonnegative userId, and require an exact CloneStore registry match on both packageName and userId. Only then inspect the requested permission names for that package and display the exact Clone's locally stored deniedPermissions flags. The UI must label each such flag "Saved Clone metadata" / localized equivalent and explicitly say it is not the virtual app's Android runtime grant state and is not enforced by the Engine in this release.
+- If a partial/malformed Clone identity is supplied, or the exact Clone cannot be found, fail closed with an identity-unavailable message. Never fall back to VeyraVault host permission state for a malformed or unknown Clone request.
+- If PackageManager fails/throws or permission list is unavailable, show an unavailable/error state, not an empty/zero inventory. If no permissions are declared, show a truthful "No permissions requested" state.
+- All rows remain disabled/read-only. Preserve original requested permission names and do not mutate CloneStore.deniedPermissions.
+- Host grant state is queried through PackageManager only; use APIs available on minSdk 21. No platform permission prompt or permission settings deep link is added by this spec.
+- Keep original policy notice: saved per-Clone flags do not change Android grants and are not currently enforced by the virtual Engine.
+
+Acceptance:
+1. Settings Hub -> Permissions (no extras) shows VeyraVault's own requested permission list and actual Android read-only grant status.
+2. A valid exact Clone package/user shows only that Clone's requested permission names and locally saved preference flags with an explicit metadata-only disclaimer.
+3. Invalid or partial Clone identity never displays host permissions.
+4. Unknown/error differs from a genuine zero-permission package.
+5. Tests verify no set/request/revoke permission API, no CloneStore write and no package/user cross-fallback.
+
+This is read-only UI information and does not change security or permission state. Keep API 21 compatibility, PR4 open/draft/unmerged, and all prior safety rules.
