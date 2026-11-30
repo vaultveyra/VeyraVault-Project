@@ -1154,20 +1154,14 @@ public class AsyncCloneRepositoryInstrumentationTest {
                 ProfileRuntimeStatusStore.read(context, samePackageNeighbor, neighborUser);
         assertTrue("Same-package different-user readback record must survive",
                 samePackageReadback.exists);
-        assertFalse("Unrelated Clone deletion advances the shared document revision; old readback is conservatively stale",
+        assertTrue("Unrelated Clone deletion leaves the effective runtime fingerprint unchanged",
                 samePackageReadback.current);
         ProfileRuntimeStatusStore.Snapshot otherPackageReadback =
                 ProfileRuntimeStatusStore.read(context, otherPackageNeighbor, otherPackageUser);
         assertTrue("Different-package same-user readback record must survive",
                 otherPackageReadback.exists);
-        assertFalse("Unrelated Clone deletion must not falsely preserve current status",
+        assertTrue("Other package's effective runtime fingerprint remains unchanged",
                 otherPackageReadback.current);
-
-        // A fresh readback at the new document revision restores current status without
-        // deleting or rewriting any neighboring Clone profile.
-        recordReadbackStatus(samePackageNeighbor, neighborUser);
-        assertTrue("A refreshed neighboring readback can become current at the new revision",
-                ProfileRuntimeStatusStore.read(context, samePackageNeighbor, neighborUser).current);
         repository.close();
     }
 
