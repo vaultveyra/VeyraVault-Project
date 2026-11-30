@@ -5214,3 +5214,20 @@ Checklist:
 [ x ] PATTERN_CANVAS_DP_AND_CONTRAST_IMPLEMENTED.
 [ x ] PIN_PATTERN_AUTHENTICATION_CONTRACT_REVIEWED (source comparison only; runtime remains not verified).
 [ ] EXACT_HEAD_CI_AND_DEVICE_LOCK_REVIEW_RECORDED.
+
+54.0.7 DOC-FIRST DESIGN TOKEN SLICE — CONTRAST-SAFE TEXT/ICON COLOR ON PRIMARY ACCENT SURFACES (2026-11-30)
+Status: SPEC_RECORDED. Centralize on-accent foreground contrast and apply to primary blue controls without changing actions.
+Baseline:
+- UiPalette currently exposes onAccent(Context), but returns Color.WHITE for both themes. The dark resource palette uses a light electric-blue accent (#6D91FF), so white foreground on accent surfaces is weaker than a dark navy foreground.
+- Color.WHITE is used on known primary-accent controls in BaseActivity (center Add glyph), MainActivity (Space badge and Set Location action), AddAppActivity (batch Clone action), GlobalEnvironmentActivity (Save action), SetLocationActivity (Save action), PendingReservationsActivity (Refresh), CloneIdentityDiagnosticsActivity (Refresh) and AppCompatibilityDiagnosticsActivity (Share).
+- BaseActivity's Switch thumb is separately white and is not an on-accent text/icon use; retain white thumb unless a focused visual review proves otherwise.
+Authorized changes:
+1. UiPalette.onAccent(context) returns white for the light theme and deep-navy (#080D2B) for the dark theme.
+2. Replace fixed white text/icon foreground on the enumerated primary-accent controls with UiPalette.onAccent(context). Do not change foregrounds of ordinary cards, statuses or the lock switch thumb.
+3. Preserve all backgrounds, click listeners, visibility rules, operation order, loading/disabled states and real data behavior.
+4. Add/update a source contract to guard light/dark onAccent semantics and verify all listed primary controls use the shared token.
+Acceptance:
+- All relevant primary buttons/icons use a centrally derived foreground; no individual hard-coded theme decision is scattered across activities.
+- Light theme remains white-on-royal-blue; dark theme uses deep-navy on electric-blue for readable contrast.
+- Existing design tests, Java compile, Android instrumentation and exact-head CI remain required.
+- No Clone/runtime/profile/security data or navigation behavior changes.
