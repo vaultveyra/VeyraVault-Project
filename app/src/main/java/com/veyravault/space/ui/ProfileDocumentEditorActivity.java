@@ -219,7 +219,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         brand.setTextColor(UiPalette.textPrimary(this));
         brandCopy.addView(brand);
         TextView tagline = new TextView(this);
-        tagline.setText(fa ? "امن · ایزوله · نامحدود" : "Secure · Isolated · Unlimited");
+        tagline.setText(fa ? "مدیریت چندفضایی · حریم خصوصی · کنترل" : "Multi-space · privacy · control");
         tagline.setTextSize(11f);
         tagline.setTextColor(UiPalette.textSecondary(this));
         brandCopy.addView(tagline);
