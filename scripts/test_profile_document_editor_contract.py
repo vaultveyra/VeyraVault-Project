@@ -529,3 +529,44 @@ assert retry_test.count("repository.removeClone(") == 2
 assert "Retry should finish the earlier partial cleanup" in retry_test
 assert "CloneStore.nextFreeUserIdForPackage(context, packageName)" in retry_test
 assert "ProfileRuntimeStatusStore.read(context, packageName, userId).exists" in retry_test
+
+# Profile controls are rendered from explicit semantic tokens in Light and Dark themes.
+field_card = editor.split("private View buildFieldCard(", 1)[1].split(
+    "private Button locationPresetButton()", 1
+)[0]
+for marker in (
+    "private void styleProfileInput(EditText input)",
+    "private void styleProfileCheckBox(CheckBox check)",
+    "private void styleProfileAction(Button button, ProfileActionStyle style)",
+    "UiPalette.surfaceSecondary(this)",
+    "UiPalette.textPrimary(this)",
+    "UiPalette.muted(this)",
+    "UiPalette.accent(this)",
+    "UiPalette.onAccent(this)",
+    "UiPalette.accentSecondarySurface(this)",
+    "button.setMinHeight(dp(48))",
+    "input.setMinHeight(dp(48))",
+):
+    assert marker in editor, f"Profile control design token/helper missing: {marker}"
+assert "card.setBackground(editorSurface(UiPalette.surfaceElevated(this)))" in field_card
+assert "styleProfileInput(edit)" in field_card
+assert "styleProfileCheckBox(check)" in field_card
+assert "styleProfileAction(save, ProfileActionStyle.PRIMARY)" in field_card
+assert "styleProfileAction(reset, ProfileActionStyle.SECONDARY)" in field_card
+assert "styleProfileAction(safeDefault, ProfileActionStyle.TERTIARY)" in field_card
+assert 'help.setOnClickListener(v -> showFieldHelp(field, effective, displayStatus))' in field_card
+assert "save.setOnClickListener(v -> saveField(field, input, card))" in field_card
+assert "reset.setOnClickListener(v -> resetField(field, card))" in field_card
+assert "safeDefault.setOnClickListener(v -> setCloneSafeDefault(field, card))" in field_card
+assert "edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED)" in field_card
+assert "edit.setInputType(InputType.TYPE_CLASS_TEXT)" in field_card
+location_preset = editor.split("private Button locationPresetButton()", 1)[1].split(
+    "private Button locationResetButton()", 1
+)[0]
+location_reset = editor.split("private Button locationResetButton()", 1)[1].split(
+    "private void saveLocationFields", 1
+)[0]
+assert "styleProfileAction(button, ProfileActionStyle.PRIMARY)" in location_preset
+assert "saveLocationFields(cities.get(which).fields(), button)" in location_preset
+assert "styleProfileAction(button, ProfileActionStyle.SECONDARY)" in location_reset
+assert "performMutation(button, callback ->" in location_reset
