@@ -213,7 +213,7 @@ public class AddAppActivity extends BaseActivity {
 
         batchConfirmBtn = new Button(this);
         batchConfirmBtn.setBackgroundResource(R.drawable.bg_pill_blue);
-        batchConfirmBtn.setTextColor(Color.WHITE);
+        batchConfirmBtn.setTextColor(UiPalette.onAccent(this));
         batchConfirmBtn.setVisibility(View.GONE);
         batchConfirmBtn.setText(fa ? "کلون کردن برنامه‌های انتخابی" : "Clone Selected Apps");
         LinearLayout.LayoutParams batchConfirmParams = new LinearLayout.LayoutParams(
