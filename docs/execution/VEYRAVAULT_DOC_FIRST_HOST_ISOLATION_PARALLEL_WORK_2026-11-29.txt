@@ -4790,3 +4790,80 @@ Next gates:
 4. Create a separate measured-performance slice for MainActivity icon retrieval and the Add/Spaces list paths; do not conflate visual polish or APK size with runtime responsiveness.
 5. Produce one integrated final Release APK only after all app-owned screens and the exact final head have passed CI and the screen/device verification plan. Physical-device checks remain separate evidence.
 6. Keep PR #4 OPEN + DRAFT + UNMERGED, base main; main remains untouched.
+
+54.6 DOC-FIRST IMPLEMENTATION SPEC — SETTINGS HUB THEME HEADER AND SHARED DETAIL-PAGE SHELL (2026-11-30)
+Status: SPEC_RECORDED — build one reusable theme-aware detail header and apply it to Global Environment, Security Settings and Permissions. Correct the Settings Hub's header background to be semantic in both themes. Do not change any profile, security, permission or Clone data behavior.
+
+Verified baseline:
+- PR #4 is OPEN + DRAFT + UNMERGED, base main.
+- Branch feat/veyra-vault-product-foundation; expected parent head ec14efdc15e8095ea21cf460f3d17485717ed1ee.
+- BaseActivity.java blob 8f7ce256860a5c8acaab4c3df964bf8016e27984.
+- SettingsHubActivity.java blob 289351e2ed95a55d807c4e121e9aa7a59f155ee5.
+- GlobalEnvironmentActivity.java blob ebe42aa31abb92cfb36338a8a4f720b472313f2c.
+- SecuritySettingsActivity.java blob f9edf2c99e4c65f1fff9c26db829f36569bb8fba.
+- PermissionsActivity.java blob 42485770544ab2e1657a05f00e843db040441e4e.
+- Existing SettingsHub has 4 actual disclosure groups, accessible child visibility, real language action, authenticated quick-lock and the common five-destination navigation. Keep all of this.
+- SettingsHub headerBackdrop() currently loads a fixed bg_settings_wave resource and does not resolve its background colors through the Light/Dark semantic palette. Replace only this backdrop with a local, inexpensive semantic GradientDrawable for both themes.
+- ProfileDocumentEditorActivity already has its own scope-aware branded header with the exact Global title or Clone display name/package/Space identity. Do not replace or simplify it.
+- CloneEnvironmentProfileActivity.onCreate() validates the exact package/user identity, then routes directly to ProfileDocumentEditorActivity and finishes. Its later buildUi() is not the active screen entry path; do not make a second Clone settings surface or bypass the canonical editor.
+- GlobalEnvironmentActivity is the distinct legacy-compatible metadata/Master GPS screen, not the canonical Global Profile editor. Its user-facing disclosure text, asynchronous loads, separate commit ordering and hook synchronization behavior must stay.
+- SecuritySettingsActivity uses SecurityManager, DevicePolicyManager receiver and AppLockPolicy. Settings must not change PIN/Pattern authority, admin state, background timeout or security policy.
+- PermissionsActivity displays requested permission names and saved per-Clone denied flags as metadata only. The permission notice says these flags are not runtime-enforced and do not revoke Android permissions; preserve this exact truthfulness.
+
+Authorized source scope:
+1. app/src/main/java/com/veyravault/space/ui/BaseActivity.java
+   - Add protected View createVeyraDetailHeader(boolean fa, String title, String subtitle) for detail screens that benefit from one familiar identity/header.
+   - Use local vector shield, VeyraVault brand, localized page title/subtitle, readable back affordance and the existing shared language and quick-lock controls.
+   - Back action must simply finish the current Activity. It must not bypass or alter authenticated lock checks.
+   - Reuse UiPalette semantic surfaces, text and borders; use density-independent spacing and accessible labels/touch targets.
+   - Do not add a bottom-nav action to the helper; detail flows retain their own back navigation.
+2. app/src/main/java/com/veyravault/space/ui/SettingsHubActivity.java
+   - Replace only the fixed bg_settings_wave background used by headerBackdrop() with a theme-aware semantic local GradientDrawable using UiPalette.accentSurface/surface/surfaceSecondary/border.
+   - Preserve all four existing collapsible categories, child Activity routes, visibility/accessibility toggles, future Backup & Restore placeholder and five-item bottom navigation.
+3. app/src/main/java/com/veyravault/space/ui/GlobalEnvironmentActivity.java
+   - Replace the plain title/description pair with createVeyraDetailHeader() using the exact truthfully scoped title "Advanced Location & Legacy Metadata" / localized version and existing limitation disclosure.
+   - Keep all existing fields, presets, Master GPS control, Global Location inheritance and coordinates, Save/Reset actions, loading controls, async repository reads/writes, separate commits/partial-success messages and hook synchronization.
+4. app/src/main/java/com/veyravault/space/ui/SecuritySettingsActivity.java
+   - Add the shared detail header before existing security cards.
+   - Restyle makeCard() only: semantic elevated surface, border, rounded geometry, density-independent padding/elevation.
+   - Keep the existing anti-uninstall setting, PIN/Pattern actions, disable confirmation semantics, background-lock timeout options and launcher options route.
+5. app/src/main/java/com/veyravault/space/ui/PermissionsActivity.java
+   - Add the shared detail header and a clearly visible read-only/policy disclosure surface.
+   - Keep the existing exact Clone identity lookup and PackageManager requested-permission inspection semantics in this slice.
+   - Keep every row read-only. Label its checkbox state as the saved local Clone flag, not a confirmed Android runtime grant. An unknown/unavailable permission list remains unavailable, not zero or green.
+   - Do not add permission requests, revoke permissions, alter deniedPermissions, or write CloneStore.
+6. scripts/test_settings_detail_visual_system_contract.py (new)
+   - Assert shared detail header structure and controls, semantic Settings Hub header gradient, four independent disclosure groups, common nav, real Global async read/write/commit and security lock authority.
+   - Assert Permissions remains read-only and labels persisted Clone flags as metadata, not Android grant status.
+   - Assert no settings/profile/security/permission preference write was added to the header or visual-only callbacks.
+7. .github/workflows/build-and-audit.yml:
+   - Wire the new required contract into the Python contract stage without removing/weakening or skipping any existing tests or jobs.
+
+Safety / invariants:
+- Do not change app-lock credential storage/verification, SecurityManager lock semantics, PIN/Pattern setup, timeout values, Device Admin state, permission grant/denial state, Android OS permission dialogs, or exported manifest components.
+- Do not alter Global/Clone Profile Document persistence, precedence, runtime readback, GlobalEnvConfig, Master GPS, coordinates, hook sync ordering or partial commit semantics.
+- No CloneStore/registry/reservation/identity mutation, account/session/token/cookie/database/app-private data operation, Engine install/uninstall/launch path, host locale/GPS/network/VPN state or package inventory change.
+- No decorative toggle. Language and quick-lock controls delegate to their existing authorities.
+- Keep existing exact Global/Clone editor as canonical. Do not resurrect unused CloneEnvironmentProfileActivity.buildUi() as a second editor.
+- Keep PR #4 OPEN + DRAFT + UNMERGED and main untouched.
+
+Acceptance criteria:
+A. Settings Hub header background is readable and visually coherent in Light, Dark and System modes, with no fixed light image behind dark text.
+B. Shared detail header appears on Global Environment, Security Settings and Permissions with correct title, subtitle, back action, language action and authenticated quick lock.
+C. Settings disclosures still independently expand/collapse, update chevron and accessibility descendants, and preserve every child route.
+D. Global Environment data, values, controls, asynchronous loading and separate commit/sync semantics are unchanged.
+E. Security Settings keeps original PIN/Pattern, Device Admin and timeout semantics; quick lock does not unlock.
+F. Permissions remains strictly read-only; persisted Clone metadata cannot be mistaken for an Android permission grant.
+G. Existing/new contracts, instrumentation, API 21/API 27, source audit and Release/APK audit pass on exact final head.
+H. RTL/LTR, Light/Dark/System, narrow viewport and enlarged text screenshots reviewed; physical-device validation remains separate.
+
+Rollback:
+- Revert the shared-header integration per Activity if it clips/obscures a control; retain each screen's working prior content.
+- Revert only headerBackdrop() if its contrast test fails.
+- Never clear preferences or toggle actual security/permission state as a visual test.
+
+Task state:
+- SPEC_RECORDED: exact sources, routes, safety, acceptance, test and rollback requirements recorded before source edits.
+- IMPLEMENTED_NOT_VERIFIED until source commits and exact-head CI.
+- VERIFIED_FOR_CI only after all required CI jobs pass.
+- VERIFIED_ON_DEVICE only after actual visual and interaction evidence.
