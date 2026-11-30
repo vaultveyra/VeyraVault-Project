@@ -832,7 +832,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.bg_card_rounded);
-        root.setPadding(dp(42), dp(32), dp(42), dp(48));
+        root.setPadding(dp(16), dp(16), dp(16), dp(24));
 
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -889,7 +889,7 @@ public class MainActivity extends BaseActivity {
 
         ImageView iconIv = new ImageView(this);
         AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);
-        topRow.addView(iconIv, new LinearLayout.LayoutParams(dp(120), dp(120)));
+        topRow.addView(iconIv, new LinearLayout.LayoutParams(dp(88), dp(88)));
         root.addView(topRow);
 
         TextView cfgHeader = new TextView(this);
@@ -901,38 +901,44 @@ public class MainActivity extends BaseActivity {
         root.addView(cfgHeader);
 
         GridLayout actionGrid = new GridLayout(this);
-        actionGrid.setColumnCount(3);
-        int btnW = Math.max(dp(1), (getResources().getDisplayMetrics().widthPixels - dp(120)) / 3);
+        int availableActionWidth = Math.max(dp(1),
+                getResources().getDisplayMetrics().widthPixels - dp(48));
+        int minimumActionTileWidth = dp(112);
+        int actionColumns = Math.max(1,
+                Math.min(3, availableActionWidth / minimumActionTileWidth));
+        actionGrid.setColumnCount(actionColumns);
+        actionGrid.setUseDefaultMargins(false);
+        int btnW = Math.max(dp(1), availableActionWidth / actionColumns);
 
-        actionGrid.addView(makeSheetActionBtn("🏠", getString(R.string.add_to_home), btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "🏠", getString(R.string.add_to_home), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 ShortcutHelper.addCloneToHome(MainActivity.this, item);
             }
         }));
 
-        actionGrid.addView(makeSheetActionBtn("✏️", getString(R.string.rename), btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "✏️", getString(R.string.rename), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 showRenameDialog(item);
             }
         }));
 
-        actionGrid.addView(makeSheetActionBtn("⊞+", getString(R.string.duplicate), btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "⊞+", getString(R.string.duplicate), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 duplicateCloneWithPreflight(item);
             }
         }));
 
-        actionGrid.addView(makeSheetActionBtn("📱", getString(R.string.device_identity), btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "📱", getString(R.string.device_identity), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 showPerCloneDeviceIdentityDialog(item);
             }
         }));
 
-        actionGrid.addView(makeSheetActionBtn("🌐", fa ? "محیط کلون" : "Clone Environment", btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "🌐", fa ? "محیط کلون" : "Clone Environment", btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 Intent intent = new Intent(MainActivity.this, CloneEnvironmentProfileActivity.class);
@@ -942,7 +948,7 @@ public class MainActivity extends BaseActivity {
             }
         }));
 
-        actionGrid.addView(makeSheetActionBtn("🛡️", getString(R.string.permissions), btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "🛡️", getString(R.string.permissions), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 Intent i = new Intent(MainActivity.this, PermissionsActivity.class);
@@ -952,7 +958,7 @@ public class MainActivity extends BaseActivity {
             }
         }));
 
-        actionGrid.addView(makeSheetActionBtn("⏻", getString(R.string.stop_app), btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "⏻", getString(R.string.stop_app), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 EngineOperationQueue.submit(
@@ -968,56 +974,87 @@ public class MainActivity extends BaseActivity {
                                     Toast.LENGTH_LONG).show();
                         });
             }
-        }));
+        }, true));
 
-        actionGrid.addView(makeSheetActionBtn("🧹", getString(R.string.clear_data), btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "🧹", getString(R.string.clear_data), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 confirmClearCloneData(item);
             }
-        }));
+        }, true));
 
-        actionGrid.addView(makeSheetActionBtn("🗑️", getString(R.string.uninstall), btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "🗑️", getString(R.string.uninstall), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 confirmUninstallClone(item);
             }
-        }));
+        }, true));
 
-        actionGrid.addView(makeSheetActionBtn("📦", getString(R.string.batch_uninstall), btnW, new View.OnClickListener() {
+        actionGrid.addView(makeSheetActionBtn(item, "📦", getString(R.string.batch_uninstall), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sheet.dismiss();
                 showBatchUninstallDialog();
             }
-        }));
+        }, true));
 
         root.addView(actionGrid);
         sheet.setContentView(root);
         sheet.show();
     }
 
-    private View makeSheetActionBtn(String emoji, String label, int width, View.OnClickListener listener) {
+    private View makeSheetActionBtn(CloneStore.CloneEntry item, String emoji, String label,
+                                    int width, View.OnClickListener listener) {
+        return makeSheetActionBtn(item, emoji, label, width, listener, false);
+    }
+
+    private View makeSheetActionBtn(CloneStore.CloneEntry item, String emoji, String label,
+                                    int width, View.OnClickListener listener, boolean warning) {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setGravity(Gravity.CENTER);
-        wrap.setPadding(dp(12), dp(16), dp(12), dp(16));
-        wrap.setLayoutParams(new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+        wrap.setPadding(dp(6), dp(8), dp(6), dp(8));
+        wrap.setMinimumHeight(dp(104));
+        android.graphics.drawable.GradientDrawable tileSurface =
+                new android.graphics.drawable.GradientDrawable();
+        tileSurface.setColor(warning ? UiPalette.errorSurface(this) : UiPalette.surfaceElevated(this));
+        tileSurface.setCornerRadius(dp(18));
+        tileSurface.setStroke(dp(1), warning ? UiPalette.error(this) : UiPalette.border(this));
+        wrap.setBackground(tileSurface);
+        wrap.setElevation(dp(1));
+        wrap.setClickable(true);
+        wrap.setFocusable(true);
+        wrap.setLayoutParams(new ViewGroup.LayoutParams(
+                Math.max(dp(1), width - dp(8)), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        android.graphics.drawable.GradientDrawable iconSurface =
+                new android.graphics.drawable.GradientDrawable();
+        iconSurface.setColor(warning ? UiPalette.warningSurface(this) : UiPalette.accentSurface(this));
+        iconSurface.setCornerRadius(dp(15));
+        iconSurface.setStroke(dp(1), warning ? UiPalette.error(this) : UiPalette.border(this));
 
         TextView iconBox = new TextView(this);
         iconBox.setText(emoji);
         iconBox.setTextSize(22f);
+        iconBox.setTextColor(warning ? UiPalette.error(this) : UiPalette.accent(this));
         iconBox.setGravity(Gravity.CENTER);
-        iconBox.setBackgroundResource(R.drawable.bg_square_action);
-        wrap.addView(iconBox, new LinearLayout.LayoutParams(dp(144), dp(144)));
+        iconBox.setBackground(iconSurface);
+        wrap.addView(iconBox, new LinearLayout.LayoutParams(dp(54), dp(54)));
 
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setTextSize(12f);
-        tv.setTextColor(UiPalette.textSecondary(getApplicationContext()));
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setTextColor(warning ? UiPalette.error(this) : UiPalette.textPrimary(this));
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(0, dp(10), 0, 0);
+        tv.setMinHeight(dp(36));
+        tv.setPadding(dp(3), dp(6), dp(3), 0);
         wrap.addView(tv);
 
+        String cloneName = item == null || item.displayName == null
+                ? (fa ? "Clone" : "Clone") : item.displayName;
+        String space = item == null ? "—" : String.valueOf(item.getSpaceNumber());
+        wrap.setContentDescription(label + " — " + cloneName + " — "
+                + (fa ? "فضای " : "Space ") + space);
         wrap.setOnClickListener(listener);
         return wrap;
     }
