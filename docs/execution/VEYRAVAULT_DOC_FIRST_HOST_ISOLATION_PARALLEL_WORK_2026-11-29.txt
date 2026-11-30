@@ -3444,3 +3444,43 @@ Current states:
 Safety:
 - This checkpoint is documentation-only. No application source, workflow, CloneStore, reservation journal, profiles, installed Clone data, Engine package state, accounts, credentials, sessions, tokens, cookies, media or main-branch content was changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED. Do not merge, rebase or force-push to resolve the separately observed feature/main divergence without a separate reviewed decision.
+
+52.4 DOC-FIRST CORRECTION — PROFILE EDITOR CONTRACT USED OBSOLETE addView SIGNATURE (2026-11-30)
+Status: SPEC_RECORDED — test-only correction is authorized; production UI behavior is not to be changed for this failure.
+
+Failure evidence:
+- Manual workflow-dispatch run #1683, ID 46471312663, event=workflow_dispatch, completed FAILURE on exact PR #4 feature head `978185b93dc2b379314870756cd97d79ee61fe65`.
+- Failing job: "Build and audit unsigned APK", job ID 142033598431.
+- Steps 1–17 completed successfully, including typed profile document registry/resolver engine. Step 18, "Test registry-driven Global and Clone profile editor", failed; subsequent contract steps, Android instrumentation, source audit, Release build and APK audit were skipped. Isolated signing job was skipped. No APK or successful instrumentation result is produced by this run.
+- Exact traceback: `scripts/test_profile_document_editor_contract.py:377` raised AssertionError because it expected `root.addView(identity, identityParams);`.
+- The same test also expects the obsolete `root.addView(explanation, explanationParams);` at line 378 and uses the identityParams string as a split delimiter at lines 358–360; this would be the next failure after line 377 is corrected.
+- Feature-branch source readback at blob `ea5449b9209fb0194d4bcb0b6a23bf32763335e9` shows `root.addView(identity);` at line 442 and `root.addView(explanation);` at line 452. The UI creates the header in `addEditorHeader()`, where a validated Clone registry entry supplies `cloneDisplayName`, `packageName`, and canonical `entry.getSpaceNumber()`; the header context renders all three at lines 232–245. No missing product field was found in the inspected source.
+- The failure is therefore a stale test expectation about Android ViewGroup.addView overload/layout-parameter syntax, not evidence that the Clone identity UI is absent.
+
+Authorized minimal correction:
+1. Update only `scripts/test_profile_document_editor_contract.py`.
+2. Replace the exact `identityParams` delimiter with an anchored extraction of the identity TextView block and a regex that accepts the valid `root.addView(identity)` and `root.addView(identity, layoutParams)` overload shapes.
+3. Assert the identity block contains `cloneDisplayName`, `cloneSpaceNumber`, and `packageName`, and that the identity view is actually added to root.
+4. Replace the obsolete explanationParams assertion with a similarly overload-tolerant check that the explanation view is attached to root.
+5. Preserve every semantic requirement for validated composite identity, canonical Space number, bilingual content, settings header, safe per-field resolver, lazy materialization, accessibility, and location Hook reconciliation.
+6. Do not weaken/delete assertions, skip the contract step, alter workflow ordering, or change production UI solely to satisfy the test.
+7. Re-read the modified test from GitHub. Then trigger a new full workflow on the feature branch; inspect the exact new SHA and every step. A test source change is not VERIFIED until the new workflow completes.
+8. If the editor contract passes, continue auditing later checks normally. In particular, Stage 51 async reset tests, Stage 52.1 Global Hook reconciliation contracts, full Android instrumentation, API 27 compatibility, source audit, Release APK build/package/audit must each pass before their respective items are marked VERIFIED.
+
+Acceptance criteria:
+- The editor contract passes while checking that the identity TextView and explanation TextView are attached to root regardless of addView overload.
+- The Clone identity assertions still prove display name, exact package name, and canonical Space number are present.
+- No production source changes are required for this failure.
+- Full exact-head CI succeeds with zero failed tests; skipped steps are recorded and justified. PR-triggered signing may be skipped by design.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main and all Clone/account/session data remain untouched.
+
+Safety / rollback:
+- Test-only scope. No application source, workflow YAML, CloneStore namespace, Clone reservation journal, profile document, installed virtual package, Engine state, account, credential, token, session, cookie, media or main-branch change is authorized.
+- If the updated contract rejects the actual source for a real semantic reason, stop and document that separate defect; do not broaden this test-only fix.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1683 failed specifically at the obsolete identity addView assertion; preceding profile document engine contract succeeded.
+- VERIFIED_BY_SOURCE_REVIEW: actual Clone header and identity card use CloneStore canonical Space helper, display name and package; actual identity/explanation views use valid one-argument addView overloads.
+- SPEC_RECORDED: minimal overload-tolerant regression-contract correction.
+- NOT_STARTED: test-script edit.
+- NOT VERIFIED: corrected contract execution, remaining Python checks, instrumentation, API 27, source audit, Release build/APK audit, physical device.
