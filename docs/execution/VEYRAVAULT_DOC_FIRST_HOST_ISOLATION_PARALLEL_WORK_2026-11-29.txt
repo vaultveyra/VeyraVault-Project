@@ -5617,3 +5617,27 @@ PR governance at record:
 - PR #4 head before this doc update: f4d10770e28660417a05e7f44babd9568e297cf6.
 - State open; Draft true; merged false; base main.
 - Main remains untouched.
+
+54.0.19 DOC-FIRST VISUAL CONSISTENCY SLICE — DENSITY-INDEPENDENT DETAIL SHELL, GLOBAL ENVIRONMENT AND CLONE SHEET SPACING (2026-11-30)
+Status: SPEC_RECORDED. The design system's spacing and touch geometry must be density-independent on different phone DPIs.
+Authorized presentation-only files:
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java:
+  - Convert Clone configuration BottomSheet root/button/info/header/input padding, app-icon size, grid button width calculation and nested metadata form padding from raw pixel-like integers to the existing dp(value) helper.
+- app/src/main/java/com/veyravault/space/ui/GlobalEnvironmentActivity.java:
+  - Convert preset title, Master GPS, location title/description, reset button, section, field description, effective value, input and action spacing to dp().
+- app/src/main/java/com/veyravault/space/ui/SecuritySettingsActivity.java:
+  - Convert anti-uninstall description padding to dp().
+- app/src/main/java/com/veyravault/space/ui/PendingReservationsActivity.java:
+  - Convert list top margin, reservation card bottom margin and detail text padding to dp().
+- app/src/main/java/com/veyravault/space/ui/CompatibilityReportActivity.java:
+  - Convert footer padding and diagnostic row margin to dp().
+Constraints:
+- Keep every existing click listener, exact packageName/userId pair, field value, Global/Clone resolution, persistence/repository call, Engine queue, validation, confirmation and error path unchanged.
+- Do not use scaled pixels for spacing; preserve sp only for text sizes.
+- Avoid changing layout composition or visible labels as part of this bounded slice. The goal is identical visual proportions across display densities.
+- Keep layout widths responsive to available content width; in MainActivity's configuration sheet compute three button columns from display width minus dp(120) and divide by 3. App icon dimensions remain 120dp.
+Acceptance:
+- All specified fixed sizes call their Activity's dp() helper.
+- The specified source files contain none of their previous raw dimension literals in the targeted statements.
+- Existing async persistence / Engine transaction / Clone identity tests remain.
+- Add source assertions to scripts/test_secondary_detail_visual_system_contract.py for the density-aware measurements.
