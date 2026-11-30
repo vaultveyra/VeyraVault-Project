@@ -281,6 +281,13 @@ assert "cloneDisplayName" in identity_header and "cloneSpaceNumber" in identity_
 assert "packageName" in identity_header
 assert "userId + 1" not in editor, "Do not duplicate canonical Space-number arithmetic in the editor."
 
+
+assert 'addEditorNavItem(nav, android.R.drawable.ic_menu_view' in editor
+assert 'addEditorNavItem(nav, android.R.drawable.ic_menu_agenda' in editor
+assert 'android.widget.ImageView icon = new android.widget.ImageView(this);' in editor
+assert 'glyph.setText(glyphText)' not in editor
+assert 'setContentDescription(label)' in editor
+
 print("PASS: Global and per-Clone editor is generated from the canonical registry.")
 print("PASS: Effective source, capability, validation and status are displayed per field.")
 print("PASS: Adapter mapping, API support, privacy class and readback method are visible for every registry-generated field.")
