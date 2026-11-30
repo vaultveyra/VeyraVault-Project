@@ -687,6 +687,7 @@ public class MainActivity extends BaseActivity {
         header.addView(gmsChip, gmlp);
 
         TextView badge = makePillChip(String.valueOf(spaceNum), "#2563EB", "#FFFFFF");
+        badge.setTextColor(UiPalette.onAccent(this));
         header.addView(badge);
 
         TextView spaceTitle = new TextView(this);
