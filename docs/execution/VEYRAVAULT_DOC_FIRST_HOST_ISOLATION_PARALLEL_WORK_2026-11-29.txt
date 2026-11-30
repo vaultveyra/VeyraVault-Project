@@ -5585,3 +5585,35 @@ Authorized adjustment:
 Acceptance:
 - At most 8 Clone tiles are constructed per scheduled batch (and therefore below the original maximum 18).
 - Test contract verifies the exact limit and all staged-render guards.
+
+54.0.18 IMPLEMENTATION RECORD — CONSERVATIVE 8-TILE SPACE RENDER BATCH (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending exact-head CI execution.
+
+Final tuning:
+- MainActivity.java current blob: b22c3e74a1f6f59c74892a6ffe3fb4866b25fb83; final tile batch constant is CLONE_TILES_PER_BATCH=8 (reduced from the previously specified/implemented 18 after review of Clone tile view complexity).
+- Source tuning commit: 33db6c7c963716fe2c15cd5dd893397a855a13f3.
+- Space card limit remains SPACE_CARDS_PER_BATCH=1 (below the approved maximum of 2).
+- Inter-batch scheduling uses a dedicated main Handler with a 16ms delay between Space-card and Clone-tile batches.
+- No Clone tile batch exceeds 8; the 18-tile limit in section 54.0.15 remains the maximum acceptance boundary, not the chosen operational batch size.
+- Regression contract current blob: 38e36da3fce6ac0287daf4f352b9861582f3137b; tuning contract commit a1b187981f36adfca1db3830b790d5230a38f643 and bound assertion correction commit f4d10770e28660417a05e7f44babd9568e297cf6.
+- The Python contract now reads the source constant, requires exactly 8, and verifies it remains between 1 and 18.
+
+Final source review:
+- MainActivity staged renderer constructs exactly one SpaceCardRender per scheduled Space batch.
+- Expanded grids start with no Clone children and append at most 8 per call to renderCloneTilesBatch.
+- Space card and tile loops check isCurrentRefresh(request) before appending.
+- The prior visible container is detached only in commitStagedSpaces after all staged work completes and only for the current request generation.
+- The old UI is not cleared during strict repository reads or while the detached replacement is being built.
+- Space collapsed/expanded, GMS, launch, configuration, duplicate/provision, rename, and uninstall actions remain on their prior repository/Engine paths.
+- This is source inspection and GitHub readback only; the Python test, Android compile and UI performance have not been run on this exact head.
+
+Checklist:
+[ x ] SPACE_CARDS_PER_BATCH_REMAINS_WITHIN_LIMIT.
+[ x ] CLONE_TILE_BATCH_REDUCED_TO_8_FOR_FRAME_BUDGET.
+[ x ] PYTHON_CONTRACT_ASSERTS_EXACT_8_AND_MAX_18.
+[ ] EXACT_HEAD_CI_AND_DEVICE_SCROLL_PERFORMANCE_RECORDED.
+
+PR governance at record:
+- PR #4 head before this doc update: f4d10770e28660417a05e7f44babd9568e297cf6.
+- State open; Draft true; merged false; base main.
+- Main remains untouched.
