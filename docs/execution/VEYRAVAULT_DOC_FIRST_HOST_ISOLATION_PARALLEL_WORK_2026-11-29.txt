@@ -6584,3 +6584,8 @@ Status: IMPLEMENTED_NOT_VERIFIED. The Space number badge now explicitly uses the
 - Test checks both the exact Space badge construction and the theme-aware foreground override.
 - This is source/test readback only, not Android visual contrast measurement or exact-head CI. Status remains IMPLEMENTED_NOT_VERIFIED.
 - No Clone identity, Space number, persistence, Engine, account/session or security behavior changed. PR #4 remains open, Draft, unmerged.
+54.0.51 DOC-FIRST QUICK-LOCK THUMB ON-ACCENT CONTRAST (2026-11-30)
+Status: SPEC_RECORDED. In BaseActivity.createImmediateLockSwitch(), the checked thumb foreground is hard-coded white while the checked track uses the theme accent. Use UiPalette.onAccent(this) for the checked thumb so the active state has intentional contrast in both themes.
+Exact scope: BaseActivity.java, the existing SwitchCompat thumb ColorStateList only. Keep checked state, unchecked thumb surface, track colors, security listeners, session state, SecurityManager lock authority and touch behavior unchanged.
+Test: update scripts/test_appearance_preferences_quick_lock_contract.py to assert the checked thumb uses UiPalette.onAccent(this) and not a literal Color.WHITE. Retain all security flow, lock requirement and switch OFF-not-unlock assertions.
+Safety: strictly visual color mapping. No authentication/session/credential/persistence behavior changes. PR #4 remains open, Draft, unmerged.
