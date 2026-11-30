@@ -280,6 +280,55 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         root.addView(header);
     }
 
+    private enum ProfileActionStyle { PRIMARY, SECONDARY, TERTIARY }
+
+    private void styleProfileInput(EditText input) {
+        input.setTextColor(UiPalette.textPrimary(this));
+        input.setHintTextColor(UiPalette.muted(this));
+        input.setTextSize(14f);
+        input.setPadding(dp(14), dp(10), dp(14), dp(10));
+        input.setMinHeight(dp(48));
+        input.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+    }
+
+    private void styleProfileCheckBox(CheckBox check) {
+        check.setTextColor(UiPalette.textPrimary(this));
+        check.setButtonTintList(android.content.res.ColorStateList.valueOf(UiPalette.accent(this)));
+        check.setMinHeight(dp(48));
+        check.setPadding(dp(4), dp(6), dp(4), dp(6));
+    }
+
+    private void styleProfileAction(Button button, ProfileActionStyle style) {
+        final int fill;
+        final int foreground;
+        final int stroke;
+        if (style == ProfileActionStyle.PRIMARY) {
+            fill = UiPalette.accent(this);
+            foreground = UiPalette.onAccent(this);
+            stroke = UiPalette.accent(this);
+        } else if (style == ProfileActionStyle.TERTIARY) {
+            fill = UiPalette.accentSecondarySurface(this);
+            foreground = UiPalette.textPrimary(this);
+            stroke = UiPalette.accentSecondary(this);
+        } else {
+            fill = UiPalette.accentSurface(this);
+            foreground = UiPalette.textPrimary(this);
+            stroke = UiPalette.border(this);
+        }
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(fill);
+        surface.setCornerRadius(dp(14));
+        surface.setStroke(dp(1), stroke);
+        button.setBackground(surface);
+        button.setTextColor(foreground);
+        button.setAllCaps(false);
+        button.setTextSize(13f);
+        button.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(12), dp(8), dp(12), dp(8));
+    }
+
     private android.graphics.drawable.GradientDrawable editorSurface(int fill) {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);
@@ -747,7 +796,7 @@ private TextView title() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(14), dp(14), dp(14));
-        card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        card.setBackground(editorSurface(UiPalette.surfaceElevated(this)));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardParams.bottomMargin = dp(12);
@@ -1192,8 +1241,10 @@ private TextView title() {
         help.setText("?");
         help.setAllCaps(false);
         help.setTextSize(14f);
-        help.setMinWidth(dp(44));
-        help.setMinHeight(dp(44));
+        help.setMinWidth(dp(48));
+        help.setMinHeight(dp(48));
+        help.setTextColor(UiPalette.accent(this));
+        help.setBackground(editorSurface(UiPalette.accentSurface(this)));
         help.setContentDescription(fa ? "راهنمای فیلد " + displayFieldLabel(field)
                 : "Help for " + displayFieldLabel(field));
         help.setOnClickListener(v -> showFieldHelp(field, effective, displayStatus));
@@ -1257,11 +1308,11 @@ private TextView title() {
             CheckBox check = new CheckBox(this);
             check.setText(fa ? "فعال / true" : "Enabled / true");
             check.setChecked(Boolean.TRUE.equals(editorValue));
+            styleProfileCheckBox(check);
             input = check;
         } else {
             EditText edit = new EditText(this);
             edit.setSingleLine(true);
-            edit.setTextSize(14f);
             edit.setHint(displayValidation(field));
             if (field.type == ProfileFieldRegistry.ValueType.INTEGER) {
                 edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
@@ -1272,6 +1323,7 @@ private TextView title() {
                 edit.setInputType(InputType.TYPE_CLASS_TEXT);
             }
             edit.setText(editorValue == null ? "" : String.valueOf(editorValue));
+            styleProfileInput(edit);
             input = edit;
         }
         card.addView(input);
@@ -1281,6 +1333,7 @@ private TextView title() {
         Button save = new Button(this);
         save.setAllCaps(false);
         save.setText(fa ? "ذخیره Override" : "Save Override");
+        styleProfileAction(save, ProfileActionStyle.PRIMARY);
         save.setOnClickListener(v -> saveField(field, input, card));
         actions.addView(save, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1290,6 +1343,7 @@ private TextView title() {
         reset.setText(cloneMode
                 ? (fa ? "استفاده از Global" : "Use Global")
                 : (fa ? "پیش‌فرض امن" : "Safe Default"));
+        styleProfileAction(reset, ProfileActionStyle.SECONDARY);
         reset.setOnClickListener(v -> resetField(field, card));
         actions.addView(reset, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1300,6 +1354,7 @@ private TextView title() {
             safeDefault.setAllCaps(false);
             safeDefault.setText(fa ? "انتخاب Safe Default برای همین کلون" :
                     "Use Safe Default for this Clone");
+            styleProfileAction(safeDefault, ProfileActionStyle.TERTIARY);
             safeDefault.setOnClickListener(v -> setCloneSafeDefault(field, card));
             card.addView(safeDefault);
         }
@@ -1311,6 +1366,7 @@ private TextView title() {
         button.setAllCaps(false);
         button.setText(fa ? "انتخاب شهر و همگام‌سازی پروفایل موقعیت" :
                 "Choose City & Sync Location Profile");
+        styleProfileAction(button, ProfileActionStyle.PRIMARY);
         button.setOnClickListener(v -> {
             List<LocationProfileCatalog.CityProfile> cities = LocationProfileCatalog.all();
             String[] labels = new String[cities.size()];
@@ -1332,6 +1388,7 @@ private TextView title() {
         button.setText(cloneMode
                 ? (fa ? "بازنشانی کامل موقعیت به پروفایل سراسری" : "Reset Complete Location to Global")
                 : (fa ? "بازنشانی کامل موقعیت به پیش‌فرض امن" : "Reset Complete Location to Safe Defaults"));
+        styleProfileAction(button, ProfileActionStyle.SECONDARY);
         button.setOnClickListener(v -> performMutation(button, callback -> {
             if (cloneMode) repository.clearCloneLocationOverrides(packageName, userId, callback);
             else repository.resetGlobalLocationProfileToSafeDefaults(callback);
