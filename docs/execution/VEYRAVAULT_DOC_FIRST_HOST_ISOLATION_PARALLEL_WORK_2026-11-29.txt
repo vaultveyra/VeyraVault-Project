@@ -6596,3 +6596,33 @@ Status: IMPLEMENTED_NOT_VERIFIED. The checked thumb color and regression contrac
 - scripts/test_appearance_preferences_quick_lock_contract.py prior blob 6bbc8dea948e61c80c66547d10fae813532abe02; current blob a6486acf26e5450bfa27a2565eb022a572e2b533; test commit 4af77ddc807ce5e205ab94c15b83c71f2ddfec09.
 - Test now asserts the on-accent theme token for checked thumb and rejects literal Color.WHITE in that checked state. Existing Quick Lock state/credential flow and switch OFF-not-unlock assertions remain.
 - Strictly presentation-only; no lock/session/credential/persistence behavior changed. Exact-head CI and device visual evidence remain pending. PR #4 remains open, Draft, unmerged.
+54.0.53 DOC-FIRST NATIVE VECTOR ACTION ICONS FOR CLONE CONFIGURATION SHEET (2026-11-30)
+Status: SPEC_RECORDED. The Clone action sheet still uses emoji strings in TextViews; emoji artwork/weight can vary by Android build, vendor font and locale. Replace only these 10 action glyphs with app-owned 24dp vector drawables.
+
+Exact actions and icon roles (keep existing action labels/order/callbacks):
+- Add to Home → home outline.
+- Rename → edit/pencil.
+- Duplicate Clone → content-copy/clone.
+- Device Identity → smartphone/device.
+- Clone Environment → globe/environment.
+- Permissions → shield/check or verified permission.
+- Stop App → stop-circle warning.
+- Clear App Data → cleaning/broom warning.
+- Uninstall Clone → delete/trash warning.
+- Batch Uninstall → playlist-remove/batch destructive warning.
+
+Technical constraints:
+- Add one 24dp VectorDrawable XML for each action under app/src/main/res/drawable. Paths are local vector pathData, no bitmap, remote assets, font/emoji dependency, raster decoding, extra package scan or added runtime permission.
+- Change makeSheetActionBtn to accept a drawable resource ID instead of emoji string. Render an ImageView at the current 54dp tile icon size, using UiPalette.accent(this) for normal actions and UiPalette.error(this) for warning actions; tile surfaces, exact action labels, warning roles, accessibility description, responsive column width and card sizing remain.
+- Keep all ten action call-sites, action labels, exact CloneEntry item, packageName/userId, Space number, click listeners, confirmation dialogs, Engine queue, repository behavior and transaction order unchanged.
+- Update scripts/test_secondary_detail_visual_system_contract.py to assert each action maps to the correct icon resource, all 10 calls remain, warning icons use the warning token, the helper uses an ImageView and no emoji literals remain in the action sheet.
+
+Acceptance:
+1. XML vector dimensions are exactly 24dp x 24dp; vectors have paths and no embedded bitmap.
+2. Action sheet uses ImageView with semantic tint and retains the 54dp icon frame.
+3. Four dangerous/interruptive actions remain warning surface and error icon; six ordinary actions remain elevated surface and accent icon.
+4. Existing labels, exact Clone/Space accessibility context, action order, confirmation and data/Engine boundaries remain unchanged.
+5. No APK size optimization task is introduced; vectors are used for consistent low-cost rendering, not a package-size target.
+6. PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Rollback: revert only the vector asset and presentation-only action icon mapping if resource merge, API 21 rendering, tint, or tap behavior regresses. Do not remove any action or change the underlying Clone behavior.
