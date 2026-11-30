@@ -171,7 +171,6 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(18), dp(20), dp(28));
         root.setBackgroundColor(UiPalette.page(this));
-        addEditorHeader();
         TextView loading = new TextView(this);
         loading.setText(fa ? "در حال خواندن و اعتبارسنجی تنظیمات…" : "Loading and validating profile fields…");
         loading.setTextColor(UiPalette.textSecondary(this));
@@ -185,27 +184,76 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private void addEditorHeader() {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(dp(2), dp(2), dp(2), dp(14));
+        header.setPadding(dp(4), dp(4), dp(4), dp(16));
+        header.setBackgroundResource(com.veyravault.space.R.drawable.bg_settings_wave);
+
+        LinearLayout brandLine = new LinearLayout(this);
+        brandLine.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.ImageView shield = new android.widget.ImageView(this);
+        shield.setImageResource(com.veyravault.space.R.drawable.ic_veyra_shield_mark);
+        shield.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        shield.setContentDescription(fa ? "نشان سپر VeyraVault" : "VeyraVault shield mark");
+        brandLine.addView(shield, new LinearLayout.LayoutParams(dp(50), dp(54)));
+
+        LinearLayout brandCopy = new LinearLayout(this);
+        brandCopy.setOrientation(LinearLayout.VERTICAL);
+        brandCopy.setPadding(dp(12), 0, dp(8), 0);
         TextView brand = new TextView(this);
         brand.setText("VeyraVault");
-        brand.setTextSize(13f);
+        brand.setTextSize(20f);
         brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        brand.setTextColor(UiPalette.accent(this));
-        header.addView(brand);
+        brand.setTextColor(UiPalette.textPrimary(this));
+        brandCopy.addView(brand);
+        TextView tagline = new TextView(this);
+        tagline.setText(fa ? "امن · ایزوله · نامحدود" : "Secure · Isolated · Unlimited");
+        tagline.setTextSize(11f);
+        tagline.setTextColor(UiPalette.textSecondary(this));
+        brandCopy.addView(tagline);
+        brandLine.addView(brandCopy, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(brandLine);
+
         TextView pageTitle = title();
         pageTitle.setTextSize(23f);
-        pageTitle.setPadding(0, dp(5), 0, dp(4));
+        pageTitle.setPadding(0, dp(16), 0, dp(5));
         header.addView(pageTitle);
+
         TextView scope = new TextView(this);
         scope.setText(cloneMode
-                ? (fa ? "پروفایل اختصاصی اپ و فضا" : "Independent app & space profile")
-                : (fa ? "پروفایل سراسری" : "Global App Profile"));
+                ? (fa ? "تنظیمات اختصاصی Clone" : "CLONE-SPECIFIC SETTINGS")
+                : (fa ? "تنظیمات اصلی VeyraVault" : "GLOBAL APP SETTINGS"));
         scope.setTextSize(11f);
         scope.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         scope.setTextColor(UiPalette.accent(this));
-        scope.setPadding(dp(12), dp(6), dp(12), dp(6));
+        scope.setPadding(dp(12), dp(7), dp(12), dp(7));
         scope.setBackground(editorSurface(UiPalette.accentSurface(this)));
         header.addView(scope);
+
+        if (cloneMode) {
+            String displayName = cloneDisplayName == null || cloneDisplayName.trim().isEmpty()
+                    ? packageName : cloneDisplayName.trim();
+            TextView context = new TextView(this);
+            context.setText(displayName + "  ·  " + packageName + "  ·  "
+                    + (fa ? "شماره فضا: " : "Space: ")
+                    + (cloneSpaceNumber > 0 ? cloneSpaceNumber : (fa ? "نامشخص" : "Unknown")));
+            context.setTextSize(12f);
+            context.setTextColor(UiPalette.textSecondary(this));
+            context.setPadding(0, dp(9), 0, 0);
+            context.setContentDescription(fa
+                    ? "برنامه " + displayName + "، بسته " + packageName + "، شماره فضا " + cloneSpaceNumber
+                    : "App " + displayName + ", package " + packageName + ", Space " + cloneSpaceNumber);
+            header.addView(context);
+        } else {
+            TextView context = new TextView(this);
+            context.setText(fa
+                    ? "مقادیر پایه مشترک برای Cloneهای فاقد Override معتبر"
+                    : "Shared defaults for Clones without valid overrides");
+            context.setTextSize(12f);
+            context.setTextColor(UiPalette.textSecondary(this));
+            context.setPadding(0, dp(9), 0, 0);
+            header.addView(context);
+        }
+
         root.addView(header);
     }
 
@@ -369,7 +417,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(24), dp(20), dp(40));
         root.setBackgroundColor(UiPalette.page(this));
-        root.addView(title());
+        addEditorHeader();
 
         fieldIndex.clear();
         fieldsByCategory.clear();
