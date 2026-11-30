@@ -1024,7 +1024,7 @@ public class MainActivity extends BaseActivity {
         wrap.setClickable(true);
         wrap.setFocusable(true);
         GridLayout.LayoutParams tileParams = new GridLayout.LayoutParams(
-                GridLayout.spec(GridLayout.UNDEFINED, 1f),
+                GridLayout.spec(GridLayout.UNDEFINED),
                 GridLayout.spec(GridLayout.UNDEFINED, 1f));
         tileParams.width = Math.max(dp(1), width - dp(8));
         tileParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
