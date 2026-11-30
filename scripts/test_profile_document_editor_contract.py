@@ -361,6 +361,20 @@ assert remove_clone.index("ProfileRuntimeStatusStore.remove") < remove_clone.ind
     "CloneStore.removeClone"
 )
 assert "removeCloneDocument" in (root / "java/com/veyravault/space/core/ProfileDocumentStore.java").read_text(encoding="utf-8")
+document_store = (root / "java/com/veyravault/space/core/ProfileDocumentStore.java").read_text(encoding="utf-8")
+remove_clone_document = document_store.split("public static synchronized boolean removeCloneDocument(", 1)[1].split(
+    "private static boolean commitProfile", 1
+)[0]
+assert "isCompatibleRoot" not in document_store, "ProfileDocumentStore must not reference an undefined root validator."
+assert "readRoot(context)" in remove_clone_document
+assert "parseDocument((JSONObject) raw, true)" in remove_clone_document
+document_root_reader = document_store.split("private static JSONObject readRoot(", 1)[1].split(
+    "private static JSONObject readProfileObject", 1
+)[0]
+assert "schemaVersion instanceof Number" in document_root_reader
+assert "revision instanceof Number" in document_root_reader
+assert "updatedAt instanceof Number" in document_root_reader
+assert "clones instanceof JSONObject" in document_root_reader
 assert "removeCloneOverride" in legacy_profile_store
 assert "remove(Context context, String packageName, int userId)" in runtime_status_store
 single_uninstall = spaces.split("private void confirmUninstallClone", 1)[1].split(
