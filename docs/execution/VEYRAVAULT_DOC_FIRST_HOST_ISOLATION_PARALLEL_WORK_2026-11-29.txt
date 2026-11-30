@@ -2592,3 +2592,57 @@ Task states:
 Safety:
 - No runtime statements or behavior changed; no CloneStore keys, clone records, sessions/accounts, credentials, signing secrets, Room runtime or main branch were changed.
 - PR #4 must remain OPEN + DRAFT + UNMERGED.
+
+
+41. DELETE EXACT CLONE-SCOPED PROFILE DATA AFTER ENGINE-CONFIRMED UNINSTALL (2026-11-30)
+Status: SPECIFIED — source implementation must follow this section; not yet implemented.
+
+User requirement:
+- Every Clone's profile/settings are scoped to its exact packageName + virtual userId / Space.
+- When that Clone is successfully deleted, its own VeyraVault profile settings and stored readback metadata must also be deleted.
+- Global defaults and every other Clone's settings must remain unchanged.
+- A failed or uncertain Engine uninstall must never trigger profile cleanup.
+
+Verified current defect:
+- AsyncCloneRepository.removeClone currently removes only the CloneStore registry row.
+- It does not remove that exact Clone's ProfileDocumentStore document, ProfileStore legacy override or ProfileRuntimeStatusStore entry.
+- CloneStore.reserveNextUserId allocates the first free package-scoped integer from zero, considering registered Clone rows and pending reservations. Removing only the registry row may make the same package/user ID reusable while stale VeyraVault profile/readback data remains.
+- MainActivity single and batch uninstall currently call repository.removeClone only after Engine.uninstallClone returns true. Engine.uninstallClone returns true only after an explicit Engine "not installed" query and package/user data/obb directory absence checks.
+- Therefore the missing cleanup is in the host-side VeyraVault profile preference stores, not an instruction to erase account/session or virtual app data a second time.
+
+Required implementation and safe order:
+1. MainActivity must treat a Clone as uninstall-confirmed when Engine.isCloneConfirmedAbsent(packageName,userId) is already true OR Engine.uninstallClone(packageName,userId) completes successfully. This supports retry after Engine uninstall succeeded but profile cleanup previously failed. UNKNOWN, installed, or residual-data states must not enter cleanup.
+2. AsyncCloneRepository.removeClone must document/require the Engine-absence precondition; it must not attempt Engine operations itself.
+3. On its serialized worker queue, validate the full CloneStore registry strictly and require the exact packageName + userId record to exist. Validate pending reservation journal before any cleanup. No broad registry reset or best-effort parse.
+4. Remove only the exact clone identity from ProfileDocumentStore. The operation must strictly validate root/schema and the exact existing document, preserve Global and every other Clone, be idempotent when the exact document is already absent, and increment the document revision only when a record is actually removed.
+5. Remove only the exact clone override from ProfileStore. Strictly validate supported schema and the exact existing entry before removal; preserve Global and other Clones; be idempotent when absent.
+6. Remove only the exact clone's ProfileRuntimeStatusStore readback entry. Strictly validate status root/schema and exact packageName/userId identity. Preserve other Clone status records. Never touch another Clone's readback.
+7. Only after steps 3–6 succeed, remove the exact CloneStore registry row. If any earlier step fails, stop and retain the CloneStore row. This deliberately keeps the numeric user ID reserved against reuse until the per-Clone cleanup has completed.
+8. The three stores are separate SharedPreferences files and cannot be claimed as one cross-file atomic transaction. Cleanup must be idempotent so retry is safe. If an earlier store removal committed and a later store fails, the registry row remains and a later retry can finish.
+9. Do not remove Global settings, other Clone profile documents, unrelated reservations, collapsed Spaces, Master GPS, last-active markers for other identities, Room data, or any app/session/account/media/private app data as part of this profile-cleanup task. Engine uninstall remains responsible for virtual app data; this task removes only VeyraVault's exact per-Clone profile and readback entries.
+10. Single and batch uninstall UI must report cleanup/registry failure distinctly from Engine uninstall failure. Batch processing must continue to later entries as it already does.
+
+Acceptance criteria:
+- A successful uninstall with exact Engine absence removes the exact ProfileDocumentStore, legacy ProfileStore and ProfileRuntimeStatusStore records before CloneStore registry removal.
+- A repeated cleanup call after partial progress is safe and idempotent; no profile is deleted unless Engine absence is confirmed by caller.
+- If a strict read or persistence commit fails in any per-Clone profile/status store, the CloneStore registry row remains, preventing package/user ID reuse.
+- Reinstall/retry flow can detect Engine-confirmed ABSENT and finish remaining host-profile cleanup without requiring the Engine uninstall reflection call to succeed a second time.
+- Global profile, unrelated Clone identities with same numeric userId but a different package, same-package different userId, and pending reservation journal remain unchanged.
+- Instrumentation proves successful exact cleanup, adjacent-identity preservation, status cleanup, and failure-safe retention of the registry reservation.
+- Existing app data, accounts, sessions, tokens, cookies, CloneStore namespace/key shape, Room activation state and main branch remain unchanged.
+- Source contract checks and exact-head Android build/instrumentation are required before VERIFIED status.
+
+Task states:
+- VERIFIED: current implementation removes only CloneStore row in AsyncCloneRepository.removeClone; no whole-document/legacy-profile/runtime-status cleanup APIs exist.
+- VERIFIED: Engine.isCloneConfirmedAbsent exists and returns true only after strict Engine package absence + scoped data-directory absence checks.
+- SPECIFIED: exact-identity cleanup order, idempotency, failure handling, UI retry behavior and non-destructive boundaries.
+- NOT_STARTED: store-level exact removal APIs.
+- NOT_STARTED: repository cleanup orchestration and single/batch retry gate.
+- NOT_STARTED: instrumentation/source-contract coverage.
+- BLOCKED_FOR_LATER: current-head CI and device execution; user is phone-only at present.
+
+Safety and scope:
+- The CloneStore registry row remains present until all per-Clone VeyraVault settings and readback cleanup commits succeed, protecting the numeric identity from reallocation.
+- No cleanup runs unless Engine absence is independently confirmed.
+- No action is taken against package data, sign-ins, sessions, credentials, accounts, cookies, media or other app-private data in this source task.
+- PR #4 must remain OPEN + DRAFT + UNMERGED; base main. No main changes.
