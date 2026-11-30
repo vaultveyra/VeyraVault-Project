@@ -29,10 +29,10 @@ IMPLEMENTATION RECORD — DASHBOARD BRAND MARK ALIGNMENT (2026-11-30)
 Status: IMPLEMENTED_NOT_VERIFIED — source and contract changes committed/read back; no new CI or screenshot run for current HEAD.
 
 - DashboardActivity.java change commit: 0f0b2752d2531ef85f308a85444ac90185a89f0c.
-- Dashboard premium design contract commit: 14f507d570954062d19824444e40bffda5b8d417.
+- Dashboard premium design contract initial commit: 14f507d570954062d19824444e40bffda5b8d417; final assertion-scope correction: a685b5b7333f93b93c611f1af4a05f6e12ac4f9.
 - The Dashboard hero now uses the canonical ic_veyra_shield_mark, matching other VeyraVault brand headers. The previous VPN navigation glyph and accent tint were removed from the brand hero only.
 - Existing 42dp frame, label/content description, hero placement, tagline, clocks, summary cards, VPN/network status and five-tab navigation remain unchanged.
-- The contract now requires ic_veyra_shield_mark and rejects ic_vv_nav_vpn in the Dashboard creation/header segment.
+- The contract now requires the exact shield ImageView assignment to ic_veyra_shield_mark and rejects only the incorrect VPN resource assignment on that brand ImageView. It deliberately permits ic_vv_nav_vpn on the separate VPN shortcut action.
 - Source readback confirms the resource assignment and test assertion.
 - No Engine, clone, profile, security, persistence, account/session/cookie, or app data changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main. main untouched.
@@ -45,3 +45,5 @@ Checklist:
 [ ] CONTRACT_TEST_EXECUTION.
 [ ] EXACT_HEAD_CI_AND_RELEASE_VERIFICATION.
 [ ] LIGHT/DARK + RTL/LTR SCREENSHOT REVIEW.
+
+- Final test-source readback confirms the assertion is scoped to the brand ImageView and Python line breaks are valid; this is source inspection, not test execution.
