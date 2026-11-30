@@ -1238,7 +1238,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         button.setOnClickListener(v -> performMutation(button, callback -> {
             if (cloneMode) repository.clearCloneLocationOverrides(packageName, userId, callback);
             else repository.resetGlobalLocationProfileToSafeDefaults(callback);
-        }));
+        }, true));
         return button;
     }
 
@@ -1246,7 +1246,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         performMutation(actionView, callback -> {
             if (cloneMode) repository.saveCloneProfileFields(packageName, userId, fields, callback);
             else repository.saveGlobalProfileFields(fields, callback);
-        });
+        }, true);
     }
 
     private boolean isLocationIdentityField(String key) {
@@ -1353,6 +1353,10 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     }
 
     private void performMutation(View card, Mutation mutation) {
+        performMutation(card, mutation, false);
+    }
+
+    private void performMutation(View card, Mutation mutation, boolean reconcileGlobalLocationHooks) {
         setCardEnabled(card, false);
         mutation.run(result -> {
             if (isFinishing() || isDestroyed()) return;
@@ -1372,9 +1376,45 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                 toast((fa ? "ذخیره تغییر ناموفق بود: " : "Profile update failed: ") + detail);
                 return;
             }
+            if (!cloneMode && reconcileGlobalLocationHooks) {
+                AsyncLocationHookRepository.getInstance(getApplicationContext())
+                        .syncAllCloneLocationHooks((summary, error) -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            showGlobalLocationHookSyncResult(summary, error);
+                            showLoading();
+                            loadDocuments();
+                        });
+                return;
+            }
             showLoading();
             loadDocuments();
         });
+    }
+
+    private void showGlobalLocationHookSyncResult(
+            VirtualHookManager.SyncSummary summary, String error) {
+        if (error != null || summary == null) {
+            toast((fa ? "پروفایل موقعیت سراسری ذخیره شد، اما همگام‌سازی Hook کلون‌ها انجام نشد: "
+                    : "Global location profile was saved, but Clone Hook synchronization could not run: ")
+                    + (error == null ? "No hook summary" : error));
+            return;
+        }
+
+        String counts = (fa ? "اعمال: " : "Applied: ") + summary.applied
+                + (fa ? "، غیرفعال: " : ", disabled: ") + summary.disabled
+                + (fa ? "، پشتیبانی‌نشده: " : ", unsupported: ") + summary.unsupported
+                + (fa ? "، ناموفق: " : ", failed: ") + summary.failed;
+        if (!summary.registryReadable) {
+            toast((fa ? "پروفایل ذخیره شد، اما فهرست کلون‌ها خوانده نشد؛ نتیجه Hook تأیید نیست: "
+                    : "Profile was saved, but the Clone registry was unreadable; Hook results are unverified: ")
+                    + summary.detail + " (" + counts + ")");
+        } else if (summary.unsupported > 0 || summary.failed > 0) {
+            toast((fa ? "پروفایل ذخیره شد؛ همگام‌سازی Hookها ناقص است: "
+                    : "Profile was saved; Clone Hook synchronization is partial: ") + counts);
+        } else {
+            toast((fa ? "پروفایل موقعیت سراسری ذخیره شد؛ نتیجه Hook کلون‌ها: "
+                    : "Global location profile saved; Clone Hook results: ") + counts);
+        }
     }
 
     private void setCardEnabled(View view, boolean enabled) {
