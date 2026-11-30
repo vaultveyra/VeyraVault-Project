@@ -6314,3 +6314,32 @@ Checklist:
 [ x ] ACTION/TRANSACTION REGRESSION CONTRACT UPDATED.
 [ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
 [ ] FINAL_DEVICE_VISUAL_REVIEW.
+
+54.0.37 DOC-FIRST SPACES CLONE ACTION SHEET REDESIGN — ADAPTIVE TILE GRID AND NON-DESTRUCTIVE/DANGEROUS ACTION VISUAL HIERARCHY (2026-11-30)
+Status: SPEC_RECORDED. The existing per-Clone BottomSheetDialog retains all existing actions and transaction paths. This slice changes only tile geometry, semantic surfaces, text hierarchy and accessibility descriptions.
+
+Exact scope:
+- File: app/src/main/java/com/veyravault/space/ui/MainActivity.java.
+- Preserve exact Clone identity (packageName + userId), Space number, every action listener, confirmation dialog, repository call, EngineOperationQueue call, and callback/result handling.
+- Convert the action grid from an always-three-column layout to a measured-width layout with 2 columns on narrow screens and 3 columns where the available content width can support at least 3 tiles of 112dp minimum width. Keep a safe minimum available width and positive cell width; do not generate a third column of unusably narrow action tiles.
+- Make the grid tile width and all paddings density-independent dp.
+- Add a small visual-role parameter to the existing action tile helper (or an equivalent type-safe role) while keeping a compatibility overload for non-warning actions.
+- Regular navigation/configuration actions (Add to Home, Rename, Duplicate, Device Identity, Clone Environment, Permissions) use semantic elevated surfaces, subtle border and accentSurface icon backing.
+- Stop App, Clear App Data, Uninstall Clone, and Batch Uninstall receive a warning/error surface and readable warning foreground. Do not rely on red alone: retain their full labels and existing confirmation/report behavior.
+- Keep location action as the current primary blue action; no new action is added.
+- Add localized content descriptions including the exact Clone display name and Space identity where relevant, and maintain at least 48dp touch targets.
+- Use UiPalette tokens only. Avoid blur, remote images, additional package scans, new threads, synchronous Engine/repository work or heavy bitmap effects.
+
+Acceptance and safety:
+1. Existing action count and labels are unchanged.
+2. All original action listeners and their transaction/confirmation destinations remain attached to the same visible tile.
+3. Clear/Uninstall/Batch Uninstall still call their original confirmation methods; no new direct destructive Engine call is introduced.
+4. Stop remains an existing queued EngineOperationQueue action and is not mislabeled as verified termination.
+5. The tile grid uses 2 columns below the 3×112dp threshold and 3 columns when the content width supports it; all widths are positive and density-independent.
+6. Clone/Space accessibility names are explicit in Persian/English.
+7. Existing MainActivity async Spaces and clone mutation contracts remain; update the premium Spaces contract for the new dynamic layout and semantic tile styles.
+8. No CloneStore/registry/reservation/profile/account/session/data or Engine behavior changes.
+9. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+Rollback:
+- Revert only the action-sheet presentation commit if layout, accessibility, compile or action-routing regression appears. Never clear or uninstall user data as a rollback or test step.
