@@ -4409,7 +4409,7 @@ Implementation checklist — no item may be marked complete without its evidence
 [ x ] DOC_FIRST_REFERENCE_REVIEWED: both user visual references inspected; their light/dark visual roles and page-specific scope recorded.
 [ x ] DOC_FIRST_PAGE_INVENTORY_RECORDED: primary screens and major detail surfaces listed with individual composition requirements.
 [ x ] DOC_FIRST_SAFETY_CONTRACT_RECORDED: all presentation-only constraints and existing runtime/security contracts recorded.
-[ ] INVENTORY_COMPLETE: reconcile the inventory against every Activity and navigation route in AndroidManifest.xml and actual Settings entry points.
+[ x ] INVENTORY_COMPLETE: AndroidManifest.xml app-owned Activities, five launcher aliases, the five shared primary routes, and the actual Settings Hub category destinations have been reconciled; exact class inventory is recorded in section 54.0.1.
 [ ] DESIGN_TOKENS_APPROVED_IN_SOURCE: align UiPalette semantic tokens to the dual-theme navy/royal-blue/violet language; test all usages before changing defaults.
 [ ] SHARED_COMPONENTS_REVIEWED: brand/detail headers, cards, buttons, status chips, search surfaces, disclosure rows and bottom navigation.
 [ ] DASHBOARD_DESIGN + IMPLEMENTATION + RTL/LTR/THEME_VERIFICATION.
@@ -4450,3 +4450,20 @@ Execution order:
 - After each source slice, record exact commit, blobs, tests actually executed and visual evidence. Keep IMPLEMENTED_NOT_VERIFIED distinct from VERIFIED_FOR_CI and VERIFIED_ON_DEVICE.
 - Continue the outstanding P0 profile/runtime/account/session/cookie/database isolation work in parallel only within its own independently documented, non-destructive scope; visual work must not silently close or displace it.
 - PR #4 remains OPEN + DRAFT + UNMERGED with base main; never merge, modify main directly, force-push or rewrite history as part of this effort.
+
+54.0.1 INVENTORY RESULT — MANIFEST ACTIVITIES, ALIASES AND PRIMARY/SETTINGS ROUTES RECONCILED (2026-11-30)
+Status: INVENTORY_COMPLETE for the current AndroidManifest.xml and the inspected BaseActivity/SettingsHubActivity route definitions.
+
+Manifest inventory:
+- 18 app-owned Activities: MainActivity, AppIconNameActivity, SecurityLockActivity, AddAppActivity, CloneEnvironmentProfileActivity, ProfileDocumentEditorActivity, SetLocationActivity, GlobalEnvironmentActivity, SecuritySettingsActivity, PermissionsActivity, AboutActivity, AppCompatibilityDiagnosticsActivity, CompatibilityReportActivity, DashboardActivity, VpnStatusActivity, SettingsHubActivity, PendingReservationsActivity and CloneIdentityDiagnosticsActivity.
+- 5 launcher Activity aliases: AliasDefault, AliasCalculator, AliasCalendar, AliasNotes and AliasWeather. These are entry-point aliases, not separate screen implementations. Their target, labels, icons, exported state and shortcut behavior remain protected.
+- The shared primary navigation targets are confirmed in BaseActivity: DashboardActivity, MainActivity/Spaces, AddAppActivity, VpnStatusActivity and SettingsHubActivity.
+- The actual Settings Hub route groups are confirmed: Personalization contains launcher icon/name and appearance controls; Environment Profiles contains the Global/Clone profile editor, Spaces and Global Environment; Security & Privacy contains Security Settings and Permissions; Tools & Diagnostics contains About, Pending Reservations and Clone Identity Diagnostics, plus the explicitly inactive Backup & Restore placeholder.
+- Other registered detail surfaces have explicit independent page entries in section 54.0: Clone Environment Profile, Location Selection, Compatibility Diagnostics, Compatibility Report and Security Lock.
+- This inventory check records screen/route coverage only. It does not assert that every route has a completed mockup, a new visual implementation, passing visual tests or physical-device verification.
+
+Evidence:
+- Current feature-branch AndroidManifest.xml was fetched and all registered Activity and Activity-alias declarations were enumerated.
+- Current feature-branch BaseActivity.java confirms the five primary destination class routes and common selected-tab helper.
+- Current feature-branch SettingsHubActivity.java confirms the four expandable category groups and their child Activity destinations.
+- No application source, manifest, launcher alias, navigation destination or runtime behavior was changed by this inventory update.
