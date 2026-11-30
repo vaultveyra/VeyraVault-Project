@@ -196,7 +196,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
 
         saveButton = new Button(this);
         saveButton.setBackgroundResource(R.drawable.bg_pill_blue);
-        saveButton.setTextColor(Color.WHITE);
+        saveButton.setTextColor(UiPalette.onAccent(this));
         saveButton.setText(fa ? "ذخیره پروفایل و همگام‌سازی موقعیت کلون‌ها" : "Save Profile & Sync Clone Locations");
         saveButton.setOnClickListener(v -> saveSettings());
         root.addView(saveButton, new LinearLayout.LayoutParams(
