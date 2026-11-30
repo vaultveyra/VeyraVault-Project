@@ -232,8 +232,7 @@ public class SetLocationActivity extends BaseActivity {
         coordBox.addView(sourceTv);
 
         saveButton = new Button(this);
-        saveButton.setBackgroundResource(R.drawable.bg_pill_blue);
-        saveButton.setTextColor(UiPalette.onAccent(this));
+        styleVeyraPrimaryAction(saveButton);
         saveButton.setTextSize(15f);
         saveButton.setAllCaps(false);
         saveButton.setText(getString(R.string.set_mock_location));
