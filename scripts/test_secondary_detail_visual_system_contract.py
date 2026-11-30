@@ -1,0 +1,127 @@
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+ui = root / "app/src/main/java/com/veyravault/space/ui"
+base = (ui / "BaseActivity.java").read_text(encoding="utf-8")
+pending = (ui / "PendingReservationsActivity.java").read_text(encoding="utf-8")
+identity = (ui / "CloneIdentityDiagnosticsActivity.java").read_text(encoding="utf-8")
+app_diag = (ui / "AppCompatibilityDiagnosticsActivity.java").read_text(encoding="utf-8")
+compat = (ui / "CompatibilityReportActivity.java").read_text(encoding="utf-8")
+launcher = (ui / "AppIconNameActivity.java").read_text(encoding="utf-8")
+about = (ui / "AboutActivity.java").read_text(encoding="utf-8")
+
+# Shared detail shell remains branded, accessible and backed by real language/lock authorities.
+for marker in (
+    "protected View createVeyraDetailHeader(boolean fa, String titleText, String subtitleText)",
+    "R.drawable.ic_veyra_shield_mark",
+    "createLanguageAction(fa)",
+    "createQuickLockControl(fa)",
+    "setOnClickListener(v -> finish())",
+):
+    assert marker in base, f"Shared detail header missing: {marker}"
+assert "SecurityManager.lockSession()" in base
+assert "SecurityLockActivity.class" in base
+
+# Pending reservations: truthful Engine tri-state and fresh, confirmed release only after ABSENT.
+assert "createVeyraDetailHeader(fa," in pending
+assert "repository.loadPendingReservations(result ->" in pending
+assert "EngineOperationQueue.execute(() ->" in pending
+assert "Engine.getCloneInstallState(" in pending
+for marker in (
+    "case ABSENT:",
+    "case INSTALLED:",
+    "Engine state is unknown.",
+    "if (item.engineState == Engine.CloneInstallState.ABSENT)",
+    "confirmAndRelease(item.reservation)",
+    "latest != Engine.CloneInstallState.ABSENT",
+    "repository.releaseReservationAfterEngineAbsence(reservation, true, result ->",
+    "generation == refreshGeneration",
+):
+    assert marker in pending, f"Pending reservation safety missing: {marker}"
+
+# Clone identity audit remains numeric-only, read-only and fail-closed on partial inventories.
+assert "createVeyraDetailHeader(fa," in identity
+assert "repository.loadClones(result ->" in identity
+assert "EngineOperationQueue.submit(" in identity
+assert "Engine.getKnownVirtualUserIds()" in identity
+assert "Engine.getKnownAccountUserIds()" in identity
+for marker in (
+    "numeric userId",
+    "Missing IDs must not be assumed safe to reuse",
+    "renderPartialInventory(",
+    "renderRegistryOnly(",
+    "CloneIdentityAudit.auditInventory(",
+    "generation == refreshGeneration",
+):
+    assert marker in identity, f"Identity audit limitation/coverage missing: {marker}"
+for forbidden in (
+    "AccountManager.getAccounts(",
+    "getAuthToken(",
+    "getPassword(",
+    "CloneStore.remove",
+    "CloneStore.save",
+    "Engine.clearCloneData(",
+    "Engine.uninstallClone(",
+):
+    assert forbidden not in identity, f"Identity audit must remain read-only: {forbidden}"
+
+# Per-Clone app diagnostics retain exact registry selection, Engine-queued snapshot and Share action.
+assert "createVeyraDetailHeader(fa," in app_diag
+assert "AsyncCloneRepository.getInstance(getApplicationContext()).loadClones(result ->" in app_diag
+assert "item.setOnClickListener(v -> createSnapshot(clone))" in app_diag
+assert "CompatibilityManager.formatCloneReport(getApplicationContext(), clone)" in app_diag
+assert "EngineOperationQueue.submit(" in app_diag
+assert "Intent.ACTION_SEND" in app_diag
+assert "Intent.EXTRA_TEXT" in app_diag
+assert "clone.packageName" in app_diag and "clone.userId" in app_diag
+
+# General Compatibility Report remains read-only and preserves explicit limitations.
+assert "createVeyraDetailHeader(fa," in compat
+assert "CompatibilityManager.collect(getApplicationContext())" in compat
+assert "EngineOperationQueue.submit(" in compat
+assert "item.status.name()" in compat
+assert "AppCompatibilityDiagnosticsActivity.class" in compat
+assert "does not certify compatibility" in compat
+assert "Compatibility diagnostics could not be read" in compat
+
+# Launcher identity selector uses only the five real manifest-backed aliases.
+assert "createVeyraDetailHeader(fa," in launcher
+assert "private static final int[] ICONS" in launcher
+assert "R.drawable.ic_launcher_vault" in launcher
+assert "R.drawable.ic_disguise_calc" in launcher
+assert "R.drawable.ic_disguise_calendar" in launcher
+assert "R.drawable.ic_disguise_notes" in launcher
+assert "R.drawable.ic_disguise_weather" in launcher
+assert "private static final String[] ENGLISH_LABELS" in launcher
+assert "private static final String[] PERSIAN_LABELS" in launcher
+assert "AppDisguiseManager.applyDisguise(AppIconNameActivity.this, index)" in launcher
+assert "renderOptions(text == null ? \"\" : text.toString())" in launcher
+assert "No available launcher option matches this search." in launcher
+
+# About page uses live package metadata and truthful feature status/support actions.
+assert "createVeyraDetailHeader(fa," in about
+for marker in (
+    "getPackageName()",
+    "Build.VERSION.RELEASE",
+    "getApplicationInfo().targetSdkVersion",
+    "featureStatus(fa)",
+    "does not currently provide its own VPN server or tunnel",
+    "Backup & Restore: not implemented yet.",
+    "https://t.me/VaultVeyra",
+    "mailto:Vaultveyra@gmail.com",
+    "CompatibilityReportActivity.class",
+):
+    assert marker in about, f"About page missing truthful product information/action: {marker}"
+for forbidden in (
+    "VPN connected",
+    "session isolation complete",
+    "Backup & Restore is ready",
+    "all apps are compatible",
+):
+    assert forbidden.lower() not in about.lower(), f"Unsupported product claim added to About: {forbidden}"
+
+print("PASS: Pending Reservations keeps tri-state Engine reporting and fresh manual-release guard.")
+print("PASS: Clone Identity Audit remains numeric-only, immutable and fail-closed on unavailable inventories.")
+print("PASS: App/Compatibility reports retain strict async/queued read-only generation and sharing.")
+print("PASS: Launcher options remain the five real available manifest aliases with real apply action.")
+print("PASS: About shows installed build information and honest capability/support status.")
