@@ -62,6 +62,23 @@ assert "spacesRenderHandler.removeCallbacksAndMessages(null)" in source
 assert "spacesScrollView.removeView(spacesContainer)" in source
 assert "spacesScrollView.addView(staged)" in source
 assert "spacesContainer = staged" in source
+# First entry renders a real loading surface; only read failure on that placeholder
+# exposes Retry. Once a real tree exists, read failure never replaces it.
+assert "private View createInitialSpacesPlaceholder()" in source
+assert "spacesInitialPlaceholder = createInitialSpacesPlaceholder()" in source
+assert "spacesInitialProgress.setIndeterminate(true)" in source
+assert "Loading your Spaces…" in source
+assert "spacesInitialRetry.setOnClickListener(v ->" in source
+assert "spacesInitialRetry.setVisibility(View.VISIBLE)" in source
+retry_block = source[source.index("spacesInitialRetry.setOnClickListener"):
+                     source.index("private boolean isInitialSpacesPlaceholderVisible()")]
+assert "refreshSpaces();" in retry_block
+assert "private boolean isInitialSpacesPlaceholderVisible()" in source
+failure = source[source.index("private void showSpaceLoadFailure("):
+                  source.index("private Map<Integer, List<CloneStore.CloneEntry>> groupClonesBySpace")]
+assert "if (isInitialSpacesPlaceholderVisible())" in failure
+assert "else {\n            Toast.makeText(this, message, Toast.LENGTH_LONG).show();" in failure
+assert "spacesInitialPlaceholder = null" in source
 render_cards = source[source.index("private void renderSpaceCardsBatch("):
                        source.index("private void renderCloneTilesBatch(")]
 assert "if (!isCurrentRefresh(request)) return;" in render_cards
