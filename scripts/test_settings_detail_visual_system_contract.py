@@ -336,3 +336,20 @@ assert "selected.setClickable(false);" in launcher
 assert "selected.setFocusable(false);" in launcher
 assert "VaultDeviceAdminReceiver.isAntiUninstallActive(this)" in security
 assert "AppLockPolicy.getBackgroundTimeoutSeconds(this)" in security
+
+
+# Remaining detail/location labels use bundled vector iconography or clean semantic text, not emoji glyphs.
+assert "makeSectionTitle(R.drawable.ic_vv_settings_security, getString(R.string.anti_uninstall_title))" in security
+assert "R.drawable.ic_vv_nav_lock" in security
+assert "setMinimumHeight(dp(48))" in security
+for source, forbidden in (
+    (security, ("🛡️", "🔒")),
+    (main, ("📍", "📱")),
+    (location, ("🌍", "📍")),
+):
+    for glyph in forbidden:
+        assert glyph not in source, f"Device-dependent emoji remains in UI: {glyph}"
+assert 'fa ? "انتخاب سریع شهر / مختصات" : "Quick Cities / Coordinates"' in location
+assert 'String.format("%.4f, %.4f", selectedLat, selectedLng)' in location
+assert 'fa ? "پروفایل ذخیره‌شده: " : "Saved profile: "' in main
+print("PASS: security card headings use bundled vector icons; Spaces and Location metadata labels remain clean and behavior-preserving.")
