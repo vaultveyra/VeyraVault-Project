@@ -26,23 +26,15 @@ public class AboutActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(22), dp(24), dp(22), dp(32));
+        root.setPadding(dp(16), dp(12), dp(16), dp(28));
         root.setBackgroundColor(UiPalette.page(this));
         scroll.addView(root);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView title = new TextView(this);
-        title.setText(fa ? "دربارهٔ VeyraVault" : "About VeyraVault");
-        title.setTextSize(23f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(this));
-        header.addView(title, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        header.addView(createLanguageAction(fa));
-        header.addView(createImmediateLockSwitch(fa));
-        root.addView(header);
+        root.addView(createVeyraDetailHeader(fa,
+                fa ? "دربارهٔ VeyraVault" : "About VeyraVault",
+                fa
+                        ? "هویت محصول، نسخهٔ نصب‌شده و وضعیت واقعی قابلیت‌ها"
+                        : "Product identity, installed build information and truthful feature status"));
 
         addSection(root, fa ? "اطلاعات نسخه" : "Build Information",
                 buildVersionSummary(fa));
@@ -55,6 +47,7 @@ public class AboutActivity extends BaseActivity {
         diagnostics.setText(fa ? "باز کردن گزارش سازگاری" : "Open Compatibility Report");
         diagnostics.setOnClickListener(v ->
                 startActivity(new Intent(AboutActivity.this, CompatibilityReportActivity.class)));
+        styleAboutAction(diagnostics);
         root.addView(diagnostics, buttonParams());
 
         Button telegram = new Button(this);
@@ -62,6 +55,7 @@ public class AboutActivity extends BaseActivity {
         telegram.setText("Telegram: @VaultVeyra");
         telegram.setOnClickListener(v ->
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/VaultVeyra"))));
+        styleAboutAction(telegram);
         root.addView(telegram, buttonParams());
 
         Button email = new Button(this);
@@ -72,6 +66,7 @@ public class AboutActivity extends BaseActivity {
             intent.setData(Uri.parse("mailto:Vaultveyra@gmail.com"));
             startActivity(intent);
         });
+        styleAboutAction(email);
         root.addView(email, buttonParams());
 
         setContentView(scroll);
@@ -164,7 +159,8 @@ public class AboutActivity extends BaseActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(15), dp(16), dp(15));
-        card.setBackgroundResource(R.drawable.bg_card_rounded);
+        card.setBackground(aboutCardSurface());
+        card.setElevation(dp(1));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(14);
@@ -183,6 +179,22 @@ public class AboutActivity extends BaseActivity {
         body.setPadding(0, dp(8), 0, 0);
         card.addView(body);
         root.addView(card, params);
+    }
+
+    private android.graphics.drawable.GradientDrawable aboutCardSurface() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(18));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
+    }
+
+    private void styleAboutAction(Button button) {
+        button.setAllCaps(false);
+        button.setTextColor(UiPalette.textPrimary(this));
+        button.setBackground(aboutCardSurface());
+        button.setMinHeight(dp(48));
     }
 
     private LinearLayout.LayoutParams buttonParams() {
