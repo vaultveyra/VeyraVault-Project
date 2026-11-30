@@ -1975,3 +1975,26 @@ Acceptance:
 3. Existing shield mark, language action, Instant Lock switch, and navigation destinations remain present.
 4. Full CI, API21/API27 compatibility and instrumentation pass before this visual pass is called verified.
 5. Compare actual emulator screenshots against supplied reference in Persian and English; do not claim pixel-identical until screenshot evidence is reviewed.
+
+
+25. CI SUCCESS REVIEW + SETTINGS WAVE IMPLEMENTATION CHECKPOINT (2026-11-30)
+CI evidence:
+- PR #4 head dc6e36fe9bd32062e8fad211d05bef64cab1b2c3 matched successful run 46349511462.
+- Build/audit job 141619564604 completed SUCCESS, 93/93 steps, zero failed; signing job 141622382273 was SKIPPED for this PR run.
+- Verified successful steps include API 21 legacy compatibility smoke tests, Android 8.1/API 27 target-device compatibility instrumentation, source audit, release dependency provenance, unsigned release compilation, APK packaging/audit and artifact upload.
+- Instrumentation result XML reports 142 tests, 0 failures, 0 errors, 0 skipped on emulator-5554 / Android 14. This is emulator evidence, not physical Huawei DUB-LX1 evidence.
+- Artifacts 15346220842 (VeyraVault-unsigned-build) and 15346270116 (android-instrumentation-reports) were downloaded and inspected. APK size 5,951,326 bytes. The APK is explicitly UNSIGNED; do not present it as a signed install-ready build. The separate signing job was skipped.
+- Source audit report contains 351 binary-blob hits and 4 non-standard URL hits, but 0 suspicious SDK hits and 0 forbidden remote log endpoints. The binary hits include build workspace/intermediate JAR/DEX/SO outputs; classify each before treating this as a source-tree defect. Non-standard URLs include JitPack and the official VeyraVault Telegram link; review allowlist/policy before changing dependencies.
+- PR #4 remains OPEN + DRAFT + UNMERGED.
+Visual implementation after that green CI:
+- Added spec section 24 before changes.
+- Added app/src/main/res/drawable/veyra_settings_wave_overlay.xml and bg_settings_wave.xml (local vector/layer-list resources).
+- Updated SettingsHubActivity.headerBackdrop() to load bg_settings_wave.
+- Updated scripts/test_appearance_preferences_quick_lock_contract.py to require the new drawable resource reference.
+- These visual changes are newer than successful run 46349511462 and are NOT CI-VERIFIED yet.
+Next acceptance:
+1. Confirm new PR-head workflow passes XML/resource compilation, source contract and all tests.
+2. Inspect any audit warnings in context; do not blindly suppress the audit.
+3. Obtain signed APK only through the existing isolated signing workflow with user-configured secrets; do not expose secrets.
+4. Continue visual parity pass for iconography/cards/navigation only after new green CI, then capture Persian/English emulator screenshots and compare with supplied reference.
+5. Physical-device Huawei DUB-LX1 validation remains pending.
