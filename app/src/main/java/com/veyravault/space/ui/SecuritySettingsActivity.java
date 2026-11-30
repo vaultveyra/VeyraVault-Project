@@ -5,11 +5,13 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
+import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
@@ -54,11 +56,8 @@ public class SecuritySettingsActivity extends BaseActivity {
                         : "Manage app lock, automatic-lock policy and Android Device Admin"));
 
         LinearLayout cardAnti = makeCard();
-        TextView antiTitle = new TextView(this);
-        antiTitle.setText("🛡️ " + getString(R.string.anti_uninstall_title));
-        antiTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        antiTitle.setTextSize(16f);
-        cardAnti.addView(antiTitle);
+        cardAnti.addView(makeSectionTitle(
+                R.drawable.ic_vv_settings_security, getString(R.string.anti_uninstall_title)));
 
         TextView antiDesc = new TextView(this);
         antiDesc.setText(getString(R.string.anti_uninstall_desc));
@@ -88,11 +87,9 @@ public class SecuritySettingsActivity extends BaseActivity {
         root.addView(cardAnti);
 
         LinearLayout cardLock = makeCard();
-        TextView lockTitle = new TextView(this);
-        lockTitle.setText(fa ? "🔒 قفل امنیتی برنامه (الگو یا پین)" : "🔒 App Lock (Pattern or PIN)");
-        lockTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        lockTitle.setTextSize(16f);
-        cardLock.addView(lockTitle);
+        cardLock.addView(makeSectionTitle(
+                R.drawable.ic_vv_nav_lock,
+                fa ? "قفل امنیتی برنامه (الگو یا پین)" : "App Lock (Pattern or PIN)"));
 
         Button btnPattern = new Button(this);
         btnPattern.setAllCaps(false);
@@ -245,6 +242,31 @@ public class SecuritySettingsActivity extends BaseActivity {
         updatingBackgroundTimeoutChoices = true;
         backgroundTimeoutChoices.check(selectedId);
         updatingBackgroundTimeoutChoices = false;
+    }
+
+    private LinearLayout makeSectionTitle(int iconResource, String titleText) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
+        row.setContentDescription(titleText);
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconResource);
+        icon.setColorFilter(UiPalette.accent(this));
+        icon.setContentDescription(null);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(24), dp(24));
+        iconParams.setMarginEnd(dp(10));
+        row.addView(icon, iconParams);
+
+        TextView title = new TextView(this);
+        title.setText(titleText);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextSize(16f);
+        title.setTextColor(UiPalette.textPrimary(this));
+        row.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
     }
 
     private LinearLayout makeCard() {
