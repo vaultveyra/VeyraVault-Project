@@ -2220,3 +2220,30 @@ Task states:
 - NOT VERIFIED: visual parity / screenshots Persian RTL and English LTR.
 - NOT VERIFIED: physical Huawei DUB-LX1 behavior.
 - BLOCKED_FOR_SIGNED_ARTIFACT: signing job skipped on PR event.
+
+
+32. VISUAL REFINEMENT SPEC — GLOBAL / CLONE PROFILE EDITOR (2026-11-30)
+Status: SPECIFIED — implementation follows this approved UI-only scope.
+User intent:
+- Bring the Global and per-Clone profile editor closer to the previously supplied VeyraVault Settings visual reference, without altering the underlying profile data model, resolver, field behavior or runtime application.
+- The screen must immediately identify the VeyraVault brand, whether the user is editing Global defaults or a specific Clone, and the exact Clone app/space context when in Clone mode.
+- Maintain visual continuity with the existing Settings Hub wave background, shield mark, typography, card radii, accent palette and bottom navigation.
+Acceptance criteria:
+1. Reuse existing bg_settings_wave and ic_veyra_shield_mark resources; do not invent an untracked brand asset or duplicate the existing wave resource.
+2. The header has a shield + VeyraVault brand line, a clear page title, and a high-contrast scope chip. Global mode explicitly says Global App Settings / تنظیمات اصلی VeyraVault. Clone mode explicitly says Clone-specific Settings and shows the validated Clone display name, package name and space number. No generic heading may make the scope ambiguous.
+3. Keep the validated identity banner and per-field precedence explanation, but visually group them as separate readable cards with adequate vertical spacing. Do not claim that stored values are runtime-applied without actual adapter/readback evidence.
+4. Keep the isolation-boundary panel, location preset/reset controls, Clone-only runtime/readback summaries, summary, search and all canonical category sections in the existing order and semantics. Improve grouping/spacing only.
+5. Category headings keep semantic vector icons, count, expansion indicator, click behavior and tags. Field cards keep per-category icons and existing field-level edit/help/read-only behavior.
+6. Preserve lazy materialization: no eager creation of all 105 field cards during initial screen construction; existing viewport materialization and search behavior remain unchanged.
+7. Preserve per-field asynchronous persistence, error handling, strict Global/Clone identity validation, app-specific-over-Global inheritance, Safe Isolated Default fallback, and all existing reset semantics. No fake Save All button or nonfunctional action.
+8. Use the existing Settings Hub bottom navigation and preserve RTL Persian / LTR English behavior. All new visible views must have useful content descriptions; no emoji glyphs as icons.
+9. Add/adjust read-only UI contract assertions and run existing bilingual/lazy instrumentation plus full CI. Capture/review screenshots in Persian RTL and English LTR before claiming pixel-level parity.
+Out of scope:
+- No profile schema, ProfileStore, resolver, CloneStore, repository, Engine, location hook, runtime readback, lock credential/lifecycle, VPN transport, account/session/token/cookie, Room, manifest permission, app-private data or navigation destination changes.
+- No modification to main; PR #4 remains open, Draft and unmerged.
+Implementation plan:
+A. Replace the editor's plain text-only header with a reusable brand/scope header using existing Settings Hub wave and shield resources.
+B. Make the Global/Clone context visible in the header, including exact validated Clone name/package/space for Clone mode; retain the identity banner as a separate explanatory card.
+C. Give the identity and precedence explanation consistent rounded surfaces and spacing, without removing either.
+D. Keep all controls, summary/search, categories, lazy materialization and bottom navigation behavior intact.
+E. Add a source contract that asserts reuse of existing brand/wave resources, explicit scope copy and Clone identity metadata, while guarding lazy rendering and existing controls.
