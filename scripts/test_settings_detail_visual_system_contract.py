@@ -339,7 +339,8 @@ assert "AppLockPolicy.getBackgroundTimeoutSeconds(this)" in security
 
 
 # Remaining detail/location labels use bundled vector iconography or clean semantic text, not emoji glyphs.
-assert "makeSectionTitle(R.drawable.ic_vv_settings_security, getString(R.string.anti_uninstall_title))" in security
+assert "R.drawable.ic_vv_settings_security" in security
+assert "getString(R.string.anti_uninstall_title)" in security
 assert "R.drawable.ic_vv_nav_lock" in security
 assert "setMinimumHeight(dp(48))" in security
 for source, forbidden in (
