@@ -191,10 +191,7 @@ public class AboutActivity extends BaseActivity {
     }
 
     private void styleAboutAction(Button button) {
-        button.setAllCaps(false);
-        button.setTextColor(UiPalette.textPrimary(this));
-        button.setBackground(aboutCardSurface());
-        button.setMinHeight(dp(48));
+        styleVeyraSecondaryAction(button);
     }
 
     private LinearLayout.LayoutParams buttonParams() {
