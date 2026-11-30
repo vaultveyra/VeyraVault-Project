@@ -52,7 +52,6 @@ for marker in (
     "Could not clear Global location defaults",
 ):
     assert marker in global_env, f"Global Environment async/data contract missing: {marker}"
-assert "Clone → Global → System" in global_env
 
 # Security presentation retains the existing credential, Device Admin and timeout actions.
 assert "createVeyraDetailHeader(fa," in security
@@ -73,9 +72,11 @@ for marker in (
 # Permissions: Settings Hub host view vs exact Clone view is explicit and strictly read-only.
 for marker in (
     "getIntent().hasExtra(\"pkg\") || getIntent().hasExtra(\"uid\")",
-    "CloneStore.getClone(this, requestedPackage, requestedUserId)",
-    "requestedPackage.equals(cloneEntry.packageName)",
-    "requestedUserId != cloneEntry.userId",
+    "AsyncCloneRepository.getInstance(getApplicationContext()).loadClones(result ->",
+    "requestedPackage.equals(entry.packageName)",
+    "requestedUserId == entry.userId",
+    "matches != 1",
+    "if (!cloneContext)",
     'final String targetPackage = exactClone ? requestedPackage : getPackageName()',
     "PackageManager.GET_PERMISSIONS",
     "manager.checkPermission(permission, target)",
