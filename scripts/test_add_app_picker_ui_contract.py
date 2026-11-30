@@ -19,6 +19,10 @@ assert provision.index("persistence.reserveNextUserId(packageName") < provision.
 assert provision.index("Engine.installPackageAsUser(") < provision.index("persistence.commitReservedClone(entry, reservation")
 assert "grid.setColumnCount(3)" in source
 assert "getDisplayMetrics().widthPixels - dp(48)) / 3" in source
+assert "private void renderGridBatch(" in source
+assert "Math.min(startIndex + 18, visibleApps.size())" in source
+assert "grid.post(() -> renderGridBatch(visibleApps, endIndex, generation, query))" in source
+assert "gridRenderGeneration" in source
 assert "new LinearLayout.LayoutParams(dp(54), dp(54))" in source
 assert "glp.setMargins(dp(6), dp(6), dp(6), dp(6))" in source
 assert "private int dp(int value)" in source and "searchEt.setSingleLine(true)" in source
