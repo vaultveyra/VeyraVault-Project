@@ -238,12 +238,9 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         locationCard.addView(resetGlobalLocationButton, resetParams);
 
         saveButton = new Button(this);
-        styleVeyraPrimaryAction(saveButton);
         saveButton.setText(fa ? "ذخیره پروفایل و همگام‌سازی موقعیت کلون‌ها"
                 : "Save Profile & Sync Clone Locations");
-        saveButton.setAllCaps(false);
-        saveButton.setTypeface(Typeface.DEFAULT_BOLD);
-        saveButton.setMinHeight(dp(50));
+        styleVeyraPrimaryAction(saveButton);
         saveButton.setOnClickListener(v -> saveSettings());
         LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
