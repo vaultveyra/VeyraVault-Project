@@ -34,12 +34,22 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TimeZone;
+import java.lang.ref.WeakReference;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 public class DashboardActivity extends BaseActivity {
     private final Handler dateRefreshHandler = new Handler(Looper.getMainLooper());
     private final List<Runnable> dateRefreshTasks = new ArrayList<>();
     private int dashboardStatusGeneration;
     private TextView platformSecuritySummary;
+    private final ExecutorService dashboardNetworkExecutor = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "Veyra-DashboardNetwork");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private int dashboardNetworkGeneration;
 
     @Override protected void onResume() {
         super.onResume();
@@ -66,6 +76,8 @@ public class DashboardActivity extends BaseActivity {
 
     @Override protected void onDestroy() {
         dashboardStatusGeneration++;
+        dashboardNetworkGeneration++;
+        dashboardNetworkExecutor.shutdownNow();
         for (Runnable task : dateRefreshTasks) dateRefreshHandler.removeCallbacks(task);
         dateRefreshTasks.clear();
         super.onDestroy();
@@ -179,7 +191,7 @@ public class DashboardActivity extends BaseActivity {
                 fa ? "خلاصه پروفایل مؤثر Clone" : "Effective Clone profile summary",
                 fa ? "در حال خواندن پروفایل‌ها…" : "Reading profile documents…");
 
-        networkSummary.setText(describeHostNetwork(fa));
+        loadHostNetworkSummary(networkSummary, fa);
         loadGlobalDeviceMetadata(globalMetadataSummary, fa);
 
         addSectionHeading(root, fa ? "آمار فضاهای شما" : "Your spaces");
@@ -423,9 +435,34 @@ public class DashboardActivity extends BaseActivity {
         return fa ? "وضعیت نامشخص" : "Unknown status";
     }
 
-    private String describeHostNetwork(boolean fa) {
+    private void loadHostNetworkSummary(TextView target, boolean fa) {
+        final int generation = ++dashboardNetworkGeneration;
+        final Context appContext = getApplicationContext();
+        final WeakReference<DashboardActivity> owner = new WeakReference<>(this);
+        final WeakReference<TextView> targetReference = new WeakReference<>(target);
+        final Handler mainHandler = dateRefreshHandler;
+        try {
+            dashboardNetworkExecutor.execute(() -> {
+                String summary = describeHostNetwork(appContext, fa);
+                mainHandler.post(() -> {
+                    DashboardActivity activity = owner.get();
+                    TextView view = targetReference.get();
+                    if (activity == null || view == null || activity.isFinishing()
+                            || activity.isDestroyed()
+                            || activity.dashboardNetworkGeneration != generation) return;
+                    view.setText(summary);
+                });
+            });
+        } catch (RejectedExecutionException unavailable) {
+            target.setText(fa ? "وضعیت شبکه میزبان در دسترس نیست."
+                    : "Host network status is unavailable.");
+        }
+    }
+
+    private String describeHostNetwork(Context context, boolean fa) {
+        try {
         ConnectivityManager manager =
-                (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (manager == null) {
             return fa ? "وضعیت شبکه میزبان در دسترس نیست."
                     : "Host network status is unavailable.";
@@ -480,6 +517,10 @@ public class DashboardActivity extends BaseActivity {
         return (fa ? "شبکه میزبان: " : "Host network: ") + typeName
                 + (fa ? " (متصل؛ دسترسی اینترنت جداگانه تأیید نشده است)"
                       : " (connected; Internet reachability is not independently verified)");
+        } catch (RuntimeException failure) {
+            return fa ? "وضعیت شبکه میزبان در دسترس نیست."
+                    : "Host network status is unavailable.";
+        }
     }
 
     private void loadGlobalDeviceMetadata(TextView target, boolean fa) {
