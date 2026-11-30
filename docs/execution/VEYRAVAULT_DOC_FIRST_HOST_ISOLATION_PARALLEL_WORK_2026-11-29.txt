@@ -6398,3 +6398,26 @@ Checklist:
 [ x ] SPACES_ACTION_SHEET_REGRESSION_CONTRACT_UPDATED.
 [ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
 [ ] FINAL_DEVICE_VISUAL_REVIEW.
+54.0.39 DOC-FIRST ADD-APP RESPONSIVE GRID AND DENSITY-AWARE CARD LAYOUT (2026-11-30)
+Status: SPEC_RECORDED. The Add Apps picker still uses an always-three-column grid and a fixed width/3 calculation. This bounded presentation/performance slice authorizes a content-width-derived grid only.
+
+Exact scope:
+- File: app/src/main/java/com/veyravault/space/ui/AddAppActivity.java.
+- Preserve immediate loading/empty/error/retry states; background PackageManager enumeration; generation guards; search query; selection set; staged 18-item rendering; AsyncCloneProvisionRepository; and single/batch Clone transaction order.
+- Compute available width using display width minus fixed appContent horizontal inset and the grid horizontal tile gaps, all in dp-derived pixels.
+- Use a 112dp minimum tile width and clamp column count between 1 and 4. Typical 360dp phones can use two columns; wider devices can use three or four. Do not force three columns on narrow displays.
+- Recompute grid column count and tile width when a render occurs, based on the available display width. Keep each tile width positive and margins density-independent.
+- Preserve the same InstalledApp item, package, selected-state, click behavior, and original app label/icon; no hardcoded/featured app inventory.
+- Avoid additional work in onCreate, package scans, image decoding, network requests or threads. Existing background worker and frame-batched rendering remain the performance architecture.
+
+Acceptance criteria:
+1. No fixed 3-column assumption or /3 cell width remains in AddAppActivity.
+2. Grid columns are from 1 through 4, selected based on 112dp minimum tile width.
+3. Tile width plus margins respects available content width, stays positive, and uses dp for all spacing.
+4. App query, empty, retry, selection, cancel, batch and single Clone provisioning paths are unchanged.
+5. Existing picker/premium contracts are updated rather than weakened.
+6. No app/runtime/Clone/security/identity/session data or Engine transaction changes.
+7. PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Rollback:
+- Revert only the AddAppActivity visual-layout commit and its specific source test extension if any viewport/action regression appears. Do not change app data as a rollback.
