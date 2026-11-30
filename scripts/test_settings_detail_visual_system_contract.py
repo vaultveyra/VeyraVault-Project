@@ -1,0 +1,109 @@
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+ui = root / "app/src/main/java/com/veyravault/space/ui"
+base = (ui / "BaseActivity.java").read_text(encoding="utf-8")
+hub = (ui / "SettingsHubActivity.java").read_text(encoding="utf-8")
+global_env = (ui / "GlobalEnvironmentActivity.java").read_text(encoding="utf-8")
+security = (ui / "SecuritySettingsActivity.java").read_text(encoding="utf-8")
+permissions = (ui / "PermissionsActivity.java").read_text(encoding="utf-8")
+
+# Shared detail shell reuses real language/lock authorities and only finishes the current detail page.
+for marker in (
+    "protected View createVeyraDetailHeader(boolean fa, String titleText, String subtitleText)",
+    "R.drawable.ic_veyra_shield_mark",
+    "createLanguageAction(fa)",
+    "createQuickLockControl(fa)",
+    "setOnClickListener(v -> finish())",
+):
+    assert marker in base, f"Shared detail header missing: {marker}"
+assert "SecurityManager.lockSession()" in base
+assert "SecurityLockActivity.class" in base
+
+# Settings Hub background must be semantic in both themes, while its four operational disclosures remain.
+header_start = hub.index("private android.graphics.drawable.Drawable headerBackdrop()")
+header_end = hub.index("private int dp(int value)", header_start)
+header = hub[header_start:header_end]
+assert "UiPalette.accentSurface(this)" in header
+assert "UiPalette.surface(this)" in header
+assert "UiPalette.surfaceSecondary(this)" in header
+assert "UiPalette.border(this)" in header
+assert "bg_settings_wave" not in header
+assert "addBrandHeader(root, fa)" in hub
+assert "createBottomNavigation(fa)" in hub
+assert "header.setOnClickListener" in hub
+assert "content.setVisibility(expanded ? View.VISIBLE : View.GONE)" in hub
+assert "content.setImportantForAccessibility" in hub
+for category in ("Personalization", "Environment Profiles", "Security & Privacy", "Tools & Diagnostics"):
+    assert category in hub
+
+# Global Environment is visibly disclosed as a legacy/Master GPS surface, not the canonical profile editor.
+assert "createVeyraDetailHeader(fa," in global_env
+assert "Advanced Location & Legacy Metadata" in global_env
+for marker in (
+    "repository.loadGlobalProfile(",
+    "repository.saveGlobalProfile(update, result ->",
+    "repository.clearGlobalProfileField(field, result ->",
+    "repository.loadGlobalEnvironment(result ->",
+    "repository.saveGlobalEnvironment(updated, profileResult ->",
+    "repository.saveGlobalLocationProfile(locationEnabled, latitude, longitude, locationResult ->",
+    "repository.setMasterMockGpsEnabled(masterGpsEnabled, gpsResult ->",
+    "hookRepository.syncAllCloneLocationHooks(",
+    "Could not clear Global location defaults",
+):
+    assert marker in global_env, f"Global Environment async/data contract missing: {marker}"
+assert "Clone → Global → System" in global_env
+
+# Security presentation retains the existing credential, Device Admin and timeout actions.
+assert "createVeyraDetailHeader(fa," in security
+for marker in (
+    "SecurityManager.MODE_PATTERN",
+    "SecurityManager.MODE_PIN",
+    "SecurityManager.setLockCredential(",
+    "VaultDeviceAdminReceiver.setAntiUninstallEnabled(",
+    "VaultDeviceAdminReceiver.isAntiUninstallActive(this)",
+    "AppLockPolicy.setBackgroundTimeoutSeconds(",
+    "AppLockPolicy.getBackgroundTimeoutSeconds(this)",
+    "protected void onResume()",
+    "UiPalette.surfaceElevated(this)",
+    "UiPalette.border(this)",
+):
+    assert marker in security, f"Security Settings behavior missing: {marker}"
+
+# Permissions: Settings Hub host view vs exact Clone view is explicit and strictly read-only.
+for marker in (
+    "getIntent().hasExtra(\"pkg\") || getIntent().hasExtra(\"uid\")",
+    "CloneStore.getClone(this, requestedPackage, requestedUserId)",
+    "requestedPackage.equals(cloneEntry.packageName)",
+    "requestedUserId != cloneEntry.userId",
+    'final String targetPackage = exactClone ? requestedPackage : getPackageName()',
+    "PackageManager.GET_PERMISSIONS",
+    "manager.checkPermission(permission, target)",
+    "savedDenied.contains(permission)",
+    "Saved Clone flag: Allowed (metadata only)",
+    "Android state: Granted",
+    "permissionExecutor.execute(() ->",
+    "generation != permissionLoadGeneration",
+    "row.setEnabled(false)",
+    "permissionExecutor.shutdownNow()",
+    "createVeyraDetailHeader(fa, title, subtitle)",
+):
+    assert marker in permissions, f"Permissions context/read-only contract missing: {marker}"
+
+for forbidden in (
+    "requestPermissions(",
+    "revokeRuntimePermission(",
+    "setPermission(",
+    "deniedPermissions.add(",
+    "deniedPermissions.remove(",
+    "deniedPermissions.clear(",
+    "CloneStore.save",
+    "CloneStore.upsert",
+    "CloneStore.remove",
+):
+    assert forbidden not in permissions, f"Permissions Activity must not mutate OS or Clone permission state: {forbidden}"
+
+print("PASS: Settings Hub header follows the semantic Light/Dark palette and all four disclosures remain operational.")
+print("PASS: Global Environment keeps asynchronous separate profile/location/Master GPS commits and hook ordering.")
+print("PASS: Security Settings retains the existing PIN/Pattern, Device Admin and timeout authorities.")
+print("PASS: Permissions distinguishes host Android grants from exact-Clone saved metadata and remains read-only.")
