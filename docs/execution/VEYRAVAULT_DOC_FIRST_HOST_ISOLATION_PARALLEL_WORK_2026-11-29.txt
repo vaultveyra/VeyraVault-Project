@@ -6626,3 +6626,41 @@ Acceptance:
 6. PR #4 remains OPEN + DRAFT + UNMERGED, base main.
 
 Rollback: revert only the vector asset and presentation-only action icon mapping if resource merge, API 21 rendering, tint, or tap behavior regresses. Do not remove any action or change the underlying Clone behavior.
+54.0.54 IMPLEMENTATION RECORD — NATIVE VECTOR ICONS FOR CLONE ACTION SHEET (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. All 10 native VectorDrawable assets, source mapping and XML/source regression checks are committed and read back. Exact-head Android resource merge/build and device visual evidence remain pending.
+
+Assets added under app/src/main/res/drawable (all exact fetched blobs, 24dp × 24dp with vector paths):
+- ic_vv_action_home.xml — eaf4cc6c769416c032adad71084288773320c9d0
+- ic_vv_action_edit.xml — 7759b444fd1b04e434977e49404f167ff55ade87
+- ic_vv_action_duplicate.xml — 74aa3feec23d8d87cc7528fc1e11e6b9f67c9c1d
+- ic_vv_action_device.xml — b3c205e069291499ea9d93d8623279d724cc2e48
+- ic_vv_action_environment.xml — 3068be1aa54497a6e5dcb646eacaa392746ee1c2
+- ic_vv_action_permissions.xml — 68402733bfea09e5d2e952f941fcfc133ac01543
+- ic_vv_action_stop.xml — 8ba9b02e636839bae86fa77b0230b013ec3c3d4e
+- ic_vv_action_clear.xml — 44c00b2273c4f49e96850c7f679bc6cbdee3ce11
+- ic_vv_action_delete.xml — 37d9f3d12e7c752791b837d6b2cf60753447434b
+- ic_vv_action_batch_delete.xml — 2b1dcd5110d917d391a3c673841b5e20bc417c7a
+- Assets were created in individual commits `eb1eb306...`, `67f03057...`, `05725e3e...`, `597d7413...`, `01123616...`, `7f36d944...`, `7bfcb2e6...`, `4b3ed668...`, `dada0956...`, `73c81ad2...` on the existing feature branch. No bitmap or network image dependency was added.
+
+Source mapping:
+- MainActivity.java previous blob 2fd3ac679fe11874f37e33a897d04ac143d3eb3f; current blob c788ba3a48c35d5667807260ea98b502adefd3ae; source commit 36337c90e6b3691cb4fa6e04a4a3ac6001aaf554.
+- All ten original actions are in the same order and retain exact labels, listeners, item/CloneEntry, packageName + userId and Space identity. The helper accepts an icon resource ID, renders an ImageView at the existing 54dp frame, applies Accent to ordinary actions and Error to warning actions, and retains the card warning/elevated surface, contentDescription and tap callback.
+- MainActivity action sheet no longer contains any of the ten previous emoji glyph literals. Stop/Clear/Uninstall/Batch still use the same warning treatment and confirmation/queue routes.
+
+Regression contract:
+- scripts/test_secondary_detail_visual_system_contract.py initial blob 96e3cb5ccd7ed7b8f6c2d019dcb91636fd9bba97; current blob db841e03062e080a983b4f3a7e0646de57fe815f; test commit 7198aef8fb10bf343c474a4140ed5a19dc7a3fce.
+- The test parses all ten XML files using ElementTree; requires `vector` root, 24dp dimensions, 24×24 viewport and path content; checks every resource ID appears in the action sheet; verifies the helper uses ImageView and semantic tint; and rejects the previous emoji characters in the action sheet.
+- Existing Clone action count/order/identity, warning-surface, confirmation, Engine queue, dp geometry and responsive columns assertions remain.
+
+Verification boundary:
+- All 10 asset files, MainActivity.java and the updated test script were fetched back from the target branch. The readback confirmed all assets have 24dp width/height and pathData; MainActivity no longer has the ten emoji glyphs and uses the new image resource helper.
+- No Android resource merge, Gradle build, instrumentation, API 21/27 job, or actual visual screenshot ran on this exact head in this record. These assets remain IMPLEMENTED_NOT_VERIFIED until exact-head CI/device evidence is available.
+- No Clone data, Engine transaction, identity, permission, session/account/cookie data or security behavior changed. PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Checklist:
+[ x ] TEN_CLONE_ACTION_VECTOR_ASSETS_ADDED.
+[ x ] ACTION_SHEET_MAPPED_TO_NATIVE_IMAGE_VECTORS.
+[ x ] NORMAL/WARNING SEMANTIC TINTS_AND_ACCESSIBILITY_PRESERVED.
+[ x ] VECTOR_XML_AND_ACTION_MAPPING_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
+[ ] FINAL_DEVICE_VISUAL_REVIEW.
