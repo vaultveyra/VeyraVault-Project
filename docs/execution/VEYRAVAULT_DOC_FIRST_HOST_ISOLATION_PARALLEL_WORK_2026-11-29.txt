@@ -5088,3 +5088,13 @@ Implementation checklist update:
 [ ] SPACES_RESPONSIVE_VISUAL_SLICE_IMPLEMENTED.
 [ ] SPACES_VISUAL_AND_ACTION_REGRESSION_VERIFIED.
 [ ] ALL_SCREEN_DESIGN_AND_IMPLEMENTATION: remains open for all other Activities listed in section 54.0.
+
+54.0.3 DOC-FIRST TEST-COVERAGE SLICE — RESPONSIVE SPACES GRID CONTRACT (2026-11-30)
+Purpose: add a source-level regression guard for the responsive layout and accessibility-only changes made under 54.0.2.
+Exact scope:
+- File: scripts/test_main_activity_async_spaces_contract.py.
+- Preserve all existing async repository, commit-aware collapse/expand, queue, and clone-provisioning assertions.
+- Add assertions that the Space grid computes an available content width, uses a dp-based minimum tile width, clamps columns to a safe bounded range, derives a positive cell width from the computed column count, and no longer hard-codes a three-column grid.
+- Add assertions that the updated empty-state and pill spacing is density-independent and that Clone launch tiles expose the exact display name and Space number in accessibility descriptions.
+- Do not relax or remove any existing assertions and do not test by parsing guessed UI runtime values.
+Acceptance: Python contract passes against the exact source; no application behavior or data mutation is added.
