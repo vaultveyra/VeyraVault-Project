@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -41,6 +43,8 @@ import java.util.Set;
 public class MainActivity extends BaseActivity {
 
     private LinearLayout spacesContainer;
+    private ScrollView spacesScrollView;
+    private final Handler spacesRenderHandler = new Handler(Looper.getMainLooper());
     private boolean fa;
     private AsyncCloneRepository repository;
     private AsyncCloneLaunchRepository launchRepository;
@@ -48,6 +52,24 @@ public class MainActivity extends BaseActivity {
     private long refreshGeneration;
     private View toggleAllButton;
     private TextView globalProfileSummary;
+
+    private static final int SPACE_CARDS_PER_BATCH = 1;
+    private static final int CLONE_TILES_PER_BATCH = 18;
+
+    private static final class SpaceCardRender {
+        final View card;
+        final GridLayout grid;
+        final List<CloneStore.CloneEntry> clones;
+        final int cellWidth;
+
+        SpaceCardRender(View card, GridLayout grid, List<CloneStore.CloneEntry> clones,
+                        int cellWidth) {
+            this.card = card;
+            this.grid = grid;
+            this.clones = clones;
+            this.cellWidth = cellWidth;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,6 +80,13 @@ public class MainActivity extends BaseActivity {
         provisionRepository = AsyncCloneProvisionRepository.getInstance(getApplicationContext());
         buildDashboardUi();
         handleShortcutLaunch(getIntent());
+    }
+
+    @Override
+    protected void onDestroy() {
+        refreshGeneration++;
+        spacesRenderHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     @Override
@@ -246,6 +275,7 @@ public class MainActivity extends BaseActivity {
         root.addView(sectionRow);
 
         ScrollView sv = new ScrollView(this);
+        spacesScrollView = sv;
         sv.setFillViewport(false);
         sv.setClipToPadding(false);
         spacesContainer = new LinearLayout(this);
@@ -322,18 +352,91 @@ public class MainActivity extends BaseActivity {
                     return; // Do not silently expand every Space when collapsed-state data is unreadable.
                 }
                 Map<Integer, List<CloneStore.CloneEntry>> grouped = groupClonesBySpace(cloneResult.getValue());
-                Set<Integer> collapsedSpaces = collapsedResult.getValue();
-                spacesContainer.removeAllViews();
-                for (Map.Entry<Integer, List<CloneStore.CloneEntry>> entry : grouped.entrySet()) {
-                    spacesContainer.addView(buildSpaceCard(entry.getKey(), entry.getValue(),
-                            collapsedSpaces.contains(entry.getKey())));
-                }
+                Set<Integer> collapsedSpaces = new HashSet<Integer>(collapsedResult.getValue());
+                stageSpacesSnapshot(grouped, collapsedSpaces, request);
             });
         });
     }
 
     private boolean isCurrentRefresh(long request) {
         return request == refreshGeneration && !isFinishing() && !isDestroyed();
+    }
+
+
+    /**
+     * Build the next validated Space tree beside the currently visible tree. The old list
+     * remains interactive until the staged replacement is fully built and still current.
+     */
+    private void stageSpacesSnapshot(
+            Map<Integer, List<CloneStore.CloneEntry>> grouped,
+            Set<Integer> collapsedSpaces, long request) {
+        if (!isCurrentRefresh(request) || spacesScrollView == null) return;
+        LinearLayout staged = new LinearLayout(this);
+        staged.setOrientation(LinearLayout.VERTICAL);
+        staged.setPadding(dp(16), dp(4), dp(16), dp(18));
+        List<Map.Entry<Integer, List<CloneStore.CloneEntry>>> entries =
+                new ArrayList<Map.Entry<Integer, List<CloneStore.CloneEntry>>>(grouped.entrySet());
+        renderSpaceCardsBatch(entries, collapsedSpaces, staged, 0, request);
+    }
+
+    private void renderSpaceCardsBatch(
+            List<Map.Entry<Integer, List<CloneStore.CloneEntry>>> entries,
+            Set<Integer> collapsedSpaces, LinearLayout staged, int startIndex, long request) {
+        if (!isCurrentRefresh(request)) return;
+        if (startIndex >= entries.size()) {
+            commitStagedSpaces(staged, request);
+            return;
+        }
+
+        // One Space card per UI turn; this remains within the two-card upper bound.
+        int endIndex = Math.min(startIndex + SPACE_CARDS_PER_BATCH, entries.size());
+        for (int i = startIndex; i < endIndex; i++) {
+            if (!isCurrentRefresh(request)) return;
+            Map.Entry<Integer, List<CloneStore.CloneEntry>> entry = entries.get(i);
+            boolean collapsed = collapsedSpaces.contains(entry.getKey());
+            SpaceCardRender rendered = buildSpaceCard(
+                    entry.getKey(), entry.getValue(), collapsed);
+            staged.addView(rendered.card);
+            if (rendered.grid != null && !rendered.clones.isEmpty()) {
+                renderCloneTilesBatch(rendered, 0, request, () ->
+                        spacesRenderHandler.post(() ->
+                                renderSpaceCardsBatch(entries, collapsedSpaces, staged,
+                                        endIndex, request)));
+                return;
+            }
+        }
+        spacesRenderHandler.post(() ->
+                renderSpaceCardsBatch(entries, collapsedSpaces, staged, endIndex, request));
+    }
+
+    private void renderCloneTilesBatch(SpaceCardRender rendered, int startIndex,
+                                       long request, Runnable onComplete) {
+        if (!isCurrentRefresh(request)) return;
+        int endIndex = Math.min(startIndex + CLONE_TILES_PER_BATCH, rendered.clones.size());
+        for (int i = startIndex; i < endIndex; i++) {
+            if (!isCurrentRefresh(request)) return;
+            CloneStore.CloneEntry clone = rendered.clones.get(i);
+            rendered.grid.addView(buildCloneCell(clone, rendered.cellWidth));
+        }
+        if (endIndex < rendered.clones.size()) {
+            spacesRenderHandler.post(() ->
+                    renderCloneTilesBatch(rendered, endIndex, request, onComplete));
+        } else if (onComplete != null) {
+            onComplete.run();
+        }
+    }
+
+    private void commitStagedSpaces(LinearLayout staged, long request) {
+        if (!isCurrentRefresh(request) || spacesScrollView == null || spacesContainer == null) return;
+        int previousScrollY = spacesScrollView.getScrollY();
+        spacesScrollView.removeView(spacesContainer);
+        spacesScrollView.addView(staged);
+        spacesContainer = staged;
+        spacesScrollView.post(() -> {
+            if (isCurrentRefresh(request) && spacesScrollView != null) {
+                spacesScrollView.scrollTo(0, Math.max(0, previousScrollY));
+            }
+        });
     }
 
     private void showSpaceLoadFailure(String detail) {
@@ -408,8 +511,9 @@ public class MainActivity extends BaseActivity {
         refreshSpaces();
     }
 
-    private View buildSpaceCard(final int spaceNum, final List<CloneStore.CloneEntry> clones,
-                                final boolean collapsed) {
+    private SpaceCardRender buildSpaceCard(final int spaceNum,
+                                           final List<CloneStore.CloneEntry> clones,
+                                           final boolean collapsed) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(spaceCardBackground());
@@ -539,13 +643,12 @@ public class MainActivity extends BaseActivity {
                 grid.setColumnCount(columnCount);
                 grid.setPadding(0, dp(16), 0, dp(6));
                 int cellWidth = Math.max(dp(1), availableWidth / columnCount);
-                for (final CloneStore.CloneEntry item : clones) {
-                    grid.addView(buildCloneCell(item, cellWidth));
-                }
                 card.addView(grid);
+                return new SpaceCardRender(card, grid,
+                        new ArrayList<CloneStore.CloneEntry>(clones), cellWidth);
             }
         }
-        return card;
+        return new SpaceCardRender(card, null, new ArrayList<CloneStore.CloneEntry>(), 0);
     }
 
     private View buildCloneCell(final CloneStore.CloneEntry item, int width) {
