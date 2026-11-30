@@ -155,6 +155,19 @@ assert "viewportLayoutListener = this::scheduleViewportMaterialization" in lazy_
 assert "removeOnScrollChangedListener" in lazy_lifecycle
 assert "removeOnGlobalLayoutListener" in lazy_lifecycle
 assert "mainHandler.removeCallbacks(viewportMaterializationCheck)" in editor
+assert "mainHandler.removeCallbacks(categoryRenderBatch)" in editor
+reload_cleanup = editor.split("private void showLoading()", 1)[1].split(
+    "private void buildEditor()", 1
+)[0]
+for marker in (
+    "mainHandler.removeCallbacks(categoryRenderBatch)",
+    "categoryRenderBatchPosted = false",
+    "pendingCategoryRenders.clear()",
+    "materializingCategories.clear()",
+    "categoryRenderPositions.clear()",
+    "materializedCategories.clear()",
+):
+    assert marker in reload_cleanup, f"Profile reload must cancel stale field-card rendering: {marker}"
 assert "protected void onDestroy()" in editor
 assert "searchableCards" not in editor
 assert "private final Map<View, String> searchableText" not in editor
