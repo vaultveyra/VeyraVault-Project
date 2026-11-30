@@ -4192,3 +4192,79 @@ Task state at specification time:
 - IN_PROGRESS: detailed source/test audit and bounded shared-shell implementation planning.
 - NOT_VERIFIED: new mockups, all-screen source changes, Settings collapsing behavior, language contrast fix, quick-lock redesign, AddApp latency correction, visual RTL/LTR, physical-device behavior.
 
+
+
+53.1 IMPLEMENTATION RECORD — SHARED PRIMARY SHELL, SETTINGS DISCLOSURES, ADD-APP RESPONSIVENESS AND VPN STATUS REDESIGN (2026-11-30)
+Implementation status: IMPLEMENTED_NOT_VERIFIED — source commits are present on the feature branch; exact-head CI and device visual tests are still required.
+
+Branch / governance at record time:
+- Feature branch: feat/veyra-vault-product-foundation.
+- PR #4 current head at implementation record: d122f24fe4a02f6caf97914e0b23ee4713215e19.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main. This implementation does not merge or alter main.
+- This record describes presentation-layer work only. It is not a completion claim for the remaining Stage 8 P0 profile/runtime/data-isolation work.
+
+Files changed:
+- app/src/main/java/com/veyravault/space/ui/BaseActivity.java
+- app/src/main/java/com/veyravault/space/ui/SettingsHubActivity.java
+- app/src/main/java/com/veyravault/space/ui/AddAppActivity.java
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java
+- app/src/main/java/com/veyravault/space/ui/DashboardActivity.java
+- app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java
+- app/src/main/java/com/veyravault/space/ui/VpnStatusActivity.java
+- scripts/test_appearance_preferences_quick_lock_contract.py
+- scripts/test_dashboard_bottom_navigation_contract.py
+- scripts/test_spaces_bottom_navigation_ui_contract.py
+- scripts/test_add_app_picker_ui_contract.py
+- scripts/test_profile_document_editor_contract.py
+- scripts/test_ui_shell_collapsible_addapp_performance.py (new)
+- .github/workflows/build-and-audit.yml
+
+Implemented:
+1. BaseActivity now supplies one semantic, theme-aware language action with explicitly contrasting foreground/background and visible Persian/English names. It retains LocaleHelper.toggleLanguage() and Activity recreation; no second locale store was added.
+2. Quick Lock is a compact icon/label/switch control. Switch track/thumb colors use UiPalette. Its action still delegates to SecurityManager.lockSession(), SecurityLockActivity and SecuritySettingsActivity. Switch OFF is never an unlock operation; the existing PIN/Pattern authority remains intact.
+3. BaseActivity now builds the five-destination navigation shell once: Dashboard, Spaces, centered Add, VPN, Settings. It provides selected-state emphasis, the prominent circular Add action, touch/focus targets, content descriptions and balanced outer spacing.
+4. DashboardActivity and MainActivity/Spaces now use the shared nav implementation. ProfileDocumentEditorActivity uses the Settings selected state and adds the visible language + quick-lock header controls while preserving its existing scope header, strict Clone identity, asynchronous reads/writes and lazy category rendering.
+5. SettingsHubActivity now groups its existing rows under four independently clickable categories: Personalization, Environment Profiles, Security & Privacy, Tools & Diagnostics. The chevron rotates and the nested container becomes VISIBLE/GONE; collapsed descendants are removed from accessibility traversal. Child destinations and backup placeholder remain inside their corresponding groups.
+6. Settings' featured Global Profile row now uses semantic theme-aware surface/foreground treatment rather than the fixed light-blue pill background.
+7. AddAppActivity installs a readable loading card before launching PackageManager discovery. queryIntentActivities(), resolveInfo.loadLabel(), resolveInfo.loadIcon() and sorting run on a single owned worker executor. The result is posted only to a still-live Activity and only for the current generation. Failure exposes retry, empty inventory has its own state, and the executor/callback generation is invalidated on destruction.
+8. AddAppActivity renders the resulting app cards in cancellable batches of at most 18 per posted UI frame. New searches invalidate earlier render batches. The same search, selection, single-Clone, batch-Clone and AsyncCloneProvisionRepository calls remain the entry points.
+9. VpnStatusActivity now has a page-specific status card and capability explanation. It continues to inspect only Android ConnectivityManager / TRANSPORT_VPN. No VeyraVault provider, server list, IP, connect/disconnect, route or service is fabricated.
+10. Dashboard and Spaces main content/actions were intentionally retained during this shared-shell slice; their existing read-only/async Clone and dashboard status logic was not rewritten. Their individual content redesign remains a page-by-page visual review item, not marked complete here.
+
+Contract coverage added/updated:
+- Appearance/quick-lock contract now verifies language contrast, secure lock path, four collapsible groups and shared nav destinations.
+- Dashboard/Spaces bottom-nav contracts now verify delegation to the shared five-destination helper.
+- Add-App picker contract now verifies background package enumeration, live-Activity/generation guards, retry/empty state, frame-batched rendering and existing provisioning transaction order.
+- Profile editor contract now verifies the shared Settings selected nav state while retaining exact Clone identity and lazy editor behavior.
+- New test_ui_shell_collapsible_addapp_performance.py is wired into build-and-audit.yml and checks cross-screen nav, collapse semantics, Add-App worker/render cancellation and truthful VPN reporting.
+- These contracts have been authored and wired, but have not yet been executed by a new workflow run on the implementation head. Do not report them as passing.
+
+Per-page checklist state:
+- [x] Specification and acceptance criteria recorded before source edits (Section 53.0).
+- [x] Shared BaseActivity shell + semantic language/quick-lock controls implemented.
+- [x] Dashboard and Spaces delegated to shared bottom navigation; existing content logic retained.
+- [x] Settings four-category expand/collapse behavior implemented.
+- [x] Global/Clone Profile editor added shared header actions and shared bottom navigation.
+- [x] Add-App immediate loading UI, background PackageManager scan and incremental card rendering implemented.
+- [x] VPN page restyled while preserving strictly read-only capability reporting.
+- [x] Contract tests updated and new cross-page UI contract wired into CI workflow.
+- [ ] Execute all source/contract tests and Android instrumentation/API 21/API 27/Release APK audits on exact current head d122f24fe4a02f6caf97914e0b23ee4713215e19.
+- [ ] Review Persian RTL, English LTR, Light/Dark/System, large font and narrow-screen rendering in emulator.
+- [ ] Test Add-App first-frame latency and scrolling on a physical Android device.
+- [ ] Confirm real-device click/expand/collapse and lock behavior.
+- [ ] Finish individual visual refinement of Dashboard and Spaces content/cards.
+- [ ] Apply the same page-specific design review to Global Environment, Security, Permissions, About, Pending Reservations, Compatibility/Identity diagnostics and App Icon/Name pages.
+- [ ] Continue the remaining P0 profile/runtime/AccountManager/session/cookie/database isolation backlog with its own DOC-FIRST task and non-destructive evidence.
+
+Safety / no-regression record:
+- No changes were made to CloneStore schema/records, Clone ID allocation, pending reservation journal, package/user mapping, installed packages, Engine provisioning implementation, app-private data, accounts, credentials, tokens, cookies, sessions, databases, media, GPS, public IP, VPN routing or Android host locale/time zone.
+- Add-App's clone creation and batch creation continue to call the existing AsyncCloneProvisionRepository. Package discovery and view rendering do not reserve or install Clones.
+- Dashboard and Spaces repository/Engine mutation paths were not replaced by UI code.
+- VPN UI remains read-only. No claim is made that the VeyraVault VPN product feature exists.
+- No physical-device test has been executed in this record.
+
+Next gate:
+- Launch Build and audit VeyraVault APK via workflow_dispatch on branch feat/veyra-vault-product-foundation at exact head d122f24fe4a02f6caf97914e0b23ee4713215e19. Do not rerun an older run SHA as proof of this work.
+- Review every new/updated job and download the instrumentation report artifact. If any contract fails, diagnose its source; do not remove tests or weaken safety gates for a green result.
+- Only after exact-head CI succeeds should these source changes be marked VERIFIED_FOR_CI. Visual/device behavior remains separate until the specified manual tests are completed.
+
