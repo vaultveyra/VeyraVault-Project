@@ -400,9 +400,9 @@ public class MainActivity extends BaseActivity {
             staged.addView(rendered.card);
             if (rendered.grid != null && !rendered.clones.isEmpty()) {
                 renderCloneTilesBatch(rendered, 0, request, () ->
-                        spacesRenderHandler.post(() ->
+                        spacesRenderHandler.postDelayed(() ->
                                 renderSpaceCardsBatch(entries, collapsedSpaces, staged,
-                                        endIndex, request)));
+                                        endIndex, request), SPACES_RENDER_FRAME_DELAY_MS));
                 return;
             }
         }
