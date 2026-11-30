@@ -80,8 +80,7 @@ public class PendingReservationsActivity extends BaseActivity {
         refresh.setAllCaps(false);
         refresh.setText(fa ? "بررسی دوباره" : "Refresh status");
         refresh.setOnClickListener(v -> refreshReservations());
-        refresh.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_blue);
-        refresh.setTextColor(UiPalette.onAccent(this));
+        styleVeyraPrimaryAction(refresh);
         root.addView(refresh);
 
         rows = new LinearLayout(this);
@@ -199,6 +198,7 @@ public class PendingReservationsActivity extends BaseActivity {
             Button release = new Button(this);
             release.setAllCaps(false);
             release.setText(fa ? "آزادسازی دستی رزرو" : "Release reservation");
+            styleVeyraWarningAction(release);
             release.setOnClickListener(v -> confirmAndRelease(item.reservation));
             card.addView(release);
         }
