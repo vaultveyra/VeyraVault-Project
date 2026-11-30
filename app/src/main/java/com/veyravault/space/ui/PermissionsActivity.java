@@ -16,6 +16,7 @@ import android.widget.TextView;
 
 import com.veyravault.space.R;
 import com.veyravault.space.core.CloneStore;
+import com.veyravault.space.core.AsyncCloneRepository;
 import com.veyravault.space.core.LocaleHelper;
 
 import java.util.ArrayList;
@@ -55,32 +56,6 @@ public class PermissionsActivity extends BaseActivity {
         final boolean cloneContext = getIntent().hasExtra("pkg") || getIntent().hasExtra("uid");
         final String requestedPackage = getIntent().getStringExtra("pkg");
         final int requestedUserId = getIntent().getIntExtra("uid", -1);
-        CloneStore.CloneEntry cloneEntry = null;
-        String identityFailure = null;
-
-        if (cloneContext) {
-            if (requestedPackage == null || requestedPackage.trim().isEmpty()
-                    || requestedUserId < 0) {
-                identityFailure = fa
-                        ? "شناسهٔ Clone ناقص یا نامعتبر است؛ مجوزهای برنامهٔ میزبان جایگزین نمی‌شوند."
-                        : "Clone identity is missing or invalid; host permissions will not be used as a fallback.";
-            } else {
-                cloneEntry = CloneStore.getClone(this, requestedPackage, requestedUserId);
-                if (cloneEntry == null || !requestedPackage.equals(cloneEntry.packageName)
-                        || requestedUserId != cloneEntry.userId) {
-                    identityFailure = fa
-                            ? "Clone دقیق در فهرست فضاها پیدا نشد؛ اطلاعات میزبان نمایش داده نمی‌شود."
-                            : "The exact Clone identity was not found; host permission data will not be shown.";
-                }
-            }
-        }
-
-        final boolean exactClone = cloneContext && cloneEntry != null && identityFailure == null;
-        final String targetPackage = exactClone ? requestedPackage : getPackageName();
-        final Set<String> savedDenied = new HashSet<String>();
-        if (exactClone && cloneEntry.deniedPermissions != null) {
-            savedDenied.addAll(cloneEntry.deniedPermissions);
-        }
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
@@ -90,24 +65,27 @@ public class PermissionsActivity extends BaseActivity {
         root.setBackgroundColor(UiPalette.page(this));
         scroll.addView(root);
 
-        final String title = exactClone
+        final String title = cloneContext
                 ? (fa ? "مجوزهای Clone" : "Clone Permissions")
-                : (identityFailure != null
-                        ? (fa ? "هویت Clone نامعتبر" : "Invalid Clone Identity")
-                        : (fa ? "مجوزهای VeyraVault" : "VeyraVault Permissions"));
+                : (fa ? "مجوزهای VeyraVault" : "VeyraVault Permissions");
+        final boolean validRequestedIdentity = requestedPackage != null
+                && !requestedPackage.trim().isEmpty() && requestedUserId >= 0;
         final String subtitle;
-        if (exactClone) {
-            subtitle = (fa ? "برنامه: " : "App: ")
-                    + cloneEntry.displayName + "  •  " + requestedPackage
-                    + "  •  " + (fa ? "فضای " : "Space ") + cloneEntry.getSpaceNumber();
-        } else if (identityFailure != null) {
-            subtitle = identityFailure;
+        if (cloneContext) {
+            subtitle = validRequestedIdentity
+                    ? ((fa ? "در حال اعتبارسنجی Clone: " : "Validating exact Clone: ")
+                            + requestedPackage + "  •  "
+                            + (fa ? "شناسه مجازی: " : "Virtual user: ") + requestedUserId)
+                    : (fa
+                            ? "شناسهٔ Clone ناقص یا نامعتبر است؛ مجوزهای میزبان جایگزین نمی‌شوند."
+                            : "Clone identity is missing or invalid; host permissions will not be used as a fallback.");
         } else {
             subtitle = fa
                     ? "وضعیت واقعی مجوزهای Android برای برنامهٔ میزبان؛ فقط‌خواندنی"
                     : "Actual Android permission state for the host app; read-only";
         }
-        root.addView(createVeyraDetailHeader(fa, title, subtitle));
+        View detailHeader = createVeyraDetailHeader(fa, title, subtitle);
+        root.addView(detailHeader);
 
         LinearLayout noticeCard = new LinearLayout(this);
         noticeCard.setOrientation(LinearLayout.VERTICAL);
@@ -147,12 +125,13 @@ public class PermissionsActivity extends BaseActivity {
         root.addView(noticeCard);
 
         final TextView status = new TextView(this);
-        status.setText(identityFailure == null
-                ? (fa ? "در حال خواندن فهرست مجوزها…" : "Reading requested permissions…")
-                : identityFailure);
+        status.setText(cloneContext && !validRequestedIdentity
+                ? (fa ? "هویت Clone نامعتبر است؛ هیچ فهرست مجوزی بارگذاری نشد."
+                        : "Clone identity is invalid; no permission inventory was loaded.")
+                : (fa ? "در حال خواندن فهرست مجوزها…" : "Reading requested permissions…"));
         status.setTextSize(12f);
-        status.setTextColor(identityFailure == null
-                ? UiPalette.textSecondary(this) : UiPalette.error(this));
+        status.setTextColor(cloneContext && !validRequestedIdentity
+                ? UiPalette.error(this) : UiPalette.textSecondary(this));
         status.setGravity(Gravity.CENTER);
         status.setPadding(dp(16), dp(18), dp(16), dp(18));
         status.setBackground(permissionSurface());
@@ -169,8 +148,54 @@ public class PermissionsActivity extends BaseActivity {
         root.addView(rows, rowsParams);
 
         setContentView(scroll);
-        if (identityFailure == null) {
-            loadPermissionRows(targetPackage, exactClone, savedDenied, status, rows);
+
+        if (!cloneContext) {
+            // Host permissions are shown only on the explicit Settings Hub route with no Clone extras.
+            loadPermissionRows(getPackageName(), false, new HashSet<String>(), status, rows);
+        } else if (!validRequestedIdentity) {
+            status.setVisibility(View.VISIBLE);
+        } else {
+            // Clone registry I/O is asynchronous. Do not query PackageManager for the Clone until
+            // the exact packageName + userId pair has been validated from the strict snapshot.
+            AsyncCloneRepository.getInstance(getApplicationContext()).loadClones(result -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (!result.isSuccess() || result.getValue() == null) {
+                    status.setText(fa
+                            ? "فهرست Cloneها قابل اعتبارسنجی نیست؛ مجوزها نمایش داده نشدند."
+                            : "The Clone registry could not be validated; no permission data was shown.");
+                    status.setTextColor(UiPalette.error(this));
+                    return;
+                }
+                CloneStore.CloneEntry match = null;
+                int matches = 0;
+                for (CloneStore.CloneEntry entry : result.getValue()) {
+                    if (entry != null && requestedPackage.equals(entry.packageName)
+                            && requestedUserId == entry.userId) {
+                        match = entry;
+                        matches++;
+                    }
+                }
+                if (match == null || matches != 1) {
+                    status.setText(fa
+                            ? "Clone دقیق با هویت کامل پیدا نشد؛ اطلاعات میزبان جایگزین نمی‌شود."
+                            : "The exact Clone identity was not found uniquely; host data will not be used as fallback.");
+                    status.setTextColor(UiPalette.error(this));
+                    return;
+                }
+
+                String displayName = match.displayName == null || match.displayName.trim().isEmpty()
+                        ? requestedPackage : match.displayName.trim();
+                String cloneSubtitle = displayName + "  •  " + requestedPackage + "  •  "
+                        + (fa ? "فضای " : "Space ") + match.getSpaceNumber()
+                        + "  •  " + (fa ? "شناسه مجازی " : "Virtual user ") + requestedUserId;
+                root.removeView(detailHeader);
+                root.addView(createVeyraDetailHeader(fa,
+                        fa ? "مجوزهای Clone" : "Clone Permissions", cloneSubtitle), 0);
+
+                Set<String> savedDenied = match.deniedPermissions == null
+                        ? new HashSet<String>() : new HashSet<String>(match.deniedPermissions);
+                loadPermissionRows(requestedPackage, true, savedDenied, status, rows);
+            });
         }
     }
 
