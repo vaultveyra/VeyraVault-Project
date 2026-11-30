@@ -2701,3 +2701,46 @@ Safety and scope:
 - The cleanup code changes only VeyraVault's per-Clone typed profile, legacy profile and readback preference entries for the exact composite identity.
 - It does not wipe virtual package private data, accounts, sessions, tokens, cookies, media, Global settings, other Clone profiles, pending reservations, collapsed Spaces, Master GPS, Room state or app source data.
 - No application source changes were made to main. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+
+43. CLONE CLEANUP READBACK REVISION SEMANTICS — TEST EXPECTATION CORRECTION (2026-11-30)
+Status: SPECIFIED — source behavior reviewed; test expectation correction is pending implementation and execution.
+
+Finding:
+- ProfileDocumentStore.commitRoot increments one document-root revision whenever any Global or Clone document changes.
+- ProfileRuntimeStatusStore.read compares each saved readback's documentRevision with the current root revision before reporting current=true.
+- Removing one Clone document therefore preserves neighboring Clone readback records, but conservatively marks those records current=false until their runtime profile is reapplied and a fresh readback is recorded.
+- The existing Clone cleanup instrumentation test incorrectly asserts that neighboring readback snapshots remain current=true immediately after the global document revision changes. This assertion conflicts with the implemented revision contract and is expected to fail when executed.
+- This is a source-review finding; no test execution or failure is claimed.
+
+Decision and constraints:
+- Preserve the conservative global-revision invalidation behavior. Do not silently rewrite/rebase other Clone readback revisions during deletion, because doing so could falsely claim a runtime application is current.
+- Do not change ProfileRuntimeStatusStore runtime semantics or the document revision model in this corrective task.
+- Correct the cleanup test to distinguish record preservation from freshness:
+  1. Target Clone readback record is removed.
+  2. Neighbor Clone readback records still exist.
+  3. Neighbor records are expected to report current=false after the document-root revision increments.
+  4. After a neighbor's profile is reapplied and a fresh readback is recorded at the new revision, its status may report current=true again.
+- Continue asserting Global and adjacent Clone profile values are unchanged.
+- Do not change CloneStore identity, pending reservations, Engine absence checks, app-private data, accounts, sessions, tokens, cookies, media, or any unrelated settings.
+
+Acceptance criteria:
+- The Android instrumentation test asserts target readback absence and neighboring readback existence independently of the current flag.
+- The test explicitly documents/asserts conservative stale status after unrelated Clone document deletion.
+- The test records a fresh neighbor readback at the new document revision and verifies it can become current again.
+- No source runtime behavior changes are required for this correction.
+- Source-contract and exact-head Android instrumentation/build remain required before VERIFIED.
+
+Task states:
+- VERIFIED: source review confirms document revision increments on a successful Clone document removal.
+- VERIFIED: source review confirms ProfileRuntimeStatusStore.read rejects current=true when stored revision differs from current document revision.
+- VERIFIED: source review identifies the existing test's current=true expectation as inconsistent with this contract.
+- SPECIFIED: revise only the cleanup instrumentation assertions/helper sequence.
+- NOT_STARTED: test source edit, contract/build execution, exact-head CI and device validation.
+- IMPLEMENTED_NOT_VERIFIED: exact Clone cleanup source implementation from Section 42 remains unchanged and unverified.
+
+Safety:
+- Preserve all neighboring readback records; stale is not deleted.
+- No production preference values are rewritten by this test; instrumentation remains isolated to its dedicated test namespaces.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main remains untouched.
