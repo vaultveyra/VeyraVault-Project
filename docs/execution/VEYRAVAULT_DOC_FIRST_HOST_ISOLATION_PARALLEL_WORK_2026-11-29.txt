@@ -4292,7 +4292,7 @@ Verified repository baseline at specification time:
   - ProfileDocumentEditorActivity.java blob b78c90f9daba20591b4eb3e03c21aa54eb8e45a2
   - GlobalEnvironmentActivity.java blob ebe42aa31abb92cfb36338a8a4f720b472313f2c
   - SecuritySettingsActivity.java blob f9edf2c99e4c65f1fff9c26db829f36569bb8fba
-  - PermissionsActivity.java blob 9f0c2c9b9e5d7b71f6a4e7e35c1b6b...
+  - PermissionsActivity.java blob 42485770544ab2e1657a05f00e843db040441e4e
 - Existing implementation record 53.1 confirms that shared navigation, theme-aware language/quick-lock controls, four Settings disclosures, Add-App background enumeration/render batching, and a truthful read-only VPN screen have source changes. The record explicitly labels them IMPLEMENTED_NOT_VERIFIED and says exact-head CI/device visual review is outstanding.
 - DashboardActivity and MainActivity/Spaces still retain their previous main content composition; their shared navigation does not equal a full page-specific visual redesign.
 - UiPalette currently provides basic light/dark semantic colors, but not the complete blue-violet visual language represented by the two references.
