@@ -114,7 +114,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         TextView presetTitle = new TextView(this);
         presetTitle.setText(fa ? "پروفایل‌های آماده جهانی (با یک لمس انتخاب کنید):" : "One-Tap Global Presets:");
         presetTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        presetTitle.setPadding(0, 24, 0, 12);
+        presetTitle.setPadding(0, dp(24), 0, dp(12));
         root.addView(presetTitle);
 
         String[][] presets = {
@@ -138,14 +138,14 @@ public class GlobalEnvironmentActivity extends BaseActivity {
 
         masterGps = new CheckBox(this);
         masterGps.setText(fa ? "کلید اصلی فعال‌سازی موقعیت مکانی مجازی (Master Mock GPS)" : "Master Mock GPS Switch");
-        masterGps.setPadding(0, 24, 0, 24);
+        masterGps.setPadding(0, dp(24), 0, dp(24));
         root.addView(masterGps);
 
         TextView locationTitle = new TextView(this);
         locationTitle.setText(fa ? "پیش‌فرض موقعیت مکانی سراسری" : "Global Location Defaults");
         locationTitle.setTextSize(17f);
         locationTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        locationTitle.setPadding(0, 20, 0, 8);
+        locationTitle.setPadding(0, dp(20), 0, dp(8));
         root.addView(locationTitle);
 
         TextView locationDesc = new TextView(this);
@@ -190,7 +190,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         resetGlobalLocationButton.setText(fa ? "پاک‌کردن پیش‌فرض‌های موقعیت سراسری و بازگشت به سیستم" :
                 "Clear Global location defaults (inherit Safe Isolated Default)");
         resetGlobalLocationButton.setTextColor(UiPalette.accent(getApplicationContext()));
-        resetGlobalLocationButton.setPadding(0, 12, 0, 18);
+        resetGlobalLocationButton.setPadding(0, dp(12), 0, dp(18));
         resetGlobalLocationButton.setOnClickListener(v -> resetGlobalLocation());
         root.addView(resetGlobalLocationButton);
 
@@ -209,7 +209,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
     private View buildGlobalLocaleTimeZoneSection() {
         LinearLayout section = new LinearLayout(this);
         section.setOrientation(LinearLayout.VERTICAL);
-        section.setPadding(0, 0, 0, 16);
+        section.setPadding(0, 0, 0, dp(16));
 
         TextView title = new TextView(this);
         title.setText(fa ? "پیش‌فرض‌های زبان و منطقه زمانی سراسری"
@@ -222,7 +222,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         TextView description = new TextView(this);
         description.setTextSize(13f);
         description.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        description.setPadding(0, 8, 0, 12);
+        description.setPadding(0, dp(8), 0, dp(12));
         description.setText(fa
                 ? "این مقادیر برای کلون‌هایی استفاده می‌شوند که Override اختصاصی ندارند. مقدار اختصاصی هر کلون همیشه اولویت دارد. پاک‌کردن یک فیلد سراسری فقط همان پیش‌فرض را حذف می‌کند و مقدار سیستم جایگزین می‌شود."
                 : "These defaults apply only when a clone has no per-clone override. Clone-specific values always take precedence. Reset clears only the selected Global default and reveals the Safe Isolated Default value.");
@@ -236,7 +236,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
     private View buildGlobalProfileField(boolean locale) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(16, 12, 16, 16);
+        card.setPadding(dp(16), dp(12), dp(16), dp(16));
         card.setBackgroundResource(R.drawable.bg_card_rounded);
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -254,7 +254,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         TextView effective = new TextView(this);
         effective.setTextSize(12f);
         effective.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        effective.setPadding(0, 6, 0, 8);
+        effective.setPadding(0, dp(6), 0, dp(8));
         card.addView(effective);
         if (locale) globalLocaleEffective = effective;
         else globalTimeZoneEffective = effective;
