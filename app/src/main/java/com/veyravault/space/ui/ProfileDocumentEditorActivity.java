@@ -222,11 +222,11 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         nav.setGravity(android.view.Gravity.CENTER);
         nav.setPadding(dp(5), dp(7), dp(5), dp(7));
         nav.setBackgroundColor(UiPalette.surface(this));
-        addEditorNavItem(nav, android.R.drawable.ic_menu_view, fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
-        addEditorNavItem(nav, android.R.drawable.ic_menu_agenda, fa ? "فضاها" : "Spaces", MainActivity.class, false);
-        addEditorNavItem(nav, android.R.drawable.ic_input_add, fa ? "افزودن" : "Add", AddAppActivity.class, false);
-        addEditorNavItem(nav, android.R.drawable.ic_menu_share, "VPN", VpnStatusActivity.class, false);
-        addEditorNavItem(nav, android.R.drawable.ic_menu_preferences, fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
+        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_dashboard, fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
+        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_spaces, fa ? "فضاها" : "Spaces", MainActivity.class, false);
+        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_add, fa ? "افزودن" : "Add", AddAppActivity.class, false);
+        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_vpn, "VPN", VpnStatusActivity.class, false);
+        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_settings, fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
         return nav;
     }
 
@@ -665,20 +665,43 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private void updateCategoryHeader(String categoryKey) {
         View view = categoryHeaders.get(categoryKey);
         if (!(view instanceof TextView)) return;
+        TextView header = (TextView) view;
         boolean expanded = Boolean.TRUE.equals(categoryExpanded.get(categoryKey));
-        ((TextView) view).setText((expanded ? "▾  " : "▸  ")
-                + categoryIcon(categoryKey) + "  " + displayCategory(categoryKey)
-                + "  ·  " + categoryFieldCount(categoryKey));
+        header.setText(displayCategory(categoryKey) + "  ·  " + categoryFieldCount(categoryKey));
+        header.setCompoundDrawablePadding(dp(12));
+        header.setCompoundDrawablesRelative(
+                tintedDrawable(categoryIconResource(categoryKey), UiPalette.accent(this), 20),
+                null,
+                tintedDrawable(expanded
+                        ? com.veyravault.space.R.drawable.ic_vv_nav_chevron_down
+                        : com.veyravault.space.R.drawable.ic_vv_nav_chevron_right,
+                        UiPalette.textSecondary(this), 18),
+                null);
     }
 
-    private String categoryIcon(String categoryKey) {
-        if ("Locale & Formatting".equals(categoryKey)) return "🌐";
-        if ("Location".equals(categoryKey)) return "📍";
-        if ("Device & OS".equals(categoryKey)) return "📱";
-        if ("Network".equals(categoryKey)) return "🌐";
-        if ("Identifiers & Services".equals(categoryKey)) return "🪪";
-        if ("Browser & WebView".equals(categoryKey)) return "🧭";
-        return "🔒";
+    private android.graphics.drawable.Drawable tintedDrawable(int resourceId, int tint, int sizeDp) {
+        android.graphics.drawable.Drawable drawable = getResources().getDrawable(resourceId).mutate();
+        drawable.setColorFilter(tint, android.graphics.PorterDuff.Mode.SRC_IN);
+        drawable.setBounds(0, 0, dp(sizeDp), dp(sizeDp));
+        return drawable;
+    }
+
+    private int categoryIconResource(String categoryKey) {
+        if ("Locale & Formatting".equals(categoryKey))
+            return com.veyravault.space.R.drawable.ic_vv_settings_global;
+        if ("Location".equals(categoryKey))
+            return com.veyravault.space.R.drawable.ic_vv_settings_location;
+        if ("Device & OS".equals(categoryKey))
+            return com.veyravault.space.R.drawable.ic_vv_settings_launcher;
+        if ("Network".equals(categoryKey))
+            return com.veyravault.space.R.drawable.ic_vv_category_network;
+        if ("Identifiers & Services".equals(categoryKey))
+            return com.veyravault.space.R.drawable.ic_vv_category_identity;
+        if ("Browser & WebView".equals(categoryKey))
+            return com.veyravault.space.R.drawable.ic_vv_category_browser;
+        if ("App Data & Privacy".equals(categoryKey))
+            return com.veyravault.space.R.drawable.ic_vv_category_privacy;
+        return com.veyravault.space.R.drawable.ic_vv_settings_security;
     }
 
     private int categoryFieldCount(String categoryKey) {
@@ -1005,11 +1028,19 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         LinearLayout headingRow = new LinearLayout(this);
         headingRow.setOrientation(LinearLayout.HORIZONTAL);
         headingRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.ImageView categoryMark = new android.widget.ImageView(this);
+        categoryMark.setImageResource(categoryIconResource(field.category));
+        categoryMark.setColorFilter(UiPalette.accent(this));
+        categoryMark.setPadding(dp(7), dp(7), dp(7), dp(7));
+        categoryMark.setBackground(editorSurface(UiPalette.accentSurface(this)));
+        categoryMark.setContentDescription(displayCategory(field.category));
+        headingRow.addView(categoryMark, new LinearLayout.LayoutParams(dp(36), dp(36)));
         TextView heading = new TextView(this);
         heading.setText(displayFieldLabel(field));
         heading.setTextSize(14.5f);
         heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         heading.setTextColor(UiPalette.textPrimary(this));
+        heading.setPadding(dp(10), 0, dp(4), 0);
         headingRow.addView(heading, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button help = new Button(this);
