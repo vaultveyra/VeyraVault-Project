@@ -49,6 +49,10 @@ assert "generation != appEnumerationGeneration" in add
 assert "isFinishing() || isDestroyed()" in add
 assert "appEnumerationExecutor.shutdownNow()" in add
 assert "Could not load apps. Tap to retry." in add
+assert "private void renderGridBatch(" in add
+assert "Math.min(startIndex + 18, visibleApps.size())" in add
+assert "grid.post(() -> renderGridBatch(visibleApps, endIndex, generation, query))" in add
+assert "gridRenderGeneration" in add
 
 # VPN UI remains strictly read-only and does not fake connection/provider state.
 assert 'createVeyraBottomNavigation(fa, "vpn")' in vpn
