@@ -5641,3 +5641,35 @@ Acceptance:
 - The specified source files contain none of their previous raw dimension literals in the targeted statements.
 - Existing async persistence / Engine transaction / Clone identity tests remain.
 - Add source assertions to scripts/test_secondary_detail_visual_system_contract.py for the density-aware measurements.
+
+54.0.20 IMPLEMENTATION RECORD — DENSITY-INDEPENDENT DETAIL AND CLONE SHEET SPACING (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head UI/resource/build contracts.
+
+Changed source:
+- MainActivity.java current blob 7ed5ed99e48dff3f9a8bc2d42614035499577651; presentation update commits 5554ac0c809c54658a156e0c519803b9f5bb954f and 13313c6a21b5779096d0a0dd39d3c6b1946aadf0.
+  - Clone configuration BottomSheet container, Set Location pill, information column, app icon view (120dp), configuration title, 3-column button width calculation, per-action wrapper and icon tile (144dp), label spacing and Clone metadata form now use dp().
+  - Button width is based on actual screen width minus a density-converted 120dp gap, then divided into 3 columns and clamped to at least 1dp.
+- GlobalEnvironmentActivity.java current blob d019a5a663b2a7c14caa4d0db6babe72d28c8869; commits da5e8902b551918c2ad93c3335f031fcf9136b04 and a044d80643d698cdcb341af77c754b1a9735e4ec.
+  - Preset heading, Master GPS control, Global Location headings/descriptions, reset affordance, section/field spacing and card margins use dp().
+- SecuritySettingsActivity.java current blob 717dd988ba97b5bff8846bef6978a0338ce7a4db; commit 999a987c2eb8b922f4ac2c64046734b25296d5a1; anti-uninstall description padding now uses dp().
+- PendingReservationsActivity.java current blob 48956204c5acbc94309874ac328fe48308809805; commit 610ad17558c62bc51d299e2e0b7395e3bcf5fd38; list top margin, reservation card bottom margin and detail spacing use dp().
+- CompatibilityReportActivity.java current blob 3dfaabf03d6de7375110ed3bdc94c79f9735dcac; commit b70f712bdc00b8179bca20c3d3c59af4e6a8a9a1; footer spacing and per-check bottom margin use dp().
+
+Regression contract:
+- scripts/test_secondary_detail_visual_system_contract.py current blob 9a169e56f6cec5325a713d410d1e439202f8b44d; commits c89b701299ad12089effc339f1e2dad9e13819d2 and c0c3b2b441e6ae4a07308250f556da0fa69abbca.
+- Existing detail header, Engine tri-state, read-only identity audit, diagnostics, launcher alias and About truthfulness assertions remain.
+- New assertions cover the exact dp-based bottom sheet measurements and the Global Environment, Security, Pending Reservations and Compatibility Report measurements above.
+- The already wired Python contract has not been run on this exact head.
+
+Safety:
+- Only fixed presentation dimensions were changed. No click listeners, screen routes, field values, profile precedence, Clone identity, storage schemas, Engine calls, permissions, reservations, accounts, credentials or session behavior were changed.
+- MainActivity raw-dimension scan now leaves only weighted LinearLayout.LayoutParams with width 0 (intentional weight-based layout); all fixed dimensions in the targeted sheet are dp-based.
+- Global Environment, Security Settings, Pending Reservations and Compatibility Report contain no remaining hard-coded raw integer padding/margin expressions in the scanned source.
+- No physical-device DPI rendering is claimed as verified.
+
+Checklist:
+[ x ] CLONE_CONFIGURATION_SHEET_FIXED_DIMENSIONS_CONVERTED_TO_DP.
+[ x ] GLOBAL_ENVIRONMENT_FIXED_SPACING_CONVERTED_TO_DP.
+[ x ] SECURITY_PENDING_RESERVATIONS_COMPATIBILITY_FIXED_SPACING_CONVERTED_TO_DP.
+[ x ] DENSITY_DIMENSION_CONTRACT_ADDED.
+[ ] EXACT_HEAD_CI_AND_MULTI_DPI_VISUAL_REVIEW_RECORDED.
