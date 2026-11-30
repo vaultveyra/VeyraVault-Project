@@ -46,6 +46,27 @@ for marker in (
     "moveTaskToBack(true)",
 ):
     assert marker in lock, f"Secure lock screen missing required presentation/auth marker: {marker}"
+
+# PBKDF/credential SharedPreferences operations must run on one worker, not UI callbacks.
+worker_start = lock.index("credentialExecutor.execute(() ->")
+worker_end = lock.index("mainHandler.post(() ->", worker_start)
+worker = lock[worker_start:worker_end]
+for marker in (
+    "SecurityManager.setLockCredential(appContext, mode, rawSecret)",
+    "SecurityManager.verifyCredential(appContext, rawSecret)",
+    "SecurityManager.getCredentialLockoutRemainingMillis(appContext)",
+):
+    assert marker in worker, f"Credential operation is not on the worker: {marker}"
+assert "Executors.newSingleThreadExecutor" in lock
+assert "getApplicationContext()" in lock
+assert "pinInput.setEnabled(false)" in lock
+assert "submitButton.setEnabled(false)" in lock
+assert "patternView.setEnabled(false)" in lock
+assert "operationStatus.setVisibility(TextView.VISIBLE)" in lock
+assert "mainHandler.post(() ->" in lock
+assert "generation != credentialGeneration" in lock
+assert "credentialExecutor.shutdownNow()" in lock
+assert "mainHandler.removeCallbacksAndMessages(null)" in lock
 for marker in (
     "UiPalette.border(context)",
     "UiPalette.accent(context)",
