@@ -71,9 +71,8 @@ public final class AppCompatibilityDiagnosticsActivity extends BaseActivity {
         shareButton.setAllCaps(false);
         shareButton.setEnabled(false);
         shareButton.setText(fa ? "اشتراک‌گذاری گزارش" : "Share diagnostic report");
+        styleVeyraPrimaryAction(shareButton);
         shareButton.setOnClickListener(v -> shareCurrentReport());
-        shareButton.setBackgroundResource(R.drawable.bg_pill_blue);
-        shareButton.setTextColor(UiPalette.onAccent(this));
         LinearLayout.LayoutParams shareParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         shareParams.topMargin = dp(10);
@@ -118,6 +117,7 @@ public final class AppCompatibilityDiagnosticsActivity extends BaseActivity {
                 String label = clone.displayName == null || clone.displayName.trim().isEmpty()
                         ? clone.packageName : clone.displayName;
                 item.setText(label + "  •  " + (fa ? "فضای " : "Space ") + clone.getSpaceNumber());
+                styleVeyraSecondaryAction(item);
                 item.setOnClickListener(v -> createSnapshot(clone));
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
