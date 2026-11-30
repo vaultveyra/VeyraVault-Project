@@ -1746,3 +1746,86 @@ ACCEPTANCE / STATUS
 - A-01 VERIFIED: no; source comparison still required.
 - A-02/A-03 implementation: not started under this new reference-driven spec. Earlier "implemented but unverified" notes remain historical claims only until source and tests confirm.
 - Next action: update standalone checklist and decision map, then inspect current Settings Hub, Global editor and Clone editor source/UI resources and produce a file-by-file implementation plan. Only then begin bounded implementation.
+
+
+
+18. USER-APPROVED VISUAL IMPLEMENTATION SPEC — SETTINGS HUB / GLOBAL / CLONE (2026-11-29)
+Status: SPEC_RECORDED. Implementation begins only after this amendment is fetched back and verified.
+User supplied four approved reference screenshots in this conversation: Persian Settings Hub (two near-duplicate captures), Persian Global Profile editor, and English Settings Hub. These are the authoritative visual references for the approved surfaces. They supersede any need to request the same mockup again.
+
+INTENT
+Implement the approved VeyraVault visual design with close visual fidelity while preserving all existing functional contracts, profile storage, async behavior, identity validation, app-lock lifecycle, navigation, API 27 compatibility, and strict clone isolation. “Beautiful” means a polished, coherent production UI, not ornamental changes that impair readability, performance, accessibility or truthfulness.
+
+APPROVED SCOPE
+1. SettingsHubActivity: Persian RTL and English LTR. Header/brand, language selector, quick-lock switch with Persian label exactly “قفل فوری” below its lock icon, Settings title/description, restrained flowing blue/lilac background motif, grouped settings cards, five-item bottom navigation.
+2. ProfileDocumentEditorActivity as the shared Global and Clone profile editor: bilingual, RTL/LTR, consistent with the supplied Global editor reference. Global title is “تنظیمات اصلی VeyraVault / VeyraVault Global App Settings”. Clone header must show validated display name, canonical Space number obtained from the existing CloneStore identity helper, and package name. Do not trust display-name/space extras without strict registry match.
+3. Existing Appearance, Language and Instant Lock destinations/controls may be restyled only to the degree already specified by approved appearance/quick-lock stages; preserve actual persisted preferences and lifecycle. Do not create fake switches.
+4. Existing five bottom destinations and order remain exactly Dashboard, Spaces, Add (+), VPN, Settings. Preserve selected state, navigation intents, back behavior and existing shortcuts.
+5. Global/Clone editor category/field cards, summary counts, search, help, per-field source/effective/runtime status, save and whole-safe-reset actions are in scope.
+6. Other destinations (Security & App Lock, Permissions, Privacy & Data, Compatibility Report, Clone Diagnostics, Pending ID Reservations, VPN, Dashboard, Spaces, Add) are not approved for a visual redesign by these screenshots. Preserve behavior and appearance; do not invent new screens/actions.
+
+VISUAL CONTRACT FROM REFERENCES
+- Brand: VeyraVault shield/mark and wordmark; deep navy text, vivid royal/electric blue actions, pale ice-blue/lavender surfaces, white/light cards, subtle blue-violet flowing wave accent. Use existing brand assets/resources where available; never invent a replacement logo.
+- Hierarchy: compact status-bar-safe brand header; language control and quick-lock switch near top; large Settings title and concise subtitle; grouped sections with a slim blue vertical accent; card rows with clear icon, primary title, secondary description and directional affordance. Global/Clone editor has a branded top bar, scope chip, explanatory information banner, search, three status counters, expandable category cards, field rows, help affordances and bottom save/reset actions.
+- Reference card style: white/light surface, subtle cool-grey/blue stroke, restrained 16–22dp corner radius, minimal elevation, clear spacing. Global/Clone cards use category icon/title/description header, chevron, and separated field rows.
+- Palette must be tokenized and theme-aware, not scattered hard-coded colors. Dark/System themes must remain legible and coherent; do not force light mode.
+- Use actual vector/material icon assets already in project or add reviewed vector drawables. No emoji or text-character substitute icons.
+- Keep wave motif subtle and static/lightweight; do not add expensive continuous animations or large bitmap backgrounds. Respect reduced motion and API 27.
+- Responsive scroll behavior: no clipped cards, bottom navigation overlays or inaccessible final save buttons. Use insets and existing app navigation architecture.
+- Persian RTL mirrors directional icons and card ordering correctly; English LTR mirrors back. Language switching updates all labels, content descriptions and direction without recreating/deleting profile data.
+- Touch targets at least 48dp; system font scaling, TalkBack labels, keyboard/focus order and contrast must remain functional.
+- Keep reference information density and visual hierarchy, but do not fabricate sample profile values, fake green “Applied” status, or pretend unsupported fields are active.
+
+FUNCTIONAL / DATA CONTRACT
+- Settings Hub entries must route to existing working destinations; every visible switch/action must have a real callback and persisted state. Backup & Restore remains a clearly labeled future placeholder only and must not launch a fake workflow.
+- Global and Clone editors continue to use the canonical ProfileFieldRegistry / ProfileDocumentStore / AsyncCloneRepository and existing typed status model. No parallel UI-only settings store.
+- Per-field precedence is exact Clone override → Global → program-owned Safe Isolated Default → explicit status; host device values are never a Clone fallback.
+- Each Clone editor validates packageName + virtualUserId against the strict Clone registry before rendering identity or saving. Space number must be derived from the canonical helper/entry, not guessed from virtualUserId.
+- Keep city/coordinate edits and whole-location resets routed through the atomic location coordinator; no field-by-field partial location tuple.
+- Preserve asynchronous IO and disable controls during pending writes. On failure, keep the user's draft visible and report failure. After save, refresh from committed source; do not optimistically display saved/applied state.
+- “Saved”, “Can apply”, “Needs review”, “Unsupported”, “Not tested”, “Failed” labels reflect the real status model. APPLIED requires target-process readback.
+- Quick lock label placement below its icon in Persian follows the supplied Hub reference. Existing app-lock security and lifecycle implementation is not to be rewritten during styling.
+
+ARCHITECTURE / IMPLEMENTATION SEQUENCE
+1. Verify this specification in the authoritative TXT (fetch back; stop if absent).
+2. Fetch exact current HEAD, current UI source, UiPalette/theme helpers, BaseActivity, nav component, drawable/font resources, Manifest routes and existing UI tests. Do not assume filenames from earlier context.
+3. Record a source-to-reference audit and list exact files to be touched; retrieve fresh blob SHAs before each write.
+4. Implement a reusable, small set of theme-aware UI tokens/components only where they reduce duplication. Keep API 27-compatible Android Views unless current project architecture requires otherwise.
+5. Restyle SettingsHubActivity and shared ProfileDocumentEditorActivity; keep business/repository methods intact except minimal identity header data derived from already validated registry state.
+6. Add/update contract tests for layout hierarchy, language/direction, nav destinations, clone identity header, persisted quick-lock, theme, accessibility and no destructive side effects.
+7. Build and run focused tests first, then full PR CI and inspect exact-head workflow results. Capture screenshots for Persian/English and light/dark/system where emulator tooling allows.
+8. Only then mark IMPLEMENTED_NOT_VERIFIED or VERIFIED according to actual evidence. Physical Huawei DUB-LX1 verification is separate from emulator CI.
+
+ALLOWED FILE BOUNDARY
+- SettingsHubActivity.java and its existing settings-specific layout/resources.
+- ProfileDocumentEditorActivity.java and its existing profile-editor-specific layout/resources.
+- Existing UiPalette/theme/drawable resources only if shared and changes do not alter unrelated screens; prefer new Settings-scoped resources to avoid global regressions.
+- Focused Settings/Profile UI contract and instrumentation tests.
+- This authoritative TXT and matching checklist/decision docs.
+Do not modify CloneStore, ProfileDocumentStore serialization/schema, AsyncCloneRepository semantics, Engine hooks, session/account/token/cookie data, virtual app data, Room activation/migration, app-lock cryptographic/lifecycle code, main branch or unrelated screens in this visual task.
+
+ACCEPTANCE / TESTS
+- Reference fidelity: screenshots show matching hierarchy, brand header, wave accent, palette, card grouping, iconography, field counters, search/help, save/reset controls and five-item nav.
+- Persian RTL and English LTR are both correct; no mixed-direction labels, wrong chevrons or clipped text.
+- Light, Dark and System themes remain readable.
+- Quick Lock persists and invokes existing lock behavior; no inert switch.
+- Global and Clone editors preserve canonical profile source, status, async save/reset and error semantics.
+- Clone identity mismatch/missing entry fails closed; header displays canonical Space number and correct package.
+- Global writes do not affect Clone documents; Clone writes affect only exact package+virtualUserId; deletion of Clone does not delete Global.
+- No host-derived Clone fallback, fabricated applied statuses, fake backup flow, or unsupported API claims.
+- API 27 build/runtime compatibility, accessibility target sizes, font scaling and five-tab navigation regression tests pass.
+- No CloneStore/session/account/token/cookie/app-data mutation; no unrelated screen redesign.
+- Full CI passes on exact feature head; PR #4 remains Open + Draft + Unmerged and main is untouched.
+
+ROLLBACK / RECOVERY
+- Isolate the visual work into small commits. Revert only the Settings/Profile UI commit if screenshot, navigation, accessibility, API 27 or runtime contract regresses.
+- Preserve all profile documents, CloneStore keys/records, reservation journal, accounts, sessions, tokens, cookies and app-private package data.
+- No data clearing, storage re-key, Room cutover, Engine reset or destructive recovery.
+- Keep existing known-good navigation and profile editor path available if new UI cannot load.
+
+TASK STATE
+- SPEC_RECORDED: this user-approved visual contract.
+- IN_PROGRESS: source-to-reference audit and safe UI implementation.
+- IMPLEMENTED_NOT_VERIFIED: not yet.
+- VERIFIED: not yet.
+- Next bounded action: inspect exact current UI source/resources and test contracts, then implement only the approved Settings Hub and Global/Clone editor surfaces.
