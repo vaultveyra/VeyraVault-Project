@@ -12,6 +12,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.json.JSONObject;
 
 import java.util.Collections;
 import java.util.List;
@@ -276,6 +277,194 @@ public class AsyncCloneRepositoryInstrumentationTest {
             assertEquals(ProfileResolver.Source.SAFE_DEFAULT, globalFallback.localeSource);
             assertEquals("Europe/Paris", globalFallback.timeZoneId);
             assertEquals(ProfileResolver.Source.GLOBAL, globalFallback.timeZoneSource);
+        } finally {
+            repository.close();
+        }
+    }
+
+    @Test public void completeCloneLocationResetToGlobalPersistsAllFieldStatesAndClearsOnlyTargetLegacyMirror() throws Exception {
+        String targetPackage = "com.example.locationreset.target";
+        int targetUser = 2;
+        String neighborPackage = "com.example.locationreset.neighbor";
+        int neighborUser = 4;
+        LocationProfileCatalog.CityProfile globalCity = LocationProfileCatalog.findById("new-york");
+        LocationProfileCatalog.CityProfile targetCity = LocationProfileCatalog.findById("london");
+        LocationProfileCatalog.CityProfile neighborCity = LocationProfileCatalog.findById("tokyo");
+        assertNotNull(globalCity);
+        assertNotNull(targetCity);
+        assertNotNull(neighborCity);
+
+        assertTrue(CloneStore.upsertClone(context, cloneEntry(targetPackage, targetUser)));
+        assertTrue(CloneStore.upsertClone(context, cloneEntry(neighborPackage, neighborUser)));
+        assertTrue(ProfileDocumentStore.saveGlobalFields(context, globalCity.fields()));
+        assertTrue(ProfileDocumentStore.saveCloneFields(
+                context, targetPackage, targetUser, targetCity.fields()));
+        assertTrue(ProfileDocumentStore.saveCloneFields(
+                context, neighborPackage, neighborUser, neighborCity.fields()));
+
+        ProfileSettings globalLegacy = new ProfileSettings();
+        globalLegacy.localeTag = "en-US";
+        globalLegacy.timeZoneId = "America/New_York";
+        globalLegacy.locationEnabled = Boolean.TRUE;
+        globalLegacy.latitude = Double.valueOf(globalCity.latitude);
+        globalLegacy.longitude = Double.valueOf(globalCity.longitude);
+        assertTrue(ProfileStore.saveGlobal(context, globalLegacy));
+
+        ProfileSettings targetLegacy = new ProfileSettings();
+        targetLegacy.localeTag = "en-GB";
+        targetLegacy.timeZoneId = "Europe/London";
+        targetLegacy.locationEnabled = Boolean.TRUE;
+        targetLegacy.latitude = Double.valueOf(targetCity.latitude);
+        targetLegacy.longitude = Double.valueOf(targetCity.longitude);
+        assertTrue(ProfileStore.saveCloneOverride(context, targetPackage, targetUser, targetLegacy));
+
+        ProfileSettings neighborLegacy = new ProfileSettings();
+        neighborLegacy.localeTag = "ja-JP";
+        neighborLegacy.timeZoneId = "Asia/Tokyo";
+        neighborLegacy.locationEnabled = Boolean.TRUE;
+        neighborLegacy.latitude = Double.valueOf(neighborCity.latitude);
+        neighborLegacy.longitude = Double.valueOf(neighborCity.longitude);
+        assertTrue(ProfileStore.saveCloneOverride(context, neighborPackage, neighborUser, neighborLegacy));
+
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        try {
+            AsyncCloneRepository.Result<Boolean> reset = awaitResult(
+                    callback -> repository.clearCloneLocationOverrides(targetPackage, targetUser, callback));
+            assertTrue("Clone reset-to-Global should commit", reset.isSuccess());
+            assertEquals(Boolean.TRUE, reset.getValue());
+
+            ProfileDocument targetDocument =
+                    ProfileDocumentStore.readCloneStrict(context, targetPackage, targetUser);
+            ProfileDocument globalDocument = ProfileDocumentStore.readGlobalStrict(context);
+            String[] fields = completeLocationProfileFields();
+            assertEquals("The full location/environment tuple must contain 18 fields", 18, fields.length);
+            Map<String, ProfileDocumentResolver.FieldResult> effective =
+                    ProfileDocumentResolver.resolveAll(targetDocument, globalDocument);
+            for (String field : fields) {
+                assertEquals("Clone field must explicitly inherit Global: " + field,
+                        ProfileDocument.FieldState.INHERIT_GLOBAL, targetDocument.state(field));
+                assertFalse("Inherited field must not retain a stale Clone value: " + field,
+                        targetDocument.contains(field));
+                assertEquals("Reset field must resolve from Global: " + field,
+                        ProfileDocumentResolver.Source.GLOBAL, effective.get(field).source);
+                assertEquals("Reset field must resolve to the Global value: " + field,
+                        globalCity.fields().get(field), effective.get(field).value);
+            }
+
+            ProfileSettings clearedTargetLegacy =
+                    ProfileStore.readCloneOverrideStrict(context, targetPackage, targetUser);
+            assertNull(clearedTargetLegacy.locationEnabled);
+            assertNull(clearedTargetLegacy.latitude);
+            assertNull(clearedTargetLegacy.longitude);
+            assertNull(clearedTargetLegacy.localeTag);
+            assertNull(clearedTargetLegacy.timeZoneId);
+
+            JSONObject legacyRoot = new JSONObject(profilePreferences.getString("profiles_json", "{}"));
+            JSONObject legacyClones = legacyRoot.getJSONObject("clones");
+            JSONObject targetLegacyRecord = legacyClones.getJSONObject(targetPackage + "#" + targetUser);
+            assertTrue("Legacy import tombstone must prevent old GPS values from being re-imported",
+                    targetLegacyRecord.getBoolean("legacyLocationCleared"));
+
+            ProfileDocument neighborDocument =
+                    ProfileDocumentStore.readCloneStrict(context, neighborPackage, neighborUser);
+            assertEquals("Tokyo", neighborDocument.get("cityName"));
+            assertEquals("Asia/Tokyo", neighborDocument.get("timeZoneId"));
+            ProfileSettings retainedNeighborLegacy =
+                    ProfileStore.readCloneOverrideStrict(context, neighborPackage, neighborUser);
+            assertEquals(Boolean.TRUE, retainedNeighborLegacy.locationEnabled);
+            assertEquals("ja-JP", retainedNeighborLegacy.localeTag);
+            assertEquals("Asia/Tokyo", retainedNeighborLegacy.timeZoneId);
+
+            assertEquals("Global profile must not be changed by a Clone reset",
+                    "New York", ProfileDocumentStore.readGlobalStrict(context).get("cityName"));
+            ProfileSettings retainedGlobalLegacy = ProfileStore.readGlobalStrict(context);
+            assertEquals(Boolean.TRUE, retainedGlobalLegacy.locationEnabled);
+            assertEquals("en-US", retainedGlobalLegacy.localeTag);
+            assertEquals("America/New_York", retainedGlobalLegacy.timeZoneId);
+        } finally {
+            repository.close();
+        }
+    }
+
+    @Test public void completeGlobalLocationResetToSafeDefaultsPreservesCloneOverrides() throws Exception {
+        String clonePackage = "com.example.locationreset.global.clone";
+        int cloneUser = 6;
+        LocationProfileCatalog.CityProfile globalCity = LocationProfileCatalog.findById("london");
+        LocationProfileCatalog.CityProfile cloneCity = LocationProfileCatalog.findById("tokyo");
+        assertNotNull(globalCity);
+        assertNotNull(cloneCity);
+
+        assertTrue(CloneStore.upsertClone(context, cloneEntry(clonePackage, cloneUser)));
+        assertTrue(ProfileDocumentStore.saveGlobalFields(context, globalCity.fields()));
+        assertTrue(ProfileDocumentStore.saveCloneFields(
+                context, clonePackage, cloneUser, cloneCity.fields()));
+
+        ProfileSettings globalLegacy = new ProfileSettings();
+        globalLegacy.localeTag = "en-GB";
+        globalLegacy.timeZoneId = "Europe/London";
+        globalLegacy.locationEnabled = Boolean.TRUE;
+        globalLegacy.latitude = Double.valueOf(globalCity.latitude);
+        globalLegacy.longitude = Double.valueOf(globalCity.longitude);
+        assertTrue(ProfileStore.saveGlobal(context, globalLegacy));
+
+        ProfileSettings cloneLegacy = new ProfileSettings();
+        cloneLegacy.localeTag = "ja-JP";
+        cloneLegacy.timeZoneId = "Asia/Tokyo";
+        cloneLegacy.locationEnabled = Boolean.TRUE;
+        cloneLegacy.latitude = Double.valueOf(cloneCity.latitude);
+        cloneLegacy.longitude = Double.valueOf(cloneCity.longitude);
+        assertTrue(ProfileStore.saveCloneOverride(context, clonePackage, cloneUser, cloneLegacy));
+
+        long revisionBeforeReset = ProfileDocumentStore.readRevisionStrict(context);
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        try {
+            AsyncCloneRepository.Result<Boolean> reset =
+                    awaitResult(repository::resetGlobalLocationProfileToSafeDefaults);
+            assertTrue("Global reset-to-Safe-Defaults should commit", reset.isSuccess());
+            assertEquals(Boolean.TRUE, reset.getValue());
+            assertEquals("All 18 Global states must be persisted in one document revision",
+                    revisionBeforeReset + 1L, ProfileDocumentStore.readRevisionStrict(context));
+
+            ProfileDocument globalDocument = ProfileDocumentStore.readGlobalStrict(context);
+            ProfileDocument cloneDocument =
+                    ProfileDocumentStore.readCloneStrict(context, clonePackage, cloneUser);
+            ProfileDocument safeDefaults = ProfileFieldRegistry.createSafeDefaults();
+            String[] fields = completeLocationProfileFields();
+            assertEquals("The full location/environment tuple must contain 18 fields", 18, fields.length);
+
+            Map<String, ProfileDocumentResolver.FieldResult> globalEffective =
+                    ProfileDocumentResolver.resolveAll(new ProfileDocument(), globalDocument);
+            for (String field : fields) {
+                assertEquals("Global field must explicitly use Safe Default: " + field,
+                        ProfileDocument.FieldState.SAFE_DEFAULT, globalDocument.state(field));
+                assertFalse("Safe Default field must not retain an old Global value: " + field,
+                        globalDocument.contains(field));
+                assertEquals("Global field must resolve from Safe Default: " + field,
+                        ProfileDocumentResolver.Source.SAFE_DEFAULT, globalEffective.get(field).source);
+                assertEquals("Global Safe Default value mismatch: " + field,
+                        safeDefaults.get(field), globalEffective.get(field).value);
+            }
+
+            ProfileSettings clearedGlobalLegacy = ProfileStore.readGlobalStrict(context);
+            assertNull(clearedGlobalLegacy.locationEnabled);
+            assertNull(clearedGlobalLegacy.latitude);
+            assertNull(clearedGlobalLegacy.longitude);
+            assertNull(clearedGlobalLegacy.localeTag);
+            assertNull(clearedGlobalLegacy.timeZoneId);
+
+            Map<String, ProfileDocumentResolver.FieldResult> cloneEffective =
+                    ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument);
+            for (String field : fields) {
+                assertEquals("Clone override must survive Global reset: " + field,
+                        ProfileDocumentResolver.Source.CLONE, cloneEffective.get(field).source);
+                assertEquals("Clone value must remain unchanged after Global reset: " + field,
+                        cloneCity.fields().get(field), cloneEffective.get(field).value);
+            }
+            ProfileSettings retainedCloneLegacy =
+                    ProfileStore.readCloneOverrideStrict(context, clonePackage, cloneUser);
+            assertEquals(Boolean.TRUE, retainedCloneLegacy.locationEnabled);
+            assertEquals("ja-JP", retainedCloneLegacy.localeTag);
+            assertEquals("Asia/Tokyo", retainedCloneLegacy.timeZoneId);
         } finally {
             repository.close();
         }
@@ -1294,6 +1483,15 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertTrue("Asynchronous repository operation timed out", done.await(10, TimeUnit.SECONDS));
         assertNotNull("Repository callback returned no result", result.get());
         return result.get();
+    }
+
+    private static String[] completeLocationProfileFields() {
+        return new String[]{
+                "locationEnabled", "latitude", "longitude", "countryCode", "regionCode",
+                "cityName", "locationResolution", "timeZoneId", "localeTag", "currencyCode",
+                "dateFormat", "timeFormat", "measurementSystem", "distanceUnit",
+                "temperatureUnit", "weightUnit", "lengthUnit", "weekStart"
+        };
     }
 
     private static CloneStore.CloneEntry cloneEntry(String packageName, int userId) {
