@@ -3286,3 +3286,50 @@ Task states:
 Safety:
 - Instrumentation-only changes. No production behavior, real CloneStore namespace, Engine hook, virtual app, user account, session, token, cookie, media or app-private data was changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base is main; main untouched.
+
+
+52. GLOBAL LOCATION EDITOR MUST RECONCILE ACTIVE CLONE ENGINE HOOKS AFTER COMMIT (2026-11-30)
+Status: SPECIFIED — source review found that the full Global profile editor persists location changes but does not request the all-Clone Engine hook reconciliation performed by the older Global Environment screen.
+
+Source evidence:
+- ProfileDocumentEditorActivity.loadDocuments() calls syncCloneLocationHook(packageName, userId) only in Clone mode. Global mode sets locationHookLoaded=true and does not issue a global hook reconciliation.
+- ProfileDocumentEditorActivity.performMutation() currently reloads the profile documents after a successful mutation. It does not call AsyncLocationHookRepository.syncAllCloneLocationHooks(), including when the Global editor saves a curated location tuple or resets all 18 location/environment fields to Safe Defaults.
+- The full editor's saveLocationFields() writes Global typed profile fields through AsyncCloneRepository.saveGlobalProfileFields(); the Global reset button calls resetGlobalLocationProfileToSafeDefaults(). Both are successful persisted profile mutations that change the effective Global location gate/coordinates for Clones inheriting Global.
+- GlobalEnvironmentActivity.saveSettings() uses a different, explicit sequence: save Global device metadata, save Global location profile, save Master Mock GPS, then call syncAllCloneLocationHooks() only after all three storage commits succeed. This demonstrates that Global location persistence and Engine hook reconciliation are separate operations in the current architecture.
+- VirtualHookManager.syncAllClones() strictly reads CloneStore, resolves each exact package/user profile through ProfileRuntimeProvider, then applies or disables that Clone's Engine location hook and returns counts for applied, disabled, unsupported and failed outcomes. A missing/unreadable registry is reported as registryReadable=false.
+- Clone-mode editor mutations already reload through loadDocuments(), which reconciles only the exact edited Clone. Preserve that behavior; do not turn a Clone edit into an all-Clone operation.
+
+Required correction:
+- Add an explicit mutation intent/flag for a committed Global location tuple change. Do not infer this from arbitrary UI copy or run all-Clone synchronization for unrelated metadata-only profile fields.
+- After a successful Global location tuple save or full Global location reset, call AsyncLocationHookRepository.syncAllCloneLocationHooks() before presenting the final refreshed Global editor state.
+- Keep synchronization after the successful persistence callback only. A typed/legacy save failure must not trigger Engine reconciliation.
+- On error, null summary, unreadable Clone registry, unsupported Engine API count or failed Clone count, show an honest partial/failure message; never report all Clones synchronized unless the result supports that claim. Include the returned applied/disabled/unsupported/failed counts in the user-facing result.
+- Reload the Global editor after the sync callback even when synchronization is partial, so the committed stored values remain visible. If the Activity is finishing/destroyed, do not update its UI.
+- In Clone mode, keep the current exact-Clone sync path and do not call syncAllCloneLocationHooks().
+- Metadata-only profile edits must not cause unnecessary all-Clone Engine operations. Locale/time-zone fields remain under their existing process-scoped runtime handling; this task specifically reconciles the location Hook path.
+
+Required regression contract:
+- Assert saveLocationFields() marks the mutation as Global-location-hook-relevant.
+- Assert the complete Global location reset button requests the same reconciliation intent.
+- Assert performMutation() starts syncAllCloneLocationHooks() only after a successful commit and only when !cloneMode plus the explicit location-mutation intent are both true.
+- Assert the callback handles error/null summary, registryReadable=false, unsupported and failed outcomes without claiming complete synchronization, and then reloads the editor.
+- Assert the default metadata-only mutation path does not invoke syncAllCloneLocationHooks().
+- Preserve the five loadDocuments() generation guards from Section 49.1 and the exact-Clone sync callback guard.
+
+Acceptance criteria:
+- Global curated-city selection, coordinate/location-enabled changes and complete Global Safe Default reset commit first, then reconcile every registered Clone's location Hook.
+- Partial or unsupported Engine results are visible with accurate counts; no false success message.
+- Clone profile edits still reconcile only the requested packageName + userId.
+- Unrelated metadata-only edits do not call the all-Clone Hook operation.
+- Persistence failure never starts Engine synchronization.
+- Regression contract, Java compile, existing relevant instrumentation and exact-head CI must run before VERIFIED. Physical-device validation remains separate.
+
+Task states:
+- VERIFIED_BY_SOURCE_REVIEW: full Global editor currently persists/reloads without all-Clone Hook reconciliation; older Global Environment path has explicit post-commit sync; Clone mode already reconciles exact identity.
+- SPECIFIED: add explicit Global-location mutation intent and truthful post-commit all-Clone synchronization with refreshed editor state.
+- NOT_STARTED: UI/repository callback implementation and source-contract assertions.
+- NOT VERIFIED: Python contract execution, Java compile, instrumentation, exact-head CI or physical-device behavior.
+
+Safety:
+- No broader package/session/account data mutation is authorized. Sync is limited to the existing registered Clone list and existing location Hook API; it must not create/delete/reinstall Clones or alter accounts, sessions, tokens, cookies or media.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
