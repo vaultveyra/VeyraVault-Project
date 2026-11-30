@@ -73,7 +73,7 @@ public final class AppCompatibilityDiagnosticsActivity extends BaseActivity {
         shareButton.setText(fa ? "اشتراک‌گذاری گزارش" : "Share diagnostic report");
         shareButton.setOnClickListener(v -> shareCurrentReport());
         shareButton.setBackgroundResource(R.drawable.bg_pill_blue);
-        shareButton.setTextColor(android.graphics.Color.WHITE);
+        shareButton.setTextColor(UiPalette.onAccent(this));
         LinearLayout.LayoutParams shareParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         shareParams.topMargin = dp(10);
