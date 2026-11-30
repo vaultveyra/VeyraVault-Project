@@ -125,9 +125,11 @@ public class PermissionsActivity extends BaseActivity {
         root.addView(noticeCard);
 
         final TextView status = new TextView(this);
-        status.setText(cloneContext && !validRequestedIdentity
-                ? (fa ? "هویت Clone نامعتبر است؛ هیچ فهرست مجوزی بارگذاری نشد."
-                        : "Clone identity is invalid; no permission inventory was loaded.")
+        status.setText(cloneContext
+                ? (validRequestedIdentity
+                        ? (fa ? "در حال اعتبارسنجی هویت دقیق Clone…" : "Validating the exact Clone identity…")
+                        : (fa ? "هویت Clone نامعتبر است؛ هیچ فهرست مجوزی بارگذاری نشد."
+                                : "Clone identity is invalid; no permission inventory was loaded."))
                 : (fa ? "در حال خواندن فهرست مجوزها…" : "Reading requested permissions…"));
         status.setTextSize(12f);
         status.setTextColor(cloneContext && !validRequestedIdentity
