@@ -6492,3 +6492,21 @@ Status: IMPLEMENTED_NOT_VERIFIED. This follow-up tightens the visual-grid sizing
 - Latest source heads included: UiPalette 68bc5310abdf7469e82b93758da8ab25a4f51103; Dashboard e441c760aabaf199b5dbc86df6b1747000b17559; Spaces e111389f0a7338d936bcb06452a565cc3a707ebd; AddApp 8dbe9cfd5df9d2d72eaf52a2b13ae7d9de6370c5; SettingsHub 1f688a0dc2bb34642fc27c51c14a8d08f716f4a0; ProfileDocumentEditor 5932e71c02f7689efe0e21321d6ab2265b65d26d.
 - CI diagnosis from Run #1691 remains an AGP 8.13.2 repository-resolve failure on older SHA b7f69ae...; it is not a test assertion and does not verify this latest head. No source dependency version was downgraded.
 - No physical-device review or pixel/frame-time measurement is claimed. Final state remains IMPLEMENTED_NOT_VERIFIED until exact-head CI and device visual evidence exist.
+54.0.44 DOC-FIRST SECURITY LOCK PRIMARY ACTION AND SETTINGS THEME SELECTOR TINT (2026-11-30)
+Status: SPEC_RECORDED. Finish the two remaining primary controls that still use legacy Android drawable/default radio tint despite the shared dual-theme style system.
+
+Exact scope:
+- app/src/main/java/com/veyravault/space/ui/SecurityLockActivity.java: the PIN Save/Unlock Button in the focused lock gate must use `styleVeyraPrimaryAction(btn)` rather than directly setting `bg_pill_blue` and a fixed foreground. Keep the existing localized action label, 50dp minimum height, top margin, PIN validation, credential worker, throttling, lockout, SecurityManager calls, and all listeners. Pattern mode keeps its gesture-only submit flow; do not add a visible bypass.
+- app/src/main/java/com/veyravault/space/ui/SettingsHubActivity.java: `makeRadio()` must apply `veyraSelectionTint()` and a 48dp minimum height to System/Light/Dark RadioButtons. Keep the same IDs, group order, initial persisted state, `AppearanceManager.setThemeMode()` call, error reporting and Activity recreation behavior.
+- Test file: scripts/test_settings_detail_visual_system_contract.py. Add assertions for the shared lock action helper, removal of direct light-only lock button styling, and theme-aware Settings radio tint/touch height. Preserve all existing security/authentication/appearance assertions.
+
+Safety/acceptance:
+1. Presentation changes only: no PIN/Pattern credential, auth hash, lockout, session flag, preference key, theme value, or click behavior changes.
+2. SecurityLockActivity remains a focused lock gate without a five-tab nav or a new unlock bypass.
+3. Settings selector continues to read/write only AppearanceManager's existing System/Light/Dark key.
+4. Both controls use current UiPalette Light/Dark colors and preserve 48dp+ touch target.
+5. No other source, AndroidManifest, dependency, CloneStore, Engine, app/session/account/cookie data or workflow change.
+6. PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Rollback:
+- Revert only these presentation properties and exact test additions if any security/appearance semantic mismatch is found. Never clear or reset user credentials/settings to recover.
