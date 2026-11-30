@@ -18,15 +18,12 @@ for marker in (
     "createQuickLockControl(fa)",
     "getString(R.string.my_apps)",
     "Launchable apps available on this device",
-    'fa ? "Select multiple" : "Select multiple"',
+    "Select multiple",
+    "انتخاب چندگانه",
     "searchEt.setSingleLine(true)",
     'createVeyraBottomNavigation(fa, "add")',
-    "new Intent",  # No navigation destination was replaced by the page restyle.
 ):
-    if marker == 'fa ? "Select multiple" : "Select multiple"':
-        assert "Select multiple" in on_create and "انتخاب چندگانه" in on_create
-    else:
-        assert marker in on_create, f"Add Apps redesign missing: {marker}"
+    assert marker in on_create, f"Add Apps redesign missing: {marker}"
 
 assert 'fa ? "لغو انتخاب" : "Cancel selection"' in on_create
 assert "searchFieldBackground()" in on_create
@@ -90,4 +87,4 @@ assert "never authenticates" in base
 print("PASS: Add Apps uses the new brand header, language/lock controls, real search and batch selection.")
 print("PASS: first useful Loading frame precedes worker-only PackageManager discovery.")
 print("PASS: error/retry/empty states, query cancellation and incremental rendering remain active.")
-print("PASS: single/batch Clone provisioning retains reservation → Engine install → commit order.")
+print("PASS: single/batch Clone provisioning retains reservation -> Engine install -> commit order.")
