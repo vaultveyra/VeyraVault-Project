@@ -13,8 +13,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Bounded, process-wide asynchronous loader for icons of explicitly requested Clone packages.
@@ -27,11 +29,21 @@ public final class AppIconLoader {
     private static final Map<String, List<WeakReference<ImageView>>> IN_FLIGHT =
             new HashMap<String, List<WeakReference<ImageView>>>();
     private static final Object LOCK = new Object();
-    private static final ExecutorService WORKERS = Executors.newFixedThreadPool(2, runnable -> {
-        Thread thread = new Thread(runnable, "Veyra-AppIcon");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final int WORKER_COUNT = 2;
+    private static final int QUEUE_CAPACITY = 96;
+    private static final ThreadPoolExecutor WORKERS = new ThreadPoolExecutor(
+            WORKER_COUNT,
+            WORKER_COUNT,
+            30L,
+            TimeUnit.SECONDS,
+            new ArrayBlockingQueue<Runnable>(QUEUE_CAPACITY),
+            runnable -> {
+                Thread thread = new Thread(runnable, "Veyra-AppIcon");
+                thread.setDaemon(true);
+                return thread;
+            },
+            new ThreadPoolExecutor.AbortPolicy()
+    );
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private AppIconLoader() { }
@@ -70,7 +82,8 @@ public final class AppIconLoader {
 
         final Context workerContext = appContext;
         final String requestedPackage = packageName;
-        WORKERS.execute(() -> {
+        try {
+            WORKERS.execute(() -> {
             Drawable.ConstantState loadedState = null;
             try {
                 PackageManager manager = workerContext.getPackageManager();
@@ -102,7 +115,13 @@ public final class AppIconLoader {
                     }
                 }
             });
-        });
+            });
+        } catch (RejectedExecutionException queueFull) {
+            // Load shedding is non-blocking: keep the bundled fallback and allow a later retry.
+            synchronized (LOCK) {
+                IN_FLIGHT.remove(requestedPackage);
+            }
+        }
     }
 
     private static Drawable newDrawable(Drawable.ConstantState state, ImageView target) {
