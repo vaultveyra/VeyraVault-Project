@@ -2067,3 +2067,44 @@ Task states:
 - IMPLEMENTED_NOT_VERIFIED: associated source-contract assertions.
 - IN_PROGRESS: workflow run 46352439224.
 - NOT_STARTED: screenshot comparison and physical Huawei DUB-LX1 verification.
+
+
+28. VEYRAVAULT SEMANTIC VECTOR ICON SYSTEM + PROFILE CATEGORY CARDS (2026-11-30)
+Status: SPEC_RECORDED — implementation starts only after this section is verified on the feature branch.
+Evidence and rationale:
+- Run #1657 (ID 46352498456) has Build and audit unsigned APK SUCCESS: 93/93 steps succeeded.
+- API 21 legacy compatibility smoke-test step and Android 8.1 / API 27 compatibility instrumentation step both completed SUCCESS.
+- Android 14 instrumentation result artifact 15347386363 was downloaded and inspected: XML test suite reports 142 tests, 0 failures, 0 errors, 0 skipped.
+- Isolated APK signing job was SKIPPED; the run produced unsigned artifacts only.
+- Existing Settings and Global/Clone bottom navigation now uses ImageViews and accessibility labels, but currently relies on generic android.R.drawable resources. Settings rows map headings to generic platform icons; ProfileDocumentEditorActivity category headings still use emoji glyphs and a Unicode expand/collapse chevron. This is visually inconsistent with the supplied polished Settings references.
+Scope:
+1. Add a small, coherent family of local, monochrome, API-21-compatible Android VectorDrawable resources for the five main navigation destinations (Dashboard, Spaces, Add, VPN, Settings) and Settings Hub destinations (Launcher, Global profile, Clone settings, Location, Security, Permissions, About, Pending reservations, Identity audit, Backup/Restore placeholder if shown). The appearance should be refined, simple, readable at 20–24dp, and tintable with UiPalette.
+2. Use the same five dedicated navigation vector resources in Settings Hub and ProfileDocumentEditorActivity. Preserve the five existing destinations, order, selected state, RTL/LTR behavior, labels, accessibility content descriptions, touch targets and actual click routes. Do not alter VPN transport or imply a tunnel is active.
+3. Replace Settings Hub heading-based system-drawable fallback logic with explicit semantic resource mapping. Existing addRow call sites must pass/resolve a stable icon key or resource ID; do not infer icon identity from translated display strings.
+4. Replace ProfileDocumentEditorActivity emoji categoryIcon() output with semantic category drawable resources: Locale & Formatting, Location, Device & OS, Network, Identifiers & Services, Browser & WebView, App Data & Privacy. Category header remains a single accessible click target, retains its stable tag, category count, expanded/collapsed state and update logic, and supports RTL through relative compound drawables or a structured row. Use a real vector chevron rather than text arrows.
+5. Add a small leading category icon to each materialized field card, using its canonical category icon. Keep field cards lazy: no category's field-card Views may be eagerly built in buildEditor(); only materializeCategory() constructs them. Do not change registry ordering, category counts, search indexing, status, validation, readback, save/reset actions or async repository behavior.
+6. Keep icon contrast theme-aware using UiPalette; vector paths must be monochrome/tintable. Use no network image, raster icon dependency, external font or animation. Ensure RTL mirroring only where direction matters; semantic glyphs such as shield/globe must not be mirrored.
+7. Do not redesign screens outside approved Settings Hub, Global/Clone Profile Editor and their shared bottom navigation. Do not alter brand shield asset, launcher aliases, app-lock, persistence, location profile, clone identities, Engine, permissions, account/session/token/cookie or app-private data.
+Acceptance:
+A. Every icon resource is valid VectorDrawable XML with intrinsic dimensions and valid pathData; resources are local, API-21-compatible and tint correctly in Light/Dark/System.
+B. Settings Hub uses semantic VeyraVault vectors; no generic android.R.drawable is used for the scoped navigation or Settings Hub destination icons, and icon mapping does not depend on localized heading text.
+C. Profile editor category headers have semantic vector icons and a drawable chevron. No category emoji or Unicode arrow remains in the category header UI. Field cards use category-matched vector icons.
+D. Both screens use the exact same five navigation icon resources and preserve route classes / selected Settings state / accessibility.
+E. Preserve existing layout identity: Global label stays Global; Clone header still uses validated displayName and canonical getSpaceNumber(); no identity is inferred from list position or numeric +1 arithmetic in UI.
+F. Lazy-materialization instrumentation still verifies zero eager field cards, per-category lazy construction, complete search, scroll materialization and no duplicate cards; extend source-contract tests to protect vector resource mapping and accessibility.
+G. Full CI passes on exact new HEAD. API 21, API 27, API 34 test evidence stays distinct. Screenshot comparison and physical Huawei DUB-LX1 test are separate gates.
+Implementation sequence:
+1. Verify this spec amendment has been saved and fetched back.
+2. Inspect current SettingsHubActivity, ProfileDocumentEditorActivity, vector naming/resource conventions and exact contract-test assumptions.
+3. Add vectors first, then modify Settings Hub icon mapping/nav, then Profile Editor category headers/field-card icon/nav, re-fetching fresh blob SHAs for every sequential file write.
+4. Add/adjust contract assertions; retain existing lazy materialization instrumentation unchanged unless a targeted UI assertion is needed.
+5. Run focused source contracts locally or in CI, then full workflow; inspect logs and result XML.
+6. Capture and inspect screenshots for Persian RTL and English LTR in available emulator themes. Do not claim pixel parity without images.
+7. Report CI/build/signing/device evidence separately.
+Task states before implementation:
+- VERIFIED: Run #1657 build/audit job 93/93; API21 and API27 compatibility job steps SUCCESS; Android14 instrumentation XML 142/142 with zero failures/errors/skips.
+- BLOCKED_FOR_SIGNED_APK: Run #1657 isolated signing job SKIPPED.
+- IMPLEMENTED_NOT_VERIFIED: previous generic system-image navigation vectorization on code head included by Run #1657.
+- SPEC_RECORDED: this semantic vector/icon/category card enhancement.
+- NOT_STARTED: new resource family, semantic Settings mapping, profile category/field icon visuals, new focused screenshot comparison.
+- DEFERRED: physical Huawei DUB-LX1 UI validation until a user-provided physical-device test session/evidence is available.
