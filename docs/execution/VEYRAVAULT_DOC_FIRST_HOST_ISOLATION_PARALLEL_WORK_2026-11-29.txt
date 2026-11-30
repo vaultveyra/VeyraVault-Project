@@ -1897,3 +1897,19 @@ Next steps:
 4. Refine editor category cards, search and field row status presentation to match the supplied Global editor screenshot without weakening lazy materialization or async semantics.
 5. Capture Persian RTL and English LTR, Light/Dark/System emulator screenshots and compare. Then full CI, followed by separate physical Huawei DUB-LX1 test.
 6. Keep task status IN_PROGRESS until the exact current head CI and screenshot review pass. PR #4 remains Open + Draft + Unmerged.
+
+
+20. CI FAILURE TRIAGE — RUN 46346355948 (2026-11-30)
+Status: ROOT CAUSE IDENTIFIED; TEST CORRECTION IN PROGRESS.
+Evidence from job 141609462207:
+- All contract checks through “Test typed profile document registry and resolver engine” passed.
+- The next editor contract test failed at scripts/test_profile_document_editor_contract.py line 126:
+  assert "فقط ذخیره‌شده:" in editor
+- Production editor currently renders the localized ApplyStatus label through displayStatus(STORED_ONLY), whose exact Persian value is "فقط ذخیره‌شده" (without colon). The source no longer contains the stale exact literal with colon; the test expectation was not updated when status presentation was refactored.
+- This is a stale source-contract assertion, not evidence of Java compilation/runtime failure. Workflow halted at this test, so downstream checks and APK build were skipped.
+Required correction and acceptance:
+1. Before modifying source/test, record this triage in the execution document (this section).
+2. Update the test to assert the actual localized status mapping and its use by field status rendering; do not add fake UI text or alter production behavior solely to satisfy the stale test.
+3. Run the failing contract locally/CI, then inspect subsequent checks for additional stale assumptions.
+4. Do not mark build, instrumentation, API 27, screenshots or device verification successful unless corresponding evidence exists.
+5. Preserve PR #4 Open + Draft + Unmerged; no main changes, no destructive Clone/data/session operations.
