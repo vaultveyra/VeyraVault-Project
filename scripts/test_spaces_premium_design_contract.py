@@ -1,0 +1,97 @@
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+ui = root / "app/src/main/java/com/veyravault/space/ui"
+main = (ui / "MainActivity.java").read_text(encoding="utf-8")
+base = (ui / "BaseActivity.java").read_text(encoding="utf-8")
+
+# The destination uses the shared VeyraVault shell and authenticated shared controls.
+start = main.index("    private void buildDashboardUi() {")
+end = main.index("    private void loadGlobalProfileSummary()", start)
+screen = main[start:end]
+for marker in (
+    "R.drawable.ic_veyra_shield_mark",
+    "VeyraVault",
+    "createLanguageAction(fa)",
+    "createQuickLockControl(fa)",
+    'fa ? "فضاهای من" : "My Spaces"',
+    "createVeyraBottomNavigation(fa, \"spaces\")",
+    "spaceCardBackground()",
+    "globalProfileCardBackground()",
+):
+    assert marker in screen, f"Spaces redesign missing required element: {marker}"
+
+# The Global App Settings card remains the sole shortcut to the canonical Global editor.
+assert 'fa ? "تنظیمات اصلی VeyraVault" : "Global App Settings"' in screen
+assert "Global App Settings; open the canonical Global profile" in screen
+assert "new Intent(MainActivity.this, ProfileDocumentEditorActivity.class)" in screen
+assert "globalProfileSummary = bSub" in screen
+assert "private void loadGlobalProfileSummary()" in main
+assert "repository.loadGlobalProfileDocument(result ->" in main
+assert "ProfileDocumentResolver.resolveAll(new ProfileDocument(), global)" in main
+
+# Collapse/expand remains a real persisted action with the existing all-Spaces sequence.
+assert "toggleAllButton = btnToggleAll" in screen
+assert "btnToggleAll.setOnClickListener(v -> toggleAllSpaces())" in screen
+assert "repository.loadCollapsedSpaces(collapsedResult ->" in main
+assert "repository.setSpaceCollapsed(spaceNumbers.get(index), collapsed" in main
+assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in main
+assert "content.setVisibility" not in screen  # This is persisted Space collapse, not Settings disclosure.
+
+# Registry reads remain strict and asynchronous; a failure preserves prior rendered Spaces.
+refresh_start = main.index("    private void refreshSpaces()")
+refresh_end = main.index("    private boolean isCurrentRefresh(", refresh_start)
+refresh = main[refresh_start:refresh_end]
+for marker in (
+    "repository.loadClones(cloneResult ->",
+    "repository.loadCollapsedSpaces(collapsedResult ->",
+    "if (!cloneResult.isSuccess())",
+    "if (!collapsedResult.isSuccess() || collapsedResult.getValue() == null)",
+    "showSpaceLoadFailure(",
+    "spacesContainer.removeAllViews()",
+):
+    assert marker in refresh, f"Spaces strict async refresh contract missing: {marker}"
+assert "private boolean isCurrentRefresh(long request)" in main
+assert "request == refreshGeneration" in main
+
+# Canonical Space number and Clone package/user identity remain unchanged.
+assert "clone.getSpaceNumber()" in main
+assert "String.valueOf(spaceNum)" in main
+assert "launchRepository.launchClone(item.packageName, item.userId" in main
+assert "repository.loadCloneProfileDocument(item.packageName, item.userId" in main
+
+# Engine-backed GMS and all mutation/launch flows remain queued and repository-owned.
+space_card_start = main.index("    private View buildSpaceCard(")
+space_card_end = main.index("    private View buildCloneCell(", space_card_start)
+space_card = main[space_card_start:space_card_end]
+assert "EngineOperationQueue.submit(() -> Engine.isGmsInstalled(uid)" in space_card
+assert "Engine.setGmsEnabled(uid, next)" in space_card
+for marker in (
+    "launchRepository.launchClone(item.packageName, item.userId",
+    "provisionRepository",
+    "repository.removeClone(",
+    "repository.setSpaceCollapsed(",
+    "confirmUninstallClone(",
+    "confirmBatchUninstall(",
+):
+    assert marker in main, f"Existing Clone/Space behavior missing: {marker}"
+
+# Visual work may not add heavier first-frame work or remote assets.
+for forbidden in (
+    "queryIntentActivities(",
+    "HttpURLConnection",
+    "URL.openConnection(",
+    "BitmapFactory.decode",
+    "Thread.sleep(",
+    "BlurMaskFilter(",
+):
+    assert forbidden not in screen, f"Expensive or remote work added to Spaces page creation: {forbidden}"
+assert "new Intent(MainActivity.this, ProfileDocumentEditorActivity.class)" in screen
+assert "createVeyraBottomNavigation(boolean fa, String selectedTab)" in base
+assert "SecurityManager.lockSession()" in base
+assert "SecurityLockActivity.class" in base
+
+print("PASS: Spaces has the new brand header, Global Profile shortcut and shared authenticated controls.")
+print("PASS: real Space cards, canonical IDs, collapse persistence and strict async refresh are preserved.")
+print("PASS: GMS, launch, Clone settings, provisioning and uninstall flows remain routed through existing queues/repositories.")
+print("PASS: no package enumeration, network fetch, bitmap decode or blocking work was added to screen creation.")
