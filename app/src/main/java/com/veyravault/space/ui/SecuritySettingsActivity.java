@@ -43,15 +43,13 @@ public class SecuritySettingsActivity extends BaseActivity {
         ScrollView sv = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(40, 40, 40, 60);
+        root.setPadding(dp(16), dp(12), dp(16), dp(28));
         sv.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText(fa ? "مرکز امنیت، تغییر آیکون و محافظت از حذف" : "Security, App Disguise & Anti-Uninstall");
-        title.setTextSize(20f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        root.addView(title);
+        root.addView(createVeyraDetailHeader(fa,
+                fa ? "امنیت و حریم خصوصی" : "Security & Privacy",
+                fa ? "مدیریت قفل برنامه، زمان قفل خودکار و محافظت مدیر دستگاه"
+                        : "Manage app lock, automatic-lock policy and Android Device Admin"));
 
         LinearLayout cardAnti = makeCard();
         TextView antiTitle = new TextView(this);
@@ -241,11 +239,17 @@ public class SecuritySettingsActivity extends BaseActivity {
     private LinearLayout makeCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundResource(R.drawable.bg_card_rounded);
-        card.setPadding(36, 32, 36, 32);
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(18));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        card.setBackground(surface);
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        card.setElevation(dp(2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = 28;
+        lp.topMargin = dp(12);
         card.setLayoutParams(lp);
         return card;
     }
