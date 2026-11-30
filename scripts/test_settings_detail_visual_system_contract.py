@@ -1,4 +1,5 @@
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "app/src/main/java/com/veyravault/space/ui"
@@ -198,3 +199,28 @@ for source, control in (
     (app_diag, "shareButton.setTextColor(UiPalette.onAccent(this));"),
 ):
     assert control in source, f"Primary accent control is not theme-aware: {control}"
+
+# Profile Editor's shared wave header resolves all visual layers through Light/Dark resources.
+res = root / "app/src/main/res"
+light_colors = ET.parse(res / "values/colors.xml").getroot()
+dark_colors = ET.parse(res / "values-night/colors.xml").getroot()
+light_names = {item.attrib["name"] for item in light_colors.findall("color")}
+dark_names = {item.attrib["name"] for item in dark_colors.findall("color")}
+wave_names = (
+    "settings_wave_start", "settings_wave_center", "settings_wave_end",
+    "settings_wave_layer_1", "settings_wave_layer_2",
+    "settings_wave_layer_3", "settings_wave_layer_4",
+)
+for name in wave_names:
+    assert name in light_names, f"Light theme wave color missing: {name}"
+    assert name in dark_names, f"Dark theme wave color missing: {name}"
+wave_background = (res / "drawable/bg_settings_wave.xml").read_text(encoding="utf-8")
+wave_overlay = (res / "drawable/veyra_settings_wave_overlay.xml").read_text(encoding="utf-8")
+profile_editor = (ui / "ProfileDocumentEditorActivity.java").read_text(encoding="utf-8")
+assert 'android:startColor="@color/settings_wave_start"' in wave_background
+assert 'android:centerColor="@color/settings_wave_center"' in wave_background
+assert 'android:endColor="@color/settings_wave_end"' in wave_background
+for index in range(1, 5):
+    assert f'android:fillColor="@color/settings_wave_layer_{index}"' in wave_overlay
+assert "#" not in wave_background and "#" not in wave_overlay
+assert "R.drawable.bg_settings_wave" in profile_editor
