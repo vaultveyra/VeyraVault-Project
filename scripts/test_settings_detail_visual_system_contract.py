@@ -80,7 +80,7 @@ for marker in (
     "MotionEvent.ACTION_UP",
     "MotionEvent.ACTION_CANCEL",
     "for (int dot : selectedDots) sequence.append(dot)",
-    "Math.max(dp(22), Math.min(getWidth(), getHeight()) / 8f)",
+    "float radius = Math.min(getWidth(), getHeight()) / 8f;",
 ):
     assert marker in pattern, f"Pattern canvas missing required theme/scaling marker: {marker}"
 for forbidden in (
