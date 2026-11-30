@@ -6669,3 +6669,10 @@ Status: SPEC_RECORDED. ProfileDocumentEditorActivity.styleProfileCheckBox() curr
 Exact scope: one presentation-only line in app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java; one source assertion in scripts/test_profile_document_editor_contract.py or the existing UI visual contract.
 Preserve checkbox IDs, checked values, field definitions, null/override semantics, input listeners, save/reset actions, lazy category creation, async repository calls, exact Clone identity and Global/Clone resolution. Do not change any field values or preference writes.
 Acceptance: shared selection tint is applied; checked remains accent, unchecked uses border, disabled uses muted; existing Clone/Global editor contracts and field mutations remain unchanged. PR #4 remains open, Draft, unmerged.
+54.0.56 IMPLEMENTATION RECORD — PROFILE EDITOR SHARED CHECKBOX STATE TINT (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. The Clone/Global editor checkbox presentation and its source-contract assertion are committed and read back.
+- ProfileDocumentEditorActivity.java prior blob 5932e71c02f7689efe0e21321d6ab2265b65d26d; current blob e98d5b7b4b5e5368335317acf2fe01319c4f1467; change commit 71d698f8eb982f8785402f71cf8914039d552293.
+- styleProfileCheckBox(CheckBox) now uses the shared BaseActivity veyraSelectionTint() rather than a single accent-only ColorStateList. Checked=accent, unchecked=border, disabled=muted. The existing 48dp touch target, checked state, field value and mutation listeners are unchanged.
+- scripts/test_profile_document_editor_contract.py prior blob a13da9720ff57492d8a86ea06bc840b9b30b2cb0; current blob d33788ffb8308376381a2fc0675ab18ceb5334e2; test commit 607d7fb58a6c0d310517f914d23348123b83c694.
+- Test asserts the shared selection tint helper is called while preserving the previous exact Clone identity, profile resolver, async read/write, and Stored/Resolved/Applied contracts.
+- Source/test readback only; no exact-head build, instrumentation or screen capture is claimed. No profile value, clone identity, preference key, account/session, or data changed. PR #4 remains open, Draft, unmerged.
