@@ -268,3 +268,27 @@ assert truthful_tagline in profile_editor
 for source in (hub, profile_editor):
     assert "Secure · Isolated · Unlimited" not in source
     assert "امن · ایزوله · نامحدود" not in source
+
+# Security Settings uses shared semantic primary/secondary/warning actions.
+for marker in (
+    "protected void styleVeyraPrimaryAction(Button button)",
+    "protected void styleVeyraSecondaryAction(Button button)",
+    "protected void styleVeyraWarningAction(Button button)",
+    "protected ColorStateList veyraSelectionTint()",
+    "UiPalette.onAccent(this)",
+    "UiPalette.errorSurface(this)",
+    "button.setMinHeight(lockActionDp(48))",
+):
+    assert marker in base, f"Shared detail action style missing: {marker}"
+for marker in (
+    "styleVeyraPrimaryAction(btnPattern)",
+    "styleVeyraSecondaryAction(btnPin)",
+    "styleVeyraWarningAction(btnDisableLock)",
+    "styleVeyraSecondaryAction(openLauncherOptions)",
+    "antiUninstallSwitch.setButtonTintList(veyraSelectionTint())",
+    "option.setButtonTintList(veyraSelectionTint())",
+    "AppLockPolicy.setBackgroundTimeoutSeconds(",
+    "VaultDeviceAdminReceiver.setAntiUninstallEnabled(SecuritySettingsActivity.this, isChecked, 901)",
+    "SecurityManager.setLockCredential(SecuritySettingsActivity.this, SecurityManager.MODE_NONE, \"\")",
+):
+    assert marker in security, f"Security Settings action/selection styling missing: {marker}"
