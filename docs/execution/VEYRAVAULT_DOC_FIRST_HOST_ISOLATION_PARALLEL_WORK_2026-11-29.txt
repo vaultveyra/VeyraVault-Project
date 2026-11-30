@@ -3937,3 +3937,50 @@ PR governance:
 - PR #4 remains OPEN + DRAFT + UNMERGED, base `main`; no merge, rebase or force-push.
 - Main remains untouched.
 
+52.14 DOC-FIRST CORRECTION SPEC — READBACK RETENTION TEST CONFUSES RAW RECORD EXISTENCE WITH VALIDATED RESOLVABILITY DURING CORRUPT LEGACY PROFILE (2026-11-30)
+Status: SPEC_RECORDED — one test-only correction is authorized in AsyncCloneRepositoryInstrumentationTest. No production profile, cleanup or status-store behavior change is authorized.
+
+Failure evidence:
+- Manual workflow-dispatch run #1689, ID 46496153791, completed FAILURE on exact feature/PR #4 head 8ec63309a03e78c61d37b00a44818b10e88ae986.
+- Prior Map import fix worked: Android test Java compilation completed. Emulator started and all 148 instrumentation tests executed; 147 passed and exactly 1 failed, 0 skipped.
+- Only failing method: AsyncCloneRepositoryInstrumentationTest.failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair.
+- Exact failure at test source line 1431: java.lang.AssertionError: Readback cleanup is not reached until the legacy store succeeds, because it asserted ProfileRuntimeStatusStore.read(context, packageName, userId).exists while the test had deliberately corrupted the legacy ProfileStore root.
+- Test source blob at run #1689/current branch before correction: 773e70c4d72942246e5f5e0c17fd882fc6cf3416.
+- AsyncCloneRepository.removeClone() source blob: 5af00fb2a600e95010d2738b0c7939a7795a70a9. Its ordered cleanup is: remove typed Clone document; remove legacy Clone override; remove runtime readback metadata; remove CloneStore row. It stops immediately when legacy cleanup returns false. Therefore runtime metadata removal should not have been reached.
+- ProfileStore.readCloneOverrideStrict() source blob 2a81e4fa4b72e0a4060ec2862db532c70f60d40f explicitly throws when the clones field is not a JSONObject. The test deliberately stores a string instead of an object, so strict resolution must fail.
+- ProfileRuntimeStatusStore.read() source blob 704eadacfb711e3b1db89843b165394e8377488b reads the persisted status record, then recomputes the effective profile fingerprint via ProfileRuntimeProvider.resolveMergedProfile(). If strict ProfileStore reads throw because the Legacy root is corrupt, its catch returns Snapshot.empty(-1L); exists=false in this result means the record is not verifiably resolvable through this API, not necessarily that raw metadata was deleted.
+- ProfileRuntimeProvider.resolveMergedProfile() source blob c55f52e3b14cd31eb5255be1f1e2324ce4a1b4d9 uses strict Clone and Global legacy reads; this confirms the read failure while Legacy is corrupted is intentional fail-closed behavior.
+- The instrumentation test's profileRuntimeStatusPreferences field references the same test-isolated namespace as ProfileRuntimeStatusStore because IsolatedPreferencesContext.getSharedPreferences() prefixes all namespaces with veyra_instrumentation_. Existing setup/teardown clears only these isolated test preferences.
+- This is a test-observation defect, not evidence that production cleanup removed readback prematurely. The production removal order is already correct and must remain unchanged.
+
+Authorized minimal correction:
+1. Change only app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java.
+2. Add a private test helper that checks the raw readback JSON in the already-isolated profileRuntimeStatusPreferences SharedPreferences, using key runtime_status_json, object profiles, and the exact composite key packageName + "#" + userId. Parse with JSONObject; treat missing, malformed or wrongly typed data as not present / assertion failure, never as success.
+3. Replace the failing assertion during deliberately corrupt Legacy state with an assertion that the exact raw per-Clone readback entry remains durably present. Do not use the validated ProfileRuntimeStatusStore.read() API as a raw existence probe while its strict dependencies are intentionally corrupt.
+4. After the test repairs the legacy payload but before retrying cleanup, assert ProfileRuntimeStatusStore.read(...).exists and .current are true; this proves the retained record becomes verifiable again after dependency repair.
+5. After retry succeeds, keep the current public readback assertion .exists == false and add a raw JSON absence check to prove the exact stored entry was physically removed.
+6. Preserve the existing assertions that the CloneStore row/ID remain reserved after the first failed attempt, typed deletion is idempotent on retry, Global typed and legacy values are preserved, and final Registry removal happens only after all profile stores succeed.
+7. Do not change ProfileRuntimeStatusStore.read(), ProfileStore, ProfileRuntimeProvider, AsyncCloneRepository.removeClone(), or any production code.
+8. Re-read the modified test from GitHub and perform focused source-level verification. Full instrumentation verification requires a new exact-head CI run; do not claim a pass before then.
+
+Acceptance criteria:
+- With a deliberately malformed Legacy root, failed cleanup retains the exact Clone identity in CloneStore, keeps ID allocation blocked, and leaves the exact raw runtime status JSON entry present.
+- The status read API may fail closed while strict profile resolution is impossible; the test must not misinterpret this as storage deletion.
+- Once the Legacy root is repaired, the retained status becomes resolvable/current before retry.
+- A successful retry removes only the target runtime status entry, preserves other identities/global profile data, then releases the exact CloneStore row/ID.
+- All existing Android instrumentation tests remain enabled; no skipped test is accepted as a fix.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main remains untouched.
+
+Safety / rollback:
+- Test-only scope, limited to AsyncCloneRepositoryInstrumentationTest. Only isolated SharedPreferences are read by the new helper.
+- No production code, runtime status schema, raw user profile, CloneStore, reservation journal, virtual package, account, credential, token, session, cookie, media or live app data may be modified for test validation.
+- Never clear or rewrite the raw status store from the helper; it must be read-only.
+- If the expected raw entry is genuinely absent after first attempt, stop and investigate production cleanup ordering rather than weakening the assertion.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1689 compiled tests and executed 148; exactly 1 failed (the target retention test), 147 passed, 0 skipped.
+- VERIFIED_BY_SOURCE_REVIEW: strict ProfileStore read rejects malformed Legacy Clone map; ProfileRuntimeStatusStore.read() fail-closes when it cannot recompute the current effective fingerprint; AsyncCloneRepository cleanup order retains status until Legacy succeeds.
+- SPEC_RECORDED: test-only raw-record retention / post-repair readability / post-retry removal assertions.
+- NOT_STARTED: update the one instrumentation test method and add read-only test helper.
+- NOT VERIFIED: corrected instrumentation test, all 148-test suite, API 21/API 27, source audit, Release APK build/package/audit, physical device.
+
