@@ -329,7 +329,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         loadFailed = false;
         if (cloneMode) {
             repository.loadClones(result -> {
-                if (isFinishing() || isDestroyed()) return;
+                if (isFinishing() || isDestroyed() || generation != loadGeneration) return;
                 if (!result.isSuccess() || result.getValue() == null) {
                     failLoad((fa ? "خواندن فهرست کلون‌ها ناموفق بود: " :
                             "Could not read Clone registry: ") + result.getMessage());
@@ -353,7 +353,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                 finishLoadIfReady();
             });
             repository.loadCloneProfileDocument(packageName, userId, result -> {
-                if (isFinishing() || isDestroyed()) return;
+                if (isFinishing() || isDestroyed() || generation != loadGeneration) return;
                 if (!result.isSuccess() || result.getValue() == null) {
                     failLoad((fa ? "خواندن سند کلون ناموفق بود: " :
                             "Could not read Clone profile document: ") + result.getMessage());
@@ -364,7 +364,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                 finishLoadIfReady();
             });
             repository.loadCloneRuntimeStatus(packageName, userId, result -> {
-                if (isFinishing() || isDestroyed()) return;
+                if (isFinishing() || isDestroyed() || generation != loadGeneration) return;
                 if (!result.isSuccess() || result.getValue() == null) {
                     runtimeStatusUnavailable = true;
                 } else {
@@ -390,7 +390,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             cloneDocument = new ProfileDocument();
         }
         repository.loadGlobalProfileDocument(result -> {
-            if (isFinishing() || isDestroyed()) return;
+            if (isFinishing() || isDestroyed() || generation != loadGeneration) return;
             if (!result.isSuccess() || result.getValue() == null) {
                 failLoad((fa ? "خواندن سند سراسری ناموفق بود: " :
                         "Could not read Global profile document: ") + result.getMessage());
