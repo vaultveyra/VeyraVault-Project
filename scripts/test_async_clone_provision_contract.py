@@ -45,10 +45,9 @@ assert "Engine.uninstallClone(" not in add_app
 assert "Engine.isCloneConfirmedAbsent(" not in add_app
 assert "provisionRepository.createClone(item.packageName, item.displayName, fa" in main
 assert "Engine.installPackageAsUser(" not in main
-assert "Engine.isCloneConfirmedAbsent(" not in main
 
 # Remaining synchronous Engine calls in MainActivity are enclosed in queue submissions.
-for call in ("Engine.uninstallClone(", "Engine.stopClone(", "Engine.clearCloneData(",
+for call in ("Engine.uninstallClone(", "Engine.isCloneConfirmedAbsent(", "Engine.stopClone(", "Engine.clearCloneData(",
              "Engine.isGmsInstalled(", "Engine.setGmsEnabled("):
     positions = [m.start() for m in re.finditer(re.escape(call), main)]
     assert positions, f"Expected queued Engine operation missing: {call}"
