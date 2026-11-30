@@ -1,37 +1,163 @@
 package com.veyravault.space.ui;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import com.veyravault.space.core.LocaleHelper;
 
 public class VpnStatusActivity extends BaseActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        boolean fa=LocaleHelper.isPersian(this), active=isSystemVpnActive();
-        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(48,48,48,48); root.setBackgroundColor(UiPalette.page(getApplicationContext()));
-        TextView title=new TextView(this); title.setText(fa ? "وضعیت VPN" : "VPN Status"); title.setTextSize(23); title.setTypeface(Typeface.DEFAULT_BOLD); title.setTextColor(UiPalette.textPrimary(getApplicationContext())); root.addView(title);
-        TextView status=new TextView(this);
-        status.setText(active ? (fa ? "یک انتقال شبکه VPN در سطح سیستم شناسایی شد." : "A system-level VPN network transport is currently detected.") : (fa ? "انتقال شبکه VPN فعال شناسایی نشد." : "No active system VPN transport was detected."));
-        status.setTextSize(15); status.setTextColor(active?UiPalette.success(getApplicationContext()):UiPalette.textSecondary(getApplicationContext())); status.setPadding(0,32,0,20); root.addView(status);
-        TextView note=new TextView(this);
-        note.setText(fa ? "شفاف‌سازی: در نسخه فعلی، سرویس VPN اختصاصی VeyraVault و اتصال به سرور VPN پیاده‌سازی نشده است. این صفحه فقط وضعیت انتقال VPN سیستم اندروید را به‌صورت خواندنی گزارش می‌کند و هیچ اتصال یا تنظیم شبکه‌ای را تغییر نمی‌دهد." : "Transparency: this version does not implement a dedicated VeyraVault VPN service or VPN server connection. This page only reports Android's system VPN transport state; it does not create a connection or change network settings.");
-        note.setTextSize(14); note.setTextColor(UiPalette.textSecondary(getApplicationContext())); root.addView(note,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
-        setContentView(root);
+        boolean fa = LocaleHelper.isPersian(this);
+        boolean active = isSystemVpnActive();
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setBackgroundColor(UiPalette.page(this));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(18), dp(20), dp(24));
+        scroll.addView(content);
+        shell.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(4), dp(4), dp(4), dp(18));
+        header.setBackgroundResource(com.veyravault.space.R.drawable.bg_settings_wave);
+        LinearLayout brandLine = new LinearLayout(this);
+        brandLine.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView shield = new ImageView(this);
+        shield.setImageResource(com.veyravault.space.R.drawable.ic_veyra_shield_mark);
+        shield.setContentDescription(fa ? "نشان VeyraVault" : "VeyraVault shield");
+        brandLine.addView(shield, new LinearLayout.LayoutParams(dp(48), dp(50)));
+        LinearLayout brandCopy = new LinearLayout(this);
+        brandCopy.setOrientation(LinearLayout.VERTICAL);
+        brandCopy.setPadding(dp(10), 0, dp(8), 0);
+        brandCopy.addView(heading("VeyraVault", 19));
+        brandCopy.addView(body(fa ? "اتصال امن و شفاف" : "Secure and transparent connection status"));
+        brandLine.addView(brandCopy, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(brandLine);
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setPadding(0, dp(12), 0, 0);
+        actions.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        actions.addView(createQuickLockControl(fa), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(actions);
+        TextView pageTitle = heading(fa ? "وضعیت VPN" : "VPN Status", 23);
+        pageTitle.setPadding(0, dp(17), 0, dp(4));
+        header.addView(pageTitle);
+        content.addView(header);
+
+        LinearLayout statusCard = card();
+        statusCard.addView(statusIcon(active, fa), new LinearLayout.LayoutParams(dp(56), dp(56)));
+        TextView statusTitle = heading(active
+                ? (fa ? "انتقال VPN شناسایی شد" : "VPN transport detected")
+                : (fa ? "انتقال VPN فعال شناسایی نشد" : "No active VPN transport detected"), 18);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleParams.topMargin = dp(12);
+        statusCard.addView(statusTitle, titleParams);
+        TextView statusDetail = body(active
+                ? (fa ? "اندروید یک شبکه با نوع انتقال VPN را گزارش می‌کند. این وضعیت به‌تنهایی اتصال به سرویس اختصاصی VeyraVault را ثابت نمی‌کند."
+                      : "Android reports a network with VPN transport. This alone does not prove a connection to a VeyraVault provider.")
+                : (fa ? "در بررسی فعلی، شبکه‌ای با نوع انتقال VPN از Android گزارش نشد."
+                      : "Android did not report a network using VPN transport at the time of this check."));
+        statusDetail.setPadding(0, dp(8), 0, 0);
+        statusCard.addView(statusDetail);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusParams.topMargin = dp(12);
+        content.addView(statusCard, statusParams);
+
+        LinearLayout infoCard = card();
+        ImageView infoIcon = new ImageView(this);
+        infoIcon.setImageResource(android.R.drawable.ic_dialog_info);
+        infoIcon.setColorFilter(UiPalette.accent(this));
+        infoCard.addView(infoIcon, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        TextView infoTitle = heading(fa ? "شفافیت قابلیت‌ها" : "Capability transparency", 15);
+        infoTitle.setPadding(0, dp(10), 0, dp(4));
+        infoCard.addView(infoTitle);
+        infoCard.addView(body(fa
+                ? "در نسخهٔ فعلی، سرویس VPN اختصاصی VeyraVault، فهرست سرورها و اتصال/قطع اتصال توسط برنامه پیاده‌سازی نشده است. این صفحه فقط وضعیت انتقال VPN سیستم Android را به‌صورت خواندنی نمایش می‌دهد و هیچ تنظیم شبکه‌ای را تغییر نمی‌دهد."
+                : "This release does not implement a dedicated VeyraVault VPN service, server inventory, or app-controlled connect/disconnect flow. This page only reads Android's system VPN transport status and does not change network settings."));
+        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        infoParams.topMargin = dp(12);
+        content.addView(infoCard, infoParams);
+        shell.addView(createVeyraBottomNavigation(fa, "vpn"));
+        setContentView(shell);
     }
+
+    private ImageView statusIcon(boolean active, boolean fa) {
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_vpn);
+        icon.setColorFilter(active ? UiPalette.success(this) : UiPalette.accent(this));
+        icon.setContentDescription(fa ? "نماد وضعیت VPN" : "VPN status icon");
+        return icon;
+    }
+
+    private LinearLayout card() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(UiPalette.surface(this));
+        background.setCornerRadius(dp(19));
+        background.setStroke(dp(1), UiPalette.border(this));
+        card.setBackground(background);
+        return card;
+    }
+
+    private TextView heading(String value, int size) {
+        TextView text = new TextView(this);
+        text.setText(value);
+        text.setTextSize(size);
+        text.setTypeface(Typeface.DEFAULT_BOLD);
+        text.setTextColor(UiPalette.textPrimary(this));
+        return text;
+    }
+
+    private TextView body(String value) {
+        TextView text = new TextView(this);
+        text.setText(value);
+        text.setTextSize(13f);
+        text.setTextColor(UiPalette.textSecondary(this));
+        return text;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
     private boolean isSystemVpnActive() {
-        if(Build.VERSION.SDK_INT<23) return false;
-        try { ConnectivityManager cm=(ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE); if(cm==null)return false;
-            for(Network n:cm.getAllNetworks()){NetworkCapabilities c=cm.getNetworkCapabilities(n);if(c!=null&&c.hasTransport(NetworkCapabilities.TRANSPORT_VPN))return true;}
-        } catch(SecurityException ignored) {}
+        if (Build.VERSION.SDK_INT < 23) return false;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            for (Network network : cm.getAllNetworks()) {
+                NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
+                if (capabilities != null
+                        && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+        } catch (SecurityException ignored) {
+            // Keep the read-only UI truthful when Android does not expose network state.
+        }
         return false;
     }
 }
