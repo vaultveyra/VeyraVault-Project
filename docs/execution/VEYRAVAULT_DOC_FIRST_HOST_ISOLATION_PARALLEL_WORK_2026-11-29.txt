@@ -5424,3 +5424,30 @@ Checklist:
 [ x ] LOCK_SUBMISSION_UI_STATE_AND_STALE_CALLBACK_GUARD_IMPLEMENTED.
 [ x ] SECURITY_AUTHORITY_AND_LOCKOUT_CONTRACT_PRESERVED (source comparison only).
 [ ] EXACT_HEAD_CI_AND_LOCK_LATENCY_REVIEW_RECORDED.
+
+54.0.13 DOC-FIRST RESOURCE SLICE — LIGHT/DARK PROFILE EDITOR WAVE AND VECTOR OVERLAY (2026-11-30)
+Status: SPEC_RECORDED. The Global/Clone Profile editor is a primary product surface and its branded wave must follow the selected AppearanceManager theme.
+
+Baseline:
+- ProfileDocumentEditorActivity.addEditorHeader() uses @drawable/bg_settings_wave.
+- app/src/main/res/drawable/bg_settings_wave.xml has a fixed light-only gradient (#EAF1FF → #F6F8FF → #FFFFFF).
+- app/src/main/res/drawable/veyra_settings_wave_overlay.xml uses fixed translucent blue/cyan fills.
+- There is no drawable-night counterpart, so Dark theme can still show a bright light-theme wave.
+
+Authorized change:
+1. Add semantic settings-wave color resources to both app/src/main/res/values/colors.xml and values-night/colors.xml, with the same resource names and distinct palette-appropriate values.
+2. Update bg_settings_wave.xml to use the theme-aware @color settings-wave start/center/end resources.
+3. Update veyra_settings_wave_overlay.xml vector path fills to use theme-aware wave-layer resources. No runtime image decoding or bitmap layer.
+4. Keep ProfileDocumentEditorActivity's scope-aware hierarchy, Global title, exact Clone identity (name/package/Space), async resolver/read/write flow, lazy category materialization, field search, status distinctions and bottom navigation unchanged.
+5. The same vector/drawable resources must resolve automatically from values or values-night; do not add a new theme preference or duplicate AppearanceManager storage.
+
+Acceptance:
+- Every new light resource name exists in values/colors.xml and values-night/colors.xml.
+- Light theme uses pale lavender/white with royal-blue/lavender waves; dark theme uses layered midnight-indigo with restrained electric-blue/violet/cyan wave layers.
+- No hard-coded theme colors remain in bg_settings_wave.xml or veyra_settings_wave_overlay.xml; drawable files use resource references only.
+- Profile editor header continues to use the same drawable and retains all current functional content.
+- Existing premium Dashboard/theme and profile contracts stay intact; add a source/resource contract for both theme sets and vector references.
+- No layout, route, saved setting or runtime data is changed.
+
+Rollback:
+- Revert only the wave resource/color changes if either theme fails resource compilation or the profile header becomes unreadable; keep the existing profile editor and all profile data unchanged.
