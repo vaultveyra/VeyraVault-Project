@@ -5451,3 +5451,33 @@ Acceptance:
 
 Rollback:
 - Revert only the wave resource/color changes if either theme fails resource compilation or the profile header becomes unreadable; keep the existing profile editor and all profile data unchanged.
+
+54.0.14 IMPLEMENTATION RECORD — LIGHT/DARK PROFILE EDITOR WAVE ASSETS (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending resource compilation, screenshot tests and exact-head CI.
+
+Resource implementation:
+- Added seven matching color names to both Light and Night resources.
+- app/src/main/res/values/colors.xml current blob: ee0f156209236fe85acbaea03ae0fd44d904a989; commit da1a53ae13770a7c1734e382885e4e06be50dce9.
+- app/src/main/res/values-night/colors.xml current blob: ea00f212db5d1ecb80007a648a5a95379092f8a2; commit 77448aa8fe9fff1656dff4d43c26fe78556a043c.
+- Light colors use pale lavender/near-white and translucent royal-blue/violet/cyan wave layers.
+- Night colors use layered midnight-indigo with restrained electric-blue/violet/cyan translucent wave layers.
+- app/src/main/res/drawable/bg_settings_wave.xml current blob: 0e78777492ed13be2a0a6efc754d1d1e53aa661c; commit 9a5fb59ef15e84da7e63b6a56a921e6fe1a9eaf2.
+- app/src/main/res/drawable/veyra_settings_wave_overlay.xml current blob: b3302b6c75b7bb0093ed5d9b29d9eec25c5577d5; commit d726668af352beb01535b03c40b26228fd7c3bfe.
+- The layer-list gradient and vector paths now reference resource colors only. Android resource selection resolves the correct values or values-night variant; no separate theme preference or duplicated state is added.
+- ProfileDocumentEditorActivity continues to reference the same R.drawable.bg_settings_wave. Its Global/Clone scope identity, exact package/user/Space header, asynchronous reads/writes, precedence, search, lazy category rendering and common bottom nav were not edited.
+
+Regression contract:
+- scripts/test_settings_detail_visual_system_contract.py current blob: 6e4527d116e747edd7349b3db4b119cda7156791; test change commit c7172bdcf083446cf01f3cba49e98ed7ad4dc58c.
+- Contract verifies all seven names exist in both resource sets, the gradient/vector drawables reference those names, the assets have no hard-coded hex values and ProfileDocumentEditorActivity retains the shared wave background.
+- Existing Security/Permissions/GlobalEnvironment/Theme/Accent contracts remain.
+
+Verification:
+- Source and all resource files were fetched after writes; readback confirms all references and paired resource names.
+- XML/resource compilation and visual appearance have not yet been executed on the current exact head.
+- No screenshot/device visual completion is claimed.
+
+Checklist:
+[ x ] PROFILE_EDITOR_WAVE_DUAL_THEME_RESOURCES_IMPLEMENTED.
+[ x ] PROFILE_EDITOR_GLOBAL_CLONE_SHARED_HEADER_PRESERVED.
+[ x ] RESOURCE_PARITY_CONTRACT_ADDED.
+[ ] EXACT_HEAD_RESOURCE_COMPILE_AND_VISUAL_REVIEW_RECORDED.
