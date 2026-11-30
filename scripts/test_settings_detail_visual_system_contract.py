@@ -77,7 +77,8 @@ for marker in (
     "requestedUserId == entry.userId",
     "matches != 1",
     "if (!cloneContext)",
-    'final String targetPackage = exactClone ? requestedPackage : getPackageName()',
+    "loadPermissionRows(getPackageName(), false, new HashSet<String>(), status, rows)",
+    "loadPermissionRows(requestedPackage, true, savedDenied, status, rows)",
     "PackageManager.GET_PERMISSIONS",
     "manager.checkPermission(permission, target)",
     "savedDenied.contains(permission)",
@@ -101,6 +102,7 @@ for forbidden in (
     "CloneStore.save",
     "CloneStore.upsert",
     "CloneStore.remove",
+    "CloneStore.getClone(",
 ):
     assert forbidden not in permissions, f"Permissions Activity must not mutate OS or Clone permission state: {forbidden}"
 
