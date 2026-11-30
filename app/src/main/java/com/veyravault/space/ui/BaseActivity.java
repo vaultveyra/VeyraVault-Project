@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Button;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
@@ -130,6 +131,55 @@ private void setImmediateLockSwitchChecked(boolean checked) {
 
     private int lockActionDp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void styleVeyraActionButton(Button button, int fill, int foreground, int stroke) {
+        if (button == null) return;
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(fill);
+        surface.setCornerRadius(lockActionDp(16));
+        surface.setStroke(lockActionDp(1), stroke);
+        button.setBackground(surface);
+        button.setTextColor(foreground);
+        button.setTextSize(13f);
+        button.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        button.setAllCaps(false);
+        button.setMinHeight(lockActionDp(48));
+        button.setPadding(lockActionDp(14), lockActionDp(8),
+                lockActionDp(14), lockActionDp(8));
+    }
+
+    /** Strong primary action using the active theme's contrast-safe accent foreground. */
+    protected void styleVeyraPrimaryAction(Button button) {
+        styleVeyraActionButton(button, UiPalette.accent(this),
+                UiPalette.onAccent(this), UiPalette.accent(this));
+    }
+
+    /** Secondary action for navigation, reset or non-destructive alternatives. */
+    protected void styleVeyraSecondaryAction(Button button) {
+        styleVeyraActionButton(button, UiPalette.accentSurface(this),
+                UiPalette.textPrimary(this), UiPalette.border(this));
+    }
+
+    /** Destructive/disable action, clearly distinguished from ordinary navigation. */
+    protected void styleVeyraWarningAction(Button button) {
+        styleVeyraActionButton(button, UiPalette.errorSurface(this),
+                UiPalette.error(this), UiPalette.error(this));
+    }
+
+    /** Shared semantic tint for CheckBox/RadioButton selection affordances. */
+    protected ColorStateList veyraSelectionTint() {
+        return new ColorStateList(
+                new int[][] {
+                        new int[] { -android.R.attr.state_enabled },
+                        new int[] { android.R.attr.state_checked },
+                        new int[] {}
+                },
+                new int[] {
+                        UiPalette.muted(this),
+                        UiPalette.accent(this),
+                        UiPalette.border(this)
+                });
     }
 
     protected View createQuickLockControl(boolean fa) {
