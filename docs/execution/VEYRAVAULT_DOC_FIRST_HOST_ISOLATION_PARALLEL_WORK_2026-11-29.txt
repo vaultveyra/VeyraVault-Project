@@ -5821,3 +5821,36 @@ Acceptance:
 - Rejection leaves local fallback intact and clears the per-package in-flight marker so future explicit requests may retry.
 - No synchronous PackageManager lookup or wait is introduced.
 - Existing async icon and staged Spaces contracts remain.
+
+54.0.24 IMPLEMENTATION RECORD — BOUNDED ICON WORK QUEUE AND NON-BLOCKING LOAD SHEDDING (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head CI.
+
+Implementation:
+- AppIconLoader.java:
+  - prior blob: 45829d26beef1cfee2e326996687313a12f24422
+  - current blob: 39a79ae3f52e088f759c808062e6f36faa5f495d
+  - implementation commit: c434995c96c74a69d05d1ae44e98d2e825f22f0a.
+  - Replaced Executors.newFixedThreadPool(2), which has an unbounded pending queue, with a ThreadPoolExecutor fixed at two workers and an ArrayBlockingQueue of capacity 96. Idle-worker keep-alive is 30 seconds; rejection policy is AbortPolicy.
+  - Retained the 96-entry LruCache and exact-package in-flight coalescing.
+  - RejectedExecutionException is caught without blocking or retrying on the UI thread. The exact package entry is removed from IN_FLIGHT and all targets keep their already-installed local fallback. A later explicit request may enqueue the package again after capacity becomes available.
+  - PackageManager lookup still runs only on worker threads. Exact package tag checks, WeakReference<ImageView>, new Drawable instance creation and main-thread delivery remain unchanged.
+- Regression contract:
+  - scripts/test_main_activity_async_spaces_contract.py prior blob: 38e36da3fce6ac0287daf4f352b9861582f3137b.
+  - current blob: 3231ab2b4ce532a757af48e394ba7db8cdac6cda
+  - test update commits db69bc1c3369d237c3721e8c0c9dea8509b18e52 and a44dc44d0c8dc9b66cb7ca3aaeb8d5f2780a1bc7.
+  - Contract asserts two workers, queue capacity 96, ArrayBlockingQueue, AbortPolicy, rejection cleanup, existing fallback and target guards, and absence of unbounded LinkedBlockingQueue/cached thread pools.
+  - Existing async Spaces staged rendering, Clone identity and Engine queue assertions remain.
+
+Safety and performance:
+- Queue saturation does not delay a Clone action or lock the UI; an icon may remain as bundled fallback until a later view requests it.
+- This is deliberate load shedding for decorative icon work, never for Clone provisioning, launch, persistence, security or profile operations.
+- No app enumeration, network fetch, package installation, CloneStore write, Engine call, reservation mutation or session/account data access was added.
+- Source and test files were fetched after writes; readback confirms their current blobs.
+- No exact-head CI, emulator timing or physical scroll benchmark has been run for this change.
+
+Checklist:
+[ x ] ICON_WORKERS_BOUNDED_TO_TWO.
+[ x ] ICON_PENDING_QUEUE_BOUNDED_TO_96.
+[ x ] QUEUE_SATURATION_KEEPS_LOCAL_FALLBACK_AND_CLEARS_IN_FLIGHT.
+[ x ] ICON_QUEUE_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_DEVICE_SCROLL_PERFORMANCE_RECORDED.
