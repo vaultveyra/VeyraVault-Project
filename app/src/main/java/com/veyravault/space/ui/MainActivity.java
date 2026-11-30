@@ -749,7 +749,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.bg_card_rounded);
-        root.setPadding(42, 32, 42, 48);
+        root.setPadding(dp(42), dp(32), dp(42), dp(48));
 
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -761,7 +761,7 @@ public class MainActivity extends BaseActivity {
         btnSetLoc.setTextSize(14f);
         btnSetLoc.setTypeface(Typeface.DEFAULT_BOLD);
         btnSetLoc.setBackgroundResource(R.drawable.bg_pill_blue);
-        btnSetLoc.setPadding(42, 22, 42, 22);
+        btnSetLoc.setPadding(dp(42), dp(22), dp(42), dp(22));
         btnSetLoc.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -777,7 +777,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout infoCol = new LinearLayout(this);
         infoCol.setOrientation(LinearLayout.VERTICAL);
         infoCol.setGravity(Gravity.END);
-        infoCol.setPadding(24, 0, 24, 0);
+        infoCol.setPadding(dp(24), 0, dp(24), 0);
 
         TextView titleTv = new TextView(this);
         titleTv.setText(item.displayName);
@@ -806,7 +806,7 @@ public class MainActivity extends BaseActivity {
 
         ImageView iconIv = new ImageView(this);
         AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);
-        topRow.addView(iconIv, new LinearLayout.LayoutParams(120, 120));
+        topRow.addView(iconIv, new LinearLayout.LayoutParams(dp(120), dp(120)));
         root.addView(topRow);
 
         TextView cfgHeader = new TextView(this);
@@ -814,12 +814,12 @@ public class MainActivity extends BaseActivity {
         cfgHeader.setTextSize(16f);
         cfgHeader.setTypeface(Typeface.DEFAULT_BOLD);
         cfgHeader.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        cfgHeader.setPadding(0, 36, 0, 24);
+        cfgHeader.setPadding(0, dp(36), 0, dp(24));
         root.addView(cfgHeader);
 
         GridLayout actionGrid = new GridLayout(this);
         actionGrid.setColumnCount(3);
-        int btnW = (getResources().getDisplayMetrics().widthPixels - 120) / 3;
+        int btnW = Math.max(dp(1), (getResources().getDisplayMetrics().widthPixels - dp(120)) / 3);
 
         actionGrid.addView(makeSheetActionBtn("🏠", getString(R.string.add_to_home), btnW, new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -917,7 +917,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setGravity(Gravity.CENTER);
-        wrap.setPadding(12, 16, 12, 16);
+        wrap.setPadding(dp(12), dp(16), dp(12), dp(16));
         wrap.setLayoutParams(new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView iconBox = new TextView(this);
@@ -925,14 +925,14 @@ public class MainActivity extends BaseActivity {
         iconBox.setTextSize(22f);
         iconBox.setGravity(Gravity.CENTER);
         iconBox.setBackgroundResource(R.drawable.bg_square_action);
-        wrap.addView(iconBox, new LinearLayout.LayoutParams(144, 144));
+        wrap.addView(iconBox, new LinearLayout.LayoutParams(dp(144), dp(144)));
 
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setTextSize(12f);
         tv.setTextColor(UiPalette.textSecondary(getApplicationContext()));
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(0, 10, 0, 0);
+        tv.setPadding(0, dp(10), 0, 0);
         wrap.addView(tv);
 
         wrap.setOnClickListener(listener);
@@ -1001,7 +1001,7 @@ public class MainActivity extends BaseActivity {
     private void showPerCloneDeviceIdentityDialog(final CloneStore.CloneEntry item) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(48, 32, 48, 16);
+        box.setPadding(dp(48), dp(32), dp(48), dp(16));
 
         final String[] presets = {
             fa ? "سفارشی" : "Custom",
