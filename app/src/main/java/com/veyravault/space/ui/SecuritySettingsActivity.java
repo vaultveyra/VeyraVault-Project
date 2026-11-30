@@ -64,7 +64,7 @@ public class SecuritySettingsActivity extends BaseActivity {
         antiDesc.setText(getString(R.string.anti_uninstall_desc));
         antiDesc.setTextSize(13f);
         antiDesc.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        antiDesc.setPadding(0, 10, 0, 16);
+        antiDesc.setPadding(0, dp(10), 0, dp(16));
         cardAnti.addView(antiDesc);
 
         antiUninstallSwitch = new CheckBox(this);
