@@ -4986,3 +4986,65 @@ Task state:
 - IMPLEMENTED_NOT_VERIFIED after code/test/workflow commit.
 - VERIFIED_FOR_CI only after exact-head full workflow passes.
 - VERIFIED_ON_DEVICE only after required physical-device screenshots and interactive checks.
+54.9 DOC-FIRST IMPLEMENTATION SPEC — MAP-FIRST LOCATION PICKER AND FOCUSED SECURE LOCK SCREEN (2026-11-30)
+Status: SPEC_RECORDED — redesign these two high-risk surfaces independently. Do not force the shared five-tab navigation onto a map-first interaction or a full-screen authentication flow.
+
+Verified baseline:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+- Branch feat/veyra-vault-product-foundation; specification parent head: e730ed45d6ac246511f65831756263cd32aef7a4.
+- SetLocationActivity current source blob: 89b7855c08387c75ebf0763ebbbf9d791f9d263a.
+- SecurityLockActivity current source blob: 2d988bc0ba6e0af8dc966ce29c5fcf41d14b0bb0.
+- Shared BaseActivity detail header exists, but this spec does not authorize using it as a large header on the map or lock screen.
+
+A. SetLocationActivity — map-first location picker:
+- Keep the map as the dominant full-screen surface; do not make a large header reduce map area or interfere with pan/zoom/pinch/long-press/city selection.
+- Use a compact branded top utility row: VeyraVault shield/brand, concise Location title, real language action, authenticated quick-lock action only if it can fit without clipping, and back affordance. A compact row or floating semantic surface is preferred over the tall detail header.
+- Keep the selected-location bottom sheet/card anchored and readable: exact selected point, coordinate display, source/accuracy state where supported, city preset action, Save and Reset-to-Global actions.
+- Use semantic UiPalette surfaces/borders for city button, coordinate panel and bottom card in Light/Dark/System.
+- Map gestures and touch handling remain primary. Interactive controls must have enough space and not overlay map tap/long-press zones where avoidable.
+- Keep coordinates, source, selected city, loading and error messages truthful. Do not claim GPS accuracy when not present.
+- Preserve exact Clone identity (packageName + virtualUserId), async reads/writes, Global inheritance/reset, coordinate validation/ranges, VirtualHookManager result and hook sync only after confirmed persistence success.
+- Never alter the Android host GPS/location provider or global device location.
+
+B. SecurityLockActivity — focused secure screen:
+- Use a deep-navy/indigo-to-blue/violet local gradient with centered shield mark, VeyraVault name and clear mode-specific title/instructions.
+- Keep only the real existing PatternLockView or PIN entry. Use a high-contrast semantic input/control surface and clear feedback states; do not add fake biometrics, unlock shortcuts or any bypass.
+- Preserve full-screen focus and onBackPressed behavior: setup mode can navigate back; an already locked session sends the task to background and remains locked.
+- Keep PIN/Pattern credential setup and verification through SecurityManager only; retain minimum 4 digits/4 pattern points, lockout throttling, storage-failure behavior and no automatic unlock.
+- Do not use shared language/quick-lock helper or bottom tabs while locked if doing so could create a path around authentication. The app locale remains the already-selected language.
+- Make PatternLockView dimensions responsive to available viewport while preserving enough drawing size for accurate pattern capture; do not create an oversized fixed layout that clips on short/narrow screens.
+- Accessibility: content descriptions/instructions and focus order, without exposing typed PIN/pattern.
+
+Exact source scope:
+- app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java
+- app/src/main/java/com/veyravault/space/ui/SecurityLockActivity.java
+- scripts/test_map_and_security_lock_visual_safety_contract.py (new)
+- .github/workflows/build-and-audit.yml (wire required test only; do not weaken existing workflow)
+
+Non-negotiable safety:
+- No change to CloneStore, reservation journal, package/user mapping, Global/Clone Profile Document precedence/storage, coordinate values, Engine location semantics or hook apply ordering.
+- No host GPS, system locale/time zone, system permission, Android account/session/token/cookie/database/app-private data or VPN state modifications.
+- No SecurityManager credential-store, verification, lockout or unlock-semantic change; no biometric or backdoor.
+- No new Android permission, exported component or manifest mutation.
+- No data clearing/Clone deletion for visual test.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+Acceptance:
+1. SetLocation has a compact shared brand language but remains map-first; gestures and the full bottom-sheet action set remain usable.
+2. Global inheritance/Clone-specific source remains exact; save and reset semantics and hook order remain as before.
+3. SecurityLock remains a focused PIN/Pattern gate with the original SecurityManager authority and lockout/back behavior.
+4. Pattern surface adapts to viewport without clipping or reducing the intended touch target.
+5. Python source contract and existing location/security lock contracts pass; Android instrumentation/API21/API27, source audit and Release/APK audit pass on exact final head.
+6. RTL/LTR, Light/Dark/System and portrait/short-screen visuals reviewed. Physical device check is separate.
+7. No smoothness/performance claim without timing and actual device observation.
+
+Rollback:
+- Revert only SetLocation presentation if map gesture or save/reset regression occurs.
+- Revert only SecurityLock presentation if input, verification, lockout or back behavior changes.
+- No unlocking, clearing credentials or resetting GPS/profiles is an acceptable rollback.
+
+Task state:
+- SPEC_RECORDED: exact map/lock design scope, source files, invariants, verification and rollback recorded before source edits.
+- IMPLEMENTED_NOT_VERIFIED after implementation and source test commit.
+- VERIFIED_FOR_CI only after exact-head full workflow passes.
+- VERIFIED_ON_DEVICE only after actual map gestures, lock verification and visual checks on device.
