@@ -85,7 +85,7 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         refresh.setAllCaps(false);
         refresh.setText(fa ? "بررسی دوباره رجیستری و موتور" : "Refresh registry and Engine audit");
         refresh.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_blue);
-        refresh.setTextColor(android.graphics.Color.WHITE);
+        refresh.setTextColor(UiPalette.onAccent(this));
         refresh.setOnClickListener(v -> refreshAudit());
         root.addView(refresh);
 
