@@ -6,6 +6,8 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -30,6 +32,8 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class AddAppActivity extends BaseActivity {
 
@@ -48,6 +52,11 @@ public class AddAppActivity extends BaseActivity {
     private String currentQuery = "";
     private AsyncCloneProvisionRepository provisionRepository;
     private boolean cloneOperationRunning;
+    private TextView loadingStatus;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private ExecutorService appEnumerationExecutor;
+    private boolean appEnumerationRunning;
+    private int appEnumerationGeneration;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -112,10 +121,24 @@ public class AddAppActivity extends BaseActivity {
         root.addView(searchEt, slp);
 
         ScrollView sv = new ScrollView(this);
+        LinearLayout appContent = new LinearLayout(this);
+        appContent.setOrientation(LinearLayout.VERTICAL);
+        appContent.setPadding(dp(14), dp(10), dp(14), dp(16));
+        loadingStatus = new TextView(this);
+        loadingStatus.setText(fa ? "در حال آماده‌سازی فهرست برنامه‌ها…" : "Preparing your app list…");
+        loadingStatus.setTextSize(13f);
+        loadingStatus.setTextColor(UiPalette.textSecondary(this));
+        loadingStatus.setGravity(Gravity.CENTER);
+        loadingStatus.setPadding(dp(18), dp(22), dp(18), dp(22));
+        loadingStatus.setBackgroundResource(R.drawable.bg_card_rounded);
+        appContent.addView(loadingStatus, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         grid = new GridLayout(this);
         grid.setColumnCount(3);
-        grid.setPadding(dp(14), dp(8), dp(14), dp(24));
-        sv.addView(grid);
+        grid.setPadding(0, dp(8), 0, dp(24));
+        grid.setVisibility(View.GONE);
+        appContent.addView(grid);
+        sv.addView(appContent);
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         batchConfirmBtn = new Button(this);
@@ -140,10 +163,9 @@ public class AddAppActivity extends BaseActivity {
             }
         });
         root.addView(batchConfirmBtn, blp);
-
+        root.addView(createVeyraBottomNavigation(fa, "add"));
         setContentView(root);
         loadInstalledApps();
-        renderGrid("");
 
         searchEt.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -155,36 +177,94 @@ public class AddAppActivity extends BaseActivity {
         });
     }
 
+    @Override
+    protected void onDestroy() {
+        appEnumerationGeneration++;
+        if (appEnumerationExecutor != null) {
+            appEnumerationExecutor.shutdownNow();
+            appEnumerationExecutor = null;
+        }
+        mainHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void loadInstalledApps() {
-        allApps.clear();
-        PackageManager pm = getPackageManager();
-        Intent main = new Intent(Intent.ACTION_MAIN, null);
-        main.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> list = pm.queryIntentActivities(main, 0);
-        Set<String> seen = new HashSet<String>();
-        for (ResolveInfo ri : list) {
-            String pkg = ri.activityInfo.packageName;
-            if (pkg.equals(getPackageName()) || seen.contains(pkg)) continue;
-            seen.add(pkg);
-            InstalledApp app = new InstalledApp();
-            app.pkg = pkg;
-            app.label = String.valueOf(ri.loadLabel(pm));
-            app.icon = ri.loadIcon(pm);
-            allApps.add(app);
+        if (appEnumerationRunning || isFinishing() || isDestroyed()) return;
+        appEnumerationRunning = true;
+        final int generation = ++appEnumerationGeneration;
+        if (loadingStatus != null) {
+            loadingStatus.setVisibility(View.VISIBLE);
+            loadingStatus.setText(fa ? "در حال خواندن برنامه‌های قابل اجرا…" : "Reading launchable apps…");
+            loadingStatus.setOnClickListener(null);
         }
-        Collections.sort(allApps, new Comparator<InstalledApp>() {
-            @Override
-            public int compare(InstalledApp a, InstalledApp b) {
-                return a.label.compareToIgnoreCase(b.label);
+        if (appEnumerationExecutor == null || appEnumerationExecutor.isShutdown()) {
+            appEnumerationExecutor = Executors.newSingleThreadExecutor();
+        }
+        appEnumerationExecutor.execute(() -> {
+            final List<InstalledApp> discovered = new ArrayList<InstalledApp>();
+            String failureMessage = null;
+            try {
+                PackageManager pm = getApplicationContext().getPackageManager();
+                Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+                mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+                List<ResolveInfo> launchers = pm.queryIntentActivities(mainIntent, 0);
+                Set<String> seen = new HashSet<String>();
+                for (ResolveInfo resolveInfo : launchers) {
+                    if (Thread.currentThread().isInterrupted()) return;
+                    if (resolveInfo == null || resolveInfo.activityInfo == null) continue;
+                    String packageName = resolveInfo.activityInfo.packageName;
+                    if (packageName == null || packageName.equals(getPackageName())
+                            || !seen.add(packageName)) continue;
+                    InstalledApp app = new InstalledApp();
+                    app.pkg = packageName;
+                    app.label = String.valueOf(resolveInfo.loadLabel(pm));
+                    app.icon = resolveInfo.loadIcon(pm);
+                    discovered.add(app);
+                }
+                Collections.sort(discovered, new Comparator<InstalledApp>() {
+                    @Override public int compare(InstalledApp a, InstalledApp b) {
+                        return a.label.compareToIgnoreCase(b.label);
+                    }
+                });
+            } catch (RuntimeException failure) {
+                failureMessage = failure.getClass().getSimpleName();
             }
+            final String resultFailure = failureMessage;
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed() || generation != appEnumerationGeneration) return;
+                appEnumerationRunning = false;
+                if (resultFailure != null) {
+                    loadingStatus.setVisibility(View.VISIBLE);
+                    loadingStatus.setText(fa
+                            ? "فهرست برنامه‌ها بارگذاری نشد؛ برای تلاش دوباره لمس کنید."
+                            : "Could not load apps. Tap to retry.");
+                    loadingStatus.setOnClickListener(v -> loadInstalledApps());
+                    grid.setVisibility(View.GONE);
+                    return;
+                }
+                allApps.clear();
+                allApps.addAll(discovered);
+                if (allApps.isEmpty()) {
+                    loadingStatus.setVisibility(View.VISIBLE);
+                    loadingStatus.setText(fa
+                            ? "هیچ برنامهٔ قابل اجرایی برای افزودن پیدا نشد."
+                            : "No launchable apps were found.");
+                    loadingStatus.setOnClickListener(null);
+                    grid.setVisibility(View.GONE);
+                } else {
+                    loadingStatus.setVisibility(View.GONE);
+                    grid.setVisibility(View.VISIBLE);
+                    renderGrid(currentQuery);
+                }
+            });
         });
     }
 
-    private void renderGrid(final String query) {
+private void renderGrid(final String query) {
         grid.removeAllViews();
         String q = query.trim().toLowerCase();
         int cellW = (getResources().getDisplayMetrics().widthPixels - dp(48)) / 3;
