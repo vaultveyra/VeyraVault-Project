@@ -5854,3 +5854,36 @@ Checklist:
 [ x ] QUEUE_SATURATION_KEEPS_LOCAL_FALLBACK_AND_CLEARS_IN_FLIGHT.
 [ x ] ICON_QUEUE_CONTRACT_UPDATED.
 [ ] EXACT_HEAD_CI_AND_DEVICE_SCROLL_PERFORMANCE_RECORDED.
+
+54.0.25 DOC-FIRST PERFORMANCE SLICE — FAIR FRAME-BATCHED PROFILE FIELD CARD MATERIALIZATION (2026-11-30)
+Status: SPEC_RECORDED. ProfileDocumentEditorActivity currently materializes every View in a category synchronously, and search can synchronously materialize several categories. The registry metadata index already exists and must remain searchable independently from View creation.
+
+Authorized design:
+1. Keep initial buildEditor() lightweight: create shared header/scope, isolation disclosures, metrics, search, category headers and empty category containers. Do not construct all field-card Views at startup.
+2. Replace per-call synchronous materializeCategory() card loops with a single Activity-owned fair render queue:
+   - one pending category FIFO/list;
+   - a per-category next-field index;
+   - a Set of categories currently materializing;
+   - a Set of categories fully materialized;
+   - one main-handler scheduled flag and a monotonic per-category generation/token as needed.
+3. Render no more than 4 field cards total in one UI-loop batch across all categories, not four per category. Schedule the next render batch after 16ms. Round-robin categories by moving an unfinished category to the back of the queue, so one large category cannot starve the others.
+4. Each field card continues to be created by the existing buildFieldCard(field, effective, status). Keep the exact registry order within each category. Set presentation.card, stable FIELD_VIEW_TAG_PREFIX tag and visibility before/when attaching it to its category container.
+5. The metadata search index remains complete at load time; search count and no-match state continue to reflect all registry fields even if corresponding card Views are not built.
+6. Searching starts materialization for every category containing a match, but only through the shared fair queue. On every scheduled batch, re-read the current query and the current category expanded/visibility state. Hide nonmatching cards and do not build categories that no longer have a result or are collapsed outside search.
+7. If a category becomes ineligible while a partial render is queued (query changed or user collapsed it), cancel that category's queued render, clear only its partial card Views/references, reset its next-field index, and allow it to materialize cleanly on a later expansion/search. Fully materialized categories are not rebuilt when collapsed/re-expanded.
+8. Keep viewport prefetch: at most one category is added to the shared queue per viewport pass; skip a category already materializing or materialized.
+9. On Activity destroy, invalidate render generations, remove the viewport and field-render callbacks, clear pending category work and per-category state. Do not retain Activity or Views in a process-global queue.
+10. No ProfileDocument, CloneStore, global profile, Clone profile, runtime readback, SecurityManager, Engine, account/session/token/cookie/app-private data or location persistence behavior changes.
+11. Preserve the existing instrumentation test's guarantees: initial view does not eagerly build all 105 field cards; scrolling eventually builds all 105 exactly once in canonical order; search of an unmaterialized field builds the complete matching category in background batches; no-match and clear-search counts stay accurate; collapse/expand does not duplicate cards; Persian and English field help remain unchanged.
+12. Accessibility state must follow actual visibility: collapsed category containers and their pending unbuilt fields remain unreachable until expanded/search matches; no phantom focus targets are introduced.
+
+Acceptance:
+- A single main-loop batch constructs at most 4 field cards across the whole editor; 16ms delay between batches.
+- Search never loops over all categories to synchronously build cards; it only enqueues matches into the single fair queue.
+- Field card order and stable tags are exact and unique; fully materialized categories remain idempotent.
+- Obsolete category renders are cancelled safely; destroy removes callbacks and no stale View mutations occur.
+- Existing instrumentation test ProfileDocumentEditorLazyMaterializationInstrumentationTest remains active and must pass unchanged where possible; source contract adds assertions for 4-card global batch, fair queue, stale/collapse cancellation, 16ms pacing and destruction.
+- Run exact-head Python/source contracts, Android instrumentation and API 21/API 27 jobs. No scroll-performance benchmark claim without runtime/device evidence.
+
+Rollback:
+- Revert only the ProfileDocumentEditorActivity field-render queue/materialization changes if a field is missing/duplicated/out of registry order, search misses a field, collapsed cards become accessible, or Activity destruction leaks callbacks. Keep the existing lazy category architecture intact.
