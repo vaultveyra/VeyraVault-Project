@@ -6121,3 +6121,41 @@ Acceptance:
 - After at least one successful list render, subsequent read failure leaves the last-known Space/Clone cards untouched.
 - A successful staged replacement removes the loading/error placeholder and displays the actual registry state.
 - The Python MainActivity contract verifies placeholder, retry and last-known UI guards; all existing Clone/Engine/persistence contracts remain.
+
+54.0.33 IMPLEMENTATION RECORD — INITIAL SPACES LOADING, RETRY AND LAST-KNOWN LIST PRESERVATION (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head CI and UI verification.
+
+Source:
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java
+- prior blob: 7ed5ed99e48dff3f9a8bc2d42614035499577651
+- current blob: 05e44d896f2b9ab21fccd0580186fbb7e19f6372
+- implementation commit: a73655c686cdb1551f4c349a7ab3921a6a5765e7.
+- The initial Spaces container now shows a branded Light/Dark semantic card with an indeterminate ProgressBar and localized "Loading your Spaces…" status synchronously before the first repository reads complete.
+- The placeholder stores only View references; it does not add a fake Clone, Space registry row, count, reservation or persistent value.
+- If the initial strict Clone registry or collapsed-state read fails while only the placeholder is present, the progress indicator is hidden, an explicit unavailable message is displayed and a retry control invokes the existing refreshSpaces() method.
+- If a validated Space/Clone list was previously committed, read failure leaves the existing visible tree untouched and continues to show the established failure feedback.
+- On successful staged commit, the placeholder container is replaced by the validated staged tree and placeholder references are cleared. Empty registry keeps the existing canonical empty Space 1 card.
+
+Regression contract:
+- scripts/test_main_activity_async_spaces_contract.py current blob: c382f367f8a806626fda85e2611094df2c97a095; test update commit f1565aea6615ff5954d0f05144890bdefe3f6b16.
+- New assertions cover immediate loading surface, indeterminate progress, retry callback into the strict async refresh, failure branch for only the initial placeholder, and successful placeholder-reference cleanup.
+- Existing staged rendering, 1-space/8-tile batch, stale-generation, responsive grid, icon queue, exact Clone identity, Engine queue, collapse and provisioning contracts remain.
+
+Safety and verification:
+- No repository read, Clone/Space count, persistence, CloneStore, reservation journal, Engine, profile, account, credential, session or app data semantics changed.
+- Retry starts a new refreshGeneration and stale render batches remain blocked by existing generation checks.
+- Source and test files were fetched after writes; readback confirms source blob 05e44d896f2b9ab21fccd0580186fbb7e19f6372 and contract blob c382f367f8a806626fda85e2611094df2c97a095.
+- The Python contract has not been run on the exact current head. No emulator/device first-frame timing is claimed.
+
+Checklist:
+[ x ] INITIAL_SPACES_LOADING_SURFACE_RENDERED_IMMEDIATELY.
+[ x ] INITIAL_LOAD_FAILURE_OFFERS_RETRY.
+[ x ] LAST_KNOWN_SPACES_TREE_PRESERVED_ON_SUBSEQUENT_READ_FAILURE.
+[ x ] SUCCESSFUL_STAGED_COMMIT_REMOVES_PLACEHOLDER.
+[ x ] INITIAL_LOADING_AND_RETRY_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_FIRST_FRAME/RETRY_VISUAL_REVIEW_RECORDED.
+
+PR governance at record:
+- PR #4 head before this documentation record: f1565aea6615ff5954d0f05144890bdefe3f6b16.
+- State open; Draft true; merged false; base main.
+- Main remains untouched.
