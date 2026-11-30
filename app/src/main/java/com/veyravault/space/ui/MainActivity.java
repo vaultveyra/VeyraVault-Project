@@ -571,7 +571,7 @@ public class MainActivity extends BaseActivity {
 
         TextView spaceBadge = new TextView(this);
         spaceBadge.setText(String.valueOf(item.getSpaceNumber()));
-        spaceBadge.setTextColor(Color.WHITE);
+        spaceBadge.setTextColor(UiPalette.onAccent(this));
         spaceBadge.setTextSize(10f);
         spaceBadge.setTypeface(Typeface.DEFAULT_BOLD);
         spaceBadge.setBackgroundResource(R.drawable.bg_pill_blue);
@@ -653,7 +653,7 @@ public class MainActivity extends BaseActivity {
 
         TextView btnSetLoc = new TextView(this);
         btnSetLoc.setText(getString(R.string.set_location));
-        btnSetLoc.setTextColor(Color.WHITE);
+        btnSetLoc.setTextColor(UiPalette.onAccent(this));
         btnSetLoc.setTextSize(14f);
         btnSetLoc.setTypeface(Typeface.DEFAULT_BOLD);
         btnSetLoc.setBackgroundResource(R.drawable.bg_pill_blue);
