@@ -59,51 +59,61 @@ public class SettingsHubActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         addBrandHeader(root, fa);
-        addSectionTitle(root, fa ? "شخصی‌سازی" : "Personalize", "");
-        addAppearanceSection(root, fa);
-        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_launcher, fa ? "آیکون و نام لانچر" : "Launcher Icon & Label",
-                fa ? "انتخاب از میان گزینه‌های واقعی بسته‌بندی‌شده در برنامه"
-                   : "Choose from launcher options bundled in this app",
-                AppIconNameActivity.class);
-
-        addSectionTitle(root, fa ? "پروفایل‌های محیط" : "Environment Profiles", "");
-        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_global, fa ? "تنظیمات اصلی VeyraVault" : "Global App Settings",
-                fa ? "مقادیر پایه مشترک برای Cloneهایی که Override معتبر ندارند"
-                   : "Shared defaults for Clones without valid overrides",
-                ProfileDocumentEditorActivity.class, true);
-        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_clone, fa ? "تنظیمات Cloneها" : "Clone Settings",
-                fa ? "پروفایل مستقل برای هر برنامه و شماره فضا؛ از بخش فضاها انتخاب کنید"
-                   : "Independent profile for each app and space; choose a Clone in Spaces",
-                MainActivity.class);
-        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_location, fa ? "موقعیت مکانی و کنترل‌های سازگاری" : "Advanced Location & Legacy Controls",
-                fa ? "مدیریت Master GPS و تنظیمات سازگاری قدیمی؛ مستقل از پروفایل کامل"
-                   : "Manage Master GPS and legacy-compatible controls separately",
-                GlobalEnvironmentActivity.class);
-
-        addSectionTitle(root, fa ? "امنیت و حریم خصوصی" : "Security & Privacy", "");
-        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_security, fa ? "امنیت و قفل برنامه" : "Security & App Lock",
-                fa ? "مدیریت PIN، الگو و سیاست قفل برنامه"
-                   : "Manage PIN, Pattern and app-lock policy",
-                SecuritySettingsActivity.class);
-        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_permissions, fa ? "مجوزها و شفافیت" : "Permissions & Transparency",
-                fa ? "مشاهده وضعیت واقعی مجوزهای برنامه"
-                   : "Review the app's reported permission status",
-                PermissionsActivity.class);
-
-        addSectionTitle(root, fa ? "ابزارها و عیب‌یابی" : "Tools & Diagnostics", "");
-        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_about, fa ? "درباره برنامه و گزارش سازگاری" : "About & Compatibility",
-                fa ? "اطلاعات نسخه و عیب‌یابی خواندنی"
-                   : "Version information and read-only diagnostics",
-                AboutActivity.class);
-        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_pending, fa ? "بررسی رزروهای شناسه معلق" : "Pending Clone ID Reservations",
-                fa ? "بررسی وضعیت موتور و آزادسازی دستی فقط برای موارد تأییدشده"
-                   : "Inspect Engine state; manually release only confirmed-absent reservations",
-                PendingReservationsActivity.class);
-        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_audit, fa ? "گزارش هم‌پوشانی شناسه Clone" : "Clone Identity Overlap Audit",
-                fa ? "گزارش فقط‌خواندنی شناسه‌های مجازی مشترک بین بسته‌ها"
-                   : "Read-only report of virtual user IDs shared across packages",
-                CloneIdentityDiagnosticsActivity.class);
-        addFutureBackupSection(root, fa);
+        addCollapsibleSection(root, fa ? "شخصی‌سازی" : "Personalization",
+                com.veyravault.space.R.drawable.ic_vv_settings_launcher, true, fa, section -> {
+                    addAppearanceSection(section, fa);
+                    addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_launcher,
+                            fa ? "آیکون و نام لانچر" : "Launcher Icon & Label",
+                            fa ? "انتخاب از میان گزینه‌های واقعی بسته‌بندی‌شده در برنامه"
+                                    : "Choose from launcher options bundled in this app", AppIconNameActivity.class);
+                });
+        addCollapsibleSection(root, fa ? "پروفایل‌های محیط" : "Environment Profiles",
+                com.veyravault.space.R.drawable.ic_vv_settings_global, true, fa, section -> {
+                    addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_global,
+                            fa ? "تنظیمات اصلی VeyraVault" : "Global App Settings",
+                            fa ? "مقادیر پایه مشترک برای Cloneهایی که Override معتبر ندارند"
+                                    : "Shared defaults for Clones without valid overrides",
+                            ProfileDocumentEditorActivity.class, true);
+                    addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_clone,
+                            fa ? "تنظیمات Cloneها" : "Clone Settings",
+                            fa ? "پروفایل مستقل برای هر برنامه و شماره فضا؛ از بخش فضاها انتخاب کنید"
+                                    : "Independent profile for each app and space; choose a Clone in Spaces",
+                            MainActivity.class);
+                    addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_location,
+                            fa ? "موقعیت مکانی و کنترل‌های سازگاری" : "Advanced Location & Legacy Controls",
+                            fa ? "مدیریت Master GPS و تنظیمات سازگاری قدیمی؛ مستقل از پروفایل کامل"
+                                    : "Manage Master GPS and legacy-compatible controls separately",
+                            GlobalEnvironmentActivity.class);
+                });
+        addCollapsibleSection(root, fa ? "امنیت و حریم خصوصی" : "Security & Privacy",
+                com.veyravault.space.R.drawable.ic_vv_settings_security, false, fa, section -> {
+                    addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_security,
+                            fa ? "امنیت و قفل برنامه" : "Security & App Lock",
+                            fa ? "مدیریت PIN، الگو و سیاست قفل برنامه" : "Manage PIN, Pattern and app-lock policy",
+                            SecuritySettingsActivity.class);
+                    addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_permissions,
+                            fa ? "مجوزها و شفافیت" : "Permissions & Transparency",
+                            fa ? "مشاهده وضعیت واقعی مجوزهای برنامه" : "Review the app's reported permission status",
+                            PermissionsActivity.class);
+                });
+        addCollapsibleSection(root, fa ? "ابزارها و عیب‌یابی" : "Tools & Diagnostics",
+                com.veyravault.space.R.drawable.ic_vv_settings_audit, false, fa, section -> {
+                    addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_about,
+                            fa ? "درباره برنامه و گزارش سازگاری" : "About & Compatibility",
+                            fa ? "اطلاعات نسخه و عیب‌یابی خواندنی" : "Version information and read-only diagnostics",
+                            AboutActivity.class);
+                    addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_pending,
+                            fa ? "بررسی رزروهای شناسه معلق" : "Pending Clone ID Reservations",
+                            fa ? "بررسی وضعیت موتور و آزادسازی دستی فقط برای موارد تأییدشده"
+                                    : "Inspect Engine state; manually release only confirmed-absent reservations",
+                            PendingReservationsActivity.class);
+                    addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_audit,
+                            fa ? "گزارش هم‌پوشانی شناسه Clone" : "Clone Identity Overlap Audit",
+                            fa ? "گزارش فقط‌خواندنی شناسه‌های مجازی مشترک بین بسته‌ها"
+                                    : "Read-only report of virtual user IDs shared across packages",
+                            CloneIdentityDiagnosticsActivity.class);
+                    addFutureBackupSection(section, fa);
+                });
 
         page.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -146,27 +156,10 @@ public class SettingsHubActivity extends BaseActivity {
         LinearLayout actions = new LinearLayout(this);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(0, dp(16), 0, 0);
-        View language = createLanguageAction(fa);
-        actions.addView(language);
-        LinearLayout lockColumn = new LinearLayout(this);
-        lockColumn.setOrientation(LinearLayout.VERTICAL);
-        lockColumn.setGravity(Gravity.CENTER);
-        lockColumn.setPadding(dp(14), 0, 0, 0);
-        lockColumn.addView(createImmediateLockSwitch(fa));
-        ImageView lockIcon = new ImageView(this);
-        lockIcon.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_lock);
-        lockIcon.setColorFilter(UiPalette.accent(this));
-        lockIcon.setContentDescription(fa ? "نماد قفل فوری" : "Instant Lock icon");
-        lockColumn.addView(lockIcon, new LinearLayout.LayoutParams(dp(22), dp(22)));
-        TextView lockLabel = new TextView(this);
-        lockLabel.setText(fa ? "قفل فوری" : "Instant Lock");
-        lockLabel.setTextSize(11f);
-        lockLabel.setTypeface(Typeface.DEFAULT_BOLD);
-        lockLabel.setGravity(Gravity.CENTER);
-        lockLabel.setTextColor(UiPalette.textPrimary(this));
-        lockColumn.addView(lockLabel, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        actions.addView(lockColumn);
+        actions.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        actions.addView(createQuickLockControl(fa), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(actions);
 
         TextView title = new TextView(this);
@@ -183,6 +176,71 @@ public class SettingsHubActivity extends BaseActivity {
         subtitle.setTextColor(UiPalette.textSecondary(this));
         header.addView(subtitle);
         root.addView(header);
+    }
+
+    private interface SectionContentBuilder {
+        void build(LinearLayout content);
+    }
+
+    private void addCollapsibleSection(LinearLayout root, String label, int iconResource,
+                                       boolean initiallyExpanded, boolean fa,
+                                       SectionContentBuilder builder) {
+        LinearLayout group = new LinearLayout(this);
+        group.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setMinimumHeight(dp(56));
+        header.setPadding(dp(14), dp(10), dp(14), dp(10));
+        header.setBackground(roundStroke(UiPalette.surface(this), UiPalette.border(this), dp(17)));
+        header.setClickable(true);
+        header.setFocusable(true);
+        ImageView glyph = new ImageView(this);
+        glyph.setImageResource(iconResource);
+        glyph.setColorFilter(UiPalette.accent(this));
+        glyph.setPadding(dp(8), dp(8), dp(8), dp(8));
+        glyph.setBackground(roundFill(UiPalette.accentSurface(this), dp(13)));
+        header.addView(glyph, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        TextView title = cardTitle(label);
+        title.setTextSize(14f);
+        title.setPadding(dp(11), 0, 0, 0);
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ImageView chevron = new ImageView(this);
+        chevron.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_chevron_right);
+        chevron.setColorFilter(UiPalette.textSecondary(this));
+        header.addView(chevron, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(2), dp(5), dp(2), dp(6));
+        builder.build(content);
+        content.setVisibility(initiallyExpanded ? View.VISIBLE : View.GONE);
+        content.setImportantForAccessibility(initiallyExpanded
+                ? View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        chevron.setRotation(fa ? (initiallyExpanded ? 270f : 180f)
+                : (initiallyExpanded ? 90f : 0f));
+        header.setSelected(initiallyExpanded);
+        header.setContentDescription(label + (initiallyExpanded
+                ? (fa ? "؛ برای بستن لمس کنید" : "; tap to collapse")
+                : (fa ? "؛ برای نمایش زیرشاخه‌ها لمس کنید" : "; tap to expand")));
+        header.setOnClickListener(v -> {
+            boolean expanded = content.getVisibility() != View.VISIBLE;
+            content.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            content.setImportantForAccessibility(expanded
+                    ? View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                    : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            chevron.setRotation(fa ? (expanded ? 270f : 180f) : (expanded ? 90f : 0f));
+            header.setSelected(expanded);
+            header.setContentDescription(label + (expanded
+                    ? (fa ? "؛ برای بستن لمس کنید" : "; tap to collapse")
+                    : (fa ? "؛ برای نمایش زیرشاخه‌ها لمس کنید" : "; tap to expand")));
+        });
+        group.addView(header);
+        group.addView(content);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(10);
+        root.addView(group, params);
     }
 
     private void addSectionTitle(LinearLayout root, String label, String icon) {
@@ -320,7 +378,7 @@ public class SettingsHubActivity extends BaseActivity {
         params.topMargin = dp(8);
         root.addView(card, params);
         if (featured) {
-            card.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_lightblue);
+            card.setBackground(roundStroke(UiPalette.accentSurface(this), UiPalette.accent(this), dp(18)));
         }
     }
 
@@ -350,39 +408,9 @@ public class SettingsHubActivity extends BaseActivity {
     }
 
     private View createBottomNavigation(boolean fa) {
-        LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(Gravity.CENTER);
-        nav.setPadding(dp(6), dp(8), dp(6), dp(8));
-        nav.setBackgroundColor(UiPalette.surface(this));
-        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_dashboard, fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
-        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_spaces, fa ? "فضاها" : "Spaces", MainActivity.class, false);
-        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_add, fa ? "افزودن" : "Add", AddAppActivity.class, false);
-        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_vpn, "VPN", VpnStatusActivity.class, false);
-        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_settings, fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
-        return nav;
+        return createVeyraBottomNavigation(fa, "settings");
     }
 
-    private void addNavItem(LinearLayout nav, int iconResource, String label,
-                            Class<?> target, boolean selected) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(5), dp(7), dp(5), dp(7));
-        item.setMinimumHeight(dp(56));
-        item.setContentDescription(label);
-        if (selected) item.setBackground(roundFill(UiPalette.accentSurface(this), dp(18)));
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(iconResource);
-        icon.setColorFilter(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
-        icon.setContentDescription(label);
-        item.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
-        TextView text = new TextView(this);
-        text.setText(label);
-        text.setTextSize(10f);
-        text.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        text.setTextColor(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
-        item.addView(text);
-        nav.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (!selected) item.setOnClickListener(v -> startActivity(new Intent(this, target)));
-    }
+
+
 }
