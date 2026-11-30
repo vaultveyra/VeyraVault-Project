@@ -20,6 +20,17 @@ assert "CloneStore.getGlobalEnv" not in source
 assert "buildSpaceCard(entry.getKey(), entry.getValue()," in source
 assert "collapsedSpaces.contains(entry.getKey())" in source
 
+# Responsive visual layout must use density-independent, content-aware sizing.
+assert "int availableWidth = Math.max(dp(1)," in source
+assert "int minimumTileWidth = dp(112);" in source
+assert "Math.max(1, Math.min(5, availableWidth / minimumTileWidth))" in source
+assert "int cellWidth = Math.max(dp(1), availableWidth / columnCount);" in source
+assert "grid.setColumnCount(3)" not in source
+assert "emptyTv.setPadding(dp(16), dp(32), dp(16), dp(16));" in source
+assert "tv.setPadding(dp(12), dp(7), dp(12), dp(7));" in source
+assert '"Launch " + item.displayName + " in Space " + item.getSpaceNumber()' in source
+assert 'item.displayName + "; Space " + item.getSpaceNumber()' in source
+
 refresh = source[source.index("private void refreshSpaces()"):source.index("private boolean isCurrentRefresh")]
 assert refresh.index("repository.loadClones") < refresh.index("repository.loadCollapsedSpaces")
 assert refresh.index("if (!cloneResult.isSuccess())") < refresh.index("spacesContainer.removeAllViews()")
