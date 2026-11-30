@@ -2646,3 +2646,58 @@ Safety and scope:
 - No cleanup runs unless Engine absence is independently confirmed.
 - No action is taken against package data, sign-ins, sessions, credentials, accounts, cookies, media or other app-private data in this source task.
 - PR #4 must remain OPEN + DRAFT + UNMERGED; base main. No main changes.
+
+
+42. EXACT CLONE PROFILE CLEANUP — IMPLEMENTATION AND TEST COVERAGE RECORD (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — implementation and source diffs are present; automated execution and exact-head CI remain pending.
+
+Implemented source changes:
+- ProfileDocumentStore.removeCloneDocument(context, packageName, userId):
+  - validates context/identity, supported root and exact Clone document object;
+  - removes only the exact composite packageName#userId document;
+  - preserves Global and every adjacent Clone document;
+  - increments document revision only when an existing document is actually removed; repeated removal is idempotent.
+- ProfileStore.removeCloneOverride(context, packageName, userId):
+  - validates the supported legacy root and exact stored entry;
+  - removes only the exact packageName#userId legacy override;
+  - preserves Global and other Clone entries; repeated removal is idempotent.
+- ProfileRuntimeStatusStore.remove(context, packageName, userId):
+  - validates the supported status schema and exact stored package/user identity;
+  - removes only that Clone's runtime readback record and preserves all other status entries.
+- AsyncCloneRepository.removeClone now requires an explicit engineAbsenceConfirmed=true argument. False/unknown is rejected before any profile mutation.
+- Repository cleanup runs on its serialized worker queue and holds synchronized(CloneStore.class) across strict identity validation, pending-reservation validation, typed document cleanup, legacy profile cleanup, readback cleanup and final CloneStore row removal. This uses the same class monitor as synchronized CloneStore allocation/mutation methods, preventing allocation/reuse races while cleanup is in progress.
+- The CloneStore row is removed last. A failed store read/commit keeps the row present, so the package-scoped user ID remains unavailable. Successful earlier store removals are safe to repeat on retry.
+- MainActivity single and batch uninstall now check Engine.isCloneConfirmedAbsent(packageName,userId) before calling Engine.uninstallClone. This allows a retry to continue host-profile cleanup after a previous Engine uninstall succeeded but profile cleanup did not. The confirmed result is passed explicitly to AsyncCloneRepository.
+- Single-uninstall error text and batch summary now distinguish profile/registry cleanup failures from Engine uninstall failures.
+
+Implementation commits:
+- 2dc77cacd238d85c427667bf1666bfd0d8b4aefe: exact per-Clone cleanup APIs, ordered repository cleanup, Engine-confirmed retry gates, instrumentation and source-contract checks.
+- 1b4ed8c24a496380642811af9eda20b9bb270ef5: harden the cleanup precondition as an explicit required boolean and hold CloneStore.class monitor through the entire cleanup sequence; add a negative precondition test and refine batch/single failure messaging.
+
+Coverage added (not yet executed):
+- ProfileDocumentStoreInstrumentationTest: removes one composite identity; preserves Global, same-package different-user and different-package same-user documents; verifies one revision increment and idempotent repeat.
+- AsyncCloneRepositoryInstrumentationTest: seeds typed, legacy and readback records for three neighboring identities; verifies exact target cleanup and neighbor/Global preservation; verifies a failed legacy read keeps the CloneStore row and allocator from reusing its user ID; verifies unconfirmed Engine absence rejects cleanup without changing the Clone or its typed profile.
+- SharedPreferences in these tests are redirected to dedicated veyra_instrumentation_* namespaces; production user preferences are not touched.
+- scripts/test_profile_document_editor_contract.py now asserts the cleanup order, explicit Engine-absence precondition, shared CloneStore lock and single/batch retry gates. The workflow already invokes this script.
+
+Source-review acceptance:
+- PASS (source review): cleanup targets composite packageName + userId, not numeric userId alone.
+- PASS (source review): Global settings and adjacent Clone profile/readback entries are preserved.
+- PASS (source review): Engine absence is mandatory at both UI flow and repository API boundary.
+- PASS (source review): CloneStore allocation/mutation lock is held until the registry row is released.
+- PASS (source review): partial store cleanup stops and retains CloneStore identity for retry; no account/session/app-data cleanup is added to this feature.
+- NOT VERIFIED: Android instrumentation execution, Python contract script execution, compile/build, API 21/API 27 smoke, source audit, APK audit and actual UI/device behavior. No fresh Actions run is associated with this exact head at this record.
+
+Task states:
+- VERIFIED: Section 41 specification existed before source changes.
+- IMPLEMENTED_NOT_VERIFIED: exact typed profile, legacy profile and runtime-status cleanup methods.
+- IMPLEMENTED_NOT_VERIFIED: AsyncCloneRepository cleanup order, explicit absence guard and CloneStore monitor protection.
+- IMPLEMENTED_NOT_VERIFIED: single/batch Engine-confirmed retry path and failure messaging.
+- IMPLEMENTED_NOT_VERIFIED: Android instrumentation cases and CI-wired Python source contract additions.
+- NOT VERIFIED: execution of any new test/build on this source head.
+- DEFERRED: Persian RTL / English LTR screenshots, Huawei DUB-LX1 physical-device uninstall/retry test, and signed APK for this source.
+
+Safety and scope:
+- The cleanup code changes only VeyraVault's per-Clone typed profile, legacy profile and readback preference entries for the exact composite identity.
+- It does not wipe virtual package private data, accounts, sessions, tokens, cookies, media, Global settings, other Clone profiles, pending reservations, collapsed Spaces, Master GPS, Room state or app source data.
+- No application source changes were made to main. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
