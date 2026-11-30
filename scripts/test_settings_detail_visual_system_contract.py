@@ -7,6 +7,13 @@ hub = (ui / "SettingsHubActivity.java").read_text(encoding="utf-8")
 global_env = (ui / "GlobalEnvironmentActivity.java").read_text(encoding="utf-8")
 security = (ui / "SecuritySettingsActivity.java").read_text(encoding="utf-8")
 permissions = (ui / "PermissionsActivity.java").read_text(encoding="utf-8")
+palette = (ui / "UiPalette.java").read_text(encoding="utf-8")
+main = (ui / "MainActivity.java").read_text(encoding="utf-8")
+add = (ui / "AddAppActivity.java").read_text(encoding="utf-8")
+location = (ui / "SetLocationActivity.java").read_text(encoding="utf-8")
+pending = (ui / "PendingReservationsActivity.java").read_text(encoding="utf-8")
+identity = (ui / "CloneIdentityDiagnosticsActivity.java").read_text(encoding="utf-8")
+app_diag = (ui / "AppCompatibilityDiagnosticsActivity.java").read_text(encoding="utf-8")
 
 # Shared detail shell reuses real language/lock authorities and only finishes the current detail page.
 for marker in (
@@ -154,3 +161,19 @@ print("PASS: Settings Hub header follows the semantic Light/Dark palette and all
 print("PASS: Global Environment keeps asynchronous separate profile/location/Master GPS commits and hook ordering.")
 print("PASS: Security Settings retains the existing PIN/Pattern, Device Admin and timeout authorities.")
 print("PASS: Permissions distinguishes host Android grants from exact-Clone saved metadata and remains read-only.")
+
+# All primary-accent controls share one theme-aware foreground instead of fixed white.
+assert "public static int onAccent(Context context)" in palette
+assert "return isDark(context) ? 0xFF080D2B : Color.WHITE;" in palette
+for source, control in (
+    (base, "icon.setColorFilter(UiPalette.onAccent(this));"),
+    (main, "spaceBadge.setTextColor(UiPalette.onAccent(this));"),
+    (main, "btnSetLoc.setTextColor(UiPalette.onAccent(this));"),
+    (add, "batchConfirmBtn.setTextColor(UiPalette.onAccent(this));"),
+    (global_env, "saveButton.setTextColor(UiPalette.onAccent(this));"),
+    (location, "saveButton.setTextColor(UiPalette.onAccent(this));"),
+    (pending, "refresh.setTextColor(UiPalette.onAccent(this));"),
+    (identity, "refresh.setTextColor(UiPalette.onAccent(this));"),
+    (app_diag, "shareButton.setTextColor(UiPalette.onAccent(this));"),
+):
+    assert control in source, f"Primary accent control is not theme-aware: {control}"
