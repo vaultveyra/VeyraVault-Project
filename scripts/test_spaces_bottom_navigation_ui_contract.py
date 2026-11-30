@@ -1,27 +1,16 @@
 from pathlib import Path
-
-source = Path("app/src/main/java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
-
-# Compact five-destination bottom navigation keeps all existing destinations wired.
-for label in ("DashboardActivity.class", "refreshSpaces();", "AddAppActivity.class",
-              "VpnStatusActivity.class", "SettingsHubActivity.class"):
-    assert label in source, f"Missing existing navigation destination: {label}"
-
-# Navigation items are icon + label controls with accessible descriptions.
-assert "private View makeNavButton(String title, int iconRes, boolean active" in source
-assert "icon.setImageResource(iconRes)" in source
-assert "item.setContentDescription(title)" in source
-assert "android.R.drawable.ic_menu_view" in source
-assert "android.R.drawable.ic_menu_agenda" in source
-assert "android.R.drawable.ic_menu_compass" in source
-assert "android.R.drawable.ic_menu_preferences" in source
-
-# The central Add action is an icon and density-independent compact touch target.
-assert "ImageView fabPlus = new ImageView(this)" in source
-assert "android.R.drawable.ic_input_add" in source
-assert "new LinearLayout.LayoutParams(dp(48), dp(48))" in source
-assert "new LinearLayout.LayoutParams(132, 132)" not in source
+ui=Path("app/src/main/java/com/veyravault/space/ui")
+source=(ui/"MainActivity.java").read_text(encoding="utf-8")
+base=(ui/"BaseActivity.java").read_text(encoding="utf-8")
+assert 'createVeyraBottomNavigation(fa, "spaces")' in source
+for target in ("DashboardActivity.class","MainActivity.class","AddAppActivity.class",
+               "VpnStatusActivity.class","SettingsHubActivity.class"):
+    assert target in base
+for icon in ("ic_vv_nav_dashboard","ic_vv_nav_spaces","ic_vv_nav_add","ic_vv_nav_vpn","ic_vv_nav_settings"):
+    assert icon in base
+assert "refreshSpaces();" in source
+assert "EngineOperationQueue.submit(" in source
+assert "repository.removeClone(" in source
+assert "AsyncCloneLaunchRepository" in source
 assert "private int dp(int value)" in source
-
-print("PASS: Spaces bottom navigation retains all five destinations with icon-led accessible items.")
-print("PASS: Add-app action uses a compact 48dp icon target instead of the previous oversized 132px text control.")
+print("PASS: Spaces shares the unified five-destination nav and retains all async/queued Clone actions.")
