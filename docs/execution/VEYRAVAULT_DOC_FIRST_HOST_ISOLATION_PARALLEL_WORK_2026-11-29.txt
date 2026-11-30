@@ -6343,3 +6343,58 @@ Acceptance and safety:
 
 Rollback:
 - Revert only the action-sheet presentation commit if layout, accessibility, compile or action-routing regression appears. Never clear or uninstall user data as a rollback or test step.
+
+54.0.38 IMPLEMENTATION RECORD — ADAPTIVE CLONE ACTION SHEET AND WARNING ROLE VISUALS (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. The presentation source and regression contract are committed and read back. No fresh exact-head CI/device validation is claimed yet.
+
+Source:
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java
+- Previous blob: 05e44d896f2b9ab21fccd0580186fbb7e19f6372
+- Current blob: 1ffff6e8c081b01978dc5c8a628b06070666e8e6
+- Implementation commit: 5b1ec00e0c647c8aa70d605ff82063e20086c4cf; follow-up explicit GridLayout cell-spec commit: 0fb26c4ebf5833e37410ede9d752d79feeb23b50.
+- The Clone action sheet now calculates 2 or 3 columns from the available width and a 112dp minimum tile width. It clamps available and per-tile width to at least 1dp.
+- The sheet now uses a compact responsive top app icon (88dp) and a 16/16/16/24dp content inset instead of an oversized fixed content inset.
+- Action tiles use layered theme-aware surfaces, 18dp card corners, subtle elevation, a 54dp icon surface, bold readable label, and density-independent spacing.
+- Ordinary actions use the elevated semantic surface with brand-blue icon accent. Stop, Clear App Data, Uninstall and Batch Uninstall use the semantic warning surface and error foreground.
+- Every action tile accessibility description includes the visible action label, the exact Clone display name, and the canonical Space number.
+- All ten action cards remain in their previous order and are still created from the same exact CloneEntry item.
+
+Preserved operation routing:
+- Add to Home → ShortcutHelper.addCloneToHome(MainActivity.this, item).
+- Rename → showRenameDialog(item).
+- Duplicate → duplicateCloneWithPreflight(item).
+- Device Identity → showPerCloneDeviceIdentityDialog(item).
+- Clone Environment → CloneEnvironmentProfileActivity with exact packageName and userId extras.
+- Permissions → PermissionsActivity with exact packageName and userId extras.
+- Stop → existing EngineOperationQueue.submit(() -> Engine.stopClone(item.packageName, item.userId), ...) and existing text explicitly reports dispatch acceptance, not verified process termination.
+- Clear Data → existing confirmClearCloneData(item).
+- Uninstall → existing confirmUninstallClone(item).
+- Batch Uninstall → existing showBatchUninstallDialog().
+- No new Engine mutation, repository operation, confirmation bypass or data-clearing shortcut was introduced.
+
+Regression contract:
+- scripts/test_secondary_detail_visual_system_contract.py
+- Prior blob: bfbdb83e939615ed3670bf4aa84e2bd45051cfb1.
+- Updated blob: c5291b4d6863bb335a19f15217936c9042a2cb7c.
+- Contract now checks dynamic 112dp minimum-column sizing, explicit GridLayout cell specs, dp geometry, all ten action entries, exact Clone/Space accessibility context, warning surfaces, and existing Stop/Clear/Uninstall/Batch action destinations and status text.
+- The pre-existing Clone provisioning/uninstall/Engine queue contracts remain in place; no test was removed or relaxed.
+
+Safety:
+- Only MainActivity presentation geometry/surfaces/accessibility and the relevant source contract were changed in this slice.
+- No CloneStore schema/row, Space number, package/user mapping, reservation journal, profile, account/session/token/cookie/database/media/private app data, Engine semantics, permission or network/GPS/VPN state was changed.
+- No new package scan, image/network call, background thread or heavy visual effect was added to the action sheet.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Verification:
+- Source and test blobs were fetched back from the target branch after the commits.
+- No fresh Actions run is recorded for this head. The last user-confirmed successful run #1690 (46500222518) predates the 54.0.37/54.0.38 source changes and is not evidence for this slice.
+- No physical-device screenshot, tap test or scroll/touch test is claimed.
+- Status therefore remains IMPLEMENTED_NOT_VERIFIED, not VERIFIED_FOR_CI or VERIFIED_ON_DEVICE.
+
+Checklist:
+[ x ] SPACES_CLONE_ACTION_SHEET_ADAPTIVE_GRID_IMPLEMENTED.
+[ x ] SPACES_CLONE_ACTION_SHEET_WARNING_ROLES_AND_ACCESSIBILITY_IMPLEMENTED.
+[ x ] SPACES_CLONE_ACTION_ROUTING_PRESERVED_IN_SOURCE_REVIEW.
+[ x ] SPACES_ACTION_SHEET_REGRESSION_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
+[ ] FINAL_DEVICE_VISUAL_REVIEW.
