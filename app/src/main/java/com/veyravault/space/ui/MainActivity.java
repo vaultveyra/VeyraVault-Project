@@ -54,7 +54,7 @@ public class MainActivity extends BaseActivity {
     private TextView globalProfileSummary;
 
     private static final int SPACE_CARDS_PER_BATCH = 1;
-    private static final int CLONE_TILES_PER_BATCH = 18;
+    private static final int CLONE_TILES_PER_BATCH = 8;
     private static final long SPACES_RENDER_FRAME_DELAY_MS = 16L;
 
     private static final class SpaceCardRender {
