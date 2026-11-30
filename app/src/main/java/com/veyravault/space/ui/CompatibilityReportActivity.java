@@ -44,8 +44,7 @@ public class CompatibilityReportActivity extends BaseActivity {
         Button cloneDiagnostics = new Button(this);
         cloneDiagnostics.setAllCaps(false);
         cloneDiagnostics.setText(fa ? "عیب‌یابی اختصاصی Cloneها" : "Per-Clone App Diagnostics");
-        cloneDiagnostics.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_lightblue);
-        cloneDiagnostics.setTextColor(UiPalette.textPrimary(this));
+        styleVeyraSecondaryAction(cloneDiagnostics);
         cloneDiagnostics.setOnClickListener(v ->
                 startActivity(new android.content.Intent(
                         CompatibilityReportActivity.this, AppCompatibilityDiagnosticsActivity.class)));
