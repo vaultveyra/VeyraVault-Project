@@ -2280,3 +2280,45 @@ Task state:
 - IMPLEMENTED_NOT_VERIFIED: updated source-contract assertions.
 - VERIFIED on prior head only: 105-field lazy materialization, bilingual rendering, 142/142 Android14 suite, API21/API27 and unsigned APK audit (Run #1679).
 - NOT_VERIFIED on new head: source-contract, compilation, instrumentation, screenshots and physical Huawei DUB-LX1.
+
+
+34. CORRECTION — GLOBAL / CLONE EDITOR HEADER SOURCE-TO-SPEC GAP (2026-11-30)
+Status: SPEC_RECORDED — correction implementation and verification pending.
+Audit evidence at HEAD 2b65d07a0a18d3b8b2f0a52b868dd03160ae042f:
+- addEditorHeader() is called from showLoading(), but buildEditor() (the actual loaded editor) still calls root.addView(title()) and does not call addEditorHeader().
+- addEditorHeader() currently renders only a plain VeyraVault text line, title and generic scope text. It does not reuse bg_settings_wave or ic_veyra_shield_mark and does not render the approved brand tagline.
+- The loaded Clone editor's identity card contains display name / package / Space number, but the same validated identity is absent from the header.
+- The current source therefore does not satisfy the previously recorded Section 32/33 branded-header acceptance criteria. The previous Section 33 implementation status must be treated as overstated until corrected; the implementation is PARTIAL / NOT VERIFIED.
+Required correction:
+A. Make the actual loaded Global and Clone editor call the branded header builder exactly once. Loading UI may use a lightweight loading state; it must not be the only place where the brand header appears.
+B. Reuse the existing Settings Hub resources bg_settings_wave and ic_veyra_shield_mark, with a meaningful shield contentDescription, brand name and bilingual tagline. Do not add duplicate artwork.
+C. Show a localized page title and an explicit, unambiguous scope chip: Global App Settings / تنظیمات اصلی VeyraVault or Clone-specific Settings / تنظیمات اختصاصی Clone.
+D. For Clone mode, show the validated CloneStore display name, packageName and canonical CloneStore getSpaceNumber() in the header. Do not infer the Space number arithmetically and do not trust intent extras without exact composite-identity registry validation.
+E. Keep the identity/context card and per-field precedence explanation as distinct readable cards. Preserve all existing controls, runtime/readback summaries, isolation boundary, location controls, summary/search, category ordering, lazy category materialization, field-scoped async persistence and five-item bottom navigation.
+F. Preserve Global / Clone precedence, exact composite identity, host-isolation, all persistence and runtime behavior. No changes to CloneStore, profile schema/resolver/storage, Engine, location hooks, VPN, lock, account/session/token/cookie, Room, manifest permissions or app-private data.
+G. Keep RTL Persian and LTR English, accessible content descriptions, vector assets, theme-aware surfaces and existing page spacing. Do not introduce emoji icons or fake Save All behavior.
+Acceptance criteria:
+1. The loaded Global editor visibly contains wave backdrop, shield, brand, tagline, Global title and Global scope chip.
+2. The loaded Clone editor visibly contains wave backdrop, shield, brand, tagline, Clone title and Clone scope chip, plus validated app display name, exact package name and canonical Space number.
+3. The loading state does not substitute for the loaded header; header builder is called from buildEditor exactly once.
+4. Identity and precedence cards remain separate and readable.
+5. Five bottom-navigation destinations remain intact.
+6. Initial build does not eagerly create any of the 105 field cards; category materialization remains lazy and search still materializes matching categories.
+7. Updated source contract passes; Android compile, focused bilingual/lazy instrumentation, Android 14 full suite, API 21 and API 27 compatibility, source/APK audit all pass on the exact corrected head.
+8. Capture actual loaded-screen screenshots in Persian RTL and English LTR for both Global and Clone contexts where test infrastructure supports it. Review screenshots before any visual parity claim.
+9. PR #4 remains OPEN + DRAFT + UNMERGED; no direct main changes.
+Execution sequence:
+1. This amendment is committed and verified before source edits.
+2. Inspect existing SettingsHub header and exact editor layout; reuse existing resources and compatible APIs.
+3. Correct addEditorHeader() and buildEditor() with minimal scoped edits.
+4. Update source contract to test the actual loaded editor call and branded assets/copy/identity.
+5. Run focused contract and Android tests; inspect exact CI run and artifacts.
+6. Update this execution TXT with evidence-based task states and any remaining gaps.
+Rollback/recovery:
+- Revert only the dedicated header correction commit if compile/layout/contract checks fail; preserve prior profile/runtime and navigation work.
+- Do not reset branch, rewrite history, force-push, merge, or alter PR state.
+Task states:
+- SPEC_RECORDED: source-to-spec discrepancy and corrective acceptance criteria.
+- IN_PROGRESS: exact source audit completed.
+- NOT_STARTED: corrective source edit and updated verification.
+- BLOCKED from VERIFIED: no CI workflow run/status is currently associated with HEAD 2b65d07a0a18d3b8b2f0a52b868dd03160ae042f; previous Run #1679 validates an earlier head only.
