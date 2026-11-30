@@ -74,101 +74,148 @@ public class DashboardActivity extends BaseActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         final boolean fa = LocaleHelper.isPersian(this);
+
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setBackgroundColor(UiPalette.page(getApplicationContext()));
+        shell.setBackgroundColor(UiPalette.page(this));
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(24),dp(28),dp(24),dp(32));
-        root.setBackgroundColor(UiPalette.page(getApplicationContext()));
+        root.setPadding(dp(16), dp(12), dp(16), dp(18));
+        root.setBackgroundColor(UiPalette.page(this));
         scroll.addView(root);
         shell.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView title = new TextView(this);
-        title.setText("VeyraVault");
-        title.setTextSize(26);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(this));
-        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        header.addView(createLanguageAction(fa));
-        header.addView(createImmediateLockSwitch(fa));
-        root.addView(header);
-        TextView subtitle = new TextView(this);
-        subtitle.setText(fa ? "مرکز مدیریت فضاهای شما" : "Your multi-space control center");
-        subtitle.setTextSize(14); subtitle.setTextColor(UiPalette.muted(getApplicationContext()));
-        subtitle.setPadding(0,dp(6),0,dp(20)); root.addView(subtitle);
-        LinearLayout stats = new LinearLayout(this);
-        stats.setOrientation(LinearLayout.HORIZONTAL);
-        final TextView cloneCount = (TextView) ((LinearLayout) statCard(fa ? "کلون‌ها" : "Clones", "…")).getChildAt(0);
-        LinearLayout cloneCard = (LinearLayout) cloneCount.getParent();
-        stats.addView(cloneCard, new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1));
-        final TextView spaceCount = (TextView) ((LinearLayout) statCard(fa ? "فضاهای استفاده‌شده" : "Spaces used", "…")).getChildAt(0);
-        LinearLayout spaceCard = (LinearLayout) spaceCount.getParent();
-        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1);
-        second.setMargins(dp(10),0,0,0);
-        stats.addView(spaceCard, second);
-        root.addView(stats);
 
-        // Live city clocks use Android TextClock and explicit IANA time zones.
+        // Utility controls share the exact same real language and authenticated lock actions.
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(android.view.Gravity.CENTER);
+        actions.addView(createLanguageAction(fa));
+        View actionGap = new View(this);
+        actions.addView(actionGap, new LinearLayout.LayoutParams(dp(10), 1));
+        actions.addView(createQuickLockControl(fa));
+        root.addView(actions);
+
+        // Lightweight brand hero: vector shield only; no remote image or bitmap decoding.
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.HORIZONTAL);
+        brand.setGravity(android.view.Gravity.CENTER);
+        brand.setPadding(0, dp(12), 0, dp(4));
+        ImageView shield = new ImageView(this);
+        shield.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_vpn);
+        shield.setColorFilter(UiPalette.accent(this));
+        shield.setContentDescription(fa ? "نشان VeyraVault" : "VeyraVault shield");
+        brand.addView(shield, new LinearLayout.LayoutParams(dp(42), dp(42)));
+
+        LinearLayout brandCopy = new LinearLayout(this);
+        brandCopy.setOrientation(LinearLayout.VERTICAL);
+        brandCopy.setPadding(dp(10), 0, dp(10), 0);
+        TextView brandName = new TextView(this);
+        brandName.setText("VeyraVault");
+        brandName.setTextSize(24f);
+        brandName.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        brandName.setTextColor(UiPalette.textPrimary(this));
+        brandCopy.addView(brandName);
+        TextView tagline = new TextView(this);
+        tagline.setText(fa ? "امنیت، آزادی، آرامش" : "Secure spaces. Independent by design.");
+        tagline.setTextSize(11f);
+        tagline.setTextColor(UiPalette.muted(this));
+        brandCopy.addView(tagline);
+        brand.addView(brandCopy);
+        root.addView(brand);
+
+        // Centered page title with thin semantic dividers.
+        LinearLayout pageTitleRow = new LinearLayout(this);
+        pageTitleRow.setOrientation(LinearLayout.HORIZONTAL);
+        pageTitleRow.setGravity(android.view.Gravity.CENTER);
+        pageTitleRow.setPadding(0, dp(14), 0, dp(8));
+        View leftRule = new View(this);
+        leftRule.setBackgroundColor(UiPalette.divider(this));
+        pageTitleRow.addView(leftRule, new LinearLayout.LayoutParams(0, dp(1), 1f));
+        TextView pageTitle = new TextView(this);
+        pageTitle.setText(fa ? "داشبورد" : "Dashboard");
+        pageTitle.setTextSize(23f);
+        pageTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        pageTitle.setTextColor(UiPalette.textPrimary(this));
+        pageTitle.setGravity(android.view.Gravity.CENTER);
+        pageTitle.setPadding(dp(14), 0, dp(14), 0);
+        pageTitleRow.addView(pageTitle);
+        View rightRule = new View(this);
+        rightRule.setBackgroundColor(UiPalette.divider(this));
+        pageTitleRow.addView(rightRule, new LinearLayout.LayoutParams(0, dp(1), 1f));
+        root.addView(pageTitleRow);
+
+        // The two live clocks lead the first viewport, as requested by the Dashboard reference.
         LinearLayout clocks = new LinearLayout(this);
         clocks.setOrientation(LinearLayout.HORIZONTAL);
-        clocks.setPadding(0, dp(14), 0, dp(4));
+        clocks.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        clocks.setPadding(0, dp(6), 0, dp(4));
         clocks.addView(clockCard(fa ? "تهران" : "Tehran", "Asia/Tehran", fa, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams nyLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        nyLp.setMargins(dp(10), 0, 0, 0);
+        LinearLayout.LayoutParams nyLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        nyLp.setMarginStart(dp(10));
         clocks.addView(clockCard(fa ? "نیویورک" : "New York", "America/New_York", fa, false), nyLp);
         root.addView(clocks);
 
-        TextView deviceInfo = new TextView(this);
-        deviceInfo.setText((fa ? "دستگاه: " : "Device: ") + Build.MANUFACTURER + " " + Build.MODEL
-                + "  •  Android " + Build.VERSION.RELEASE);
-        deviceInfo.setTextSize(12);
-        deviceInfo.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        deviceInfo.setPadding(0, dp(12), 0, dp(4));
-        root.addView(deviceInfo);
+        // Host device facts and saved virtual metadata are kept separate and clearly labelled.
+        String hostDevice = (fa ? "دستگاه میزبان: " : "Host device: ")
+                + Build.MANUFACTURER + " " + Build.MODEL
+                + "  •  Android " + Build.VERSION.RELEASE;
+        final TextView deviceInfo = addSummaryCard(root,
+                fa ? "اطلاعات دستگاه" : "Device information", hostDevice);
 
         final TextView networkSummary = addSummaryCard(root,
-                fa ? "شبکه میزبان" : "Host Network",
-                fa ? "در حال بررسی وضعیت اتصال…" : "Checking connectivity…");
-        final TextView profileSummary = addSummaryCard(root,
-                fa ? "محیط مؤثر آخرین Clone" : "Effective Environment — Last Clone",
-                fa ? "در حال خواندن پروفایل‌ها…" : "Reading environment profiles…");
+                fa ? "وضعیت VPN و شبکه سیستم" : "System VPN & network status",
+                fa ? "در حال مشاهده وضعیت واقعی Android…" : "Observing Android system state…");
         final TextView globalMetadataSummary = addSummaryCard(root,
-                fa ? "مشخصات سراسری ذخیره‌شده (فقط Metadata)" : "Saved Global Device Metadata",
-                fa ? "در حال خواندن اطلاعات…" : "Reading saved metadata…");
-        platformSecuritySummary = addSummaryCard(root,
-                fa ? "وضعیت امنیت و موتور (فقط خواندنی)" : "Security & Engine Status (Read-only)",
-                fa ? "در حال بررسی وضعیت‌ها…" : "Checking read-only status…");
-        addSummaryCard(root,
-                fa ? "IP عمومی" : "Public IP",
-                fa ? "بررسی نشده است؛ داشبورد هیچ درخواست جست‌وجوی IP به سرویس خارجی ارسال نکرده است."
-                   : "Not checked. The Dashboard has not sent a public-IP lookup request to an external service.");
+                fa ? "مشخصات عمومی ذخیره‌شده (فقط Metadata)" : "Saved Global metadata (metadata only)",
+                fa ? "در حال خواندن اطلاعات ذخیره‌شده…" : "Reading saved metadata…");
+        final TextView profileSummary = addSummaryCard(root,
+                fa ? "خلاصه پروفایل مؤثر Clone" : "Effective Clone profile summary",
+                fa ? "در حال خواندن پروفایل‌ها…" : "Reading profile documents…");
 
         networkSummary.setText(describeHostNetwork(fa));
         loadGlobalDeviceMetadata(globalMetadataSummary, fa);
 
+        addSectionHeading(root, fa ? "آمار فضاهای شما" : "Your spaces");
+        LinearLayout stats = new LinearLayout(this);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        final LinearLayout cloneCard = statCard(fa ? "تعداد کلون‌ها" : "Clones", "…");
+        final TextView cloneCount = (TextView) cloneCard.getChildAt(0);
+        stats.addView(cloneCard, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final LinearLayout spaceCard = statCard(fa ? "تعداد فضاها" : "Spaces", "…");
+        final TextView spaceCount = (TextView) spaceCard.getChildAt(0);
+        LinearLayout.LayoutParams spaceParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        spaceParams.setMarginStart(dp(10));
+        stats.addView(spaceCard, spaceParams);
+        root.addView(stats);
+
         final TextView registryStatus = new TextView(this);
-        registryStatus.setTextSize(12);
-        registryStatus.setTextColor(UiPalette.error(getApplicationContext()));
-        registryStatus.setPadding(0,dp(8),0,0);
+        registryStatus.setTextSize(12f);
+        registryStatus.setTextColor(UiPalette.error(this));
+        registryStatus.setPadding(dp(4), dp(8), dp(4), 0);
         registryStatus.setVisibility(View.GONE);
         root.addView(registryStatus);
+
+        // Strict async repository read: never block first-frame rendering or guess zero counts.
         AsyncCloneRepository.getInstance(getApplicationContext()).loadClones(
                 new AsyncCloneRepository.Callback<List<CloneStore.CloneEntry>>() {
-                    @Override public void onComplete(AsyncCloneRepository.Result<List<CloneStore.CloneEntry>> result) {
+                    @Override public void onComplete(
+                            AsyncCloneRepository.Result<List<CloneStore.CloneEntry>> result) {
                         if (isFinishing() || isDestroyed()) return;
                         if (!result.isSuccess() || result.getValue() == null) {
                             cloneCount.setText("—");
                             spaceCount.setText("—");
                             registryStatus.setText(fa
-                                    ? "خواندن فهرست فضاها ناموفق بود؛ آمار نمایش‌داده نمی‌شود."
-                                    : "Could not validate the Space registry; counts are unavailable.");
+                                    ? "خواندن فهرست فضاها ناموفق بود؛ آمار در دسترس نیست."
+                                    : "The Space registry could not be validated; counts are unavailable.");
                             registryStatus.setVisibility(View.VISIBLE);
                             profileSummary.setText(fa
                                     ? "پروفایل مؤثر در دسترس نیست؛ فهرست Clone قابل اعتبارسنجی نبود."
@@ -176,48 +223,110 @@ public class DashboardActivity extends BaseActivity {
                             return;
                         }
                         Set<Integer> spaces = new HashSet<Integer>();
-                        for (CloneStore.CloneEntry clone : result.getValue()) spaces.add(clone.getSpaceNumber());
+                        for (CloneStore.CloneEntry clone : result.getValue()) {
+                            spaces.add(clone.getSpaceNumber());
+                        }
                         cloneCount.setText(String.valueOf(result.getValue().size()));
                         spaceCount.setText(String.valueOf(spaces.size()));
                         loadEffectiveProfileSummary(result.getValue(), profileSummary, fa);
                     }
                 });
-        addAction(root,fa ? "مدیریت فضاها" : "Manage Spaces",fa ? "مشاهده و اجرای کلون‌های موجود" : "View and launch your existing clones",new View.OnClickListener(){@Override public void onClick(View v){startActivity(new Intent(DashboardActivity.this,MainActivity.class));finish();}});
-        addAction(root,fa ? "افزودن برنامه" : "Add an App",fa ? "ساخت کلون جدید در یک فضای مستقل" : "Create a clone in an independent space",new View.OnClickListener(){@Override public void onClick(View v){startActivity(new Intent(DashboardActivity.this,AddAppActivity.class));}});
-        addAction(root,"VPN",fa ? "وضعیت VPN سیستم و قابلیت فعلی برنامه" : "System VPN status and current app capability",new View.OnClickListener(){@Override public void onClick(View v){startActivity(new Intent(DashboardActivity.this,VpnStatusActivity.class));}});
-        addAction(root,fa ? "تنظیمات" : "Settings",fa ? "زبان، محیط سراسری، امنیت و گزارش سازگاری" : "Language, global environment, security and diagnostics",new View.OnClickListener(){@Override public void onClick(View v){startActivity(new Intent(DashboardActivity.this,SettingsHubActivity.class));}});
+
+        platformSecuritySummary = addSummaryCard(root,
+                fa ? "وضعیت امنیت و موتور (فقط خواندنی)" : "Security & Engine status (read-only)",
+                fa ? "وضعیت پس از بازشدن نشست احراز‌شده خوانده می‌شود."
+                   : "Read-only status is loaded while the authenticated session is active.");
+
+        addSummaryCard(root,
+                fa ? "نشانی IP عمومی" : "Public IP",
+                fa ? "بررسی نشده است؛ هیچ درخواست IP به سرویس بیرونی ارسال نشده است."
+                   : "Not checked. No public-IP lookup request has been sent to an external service.");
+
+        addSectionHeading(root, fa ? "دسترسی سریع" : "Quick actions");
+        addAction(root, com.veyravault.space.R.drawable.ic_vv_nav_spaces,
+                fa ? "مدیریت فضاها" : "Manage Spaces",
+                fa ? "مشاهده و اجرای Cloneهای موجود" : "View and launch your existing Clones",
+                v -> {
+                    startActivity(new Intent(DashboardActivity.this, MainActivity.class));
+                    finish();
+                });
+        addAction(root, com.veyravault.space.R.drawable.ic_vv_nav_add,
+                fa ? "افزودن برنامه" : "Add an app",
+                fa ? "ساخت Clone جدید در فضای مستقل" : "Create a Clone in an independent Space",
+                v -> startActivity(new Intent(DashboardActivity.this, AddAppActivity.class)));
+        addAction(root, com.veyravault.space.R.drawable.ic_vv_nav_vpn,
+                "VPN", fa ? "مشاهده وضعیت واقعی VPN سیستم" : "View the observed Android VPN state",
+                v -> startActivity(new Intent(DashboardActivity.this, VpnStatusActivity.class)));
+        addAction(root, com.veyravault.space.R.drawable.ic_vv_nav_settings,
+                fa ? "تنظیمات" : "Settings",
+                fa ? "پروفایل عمومی، امنیت، زبان و عیب‌یابی" : "Global profile, security, language and diagnostics",
+                v -> startActivity(new Intent(DashboardActivity.this, SettingsHubActivity.class)));
+
         TextView zone = new TextView(this);
-        zone.setText((fa ? "منطقه زمانی دستگاه: " : "Device time zone: ") + TimeZone.getDefault().getID());
-        zone.setTextSize(12); zone.setTextColor(UiPalette.muted(getApplicationContext())); zone.setPadding(0,dp(18),0,0); root.addView(zone);
+        zone.setText((fa ? "منطقه زمانی دستگاه میزبان: " : "Host device time zone: ")
+                + TimeZone.getDefault().getID());
+        zone.setTextSize(11f);
+        zone.setTextColor(UiPalette.muted(this));
+        zone.setGravity(android.view.Gravity.CENTER);
+        zone.setPadding(0, dp(14), 0, dp(4));
+        root.addView(zone);
+
         shell.addView(createVeyraBottomNavigation(fa, "dashboard"));
         setContentView(shell);
     }
 
-    
+    private android.graphics.drawable.GradientDrawable dashboardCardBackground() {
+        android.graphics.drawable.GradientDrawable shape =
+                new android.graphics.drawable.GradientDrawable();
+        shape.setColor(UiPalette.surfaceElevated(this));
+        shape.setCornerRadius(dp(18));
+        shape.setStroke(dp(1), UiPalette.border(this));
+        return shape;
+    }
 
+    private void addSectionHeading(LinearLayout root, String label) {
+        TextView heading = new TextView(this);
+        heading.setText(label);
+        heading.setTextSize(15f);
+        heading.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        heading.setTextColor(UiPalette.textPrimary(this));
+        heading.setPadding(dp(3), dp(16), dp(3), dp(7));
+        root.addView(heading);
+    }
 
-
-private TextView addSummaryCard(LinearLayout root, String heading, String initialValue) {
+    private TextView addSummaryCard(LinearLayout root, String heading, String initialValue) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        card.setBackground(dashboardCardBackground());
+        card.setElevation(dp(2));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(10);
 
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        View marker = new View(this);
+        marker.setBackgroundColor(UiPalette.accent(this));
+        titleRow.addView(marker, new LinearLayout.LayoutParams(dp(3), dp(19)));
+
         TextView title = new TextView(this);
         title.setText(heading);
         title.setTextSize(14f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        card.addView(title);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        title.setTextColor(UiPalette.textPrimary(this));
+        title.setPadding(dp(9), 0, dp(4), 0);
+        titleRow.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(titleRow);
 
         TextView value = new TextView(this);
         value.setText(initialValue);
-        value.setTextSize(12f);
-        value.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        value.setPadding(0, dp(6), 0, 0);
+        value.setTextSize(12.5f);
+        value.setTextColor(UiPalette.textSecondary(this));
+        value.setLineSpacing(dp(2), 1f);
+        value.setPadding(0, dp(8), 0, 0);
         card.addView(value);
 
         root.addView(card, params);
@@ -481,29 +590,36 @@ private TextView addSummaryCard(LinearLayout root, String heading, String initia
     private View clockCard(String city, String zoneId, boolean fa, boolean jalaliDate) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(14), dp(14), dp(14));
-        card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        card.setGravity(android.view.Gravity.CENTER);
+        card.setPadding(dp(10), dp(13), dp(10), dp(13));
+        card.setMinimumHeight(dp(150));
+        card.setBackground(dashboardCardBackground());
+        card.setElevation(dp(2));
+
         TextView label = new TextView(this);
         label.setText(city);
-        label.setTextSize(12);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        label.setTextColor(UiPalette.textSecondary(getApplicationContext()));
+        label.setTextSize(15f);
+        label.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        label.setTextColor(UiPalette.textPrimary(this));
+        label.setGravity(android.view.Gravity.CENTER);
         card.addView(label);
 
         TextClock clock = new TextClock(this);
-        // Both format branches intentionally use 12-hour time to match the product specification.
+        // Keep the live IANA-zone clock and a separate meridiem marker for readable time.
         clock.setFormat24Hour("hh:mm:ss a");
         clock.setFormat12Hour("hh:mm:ss a");
         clock.setTimeZone(zoneId);
-        clock.setTextSize(25);
-        clock.setTypeface(Typeface.DEFAULT_BOLD);
-        clock.setTextColor(UiPalette.accent(getApplicationContext()));
-        clock.setPadding(0, dp(5), 0, 0);
+        clock.setTextSize(23f);
+        clock.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        clock.setTextColor(UiPalette.accent(this));
+        clock.setGravity(android.view.Gravity.CENTER);
+        clock.setPadding(0, dp(8), 0, dp(2));
         card.addView(clock);
 
         TextView date = new TextView(this);
-        date.setTextSize(11);
-        date.setTextColor(UiPalette.muted(getApplicationContext()));
+        date.setTextSize(11f);
+        date.setTextColor(UiPalette.textSecondary(this));
+        date.setGravity(android.view.Gravity.CENTER);
         date.setPadding(0, dp(4), 0, 0);
         Runnable updateDate = () -> {
             long now = System.currentTimeMillis();
@@ -515,8 +631,6 @@ private TextView addSummaryCard(LinearLayout root, String heading, String initia
                     : (fa ? "تاریخ میلادی: " : "Gregorian date: ")) + formatted);
         };
         updateDate.run();
-        // TextClock has no OnTimeChangedListener API. Refresh the date once per minute
-        // on the main thread so midnight/time-zone changes are reflected without leaks.
         Runnable refreshTask = new Runnable() {
             @Override public void run() {
                 if (isFinishing() || isDestroyed()) return;
@@ -530,8 +644,10 @@ private TextView addSummaryCard(LinearLayout root, String heading, String initia
 
         TextView zone = new TextView(this);
         zone.setText(zoneId);
-        zone.setTextSize(10);
-        zone.setTextColor(UiPalette.muted(getApplicationContext()));
+        zone.setTextSize(10f);
+        zone.setTextColor(UiPalette.muted(this));
+        zone.setGravity(android.view.Gravity.CENTER);
+        zone.setPadding(0, dp(4), 0, 0);
         card.addView(zone);
         return card;
     }
@@ -540,18 +656,86 @@ private TextView addSummaryCard(LinearLayout root, String heading, String initia
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private View statCard(String label,String value) {
-        LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16),dp(18),dp(16),dp(18)); card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
-        TextView number=new TextView(this); number.setText(value); number.setTextSize(25); number.setTypeface(Typeface.DEFAULT_BOLD); number.setTextColor(UiPalette.accent(getApplicationContext())); card.addView(number);
-        TextView caption=new TextView(this); caption.setText(label); caption.setTextSize(12); caption.setTextColor(UiPalette.textSecondary(getApplicationContext())); card.addView(caption); return card;
+    private LinearLayout statCard(String label, String value) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(android.view.Gravity.CENTER);
+        card.setPadding(dp(12), dp(16), dp(12), dp(15));
+        card.setBackground(dashboardCardBackground());
+        card.setElevation(dp(2));
+
+        TextView number = new TextView(this);
+        number.setText(value);
+        number.setTextSize(29f);
+        number.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        number.setTextColor(UiPalette.accent(this));
+        number.setGravity(android.view.Gravity.CENTER);
+        card.addView(number);
+
+        TextView caption = new TextView(this);
+        caption.setText(label);
+        caption.setTextSize(12f);
+        caption.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        caption.setTextColor(UiPalette.textSecondary(this));
+        caption.setGravity(android.view.Gravity.CENTER);
+        caption.setPadding(0, dp(5), 0, 0);
+        card.addView(caption);
+        return card;
     }
-    private void addAction(LinearLayout root,String heading,String detail,View.OnClickListener click) {
-        LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(18),dp(16),dp(18),dp(16));
-        card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT); lp.topMargin=dp(12);
-        TextView h=new TextView(this); h.setText(heading); h.setTextSize(16); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextColor(UiPalette.textPrimary(getApplicationContext())); card.addView(h);
-        TextView d=new TextView(this); d.setText(detail); d.setTextSize(12); d.setTextColor(UiPalette.muted(getApplicationContext())); d.setPadding(0,dp(5),0,0); card.addView(d);
-        card.setOnClickListener(click); root.addView(card,lp);
+
+    private void addAction(LinearLayout root, int iconResource, String heading,
+                           String detail, View.OnClickListener click) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setBackground(dashboardCardBackground());
+        card.setElevation(dp(1));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(9);
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconResource);
+        icon.setColorFilter(UiPalette.accent(this));
+        icon.setPadding(dp(10), dp(10), dp(10), dp(10));
+        android.graphics.drawable.GradientDrawable iconSurface =
+                new android.graphics.drawable.GradientDrawable();
+        iconSurface.setColor(UiPalette.accentSurface(this));
+        iconSurface.setCornerRadius(dp(14));
+        icon.setBackground(iconSurface);
+        icon.setContentDescription(heading);
+        card.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
+
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(dp(12), 0, dp(8), 0);
+        TextView h = new TextView(this);
+        h.setText(heading);
+        h.setTextSize(14f);
+        h.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        h.setTextColor(UiPalette.textPrimary(this));
+        copy.addView(h);
+        TextView d = new TextView(this);
+        d.setText(detail);
+        d.setTextSize(11.5f);
+        d.setTextColor(UiPalette.muted(this));
+        d.setPadding(0, dp(3), 0, 0);
+        copy.addView(d);
+        card.addView(copy, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView arrow = new TextView(this);
+        arrow.setText(LocaleHelper.isPersian(this) ? "‹" : "›");
+        arrow.setTextSize(22f);
+        arrow.setTextColor(UiPalette.accentSecondary(this));
+        card.addView(arrow);
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setContentDescription(heading + ". " + detail);
+        card.setOnClickListener(click);
+        root.addView(card, params);
     }
+
+    
 }
