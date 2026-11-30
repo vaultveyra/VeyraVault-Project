@@ -55,6 +55,7 @@ public class MainActivity extends BaseActivity {
 
     private static final int SPACE_CARDS_PER_BATCH = 1;
     private static final int CLONE_TILES_PER_BATCH = 18;
+    private static final long SPACES_RENDER_FRAME_DELAY_MS = 16L;
 
     private static final class SpaceCardRender {
         final View card;
@@ -405,8 +406,9 @@ public class MainActivity extends BaseActivity {
                 return;
             }
         }
-        spacesRenderHandler.post(() ->
-                renderSpaceCardsBatch(entries, collapsedSpaces, staged, endIndex, request));
+        spacesRenderHandler.postDelayed(() ->
+                renderSpaceCardsBatch(entries, collapsedSpaces, staged, endIndex, request),
+                SPACES_RENDER_FRAME_DELAY_MS);
     }
 
     private void renderCloneTilesBatch(SpaceCardRender rendered, int startIndex,
@@ -419,8 +421,9 @@ public class MainActivity extends BaseActivity {
             rendered.grid.addView(buildCloneCell(clone, rendered.cellWidth));
         }
         if (endIndex < rendered.clones.size()) {
-            spacesRenderHandler.post(() ->
-                    renderCloneTilesBatch(rendered, endIndex, request, onComplete));
+            spacesRenderHandler.postDelayed(() ->
+                    renderCloneTilesBatch(rendered, endIndex, request, onComplete),
+                    SPACES_RENDER_FRAME_DELAY_MS);
         } else if (onComplete != null) {
             onComplete.run();
         }
