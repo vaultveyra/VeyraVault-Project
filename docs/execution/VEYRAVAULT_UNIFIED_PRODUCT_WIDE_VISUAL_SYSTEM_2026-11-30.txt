@@ -120,7 +120,7 @@ Rollback only the specific presentation commit and its narrowly scoped regressio
 - PR #4 is OPEN + DRAFT + UNMERGED, base main.
 - Current branch head at specification time: 892dfa51b074212c4214814cc0108cd1eb62a80f.
 - Run #1690 previously passed 148/148 emulator tests and produced a signed Release APK, but it predates later visual UI edits and is not proof for current HEAD.
-- Run #1691 failed during the Android instrumentation step on older SHA b7f69aecee51aca2a995d0d3108a27b2826a975e; API 21/API 27, source audit and Release build were skipped. It is not proof for current HEAD.
+- Run #1691 (ID 46522317531) failed before instrumentation could execute on older SHA b7f69aecee51aca2a995d0d3108a27b2826a975e: Gradle could not resolve the Android Gradle Plugin marker com.android.application:8.13.2 (UnknownPluginException). The emulator bootstrap emitted adb connection errors, and API 21/API 27, source audit and Release build were skipped. This is a dependency-resolution/runner failure, not a failing app test, and it is not proof for current HEAD.
 - Recent visual changes include responsive Add grid, shared theme-aware controls, status-bar surface alignment, native Clone action vector icons, and Profile editor checkbox tint. Their implementation/readback is recorded, but exact-head CI and screenshot verification remain outstanding.
 - The available GitHub connection in this workflow supports repository reads and selected write operations, but does not expose a workflow-dispatch action. Do not claim a new workflow was started unless a run is observed from GitHub.
 
