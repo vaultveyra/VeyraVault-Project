@@ -4,7 +4,11 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Color;
 
-/** Centralized semantic colors for programmatic screens in both light and dark themes. */
+/**
+ * Semantic colors for the VeyraVault dual-theme design system.
+ * Light uses lavender/royal-blue/navy; dark uses midnight-indigo/electric-blue/violet.
+ * Keep visual roles semantic so the same screen remains consistent in both themes.
+ */
 public final class UiPalette {
     private UiPalette() { }
 
@@ -15,55 +19,91 @@ public final class UiPalette {
     }
 
     public static int page(Context context) {
-        return color(context, 0xFFF3F5F9, 0xFF0B1220);
+        return color(context, 0xFFF4F2FF, 0xFF080D2B);
     }
 
     public static int surface(Context context) {
-        return color(context, 0xFFFFFFFF, 0xFF1F2937);
+        return color(context, 0xFFFFFFFF, 0xFF151D49);
     }
 
     public static int surfaceSecondary(Context context) {
-        return color(context, 0xFFF3F4F6, 0xFF334155);
+        return color(context, 0xFFEDEBFF, 0xFF202957);
+    }
+
+    /** Slightly elevated card surface; deliberately avoids blur/large bitmap effects. */
+    public static int surfaceElevated(Context context) {
+        return color(context, 0xFFFFFFFF, 0xFF1B2455);
     }
 
     public static int textPrimary(Context context) {
-        return color(context, 0xFF111827, 0xFFF9FAFB);
+        return color(context, 0xFF111B5E, 0xFFF4F6FF);
     }
 
     public static int textSecondary(Context context) {
-        return color(context, 0xFF4B5563, 0xFFCBD5E1);
+        return color(context, 0xFF35447C, 0xFFD4DBFA);
     }
 
     public static int muted(Context context) {
-        return color(context, 0xFF6B7280, 0xFF94A3B8);
+        return color(context, 0xFF6571A6, 0xFFA3AEDB);
     }
 
+    /** Primary electric/royal blue action and active state. */
     public static int accent(Context context) {
-        return color(context, 0xFF2563EB, 0xFF93C5FD);
+        return color(context, 0xFF245CF7, 0xFF6D91FF);
+    }
+
+    /** Secondary violet used sparingly for profile identity and secondary emphasis. */
+    public static int accentSecondary(Context context) {
+        return color(context, 0xFF7048D8, 0xFFAD8BFF);
+    }
+
+    /** Restrained cyan highlight for informational accents, never for success states. */
+    public static int accentTertiary(Context context) {
+        return color(context, 0xFF168DBA, 0xFF65D4ED);
     }
 
     public static int accentSurface(Context context) {
-        return color(context, 0xFFDBEAFE, 0xFF1E3A5F);
+        return color(context, 0xFFE4E9FF, 0xFF25336E);
+    }
+
+    public static int accentSecondarySurface(Context context) {
+        return color(context, 0xFFF0E8FF, 0xFF352A68);
+    }
+
+    public static int onAccent(Context context) {
+        return Color.WHITE;
     }
 
     public static int success(Context context) {
-        return color(context, 0xFF15803D, 0xFF86EFAC);
+        return color(context, 0xFF16834D, 0xFF62D69A);
     }
 
     public static int successSurface(Context context) {
-        return color(context, 0xFFD1FAE5, 0xFF064E3B);
+        return color(context, 0xFFDDF7E8, 0xFF173F37);
     }
 
     public static int warning(Context context) {
-        return color(context, 0xFFB45309, 0xFFFCD34D);
+        return color(context, 0xFF9A5A08, 0xFFFFCF70);
+    }
+
+    public static int warningSurface(Context context) {
+        return color(context, 0xFFFFF1D5, 0xFF4A351D);
     }
 
     public static int error(Context context) {
-        return color(context, 0xFFB91C1C, 0xFFFCA5A5);
+        return color(context, 0xFFB42335, 0xFFFF9DA8);
+    }
+
+    public static int errorSurface(Context context) {
+        return color(context, 0xFFFFE4E7, 0xFF4B2430);
     }
 
     public static int border(Context context) {
-        return color(context, 0xFFE5E7EB, 0xFF334155);
+        return color(context, 0xFFD9DDF7, 0xFF354071);
+    }
+
+    public static int divider(Context context) {
+        return color(context, 0xFFD5D9F3, 0xFF303A69);
     }
 
     /** Maps legacy UI hex values onto semantic colors while retaining unknown status colors. */
@@ -72,24 +112,37 @@ public final class UiPalette {
         switch (value.toUpperCase(java.util.Locale.ROOT)) {
             case "#FFFFFF": return surface(context);
             case "#F3F5F9":
-            case "#F4F6FB": return page(context);
+            case "#F4F6FB":
+            case "#F4F2FF": return page(context);
             case "#F3F4F6":
-            case "#E5E7EB": return surfaceSecondary(context);
+            case "#E5E7EB":
+            case "#EDEBFF": return surfaceSecondary(context);
             case "#DBEAFE":
-            case "#E8EEFF": return accentSurface(context);
+            case "#E8EEFF":
+            case "#E4E9FF": return accentSurface(context);
             case "#111827":
-            case "#1F2937": return textPrimary(context);
+            case "#1F2937":
+            case "#111B5E": return textPrimary(context);
             case "#374151":
-            case "#4B5563": return textSecondary(context);
+            case "#4B5563":
+            case "#35447C": return textSecondary(context);
             case "#6B7280":
-            case "#9CA3AF": return muted(context);
-            case "#2563EB": return accent(context);
+            case "#9CA3AF":
+            case "#6571A6": return muted(context);
+            case "#2563EB":
+            case "#245CF7": return accent(context);
+            case "#7C3AED":
+            case "#7048D8": return accentSecondary(context);
             case "#065F46":
-            case "#15803D": return success(context);
-            case "#D1FAE5": return successSurface(context);
+            case "#15803D":
+            case "#16834D": return success(context);
+            case "#D1FAE5":
+            case "#DDF7E8": return successSurface(context);
             case "#92400E":
-            case "#B45309": return warning(context);
-            case "#B91C1C": return error(context);
+            case "#B45309":
+            case "#9A5A08": return warning(context);
+            case "#B91C1C":
+            case "#B42335": return error(context);
             default:
                 try {
                     return Color.parseColor(value);
