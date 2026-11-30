@@ -80,7 +80,7 @@ public class PendingReservationsActivity extends BaseActivity {
         refresh.setAllCaps(false);
         refresh.setText(fa ? "بررسی دوباره" : "Refresh status");
         refresh.setOnClickListener(v -> refreshReservations());
-        styleVeyraPrimaryAction(refresh);
+        styleVeyraSecondaryAction(refresh);
         root.addView(refresh);
 
         rows = new LinearLayout(this);
