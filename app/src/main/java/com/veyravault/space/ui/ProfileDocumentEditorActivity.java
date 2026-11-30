@@ -922,33 +922,61 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
     private void addSummary(Map<String, ProfileDocumentResolver.FieldResult> resolved,
                             Map<String, ProfileFieldRegistry.ApplyStatus> displayStatuses) {
-        int applied = 0, stored = 0, unsupported = 0, notTested = 0, failed = 0, notApplicable = 0;
-        for (ProfileDocumentResolver.FieldResult field : resolved.values()) {
-            switch (displayStatuses.get(field.key)) {
-                case APPLIED: applied++; break;
-                case STORED_ONLY: stored++; break;
-                case UNSUPPORTED: unsupported++; break;
-                case NOT_APPLICABLE: notApplicable++; break;
-                case NOT_TESTED: notTested++; break;
-                case FAILED: failed++; break;
-                default: break;
-            }
+        int saved = 0;
+        int configurable = 0;
+        int review = 0;
+        for (ProfileFieldRegistry.Field field : ProfileFieldRegistry.all()) {
+            ProfileDocument current = cloneMode ? cloneDocument : globalDocument;
+            ProfileDocument.FieldState storedState = current == null ? null : current.state(field.key);
+            if (storedState != null && storedState != ProfileDocument.FieldState.INHERIT_GLOBAL) saved++;
+            if (field.editable && !isLocationIdentityField(field.key)) configurable++;
+            ProfileFieldRegistry.ApplyStatus status = displayStatuses.get(field.key);
+            if (status == ProfileFieldRegistry.ApplyStatus.NOT_TESTED
+                    || status == ProfileFieldRegistry.ApplyStatus.UNSUPPORTED
+                    || status == ProfileFieldRegistry.ApplyStatus.FAILED) review++;
         }
-        TextView summary = new TextView(this);
-        summary.setText(fa
-                ? "فیلدها: " + resolved.size() + "  ·  اعمال‌شده: " + applied
-                        + "  ·  فقط ذخیره‌شده: " + stored + "  ·  پشتیبانی‌نشده: " + unsupported
-                        + "  ·  آزمون‌نشده: " + notTested + "  ·  ناموفق: " + failed
-                        + "  ·  غیرقابل‌اعمال: " + notApplicable
-                : "Fields: " + resolved.size() + "  ·  Applied: " + applied
-                        + "  ·  Stored only: " + stored + "  ·  Unsupported: " + unsupported
-                        + "  ·  Not tested: " + notTested + "  ·  Failed: " + failed
-                        + "  ·  Not applicable: " + notApplicable);
-        summary.setTextSize(12f);
-        summary.setTextColor(UiPalette.textPrimary(this));
-        summary.setPadding(dp(12), dp(12), dp(12), dp(12));
-        summary.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
-        root.addView(summary);
+
+        LinearLayout metrics = new LinearLayout(this);
+        metrics.setOrientation(LinearLayout.HORIZONTAL);
+        metrics.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        metrics.setPadding(0, dp(14), 0, dp(4));
+        metrics.addView(metricCard(saved, fa ? "ذخیره‌شده" : "Saved",
+                UiPalette.success(this), UiPalette.successSurface(this)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        metrics.addView(metricCard(configurable, fa ? "قابل تنظیم" : "Configurable",
+                UiPalette.accent(this), UiPalette.accentSurface(this)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        metrics.addView(metricCard(review, fa ? "نیازمند بررسی" : "Review",
+                UiPalette.warning(this), UiPalette.accentSurface(this)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(metrics);
+    }
+
+    private View metricCard(int count, String label, int foreground, int background) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(android.view.Gravity.CENTER);
+        card.setPadding(dp(7), dp(10), dp(7), dp(10));
+        android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
+        surface.setColor(background);
+        surface.setCornerRadius(dp(14));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        card.setBackground(surface);
+        TextView number = new TextView(this);
+        number.setText(String.valueOf(count));
+        number.setTextSize(19f);
+        number.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        number.setTextColor(foreground);
+        number.setGravity(android.view.Gravity.CENTER);
+        card.addView(number);
+        TextView caption = new TextView(this);
+        caption.setText(label);
+        caption.setTextSize(10f);
+        caption.setTextColor(UiPalette.textPrimary(this));
+        caption.setGravity(android.view.Gravity.CENTER);
+        card.addView(caption);
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) card.getLayoutParams();
+        return card;
     }
 
     private View buildFieldCard(ProfileFieldRegistry.Field field,
