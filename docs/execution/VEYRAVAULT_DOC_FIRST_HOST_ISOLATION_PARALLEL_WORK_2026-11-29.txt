@@ -4467,3 +4467,92 @@ Evidence:
 - Current feature-branch BaseActivity.java confirms the five primary destination class routes and common selected-tab helper.
 - Current feature-branch SettingsHubActivity.java confirms the four expandable category groups and their child Activity destinations.
 - No application source, manifest, launcher alias, navigation destination or runtime behavior was changed by this inventory update.
+54.2 DOC-FIRST IMPLEMENTATION SPEC — SHARED DESIGN TOKENS + DASHBOARD REDESIGN + RESPONSIVE PERFORMANCE (2026-11-30)
+Status: SPEC_RECORDED — this is the first bounded implementation slice of the complete product-wide visual redesign. The user's goal is one coherent new VeyraVault release; source work may use small reversible commits, but the final user-facing result must be integrated and tested together. Do not treat this first slice as completion of the full application redesign.
+
+Product mission reread from VEYRAVAULT_MASTER_ENGINEERING_PROMPT_v2.txt:
+- VeyraVault is a secure, reliable, multi-space Android platform, not a decorative clone launcher.
+- Each cloned application must be independent; profile values resolve per field from exact App-Specific/Clone override → Global VeyraVault profile → Safe System Default/Explicit Unset. Apps must not read or inherit one another's profile values.
+- Profile and runtime status claims must be real and tested; stored/resolved is not applied. Session/account data and existing app data must be preserved.
+- Five fixed destinations: Dashboard, Spaces, Add, VPN, Settings.
+- Dashboard content: Tehran and New York live clocks; truthful security status; Clone and Space counts; real VPN/network status; quick actions.
+- Spaces content: Clone cards, canonical Space number, supported notification status only when permission exists, profile-source indicator, one canonical Global Profile shortcut, exact-Clone settings and safe group management.
+- Add content: real User Apps/System Apps/Stores where supported, search and A–Z, package details and installation diagnostics; no fictitious app catalogue.
+- UI direction: Material 3 visual principles, Persian RTL, English LTR, Light/Dark/System, coherent typography, accessibility and smooth animations; no decorative/inert controls.
+- Real capability labels and limitations must remain truthful. Do not fabricate identifiers, IP/GPS/VPN state, or bypass app/security protections.
+- Backup & Restore remains a visible planned placeholder only; no backup/export/import/restore operation is authorized in this slice.
+
+Explicit user performance clarification (2026-11-30):
+- "سبک" means fast and smooth interaction, NOT reducing APK size as the primary objective.
+- The target is a low-latency, non-blocking, stable app: prompt first useful frame after navigation/tap; no black/blank screen during work; no main-thread disk/network/package enumeration, expensive sorting, icon decoding or large list construction; no frozen input/scroll; stale work must be canceled/ignored; Loading/Empty/Error/Retry states must be explicit; animations must be brief and inexpensive; repeated navigation must not leak Activities, views, handlers, executors or bitmaps.
+- Do not shrink/remove real features, Clone support, app compatibility, diagnostics, localization, or security to reduce APK size. Do not remove dependencies or strip assets solely to claim "lightweight".
+- Performance must be measured and reported separately from APK byte size. Record first-frame/first-interactive timing, main-thread stalls/jank, scroll and input responsiveness, list rendering behavior, memory/lifecycle safety and physical-device observations. Do not claim a target is met until measured on representative emulator and physical hardware.
+- Preferred implementation: short bounded tasks on owned worker executors or existing async repositories; immutable results; lifecycle/generation guards; main-thread-only view mutation; incremental rendering for large lists; no unnecessary blur/shader/large bitmap effects.
+
+Live code baseline verified before this slice:
+- PR #4: OPEN + DRAFT + UNMERGED, base main.
+- Branch: feat/veyra-vault-product-foundation.
+- Parent HEAD immediately before this specification: 0821447102a54215f2b7aafbc7bbda96592f5541.
+- The previous exact source baseline is unchanged by documentation-only commits after UI implementation commit d122f24fe4a02f6caf97914e0b23ee4713215e19.
+- DashboardActivity.java blob 2818a96d46e7ecc5576b12c50473f2bd70155bb7.
+- UiPalette.java blob 9f63b267f00a7ccc2bb9719aec28e55b5ada1ae5.
+- BaseActivity.java blob 8f7ce256860a5c8acaab4c3df964bf8016e27984.
+- app/src/main/res/values/colors.xml blob 9aff678aad16e9da4d36b5ab0fbb923cebcc0ae9.
+- app/src/main/res/values-night/colors.xml blob 5f38bdcefab2211080d68412fe75b48548addb65.
+- Existing code already has live TextClock for Asia/Tehran and America/New_York, real registry-backed counts, strict async profile reads, host-network observation and read-only security diagnostics. Preserve these source contracts and ordering.
+- Dashboard currently renders Clone/Space count tiles before clocks, has a plain VeyraVault text header, uses direct switch rather than the richer common quick-lock control, and uses basic cards. Its content must be reorganized to the approved Dashboard reference without replacing or hardcoding any values.
+- Existing values/ and values-night/ color XML feeds bg_card_rounded and pill drawables across many screens. The palette change therefore affects multiple app-owned Activity surfaces and must retain contrast in both modes.
+
+Authorized first implementation slice — exact files:
+1. app/src/main/java/com/veyravault/space/ui/UiPalette.java
+   - Expand semantic tokens for the approved light palette (pale lavender/near-white, navy text, royal blue primary, violet secondary) and dark palette (midnight navy/indigo, electric blue primary, violet secondary, restrained cyan).
+   - Preserve all existing public method names and return types used by current screens; add new semantic accessors only. Do not add a separate persisted theme mode. AppearanceManager System/Light/Dark remains authoritative.
+2. app/src/main/res/values/colors.xml and app/src/main/res/values-night/colors.xml
+   - Align resource-driven cards and primary controls to the same semantic design language. Keep color names stable so existing drawable references continue to resolve. Any added color names must be defined in both configurations.
+3. app/src/main/java/com/veyravault/space/ui/DashboardActivity.java
+   - Re-layout Dashboard to the first visual reference: branded shield/title header, legible language action, true quick-lock control, centered Dashboard title, responsive Tehran/New York live clock cards near top, device/region or explicitly stored metadata surfaces, truthful system VPN/network card, real Clone/Space counts, secure read-only status, and compact quick actions.
+   - Use existing data/repository/runtime methods; no fake sample count, date, location, IP, VPN status or security status.
+   - Keep Dashboard as first screen after authenticated app entry. Preserve privacy hiding while inactive/locked.
+   - Preserve date formatter, IANA timezones, registry read and exact Clone identity validation, Global/Clone per-field resolver, host-network semantics, read-only Engine/security status and all existing click destinations.
+   - Ensure narrow-screen/RTL/LTR layouts avoid clipping; use weights/gravity, not fixed text coordinates.
+   - Use simple gradients, semantic surfaces, light elevation and short transitions only. No blur, large bitmaps, custom heavy drawing or network image loading.
+4. scripts/test_dashboard_premium_design_contract.py (new)
+   - Assert semantic token pairs and resource definitions for Light and Dark; assert Dashboard composition order and common language/quick-lock/nav controls; protect live IANA clocks, async registry-backed counts, real host VPN/network observation, strict profile resolver and read-only security semantics; reject hardcoded sample counts/IP/server/connect status and expensive image/PackageManager/network lookup additions to Dashboard onCreate.
+5. Existing test_dashboard_bottom_navigation_contract.py, test_dashboard_clocks_device_info_contract.py, test_dashboard_date_format_contract.py, test_dashboard_read_only_security_engine_contract.py and test_dashboard_verified_environment_summary.py must remain enabled and pass. Update an expectation only if the underlying truthful requirement remains unchanged and document the reason.
+6. .github/workflows/build-and-audit.yml may be changed only to wire the new contract test into the existing Python source-contract stage; no job may be skipped, weakened or made optional.
+
+Out of scope for this first slice:
+- Spaces content redesign, Add/App catalogue feature expansion, VPN transport implementation, complete Settings/profile/detail Activity visual redesign, runtime Profile resolver/Engine/account/session isolation changes, location tuple implementation, CloneStore/reservation schema, app package/session/account data, Room activation/migration, and APK size reduction.
+- These remain active roadmap work and are not canceled or made lower priority by a Dashboard-only commit.
+
+Safety invariants:
+- No change to CloneStore, reservations, package/user identity, profile storage schema, resolver, session/account/cookie/database/app-private data, Engine install/uninstall/launch order, permissions, manifest component exports, VPN routes, host locale/GPS/timezone/network or installed app contents.
+- Existing asynchronous repositories remain the only UI write path. Dashboard remains read-only.
+- Stored/Resolved is not Applied; unsupported/unverified metadata remains explicitly labeled.
+- No fake IP lookup, VPN provider, connected timer, security "safe" state or sample count.
+- Keep API 21 compatibility (minSdk), API 27 coverage and current Android guarded branches.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; no main changes, merge, force-push or history rewrite.
+
+Acceptance criteria for this slice:
+A. Light and Dark semantic resources use the new VeyraVault brand palette and meet readable text/status contrast; System follows Android without a duplicate preference.
+B. Dashboard's first viewport follows the approved hierarchy: brand/actions → centered title → live Tehran/New York clocks → device/global metadata + truthful network/VPN → counts → read-only security/Engine summary → shortcuts.
+C. Persian RTL and English LTR order/alignment remain coherent; 360dp-class width and large font do not clip core controls.
+D. All values remain runtime-sourced; current async count and profile reads, date/time lifecycle and privacy-redaction behavior remain unchanged.
+E. No expensive I/O, package enumeration, network URL request or large icon list operation is added to Dashboard's main-thread creation path.
+F. Existing Dashboard/navigation/date/network/security/profile contracts plus new design contract pass; instrumentation/API21/API27, source audit and release/APK audit run on the exact final feature head.
+G. Emulator screenshots are reviewed for Light/Dark, Persian/English and narrow width. Device validation remains NOT_TESTED until a physical device is actually used.
+H. Performance claims remain NOT_VERIFIED until frame/interaction timing and physical-device observations are captured.
+
+Test and rollback plan:
+- Run focused Python contracts locally when repository checkout is available, then full build-and-audit workflow on exact new branch head.
+- Inspect every job/step and instrumentation XML/HTML report; do not infer test success from build completion.
+- If palette resource regressions occur, revert only palette/resource commit while retaining the approved design spec. If Dashboard layout regresses, revert only Dashboard presentation commit; do not touch profile/Clone/Engine source or stored data.
+- No uninstall, Clear Data, profile reset, Clone deletion or user-data mutation is an acceptable rollback mechanism.
+- Physical Huawei DUB-LX1 / Android 8.1 test and current Android device test remain separately required.
+
+Task states:
+- SPEC_RECORDED: product mission, unified visual goal, fast-interaction definition, scope, file list, tests, safety and rollback recorded before source edits.
+- IN_PROGRESS only after this specification has been read back and confirmed.
+- IMPLEMENTED_NOT_VERIFIED until code and contract tests are committed; never claim CI pass from static inspection.
+- VERIFIED_FOR_CI only after exact-head full workflow passes.
+- VERIFIED_ON_DEVICE only after actual device screenshots and interaction/performance checks.
