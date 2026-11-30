@@ -1,4 +1,5 @@
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "app/src/main/java/com/veyravault/space/ui"
@@ -182,6 +183,45 @@ assert "wrap.setContentDescription(label +" in main
 assert "item.getSpaceNumber()" in main
 assert "warning ? UiPalette.errorSurface(this) : UiPalette.surfaceElevated(this)" in main
 assert "warning ? UiPalette.error(this) : UiPalette.textPrimary(this)" in main
+
+# The action sheet uses bundled 24dp vectors, not device-dependent emoji glyphs.
+action_sheet_start = main.index("    private View showCloneConfigBottomSheet")
+action_sheet_end = main.index("    private void duplicateCloneWithPreflight", action_sheet_start)
+action_sheet = main[action_sheet_start:action_sheet_end]
+action_icons = (
+    "ic_vv_action_home.xml",
+    "ic_vv_action_edit.xml",
+    "ic_vv_action_duplicate.xml",
+    "ic_vv_action_device.xml",
+    "ic_vv_action_environment.xml",
+    "ic_vv_action_permissions.xml",
+    "ic_vv_action_stop.xml",
+    "ic_vv_action_clear.xml",
+    "ic_vv_action_delete.xml",
+    "ic_vv_action_batch_delete.xml",
+)
+for filename in action_icons:
+    vector = ET.parse(root / "app/src/main/res/drawable" / filename).getroot()
+    assert vector.tag == "vector", f"Action icon must be a VectorDrawable: {filename}"
+    assert vector.attrib.get("{http://schemas.android.com/apk/res/android}width") == "24dp"
+    assert vector.attrib.get("{http://schemas.android.com/apk/res/android}height") == "24dp"
+    assert vector.attrib.get("{http://schemas.android.com/apk/res/android}viewportWidth") == "24"
+    assert vector.attrib.get("{http://schemas.android.com/apk/res/android}viewportHeight") == "24"
+    assert vector.findall("path"), f"Action vector has no path: {filename}"
+for drawable in (
+    "ic_vv_action_home", "ic_vv_action_edit", "ic_vv_action_duplicate",
+    "ic_vv_action_device", "ic_vv_action_environment", "ic_vv_action_permissions",
+    "ic_vv_action_stop", "ic_vv_action_clear", "ic_vv_action_delete",
+    "ic_vv_action_batch_delete",
+):
+    assert f"R.drawable.{drawable}" in action_sheet, f"Clone action does not use native vector: {drawable}"
+assert 'private View makeSheetActionBtn(CloneStore.CloneEntry item, int iconResource' in action_sheet
+assert "ImageView icon = new ImageView(this);" in action_sheet
+assert "icon.setImageResource(iconResource);" in action_sheet
+assert "icon.setColorFilter(warning ? UiPalette.error(this) : UiPalette.accent(this));" in action_sheet
+assert "icon.setBackground(iconSurface);" in action_sheet
+for emoji in ("🏠", "✏️", "⊞+", "📱", "🌐", "🛡️", "⏻", "🧹", "🗑️", "📦"):
+    assert emoji not in action_sheet, f"Device-dependent emoji remains in Clone action sheet: {emoji}"
 
 for source, markers in (
     (global_environment, (
