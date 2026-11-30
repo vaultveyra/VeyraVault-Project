@@ -4639,3 +4639,88 @@ Task state:
 - IMPLEMENTED_NOT_VERIFIED after source/test commits, pending exact-head CI.
 - VERIFIED_FOR_CI only with complete exact-head workflow evidence.
 - VERIFIED_ON_DEVICE only with physical-device screenshots and interactive/performance evidence.
+54.4 DOC-FIRST IMPLEMENTATION SPEC — ADD APPLICATIONS DESTINATION REDESIGN AND FIRST-FRAME RESPONSIVENESS (2026-11-30)
+Status: SPEC_RECORDED — redesign only the Add (+) destination shell and actual app-picker surfaces. Preserve the existing package inventory, search, incremental rendering, and serialized Clone-provisioning transaction. The new design must keep the first useful loading state immediate.
+
+Product behavior from Master Engineering Prompt v2:
+- Add is the real app-picker and Clone-creation entry point, not a showcase of hard-coded popular apps.
+- Only launchable installed packages returned by Android PackageManager may be shown in this existing picker.
+- The master roadmap also names User Apps, System Apps, Stores, Search/A–Z, Package Details and Installation Diagnostics as product capabilities. This slice may only present controls already implemented and tested; do not add decorative category tabs or fake store/package details. Future unsupported destinations remain explicitly planned and separate.
+- A single selection must call the same AsyncCloneProvisionRepository operation; batch selection remains sequential, waits for each reservation/install/commit result and reports actual counts.
+- Five-item navigation stays Dashboard / Spaces / Add (+) / VPN / Settings.
+- UI uses Material 3 principles, two visual themes, Persian RTL/English LTR, accessible targets and smooth, short animations.
+
+Performance definition:
+- "Lightweight" means responsive and non-blocking, not smaller APK bytes.
+- Build the initial root, header and Loading status before any PackageManager enumeration.
+- Keep queryIntentActivities(), loadLabel(), loadIcon() and sorting off the UI thread.
+- Render in bounded batches (currently max 18 cards per frame); maintain query and render-generation cancellation.
+- Prevent callbacks from updating a destroyed/finishing Activity or a superseded generation.
+- Preserve explicit Loading, retryable Error, Empty and No Search Results states. Failure must not be presented as an empty app inventory.
+- Search input must remain responsive; rendering and enumeration must not freeze keystrokes or scroll.
+- Don't create new large bitmaps, network image requests, blur/shader effects or synchronous package scans for decorative UI.
+
+Verified baseline:
+- PR #4 is OPEN + DRAFT + UNMERGED, base main.
+- Branch feat/veyra-vault-product-foundation.
+- Parent HEAD immediately before this specification: b6420caee30cedbdc6095a4f227f16daa78f39a2.
+- AddAppActivity.java blob at this point: 67de5083a2f79b04b5fa0308fc6ba6f0ff23a085.
+- Existing picker contract blob: 821036410682339f3bb80de7f9d29d92d8ce7c23.
+- Existing cross-screen responsiveness contract scripts/test_ui_shell_collapsible_addapp_performance.py remains enabled.
+- Current AddAppActivity already:
+  * installs an immediate loading card before calling loadInstalledApps();
+  * performs PackageManager query, labels/icons and sort on appEnumerationExecutor;
+  * posts immutable/current results only while Activity is live and generation matches;
+  * exposes retry and empty states;
+  * batches grid construction in groups of at most 18;
+  * cancels previous render generations and shuts down its owned executor on destroy;
+  * uses AsyncCloneProvisionRepository for single/batch Clone creation with reservation → Engine install → commit ordering.
+- Current page header has Batch, title and back in one row; no brand/scope header and language/quick-lock controls are not integrated in the same design shell.
+- Current search and cards use resource-driven rounded surfaces, which now follow the central dual-theme palette.
+
+Exact authorized file scope:
+1. app/src/main/java/com/veyravault/space/ui/AddAppActivity.java
+   - Rebuild the screen header with vector shield, VeyraVault identity, real language action, authenticated quick-lock control, clear page title/back affordance and real batch-selection action.
+   - Make Search the prominent, readable input surface; localize its hint and text behavior for Persian RTL / English LTR.
+   - Add a truthful subtitle identifying the current inventory as launchable apps on this device; do not hard-code Chrome/Instagram/Telegram/etc. as installed.
+   - Present the existing loading/empty/error/retry messages in the new design tokens and card surfaces; they must remain visible and interactive as before.
+   - Restyle the existing 3-column app cards and selected/batch state; continue rendering only actual PackageManager results, with app icons and labels supplied by the existing discovery worker.
+   - Keep bottom navigation selected="add".
+   - Do not add a filter/tab/button for User/System/Stores/A–Z/Package Details unless a matching real action is implemented in a separately specified task. Do not silently hide existing apps or change discovery semantics.
+2. scripts/test_add_app_premium_design_contract.py (new)
+   - Assert branded header, language/quick-lock controls, page title/back, real batch selection, searchable input and unified five-item nav.
+   - Assert loading UI is installed before loadInstalledApps(); PackageManager discovery remains worker-thread-only; result generation/live Activity guards; empty/error/retry; frame-batched rendering; no fake sample inventory.
+   - Protect AsyncCloneProvisionRepository single/batch flow and reservation/install/commit ordering.
+   - Reject synchronous package enumeration, URL requests, bitmap decode, sleeps or expensive visual effects added to AddAppActivity.onCreate().
+3. .github/workflows/build-and-audit.yml:
+   - Wire the new required contract into the existing Python source-contract stage; no other CI gates may be skipped, weakened or made optional.
+4. Existing test_add_app_picker_ui_contract.py and test_ui_shell_collapsible_addapp_performance.py remain active and must pass unchanged.
+
+Safety boundaries:
+- No changes to PackageManager query flags/inventory semantics, CloneStore, reservation journal, package/user mapping, Engine provisioning implementation, installation order, account/session/token/cookie/app-private data, APK contents, permission model, manifest export or user-installed packages.
+- No Clear Data, uninstall/reinstall, reservation cleanup or Clone deletion as a UI test.
+- Existing async repositories and provisioning coordinator remain the only provisioning path.
+- Keep API 21 compatibility and guarded platform-specific behavior.
+- Keep PR #4 OPEN + DRAFT + UNMERGED and main untouched.
+
+Acceptance criteria:
+A. The Add screen has a cohesive header and control row that fit narrow devices in Persian RTL and English LTR; minimum touch targets remain accessible.
+B. The Loading card is installed synchronously before PackageManager work; no black/blank interval is introduced.
+C. Package inventory, icon/label work and sorting remain off the UI thread; generation/lifecycle cancellation remains effective.
+D. Search, batch mode, selection count, retry, empty inventory, no-search-results and grid scrolling remain functional.
+E. Single and batch Clone creation continue through AsyncCloneProvisionRepository with the same serialized reservation → Engine install → persistence commit ordering.
+F. Existing/new contracts plus Android instrumentation/API21/API27, Source Audit and Release/APK audit pass on exact final head.
+G. Emulator screenshots are reviewed for Light/Dark, Persian/English and narrow width. Physical-device speed and scroll are separately NOT_TESTED until device measurements exist.
+H. Runtime responsiveness remains a separate metric from APK size. No false performance claim without measured first-frame and interaction/jank evidence.
+
+Rollback:
+- Revert only AddAppActivity presentation commit if first-frame/loading/selection behavior regresses.
+- Retain the already existing worker/executor and provisioning code when reverting visual changes; do not restore main-thread enumeration.
+- No user-data reset or uninstall/reinstall is an acceptable rollback.
+
+Task state:
+- SPEC_RECORDED: current Add page, exact behavior, visual scope, performance definition, files, tests, safety and rollback recorded before source edits.
+- IN_PROGRESS only after this specification is fetched back and verified.
+- IMPLEMENTED_NOT_VERIFIED after code/test/workflow commit; CI/device remain pending.
+- VERIFIED_FOR_CI only with complete exact-head workflow evidence.
+- VERIFIED_ON_DEVICE only after physical-device interaction/performance evidence.
