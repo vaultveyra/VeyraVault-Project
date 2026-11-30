@@ -84,8 +84,7 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         Button refresh = new Button(this);
         refresh.setAllCaps(false);
         refresh.setText(fa ? "بررسی دوباره رجیستری و موتور" : "Refresh registry and Engine audit");
-        refresh.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_blue);
-        refresh.setTextColor(UiPalette.onAccent(this));
+        styleVeyraSecondaryAction(refresh);
         refresh.setOnClickListener(v -> refreshAudit());
         root.addView(refresh);
 
