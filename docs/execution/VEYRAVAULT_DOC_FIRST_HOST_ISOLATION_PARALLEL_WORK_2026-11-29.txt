@@ -6421,3 +6421,45 @@ Acceptance criteria:
 
 Rollback:
 - Revert only the AddAppActivity visual-layout commit and its specific source test extension if any viewport/action regression appears. Do not change app data as a rollback.
+54.0.40 IMPLEMENTATION RECORD — RESPONSIVE ADD-APP GRID AND THEME-AWARE BATCH SELECTOR (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. Source/test changes are committed and read back; exact-head CI and device visual evidence remain pending.
+
+Source implementation:
+- app/src/main/java/com/veyravault/space/ui/AddAppActivity.java
+- Prior blob: ae9e7332669ce95e922c2dad85e1b9f88638766f
+- Current blob: 8dbe9cfd5df9d2d72eaf52a2b13ae7d9de6370c5
+- Responsive-grid implementation commit: 4a1d4e2a197e9105be2a2077c1628c368e94e2df.
+- The picker now derives available width from the measured display width minus the fixed 28dp app-content inset.
+- The minimum tile width is 112dp; the column count is clamped from one through four and recalculated at each grid render.
+- Cell width is calculated from available content width divided by the current column count, with a positive 1dp lower bound. Existing dp margins and icon dimensions remain.
+- The initial loading frame, worker-only PackageManager discovery, 18-item staged rendering, search generation guards and single/batch provisioning paths remain unchanged.
+- The batch-selection action now uses a semantic Light/Dark-aware rounded surface. Active multi-select mode receives an accent border and accent foreground; inactive mode uses a secondary surface. Its touch height is 48dp. It remains a mode toggle only and does not perform Clone installation by itself.
+- The actual batch Clone action still uses styleVeyraPrimaryAction and the existing sequential Clone provisioning repository.
+
+Regression contract:
+- scripts/test_add_app_picker_ui_contract.py
+- Prior blob: 821036410682339f3bb80de7f9d29d92d8ce7c23
+- Current blob: 40d668b8716dd96df24294d341b50c1615064096
+- Contract commit updating the responsive-grid expectations: 5bab11a9e4f71fc254ed135a34d305d618bf0668.
+- Contract extension for dual-theme batch-selection styling: cde3cbe32a71159a787de2a7f3caf8dc70f9bd5d.
+- Tests now require the responsive min-width/clamped-column calculation and semantic batch-selection surface; they reject the old fixed three-column formula and the light-only bg_pill_lightblue batch selector.
+- Existing loading-before-scan, worker/background, empty/error/retry, cancellation/stale callback, incremental rendering and reservation→Engine install→registry commit assertions remain.
+
+Safety/behavior:
+- No PackageManager scan, icon resolution, sort, extra thread, I/O, or data operation was moved to the main thread.
+- No package inventory, app labels, icons, search result, Clone identity, user ID, reservation, Engine operation or provisioning order was changed.
+- The action selector still only toggles batch selection and rerenders the current query; primary Clone confirmation still follows the existing repository transaction.
+- No app-private data, accounts, credentials, cookies, sessions, databases, location, host device, VPN routes or CloneStore data was modified.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Verification boundary:
+- Source and test blobs were fetched back from the target branch after the changes.
+- No local source archive could be downloaded in this environment, and no new exact-head Actions run is recorded here. Run #1690 (46500222518) predates these changes and is not evidence for them.
+- No device screenshot, frame timing, Android version matrix or physical-device interaction is claimed. This work remains IMPLEMENTED_NOT_VERIFIED.
+
+Checklist:
+[ x ] ADD_APP_RESPONSIVE_GRID_IMPLEMENTED.
+[ x ] ADD_APP_DUAL_THEME_BATCH_SELECTOR_IMPLEMENTED.
+[ x ] ADD_APP_PICKER_REGRESSION_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
+[ ] FINAL_DEVICE_VISUAL_REVIEW.
