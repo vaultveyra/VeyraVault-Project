@@ -46,7 +46,15 @@ assert "duplicateCloneWithPreflight(item);" in source
 assert "private void duplicateCloneWithPreflight(final CloneStore.CloneEntry item)" in source
 assert "provisionRepository.createClone(item.packageName, item.displayName, fa" in source
 assert "Engine.installPackageAsUser(" not in source
-assert "Engine.isCloneConfirmedAbsent(" not in source
+# MainActivity uninstall/absence checks are valid only inside the shared Engine queue.
+for call in ("Engine.isCloneConfirmedAbsent(", "Engine.uninstallClone(", "Engine.stopClone(",
+             "Engine.clearCloneData(", "Engine.isGmsInstalled(", "Engine.setGmsEnabled("):
+    positions = [m.start() for m in re.finditer(re.escape(call), source)]
+    assert positions, f"Expected queued Engine operation missing: {call}"
+    for pos in positions:
+        start = source.rfind("EngineOperationQueue.submit(", 0, pos)
+        close = source.find("});", start)
+        assert start >= 0 and close > pos, f"Engine call is not queued: {call}"
 assert "EngineOperationQueue.submit(" in source
 assert "Engine.uninstallClone(item.packageName, item.userId)" in source
 assert "Engine.uninstallClone(entry.packageName, entry.userId)" in source
