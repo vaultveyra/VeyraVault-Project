@@ -71,6 +71,8 @@ public class GlobalEnvironmentActivity extends BaseActivity {
     private void buildContent() {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(UiPalette.page(this));
+        sv.setClipToPadding(false);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(UiPalette.page(this));
@@ -84,91 +86,120 @@ public class GlobalEnvironmentActivity extends BaseActivity {
                 fa ? "کنترل پیشرفته موقعیت و اطلاعات قدیمی" : "Advanced Location & Legacy Metadata",
                 pageDescription));
 
+        // The canonical locale/time-zone profile section retains its two field-level transactions.
         root.addView(buildGlobalLocaleTimeZoneSection());
 
+        LinearLayout metadataCard = createEnvironmentCard();
+        addEnvironmentCardHeading(metadataCard,
+                fa ? "اطلاعات ذخیره‌شده دستگاه" : "Saved Device Metadata",
+                fa ? "این مقادیر فقط Metadata هستند و در این نسخه روی برنامه‌های Clone اعمال نمی‌شوند."
+                   : "These values are metadata only; this release does not apply them inside cloned apps.");
+
         enableGlobal = new CheckBox(this);
-        enableGlobal.setText(fa ? "ذخیره پروفایل سراسری دستگاه (فقط اطلاعات)" : "Save Global Device Profile (Metadata Only)");
+        enableGlobal.setText(fa ? "ذخیره پروفایل سراسری دستگاه (فقط اطلاعات)"
+                : "Save Global Device Profile (Metadata Only)");
+        enableGlobal.setTextColor(UiPalette.textPrimary(this));
         enableGlobal.setChecked(config.enabled);
-        root.addView(enableGlobal);
+        metadataCard.addView(enableGlobal);
 
         brandEt = new EditText(this);
         brandEt.setHint("Brand (e.g. samsung)");
         brandEt.setText(config.brand);
-        root.addView(brandEt);
+        styleEnvironmentInput(brandEt);
+        metadataCard.addView(brandEt, environmentInputParams());
 
         modelEt = new EditText(this);
         modelEt.setHint("Model (e.g. SM-S928B)");
         modelEt.setText(config.model);
-        root.addView(modelEt);
+        styleEnvironmentInput(modelEt);
+        metadataCard.addView(modelEt, environmentInputParams());
 
         countryEt = new EditText(this);
         countryEt.setHint("Country ISO (us, de, ae, tr, gb)");
         countryEt.setText(config.countryIso);
-        root.addView(countryEt);
+        styleEnvironmentInput(countryEt);
+        metadataCard.addView(countryEt, environmentInputParams());
 
         simOpEt = new EditText(this);
         simOpEt.setHint("SIM MCC/MNC (e.g. 310260 for US T-Mobile)");
         simOpEt.setText(config.simOperator);
-        root.addView(simOpEt);
+        styleEnvironmentInput(simOpEt);
+        metadataCard.addView(simOpEt, environmentInputParams());
 
         TextView presetTitle = new TextView(this);
-        presetTitle.setText(fa ? "پروفایل‌های آماده جهانی (با یک لمس انتخاب کنید):" : "One-Tap Global Presets:");
+        presetTitle.setText(fa ? "پروفایل‌های آماده جهانی" : "One-Tap Global Presets");
         presetTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        presetTitle.setPadding(0, dp(24), 0, dp(12));
-        root.addView(presetTitle);
+        presetTitle.setTextSize(14f);
+        presetTitle.setTextColor(UiPalette.textSecondary(this));
+        presetTitle.setPadding(0, dp(18), 0, dp(8));
+        metadataCard.addView(presetTitle);
 
         String[][] presets = {
-            {"🇺🇸 Samsung Galaxy S24 Ultra (USA / T-Mobile)", "samsung", "SM-S928B", "us", "310260"},
-            {"🇩🇪 Google Pixel 8 Pro (Germany / Telekom)", "google", "Pixel 8 Pro", "de", "26201"},
-            {"🇦🇪 Samsung Galaxy S23 Ultra (UAE / Etisalat)", "samsung", "SM-S918B", "ae", "42402"},
-            {"🇹🇷 Xiaomi 14 Pro (Turkey / Turkcell)", "Xiaomi", "23116PN5BC", "tr", "28601"}
+                {"🇺🇸 Samsung Galaxy S24 Ultra (USA / T-Mobile)", "samsung", "SM-S928B", "us", "310260"},
+                {"🇩🇪 Google Pixel 8 Pro (Germany / Telekom)", "google", "Pixel 8 Pro", "de", "26201"},
+                {"🇦🇪 Samsung Galaxy S23 Ultra (UAE / Etisalat)", "samsung", "SM-S918B", "ae", "42402"},
+                {"🇹🇷 Xiaomi 14 Pro (Turkey / Turkcell)", "Xiaomi", "23116PN5BC", "tr", "28601"}
         };
         for (final String[] preset : presets) {
             Button button = new Button(this);
             button.setAllCaps(false);
             button.setText(preset[0]);
+            button.setTextColor(UiPalette.textPrimary(this));
+            button.setTextSize(13f);
+            button.setMinHeight(dp(44));
+            button.setBackgroundResource(R.drawable.bg_pill_lightblue);
+            LinearLayout.LayoutParams presetParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            presetParams.topMargin = dp(6);
             button.setOnClickListener(v -> {
                 brandEt.setText(preset[1]);
                 modelEt.setText(preset[2]);
                 countryEt.setText(preset[3]);
                 simOpEt.setText(preset[4]);
             });
-            root.addView(button);
+            metadataCard.addView(button, presetParams);
         }
+        root.addView(metadataCard);
 
+        LinearLayout masterCard = createEnvironmentCard();
+        addEnvironmentCardHeading(masterCard,
+                fa ? "کلید اصلی موقعیت مجازی" : "Master Mock GPS",
+                fa ? "این کلید، کنترل اصلی و مستقل فعال‌سازی موقعیت مجازی است."
+                   : "This is the existing global master switch for virtual location.");
         masterGps = new CheckBox(this);
-        masterGps.setText(fa ? "کلید اصلی فعال‌سازی موقعیت مکانی مجازی (Master Mock GPS)" : "Master Mock GPS Switch");
-        masterGps.setPadding(0, dp(24), 0, dp(24));
-        root.addView(masterGps);
+        masterGps.setText(fa ? "فعال‌سازی موقعیت مکانی مجازی (Master Mock GPS)"
+                : "Enable Master Mock GPS");
+        masterGps.setTextColor(UiPalette.textPrimary(this));
+        masterGps.setPadding(0, dp(8), 0, dp(8));
+        masterCard.addView(masterGps);
+        root.addView(masterCard);
 
-        TextView locationTitle = new TextView(this);
-        locationTitle.setText(fa ? "پیش‌فرض موقعیت مکانی سراسری" : "Global Location Defaults");
-        locationTitle.setTextSize(17f);
-        locationTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        locationTitle.setPadding(0, dp(20), 0, dp(8));
-        root.addView(locationTitle);
-
-        TextView locationDesc = new TextView(this);
-        locationDesc.setTextSize(13f);
-        locationDesc.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        locationDesc.setText(fa
-                ? "اولویت هر فیلد: تنظیم اختصاصی کلون، سپس این پروفایل سراسری، سپس مقدار امن سیستم. Master Mock GPS کلید قطع‌کننده اصلی است."
-                : "Per-field priority: Clone override, then this Global profile, then the safe system default. Master Mock GPS remains the global kill switch.");
-        root.addView(locationDesc);
+        LinearLayout locationCard = createEnvironmentCard();
+        addEnvironmentCardHeading(locationCard,
+                fa ? "پیش‌فرض موقعیت مکانی سراسری" : "Global Location Defaults",
+                fa ? "اولویت هر فیلد: تنظیم اختصاصی کلون، سپس این پروفایل سراسری، سپس مقدار امن سیستم. Master Mock GPS کلید قطع‌کننده اصلی است."
+                   : "Per-field priority: Clone override, then this Global profile, then the safe system default. Master Mock GPS remains the global kill switch.");
 
         globalLocationInherit = new CheckBox(this);
-        globalLocationInherit.setText(fa ? "استفاده از پیش‌فرض امن سیستم (بدون Override سراسری)" :
-                "Inherit Safe Isolated Default (no Global override)");
-        globalLocationInherit.setOnCheckedChangeListener((button, checked) -> updateGlobalLocationControls());
-        root.addView(globalLocationInherit);
+        globalLocationInherit.setText(fa
+                ? "استفاده از پیش‌فرض امن سیستم (بدون Override سراسری)"
+                : "Inherit Safe Isolated Default (no Global override)");
+        globalLocationInherit.setTextColor(UiPalette.textPrimary(this));
+        globalLocationInherit.setOnCheckedChangeListener(
+                (button, checked) -> updateGlobalLocationControls());
+        locationCard.addView(globalLocationInherit);
 
         globalLocationEnabled = new CheckBox(this);
-        globalLocationEnabled.setText(fa ? "فعال‌سازی پیش‌فرض موقعیت برای کلون‌های بدون Override" :
-                "Enable location by default for clones without an override");
+        globalLocationEnabled.setText(fa
+                ? "فعال‌سازی پیش‌فرض موقعیت برای کلون‌های بدون Override"
+                : "Enable location by default for clones without an override");
+        globalLocationEnabled.setTextColor(UiPalette.textPrimary(this));
         globalLocationEnabled.setOnCheckedChangeListener((button, checked) -> {
-            if (checked && globalLocationInherit.isChecked()) globalLocationInherit.setChecked(false);
+            if (checked && globalLocationInherit.isChecked()) {
+                globalLocationInherit.setChecked(false);
+            }
         });
-        root.addView(globalLocationEnabled);
+        locationCard.addView(globalLocationEnabled);
 
         globalLatitudeEt = new EditText(this);
         globalLatitudeEt.setSingleLine(true);
@@ -176,7 +207,8 @@ public class GlobalEnvironmentActivity extends BaseActivity {
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                 | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
         globalLatitudeEt.setHint("Global latitude (-90 to 90)");
-        root.addView(globalLatitudeEt);
+        styleEnvironmentInput(globalLatitudeEt);
+        locationCard.addView(globalLatitudeEt, environmentInputParams());
 
         globalLongitudeEt = new EditText(this);
         globalLongitudeEt.setSingleLine(true);
@@ -184,27 +216,105 @@ public class GlobalEnvironmentActivity extends BaseActivity {
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                 | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
         globalLongitudeEt.setHint("Global longitude (-180 to 180)");
-        root.addView(globalLongitudeEt);
+        styleEnvironmentInput(globalLongitudeEt);
+        locationCard.addView(globalLongitudeEt, environmentInputParams());
 
         resetGlobalLocationButton = new TextView(this);
-        resetGlobalLocationButton.setText(fa ? "پاک‌کردن پیش‌فرض‌های موقعیت سراسری و بازگشت به سیستم" :
-                "Clear Global location defaults (inherit Safe Isolated Default)");
-        resetGlobalLocationButton.setTextColor(UiPalette.accent(getApplicationContext()));
-        resetGlobalLocationButton.setPadding(0, dp(12), 0, dp(18));
+        resetGlobalLocationButton.setText(fa
+                ? "پاک‌کردن پیش‌فرض‌های موقعیت سراسری و بازگشت به سیستم"
+                : "Clear Global location defaults (inherit Safe Isolated Default)");
+        resetGlobalLocationButton.setTextColor(UiPalette.accent(this));
+        resetGlobalLocationButton.setTextSize(13f);
+        resetGlobalLocationButton.setGravity(android.view.Gravity.CENTER);
+        resetGlobalLocationButton.setMinHeight(dp(48));
+        resetGlobalLocationButton.setPadding(dp(10), dp(8), dp(10), dp(8));
+        resetGlobalLocationButton.setBackground(roundEnvironmentSurface(
+                UiPalette.accentSurface(this), UiPalette.border(this)));
         resetGlobalLocationButton.setOnClickListener(v -> resetGlobalLocation());
-        root.addView(resetGlobalLocationButton);
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        resetParams.topMargin = dp(10);
+        locationCard.addView(resetGlobalLocationButton, resetParams);
 
         saveButton = new Button(this);
         saveButton.setBackgroundResource(R.drawable.bg_pill_blue);
         saveButton.setTextColor(UiPalette.onAccent(this));
-        saveButton.setText(fa ? "ذخیره پروفایل و همگام‌سازی موقعیت کلون‌ها" : "Save Profile & Sync Clone Locations");
+        saveButton.setText(fa ? "ذخیره پروفایل و همگام‌سازی موقعیت کلون‌ها"
+                : "Save Profile & Sync Clone Locations");
+        saveButton.setAllCaps(false);
+        saveButton.setTypeface(Typeface.DEFAULT_BOLD);
+        saveButton.setMinHeight(dp(50));
         saveButton.setOnClickListener(v -> saveSettings());
-        root.addView(saveButton, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        saveParams.topMargin = dp(14);
+        locationCard.addView(saveButton, saveParams);
+        root.addView(locationCard);
 
         contentView = sv;
     }
 
+    private LinearLayout createEnvironmentCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(16), dp(18), dp(18));
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(20));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        card.setBackground(surface);
+        card.setElevation(dp(2));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(14);
+        card.setLayoutParams(params);
+        return card;
+    }
+
+    private void addEnvironmentCardHeading(LinearLayout card, String titleText, String subtitleText) {
+        TextView title = new TextView(this);
+        title.setText(titleText);
+        title.setTextSize(16f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(UiPalette.textPrimary(this));
+        card.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText(subtitleText);
+        subtitle.setTextSize(12f);
+        subtitle.setTextColor(UiPalette.textSecondary(this));
+        subtitle.setLineSpacing(dp(2), 1f);
+        subtitle.setPadding(0, dp(5), 0, dp(12));
+        card.addView(subtitle);
+    }
+
+    private void styleEnvironmentInput(EditText input) {
+        input.setTextColor(UiPalette.textPrimary(this));
+        input.setHintTextColor(UiPalette.muted(this));
+        input.setSingleLine(true);
+        input.setTextSize(14f);
+        input.setPadding(dp(14), dp(10), dp(14), dp(10));
+        input.setBackground(roundEnvironmentSurface(
+                UiPalette.surfaceSecondary(this), UiPalette.border(this)));
+    }
+
+    private LinearLayout.LayoutParams environmentInputParams() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        return params;
+    }
+
+    private android.graphics.drawable.GradientDrawable roundEnvironmentSurface(
+            int fill, int stroke) {
+        android.graphics.drawable.GradientDrawable shape =
+                new android.graphics.drawable.GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(dp(14));
+        shape.setStroke(dp(1), stroke);
+        return shape;
+    }
 
     private View buildGlobalLocaleTimeZoneSection() {
         LinearLayout section = new LinearLayout(this);
