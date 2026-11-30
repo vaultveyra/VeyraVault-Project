@@ -3524,3 +3524,53 @@ Task states:
 Safety:
 - Only a Python source-contract test changed. No CloneStore, clone record, reservation, account, credential, token, session, cookie, media or installed app data was touched.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+52.6 DOC-FIRST CORRECTION SPEC — ASYNC CLONE PROVISION CONTRACT OVERRESTRICTS QUEUED UNINSTALL ABSENCE CHECK (2026-11-30)
+Status: SPEC_RECORDED — one narrowly scoped Python contract correction is authorized. No production source change is authorized for this failure unless later evidence demonstrates a separate defect.
+
+Failure evidence:
+- Manual workflow-dispatch run #1684, ID 46481244170, event=workflow_dispatch, completed FAILURE on exact feature/PR #4 head `ca0583537b10d8dcd2c7458a09a12067e6d493ea`.
+- PR #4 is still the linked pull request, base `main`; run #1684 used the current feature head exactly.
+- The previous failure in run #1683 at the Profile Editor contract is cleared: step 18, "Test registry-driven Global and Clone profile editor", passed in run #1684.
+- The first failing step in run #1684 is step 31, "Test serialized asynchronous Clone provisioning contract"; steps 1–30 passed. All subsequent test, instrumentation, API 21/API 27, source audit, Release APK and signing steps were skipped. Run artifacts list is empty; no APK was produced.
+- Raw job log traceback: `scripts/test_async_clone_provision_contract.py`, line 48, `assert "Engine.isCloneConfirmedAbsent(" not in main`, raising `AssertionError`.
+- Current test blob read from the feature branch: `scripts/test_async_clone_provision_contract.py`, blob `80101bf47da8bf57fe9ebaf6b48ee04f18dabd3d`.
+- Current production MainActivity blob: `app/src/main/java/com/veyravault/space/ui/MainActivity.java`, blob `4b50fa6dce1bad331ff228e8f4d1707aab46471d`.
+- Source readback finds two `Engine.isCloneConfirmedAbsent(...)` call sites in MainActivity:
+  1. Batch uninstall at approximately lines 999–1001, submitted inside `EngineOperationQueue.submit(...)`.
+  2. User-confirmed single Clone uninstall at approximately lines 1052–1054, also submitted inside `EngineOperationQueue.submit(...)`.
+- Both call sites are in uninstall/removal flows, not in Add App or Duplicate Clone provisioning. They are used to treat an already-absent package as successful uninstall confirmation; Clone registry removal remains in the subsequent persistence callback after positive Engine result.
+- The Duplicate Clone path at approximately lines 799–800 delegates to `provisionRepository.createClone(...)`; no direct Engine installation or absence-check call exists in that creation method.
+- Add App also delegates creation to `provisionRepository.createClone(...)` and contains no direct `Engine.isCloneConfirmedAbsent(...)` call.
+- Stage 8.23 design document explicitly requires single/batch uninstall to share the Engine queue and permits registry removal only after Engine confirms absence. The relevant queue implementation and call sites were read back from the same feature branch.
+- Root cause: the test's broad file-wide prohibition treats a valid, queue-submitted uninstall confirmation as if it were an unsafe direct provisioning Engine call. The test should assert that every MainActivity absence-check call is inside the shared Engine queue, not forbid the method from appearing anywhere in MainActivity.
+
+Authorized minimal correction:
+1. Change only `scripts/test_async_clone_provision_contract.py`.
+2. Remove the overbroad assertion that `Engine.isCloneConfirmedAbsent(` must not occur anywhere in MainActivity.
+3. Add `Engine.isCloneConfirmedAbsent(` to the existing queued-Engine-call verification tuple, so each occurrence is verified to be enclosed by `EngineOperationQueue.submit(...)`.
+4. Keep the existing AddApp prohibition for direct `Engine.isCloneConfirmedAbsent(...)`, the no-direct-install assertions in both Activity classes, and all reservation, ordering, rollback, queue-singleton, and recovery assertions unchanged.
+5. Do not remove or weaken the batch/single uninstall safeguards, the positive-confirmation-before-registry-removal rule, or any test step.
+6. Re-read the modified test from GitHub and perform focused source-level checks against both call sites. Do not claim the full Python script passed unless it is actually executed.
+7. Trigger a new full workflow on the feature branch and inspect its exact head SHA and all downstream gates.
+
+Acceptance criteria:
+- The async Clone provisioning contract passes without suppressing the two legitimate MainActivity uninstall absence checks.
+- Every MainActivity `Engine.isCloneConfirmedAbsent(...)` invocation is proven by the test to be enclosed in the shared Engine queue.
+- AddApp and Clone creation remain free of direct Engine installer/absence-check calls.
+- All existing fail-closed reservation lifecycle assertions remain intact.
+- Exact-head CI must pass all required checks; skipped instrumentation/build/API gates are not treated as passes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; `main` remains untouched.
+
+Safety / rollback:
+- Test-only scope. No Java/Kotlin production source, workflow YAML, Engine, CloneStore, reservation journal, profile, installed Clone package, account, credential, token, session, cookie, media or main-branch change is authorized.
+- Do not release or mutate any reservation or Clone data while validating this contract.
+- If source inspection later reveals an absence check outside EngineOperationQueue, stop and document that as a separate production defect instead of weakening the contract.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1684 passed the corrected Profile Editor contract and failed only at the broad MainActivity absence-check assertion in step 31.
+- VERIFIED_BY_SOURCE_REVIEW: both MainActivity absence-check call sites are inside EngineOperationQueue submissions in single/batch uninstall; Clone creation delegates to the application-scoped provision repository.
+- SPEC_RECORDED: minimal test-only correction described above.
+- NOT_STARTED: update the Python test contract.
+- NOT VERIFIED: full async provisioning contract execution, remaining Python checks, instrumentation, API 21/API 27, source audit, Release build/package/APK audit, physical device.
+
