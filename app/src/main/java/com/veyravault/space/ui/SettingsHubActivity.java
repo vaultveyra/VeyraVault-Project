@@ -61,45 +61,45 @@ public class SettingsHubActivity extends BaseActivity {
         addBrandHeader(root, fa);
         addSectionTitle(root, fa ? "شخصی‌سازی" : "Personalize", "");
         addAppearanceSection(root, fa);
-        addRow(root, "◈", fa ? "آیکون و نام لانچر" : "Launcher Icon & Label",
+        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_launcher, fa ? "آیکون و نام لانچر" : "Launcher Icon & Label",
                 fa ? "انتخاب از میان گزینه‌های واقعی بسته‌بندی‌شده در برنامه"
                    : "Choose from launcher options bundled in this app",
                 AppIconNameActivity.class);
 
         addSectionTitle(root, fa ? "پروفایل‌های محیط" : "Environment Profiles", "");
-        addRow(root, "◎", fa ? "تنظیمات اصلی VeyraVault" : "Global App Settings",
+        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_global, fa ? "تنظیمات اصلی VeyraVault" : "Global App Settings",
                 fa ? "مقادیر پایه مشترک برای Cloneهایی که Override معتبر ندارند"
                    : "Shared defaults for Clones without valid overrides",
                 ProfileDocumentEditorActivity.class, true);
-        addRow(root, "▦", fa ? "تنظیمات Cloneها" : "Clone Settings",
+        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_clone, fa ? "تنظیمات Cloneها" : "Clone Settings",
                 fa ? "پروفایل مستقل برای هر برنامه و شماره فضا؛ از بخش فضاها انتخاب کنید"
                    : "Independent profile for each app and space; choose a Clone in Spaces",
                 MainActivity.class);
-        addRow(root, "⌖", fa ? "موقعیت مکانی و کنترل‌های سازگاری" : "Advanced Location & Legacy Controls",
+        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_location, fa ? "موقعیت مکانی و کنترل‌های سازگاری" : "Advanced Location & Legacy Controls",
                 fa ? "مدیریت Master GPS و تنظیمات سازگاری قدیمی؛ مستقل از پروفایل کامل"
                    : "Manage Master GPS and legacy-compatible controls separately",
                 GlobalEnvironmentActivity.class);
 
         addSectionTitle(root, fa ? "امنیت و حریم خصوصی" : "Security & Privacy", "");
-        addRow(root, "⛨", fa ? "امنیت و قفل برنامه" : "Security & App Lock",
+        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_security, fa ? "امنیت و قفل برنامه" : "Security & App Lock",
                 fa ? "مدیریت PIN، الگو و سیاست قفل برنامه"
                    : "Manage PIN, Pattern and app-lock policy",
                 SecuritySettingsActivity.class);
-        addRow(root, "▣", fa ? "مجوزها و شفافیت" : "Permissions & Transparency",
+        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_permissions, fa ? "مجوزها و شفافیت" : "Permissions & Transparency",
                 fa ? "مشاهده وضعیت واقعی مجوزهای برنامه"
                    : "Review the app's reported permission status",
                 PermissionsActivity.class);
 
         addSectionTitle(root, fa ? "ابزارها و عیب‌یابی" : "Tools & Diagnostics", "");
-        addRow(root, "ⓘ", fa ? "درباره برنامه و گزارش سازگاری" : "About & Compatibility",
+        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_about, fa ? "درباره برنامه و گزارش سازگاری" : "About & Compatibility",
                 fa ? "اطلاعات نسخه و عیب‌یابی خواندنی"
                    : "Version information and read-only diagnostics",
                 AboutActivity.class);
-        addRow(root, "◷", fa ? "بررسی رزروهای شناسه معلق" : "Pending Clone ID Reservations",
+        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_pending, fa ? "بررسی رزروهای شناسه معلق" : "Pending Clone ID Reservations",
                 fa ? "بررسی وضعیت موتور و آزادسازی دستی فقط برای موارد تأییدشده"
                    : "Inspect Engine state; manually release only confirmed-absent reservations",
                 PendingReservationsActivity.class);
-        addRow(root, "⌘", fa ? "گزارش هم‌پوشانی شناسه Clone" : "Clone Identity Overlap Audit",
+        addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_audit, fa ? "گزارش هم‌پوشانی شناسه Clone" : "Clone Identity Overlap Audit",
                 fa ? "گزارش فقط‌خواندنی شناسه‌های مجازی مشترک بین بسته‌ها"
                    : "Read-only report of virtual user IDs shared across packages",
                 CloneIdentityDiagnosticsActivity.class);
@@ -256,18 +256,18 @@ public class SettingsHubActivity extends BaseActivity {
         root.addView(card);
     }
 
-    private void addRow(LinearLayout root, String icon, String heading, String detail,
+    private void addRow(LinearLayout root, int iconResource, String heading, String detail,
                        Class<?> target) {
-        addRow(root, icon, heading, detail, target, false);
+        addRow(root, iconResource, heading, detail, target, false);
     }
 
-    private void addRow(LinearLayout root, String icon, String heading, String detail,
+    private void addRow(LinearLayout root, int iconResource, String heading, String detail,
                        Class<?> target, boolean featured) {
         LinearLayout card = createCard();
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         ImageView glyph = new ImageView(this);
-        glyph.setImageResource(iconResource(heading));
+        glyph.setImageResource(iconResource);
         glyph.setColorFilter(UiPalette.accent(this));
         glyph.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         glyph.setPadding(dp(10), dp(10), dp(10), dp(10));
@@ -289,7 +289,7 @@ public class SettingsHubActivity extends BaseActivity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         ImageView arrow = new ImageView(this);
-        arrow.setImageResource(android.R.drawable.ic_media_next);
+        arrow.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_chevron_right);
         arrow.setColorFilter(UiPalette.textSecondary(this));
         arrow.setRotation(LocaleHelper.isPersian(this) ? 180f : 0f);
         arrow.setContentDescription(LocaleHelper.isPersian(this) ? "باز کردن بخش" : "Open section");
@@ -303,18 +303,6 @@ public class SettingsHubActivity extends BaseActivity {
         if (featured) {
             card.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_lightblue);
         }
-    }
-
-    private int iconResource(String heading) {
-        if (heading.contains("آیکون") || heading.contains("Launcher")) return android.R.drawable.ic_menu_gallery;
-        if (heading.contains("Global") || heading.contains("اصلی")) return android.R.drawable.ic_menu_preferences;
-        if (heading.contains("Clone") || heading.contains("کلون")) return android.R.drawable.ic_menu_view;
-        if (heading.contains("موقعیت") || heading.contains("Location")) return android.R.drawable.ic_menu_mylocation;
-        if (heading.contains("امنیت") || heading.contains("Security")) return android.R.drawable.ic_lock_lock;
-        if (heading.contains("مجوز") || heading.contains("Permission")) return android.R.drawable.ic_menu_info_details;
-        if (heading.contains("رزرو") || heading.contains("Reservation")) return android.R.drawable.ic_menu_recent_history;
-        if (heading.contains("هم‌پوشانی") || heading.contains("Overlap")) return android.R.drawable.ic_menu_sort_by_size;
-        return android.R.drawable.ic_menu_info_details;
     }
 
     private LinearLayout createCard() {
@@ -347,11 +335,11 @@ public class SettingsHubActivity extends BaseActivity {
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(dp(6), dp(8), dp(6), dp(8));
         nav.setBackgroundColor(UiPalette.surface(this));
-        addNavItem(nav, android.R.drawable.ic_menu_view, fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
-        addNavItem(nav, android.R.drawable.ic_menu_agenda, fa ? "فضاها" : "Spaces", MainActivity.class, false);
-        addNavItem(nav, android.R.drawable.ic_input_add, fa ? "افزودن" : "Add", AddAppActivity.class, false);
-        addNavItem(nav, android.R.drawable.ic_menu_share, "VPN", VpnStatusActivity.class, false);
-        addNavItem(nav, android.R.drawable.ic_menu_preferences, fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
+        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_dashboard, fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
+        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_spaces, fa ? "فضاها" : "Spaces", MainActivity.class, false);
+        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_add, fa ? "افزودن" : "Add", AddAppActivity.class, false);
+        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_vpn, "VPN", VpnStatusActivity.class, false);
+        addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_settings, fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
         return nav;
     }
 
