@@ -3889,3 +3889,51 @@ Task states:
 - NOT_STARTED: add single java.util.Map import.
 - NOT VERIFIED: Android instrumentation compilation/execution, API 21/API 27, source audit, Release build/package/APK audit, physical device.
 
+52.13 IMPLEMENTATION RECORD — SINGLE java.util.Map IMPORT ADDED TO ANDROID INSTRUMENTATION TEST (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — the import-only correction is committed and read back; the next full workflow must verify Android test compilation and execution.
+
+Correction:
+- Updated only `app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java`.
+- Test-source commit: `69e11664dede4ab7a3f4a4c3a876d3ca053aba0c`.
+- Prior blob: `b12bb7cd5583d2a465c894ab0c1ab1f08b09f889`.
+- Current re-read blob: `773e70c4d72942246e5f5e0c17fd882fc6cf3416`.
+- Added exactly one import: `import java.util.Map;` alongside the existing `java.util.Collections` and `java.util.List` imports.
+- The three short-form declarations remain unchanged at lines 342, 452 and 472. The existing fully-qualified `java.util.Map` usage remains unchanged at line 1463.
+- No test methods, assertions, imports other than the missing Map import, fixture values, repository operations, isolated preference namespace, setup/teardown logic, application source or resources were modified.
+- GitHub compare between the doc-spec commit `3a742286eed2efec383768e6503c9d0590b2a75c` and the import commit `69e11664dede4ab7a3f4a4c3a876d3ca053aba0c` confirms exactly one modified file, one addition, zero deletions.
+
+Readback / focused checks:
+- PASS: the updated file was fetched from GitHub after commit; exactly one `import java.util.Map;` line exists.
+- PASS: all three short-form `Map<String, ProfileDocumentResolver.FieldResult>` declarations remain.
+- PASS: the existing fully-qualified Map use remains.
+- PASS: compare shows one-line, one-file import-only change.
+- LIMITATION: this import correction has not yet been compiled by a new GitHub Actions run. It is not marked CI-verified.
+
+Run #1688 evidence:
+- Run ID `46492043428`, exact old HEAD `e3747ac1692cf2e47ebbbd52480c5bf2625d3dca`.
+- Earlier source contract checks through Step 78 and KVM setup Step 79 passed.
+- Step 80 failed while compiling the Android instrumentation test source. Javac reported exactly three unresolved `Map` symbols at source lines 341, 451 and 471; compiler reported 3 errors. No instrumented test method was executed from this failed compile.
+- API 21, API 27, source audit, Release compile, APK package/audit and upload were skipped. Run artifacts list was empty.
+- No emulator result or runtime app failure should be inferred from this compile-time failure.
+
+Safety:
+- This correction affects only an Android instrumentation test's Java import. It does not change application runtime behavior or persistent user data.
+- The test's existing isolated SharedPreferences context and test-only CloneStore/profile namespaces remain unchanged.
+- No Clone, reservation, account, credential, token, session, cookie, media or app data was created, reset, deleted or released.
+
+Next action:
+- Start a NEW full workflow-dispatch on the latest feature head after this documentation record is committed. A rerun of run #1688 would use the old SHA and cannot validate the Map import.
+- Confirm new run HEAD matches the latest PR #4 feature head. Inspect Step 80: first verify instrumentation test compilation, then verify actual executed test counts and failures. Only after Step 80 succeeds inspect API 21, API 27, source audit, Release compilation and APK audit.
+- The GitHub connection in this session exposes read/fetch and retry-existing-run operations but no workflow-dispatch/create-run action; therefore no new run is claimed here.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1688 Step 80 failed during javac compilation with three unresolved Map symbols; all earlier source contracts and KVM setup passed.
+- VERIFIED_BY_SOURCE_REVIEW: all three failing declarations require java.util.Map; the standard import was absent.
+- IMPLEMENTED_NOT_VERIFIED: one-line import correction committed and read back.
+- FOCUSED_SOURCE_REVIEW: exactly one Map import; all three declarations and existing fully-qualified use preserved; one-file/one-addition diff.
+- NOT VERIFIED: Android instrumentation compilation/execution, API 21/API 27, source audit, Release APK build/package/audit, physical device.
+
+PR governance:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base `main`; no merge, rebase or force-push.
+- Main remains untouched.
+
