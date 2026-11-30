@@ -6546,3 +6546,23 @@ Acceptance:
 3. No API >21 calls, window inset changes, manifest or runtime/Clone/security changes.
 4. PR #4 remains OPEN + DRAFT + UNMERGED, base main.
 Rollback: restore the prior one-line color if inherited status icon contrast is not correct on supported platform themes.
+54.0.47 IMPLEMENTATION RECORD — LIGHT/DARK STATUS BAR SURFACE ALIGNMENT (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. The XML theme and contract test changes are committed and read back; platform screenshot evidence remains pending.
+
+Implemented:
+- app/src/main/res/values/styles.xml prior blob 35cd380ea83915c1bcf66e53a7631e37fdd2ef8b; current blob feda55550b1297d00879c89a82658b298fcb0023; commit 19735606d7a36e976ffece68ac48691b5757657b.
+- AppTheme colorPrimaryDark now references @color/bg_page instead of literal #1E40AF. values/colors.xml and values-night/colors.xml already define bg_page with the corresponding light lavender and dark navy colors. Theme.AppCompat.DayNight.NoActionBar remains unchanged.
+- scripts/test_settings_detail_visual_system_contract.py prior blob a3add1e123b19342570d1188692e421eb4e0f841; current blob f484abc61e6bbad365938fd874c19016d4e36c8a; test commit 31b2541dbf192954966ef72e541ba2274c773ee6.
+- Test now parses AppTheme and asserts that colorPrimaryDark points to @color/bg_page, AppTheme inherits DayNight, and bg_page is defined in both Light and Night color resources.
+
+Safety:
+- No window flags, edge-to-edge, navigation bar, status bar icon flags, system UI visibility, manifest, Android version guard, runtime behavior, app preference, Clone data or security state changed.
+- The inherited AppCompat DayNight icon contrast behavior is preserved by leaving the parent style intact.
+- Source/test readback only; no new Android emulator/device screenshot or exact-head CI evidence is claimed.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Checklist:
+[ x ] SYSTEM_STATUS_BAR_USES_DUAL_THEME_PAGE_SURFACE.
+[ x ] THEME_RESOURCE_REGRESSION_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
+[ ] LIGHT/DARK SYSTEM BAR SCREENSHOT REVIEW.
