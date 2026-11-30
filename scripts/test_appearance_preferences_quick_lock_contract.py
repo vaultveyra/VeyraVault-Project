@@ -54,6 +54,8 @@ assert "protected View createQuickLockControl(boolean fa)" in base
 assert "createImmediateLockSwitch(fa)" in base
 assert 'fa ? "قفل فوری" : "Instant Lock"' in base
 assert "setShowText(false)" in base and "setTrackTintList" in base and "setThumbTintList" in base
+assert "new int[] { UiPalette.onAccent(this), UiPalette.surface(this) }" in base
+assert "new int[] { Color.WHITE, UiPalette.surface(this) }" not in base
 assert "SecurityManager.lockSession();" in base
 assert "new Intent(BaseActivity.this, SecurityLockActivity.class)" in base
 assert "new Intent(BaseActivity.this, SecuritySettingsActivity.class)" in base
