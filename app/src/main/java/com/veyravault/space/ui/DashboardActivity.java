@@ -118,8 +118,7 @@ public class DashboardActivity extends BaseActivity {
         brand.setGravity(android.view.Gravity.CENTER);
         brand.setPadding(0, dp(12), 0, dp(4));
         ImageView shield = new ImageView(this);
-        shield.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_vpn);
-        shield.setColorFilter(UiPalette.accent(this));
+        shield.setImageResource(com.veyravault.space.R.drawable.ic_veyra_shield_mark);
         shield.setContentDescription(fa ? "نشان VeyraVault" : "VeyraVault shield");
         brand.addView(shield, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
