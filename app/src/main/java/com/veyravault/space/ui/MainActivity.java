@@ -982,9 +982,9 @@ public class MainActivity extends BaseActivity {
         if (next >= all.size()) {
             String summary = fa
                     ? ("حذف گروهی پایان یافت. حذف موفق: " + counts[0] + "، خطای موتور: " + counts[1]
-                            + "، خطای ثبت فهرست: " + counts[2])
+                            + "، خطای پاک‌سازی پروفایل/ثبت فهرست: " + counts[2])
                     : ("Batch uninstall finished. Removed: " + counts[0] + ", engine failures: " + counts[1]
-                            + ", registry failures: " + counts[2]);
+                            + ", profile/registry cleanup failures: " + counts[2]);
             if (counts[1] > 0) {
                 summary += fa
                         ? " در حذف‌های ناموفق ممکن است بخشی از فایل‌ها حذف شده باشد؛ پیش از تلاش دوباره هر Clone را بررسی کنید."
@@ -1007,7 +1007,7 @@ public class MainActivity extends BaseActivity {
                         return;
                     }
                     // Persist Engine-confirmed removal before checking Activity lifecycle.
-                    repository.removeClone(entry.packageName, entry.userId, result -> {
+                    repository.removeClone(entry.packageName, entry.userId, Boolean.TRUE.equals(removed), result -> {
                         if (result.isSuccess()) counts[0]++;
                         else counts[2]++;
                         if (isFinishing() || isDestroyed()) return;
@@ -1063,7 +1063,7 @@ public class MainActivity extends BaseActivity {
                                     return;
                                 }
                                 // Complete the Registry transaction even if the Activity has closed.
-                                repository.removeClone(item.packageName, item.userId, result -> {
+                                repository.removeClone(item.packageName, item.userId, Boolean.TRUE.equals(removed), result -> {
                                     if (isFinishing() || isDestroyed()) return;
                                     if (!result.isSuccess()) {
                                         Toast.makeText(MainActivity.this,

@@ -1130,7 +1130,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
         AsyncCloneRepository repository = new AsyncCloneRepository(context);
         AsyncCloneRepository.Result<Boolean> removed = awaitResult(
-                callback -> repository.removeClone(targetPackage, targetUser, callback));
+                callback -> repository.removeClone(targetPackage, targetUser, true, callback));
         assertTrue("Exact Clone profile cleanup should succeed", removed.isSuccess());
         assertEquals(Boolean.TRUE, removed.getValue());
 
@@ -1157,6 +1157,25 @@ public class AsyncCloneRepositoryInstrumentationTest {
         repository.close();
     }
 
+    @Test public void unconfirmedEngineAbsenceRejectsCleanupWithoutTouchingCloneOrProfile()
+            throws Exception {
+        String packageName = "com.example.notconfirmed";
+        int userId = 3;
+        assertTrue(CloneStore.upsertClone(context, cloneEntry(packageName, userId)));
+        ProfileDocument document = new ProfileDocument();
+        assertTrue(document.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, packageName, userId, document));
+
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        AsyncCloneRepository.Result<Boolean> result = awaitResult(
+                callback -> repository.removeClone(packageName, userId, false, callback));
+        assertFalse("Cleanup must be rejected without confirmed Engine absence", result.isSuccess());
+        assertNotNull(CloneStore.getClone(context, packageName, userId));
+        assertEquals("fr-FR", ProfileDocumentStore.readCloneStrict(
+                context, packageName, userId).get("localeTag"));
+        repository.close();
+    }
+
     @Test public void failedLegacyCleanupRetainsCloneRegistryIdentityToPreventUserIdReuse()
             throws Exception {
         String packageName = "com.example.cleanupfailure";
@@ -1172,7 +1191,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
         AsyncCloneRepository repository = new AsyncCloneRepository(context);
         AsyncCloneRepository.Result<Boolean> result = awaitResult(
-                callback -> repository.removeClone(packageName, userId, callback));
+                callback -> repository.removeClone(packageName, userId, true, callback));
         assertFalse("Corrupt legacy profile data must stop cleanup", result.isSuccess());
         assertNotNull("CloneStore row remains as an identity reservation",
                 CloneStore.getClone(context, packageName, userId));

@@ -240,41 +240,49 @@ public final class AsyncCloneRepository implements AutoCloseable {
      * The CloneStore row is removed last so the numeric identity cannot be reused after a
      * partial preference cleanup. Safe to retry after an earlier store commit succeeded.
      */
-    public void removeClone(String packageName, int userId, Callback<Boolean> callback) {
-        if (packageName == null || packageName.trim().isEmpty() || userId < 0) {
-            deliver(callback, Result.<Boolean>failure(Failure.INVALID_INPUT, "Clone identity is invalid"));
+    public void removeClone(String packageName, int userId, boolean engineAbsenceConfirmed,
+                            Callback<Boolean> callback) {
+        if (packageName == null || packageName.trim().isEmpty() || userId < 0
+                || !engineAbsenceConfirmed) {
+            deliver(callback, Result.<Boolean>failure(
+                    Failure.INVALID_INPUT, "A valid Clone identity and confirmed Engine absence are required"));
             return;
         }
         enqueue(() -> {
-            List<CloneStore.CloneEntry> registered = CloneStore.readAllStrict(appContext);
-            boolean exactCloneExists = false;
-            for (CloneStore.CloneEntry entry : registered) {
-                if (entry != null && packageName.equals(entry.packageName) && userId == entry.userId) {
-                    exactCloneExists = true;
-                    break;
+            // CloneStore's class monitor is also used by its synchronized allocation and
+            // mutation methods. Hold it across cleanup + final row removal so another
+            // allocator cannot reuse the numeric identity between two store commits.
+            synchronized (CloneStore.class) {
+                List<CloneStore.CloneEntry> registered = CloneStore.readAllStrict(appContext);
+                boolean exactCloneExists = false;
+                for (CloneStore.CloneEntry entry : registered) {
+                    if (entry != null && packageName.equals(entry.packageName) && userId == entry.userId) {
+                        exactCloneExists = true;
+                        break;
+                    }
                 }
-            }
-            if (!exactCloneExists) {
-                throw new PersistenceFailureException(
-                        "Exact Clone registry identity is missing; no profile cleanup was performed");
-            }
-            CloneStore.readPendingReservationsStrict(appContext);
+                if (!exactCloneExists) {
+                    throw new PersistenceFailureException(
+                            "Exact Clone registry identity is missing; no profile cleanup was performed");
+                }
+                CloneStore.readPendingReservationsStrict(appContext);
 
-            if (!ProfileDocumentStore.removeCloneDocument(appContext, packageName, userId)) {
-                throw new PersistenceFailureException(
-                        "Typed Clone profile cleanup failed; Clone registry identity was retained");
-            }
-            if (!ProfileStore.removeCloneOverride(appContext, packageName, userId)) {
-                throw new PersistenceFailureException(
-                        "Legacy Clone profile cleanup failed; Clone registry identity was retained");
-            }
-            if (!ProfileRuntimeStatusStore.remove(appContext, packageName, userId)) {
-                throw new PersistenceFailureException(
-                        "Clone runtime readback cleanup failed; Clone registry identity was retained");
-            }
-            if (!CloneStore.removeClone(appContext, packageName, userId)) {
-                throw new PersistenceFailureException(
-                        "Clone profile data was cleaned, but registry removal failed; identity remains reserved");
+                if (!ProfileDocumentStore.removeCloneDocument(appContext, packageName, userId)) {
+                    throw new PersistenceFailureException(
+                            "Typed Clone profile cleanup failed; Clone registry identity was retained");
+                }
+                if (!ProfileStore.removeCloneOverride(appContext, packageName, userId)) {
+                    throw new PersistenceFailureException(
+                            "Legacy Clone profile cleanup failed; Clone registry identity was retained");
+                }
+                if (!ProfileRuntimeStatusStore.remove(appContext, packageName, userId)) {
+                    throw new PersistenceFailureException(
+                            "Clone runtime readback cleanup failed; Clone registry identity was retained");
+                }
+                if (!CloneStore.removeClone(appContext, packageName, userId)) {
+                    throw new PersistenceFailureException(
+                            "Clone profile data was cleaned, but registry removal failed; identity remains reserved");
+                }
             }
             return Boolean.TRUE;
         }, callback);

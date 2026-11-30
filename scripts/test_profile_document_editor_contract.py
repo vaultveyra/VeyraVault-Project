@@ -346,6 +346,9 @@ runtime_status_store = (root / "java/com/veyravault/space/core/ProfileRuntimeSta
 remove_clone = repository.split("public void removeClone(", 1)[1].split(
     "public void loadCollapsedSpaces", 1
 )[0]
+assert "boolean engineAbsenceConfirmed" in repository
+assert "!engineAbsenceConfirmed" in remove_clone
+assert "synchronized (CloneStore.class)" in remove_clone
 assert "CloneStore.readAllStrict(appContext)" in remove_clone
 assert "CloneStore.readPendingReservationsStrict(appContext)" in remove_clone
 assert remove_clone.index("ProfileDocumentStore.removeCloneDocument") < remove_clone.index(
@@ -368,3 +371,5 @@ batch_uninstall = spaces.split("private void runBatchUninstall", 1)[1].split(
 )[0]
 assert "Engine.isCloneConfirmedAbsent(item.packageName, item.userId)" in single_uninstall
 assert "Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)" in batch_uninstall
+assert "Boolean.TRUE.equals(removed), result ->" in single_uninstall
+assert "Boolean.TRUE.equals(removed), result ->" in batch_uninstall
