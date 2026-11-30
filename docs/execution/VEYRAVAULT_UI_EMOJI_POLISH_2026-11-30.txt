@@ -1,0 +1,30 @@
+54.0.58 IMPLEMENTATION SPEC — REMOVE REMAINING DEVICE-DEPENDENT EMOJI FROM DETAIL AND LOCATION UI
+Date: 2026-11-30
+Status: SPEC_RECORDED. This is a narrow presentation-only follow-up to the unified visual-system specification.
+
+Files in scope:
+- app/src/main/java/com/veyravault/space/ui/SecuritySettingsActivity.java
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java
+- app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java
+- scripts/test_settings_detail_visual_system_contract.py
+- scripts/test_secondary_detail_visual_system_contract.py (only if needed for Spaces metadata labels)
+- Add or update the smallest relevant source-contract test for location text if needed.
+
+Exact changes:
+1. SecuritySettingsActivity: replace the shield and lock emoji in the two security card headings with the existing bundled semantic vector assets ic_vv_settings_security and ic_vv_nav_lock. Render icon + existing localized heading as a consistent horizontal title row. Preserve all text semantics, card order, state, listeners, PIN/Pattern behavior, Device Admin, anti-uninstall, timeout, and all persistence.
+2. MainActivity: remove 📍 and 📱 emoji prefixes/suffixes from location and saved-device-profile metadata labels. Keep the same coordinates, localized label meaning, formatting, and status values. No data or behavior changes.
+3. SetLocationActivity: remove 🌍 and 📍 emoji from the quick-city control and coordinate readout. Preserve exact localized action label, click listener, enabled state, city dialog, coordinate precision, map, selected point, save/reset and async hook behavior.
+4. Add regression assertions that the three screens no longer contain device-dependent emoji in these UI labels, and that the security card headings use the existing vector resources. Do not weaken existing tests.
+
+Acceptance:
+- Security card headings use the existing bundled vector resources, 24dp visual size, semantic accent tint and 48dp+ row touch/reading comfort.
+- No emoji glyphs remain in the specified MainActivity metadata or SetLocationActivity location controls/readouts.
+- Exact localized words, numbers, coordinate precision, click listeners, selection states, and all runtime behavior remain unchanged.
+- No new drawable, dependency, network asset, preference key, clone/session/account data change, Engine change, or manifest change.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. main remains untouched.
+
+Rollback:
+Revert only the three presentation-only source edits and their specific assertions if layout/RTL regression is found. Never reset application data.
+
+Verification:
+Source readback and contract tests are required. Exact-head Android build/instrumentation, API 21/27 and screenshot verification remain separate gates and must not be inferred from source changes.
