@@ -155,8 +155,6 @@ private void setImmediateLockSwitchChecked(boolean checked) {
         label.setPadding(lockActionDp(8), 0, lockActionDp(8), 0);
         control.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         control.addView(createImmediateLockSwitch(fa));
-        control.setContentDescription(fa ? "قفل فوری؛ بازکردن نیازمند PIN یا Pattern است."
-                : "Quick Lock; PIN or Pattern is required to unlock.");
         return control;
     }
 
@@ -172,6 +170,10 @@ private void setImmediateLockSwitchChecked(boolean checked) {
         background.setStroke(lockActionDp(1), UiPalette.border(this));
         nav.setBackground(background);
         nav.setElevation(lockActionDp(5));
+        LinearLayout.LayoutParams outerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        outerParams.setMargins(lockActionDp(12), lockActionDp(5), lockActionDp(12), lockActionDp(9));
+        nav.setLayoutParams(outerParams);
         addVeyraNavItem(nav, fa ? "داشبورد" : "Dashboard",
                 com.veyravault.space.R.drawable.ic_vv_nav_dashboard, DashboardActivity.class,
                 "dashboard".equals(selectedTab), false, fa);
