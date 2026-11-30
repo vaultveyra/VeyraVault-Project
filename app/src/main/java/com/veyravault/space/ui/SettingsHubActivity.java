@@ -312,6 +312,8 @@ public class SettingsHubActivity extends BaseActivity {
         button.setText(text);
         button.setTextSize(12f);
         button.setTextColor(UiPalette.textPrimary(this));
+        button.setButtonTintList(veyraSelectionTint());
+        button.setMinHeight(dp(48));
         return button;
     }
 
