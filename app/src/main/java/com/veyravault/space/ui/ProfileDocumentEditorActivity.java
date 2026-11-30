@@ -172,7 +172,13 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private void showLoading() {
         detachViewportListeners();
         mainHandler.removeCallbacks(viewportMaterializationCheck);
+        mainHandler.removeCallbacks(categoryRenderBatch);
         viewportMaterializationPosted = false;
+        categoryRenderBatchPosted = false;
+        pendingCategoryRenders.clear();
+        materializingCategories.clear();
+        categoryRenderPositions.clear();
+        materializedCategories.clear();
         editorScrollView = null;
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
