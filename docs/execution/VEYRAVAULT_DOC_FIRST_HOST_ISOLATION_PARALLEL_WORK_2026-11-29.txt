@@ -2560,3 +2560,35 @@ Task states:
 Safety and scope:
 - The planned source change is comment-only. No application behavior, CloneStore preferences, clone records, sessions/accounts, tokens/cookies, signing secrets, Room runtime, or main branch is to be modified.
 - PR #4 must remain OPEN + DRAFT + UNMERGED; base main.
+
+
+40. COMMENT-ONLY PROFILE DOCUMENTATION CORRECTION — IMPLEMENTATION RECORD (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — source diff reviewed; exact-head build/CI still pending.
+
+Implementation:
+- Updated only the class-level Javadoc in app/src/main/java/com/veyravault/space/core/ProfileDocumentStore.java.
+- New wording documents the active host-side ProfileRuntimeProvider full-document Clone resolution path.
+- New wording clarifies that ProfileStore is still retained as a lower-priority compatibility source for missing typed values / older consumers, and that registered metadata fields are not thereby granted runtime adapters.
+- Source commit: 72ed579f3a50cc88b5f8a82c85e15af57fe44e80.
+- Reviewed commit diff: one file only; 10 additions and 3 deletions, all within the class-level Javadoc. No executable Java lines changed.
+- Verified at the branch after implementation that the replacement Javadoc is present. Existing Preference names, JSON keys, schema version, ProfileDocumentStore methods and runtime code are unchanged by this commit.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Acceptance review:
+- PASS (source review): describes ProfileDocumentStore as typed storage consumed by provider full-document resolution.
+- PASS (source review): preserves ProfileStore as compatibility fallback and does not claim old keys were retired.
+- PASS (source review): explicitly states registry presence does not equal a runtime adapter or APPLIED status.
+- PASS (diff review): change is comment-only.
+- NOT VERIFIED: compile, Python source-contract test, Android instrumentation, API 21/API 27 compatibility, APK build/audit, screenshots and physical device checks.
+- Current branch Actions listing still has Run #1681 as its latest PR run; its checked-out snapshot predates the corrected header/test and the later comment-only source change. No current-head CI evidence is claimed.
+
+Task states:
+- VERIFIED: specification was added in Section 39 before source edit.
+- IMPLEMENTED_NOT_VERIFIED: ProfileDocumentStore Javadoc correction, commit 72ed579f3a50cc88b5f8a82c85e15af57fe44e80.
+- VERIFIED: GitHub commit diff contains only the intended class-level Javadoc change.
+- NOT_VERIFIED: exact current-head build and automated tests.
+- DEFERRED: actual Global/Clone screenshots and Huawei DUB-LX1 run.
+
+Safety:
+- No runtime statements or behavior changed; no CloneStore keys, clone records, sessions/accounts, credentials, signing secrets, Room runtime or main branch were changed.
+- PR #4 must remain OPEN + DRAFT + UNMERGED.
