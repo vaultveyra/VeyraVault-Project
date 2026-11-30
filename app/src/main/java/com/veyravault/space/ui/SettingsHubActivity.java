@@ -123,14 +123,11 @@ public class SettingsHubActivity extends BaseActivity {
 
         LinearLayout brandLine = new LinearLayout(this);
         brandLine.setGravity(Gravity.CENTER_VERTICAL);
-        TextView shield = new TextView(this);
-        shield.setText("V");
-        shield.setTextSize(25f);
-        shield.setTypeface(Typeface.DEFAULT_BOLD);
-        shield.setTextColor(0xFFFFFFFF);
-        shield.setGravity(Gravity.CENTER);
-        shield.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_blue);
-        brandLine.addView(shield, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        ImageView shield = new ImageView(this);
+        shield.setImageResource(com.veyravault.space.R.drawable.ic_veyra_shield_mark);
+        shield.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        shield.setContentDescription(fa ? "نشان سپر VeyraVault" : "VeyraVault shield mark");
+        brandLine.addView(shield, new LinearLayout.LayoutParams(dp(54), dp(58)));
 
         LinearLayout brandText = new LinearLayout(this);
         brandText.setOrientation(LinearLayout.VERTICAL);
