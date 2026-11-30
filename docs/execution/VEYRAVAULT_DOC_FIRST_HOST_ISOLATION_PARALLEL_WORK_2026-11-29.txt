@@ -6350,7 +6350,7 @@ Status: IMPLEMENTED_NOT_VERIFIED. The presentation source and regression contrac
 Source:
 - app/src/main/java/com/veyravault/space/ui/MainActivity.java
 - Previous blob: 05e44d896f2b9ab21fccd0580186fbb7e19f6372
-- Current blob: 1ffff6e8c081b01978dc5c8a628b06070666e8e6
+- Initial action-sheet blob: 1ffff6e8c081b01978dc5c8a628b06070666e8e6; final row-sizing blob: e111389f0a7338d936bcb06452a565cc3a707ebd.
 - Implementation commit: 5b1ec00e0c647c8aa70d605ff82063e20086c4cf; follow-up explicit GridLayout cell-spec commit: 0fb26c4ebf5833e37410ede9d752d79feeb23b50.
 - The Clone action sheet now calculates 2 or 3 columns from the available width and a 112dp minimum tile width. It clamps available and per-tile width to at least 1dp.
 - The sheet now uses a compact responsive top app icon (88dp) and a 16/16/16/24dp content inset instead of an oversized fixed content inset.
@@ -6375,7 +6375,7 @@ Preserved operation routing:
 Regression contract:
 - scripts/test_secondary_detail_visual_system_contract.py
 - Prior blob: bfbdb83e939615ed3670bf4aa84e2bd45051cfb1.
-- Updated blob: c5291b4d6863bb335a19f15217936c9042a2cb7c.
+- First adaptive action-sheet contract blob: c5291b4d6863bb335a19f15217936c9042a2cb7c; current row-sizing guard blob: 96e3cb5ccd7ed7b8f6c2d019dcb91636fd9bba97..
 - Contract now checks dynamic 112dp minimum-column sizing, explicit GridLayout cell specs, dp geometry, all ten action entries, exact Clone/Space accessibility context, warning surfaces, and existing Stop/Clear/Uninstall/Batch action destinations and status text.
 - The pre-existing Clone provisioning/uninstall/Engine queue contracts remain in place; no test was removed or relaxed.
 
@@ -6484,3 +6484,11 @@ Conclusion and action:
 Status: SPEC_RECORDED. The visual action grid must distribute width across columns only; row height remains content-driven to avoid stretching or reserving excess vertical space in BottomSheetDialog.
 Authorized test-only scope: scripts/test_secondary_detail_visual_system_contract.py. Preserve all existing action routing and warning-surface assertions. Add a precise source check that GridLayout rowSpec uses the no-weight overload and the columnSpec alone uses weight 1f. This is a layout regression contract, not a behavior change.
 Acceptance: exact rowSpec and columnSpec are present in MainActivity; no other existing test is removed or weakened; PR #4 remains open, Draft, unmerged.
+54.0.43 IMPLEMENTATION RECORD — CONTENT-DRIVEN CLONE ACTION ROWS AND FINAL SOURCE READBACK (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. This follow-up tightens the visual-grid sizing contract without changing any Clone action route.
+- MainActivity final row-spec commit: 6c3ca3e5064ddfb05e5b7c62e913bb33ae823f21; final blob: e111389f0a7338d936bcb06452a565cc3a707ebd. The row spec now has no weight and remains content-sized; only the column spec has weight 1f so columns distribute evenly.
+- Updated regression contract commit: dbf4b12b30b2bc30dc2cc18ff3c5f1de0166d5f1; final script blob: 96e3cb5ccd7ed7b8f6c2d019dcb91636fd9bba97.
+- A focused readback inspection covered 22 source invariants across BaseActivity, UiPalette, Dashboard, Spaces, Add Apps, VPN, Settings, Global/Clone Profile editor, Pending Reservations, Permissions, Security Settings and their updated AddApp/Spaces contracts. All 22 string/structure checks matched the fetched branch sources. This is a source readback review, not execution of Python tests, Android compile, instrumentation or visual screenshots.
+- Latest source heads included: UiPalette 68bc5310abdf7469e82b93758da8ab25a4f51103; Dashboard e441c760aabaf199b5dbc86df6b1747000b17559; Spaces e111389f0a7338d936bcb06452a565cc3a707ebd; AddApp 8dbe9cfd5df9d2d72eaf52a2b13ae7d9de6370c5; SettingsHub 1f688a0dc2bb34642fc27c51c14a8d08f716f4a0; ProfileDocumentEditor 5932e71c02f7689efe0e21321d6ab2265b65d26d.
+- CI diagnosis from Run #1691 remains an AGP 8.13.2 repository-resolve failure on older SHA b7f69ae...; it is not a test assertion and does not verify this latest head. No source dependency version was downgraded.
+- No physical-device review or pixel/frame-time measurement is claimed. Final state remains IMPLEMENTED_NOT_VERIFIED until exact-head CI and device visual evidence exist.
