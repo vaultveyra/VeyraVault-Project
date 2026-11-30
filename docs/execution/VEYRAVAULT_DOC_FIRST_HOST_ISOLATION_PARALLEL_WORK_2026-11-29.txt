@@ -2918,3 +2918,39 @@ Safety:
 - No real Engine uninstall, Clone private data, account/session/token/cookie/media operation was executed.
 - No production source code was changed by Section 45 implementation.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+46. CORRECTION — PROFILE RUNTIME READBACK REVISION VS EFFECTIVE FINGERPRINT (2026-11-30)
+Status: SPECIFIED — this section supersedes the stale-readback interpretation in Sections 43 and 43.1.
+
+Correction to prior source review:
+- The prior analysis incorrectly interpreted ProfileRuntimeStatusStore.read() as requiring the stored profileRevision to equal the current global document revision.
+- Actual code does NOT require equality. It rejects a stored revision only when it is greater than the current revision, then computes the current effective Locale/Time Zone fingerprint and compares it with the stored fingerprint. It separately checks that the global document revision did not change while the fingerprint was being calculated.
+- Thus an unrelated Clone document deletion may increase the shared global revision while preserving the effective Locale/Time Zone values for neighboring Clones. In that case their readback remains current=true, by design.
+- A change to Global or exact Clone settings that changes the effective Locale/Time Zone fingerprint correctly makes the readback stale. Legacy edits are also detected through the same fingerprint even without a typed-document revision change.
+- Sections 43/43.1 incorrectly stated that unrelated Clone deletion makes neighbor readbacks stale; that claim is withdrawn. The original expectations of current=true for unchanged neighboring Clone fingerprints were correct.
+
+Required test correction:
+- In AsyncCloneRepositoryInstrumentationTest.removeCloneCleansExactTypedLegacyAndReadbackDataBeforeRegistryRelease, preserve assertions that the target readback no longer exists.
+- For both neighboring identities, assert that the readback record exists and remains current=true after removal of the unrelated target Clone, because their effective Locale/Time Zone fingerprint is unchanged.
+- Remove the unnecessary extra recordReadbackStatus refresh call that was added solely to restore current=true.
+- Preserve assertions that Global and neighboring typed/legacy values are unchanged.
+- Do not change production ProfileRuntimeStatusStore semantics.
+
+Acceptance criteria:
+- Test accurately encodes: unrelated revision advance + unchanged effective runtime fingerprint => neighbor readback remains current.
+- Test separately retains existing coverage that actual effective Locale/Time Zone change invalidates readback (ProfileRuntimeStatusStoreInstrumentationTest).
+- No production source change is required for this correction.
+- Exact-head test/build execution remains required before VERIFIED.
+
+Task states:
+- VERIFIED: ProfileRuntimeStatusStore.read checks revision > currentRevision, not revision != currentRevision; it then checks effective fingerprint and a stable revision during fingerprint evaluation.
+- VERIFIED: ProfileRuntimeStatusStoreInstrumentationTest already asserts unrelated Engine-scoped edit leaves readbacks current, while effective profile edits invalidate the affected Clone and preserve other Clone status.
+- SPECIFIED: restore neighbor `current=true` assertions in clone cleanup instrumentation and remove the unnecessary readback refresh.
+- NOT_STARTED: test correction and post-edit source readback.
+- NOT VERIFIED: Python contract, Android instrumentation, compile/build and exact-head CI.
+
+Safety:
+- Preserve production status semantics and all stored neighboring readback records.
+- No production profile, CloneStore, Engine, account/session/token/cookie/media data changes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
