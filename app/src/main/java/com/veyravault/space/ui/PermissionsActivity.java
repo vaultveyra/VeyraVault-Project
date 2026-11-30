@@ -276,6 +276,7 @@ public class PermissionsActivity extends BaseActivity {
                     row.setText(item.permission + "  •  " + item.stateLabel);
                     row.setTextSize(12f);
                     row.setTextColor(UiPalette.textPrimary(this));
+                    row.setButtonTintList(veyraSelectionTint());
                     row.setChecked(item.checked);
                     row.setEnabled(false);
                     row.setAlpha(1f);
