@@ -3208,3 +3208,45 @@ Safety:
 - Source review only; no CloneStore or ProfileStore values were changed.
 - No real Engine hook, virtual app, account, session, token, cookie, media or app-private data touched.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+51. ASYNC REPOSITORY INTEGRATION TESTS FOR COMPLETE LOCATION RESET (2026-11-30)
+Status: SPECIFIED — source review found low-level document-store tests but no direct instrumentation coverage for the two asynchronous repository reset operations used by the Global/Clone settings UI.
+
+Source review:
+- AsyncCloneRepository.clearCloneLocationOverrides() persists one typed Clone document with the complete 18-field location/environment tuple marked INHERIT_GLOBAL, then clears only the exact Clone's legacy GPS/location fields and legacy locale/time-zone mirror values. It reports a typed failure if the typed commit or legacy cleanup fails.
+- AsyncCloneRepository.resetGlobalLocationProfileToSafeDefaults() persists one typed Global document with the same 18 fields marked SAFE_DEFAULT, then clears the five runtime fields mirrored in the legacy ProfileStore (locationEnabled, latitude, longitude, localeTag, timeZoneId).
+- ProfileDocumentStoreInstrumentationTest already exercises the underlying INHERIT_GLOBAL and SAFE_DEFAULT state semantics and resolver sources directly. It does not invoke these AsyncCloneRepository operations or verify their legacy-mirror coordination.
+- AsyncCloneRepositoryInstrumentationTest has an isolated preferences Context and an awaitResult helper, but currently has no direct tests for either complete location reset operation.
+
+Required tests — instrumentation only:
+1. Complete Clone reset-to-Global:
+   - Seed Global and target Clone with different curated city profiles; seed a second synthetic Clone as an isolation sentinel.
+   - Seed the target Clone's legacy ProfileStore runtime fields.
+   - Invoke AsyncCloneRepository.clearCloneLocationOverrides() and await its callback.
+   - Assert the target Clone's 18 registered location/environment fields each have INHERIT_GLOBAL state and resolve to the Global values/source.
+   - Assert target legacy location/locale/time-zone mirrors are cleared and the legacy location-import tombstone remains, so an old GPS record cannot be re-imported.
+   - Assert the adjacent synthetic Clone and Global document/legacy values are unchanged.
+2. Complete Global reset-to-Safe-Defaults:
+   - Seed a non-default Global curated city profile and all five legacy runtime fields; seed a separate Clone-specific city override.
+   - Invoke AsyncCloneRepository.resetGlobalLocationProfileToSafeDefaults() and await its callback.
+   - Assert each of the 18 Global fields has SAFE_DEFAULT state and resolves to the registry Safe Isolated Default with source SAFE_DEFAULT.
+   - Assert all five legacy Global runtime mirrors are cleared, the Clone-specific profile remains unchanged and still resolves from CLONE, and the Global document revision advances once for the single typed-document commit.
+
+Acceptance criteria:
+- Tests call the public asynchronous repository methods rather than reproducing their internal loops in test code.
+- Both tests verify all 18 field keys, not only latitude/longitude/locationEnabled.
+- Tests verify the effective resolver source as well as persisted state and values.
+- All test writes are confined to IsolatedPreferencesContext namespaces; use synthetic package identities only.
+- Repository instances are closed in finally blocks. No real CloneStore namespace, Engine hook, virtual app, account/session/token/cookie/media data, or main branch is touched.
+- These tests are not claimed passed until Android instrumentation and exact-head CI execute successfully.
+
+Task states:
+- VERIFIED_BY_SOURCE_REVIEW: existing low-level ProfileDocumentStore tests cover the field-state model; current AsyncCloneRepositoryInstrumentationTest lacks direct calls to the two reset methods.
+- SPECIFIED: add one integration-style instrumentation test for exact Clone reset and one for complete Global reset.
+- NOT_STARTED: test implementation and post-edit source readback.
+- NOT VERIFIED: test execution, Android build, exact-head CI, or physical-device behavior.
+
+Safety:
+- Test-only scope, synthetic identities, and redirected SharedPreferences. No production persistence behavior changes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
