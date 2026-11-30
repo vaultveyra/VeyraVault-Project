@@ -270,6 +270,15 @@ for index in range(1, 5):
 assert "#" not in wave_background and "#" not in wave_overlay
 assert "R.drawable.bg_settings_wave" in profile_editor
 
+# The Android status bar follows the same semantic page surface in Light and Dark.
+theme_styles = ET.parse(res / "values/styles.xml").getroot()
+app_theme = next(style for style in theme_styles.findall("style")
+                 if style.attrib.get("name") == "AppTheme")
+theme_items = {item.attrib.get("name"): item.text for item in app_theme.findall("item")}
+assert theme_items.get("colorPrimaryDark") == "@color/bg_page"
+assert app_theme.attrib.get("parent") == "Theme.AppCompat.DayNight.NoActionBar"
+assert "bg_page" in light_names and "bg_page" in dark_names
+
 # Product microcopy must not promise unlimited capacity or unverified complete isolation.
 truthful_tagline = 'tagline.setText(fa ? "مدیریت چندفضایی · حریم خصوصی · کنترل" : "Multi-space · privacy · control");'
 assert truthful_tagline in hub
