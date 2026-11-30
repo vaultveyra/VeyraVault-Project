@@ -365,6 +365,22 @@ public class AsyncCloneRepositoryInstrumentationTest {
             assertTrue("Legacy import tombstone must prevent old GPS values from being re-imported",
                     targetLegacyRecord.getBoolean("legacyLocationCleared"));
 
+            CloneStore.CloneEntry staleLegacyEntry = cloneEntry(targetPackage, targetUser);
+            staleLegacyEntry.mockGpsEnabled = true;
+            staleLegacyEntry.latitude = targetCity.latitude;
+            staleLegacyEntry.longitude = targetCity.longitude;
+            assertTrue("A legacy import scan should remain safe after explicit inheritance",
+                    ProfileStore.importLegacyLocationSettings(
+                            context, Collections.singletonList(staleLegacyEntry)));
+            ProfileSettings afterLegacyImport =
+                    ProfileStore.readCloneOverrideStrict(context, targetPackage, targetUser);
+            assertNull("The tombstone must block resurrection of the old GPS-enabled flag",
+                    afterLegacyImport.locationEnabled);
+            assertNull("The tombstone must block resurrection of the old latitude",
+                    afterLegacyImport.latitude);
+            assertNull("The tombstone must block resurrection of the old longitude",
+                    afterLegacyImport.longitude);
+
             ProfileDocument neighborDocument =
                     ProfileDocumentStore.readCloneStrict(context, neighborPackage, neighborUser);
             assertEquals("Tokyo", neighborDocument.get("cityName"));
