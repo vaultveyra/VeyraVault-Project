@@ -4912,3 +4912,77 @@ Acceptance:
 5. Tests check strict async resolution, no cross-scope fallback, no writes and actual read-only Android status.
 
 This is a presentation/performance refinement and does not change Clone identity, profile state or permission state. Existing app/Clone data is untouched.
+
+54.8 DOC-FIRST IMPLEMENTATION SPEC — DIAGNOSTICS, RESERVATION, APP IDENTITY AND ABOUT DETAIL PAGES (2026-11-30)
+Status: SPEC_RECORDED — redesign a bounded set of secondary Android Activities using the shared VeyraVault detail header and semantic dual-theme surfaces. Each screen keeps its own information architecture and truthfulness. This is not a generic card-list conversion.
+
+Verified baseline:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+- Branch feat/veyra-vault-product-foundation; baseline feature head at specification time: 2d17c8269cd507d2e8e27e2e31408fd7cf0e588e.
+- Existing BaseActivity helper createVeyraDetailHeader(boolean, title, subtitle) provides brand shield, language, authenticated quick lock and back; it does not add bottom navigation.
+- Theme tokens are in UiPalette; both light and night resources preserve all old resource names.
+- These screens already use strict async reads/generation guards or EngineOperationQueue. Retain them.
+- No new navigation, package scan, image/network access, permission, Clone mutation or Engine operation is authorized merely for visual presentation.
+
+Exact page-specific requirements and source scope:
+
+A. PendingReservationsActivity.java:
+- Use shared detail header with title "Pending Clone ID Reservations" and explanatory subtitle.
+- Present the total pending count/status as a semantic summary card; show each exact package + virtual user ID, reservation state, token-safe abbreviated identifier only if already supported by current code, and Engine state INSTALLED / ABSENT / UNKNOWN as the current read-only source returns it.
+- Unknown and Installed must remain blocked; never style unavailable/unknown as green or "safe".
+- Keep manual release action hidden/disabled unless the existing fresh Engine query and exact registry/reservation consistency checks allow it. Keep explicit user confirmation.
+- Preserve async repository refresh, generation checks, read-only Engine query, exact release flow and all fail-closed error states.
+B. CloneIdentityDiagnosticsActivity.java:
+- Use shared detail header with title "Clone Identity Overlap Audit".
+- Present the report in named groups: Clone registry validity; numeric user IDs; Engine user inventory; overlaps; Engine-only/Clone-only IDs; coverage/unavailable state; explicit AccountManager limitation.
+- Preserve all exact current evidence and caveats: numeric IDs only, no reading names/passwords/userData/tokens/cookies/private files/session content; missing/unavailable inventory is not zero; no ID is safe to reuse merely because missing.
+- Preserve strict async Clone read, Engine query, immutable report structures and generation protection. No mutations.
+C. AppCompatibilityDiagnosticsActivity.java:
+- Replace only the basic top header with shared detail header titled "Clone App Diagnostics".
+- Keep its real Clone picker, read-only snapshot generation, report preview and Share action. Keep selection identity exact package/user. Do not launch target apps or inspect app-private account/session content.
+- Restyle report preview as semantic elevated surface; all status values and errors remain truthful.
+D. CompatibilityReportActivity.java:
+- Add shared detail header titled "Compatibility Report" and theme-aware page/surface.
+- Keep existing EngineOperationQueue/CompatibilityManager read-only collect operation and per-row statuses. Loading, error and empty states remain distinct. Preserve the "does not certify virtualized app compatibility or session behavior" limitation.
+- Clone diagnostics action remains a real route to AppCompatibilityDiagnosticsActivity.
+E. AppIconNameActivity.java:
+- Use shared detail header titled "Launcher Icon & Label".
+- Preserve actual bundled launcher aliases only, current selected state, search and supported selection/application behavior. Keep alias target/labels/icons/exported/shortcut routing unchanged.
+- Do not hard-code new choices, change manifest or imply the launcher alias disguises app process/runtime identity.
+F. AboutActivity.java:
+- Use shared detail header titled "About VeyraVault".
+- Present a concise product identity, version/build metadata, truthful implemented capabilities/limitations, permissions transparency and real support actions.
+- Do not claim real VPN transport, full Android account/session isolation, backup/restore or device-profile application unless corresponding runtime evidence exists.
+- Keep existing diagnostics/share, Telegram/email support links and read-only version/permission disclosure.
+G. Location / Security Lock are explicitly NOT part of this shared detail-header batch:
+- SetLocationActivity remains map-first with compact controls/bottom sheet; keep map pan/zoom/taps and Clone-scoped coordinate persistence.
+- SecurityLockActivity remains minimal/full-screen authenticated flow; do not add five-tab nav or language/quick-lock switches that could bypass or obscure PIN/Pattern.
+- They require their own separate DOC-FIRST screen specs and tests.
+
+Performance:
+- Each screen must render title/header/Loading surface immediately before asynchronous work completes.
+- Existing repository/Engine work stays on its current background/serialized path.
+- No PackageManager scan, network image, bitmap decode, expensive blur, blocking sleep or large synchronous report-building work is added to onCreate.
+- Use semantic card surfaces, balanced dp spacing, concise typography, status chips and grouped hierarchy; avoid heavy glow effects.
+- User "lightweight" means responsive and smooth UI, not APK byte reduction.
+
+Safety invariants:
+- Do not change CloneStore, reservations, package/user mapping, IDs, Engine state, account/session/token/cookie/database/private data, permissions, installed packages, launcher manifest/aliases, GPS, public IP, VPN route or host system settings.
+- No new permission, exported component or data mutation.
+- No bypass of exact identity checks, Engine queue or user confirmation.
+- No fabricated success, zero inventory, safe status, fake app alias or fake feature claim.
+- Keep API 21 and API 27/current Android compatibility.
+- PR #4 stays OPEN + DRAFT + UNMERGED and main untouched.
+
+Verification:
+1. Add scripts/test_secondary_detail_visual_system_contract.py to protect the named headers, page-specific real data/actions, exact identity and read-only boundaries.
+2. Keep existing pending reservation, Clone identity, compatibility, launcher alias, and share contracts enabled.
+3. Run source contracts, Android instrumentation, API 21/API 27 emulator jobs, Source Audit, Release APK package/audit and signing on exact final head.
+4. Review Persian RTL, English LTR, Light/Dark/System, narrow viewport and enlarged text screenshots.
+5. Physical device and performance measurements remain separate; no claim before actual evidence.
+
+Task state:
+- SPEC_RECORDED: page-specific scope, routes, behavior invariants, performance, safety and tests recorded before source edits.
+- IMPLEMENTED_NOT_VERIFIED after code/test/workflow commit.
+- VERIFIED_FOR_CI only after exact-head full workflow passes.
+- VERIFIED_ON_DEVICE only after required physical-device screenshots and interactive checks.
