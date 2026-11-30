@@ -874,15 +874,15 @@ public class MainActivity extends BaseActivity {
         locSub.setTextSize(12f);
         locSub.setTextColor(item.mockGpsEnabled ? UiPalette.accent(getApplicationContext()) : UiPalette.muted(getApplicationContext()));
         locSub.setText(item.mockGpsEnabled
-                ? String.format("📍 %.4f, %.4f", item.latitude, item.longitude)
-                : (getString(R.string.no_location_set) + " 📍"));
+                ? String.format("%.4f, %.4f", item.latitude, item.longitude)
+                : getString(R.string.no_location_set));
         infoCol.addView(locSub);
 
         if (item.customDeviceEnabled && !item.deviceModel.isEmpty()) {
             TextView devSub = new TextView(this);
             devSub.setTextSize(11f);
             devSub.setTextColor(UiPalette.success(getApplicationContext()));
-            devSub.setText((fa ? "📱 پروفایل ذخیره‌شده: " : "📱 Saved profile: ") + item.deviceBrand + " " + item.deviceModel);
+            devSub.setText((fa ? "پروفایل ذخیره‌شده: " : "Saved profile: ") + item.deviceBrand + " " + item.deviceModel);
             infoCol.addView(devSub);
         }
 
