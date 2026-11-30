@@ -57,7 +57,7 @@ public class CompatibilityReportActivity extends BaseActivity {
                 : "Limit: this report does not certify compatibility of virtualized apps or session behavior. App-specific failures require separate diagnosis.");
         footer.setTextSize(13);
         footer.setTextColor(muted);
-        footer.setPadding(0, 8, 0, 8);
+        footer.setPadding(0, dp(8), 0, dp(8));
         root.addView(footer);
 
         ScrollView scroll = new ScrollView(this);
@@ -108,7 +108,7 @@ public class CompatibilityReportActivity extends BaseActivity {
                         row.setElevation(dp(1));
                         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                        lp.bottomMargin = 16;
+                        lp.bottomMargin = dp(16);
                         diagnosticsRows.addView(row, lp);
                     }
                 });
