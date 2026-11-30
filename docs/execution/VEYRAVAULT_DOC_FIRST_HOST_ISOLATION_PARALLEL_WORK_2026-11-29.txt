@@ -6480,4 +6480,7 @@ Conclusion and action:
 - Do not downgrade AGP, alter Gradle wrapper, remove Google repositories, or modify app dependencies solely from this single unresolved-plugin failure. Those changes could introduce compatibility regressions without addressing a transient repository outage.
 - Exact-head CI is still required for current visual/source changes. Run #1691 predates the new commits and has no instrumentation artifact.
 - No app source, Engine, CloneStore, data isolation, security, dependency version, build.gradle, workspace generation or workflow change is authorized by this diagnosis.
-
+54.0.42 DOC-FIRST CLONE ACTION GRID ROW-HEIGHT REGRESSION GUARD (2026-11-30)
+Status: SPEC_RECORDED. The visual action grid must distribute width across columns only; row height remains content-driven to avoid stretching or reserving excess vertical space in BottomSheetDialog.
+Authorized test-only scope: scripts/test_secondary_detail_visual_system_contract.py. Preserve all existing action routing and warning-surface assertions. Add a precise source check that GridLayout rowSpec uses the no-weight overload and the columnSpec alone uses weight 1f. This is a layout regression contract, not a behavior change.
+Acceptance: exact rowSpec and columnSpec are present in MainActivity; no other existing test is removed or weakened; PR #4 remains open, Draft, unmerged.
