@@ -356,7 +356,7 @@ assert "displayFieldNote(field)" in help_dialog and ".append(field.note)" not in
 assert "packageName.equals(entry.packageName) && userId == entry.userId" in editor
 assert "cloneSpaceNumber = entry.getSpaceNumber();" in editor
 identity_block = editor.split("TextView identity = new TextView(this);", 1)[1]
-identity_add = re.search(r"root\\.addView\\(identity(?:\\s*,\\s*[^;]+)?\\);", identity_block)
+identity_add = re.search(r"root\.addView\(identity(?:\s*,\s*[^;]+)?\);", identity_block)
 assert identity_add, "The Clone identity card must be attached to the editor root."
 identity_header = identity_block[:identity_add.start()]
 assert "cloneDisplayName" in identity_header and "cloneSpaceNumber" in identity_header
@@ -375,7 +375,7 @@ assert "cloneSpaceNumber" in editor_header
 assert "addEditorHeader();" in editor.split("private void buildEditor()", 1)[1].split(
     "private void prepareFieldPresentationIndex", 1
 )[0]
-assert re.search(r"root\\.addView\\(explanation(?:\\s*,\\s*[^;]+)?\\);", editor), (
+assert re.search(r"root\.addView\(explanation(?:\s*,\s*[^;]+)?\);", editor), (
     "The fallback explanation card must be attached to the editor root."
 )
 assert "buildFieldCard(" not in editor.split("private void buildEditor()", 1)[1].split(
