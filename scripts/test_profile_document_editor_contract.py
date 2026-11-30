@@ -371,8 +371,13 @@ batch_uninstall = spaces.split("private void runBatchUninstall", 1)[1].split(
 )[0]
 assert "Engine.isCloneConfirmedAbsent(item.packageName, item.userId)" in single_uninstall
 assert "Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)" in batch_uninstall
-assert "Engine.isCloneConfirmedAbsent(item.packageName, item.userId)\\n                                    || Engine.uninstallClone(item.packageName, item.userId)" in single_uninstall
-assert "Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)\\n                        || Engine.uninstallClone(entry.packageName, entry.userId)" in batch_uninstall
+single_absent_check = single_uninstall.index("Engine.isCloneConfirmedAbsent(item.packageName, item.userId)")
+single_uninstall_fallback = single_uninstall.index("|| Engine.uninstallClone(item.packageName, item.userId)")
+assert single_uninstall_fallback > single_absent_check
+
+batch_absent_check = batch_uninstall.index("Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)")
+batch_uninstall_fallback = batch_uninstall.index("|| Engine.uninstallClone(entry.packageName, entry.userId)")
+assert batch_uninstall_fallback > batch_absent_check
 assert "Boolean.TRUE.equals(removed), result ->" in single_uninstall
 assert "Boolean.TRUE.equals(removed), result ->" in batch_uninstall
 
