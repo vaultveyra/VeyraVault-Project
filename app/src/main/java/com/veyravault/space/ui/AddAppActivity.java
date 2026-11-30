@@ -212,10 +212,9 @@ public class AddAppActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         batchConfirmBtn = new Button(this);
-        batchConfirmBtn.setBackgroundResource(R.drawable.bg_pill_blue);
-        batchConfirmBtn.setTextColor(UiPalette.onAccent(this));
         batchConfirmBtn.setVisibility(View.GONE);
         batchConfirmBtn.setText(fa ? "کلون کردن برنامه‌های انتخابی" : "Clone Selected Apps");
+        styleVeyraPrimaryAction(batchConfirmBtn);
         LinearLayout.LayoutParams batchConfirmParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         batchConfirmParams.setMargins(dp(16), dp(8), dp(16), dp(12));
