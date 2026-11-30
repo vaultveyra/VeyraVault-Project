@@ -123,7 +123,8 @@ assert "تنظیمات اصلی VeyraVault" in editor
 assert "App-specific Clone Settings" in editor
 assert "No profile fields match this search." in editor
 assert "نمایش " in editor
-assert "فقط ذخیره‌شده:" in editor
+assert 'case STORED_ONLY: return "فقط ذخیره‌شده"' in editor
+assert "displayStatus(displayStatus)" in editor, "Field rows must render the localized runtime-application status."
 assert "field.category" in editor
 assert "field.label" in editor
 assert "field.validationRule" in editor
