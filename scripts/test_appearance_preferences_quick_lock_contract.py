@@ -116,6 +116,9 @@ assert 'setContentDescription(label)' in settings
 assert 'ic_vv_nav_chevron_right' in settings
 assert 'setRotation(LocaleHelper.isPersian(this) ? 180f : 0f)' in settings
 assert 'private int iconResource(String heading)' not in settings
+assert 'android.R.drawable.ic_lock_lock' not in settings
+assert 'ic_vv_nav_lock' in settings
+assert 'ic_vv_settings_backup' in settings
 assert 'android.R.drawable.ic_menu_' not in settings
 for icon in ('ic_vv_settings_launcher', 'ic_vv_settings_global', 'ic_vv_settings_clone',
              'ic_vv_settings_location', 'ic_vv_settings_security', 'ic_vv_settings_permissions',
@@ -123,5 +126,21 @@ for icon in ('ic_vv_settings_launcher', 'ic_vv_settings_global', 'ic_vv_settings
     assert icon in settings, f'Missing explicit semantic Settings icon mapping: {icon}'
 assert 'int iconResource' in settings
 
+
+vector_root = Path("app/src/main/res/drawable")
+for icon in (
+    "ic_vv_nav_dashboard.xml", "ic_vv_nav_spaces.xml", "ic_vv_nav_add.xml",
+    "ic_vv_nav_vpn.xml", "ic_vv_nav_settings.xml", "ic_vv_nav_lock.xml",
+    "ic_vv_nav_chevron_right.xml", "ic_vv_settings_launcher.xml",
+    "ic_vv_settings_global.xml", "ic_vv_settings_clone.xml",
+    "ic_vv_settings_location.xml", "ic_vv_settings_security.xml",
+    "ic_vv_settings_permissions.xml", "ic_vv_settings_about.xml",
+    "ic_vv_settings_pending.xml", "ic_vv_settings_audit.xml",
+    "ic_vv_settings_backup.xml",
+):
+    xml = (vector_root / icon).read_text(encoding="utf-8")
+    assert "<vector " in xml and 'android:width="24dp"' in xml and "android:pathData=" in xml, (
+        f"Invalid or incomplete semantic VectorDrawable: {icon}"
+    )
 
 print("PASS: System/Light/Dark theme persistence, DayNight resources, shared language/header lock switch, authenticated quick-lock behavior, and no-unlock-bypass contract are present.")
