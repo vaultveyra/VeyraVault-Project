@@ -6180,3 +6180,48 @@ Acceptance:
 - CheckBox/radio controls remain visible under Light/Dark themes and retain their listeners/current values.
 - Button foreground, surface and touch height use the same semantic system as Global/Profile/Spaces.
 - Existing SecurityManager, SecurityLock, AppLockPolicy and detail visual contracts remain; update source contract for helper roles.
+
+54.0.35 IMPLEMENTATION RECORD — SHARED SEMANTIC ACTION BUTTONS AND SECURITY SETTINGS CONTROLS (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head UI contract and Android compile.
+
+Shared component:
+- BaseActivity.java:
+  - prior blob 6164ee1249a08b34f80afed322f6af57c6f49b3f
+  - current blob 595a6c5ab9d586bf2d27a476e1eb6c61310aaba6
+  - implementation commit 3adf3f359fe65d05edaabd9773eb5449938ad237.
+  - Added styleVeyraPrimaryAction(), styleVeyraSecondaryAction(), styleVeyraWarningAction() and veyraSelectionTint().
+  - All share rounded 16dp geometry, semantic 1dp border, 13sp bold text, minimum 48dp touch height and density-independent padding.
+  - Primary uses UiPalette.accent + contrast-safe UiPalette.onAccent. Secondary uses accent surface + primary text. Warning uses error surface + error foreground.
+  - Selection tint distinguishes disabled, checked and unchecked states using muted, accent and border semantic colors.
+  - Helpers only style widgets; no text, listener, enabled/checked state, route or persistence is changed.
+
+Security Settings application:
+- SecuritySettingsActivity.java:
+  - prior blob 717dd988ba97b5bff8846bef6978a0338ce7a4db
+  - current blob 0d66d18eea735f140eb0b6fcad82b5375359f1db
+  - implementation commit e93f168c3d93f7f3b749bcd4c31555b96bf73e8b.
+  - Pattern setup now uses Primary; PIN setup uses Secondary; Disable Lock uses Warning; Launcher Icon/Label destination uses Secondary.
+  - Anti-uninstall CheckBox and automatic-timeout RadioButtons use the shared semantic selection tint and minimum accessible/touch height.
+  - Existing PIN/Pattern intents, SecurityManager.setLockCredential(MODE_NONE), anti-uninstall Device Admin callback, AppLockPolicy timeout save, rollback/readback behavior and all messages remain unchanged.
+
+Regression contract:
+- scripts/test_settings_detail_visual_system_contract.py current blob 2c5373aa94e7ff08852babdd86792634d86aedce; update commit 4d3cb7c320bd8db2714e231586f0087cef90d494.
+- Test asserts shared style roles, semantic colors, 48dp action size, checkbox/radio tint and exact Security Settings action/persistence callbacks.
+- Existing SecurityLock, Profile editor, Global Environment, permissions, theme resources, onAccent and capability-truthfulness contracts remain active.
+
+Verification:
+- Source and test files were fetched after writes; readback confirms their current blobs.
+- No exact-head CI/Android build has run on this implementation. No runtime/density visual result is claimed.
+
+Checklist:
+[ x ] SHARED_PRIMARY_SECONDARY_WARNING_ACTION_HELPERS_ADDED.
+[ x ] SECURITY_SETTINGS_BUTTON_ROLES_APPLIED.
+[ x ] SECURITY_SELECTION_CONTROLS_USE_THEME_AWARE_TINT.
+[ x ] EXISTING_SECURITY/POLICY_CALLBACKS_PRESERVED.
+[ x ] SECURITY_SETTINGS_ACTION_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_LIGHT_DARK_RTL_LTR_REVIEW_RECORDED.
+
+PR governance at record:
+- PR #4 head before this documentation record: 4d3cb7c320bd8db2714e231586f0087cef90d494.
+- State open; Draft true; merged false; base main.
+- Main remains untouched.
