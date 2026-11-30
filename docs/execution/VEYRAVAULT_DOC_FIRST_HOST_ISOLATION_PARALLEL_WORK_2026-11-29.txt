@@ -5937,3 +5937,44 @@ PR governance at record:
 - PR #4 head before this doc update: 0fdc9cab4367da2b2e2e849934a18e9cadb0e86d.
 - State open; Draft true; merged false; base main.
 - Main remains untouched.
+
+54.0.27 DOC-FIRST VISUAL SLICE — EXPLICIT DUAL-THEME PROFILE FIELD INPUTS AND ACTIONS (2026-11-30)
+Status: SPEC_RECORDED. The Global/Clone Profile editor is the central configuration surface; every editable field must have predictable high-contrast controls in Light and Dark themes independent of Android widget default styling.
+
+Exact source:
+- app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java current blob at spec: a92c3fa4acf8f55fc0ea621a482ca639aaa37994.
+- Preserve every existing buildFieldCard() content, field label, help action, effective/source/status text, stored state, inheritance hint, read-only explanation, editable input type, validation message, click route and async persistence call.
+
+Authorized presentation changes:
+1. Field cards use the existing semantic editorSurface(UiPalette.surfaceElevated(this)) instead of a potentially fixed drawable background; retain current rounded geometry, border and dp padding.
+2. Add a private styleProfileInput(EditText) helper:
+   - UiPalette.textPrimary for entered text; UiPalette.muted for hint;
+   - rounded UiPalette.surfaceSecondary background with UiPalette.border stroke;
+   - dp-based inner padding and minimum 48dp height;
+   - no change to input type, validator, TextWatcher, or Save behavior.
+3. Add a private styleProfileCheckBox(CheckBox) helper:
+   - UiPalette.textPrimary label and UiPalette.accent button tint;
+   - dp padding/minimum height;
+   - no change to checked state or mutation listener.
+4. Add private styleProfileAction(Button, ActionStyle) helper (or equivalent named helpers):
+   - PRIMARY: accent surface and UiPalette.onAccent foreground, for Save Override and curated Location action.
+   - SECONDARY: accent/secondary surface with readable primary/secondary text and semantic border, for Use Global / Safe Default and Reset.
+   - TERTIARY: restrained violet surface and contrast-safe foreground for explicit Clone Safe Default when separate.
+   - All actions use min 48dp touch height, rounded corners and consistent text size/weight.
+5. Give the small help action a compact 48dp themed surface and explicit accent text color; preserve its existing showFieldHelp() listener.
+6. Apply these helpers only to the Profile Document editor's field controls. Do not blanket-theme SecurityLock, other activities, Android's system dialogs, or input types.
+7. Keep Locale/Theme resolution in existing LocaleHelper/AppearanceManager/UiPalette; no new preference keys or theme stores.
+8. Keep cloneMode-specific text/labels and exact packageName/userId/Space identity. Do not alter Clone → Global → Safe Isolated Default resolution or Stored/Resolved/Applied distinctions.
+9. Keep the same saveField(), resetField(), setCloneSafeDefault(), saveLocationFields() and locationResetButton() callbacks, all of which continue through their existing async repository paths.
+10. No new functionality, fake status, extra buttons, or persistence changes.
+
+Acceptance:
+- Every editable EditText is styled with the semantic input surface and minimum 48dp; every boolean checkbox uses theme-aware text/tint.
+- Save Override/Location Sync use primary; Use Global/Global Safe Default and Reset use secondary; Clone Safe Default uses tertiary.
+- Help stays visible and accessible.
+- Existing field values, capability text, effective source/readback status, validation, button callbacks and async writes remain unchanged.
+- Add source-contract checks for each helper and exact button-to-handler pairing.
+- Existing field registry/105-field instrumentation remains active; exact-head CI/API 21/API 27 and device visual review remain separate evidence.
+
+Rollback:
+- Revert only input/card/button styling helpers and their calls if field editing, click routing, input readability or theme contrast regression occurs. Never alter profile data or reset fields as rollback.
