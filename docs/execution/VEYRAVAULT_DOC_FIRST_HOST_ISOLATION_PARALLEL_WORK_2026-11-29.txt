@@ -6664,3 +6664,8 @@ Checklist:
 [ x ] VECTOR_XML_AND_ACTION_MAPPING_CONTRACT_UPDATED.
 [ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
 [ ] FINAL_DEVICE_VISUAL_REVIEW.
+54.0.55 DOC-FIRST PROFILE EDITOR CHECKBOX STATE TINT ALIGNMENT (2026-11-30)
+Status: SPEC_RECORDED. ProfileDocumentEditorActivity.styleProfileCheckBox() currently assigns one constant accent ColorStateList. Replace it with the shared `veyraSelectionTint()` so checked, unchecked and disabled state colors follow the same semantic roles as Settings, Permissions and other detail screens.
+Exact scope: one presentation-only line in app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java; one source assertion in scripts/test_profile_document_editor_contract.py or the existing UI visual contract.
+Preserve checkbox IDs, checked values, field definitions, null/override semantics, input listeners, save/reset actions, lazy category creation, async repository calls, exact Clone identity and Global/Clone resolution. Do not change any field values or preference writes.
+Acceptance: shared selection tint is applied; checked remains accent, unchecked uses border, disabled uses muted; existing Clone/Global editor contracts and field mutations remain unchanged. PR #4 remains open, Draft, unmerged.
