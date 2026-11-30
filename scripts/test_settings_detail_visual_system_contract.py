@@ -228,11 +228,11 @@ for source, control in (
     (main, "spaceBadge.setTextColor(UiPalette.onAccent(this));"),
     (main, "btnSetLoc.setTextColor(UiPalette.onAccent(this));"),
     (add, "batchConfirmBtn.setTextColor(UiPalette.onAccent(this));"),
-    (global_env, "saveButton.setTextColor(UiPalette.onAccent(this));"),
-    (location, "saveButton.setTextColor(UiPalette.onAccent(this));"),
-    (pending, "refresh.setTextColor(UiPalette.onAccent(this));"),
-    (identity, "refresh.setTextColor(UiPalette.onAccent(this));"),
-    (app_diag, "shareButton.setTextColor(UiPalette.onAccent(this));"),
+    (global_env, "styleVeyraPrimaryAction(saveButton);"),
+    (location, "styleVeyraPrimaryAction(saveButton);"),
+    (pending, "styleVeyraSecondaryAction(refresh);"),
+    (identity, "styleVeyraSecondaryAction(refresh);"),
+    (app_diag, "styleVeyraPrimaryAction(shareButton);"),
 ):
     assert control in source, f"Primary accent control is not theme-aware: {control}"
 
@@ -292,3 +292,29 @@ for marker in (
     "SecurityManager.setLockCredential(SecuritySettingsActivity.this, SecurityManager.MODE_NONE, \"\")",
 ):
     assert marker in security, f"Security Settings action/selection styling missing: {marker}"
+
+# Shared detail action roles and read-only state tint are adopted without changing listeners.
+for source, marker in (
+    (global_env, "styleVeyraPrimaryAction(saveButton);"),
+    (global_env, "styleVeyraPrimaryAction(save);"),
+    (global_env, "styleVeyraSecondaryAction(reset);"),
+    (global_env, "styleVeyraSecondaryAction(presets);"),
+    (pending, "styleVeyraSecondaryAction(refresh);"),
+    (pending, "styleVeyraWarningAction(release);"),
+    (app_diag, "styleVeyraPrimaryAction(shareButton);"),
+    (app_diag, "styleVeyraSecondaryAction(item);"),
+    (identity, "styleVeyraSecondaryAction(refresh);"),
+    (compat, "styleVeyraSecondaryAction(cloneDiagnostics);"),
+    (about, "styleVeyraSecondaryAction(button);"),
+    (launcher, "selected.setButtonTintList(veyraSelectionTint());"),
+    (permissions, "row.setButtonTintList(veyraSelectionTint());"),
+    (location, "styleVeyraPrimaryAction(saveButton);"),
+):
+    assert marker in source, f"Missing semantic action role: {marker}"
+
+# Permission rows remain non-interactive and the launcher option indicator remains non-clickable except for its existing parent route.
+assert "row.setEnabled(false);" in permissions
+assert "selected.setClickable(false);" in launcher
+assert "selected.setFocusable(false);" in launcher
+assert "VaultDeviceAdminReceiver.isAntiUninstallActive(this)" in security
+assert "AppLockPolicy.getBackgroundTimeoutSeconds(this)" in security
