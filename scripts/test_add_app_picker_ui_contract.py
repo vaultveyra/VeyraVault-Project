@@ -28,6 +28,13 @@ assert "private void renderGridBatch(" in source
 assert "Math.min(startIndex + 18, visibleApps.size())" in source
 assert "grid.post(() -> renderGridBatch(visibleApps, endIndex, generation, query))" in source
 assert "gridRenderGeneration" in source
+assert "batchBtn.setBackground(batchSelectionSurface(false));" in source
+assert "batchBtn.setBackground(batchSelectionSurface(batchMode));" in source
+assert "batchBtn.setMinHeight(dp(48));" in source
+assert "private android.graphics.drawable.GradientDrawable batchSelectionSurface(boolean active)" in source
+assert "active ? UiPalette.accentSurface(this) : UiPalette.surfaceSecondary(this)" in source
+assert "active ? UiPalette.accent(this) : UiPalette.border(this)" in source
+assert "batchBtn.setBackgroundResource(R.drawable.bg_pill_lightblue)" not in source
 assert "new LinearLayout.LayoutParams(dp(54), dp(54))" in source
 assert "glp.setMargins(dp(6), dp(6), dp(6), dp(6))" in source
 assert "private int dp(int value)" in source and "searchEt.setSingleLine(true)" in source
