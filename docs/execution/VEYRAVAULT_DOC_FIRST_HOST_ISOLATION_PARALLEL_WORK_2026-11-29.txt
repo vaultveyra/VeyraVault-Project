@@ -3845,3 +3845,47 @@ PR governance:
 - PR #4 remains OPEN + DRAFT + UNMERGED, base `main`; no merge, rebase or force-push.
 - Main remains untouched.
 
+52.12 DOC-FIRST CORRECTION SPEC — ANDROID INSTRUMENTATION SOURCE MISSING java.util.Map IMPORT (2026-11-30)
+Status: SPEC_RECORDED — one import-only correction is authorized in the named Android test source. Production application code and test behavior must not be changed.
+
+Failure evidence:
+- Manual workflow-dispatch run #1688, ID `46492043428`, completed FAILURE on exact feature/PR #4 head `e3747ac1692cf2e47ebbbd52480c5bf2625d3dca`.
+- PR #4 is still OPEN + DRAFT + UNMERGED, base `main`; run HEAD matches the PR feature head.
+- All source-contract steps through Step 78 and KVM setup Step 79 passed, including Steps 31–37 after their previous narrow contract corrections.
+- Step 80, "Run Room Android instrumentation tests", failed while compiling the Android test sources. API 21, API 27, source audit, Release build and APK packaging steps were skipped. No artifacts were produced.
+- Raw compiler errors identify three unresolved `Map` symbols in:
+  `app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java`
+  at lines 341, 451 and 471. All report `cannot find symbol: class Map`.
+- Feature-branch file blob readback before correction: `b12bb7cd5583d2a465c894ab0c1ab1f08b09f889`.
+- Its import block contains `java.util.Collections` and `java.util.List`, but omits `java.util.Map`.
+- The same file already uses `java.util.Map` fully qualified at line 1462; the three failing new declarations use the short form `Map<String, ProfileDocumentResolver.FieldResult>`.
+- `ProfileDocumentResolver` source declares the expected `FieldResult` type and imports `java.util.Map`. No missing production type or method was found.
+- The three compiler errors are all explained by one absent standard-library import. No failing instrumentation test method ran; this is a Java compile-time namespace error, not evidence of runtime behavior/data loss.
+
+Authorized minimal correction:
+1. Change only `app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java`.
+2. Add exactly `import java.util.Map;` to the existing Java utility imports.
+3. Do not alter test methods, assertions, repositories, preferences, test isolation namespace, teardown, or runtime application source.
+4. Re-read the modified file from GitHub and confirm the import appears exactly once, all three short-form Map declarations remain, and the existing fully-qualified use remains.
+5. Check that the import list contains no duplicate Map import and no production file was modified by this correction.
+6. Trigger a new full workflow on the latest feature head. Confirm the new run's HEAD exactly matches the new commit. Step 80 must compile and execute Room instrumentation; inspect actual test counts/failures before proceeding to API 21/API 27 and Release gates.
+
+Acceptance criteria:
+- The Android instrumentation test source compiles with `java.util.Map` resolved.
+- All instrumentation test logic and isolated test-only SharedPreferences namespaces remain byte-for-byte unchanged apart from the one import insertion.
+- Full Room instrumentation must execute and pass; compilation alone is not considered a pass.
+- API 21, API 27, source audit, Release compilation and APK audit must run and be inspected; skipped steps are not passes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; `main` remains untouched.
+
+Safety / rollback:
+- Test source import-only change; no app implementation, Engine, CloneStore, reservation journal, profile, account, credential, token, session, cookie, media or user data changes are authorized.
+- Do not run instrumentation against a real user data store; existing test-only isolated preference context and teardown protections must remain unchanged.
+- If any further compile error appears, inspect its exact file/line before editing; do not remove tests or disable instrumentation to get a green workflow.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1688 Step 80 failed during javac compilation with exactly three unresolved Map symbols; all earlier source contracts and KVM setup passed.
+- VERIFIED_BY_SOURCE_REVIEW: all three short-form Map declarations require java.util.Map; import is absent; resolver and existing fully-qualified usage confirm intended type.
+- SPEC_RECORDED: import-only test source correction authorized.
+- NOT_STARTED: add single java.util.Map import.
+- NOT VERIFIED: Android instrumentation compilation/execution, API 21/API 27, source audit, Release build/package/APK audit, physical device.
+
