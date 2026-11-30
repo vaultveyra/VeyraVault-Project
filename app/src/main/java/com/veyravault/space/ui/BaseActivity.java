@@ -219,7 +219,7 @@ private void setImmediateLockSwitchChecked(boolean checked) {
             circle.setColor(UiPalette.accent(this));
             icon.setBackground(circle);
             icon.setPadding(lockActionDp(10), lockActionDp(10), lockActionDp(10), lockActionDp(10));
-            icon.setColorFilter(Color.WHITE);
+            icon.setColorFilter(UiPalette.onAccent(this));
             icon.setContentDescription(fa ? "افزودن برنامه" : "Add app");
             item.addView(icon, new LinearLayout.LayoutParams(lockActionDp(42), lockActionDp(42)));
         } else {
