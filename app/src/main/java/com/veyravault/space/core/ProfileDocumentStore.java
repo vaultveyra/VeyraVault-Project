@@ -344,7 +344,6 @@ public final class ProfileDocumentStore {
         }
         try {
             JSONObject root = readRoot(context);
-            if (!isCompatibleRoot(root)) return false;
             JSONObject clones = root.optJSONObject("clones");
             if (clones == null) return true;
             String identity = cloneKey(packageName, userId);
