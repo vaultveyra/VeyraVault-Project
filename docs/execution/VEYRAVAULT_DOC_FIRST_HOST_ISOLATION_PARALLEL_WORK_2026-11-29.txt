@@ -2322,3 +2322,33 @@ Task states:
 - IN_PROGRESS: exact source audit completed.
 - NOT_STARTED: corrective source edit and updated verification.
 - BLOCKED from VERIFIED: no CI workflow run/status is currently associated with HEAD 2b65d07a0a18d3b8b2f0a52b868dd03160ae042f; previous Run #1679 validates an earlier head only.
+
+
+35. IMPLEMENTATION CORRECTION — LOADED GLOBAL / CLONE BRANDED HEADER (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — current-head CI and screenshot review pending.
+Spec source: Section 34 above was committed before these source and test changes.
+Root cause confirmed:
+- The previous header builder was only called by showLoading(); buildEditor() rendered title() directly, so the loaded editor did not display the intended branded header.
+- The prior source contract contained one stale assertion for old header copy; it has been aligned with the approved loaded-editor copy.
+Implementation commits:
+- Source correction: 5c9a87d8ed21a15fd9566c9fa5996e8d85fe7437.
+- Source-contract correction: eb52198c101333c391d0bf542729801d7851eb81.
+Source changes:
+- showLoading() no longer presents the branded editor header as if the Clone identity were already validated.
+- buildEditor() now calls addEditorHeader() for the actual loaded screen.
+- addEditorHeader() reuses bg_settings_wave and ic_veyra_shield_mark; includes shield accessibility description, VeyraVault wordmark, bilingual tagline, localized page title and explicit Global / Clone scope chip.
+- Clone header context uses cloneDisplayName, packageName and cloneSpaceNumber only after the existing strict CloneStore composite identity lookup completes. No Space-number arithmetic or intent-only trust was introduced.
+- Global header explains that the scope is shared defaults for Clones without valid overrides.
+- Existing identity card and precedence explanation remain separate. Existing isolation panel, location controls, Clone runtime/readback summaries, summary/search, lazy category materialization, field persistence and bottom navigation were not intentionally changed.
+- Updated the editor source contract's stale copy assertion to the new localized header title.
+Verification boundary:
+- GitHub reports current latest commit eb52198c101333c391d0bf542729801d7851eb81; associated PR workflow runs list is empty and combined commit statuses list is empty at the time of this update.
+- The previous Run #1679 validates an earlier head only and is not evidence for this correction.
+- No source contract, Android compile, instrumentation, API 21/API 27, APK audit, screenshot or physical-device pass is claimed for these commits.
+Task states:
+- VERIFIED: Section 34 source-to-spec discrepancy documented before implementation.
+- IMPLEMENTED_NOT_VERIFIED: loaded Global/Clone branded header source correction.
+- IMPLEMENTED_NOT_VERIFIED: source-contract copy correction.
+- NOT_VERIFIED: all tests and screenshot review on corrected head.
+- OUTSTANDING: determine why no CI run/status is associated with the current PR head; inspect workflow triggers and PR checks without changing PR state.
+- PR #4 must remain OPEN + DRAFT + UNMERGED; main remains untouched.
