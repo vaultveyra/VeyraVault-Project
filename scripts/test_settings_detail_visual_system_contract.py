@@ -126,6 +126,42 @@ for marker in (
 ):
     assert marker in global_env, f"Global Environment async/data contract missing: {marker}"
 
+# Global Environment presents its independent concepts as premium semantic cards.
+for marker in (
+    "createEnvironmentCard()",
+    "addEnvironmentCardHeading(metadataCard,",
+    "addEnvironmentCardHeading(masterCard,",
+    "addEnvironmentCardHeading(locationCard,",
+    "styleEnvironmentInput(brandEt)",
+    "styleEnvironmentInput(modelEt)",
+    "styleEnvironmentInput(countryEt)",
+    "styleEnvironmentInput(simOpEt)",
+    "styleEnvironmentInput(globalLatitudeEt)",
+    "styleEnvironmentInput(globalLongitudeEt)",
+    "roundEnvironmentSurface(UiPalette.surfaceSecondary(this), UiPalette.border(this))",
+    "saveButton.setOnClickListener(v -> saveSettings())",
+    "resetGlobalLocationButton.setOnClickListener(v -> resetGlobalLocation())",
+    "globalLocationInherit.setOnCheckedChangeListener(",
+    "globalLocationEnabled.setOnCheckedChangeListener(",
+    "UiPalette.surfaceElevated(this)",
+    "UiPalette.border(this)",
+):
+    assert marker in global_env, f"Global Environment card layout/behavior missing: {marker}"
+for marker in (
+    "metadataCard.addView(enableGlobal)",
+    "metadataCard.addView(brandEt, environmentInputParams())",
+    "metadataCard.addView(modelEt, environmentInputParams())",
+    "metadataCard.addView(countryEt, environmentInputParams())",
+    "metadataCard.addView(simOpEt, environmentInputParams())",
+    "masterCard.addView(masterGps)",
+    "locationCard.addView(globalLocationInherit)",
+    "locationCard.addView(globalLocationEnabled)",
+    "locationCard.addView(globalLatitudeEt, environmentInputParams())",
+    "locationCard.addView(globalLongitudeEt, environmentInputParams())",
+    "locationCard.addView(saveButton, saveParams)",
+):
+    assert marker in global_env, f"Global Environment controls are outside their intended card: {marker}"
+
 # Security presentation retains the existing credential, Device Admin and timeout actions.
 assert "createVeyraDetailHeader(fa," in security
 for marker in (
