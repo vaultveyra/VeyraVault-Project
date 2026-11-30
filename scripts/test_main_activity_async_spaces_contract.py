@@ -18,7 +18,8 @@ assert "CloneStore.getGroupedBySpace" not in source
 assert "CloneStore.isSpaceCollapsed" not in source
 assert "CloneStore.setSpaceCollapsed" not in source
 assert "CloneStore.getGlobalEnv" not in source
-assert "buildSpaceCard(entry.getKey(), entry.getValue()," in source
+assert "buildSpaceCard(" in source
+assert "entry.getKey(), entry.getValue(), collapsed" in source
 assert "collapsedSpaces.contains(entry.getKey())" in source
 
 # Responsive visual layout must use density-independent, content-aware sizing.
@@ -34,9 +35,36 @@ assert 'item.displayName + "; Space " + item.getSpaceNumber()' in source
 
 refresh = source[source.index("private void refreshSpaces()"):source.index("private boolean isCurrentRefresh")]
 assert refresh.index("repository.loadClones") < refresh.index("repository.loadCollapsedSpaces")
-assert refresh.index("if (!cloneResult.isSuccess())") < refresh.index("spacesContainer.removeAllViews()")
+assert refresh.index("if (!cloneResult.isSuccess())") < refresh.index("stageSpacesSnapshot(")
+assert "spacesContainer.removeAllViews()" not in refresh
 assert "Preserve the last known UI" in refresh
 assert "Do not silently expand every Space" in refresh
+
+# A validated next Space tree is staged off-screen and swapped only after every
+# bounded card/tile batch completes. Each batch checks the current refresh generation.
+assert "private static final int SPACE_CARDS_PER_BATCH = 1;" in source
+assert "private static final int CLONE_TILES_PER_BATCH = 18;" in source
+assert "private static final long SPACES_RENDER_FRAME_DELAY_MS = 16L;" in source
+assert "private void stageSpacesSnapshot(" in source
+assert "private void renderSpaceCardsBatch(" in source
+assert "private void renderCloneTilesBatch(" in source
+assert "private void commitStagedSpaces(" in source
+assert "renderSpaceCardsBatch(entries, collapsedSpaces, staged, 0, request)" in source
+assert "startIndex + SPACE_CARDS_PER_BATCH" in source
+assert "startIndex + CLONE_TILES_PER_BATCH" in source
+assert "spacesRenderHandler.postDelayed(" in source
+assert "spacesRenderHandler.removeCallbacksAndMessages(null)" in source
+assert "spacesScrollView.removeView(spacesContainer)" in source
+assert "spacesScrollView.addView(staged)" in source
+assert "spacesContainer = staged" in source
+render_cards = source[source.index("private void renderSpaceCardsBatch("):
+                       source.index("private void renderCloneTilesBatch(")]
+assert "if (!isCurrentRefresh(request)) return;" in render_cards
+render_tiles = source[source.index("private void renderCloneTilesBatch("):
+                       source.index("private void commitStagedSpaces(")]
+assert "if (!isCurrentRefresh(request)) return;" in render_tiles
+assert "buildCloneCell(clone, rendered.cellWidth)" in render_tiles
+assert "new ArrayList<CloneStore.CloneEntry>(clones)" in source
 
 header_start = source.index("header.setOnClickListener(v -> {")
 header_end = source.index("card.addView(header);", header_start)
