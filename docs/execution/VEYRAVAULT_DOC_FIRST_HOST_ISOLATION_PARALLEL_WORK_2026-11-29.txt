@@ -1923,3 +1923,22 @@ Status: SPECIFIED / IMPLEMENTATION IN PROGRESS.
 - Extend source-contract tests to require the dedicated vector reference and prohibit the old text-only brand glyph.
 - Keep the visual mark simple and crisp at small sizes; no raster assets, network dependency, or animation.
 - Acceptance: vector XML is well-formed; Settings Hub references it; existing launcher identity and icon-switching behavior are untouched; CI must pass before claiming verified.
+
+
+22. FOLLOW-UP IMPLEMENTATION CHECKPOINT (2026-11-30)
+Status: IMPLEMENTED / CI NOT YET VERIFIED.
+- Run 46346355948 was inspected at job-log level. The exact failing assertion was the obsolete literal "فقط ذخیره‌شده:" in scripts/test_profile_document_editor_contract.py; the production code localizes ApplyStatus.STORED_ONLY to "فقط ذخیره‌شده" and renders it through displayStatus(displayStatus).
+- Corrected the test to assert the actual STORED_ONLY mapping and the status-rendering call. No production status behavior was changed to satisfy the old assertion.
+- Added app/src/main/res/drawable/ic_veyra_shield_mark.xml: API-21-compatible vector shield with white V. This is a dedicated Settings brand mark; the existing ic_launcher_vault.xml was verified to be a lock icon and deliberately was not reused as a logo.
+- SettingsHubActivity brand header now uses ImageView with ic_veyra_shield_mark and localized content description instead of the temporary text-only “V”.
+- Extended appearance/quick-lock contract test to require the new vector resource, content description and absence of the former text-only glyph.
+- Re-fetched and verified the new vector, Settings Hub source and test from the feature branch.
+- Latest implementation commit: 60f7172ebc93bc79d6ff24a39df581f3abdae3be.
+- Latest PR head observed: 60f7172ebc93bc79d6ff24a39df581f3abdae3be; PR #4 remains OPEN + DRAFT + UNMERGED.
+CI:
+- fetch_commit_workflow_runs returned no run for the latest implementation commit and combined status returned no statuses. Therefore the corrected tests have not yet been executed by CI, and Java/resource compilation is not yet verified.
+- Do not infer success from source assertions or file re-fetch alone.
+Next:
+1. Obtain a new PR workflow run for the latest head (or a permitted workflow_dispatch) and inspect its logs.
+2. Resolve subsequent failures one by one, updating this document before each source/test correction.
+3. Only after green CI, continue the remaining flowing-wave header, category/field visual refinement, emulator screenshot comparison and API 27/device checks.
