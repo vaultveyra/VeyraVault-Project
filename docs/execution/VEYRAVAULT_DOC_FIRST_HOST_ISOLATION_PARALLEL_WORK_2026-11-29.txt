@@ -3250,3 +3250,39 @@ Task states:
 Safety:
 - Test-only scope, synthetic identities, and redirected SharedPreferences. No production persistence behavior changes.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+51.1 IMPLEMENTATION RECORD — ASYNC COMPLETE LOCATION RESET INSTRUMENTATION (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — both repository-level integration tests are committed and re-read from the feature branch; no test execution or build result is claimed.
+
+Test implementation:
+- Updated app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java only; no production Java source was changed.
+- Added completeCloneLocationResetToGlobalPersistsAllFieldStatesAndClearsOnlyTargetLegacyMirror(). It seeds synthetic Global/target/neighbor profiles with New York, London and Tokyo; calls the public AsyncCloneRepository.clearCloneLocationOverrides(); checks all 18 exact fields have INHERIT_GLOBAL state, contain no stale typed Clone value, and resolve to the Global value with Source.GLOBAL.
+- The Clone reset test also checks the five target legacy runtime fields are cleared, the legacyLocationCleared tombstone remains, and a synthetic stale gpsOn=true migration attempt does not resurrect locationEnabled/latitude/longitude. It verifies the adjacent synthetic Clone and Global typed/legacy values are retained.
+- Added completeGlobalLocationResetToSafeDefaultsPreservesCloneOverrides(). It seeds a London Global profile and a Tokyo-specific Clone profile; calls the public AsyncCloneRepository.resetGlobalLocationProfileToSafeDefaults(); checks the document revision advances once, all 18 fields persist SAFE_DEFAULT state and resolve to registry Safe Default values with Source.SAFE_DEFAULT, and all five legacy Global runtime mirrors are cleared.
+- The Global reset test checks the complete Tokyo Clone typed override and its legacy runtime values remain unchanged and resolve from Source.CLONE after the Global reset.
+- Added one shared exact 18-field key list and the JSONObject import required to inspect the legacy tombstone.
+- Both new tests use the existing IsolatedPreferencesContext, synthetic package/user identities, awaitResult callback helper, and repository close in finally. Test preference writes remain redirected to the veyra_instrumentation_* namespaces.
+
+Commits:
+- 60345f53d2d272693e1086992840c0d2df47a608 — specification committed before test changes.
+- e15bf4050acd88b306546974c9291d160f66c782 — add both async complete-location reset integration tests.
+- 775c115c262976f8c2d823559e0fccd3cb256e95 — assert that the legacy import tombstone prevents stale GPS resurrection.
+
+Source readback:
+- PASS: both test methods are present exactly once in AsyncCloneRepositoryInstrumentationTest.java.
+- PASS: both tests invoke the public AsyncCloneRepository reset APIs and wait for their callbacks.
+- PASS: the shared assertion key list contains all 18 intended fields; loops assert persisted field state, effective resolver source and effective value.
+- PASS: Clone reset checks target-only legacy cleanup, import tombstone behavior, adjacent Clone preservation and Global preservation.
+- PASS: Global reset checks five legacy mirror cleanups, one typed-document revision increment and preserved Clone-specific values.
+- PASS: both new repository instances close in finally; all test writes are routed through IsolatedPreferencesContext.
+- NOT VERIFIED: Java compilation, Android instrumentation execution, Python/source-contract suite, exact-head CI, APK build/audit, or physical-device behavior. No tests are claimed passed.
+
+Task states:
+- VERIFIED_BY_SOURCE_REVIEW: complete specification preceded the test implementation; both test bodies and their assertions are present in the branch readback.
+- IMPLEMENTED_NOT_VERIFIED: Clone reset-to-Global integration test, Global reset-to-Safe-Default integration test, and stale legacy import tombstone assertion.
+- NOT VERIFIED: test execution and all runtime/build validation.
+
+Safety:
+- Instrumentation-only changes. No production behavior, real CloneStore namespace, Engine hook, virtual app, user account, session, token, cookie, media or app-private data was changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base is main; main untouched.
