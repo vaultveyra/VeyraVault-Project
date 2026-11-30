@@ -4724,3 +4724,69 @@ Task state:
 - IMPLEMENTED_NOT_VERIFIED after code/test/workflow commit; CI/device remain pending.
 - VERIFIED_FOR_CI only with complete exact-head workflow evidence.
 - VERIFIED_ON_DEVICE only after physical-device interaction/performance evidence.
+
+54.5 IMPLEMENTATION RECORD — DUAL-THEME TOKENS, DASHBOARD, SPACES AND ADD-APP PRIMARY DESTINATIONS (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — three primary destinations and the shared semantic palette have source changes on the feature branch. Source was fetched back, and static cross-file predicates were reviewed. Python contract scripts, Android builds/instrumentation, emulator screenshots and physical-device tests have NOT been executed on this head.
+
+Branch / governance:
+- Feature branch: feat/veyra-vault-product-foundation.
+- PR #4 current HEAD at this record: ec14efdc15e8095ea21cf460f3d17485717ed1ee.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. Main remains untouched.
+- The visual changes are presentation-only. P0 profile/runtime/session/host isolation and other non-UI obligations remain active.
+
+Implemented slice A — shared dual-theme tokens + Dashboard:
+- DOC-FIRST implementation spec: section 54.2, spec commit 07086022295349292471a871d3088b5270b51e0e, read-back blob 1b67127b693cf35728f4226dd30e14d92e8daf9b.
+- UiPalette.java token commit ff95774764374024ae4e6bd16221146858cfeaf7; final blob 81a0e57ce71609661488743662de9effe9767ead.
+- Light colors.xml commit d5202fe67848dbd885cb89458326b6c548a9e4fe; final blob 4dd18c65a13ddd470020f9c77e2bcde6e78a7e9d.
+- Dark values-night/colors.xml commit bc196b6ef7ad5f0a7ef19afe0454def7d3314fe4; final blob 2a557f9eada75361bc5ee1f5fa590e0a6c4d26fe.
+- DashboardActivity.java commit 3a605834ba5b5565dc74a1e2a89da5d307629071; final blob e9f063e014855c3cf8b1b31b4c958a74ea831cf0.
+- Dashboard navigation contract update commit 71a0d690dd5d3995f6e6082b2fd25f71913df9d5; final blob 8d5b3cf5aa71c52bd7f570291e59a6bea20d43a0.
+- New scripts/test_dashboard_premium_design_contract.py commit a9e980de8b5a0256295eb6166bd51c088b44df31; final blob 694e93f8305a85b1b7e65ef9cebc92edad844fe9.
+- Workflow wiring commit b69bc66413824c8c10314b117a54f39bbecb3425; current workflow blob 5a8d9cb8ad71098ab964a86efcc80031161e9ad0.
+- UI hierarchy now places live Tehran/New York clocks before count tiles; uses the brand/vector header, shared language action, true quick-lock control, device/global metadata, real system network/VPN observation, strict async Clone/Space counts, effective profile summary, read-only security/Engine summary, public-IP not-checked disclosure, quick actions and common bottom navigation.
+- Preserved IANA time zones, DashboardDateFormatter, strict async registry read, exact package/user identity match, ProfileResolver per-field resolution, host-only network reporting, EngineOperationQueue read-only diagnostic flow, privacy redaction while inactive and existing destinations.
+- UiPalette retains old semantic accessor names used by current pages and adds elevated/violet/cyan/divider/status-surface roles. Light/night resource names remain stable and all keys are paired.
+- Dashboard uses only local vector icon assets and semantic shapes; no remote image lookup or package enumeration was added to onCreate.
+
+Implemented slice B — Spaces:
+- DOC-FIRST implementation spec: section 54.3, spec commit 79d044ba81acde0613f0711b32c970c4e6934172, read-back blob 212750646d07e2517757ef953ffccbe471e76fe7.
+- MainActivity.java redesign commit b38981231ea39190d52c7e1be54dd4311005a991; final blob df37b6dbbca8457834f51717ead86f2a68c9e146.
+- New scripts/test_spaces_premium_design_contract.py commit 2459dcd4cb150c60695bfda988199aa10bb68ee6, then corrected to match the actual CloneEnvironmentProfileActivity route in commit ec14efdc15e8095ea21cf460f3d17485717ed1ee; final blob 6a13ff3716050debe7bec201d21e8735edc83829.
+- Workflow wiring commit b6420caee30cedbdc6095a4f227f16daa78f39a2.
+- Spaces now uses the vector brand shield, VeyraVault identity, real shared language and quick-lock actions, a prominent canonical Global App Settings card that opens the existing Global Profile editor and shows the existing async document summary, clearer My Spaces heading and accessible collapse/expand-all control, and semantic bordered Space surfaces.
+- Preserved strict async Clone registry and collapsed-state reads, last-known UI on failure, refresh-generation checks, exact canonical Space numbers, EngineOperationQueue GMS read/toggle operations, AsyncCloneLaunchRepository exact package/user launch, existing Clone configuration route, rename/duplicate/uninstall/undo and error semantics.
+- This slice does not add PackageManager scans, network fetches, image decoding or new synchronous icon work. Existing MainActivity app-icon retrieval via loadAppIcon() is still synchronous and may contribute to jank for large Clone inventories. This is a known performance follow-up, not a verified smoothness result; a separate DOC-FIRST performance task must move/cancel/cache icon retrieval carefully without weakening exact identity or view lifecycle guards.
+
+Implemented slice C — Add Applications:
+- DOC-FIRST implementation spec: section 54.4, spec commit b29d18b6b0b3ce6dd0f60676a13a9e0ccb261bcd, read-back blob 9d83a33e328a42b02ecd9b359c55052a148bd385.
+- AddAppActivity.java presentation commit 872e337ecdac8cffe2a49ad9a5cd071ef5ec2e8c; final blob 0b3884c8db337f79f34a6e38d83f9f4c1301be5d.
+- New scripts/test_add_app_premium_design_contract.py initially created in commit 01820aa2ad024b137228ecc54ef91bbf2f1ac1db, tightened in commit cd862fbc5179588e98f809333f18883f7e77173d; final blob 8b27fa613fbbf0ab779a67fff2024bccb8bda9b7.
+- Workflow wiring commit ed2dcbddf26a031f95b2587aa99d404ee48a6ee4.
+- Add page now has vector brand header, back affordance, shared language and authenticated quick-lock controls, localized page title/subtitle identifying the real launchable inventory, real batch-selection action, semantic search field and Loading surface. Existing app result cards and selected state consume the new shared theme resources.
+- The existing Loading state is still created and attached before loadInstalledApps() begins; PackageManager enumeration/label/icon/sort stay on the worker; result callbacks retain live-Activity and generation guards; retry/empty/no-search-results behavior and 18-card incremental rendering remain.
+- Single and batch Clone creation continue through AsyncCloneProvisionRepository. Its current source was fetched independently: reserveNextUserId → Engine.installPackageAsUser (inside EngineOperationQueue) → commitReservedClone; exact reserved token and registry commit semantics remain unchanged.
+- No hard-coded sample app inventory, fake Store tabs, unsupported category filters or decorative package-details actions were added.
+
+Static verification actually performed during this record:
+- GitHub source fetch/read-back was performed for all changed app source, palette, resource, test and workflow files listed above. The exact final blobs are recorded in the corresponding sections and current fetch results.
+- Six static cross-file predicate groups passed after including the real AsyncCloneProvisionRepository source: Dashboard hierarchy/source invariants; Spaces shell/action invariants; Add first-frame/worker/provisioning invariants; existing authenticated quick-lock authority; reserve-install-commit order; and wiring of all three new screen-specific contracts.
+- Additional source checks confirmed the three new design contract paths are present in .github/workflows/build-and-audit.yml and existing Dashboard/Spaces/Add/quick-lock performance contracts remain wired.
+- These are static source predicates only. The Python scripts themselves have NOT been executed; no Gradle compile, Android instrumentation, API 21/API 27 emulator run, APK audit, APK signature verification or on-device interaction test has run on HEAD ec14efdc15e8095ea21cf460f3d17485717ed1ee.
+- No new APK artifact exists for this head; older APK artifacts must not be presented as this new UI.
+
+Remaining in the full redesign:
+- Dashboard, Spaces and Add have new layout source; shared Light/Dark palette applies to screens that consume UiPalette or resource-based drawables. This does not mean every page is redesigned or visually validated.
+- VPN and Settings Hub already have page-specific structures from prior work; their Light/Dark contrast and screen captures still require review.
+- Global/Clone Profile editor, Global Environment, Clone Environment, Location, Security Settings, Security Lock, Permissions, Pending Reservations, Clone Identity Diagnostics, App Compatibility Diagnostics, Compatibility Report, App Icon & Name and About still require individual design/verification passes.
+- Five-item navigation is present on the five primary destinations. Do not force it onto SecurityLockActivity, full-screen map or OS-sensitive flows if it obscures secure/system navigation.
+- Remaining P0 account/session/cookie/database/SharedPreferences isolation and physical-device runtime readback remain NOT_VERIFIED.
+- Performance is NOT_VERIFIED: no frame timing, jank/scroll test, cold/warm navigation latency, main-thread stall trace or physical-device report has been captured. MainActivity loadAppIcon() remains a known synchronous icon retrieval risk for large Clone lists.
+- No claim is made that the app is bug-free, smooth on all devices, or fully visually complete.
+
+Next gates:
+1. Inspect the complete source diffs and manually execute each new/updated Python contract where a local repository checkout is available.
+2. Run Build and audit workflow on the exact new feature head after the implementation record is committed. Download and inspect Android instrumentation XML/HTML artifacts; check API 21 and API 27 outcomes, source audit, Release APK package/audit, and isolated signed-release job separately.
+3. Continue the approved per-page redesign in bounded DOC-FIRST slices. Next priorities: VPN/Settings Hub visual verification, Global/Clone Profile and Environment screens, then Security/Permissions/Diagnostics/Location/About/App Icon & Name.
+4. Create a separate measured-performance slice for MainActivity icon retrieval and the Add/Spaces list paths; do not conflate visual polish or APK size with runtime responsiveness.
+5. Produce one integrated final Release APK only after all app-owned screens and the exact final head have passed CI and the screen/device verification plan. Physical-device checks remain separate evidence.
+6. Keep PR #4 OPEN + DRAFT + UNMERGED, base main; main remains untouched.
