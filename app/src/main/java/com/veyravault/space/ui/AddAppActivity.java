@@ -209,7 +209,7 @@ public class AddAppActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         grid = new GridLayout(this);
-        grid.setColumnCount(3);
+        grid.setColumnCount(calculateAppGridColumnCount());
         grid.setPadding(0, dp(8), 0, dp(24));
         grid.setVisibility(View.GONE);
         appContent.addView(grid);
@@ -366,6 +366,17 @@ public class AddAppActivity extends BaseActivity {
         });
     }
 
+    private int calculateAppGridAvailableWidth() {
+        return Math.max(dp(112),
+                getResources().getDisplayMetrics().widthPixels - dp(28));
+    }
+
+    private int calculateAppGridColumnCount() {
+        int minimumTileWidth = dp(112);
+        int columns = calculateAppGridAvailableWidth() / minimumTileWidth;
+        return Math.max(1, Math.min(4, columns));
+    }
+
 private void renderGrid(final String query) {
         final int generation = ++gridRenderGeneration;
         if (grid == null || isFinishing() || isDestroyed()) return;
@@ -387,6 +398,7 @@ private void renderGrid(final String query) {
             return;
         }
         if (loadingStatus != null) loadingStatus.setVisibility(View.GONE);
+        grid.setColumnCount(calculateAppGridColumnCount());
         grid.setVisibility(View.VISIBLE);
         renderGridBatch(visibleApps, 0, generation, query);
     }
@@ -395,7 +407,8 @@ private void renderGrid(final String query) {
                                  final int generation, final String query) {
         if (generation != gridRenderGeneration || isFinishing() || isDestroyed()) return;
         final int endIndex = Math.min(startIndex + 18, visibleApps.size());
-        final int cellW = (getResources().getDisplayMetrics().widthPixels - dp(48)) / 3;
+        final int columns = calculateAppGridColumnCount();
+        final int cellW = Math.max(dp(1), calculateAppGridAvailableWidth() / columns);
         for (int i = startIndex; i < endIndex; i++) {
             final InstalledApp app = visibleApps.get(i);
             LinearLayout card = new LinearLayout(this);
