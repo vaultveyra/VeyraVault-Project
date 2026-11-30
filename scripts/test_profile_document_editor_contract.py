@@ -80,9 +80,10 @@ assert global_mutation.index("mutation.run(result ->") < global_mutation.index(
 )
 assert global_mutation.count("syncAllCloneLocationHooks(") == 1
 assert "showGlobalLocationHookSyncResult(summary, error)" in global_mutation
-assert global_mutation.index("showGlobalLocationHookSyncResult(summary, error)") < global_mutation.index(
+global_sync_callback = global_mutation.split("syncAllCloneLocationHooks(", 1)[1].split("});", 1)[0]
+assert global_sync_callback.index("showGlobalLocationHookSyncResult(summary, error)") < global_sync_callback.index(
     "showLoading();"
-) < global_mutation.index("loadDocuments();"), (
+) < global_sync_callback.index("loadDocuments();"), (
     "Refresh the editor after the truthful Hook sync outcome is presented."
 )
 assert "if (error != null || summary == null)" in global_hook_result
