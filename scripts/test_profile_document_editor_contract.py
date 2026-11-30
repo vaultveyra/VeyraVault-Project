@@ -383,14 +383,16 @@ assert "buildFieldCard(" not in editor.split("private void buildEditor()", 1)[1]
 )[0], "Branding must not regress lazy 105-field materialization."
 
 
-assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_dashboard' in editor
-assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_spaces' in editor
-assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_add' in editor
-assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_vpn' in editor
-assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_settings' in editor
-assert 'android.widget.ImageView icon = new android.widget.ImageView(this);' in editor
-assert 'glyph.setText(glyphText)' not in editor
-assert 'setContentDescription(label)' in editor
+base_ui = (root / "java/com/veyravault/space/ui/BaseActivity.java").read_text(encoding="utf-8")
+assert 'createVeyraBottomNavigation(fa, "settings")' in editor
+assert "private View createEditorBottomNavigation()" in editor
+for target in ("DashboardActivity.class", "MainActivity.class", "AddAppActivity.class",
+               "VpnStatusActivity.class", "SettingsHubActivity.class"):
+    assert target in base_ui, f"Missing common destination in BaseActivity: {target}"
+assert "addVeyraNavItem(nav" in base_ui
+assert "setContentDescription(label" in base_ui
+assert "glyph.setText(glyphText)" not in editor
+assert 'createLanguageAction(fa)' in editor and 'createQuickLockControl(fa)' in editor
 assert 'categoryIconResource(categoryKey)' in editor
 assert 'categoryIconResource(field.category)' in editor
 assert 'setCompoundDrawablesRelative(' in editor
