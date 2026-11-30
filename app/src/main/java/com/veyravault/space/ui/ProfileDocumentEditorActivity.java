@@ -169,9 +169,9 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(24), dp(20), dp(40));
+        root.setPadding(dp(20), dp(18), dp(20), dp(28));
         root.setBackgroundColor(UiPalette.page(this));
-        root.addView(title());
+        addEditorHeader();
         TextView loading = new TextView(this);
         loading.setText(fa ? "در حال خواندن و اعتبارسنجی تنظیمات…" : "Loading and validating profile fields…");
         loading.setTextColor(UiPalette.textSecondary(this));
@@ -179,6 +179,79 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         root.addView(loading);
         scroll.addView(root);
         setContentView(scroll);
+    }
+
+
+    private void addEditorHeader() {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(2), dp(2), dp(2), dp(14));
+        TextView brand = new TextView(this);
+        brand.setText("VeyraVault");
+        brand.setTextSize(13f);
+        brand.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        brand.setTextColor(UiPalette.accent(this));
+        header.addView(brand);
+        TextView pageTitle = title();
+        pageTitle.setTextSize(23f);
+        pageTitle.setPadding(0, dp(5), 0, dp(4));
+        header.addView(pageTitle);
+        TextView scope = new TextView(this);
+        scope.setText(cloneMode
+                ? (fa ? "پروفایل اختصاصی اپ و فضا" : "Independent app & space profile")
+                : (fa ? "پروفایل سراسری" : "Global App Profile"));
+        scope.setTextSize(11f);
+        scope.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        scope.setTextColor(UiPalette.accent(this));
+        scope.setPadding(dp(12), dp(6), dp(12), dp(6));
+        scope.setBackground(editorSurface(UiPalette.accentSurface(this)));
+        header.addView(scope);
+        root.addView(header);
+    }
+
+    private android.graphics.drawable.GradientDrawable editorSurface(int fill) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(dp(18));
+        d.setStroke(dp(1), UiPalette.border(this));
+        return d;
+    }
+
+    private View createEditorBottomNavigation() {
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(android.view.Gravity.CENTER);
+        nav.setPadding(dp(5), dp(7), dp(5), dp(7));
+        nav.setBackgroundColor(UiPalette.surface(this));
+        addEditorNavItem(nav, "⌂", fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
+        addEditorNavItem(nav, "▦", fa ? "فضاها" : "Spaces", MainActivity.class, false);
+        addEditorNavItem(nav, "+", fa ? "افزودن" : "Add", AddAppActivity.class, false);
+        addEditorNavItem(nav, "⬡", "VPN", VpnStatusActivity.class, false);
+        addEditorNavItem(nav, "⚙", fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
+        return nav;
+    }
+
+    private void addEditorNavItem(LinearLayout nav, String glyphText, String label,
+                                  Class<?> target, boolean selected) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(android.view.Gravity.CENTER);
+        item.setPadding(dp(5), dp(6), dp(5), dp(6));
+        if (selected) item.setBackground(editorSurface(UiPalette.accentSurface(this)));
+        TextView glyph = new TextView(this);
+        glyph.setText(glyphText);
+        glyph.setTextSize(19f);
+        glyph.setGravity(android.view.Gravity.CENTER);
+        glyph.setTextColor(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
+        item.addView(glyph);
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextSize(10f);
+        text.setGravity(android.view.Gravity.CENTER);
+        text.setTextColor(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
+        item.addView(text);
+        nav.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (!selected) item.setOnClickListener(v -> startActivity(
+                new android.content.Intent(this, target)));
     }
 
     private TextView title() {
@@ -314,7 +387,9 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                         : "Persistent global defaults for Clones without valid overrides; independent of Clone deletion"));
         identity.setTextSize(12f);
         identity.setTextColor(UiPalette.textSecondary(this));
-        identity.setPadding(0, dp(8), 0, dp(10));
+        identity.setPadding(dp(14), dp(12), dp(14), dp(12));
+        identity.setBackground(editorSurface(UiPalette.accentSurface(this)));
+        identity.setGravity(android.view.Gravity.CENTER_VERTICAL);
         root.addView(identity);
 
         TextView explanation = new TextView(this);
@@ -323,7 +398,8 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                 : "Per-field priority: Clone override → Global → Safe Isolated Default. Stored does not mean applied; only a real adapter and readback can verify application. Observed-only and restricted fields are read-only.");
         explanation.setTextSize(12f);
         explanation.setTextColor(UiPalette.textSecondary(this));
-        explanation.setPadding(0, 0, 0, dp(16));
+        explanation.setPadding(dp(14), dp(12), dp(14), dp(12));
+        explanation.setBackground(editorSurface(UiPalette.accentSurface(this)));
         root.addView(explanation);
         root.addView(buildIsolationBoundaryPanel());
         root.addView(locationPresetButton());
@@ -353,9 +429,9 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             category.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             category.setTextColor(UiPalette.textPrimary(this));
             category.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            category.setMinHeight(dp(52));
-            category.setPadding(dp(14), dp(8), dp(14), dp(8));
-            category.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+            category.setMinHeight(dp(58));
+            category.setPadding(dp(16), dp(10), dp(16), dp(10));
+            category.setBackground(editorSurface(UiPalette.surface(this)));
             category.setContentDescription(fa ? "باز و بسته کردن دسته " + displayCategory(categoryKey)
                     : "Expand or collapse " + displayCategory(categoryKey));
             category.setTag(CATEGORY_HEADER_TAG_PREFIX + categoryKey);
@@ -382,9 +458,16 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         root.addView(searchEmpty);
 
         scroll.setTag(SCROLL_VIEW_TAG);
+        scroll.setFillViewport(false);
         scroll.addView(root);
         editorScrollView = scroll;
-        setContentView(scroll);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(UiPalette.page(this));
+        page.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        page.addView(createEditorBottomNavigation());
+        setContentView(page);
         // Attach observers only after the ScrollView/root are attached to the Window.
         attachViewportListeners();
         scheduleViewportMaterialization();
