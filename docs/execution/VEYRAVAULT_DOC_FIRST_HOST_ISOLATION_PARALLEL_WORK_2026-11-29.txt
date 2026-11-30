@@ -5273,3 +5273,44 @@ Checklist:
 [ x ] CONTRAST_SAFE_PRIMARY_ACCENT_TOKEN_IMPLEMENTED.
 [ x ] PRIMARY_ACTION_FOREGROUNDS_CONNECTED_TO_SHARED_TOKEN.
 [ ] EXACT_HEAD_CI_AND_VISUAL_CONTRAST_REVIEW_RECORDED.
+
+54.0.9 DOC-FIRST PERFORMANCE SLICE — ASYNCHRONOUS CACHED CLONE ICON LOADING ON SPACES (2026-11-30)
+Status: SPEC_RECORDED. Target: remove synchronous PackageManager icon decoding from MainActivity's first render, card refresh and Clone configuration sheet.
+
+Baseline evidence:
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java currently calls loadAppIcon(packageName) from the main-thread view construction paths for collapsed Space previews, Clone tiles and the Clone configuration sheet.
+- loadAppIcon() directly calls PackageManager.getApplicationIcon(packageName), which can involve package/resource loading and decoding on the UI thread.
+- MainActivity already uses strict asynchronous repository reads for Clone/Space inventory and EngineOperationQueue for GMS/Engine work; keep those boundaries.
+
+Authorized design:
+1. Introduce a small AppIconLoader utility in the UI package:
+   - app-process bounded ExecutorService with two workers;
+   - bounded LruCache of Drawable.ConstantState (max 96 entries) to avoid retaining mutable Drawable instances in multiple views;
+   - package-name keyed lookups only; no package enumeration or broad scans;
+   - initialize each ImageView with a local bundled fallback immediately;
+   - decode/read the exact requested icon on a worker, then post a new Drawable instance to the main thread;
+   - guard recycled/stale target updates with a package-name tag and WeakReference to the target View;
+   - treat NameNotFoundException and other safe PackageManager failures as fallback; never claim an app is installed/launchable based only on an icon.
+2. Replace MainActivity's synchronous loadAppIcon() use in collapsed previews, Clone cells and the Clone configuration sheet with AppIconLoader.load(...).
+3. Remove the direct main-thread PackageManager icon helper once all three call sites use the loader.
+4. Keep cache bounded and loader process-scoped; no Activity-owned executor that leaks across refresh/recreation and no network/bitmap extras.
+5. The icon utility is presentation-only; it must never install, uninstall, launch, mutate CloneStore, reserve IDs or read app-private data.
+6. Do not change any Clone click listener, exact packageName/userId pair, GMS Engine queue, Profile settings, launch repository, configuration actions or Space collapse logic.
+
+Acceptance:
+- MainActivity does not call PackageManager.getApplicationIcon() or its former synchronous loadAppIcon() on any UI construction path.
+- Fallback appears synchronously and icon results are delivered only to the same target package tag; a later result cannot overwrite another package's view.
+- Cache is bounded (96) and worker count bounded (2); no unbounded task-per-refresh pool.
+- The utility creates a fresh Drawable from ConstantState for each target; no shared mutable Drawable is attached to multiple views.
+- Existing Spaces action, exact identity, collapse, GMS and clone provisioning tests stay intact.
+- Add a source contract to the already wired MainActivity async Spaces test checking executor/cache/weak target/tag behavior.
+- Run exact-head Python/Android CI and confirm no instrumentation regressions; no claim of physical-device scroll smoothness is made from source-only evidence.
+
+Rollback:
+- Revert only AppIconLoader.java and MainActivity icon-loader call sites if a PackageManager API/Drawable compatibility or rendering problem occurs. Restore the bounded local fallback rather than reverting Spaces/Clone transaction code.
+
+Checklist:
+[ ] APP_ICON_BACKGROUND_LOADING_IMPLEMENTED.
+[ ] ICON_CACHE_BOUNDED_AND_STALE_TARGET_GUARDED.
+[ ] SPACES_ICON_LOADING_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_SCROLL_PERFORMANCE_REVIEW_RECORDED.
