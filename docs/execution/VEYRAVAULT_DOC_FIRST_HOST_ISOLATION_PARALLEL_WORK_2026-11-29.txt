@@ -6510,3 +6510,27 @@ Safety/acceptance:
 
 Rollback:
 - Revert only these presentation properties and exact test additions if any security/appearance semantic mismatch is found. Never clear or reset user credentials/settings to recover.
+54.0.45 IMPLEMENTATION RECORD — SECURITY LOCK AND SETTINGS THEME SELECTOR POLISH (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. Both source screens and the existing contract test are updated and read back; exact-head Actions and device visual evidence remain pending.
+
+Source changes:
+- SecurityLockActivity.java prior blob ee50b6a0fd7643cdc0c93a1f5cbf8f57880f59bb; current blob ab472fbed47dc6ab277fc1f8897bc77e5999e848; commit 6f37f3c66f42e1d6144035b3f7907e5898280c62.
+- The PIN Save/Unlock CTA now delegates to `styleVeyraPrimaryAction(btn)` and restores the existing 50dp minimum height. It no longer selects a legacy pill drawable/fixed foreground directly. The localized Save PIN/Unlock label, button top margin, validation, and submitCredential listener are unchanged. Pattern mode remains gesture-submit and still has no visible bypass.
+- SettingsHubActivity.java prior blob 1f688a0dc2bb34642fc27c51c14a8d08f716f4a0; current blob 17650bfd2e809e7cb3178b939abb8d9e8ab7698a; commit f96948933a8b1c6f59a456bcef713e2551139601.
+- The System/Light/Dark RadioButtons built by `makeRadio()` now use `veyraSelectionTint()` and minimum height 48dp. IDs, persisted initial selection, RadioGroup ordering, `AppearanceManager.setThemeMode()` and failure Toast are unchanged.
+
+Regression test:
+- scripts/test_settings_detail_visual_system_contract.py prior blob b7453d31ae66d6d22ba9dadf2f387fd158e0923a; current blob a3add1e123b19342570d1188692e421eb4e0f841; test commit df52bc50d46bfe816c968b636d0963f7c247e37c.
+- The test asserts the lock CTA uses the shared primary style, rejects direct legacy light-only pill styling, and verifies the Settings radio builder uses semantic selection tint and 48dp height. Existing credential worker, lockout, SecurityManager, Pattern gesture and AppearanceManager persistence assertions remain.
+
+Safety/verification:
+- No credential, PIN/Pattern value, hash, lockout counter, session state, SecurityManager method, theme preference key/value, Clone, profile, account, cookie or session data was modified by these visual changes.
+- This is source/test readback only. No exact-head CI run or physical-device interaction is claimed. Status remains IMPLEMENTED_NOT_VERIFIED.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Checklist:
+[ x ] SECURITY_LOCK_PRIMARY_ACTION_THEME_STYLE_IMPLEMENTED.
+[ x ] SETTINGS_APPEARANCE_RADIO_TINT_AND_TOUCH_HEIGHT_IMPLEMENTED.
+[ x ] LOCK_AND_APPEARANCE_REGRESSION_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
+[ ] FINAL_DEVICE_VISUAL_REVIEW.
