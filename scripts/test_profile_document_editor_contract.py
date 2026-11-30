@@ -116,12 +116,38 @@ assert "fieldIndex.put(field.key, presentation)" in editor
 assert "fieldsByCategory.put(field.category, categoryFields)" in editor
 assert "field.capability" in editor and "field.readbackMethod" in editor
 assert "materializedCategories.contains(categoryKey)" in lazy_materializer
-assert "materializedCategories.add(categoryKey)" in lazy_materializer
-assert "buildFieldCard(" in lazy_materializer
-assert "FIELD_VIEW_TAG_PREFIX + presentation.field.key" in lazy_materializer
+assert "materializingCategories.contains(categoryKey)" in lazy_materializer
+assert "materializingCategories.add(categoryKey)" in lazy_materializer
+assert "pendingCategoryRenders.add(categoryKey)" in lazy_materializer
+assert "scheduleCategoryRenderBatch()" in lazy_materializer
+assert "buildFieldCard(" not in lazy_materializer, "Category request must enqueue; it must not build all field cards synchronously."
+
+# All profile cards are built through one fair, frame-paced queue with a global cap.
+category_renderer = editor.split("private void renderPendingCategoryBatch()", 1)[1].split(
+    "private void toggleCategory", 1
+)[0]
+assert "FIELD_CARDS_PER_BATCH = 4" in editor
+assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
+assert "cardsBuilt < FIELD_CARDS_PER_BATCH" in category_renderer
+assert "content.addView(card)" in category_renderer
+assert "presentation.card = card" in category_renderer
+assert "FIELD_VIEW_TAG_PREFIX + presentation.field.key" in category_renderer
+assert "materializedCategories.add(categoryKey)" in category_renderer
+assert "pendingCategoryRenders.add(categoryKey)" in category_renderer
+assert "categoryRenderPositions.put(categoryKey, position)" in category_renderer
+assert "categoryStillNeeded(categoryKey)" in category_renderer
+assert "cancelCategoryMaterialization(categoryKey)" in category_renderer
+assert "round-robin" in category_renderer.lower()
+assert "postDelayed(categoryRenderBatch, FIELD_RENDER_FRAME_DELAY_MS)" in editor
+assert "categoryRenderPositions.clear()" in editor
+assert "pendingCategoryRenders.clear()" in editor
+assert "removeCallbacks(categoryRenderBatch)" in editor
 assert "presentation.searchableText.contains(normalized)" in lazy_search
 assert "fieldIndex.values()" in lazy_search
 assert "materializeCategory(categoryKey)" in lazy_search
+assert "cancelCategoryMaterialization(categoryKey)" in lazy_search
+assert "matchingCategories.contains(categoryKey)" in lazy_search
+assert "buildFieldCard(" not in lazy_search, "Search must enqueue matches instead of synchronously materializing multiple categories."
 assert "updateSearchCount(matchedCount, fieldIndex.size())" in lazy_search
 assert "searchEmpty.setVisibility(searching && matchedCount == 0 ? View.VISIBLE : View.GONE)" in lazy_search
 assert "viewportScrollListener = this::scheduleViewportMaterialization" in lazy_lifecycle
