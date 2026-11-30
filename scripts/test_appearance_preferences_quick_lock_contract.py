@@ -105,11 +105,23 @@ assert "Engine." not in base
 assert "scripts/test_appearance_preferences_quick_lock_contract.py" in workflow
 
 
-assert 'addNavItem(nav, android.R.drawable.ic_menu_view' in settings
-assert 'addNavItem(nav, android.R.drawable.ic_menu_agenda' in settings
+assert 'addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_dashboard' in settings
+assert 'addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_spaces' in settings
+assert 'addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_add' in settings
+assert 'addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_vpn' in settings
+assert 'addNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_settings' in settings
 assert 'ImageView icon = new ImageView(this);' in settings
 assert 'glyph.setText(icon)' not in settings
 assert 'setContentDescription(label)' in settings
-assert 'ic_media_next' in settings and 'setRotation(LocaleHelper.isPersian(this) ? 180f : 0f)' in settings
+assert 'ic_vv_nav_chevron_right' in settings
+assert 'setRotation(LocaleHelper.isPersian(this) ? 180f : 0f)' in settings
+assert 'private int iconResource(String heading)' not in settings
+assert 'android.R.drawable.ic_menu_' not in settings
+for icon in ('ic_vv_settings_launcher', 'ic_vv_settings_global', 'ic_vv_settings_clone',
+             'ic_vv_settings_location', 'ic_vv_settings_security', 'ic_vv_settings_permissions',
+             'ic_vv_settings_about', 'ic_vv_settings_pending', 'ic_vv_settings_audit'):
+    assert icon in settings, f'Missing explicit semantic Settings icon mapping: {icon}'
+assert 'int iconResource' in settings
+
 
 print("PASS: System/Light/Dark theme persistence, DayNight resources, shared language/header lock switch, authenticated quick-lock behavior, and no-unlock-bypass contract are present.")
