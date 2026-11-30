@@ -550,6 +550,7 @@ for marker in (
     assert marker in editor, f"Profile control design token/helper missing: {marker}"
 assert "card.setBackground(editorSurface(UiPalette.surfaceElevated(this)))" in field_card
 assert "styleProfileInput(edit)" in field_card
+assert "styleProfileInput(searchInput)" in editor
 assert "styleProfileCheckBox(check)" in field_card
 assert "styleProfileAction(save, ProfileActionStyle.PRIMARY)" in field_card
 assert "styleProfileAction(reset, ProfileActionStyle.SECONDARY)" in field_card
