@@ -2518,3 +2518,45 @@ Task states:
 Safety:
 - This update is documentation-only. No app source/test code, CloneStore keys, clone records, app data, accounts/sessions, credentials, tokens, cookies, Room runtime state, signing secrets or main-branch files were changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED. Do not merge or mark ready.
+
+
+39. PROFILE DOCUMENT → RUNTIME PIPELINE AUDIT AND STALE ARCHITECTURE COMMENT (2026-11-30)
+Status: SOURCE_TRACE_COMPLETE — one documentation-comment correction specified; no runtime behavior change approved.
+
+Verified current architecture from the feature branch:
+- ProfileDocumentEditorActivity loads the Global and exact Clone typed documents through AsyncCloneRepository.
+- AsyncCloneRepository reads ProfileDocumentStore first and merges valid legacy ProfileStore values only when the typed document has no explicit value, invalid-presence marker or field state. Legacy Clone device metadata is also overlaid read-only by ProfileLegacyEnvironmentBridge beneath typed values/states.
+- CloneProfileLifecycleCallback.beforeCreateApplication is gated to an exact BlackBox worker process and exact target Context package identity. It applies deterministic safe defaults, calls ProfileRuntimeClient.resolveDocument, converts the immutable 105-field snapshot to the supported runtime view, applies Locale/Time Zone and verifies readback, then attempts to persist status bound to package/user/revision/fingerprint/process.
+- ProfileRuntimeProvider exposes the document-resolution IPC method, authenticates the virtual worker identity, reads typed plus legacy stores strictly, and returns per-field Clone → Global → Safe Default resolution. Explicit typed invalid/state entries suppress same-level legacy fallback.
+- ProfileRuntimeProvider's five-field compatibility resolver remains in use for the older API/Engine paths; it is not the sole or authoritative path used by CloneProfileLifecycleCallback's full-document request.
+- ProfileRuntimeStatusStore / ProfileDocumentEditorActivity present runtime status only when the stored readback fingerprint is current. Historical status is explicitly not described as proof that a process is currently alive.
+- Location Hook has a separate exact package/user result path and displays APPLIED only after its own Engine readback; it must not be conflated with Locale/Time Zone process readback.
+- The 105-field resolver does not imply 105 implemented adapters. Registry capability and ApplyStatus boundaries remain authoritative: some fields are metadata-only, unsupported, not implemented, or observed-only.
+
+Verified documentation inconsistency:
+- The class-level Javadoc at the top of ProfileDocumentStore.java says the existing five-field runtime path remains authoritative until a future provider/runtime migration is completed.
+- The current lifecycle/provider source already uses the typed full-document path for Clone process binding. The Javadoc therefore describes an obsolete migration boundary and can mislead future maintenance.
+- The five-field ProfileStore remains a compatibility/lower-priority source for older settings/Engine paths; it is not deleted or retired by this task.
+
+Approved minimal correction:
+- Update only the class-level Javadoc in ProfileDocumentStore.java to state that this is a separate additive typed document store, consumed by the host-side ProfileRuntimeProvider for the full-document Clone resolution path, while ProfileStore remains a lower-priority compatibility source for legacy fields and older consumers.
+- Explicitly state that this comment correction does not change persistence keys, schema, resolver precedence, provider authorization, Engine hooks, CloneStore, session/account data, Room activation, or startup behavior.
+- Do not refactor or merge ProfileDocumentStore and ProfileStore in this task.
+
+Acceptance criteria:
+1. The updated Javadoc accurately describes the observed call chain: editor/repository → typed ProfileDocumentStore + legacy fallback → ProfileRuntimeProvider → ProfileRuntimeClient → CloneProfileLifecycleCallback.
+2. It does not claim all 105 fields have runtime adapters; only currently verified adapters can be described as applied.
+3. No executable Java statement changes; only comment text changes.
+4. Existing storage names, keys, schema version, and resolver behavior remain byte-for-byte unchanged.
+5. The task status remains IMPLEMENTED_NOT_VERIFIED until a fresh exact-head contract/build/Android validation is available.
+
+Task states:
+- VERIFIED: code-level source trace of typed-document runtime resolution and separate location-hook readback.
+- VERIFIED: stale class-level Javadoc identified.
+- SPECIFIED: minimal class-comment correction and acceptance criteria recorded before source edit.
+- NOT_VERIFIED: exact-head Android build/contract/instrumentation; current-head Actions run remains unavailable.
+- DEFERRED: device-level Huawei DUB-LX1 and Persian/English screenshot review.
+
+Safety and scope:
+- The planned source change is comment-only. No application behavior, CloneStore preferences, clone records, sessions/accounts, tokens/cookies, signing secrets, Room runtime, or main branch is to be modified.
+- PR #4 must remain OPEN + DRAFT + UNMERGED; base main.
