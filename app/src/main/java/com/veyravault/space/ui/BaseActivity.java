@@ -89,7 +89,7 @@ public abstract class BaseActivity extends AppCompatActivity {
                 new int[] { UiPalette.accent(this), UiPalette.border(this) }));
         toggle.setThumbTintList(new ColorStateList(
                 new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
-                new int[] { Color.WHITE, UiPalette.surface(this) }));
+                new int[] { UiPalette.onAccent(this), UiPalette.surface(this) }));
         immediateLockSwitch = toggle;
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (updatingImmediateLockSwitch) return;
