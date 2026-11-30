@@ -222,27 +222,28 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         nav.setGravity(android.view.Gravity.CENTER);
         nav.setPadding(dp(5), dp(7), dp(5), dp(7));
         nav.setBackgroundColor(UiPalette.surface(this));
-        addEditorNavItem(nav, "⌂", fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
-        addEditorNavItem(nav, "▦", fa ? "فضاها" : "Spaces", MainActivity.class, false);
-        addEditorNavItem(nav, "+", fa ? "افزودن" : "Add", AddAppActivity.class, false);
-        addEditorNavItem(nav, "⬡", "VPN", VpnStatusActivity.class, false);
-        addEditorNavItem(nav, "⚙", fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
+        addEditorNavItem(nav, android.R.drawable.ic_menu_view, fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
+        addEditorNavItem(nav, android.R.drawable.ic_menu_agenda, fa ? "فضاها" : "Spaces", MainActivity.class, false);
+        addEditorNavItem(nav, android.R.drawable.ic_input_add, fa ? "افزودن" : "Add", AddAppActivity.class, false);
+        addEditorNavItem(nav, android.R.drawable.ic_menu_share, "VPN", VpnStatusActivity.class, false);
+        addEditorNavItem(nav, android.R.drawable.ic_menu_preferences, fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
         return nav;
     }
 
-    private void addEditorNavItem(LinearLayout nav, String glyphText, String label,
+    private void addEditorNavItem(LinearLayout nav, int iconResource, String label,
                                   Class<?> target, boolean selected) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(android.view.Gravity.CENTER);
         item.setPadding(dp(5), dp(6), dp(5), dp(6));
+        item.setMinimumHeight(dp(56));
+        item.setContentDescription(label);
         if (selected) item.setBackground(editorSurface(UiPalette.accentSurface(this)));
-        TextView glyph = new TextView(this);
-        glyph.setText(glyphText);
-        glyph.setTextSize(19f);
-        glyph.setGravity(android.view.Gravity.CENTER);
-        glyph.setTextColor(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
-        item.addView(glyph);
+        android.widget.ImageView icon = new android.widget.ImageView(this);
+        icon.setImageResource(iconResource);
+        icon.setColorFilter(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
+        icon.setContentDescription(label);
+        item.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
         TextView text = new TextView(this);
         text.setText(label);
         text.setTextSize(10f);
