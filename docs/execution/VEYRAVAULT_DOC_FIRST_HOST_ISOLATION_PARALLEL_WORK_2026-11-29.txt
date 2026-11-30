@@ -1829,3 +1829,71 @@ TASK STATE
 - IMPLEMENTED_NOT_VERIFIED: not yet.
 - VERIFIED: not yet.
 - Next bounded action: inspect exact current UI source/resources and test contracts, then implement only the approved Settings Hub and Global/Clone editor surfaces.
+
+
+19. IMPLEMENTATION CHECKPOINT — APPROVED SETTINGS / PROFILE UI (2026-11-30)
+Status: IN_PROGRESS / IMPLEMENTED_NOT_VERIFIED. Do not mark A-01 or the overall visual work VERIFIED.
+
+Specification gate:
+- Section 18 was fetched back from the feature branch and verified before source changes.
+- The four user-supplied reference screenshots in the current conversation are the visual source of truth for the approved Settings Hub and Global Profile editor.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main is unchanged.
+
+Source-to-reference findings and implementation:
+1. SettingsHubActivity.java:
+   - Updated Settings title/subtitle to the approved Settings hierarchy.
+   - Added a theme-aware pale blue/lavender header backdrop and cleaner section-title accent bars.
+   - Reordered quick-lock switch above its lock label and placed a lock icon/label beneath it; retained BaseActivity's real authenticated lock flow.
+   - Added a Clone Settings entry routing to Spaces, explaining that the user chooses a specific app/space there.
+   - Updated card borders, radius, selected navigation surface and theme-aware bottom navigation surface.
+   - Replaced per-row Unicode glyphs with Android system ImageView icons selected from the row title.
+   - Existing real destinations and Backup & Restore future-only wording remain; no fake backup action.
+2. ProfileDocumentEditorActivity.java:
+   - Added a VeyraVault/editor scope header and clear Global/Clone profile chip.
+   - Restyled identity and isolation explanation panels using theme-aware surfaces.
+   - Added three dynamic summary cards: explicit saved values, editable/configurable fields, and fields needing review. Counts derive from the live registry/documents/statuses; they are not hard-coded or claims of runtime application.
+   - Restyled category headers and added the same five-destination bottom navigation with Settings selected.
+   - Preserved existing lazy category materialization, search index, strict Clone registry validation, canonical Clone displayName and getSpaceNumber(), async persistence, location coordinator, status/readback model and per-field controls.
+3. Tests:
+   - Updated the editor contract to expect the ScrollView to be nested in the page with bottom navigation before viewport observers attach.
+   - Added source-contract assertions for the new header, metrics, nav, saved-value counting, Settings Hub header/card/quick-lock/Clone entry and native icon mapping.
+   - Existing quick-lock, appearance, profile editor, isolation, async persistence and location tests remain enabled.
+
+Commits on feature branch (in chronological order):
+- 09ade2513e85ff1f6814db5e448c804588ed248f — document approved visual implementation spec.
+- 946db8b8fd8656d6dbc2d5eb5c07e889c6cb1aba — Settings Hub hierarchy/surface refinement.
+- d4a5dde68b5285a47776ec79061e4645bfd6ffa5 — Global/Clone editor layout refinement.
+- 59942ee58f86eb43c15d2f8563fc53a187526e49 — dynamic profile status cards.
+- d89b353c48e6d1f2960b8a3c2ab3e57172ff3e2a — update viewport attachment-order contract.
+- 4ae11c272329b3c622ad493cccf90598af5a63cb — Clone profile entry and native row icons.
+- 7bacf84cbe19737479e0b24c0b85ee458658b082 — correct saved-value metric to count explicit stored values.
+- 4fcc31d9ea0722d43288b6eb9abb05b2a062cff5 — extend editor UI source-contract assertions.
+- 18224a9c3ddabb175e1da31c1a4a270fae218d6c — extend Settings Hub visual source-contract assertions.
+Current feature branch head at this checkpoint: 18224a9c3ddabb175e1da31c1a4a270fae218d6c.
+
+CI evidence:
+- Workflow run #46346127307 (run ID 46346127307) on intermediate head 59942ee failed at source-contract step “Test registry-driven Global and Clone profile editor”, line 56. The assertion expected setContentView(scroll), but the approved layout now wraps ScrollView and bottom navigation in a vertical page and calls setContentView(page). This was a stale test expectation; execution stopped before Android compilation/instrumentation, so it is not evidence of a Java build failure or success.
+- The test was updated to validate setContentView(page), nested ScrollView, bottom navigation and observer ordering; additional UI contract assertions were added afterward.
+- No workflow run result has yet been retrieved for current head 18224a9c3ddabb175e1da31c1a4a270fae218d6c. Current-head CI is therefore PENDING / NOT VERIFIED.
+- No emulator screenshots, physical-device screenshots, API 27 runtime proof or visual pixel-match review have been produced yet.
+
+Known visual gaps / follow-up:
+- The present pass is a bounded first implementation of Settings Hub and shared Global/Clone editor, not a complete pixel-perfect reproduction of all reference details.
+- The supplied wave motif is currently approximated by a restrained theme-aware gradient backdrop, not yet the full flowing wave artwork from the reference.
+- The header still uses the existing text V brand treatment rather than a verified existing shield asset; inspect actual app icon resources before replacing it.
+- Bottom-nav icons in the profile editor and some navigation affordances still use text glyphs; replace only after selecting existing project vector assets or adding API 27-compatible vectors and tests.
+- Profile editor still uses truthful per-field async Save Override / Use Global / Safe Default actions; do not add a fake batch Save button unless a real atomic batch-save API is designed and tested.
+- Security & Privacy / diagnostics destinations not shown by approved screenshots remain unchanged; no redesign outside approved scope.
+
+Safety:
+- No CloneStore/Clone identity/ID/reservation, ProfileDocumentStore schema, AsyncCloneRepository behavior, Engine, session/account/token/cookie, app-private data, Room migration/cutover, app-lock credential/lifecycle, VPN, Dashboard or Spaces runtime data was modified.
+- The new Clone Settings hub entry only navigates to Spaces; it does not guess a Clone identity or open an unvalidated profile.
+- No change to main, no force push, no merge, no data clearing.
+
+Next steps:
+1. Retrieve and inspect CI for current head 18224a9c3ddabb175e1da31c1a4a270fae218d6c. Fix any actual contract/build/test failures one at a time.
+2. Inspect existing launcher shield asset and approved icon resources; replace remaining text glyphs with actual vector assets where safe.
+3. Implement a lightweight static flowing wave background (API 27-compatible, theme-aware, reduced-motion safe) only in Settings Hub; compare against reference screenshots.
+4. Refine editor category cards, search and field row status presentation to match the supplied Global editor screenshot without weakening lazy materialization or async semantics.
+5. Capture Persian RTL and English LTR, Light/Dark/System emulator screenshots and compare. Then full CI, followed by separate physical Huawei DUB-LX1 test.
+6. Keep task status IN_PROGRESS until the exact current head CI and screenshot review pass. PR #4 remains Open + Draft + Unmerged.
