@@ -92,7 +92,7 @@ assert "Hardware identifiers" in isolation_panel
 assert "Protected" not in isolation_panel
 assert "FULLY PROTECTED" not in isolation_panel
 assert "addEditorHeader();" in editor
-assert "Global App Profile" in editor and "Independent app & space profile" in editor
+assert "VeyraVault Global App Settings" in editor and "App-specific Clone Settings" in editor
 assert "createEditorBottomNavigation()" in editor
 assert "page.addView(createEditorBottomNavigation())" in editor
 assert "metricCard(saved" in editor and "metricCard(configurable" in editor
