@@ -2041,3 +2041,29 @@ Task states:
 - BLOCKED_FOR_SIGNED_APK: isolated signing job in run 46350861596 was SKIPPED.
 - SPEC_RECORDED: this bounded icon/card/navigation parity pass.
 - NOT_STARTED: source inspection and implementation for this new bounded pass; screenshot comparison; physical Huawei DUB-LX1 validation.
+
+
+27. IMPLEMENTATION CHECKPOINT — SETTINGS NAV ICON CONSISTENCY (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED.
+Source changes committed on the feature branch:
+- SettingsHubActivity.java: replaced the card's text-chevron with an ImageView using the Android media-next drawable; mirrored its direction for Persian RTL; added an accessibility description. Replaced the five bottom-navigation text glyphs with ImageViews using Android system drawable resources; preserved the existing five destinations, selected state, and click routing; added content descriptions and a minimum 56dp item height.
+- ProfileDocumentEditorActivity.java: applied the same five image-based navigation icons, labels, selected Settings state, content descriptions and minimum item height. Existing navigation targets and profile-editor behavior remain unchanged.
+- scripts/test_appearance_preferences_quick_lock_contract.py: added source-contract assertions for image-based Settings navigation, accessible labels, and RTL-aware card arrow.
+- scripts/test_profile_document_editor_contract.py: added source-contract assertions for image-based profile-editor navigation and accessible labels.
+- Commits: 43cc8d998688e3e882b9a7adfdbc9874d538a3db; 55ee0d46139962e1c5339f3c64b2c947ec1da962; 4b4a824e95346de8d01ceac0ed441a1a906ebdb; 81ebff9fa44540e8eb47d9a469a8e408785d11f9.
+- Latest implementation commit used for CI lookup: 81ebff9fa44540e8eb47d9a469a8e408785d11f9.
+- Workflow run 46352439224 (run #1656) was found for this head and is PENDING at the time of this checkpoint. No pass/fail result is claimed.
+- The earlier run 46350861596 is not validation for these newer source/test commits; its unsigned build/audit job succeeded and signing was skipped.
+Verification still required:
+1. Inspect the pending workflow's jobs and logs when complete; correct only evidence-backed failures, with a new TXT amendment first.
+2. Run the exact source-contract checks and full CI on the resulting HEAD.
+3. Confirm the API 21/API 27 compatibility steps and Android instrumentation result counts.
+4. Capture and inspect Persian RTL / English LTR emulator screenshots and compare to the approved reference images.
+5. Keep physical Huawei DUB-LX1 validation separate and pending.
+No CloneStore, profile persistence/resolution, Engine, session/account/token/cookie, app-private data, VPN transport, app-lock credential/lifecycle, launcher alias, or Room migration/cutover behavior was intentionally changed.
+PR #4 remains required to be OPEN + DRAFT + UNMERGED; main remains untouched.
+Task states:
+- IMPLEMENTED_NOT_VERIFIED: Settings Hub and Global/Clone bottom-navigation icon consistency and RTL-aware Settings card arrow.
+- IMPLEMENTED_NOT_VERIFIED: associated source-contract assertions.
+- IN_PROGRESS: workflow run 46352439224.
+- NOT_STARTED: screenshot comparison and physical Huawei DUB-LX1 verification.
