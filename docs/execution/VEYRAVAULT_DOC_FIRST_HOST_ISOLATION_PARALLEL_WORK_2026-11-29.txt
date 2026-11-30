@@ -3484,3 +3484,43 @@ Task states:
 - SPEC_RECORDED: minimal overload-tolerant regression-contract correction.
 - NOT_STARTED: test-script edit.
 - NOT VERIFIED: corrected contract execution, remaining Python checks, instrumentation, API 27, source audit, Release build/APK audit, physical device.
+
+52.5 IMPLEMENTATION RECORD — OVERLOAD-TOLERANT PROFILE EDITOR CONTRACT (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — stale addView overload assumptions were corrected in the Python regression contract only; full Python/CI execution remains pending.
+
+Failure root cause:
+- Run #1683 / 46471312663 stopped at scripts/test_profile_document_editor_contract.py line 377 because the test demanded the two-argument ViewGroup.addView signature with a variable named identityParams.
+- The production editor validly attaches the identity and explanation TextViews through the one-argument addView overload. The same test also referenced a nonexistent explanationParams variable.
+- The production Clone identity implementation was source-reviewed and contains the validated (packageName, virtualUserId) registry match, CloneEntry.getSpaceNumber(), app display name, exact package name and canonical human-visible Space number in the header/identity card. No production UI defect was found for this failure.
+
+Test-only change:
+- Changed only `scripts/test_profile_document_editor_contract.py`.
+- Commit: `ec87e29e5b0b70e7be25dc3b698529a4fbaae058`.
+- Current re-read blob SHA: `76d8198011d368d84f55f9e80d238429e8c13c57`.
+- Replaced the brittle `identityParams` split delimiter with a regex-based extraction of the identity TextView attachment, accepting either `root.addView(identity)` or `root.addView(identity, layoutParams)`.
+- Kept the semantic checks that the identity block contains `cloneDisplayName`, `cloneSpaceNumber`, and `packageName`.
+- Replaced the obsolete exact explanationParams assertion with an overload-tolerant check that the explanation TextView is attached to root.
+- Kept the separate editor-header checks for branding wave, shield mark, Global/Clone scope labels, and app identity; kept the lazy 105-field materialization guard.
+- No application Java/Kotlin source, Android resources, workflow YAML, CloneStore, profiles, Engine behavior or user data was changed.
+
+Readback / focused validation:
+- PASS: corrected Python contract was fetched back from the feature branch with the recorded blob SHA.
+- PASS: source-level focused predicates match the real ProfileDocumentEditorActivity source: identity and explanation addView overloads, app name, canonical Space number, package name, and CloneEntry.getSpaceNumber().
+- PASS: stale identityParams/explanationParams references are absent from this contract block.
+- NOT RUN: the complete Python script itself has not yet been executed after the change.
+- NOT VERIFIED: Android instrumentation, API 27, source audit, Release compilation, APK packaging/audit and signing.
+
+Next action:
+- Trigger a new full workflow on the latest feature head after this test correction. Verify exact checkout SHA and inspect the profile editor contract step first, then all later steps.
+- If the contract passes, do not stop at that single result: Stage 51 async location reset tests, Stage 52.1 Global Hook reconciliation contracts, full Android instrumentation, API 27, source audit and Release APK gates must complete.
+- If another assertion fails, record its exact traceback and add a new DOC-FIRST correction specification before editing again.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: previous failure was a stale exact addView signature assertion, not a Java compile or runtime crash.
+- VERIFIED_BY_SOURCE_REVIEW: Clone identity source meets the checked app-name/package/canonical-space requirements.
+- IMPLEMENTED_NOT_VERIFIED: overload-tolerant editor contract correction.
+- NOT VERIFIED: full contract execution and all CI/device acceptance.
+
+Safety:
+- Only a Python source-contract test changed. No CloneStore, clone record, reservation, account, credential, token, session, cookie, media or installed app data was touched.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
