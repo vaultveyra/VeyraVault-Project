@@ -119,7 +119,13 @@ assert "PackageManager" not in source
 for token in (
     "private static final int CACHE_CAPACITY = 96",
     "new LruCache<String, Drawable.ConstantState>(CACHE_CAPACITY)",
-    "Executors.newFixedThreadPool(2",
+    "private static final int WORKER_COUNT = 2",
+    "private static final int QUEUE_CAPACITY = 96",
+    "new ThreadPoolExecutor(",
+    "new ArrayBlockingQueue<Runnable>(QUEUE_CAPACITY)",
+    "new ThreadPoolExecutor.AbortPolicy()",
+    "RejectedExecutionException queueFull",
+    "IN_FLIGHT.remove(requestedPackage)",
     "WeakReference<ImageView>",
     "IN_FLIGHT",
     "target.setTag(packageName)",
@@ -131,5 +137,7 @@ for token in (
     "WORKERS.execute(() ->",
     "MAIN.post(() ->",
     "PackageManager.NameNotFoundException | RuntimeException",
+    "WORKERS.execute(() -> {",
+    "WORKERS.getQueue()",
 ):
     assert token in icon_loader, f"Async icon loader contract missing: {token}"
