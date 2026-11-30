@@ -99,6 +99,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         enableGlobal.setText(fa ? "ذخیره پروفایل سراسری دستگاه (فقط اطلاعات)"
                 : "Save Global Device Profile (Metadata Only)");
         enableGlobal.setTextColor(UiPalette.textPrimary(this));
+        enableGlobal.setButtonTintList(veyraSelectionTint());
         enableGlobal.setChecked(config.enabled);
         metadataCard.addView(enableGlobal);
 
@@ -144,10 +145,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
             Button button = new Button(this);
             button.setAllCaps(false);
             button.setText(preset[0]);
-            button.setTextColor(UiPalette.textPrimary(this));
-            button.setTextSize(13f);
-            button.setMinHeight(dp(44));
-            button.setBackgroundResource(R.drawable.bg_pill_lightblue);
+            styleVeyraSecondaryAction(button);
             LinearLayout.LayoutParams presetParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             presetParams.topMargin = dp(6);
@@ -170,6 +168,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         masterGps.setText(fa ? "فعال‌سازی موقعیت مکانی مجازی (Master Mock GPS)"
                 : "Enable Master Mock GPS");
         masterGps.setTextColor(UiPalette.textPrimary(this));
+        masterGps.setButtonTintList(veyraSelectionTint());
         masterGps.setPadding(0, dp(8), 0, dp(8));
         masterCard.addView(masterGps);
         root.addView(masterCard);
@@ -185,6 +184,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
                 ? "استفاده از پیش‌فرض امن سیستم (بدون Override سراسری)"
                 : "Inherit Safe Isolated Default (no Global override)");
         globalLocationInherit.setTextColor(UiPalette.textPrimary(this));
+        globalLocationInherit.setButtonTintList(veyraSelectionTint());
         globalLocationInherit.setOnCheckedChangeListener(
                 (button, checked) -> updateGlobalLocationControls());
         locationCard.addView(globalLocationInherit);
@@ -194,6 +194,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
                 ? "فعال‌سازی پیش‌فرض موقعیت برای کلون‌های بدون Override"
                 : "Enable location by default for clones without an override");
         globalLocationEnabled.setTextColor(UiPalette.textPrimary(this));
+        globalLocationEnabled.setButtonTintList(veyraSelectionTint());
         globalLocationEnabled.setOnCheckedChangeListener((button, checked) -> {
             if (checked && globalLocationInherit.isChecked()) {
                 globalLocationInherit.setChecked(false);
@@ -237,8 +238,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         locationCard.addView(resetGlobalLocationButton, resetParams);
 
         saveButton = new Button(this);
-        saveButton.setBackgroundResource(R.drawable.bg_pill_blue);
-        saveButton.setTextColor(UiPalette.onAccent(this));
+        styleVeyraPrimaryAction(saveButton);
         saveButton.setText(fa ? "ذخیره پروفایل و همگام‌سازی موقعیت کلون‌ها"
                 : "Save Profile & Sync Clone Locations");
         saveButton.setAllCaps(false);
@@ -381,6 +381,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         Button presets = new Button(this);
         presets.setAllCaps(false);
         presets.setText(fa ? "انتخاب مقدار آماده" : "Choose a preset");
+        styleVeyraSecondaryAction(presets);
         presets.setOnClickListener(v -> showGlobalProfilePresets(locale));
         card.addView(presets);
 
@@ -390,6 +391,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         Button save = new Button(this);
         save.setAllCaps(false);
         save.setText(fa ? "ذخیره پیش‌فرض" : "Save Global default");
+        styleVeyraPrimaryAction(save);
         save.setOnClickListener(v -> saveGlobalProfileField(locale));
         actions.addView(save, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -397,6 +399,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         Button reset = new Button(this);
         reset.setAllCaps(false);
         reset.setText(fa ? "بازگشت به سیستم" : "Reset to Safe Default");
+        styleVeyraSecondaryAction(reset);
         reset.setOnClickListener(v -> resetGlobalProfileField(locale));
         actions.addView(reset, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
