@@ -28,3 +28,54 @@ Revert only the three presentation-only source edits and their specific assertio
 
 Verification:
 Source readback and contract tests are required. Exact-head Android build/instrumentation, API 21/27 and screenshot verification remain separate gates and must not be inferred from source changes.
+
+
+54.0.59 IMPLEMENTATION RECORD — SEMANTIC SECURITY ICONS AND CLEAN LOCATION METADATA (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — source/test changes are committed and read back; no new CI run or screenshot evidence exists for current HEAD.
+
+Commits:
+- Unified visual system specification: 9e79e9dc02f8714079a83ad936a8db278b1d3e19.
+- This slice specification: d3616cafa31e09e6b77dc8b77dcc1b8b06a24922.
+- SecuritySettingsActivity presentation: 6aad0abfd887d88c714dacbd4f8ccf949babdeb4; source blob 208d91ce76cd52d46a4c8073a296680b2f9614df.
+- MainActivity location/device metadata labels: f40c2bad7908a67f61068eb4180f432e298494c0; source blob 8ce53769f95c9412156b302b7bd6a0f3875ac86c.
+- SetLocationActivity labels/readouts: d1f6a678c59de971142e7e8f3a9dc81e98f50478; source blob d18f9550b2ba8519fbf2ed5b10c455eaf3c05eb8.
+- Settings/detail visual contract: c721f920b8e7f47be1aef4e5d0c0b0aa0879fe44; test blob 9d94e21a76a3c261e7019618eefed81f7d0db84a.
+
+Implementation:
+- Security card headings now use the bundled ic_vv_settings_security and ic_vv_nav_lock vector resources in a shared 24dp semantic-accent title row with 48dp minimum height.
+- Spaces clone metadata no longer uses 📍 or 📱 glyphs; coordinate values, no-location text and saved device-profile wording remain.
+- Set Location quick-city label and coordinate readouts no longer use 🌍 or 📍 glyphs; labels, click listener, enabled state and four-decimal coordinate precision remain.
+- The Settings/detail contract now checks the vector resources, 48dp heading row, localized labels, coordinate formatting, and absence of these emoji glyphs.
+
+Focused source readback:
+- PASS: all three modified Activities fetched back from the target branch.
+- PASS: specified emoji glyphs absent from the source.
+- PASS: security headings reference the existing vector resources.
+- PASS: city action remains localized; coordinate formatting remains %.4f, %.4f; saved-profile labels remain localized.
+- PASS: test script fetched back with the new assertions.
+- LIMITATION: source readback is not execution of the Python contract, Android compile, instrumentation, API 21/27 or screenshot review.
+
+CI diagnosis:
+- Run #1691, ID 46522317531, ran on old SHA b7f69aecee51aca2a995d0d3108a27b2826a975e, not current PR head.
+- Job log confirms Gradle UnknownPluginException for com.android.application:8.13.2 (plugin marker could not be resolved); emulator startup also logged adb daemon connection errors. No Android instrumentation results were produced, and API 21/API 27, source audit, Release compile and signing were skipped.
+- Run #1690 passed 148/148 emulator tests on SHA d49af89db4c23e9e9b814ad5511be1c5cf3e14ff, but predates subsequent visual changes.
+- No current-head workflow run is present. The connected GitHub toolset has no workflow-dispatch action; do not claim a new run or infer success.
+
+Governance:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+- main remains untouched.
+- No CloneStore, reservation, Engine, profile values, credentials, app/session/account/cookie data or user data were modified.
+
+Checklist:
+[x] SPEC_RECORDED_BEFORE_IMPLEMENTATION.
+[x] SECURITY_VECTOR_HEADINGS_IMPLEMENTED.
+[x] SPACES_LOCATION_METADATA_EMOJI_REMOVED.
+[x] REGRESSION_CONTRACT_UPDATED.
+[x] SOURCE_READBACK.
+[ ] CONTRACT_TEST_EXECUTION.
+[ ] EXACT_HEAD_ANDROID_BUILD_AND_INSTRUMENTATION.
+[ ] API 21 / API 27.
+[ ] SOURCE / SECURITY AUDIT.
+[ ] RELEASE APK + V2/V3 SIGNATURE.
+[ ] PERSIAN/ENGLISH + LIGHT/DARK SCREENSHOT REVIEW.
+[ ] PHYSICAL DEVICE REVIEW.
