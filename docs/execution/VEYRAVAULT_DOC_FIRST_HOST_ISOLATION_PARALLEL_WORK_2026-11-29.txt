@@ -2419,3 +2419,53 @@ Task states:
 - BLOCKED: dispatching a new workflow run through the available connector; UI/manual dispatch is the remaining authorized route.
 - NOT_VERIFIED: screenshots, physical device, and signed artifact for corrected code.
 Safety: no source code, CloneStore, clone, account, session, token, cookie, Room runtime, signing secret, or main-branch data was changed in this follow-up.
+
+## Section 37 — Reconciliation of current PR head versus Run #1681 (2026-11-30)
+
+Purpose:
+- Reconcile the actual current feature-branch head, the PR metadata, the Actions run's synthetic merge commit, and the exact source snapshot used by CI.
+- Correct the earlier Section 36 wording, which referred to an older branch head and did not yet inspect the merge commit's parent chain.
+
+Verified GitHub state at this inspection:
+- PR #4 is OPEN, DRAFT, and NOT MERGED; base branch is main.
+- Feature branch: feat/veyra-vault-product-foundation.
+- Exact current PR head before this documentation update: 53c164499f253ad9d03349155b965760d5b3ebe5.
+- PR #4 metadata reports head.sha = 53c164499f253ad9d03349155b965760d5b3ebe5 and base.ref = main.
+- Current loaded ProfileDocumentEditorActivity.java on the feature branch contains addEditorHeader() in buildEditor() and contains the new Global and Clone header labels.
+- Current scripts/test_profile_document_editor_contract.py contains assertions for both new header labels.
+- These are source-presence checks only; they do not execute the Python contract test or compile Android code.
+
+Run #1681 reconciliation:
+- Run #1681, run ID 46366329706, event pull_request, conclusion SUCCESS.
+- Its workflow run head_sha is c850986c826d7198e7c1c1a4171bce0c83903344.
+- Fetching that commit directly shows its sole parent is 1b8c12115935b43ce138a9c6a947b84ca111310f.
+- Parent 1b8c12115935b43ce138a9c6a947b84ca111310f has parent 844082b279cc2f7f4626f9db3fe87e46752ca75b and commit message "docs: record Run 1679 CI and unsigned artifact verification".
+- The corrected source commit 5c9a87d8ed21a15fd9566c9fa5996e8d85fe7437 and corrected contract test commit eb52198c101333c391d0bf542729801d7851eb81 are descendants after that earlier source snapshot, so Run #1681 does NOT validate those corrections.
+- The Actions run API's pull_requests[].head.sha reflects the current PR head dynamically; it must not be used by itself as proof of which source SHA the workflow actually checked out.
+- Run #1681 jobs: "Build and audit unsigned APK" SUCCESS; "Sign APK in isolated job" SKIPPED.
+- Run #1681 artifacts: android-instrumentation-reports (ID 15353170239) and VeyraVault-unsigned-build (ID 15353056894). The APK is unsigned; do not call it signed or release-ready.
+- Run #1681 is valid evidence for its earlier snapshot only, not for the corrected Global/Clone header source and test.
+
+Current validation boundary:
+- The corrected source and corrected contract assertions are present on the current feature branch, but remain IMPLEMENTED_NOT_VERIFIED.
+- No completed successful Actions run has yet been proven to build/test the exact corrected source snapshot.
+- Do not rerun Run #1681 and describe that as current-head validation; it reruns an earlier workflow snapshot.
+- Available connector actions can read runs/jobs/artifacts and rerun existing jobs, but this session exposes no workflow_dispatch/create-run action. The generic fetch endpoint is GET-only. Do not claim a manual dispatch or a new run was started.
+- To validate, obtain a fresh pull_request run triggered after the corrected source commits and verify the checked-out PR head/source SHA against the intended branch head (or verify the synthetic merge commit's parent chain). Then inspect contract tests, instrumentation, API 21/API 27 checks, Release build, source audit, APK audit, and artifacts.
+- Actual Global/Clone screenshots in Persian RTL and English LTR and physical Huawei DUB-LX1 testing remain pending.
+- Signing remains deferred until the corrected source has passed current-head CI.
+
+Task states:
+- VERIFIED: PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+- VERIFIED: current feature branch head at inspection time was 53c164499f253ad9d03349155b965760d5b3ebe5.
+- VERIFIED: corrected header call and labels are present in current source; corrected test assertions are present in current test file.
+- VERIFIED: Run #1681's merge commit parent chain proves it predates the corrected source/test commits.
+- NOT_VERIFIED: execute corrected Python contract test and compile/build corrected Android source.
+- NOT_VERIFIED: current-head Android instrumentation, API 21/API 27, Release build and APK audit.
+- BLOCKED: triggering a new workflow run through the available connector interface.
+- DEFERRED: visual screenshot parity, physical Huawei DUB-LX1 validation, and signed APK for corrected source.
+
+Safety and scope:
+- No application source or test code changed during this reconciliation.
+- No CloneStore keys, clone records, app data, account/session data, credentials, tokens, cookies, Room runtime state, or main branch were changed.
+- PR #4 remains Draft, open and unmerged. Do not merge or mark ready.
