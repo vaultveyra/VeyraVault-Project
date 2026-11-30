@@ -6534,3 +6534,15 @@ Checklist:
 [ x ] LOCK_AND_APPEARANCE_REGRESSION_CONTRACT_UPDATED.
 [ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
 [ ] FINAL_DEVICE_VISUAL_REVIEW.
+54.0.46 DOC-FIRST SYSTEM BAR THEME ALIGNMENT (2026-11-30)
+Status: SPEC_RECORDED. AppTheme currently assigns a literal `#1E40AF` to `colorPrimaryDark`, so the Android status-bar surface cannot follow the app's semantic Light/Dark page background.
+Authorized scope:
+- File: app/src/main/res/values/styles.xml only. Replace the literal colorPrimaryDark value with `@color/bg_page`, which is already defined in both values/colors.xml and values-night/colors.xml.
+- Do not add a new theme preference, values-night style override, window flag, edge-to-edge mode, navigation bar flag, manifest change or runtime code.
+- Add a source/resource contract to scripts/test_settings_detail_visual_system_contract.py verifying the theme maps colorPrimaryDark to the shared semantic page resource and both light/dark resource files define bg_page.
+Acceptance:
+1. Status-bar background resource resolves to the same semantic page surface as the app in Light and Dark.
+2. Existing Theme.AppCompat.DayNight.NoActionBar parent remains, so inherited Light/Dark system icon contrast behavior is not overridden.
+3. No API >21 calls, window inset changes, manifest or runtime/Clone/security changes.
+4. PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+Rollback: restore the prior one-line color if inherited status icon contrast is not correct on supported platform themes.
