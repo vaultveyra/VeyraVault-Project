@@ -72,24 +72,15 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         ScrollView sv = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(40, 40, 40, 60);
+        root.setPadding(dp(16), dp(12), dp(16), dp(28));
         sv.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText(fa ? "کنترل پیشرفته موقعیت و اطلاعات قدیمی" : "Advanced Location & Legacy Metadata");
-        title.setTextSize(20f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        root.addView(title);
-
-        TextView desc = new TextView(this);
-        desc.setTextSize(13f);
-        desc.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        desc.setPadding(0, 12, 0, 28);
-        desc.setText(fa
+        String pageDescription = fa
                 ? "این صفحه فقط برای کلید اصلی موقعیت و تنظیمات قدیمی سازگار است؛ تمام فیلدهای پروفایل سراسری را از گزینه «پروفایل کامل محیط» مدیریت کنید. مدل دستگاه، کشور و اپراتور در این نسخه فقط اطلاعات ذخیره‌شده‌اند و توسط موتور روی کلون‌ها اعمال نمی‌شوند. موقعیت هر کلون جداگانه و با API محدود به بسته و کاربر مجازی تنظیم می‌شود. این گزینه محدودیت منطقه‌ای سرویس‌های دیگر را دور نمی‌زند."
-                : "This page is limited to the Master Location switch and legacy-compatible controls; use Complete Environment Profile for the full Global field registry. Device model, country and operator are stored metadata only and are not applied to clones. Clone locations use the Engine's package- and virtual-user-scoped API. This setting does not bypass third-party regional restrictions.");
-        root.addView(desc);
+                : "This page is limited to the Master Location switch and legacy-compatible controls; use Complete Environment Profile for the full Global field registry. Device model, country and operator are stored metadata only and are not applied to clones. Clone locations use the Engine's package- and virtual-user-scoped API. This setting does not bypass third-party regional restrictions.";
+        root.addView(createVeyraDetailHeader(fa,
+                fa ? "کنترل پیشرفته موقعیت و اطلاعات قدیمی" : "Advanced Location & Legacy Metadata",
+                pageDescription));
 
         root.addView(buildGlobalLocaleTimeZoneSection());
 
