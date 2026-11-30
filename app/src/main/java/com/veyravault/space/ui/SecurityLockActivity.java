@@ -1,8 +1,11 @@
 package com.veyravault.space.ui;
 
+import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -18,10 +21,24 @@ import com.veyravault.space.R;
 import com.veyravault.space.core.LocaleHelper;
 import com.veyravault.space.security.SecurityManager;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public class SecurityLockActivity extends BaseActivity {
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private ExecutorService credentialExecutor;
+    private int credentialGeneration;
+    private TextView operationStatus;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        credentialExecutor = Executors.newSingleThreadExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "Veyra-LockCredential");
+            thread.setDaemon(true);
+            return thread;
+        });
+
         final boolean fa = LocaleHelper.isPersian(this);
         final int setupMode = getIntent().getIntExtra("setup_mode", -1);
         final int mode = setupMode != -1 ? setupMode : SecurityManager.getLockMode(this);
@@ -89,6 +106,17 @@ public class SecurityLockActivity extends BaseActivity {
                 : (fa ? "رمز پین عددی خود را وارد کنید" : "Enter your numeric PIN code"));
         securityCard.addView(sub);
 
+        operationStatus = new TextView(this);
+        operationStatus.setTextColor(UiPalette.muted(this));
+        operationStatus.setTextSize(12f);
+        operationStatus.setGravity(Gravity.CENTER);
+        operationStatus.setPadding(dp(4), 0, dp(4), dp(12));
+        operationStatus.setVisibility(TextView.GONE);
+        if (android.os.Build.VERSION.SDK_INT >= 19) {
+            operationStatus.setAccessibilityLiveRegion(TextView.ACCESSIBILITY_LIVE_REGION_POLITE);
+        }
+        securityCard.addView(operationStatus);
+
         if (mode == SecurityManager.MODE_PATTERN) {
             final PatternLockView patternView = new PatternLockView(this);
             int availableWidth = getResources().getDisplayMetrics().widthPixels - dp(88);
@@ -110,27 +138,8 @@ public class SecurityLockActivity extends BaseActivity {
                         patternView.clearPattern();
                         return;
                     }
-                    if (setupMode != -1) {
-                        if (SecurityManager.setLockCredential(SecurityLockActivity.this,
-                                SecurityManager.MODE_PATTERN, patternString)) {
-                            Toast.makeText(SecurityLockActivity.this,
-                                    fa ? "الگوی امنیتی ذخیره شد" : "Pattern lock saved",
-                                    Toast.LENGTH_SHORT).show();
-                            finish();
-                        } else {
-                            Toast.makeText(SecurityLockActivity.this,
-                                    fa ? "ذخیره امن قفل ناموفق بود؛ دوباره تلاش کنید."
-                                            : "Secure lock storage failed. Please try again.",
-                                    Toast.LENGTH_LONG).show();
-                            patternView.clearPattern();
-                        }
-                    } else if (SecurityManager.verifyCredential(
-                            SecurityLockActivity.this, patternString)) {
-                        finish();
-                    } else {
-                        showCredentialFailure(fa);
-                        patternView.clearPattern();
-                    }
+                    submitCredential(mode, setupMode, patternString, fa,
+                            null, null, patternView);
                 }
             });
         } else {
@@ -175,32 +184,84 @@ public class SecurityLockActivity extends BaseActivity {
                             Toast.LENGTH_SHORT).show();
                     return;
                 }
-                if (setupMode != -1) {
-                    if (SecurityManager.setLockCredential(SecurityLockActivity.this,
-                            SecurityManager.MODE_PIN, pin)) {
-                        Toast.makeText(SecurityLockActivity.this,
-                                fa ? "رمز پین فعال شد" : "PIN lock enabled",
-                                Toast.LENGTH_SHORT).show();
-                        finish();
-                    } else {
-                        Toast.makeText(SecurityLockActivity.this,
-                                fa ? "ذخیره امن رمز ناموفق بود؛ دوباره تلاش کنید."
-                                        : "Secure PIN storage failed. Please try again.",
-                                Toast.LENGTH_LONG).show();
-                    }
-                } else if (SecurityManager.verifyCredential(SecurityLockActivity.this, pin)) {
-                    finish();
-                } else {
-                    showCredentialFailure(fa);
-                    pinInput.setText("");
-                }
+                submitCredential(mode, setupMode, pin, fa, pinInput, btn, null);
             });
         }
         setContentView(scroll);
     }
 
-    private void showCredentialFailure(boolean fa) {
-        long remaining = SecurityManager.getCredentialLockoutRemainingMillis(this);
+    private void submitCredential(int mode, int setupMode, String rawSecret, boolean fa,
+                                  EditText pinInput, Button submitButton,
+                                  PatternLockView patternView) {
+        if (credentialExecutor == null || credentialExecutor.isShutdown()) return;
+        final int generation = ++credentialGeneration;
+        if (pinInput != null) pinInput.setEnabled(false);
+        if (submitButton != null) submitButton.setEnabled(false);
+        if (patternView != null) patternView.setEnabled(false);
+        operationStatus.setText(setupMode != -1
+                ? (fa ? "در حال ذخیرهٔ امن…" : "Saving securely…")
+                : (fa ? "در حال بررسی رمز…" : "Verifying credential…"));
+        operationStatus.setVisibility(TextView.VISIBLE);
+
+        final Context appContext = getApplicationContext();
+        credentialExecutor.execute(() -> {
+            boolean verified = false;
+            long remainingLockout = 0L;
+            try {
+                verified = setupMode != -1
+                        ? SecurityManager.setLockCredential(appContext, mode, rawSecret)
+                        : SecurityManager.verifyCredential(appContext, rawSecret);
+                if (!verified && setupMode == -1) {
+                    remainingLockout =
+                            SecurityManager.getCredentialLockoutRemainingMillis(appContext);
+                }
+            } catch (RuntimeException ignored) {
+                // A failed worker operation never unlocks the session.
+            }
+
+            final boolean success = verified;
+            final long lockoutRemaining = remainingLockout;
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed() || generation != credentialGeneration) return;
+                if (success) {
+                    if (setupMode != -1) {
+                        Toast.makeText(this,
+                                mode == SecurityManager.MODE_PATTERN
+                                        ? (fa ? "الگوی امنیتی ذخیره شد" : "Pattern lock saved")
+                                        : (fa ? "رمز پین فعال شد" : "PIN lock enabled"),
+                                Toast.LENGTH_SHORT).show();
+                    }
+                    finish();
+                    return;
+                }
+
+                if (pinInput != null) {
+                    pinInput.setEnabled(true);
+                    pinInput.setText("");
+                }
+                if (submitButton != null) submitButton.setEnabled(true);
+                if (patternView != null) {
+                    patternView.setEnabled(true);
+                    patternView.clearPattern();
+                }
+                operationStatus.setVisibility(TextView.GONE);
+
+                if (setupMode != -1) {
+                    Toast.makeText(this,
+                            mode == SecurityManager.MODE_PATTERN
+                                    ? (fa ? "ذخیره امن قفل ناموفق بود؛ دوباره تلاش کنید."
+                                            : "Secure lock storage failed. Please try again.")
+                                    : (fa ? "ذخیره امن رمز ناموفق بود؛ دوباره تلاش کنید."
+                                            : "Secure PIN storage failed. Please try again."),
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    showCredentialFailure(fa, lockoutRemaining);
+                }
+            });
+        });
+    }
+
+    private void showCredentialFailure(boolean fa, long remaining) {
         if (remaining > 0L) {
             long seconds = (remaining + 999L) / 1000L;
             String message = fa
@@ -212,6 +273,14 @@ public class SecurityLockActivity extends BaseActivity {
         Toast.makeText(this,
                 fa ? "رمز یا الگو اشتباه است." : "Incorrect PIN or pattern.",
                 Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        credentialGeneration++;
+        if (credentialExecutor != null) credentialExecutor.shutdownNow();
+        mainHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private int dp(int value) {
