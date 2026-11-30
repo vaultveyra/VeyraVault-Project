@@ -6463,3 +6463,21 @@ Checklist:
 [ x ] ADD_APP_PICKER_REGRESSION_CONTRACT_UPDATED.
 [ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
 [ ] FINAL_DEVICE_VISUAL_REVIEW.
+54.0.41 CI FAILURE DIAGNOSIS — RUN #1691 AND AGP REPOSITORY RESOLUTION (2026-11-30)
+Status: DIAGNOSED_ENVIRONMENTAL_DEPENDENCY_RESOLUTION_FAILURE; no source or version rollback authorized.
+
+Observed Actions evidence:
+- Run #1691, ID 46522317531, URL https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46522317531.
+- The actual run head_sha is b7f69aecee51aca2a995d0d3108a27b2826a975e, not the current feature-branch head at the time this note is written. Do not use this run as proof for later UI implementation commits.
+- Run event was workflow_dispatch. The unsigned build job failed in the Android Emulator Gradle step; API 21, API 27, source audit, Release compile and signing jobs were skipped. No instrumentation report artifact was produced.
+- Before Gradle execution, the Python/source-contract steps logged PASS output, including MainActivity async Spaces and other existing contracts. The failure was not an assertion from the new UI action-sheet or Add Apps tests because those later edits are not on this run SHA.
+- The Gradle exception is UnknownPluginException for id com.android.application, version 8.13.2. It reports plugin marker artifact com.android.application:com.android.application.gradle.plugin:8.13.2 could not be resolved from Google, MavenRepo, Gradle Plugin Portal and JitPack.
+- Gradle reported version 8.14.5. Official Android documentation lists AGP 8.13.2 as a released version, AGP 8.13 requires Gradle 8.13 minimum, and the runner's Gradle 8.14.5 meets that minimum. See official AGP compatibility/release documentation: https://developer.android.com/build/releases/about-agp and https://developer.android.com/build/releases/agp-8-13-0-release-notes.
+- The generated settings.gradle in scripts/prepare_workspace.py includes google(), mavenCentral(), gradlePluginPortal(), and JitPack in pluginManagement; dependency repositories also include Google and Maven Central. No missing repository was found in the generated settings template.
+
+Conclusion and action:
+- Current evidence points to repository artifact resolution/network/transient runner state, not an Android source compile or instrumentation assertion failure. It does not prove that the AGP repository was reachable from the runner at execution time.
+- Do not downgrade AGP, alter Gradle wrapper, remove Google repositories, or modify app dependencies solely from this single unresolved-plugin failure. Those changes could introduce compatibility regressions without addressing a transient repository outage.
+- Exact-head CI is still required for current visual/source changes. Run #1691 predates the new commits and has no instrumentation artifact.
+- No app source, Engine, CloneStore, data isolation, security, dependency version, build.gradle, workspace generation or workflow change is authorized by this diagnosis.
+
