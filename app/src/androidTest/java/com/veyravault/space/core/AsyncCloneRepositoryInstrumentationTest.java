@@ -1428,14 +1428,19 @@ public class AsyncCloneRepositoryInstrumentationTest {
                 ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
         assertEquals("Global typed profile is preserved",
                 "en-US", ProfileDocumentStore.readGlobalStrict(context).get("localeTag"));
-        assertTrue("Readback cleanup is not reached until the legacy store succeeds",
-                ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+        assertTrue("Readback cleanup is not reached until the legacy store succeeds; raw record must remain",
+                hasRawRuntimeStatusRecord(packageName, userId));
 
         // Repair the isolated legacy payload, preserving a Global value and the target override.
         String repairedLegacyRoot =
                 "{\"schemaVersion\":1,\"global\":{\"localeTag\":\"en-US\"},"
                 + "\"clones\":{\"com.example.cleanupfailure#0\":{\"localeTag\":\"fr-FR\"}}}";
         assertTrue(profilePreferences.edit().putString("profiles_json", repairedLegacyRoot).commit());
+
+        ProfileRuntimeStatusStore.Snapshot retainedReadback =
+                ProfileRuntimeStatusStore.read(context, packageName, userId);
+        assertTrue("Retained readback becomes verifiable again after Legacy repair", retainedReadback.exists);
+        assertTrue("Retained readback fingerprint still matches the restored effective profile", retainedReadback.current);
 
         AsyncCloneRepository.Result<Boolean> retry = awaitResult(
                 callback -> repository.removeClone(packageName, userId, true, callback));
@@ -1452,9 +1457,30 @@ public class AsyncCloneRepositoryInstrumentationTest {
                 "en-US", ProfileStore.readGlobalStrict(context).localeTag);
         assertFalse("Target readback is removed only after successful store cleanup",
                 ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+        assertFalse("Target raw readback entry is removed after successful cleanup",
+                hasRawRuntimeStatusRecord(packageName, userId));
         assertEquals("The user ID becomes available only after successful cleanup",
                 0, CloneStore.nextFreeUserIdForPackage(context, packageName));
         repository.close();
+    }
+
+    private boolean hasRawRuntimeStatusRecord(String packageName, int userId) throws Exception {
+        String raw = profileRuntimeStatusPreferences.getString("runtime_status_json", null);
+        if (raw == null || raw.trim().isEmpty()) return false;
+        JSONObject root = new JSONObject(raw);
+        Object rawVersion = root.opt("schemaVersion");
+        if (!(rawVersion instanceof Number)
+                || Double.compare(((Number) rawVersion).doubleValue(), 1.0d) != 0) return false;
+        Object rawProfiles = root.opt("profiles");
+        if (!(rawProfiles instanceof JSONObject)) return false;
+        JSONObject profiles = (JSONObject) rawProfiles;
+        Object rawProfile = profiles.opt(packageName + "#" + userId);
+        if (!(rawProfile instanceof JSONObject)) return false;
+        JSONObject profile = (JSONObject) rawProfile;
+        Object rawUserId = profile.opt("userId");
+        return packageName.equals(profile.optString("packageName", ""))
+                && rawUserId instanceof Number
+                && Double.compare(((Number) rawUserId).doubleValue(), (double) userId) == 0;
     }
 
     private void recordReadbackStatus(String packageName, int userId) throws Exception {
