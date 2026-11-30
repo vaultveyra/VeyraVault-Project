@@ -240,6 +240,102 @@ private void setImmediateLockSwitchChecked(boolean checked) {
         if (!selected) item.setOnClickListener(v -> startActivity(new Intent(BaseActivity.this, target)));
     }
 
+    /**
+     * Shared, theme-aware header for settings/detail destinations.
+     * The page keeps its own content hierarchy; this shell only supplies identity,
+     * locale, authenticated quick-lock and a safe back affordance.
+     */
+    protected View createVeyraDetailHeader(boolean fa, String titleText, String subtitleText) {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(lockActionDp(14), lockActionDp(12),
+                lockActionDp(14), lockActionDp(14));
+
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(lockActionDp(20));
+        surface.setStroke(lockActionDp(1), UiPalette.border(this));
+        container.setBackground(surface);
+        container.setElevation(lockActionDp(2));
+
+        LinearLayout brandLine = new LinearLayout(this);
+        brandLine.setOrientation(LinearLayout.HORIZONTAL);
+        brandLine.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView shield = new ImageView(this);
+        shield.setImageResource(com.veyravault.space.R.drawable.ic_veyra_shield_mark);
+        shield.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        shield.setContentDescription(fa ? "نشان سپر VeyraVault" : "VeyraVault shield");
+        brandLine.addView(shield, new LinearLayout.LayoutParams(
+                lockActionDp(38), lockActionDp(42)));
+
+        LinearLayout identity = new LinearLayout(this);
+        identity.setOrientation(LinearLayout.VERTICAL);
+        identity.setPadding(lockActionDp(9), 0, lockActionDp(8), 0);
+        TextView brand = new TextView(this);
+        brand.setText("VeyraVault");
+        brand.setTextSize(17f);
+        brand.setTypeface(android.graphics.Typeface.create(
+                "sans-serif", android.graphics.Typeface.BOLD));
+        brand.setTextColor(UiPalette.textPrimary(this));
+        identity.addView(brand);
+
+        TextView brandTagline = new TextView(this);
+        brandTagline.setText(fa ? "امن · مستقل · سریع" : "Secure · Independent · Responsive");
+        brandTagline.setTextSize(10f);
+        brandTagline.setTextColor(UiPalette.muted(this));
+        identity.addView(brandTagline);
+        brandLine.addView(identity, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView back = new TextView(this);
+        back.setText(fa ? "→" : "←");
+        back.setTextSize(23f);
+        back.setTextColor(UiPalette.textPrimary(this));
+        back.setGravity(Gravity.CENTER);
+        back.setMinimumWidth(lockActionDp(44));
+        back.setMinimumHeight(lockActionDp(44));
+        back.setContentDescription(fa ? "بازگشت به صفحه قبل" : "Back to previous screen");
+        back.setClickable(true);
+        back.setFocusable(true);
+        back.setOnClickListener(v -> finish());
+        brandLine.addView(back);
+        container.addView(brandLine);
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        controls.setPadding(0, lockActionDp(10), 0, lockActionDp(10));
+        controls.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
+        lockParams.setMarginStart(lockActionDp(8));
+        controls.addView(createQuickLockControl(fa), lockParams);
+        container.addView(controls);
+
+        TextView title = new TextView(this);
+        title.setText(titleText == null ? "" : titleText);
+        title.setTextSize(19f);
+        title.setTypeface(android.graphics.Typeface.create(
+                "sans-serif", android.graphics.Typeface.BOLD));
+        title.setTextColor(UiPalette.textPrimary(this));
+        title.setPadding(0, lockActionDp(4), 0, 0);
+        container.addView(title);
+
+        if (subtitleText != null && !subtitleText.trim().isEmpty()) {
+            TextView subtitle = new TextView(this);
+            subtitle.setText(subtitleText);
+            subtitle.setTextSize(11.5f);
+            subtitle.setTextColor(UiPalette.textSecondary(this));
+            subtitle.setLineSpacing(lockActionDp(2), 1f);
+            subtitle.setPadding(0, lockActionDp(5), 0, 0);
+            container.addView(subtitle);
+        }
+        container.setContentDescription("VeyraVault " + (titleText == null ? "" : titleText));
+        return container;
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
