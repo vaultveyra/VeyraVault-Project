@@ -2776,3 +2776,38 @@ Safety:
 - No production runtime code changed in this correction.
 - No CloneStore/Engine/account/session/token/cookie/app-private data operation performed.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main remains untouched.
+
+
+44. PROFILE DOCUMENT CLONE-CLEANUP ROOT VALIDATION — COMPILE BLOCKER CORRECTION (2026-11-30)
+Status: SPECIFIED — source review found an unresolved method reference in the exact Clone cleanup path; fix must be recorded before the source edit.
+
+Finding:
+- ProfileDocumentStore.removeCloneDocument currently calls isCompatibleRoot(root).
+- The complete ProfileDocumentStore.java at the current feature head contains no declaration or import for isCompatibleRoot; the only occurrence is this call.
+- Unlike ProfileStore, ProfileDocumentStore validates its persisted root inside readRoot(context): schemaVersion must be numeric and supported, revision and updatedAt must be numeric, and global/clones must be absent/null or JSONObject as defined by its strict root contract. Invalid JSON or structure throws and is caught by removeCloneDocument, which returns false.
+- Therefore the unresolved call is redundant and would prevent Java compilation.
+
+Required correction:
+- Remove only the undefined `if (!isCompatibleRoot(root)) return false;` line from ProfileDocumentStore.removeCloneDocument.
+- Preserve the strict readRoot(context) call and its exception-to-false behavior.
+- Preserve exact packageName + userId matching, target document validation with parseDocument(..., true), idempotent absent-target behavior, and commit/revision behavior.
+- Do not add a weak replacement validator, do not relax root validation, and do not alter ProfileStore or ProfileRuntimeStatusStore.
+- Recheck the complete method and file after the edit to ensure no undefined helper remains.
+
+Acceptance criteria:
+- ProfileDocumentStore.java has no unresolved isCompatibleRoot reference.
+- removeCloneDocument still rejects invalid root/schema/identity and malformed target document.
+- Existing Global and neighboring Clone documents remain untouched.
+- The existing exact-identity cleanup instrumentation remains unchanged by this compile correction.
+- Source-contract and exact-head Android compile/instrumentation are required before VERIFIED.
+
+Task states:
+- VERIFIED: full current ProfileDocumentStore source contains one isCompatibleRoot call and no declaration/import.
+- VERIFIED: readRoot performs strict root schema/type/required numeric field validation before returning.
+- SPECIFIED: remove only the redundant unresolved call; retain readRoot validation.
+- NOT_STARTED: source edit and post-edit source inspection.
+- NOT VERIFIED: Java compilation, contract script, Android instrumentation, APK build/audit and API 21/API 27 smoke.
+
+Safety:
+- This is a compile-only source correction; no persistence format, runtime profile resolution, clone identity, reservation, Engine, app-private data, account/session/token/cookie/media behavior may change.
+- PR #4 remains OPEN + DRAFT + UNMERGED; do not modify main.
