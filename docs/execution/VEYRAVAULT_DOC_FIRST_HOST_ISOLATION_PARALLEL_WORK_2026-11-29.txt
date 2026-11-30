@@ -2811,3 +2811,68 @@ Task states:
 Safety:
 - This is a compile-only source correction; no persistence format, runtime profile resolution, clone identity, reservation, Engine, app-private data, account/session/token/cookie/media behavior may change.
 - PR #4 remains OPEN + DRAFT + UNMERGED; do not modify main.
+
+
+44.1 IMPLEMENTATION RECORD — PROFILE DOCUMENT ROOT VALIDATION COMPILE CORRECTION (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — source edit and post-edit GitHub readback completed; Java compile and CI remain pending.
+
+Implementation:
+- Removed only the unresolved `isCompatibleRoot(root)` call from ProfileDocumentStore.removeCloneDocument.
+- Kept the strict readRoot(context) call inside the existing try/catch. readRoot still validates supported numeric schemaVersion, required numeric revision/updatedAt, and global/clones root types before returning.
+- Kept target clone object validation, strict parseDocument(..., true), exact composite identity lookup, idempotent absent-target handling, and commit/revision behavior unchanged.
+- No ProfileStore, ProfileRuntimeStatusStore, Engine, CloneStore or other runtime logic was changed for this correction.
+
+Commit:
+- b0b5db89dfafc30f29a24c89a3bcc4419014f7c6 — fix: remove unresolved profile document root validator call.
+
+Post-edit source review:
+- PASS: complete ProfileDocumentStore.java re-read from GitHub.
+- PASS: no isCompatibleRoot occurrence remains in ProfileDocumentStore.java.
+- PASS: readRoot still performs strict schema and root-type validation before removal continues.
+- NOT VERIFIED: Java compilation, Android instrumentation, Python contract script, APK build/audit and API 21/API 27 smoke.
+
+Task states:
+- VERIFIED: specification in Section 44 preceded source edit.
+- IMPLEMENTED_NOT_VERIFIED: redundant unresolved method call removed without relaxing root validation.
+- NOT VERIFIED: compile/test/build evidence for this commit.
+
+Safety:
+- Compile-only correction; no persistence schema, preference data, Engine/Clone identity behavior, app-private data, accounts, sessions, tokens, cookies or media were changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+45. PARTIAL CLONE CLEANUP RETRY — INSTRUMENTATION AND UI CONTRACT (2026-11-30)
+Status: SPECIFIED — test coverage for retry after partial cleanup must be added before claiming retry safety verified.
+
+Problem to prove:
+- A first removeClone call may remove the typed ProfileDocument but fail when removing the legacy ProfileStore override or runtime-status record. The CloneStore registry row must remain, so the package-scoped numeric user ID cannot be reused.
+- After the underlying persistence defect is repaired, a second cleanup attempt must safely repeat already-completed idempotent steps, finish remaining store cleanup, and remove the registry row.
+- The UI retry path must use Engine.isCloneConfirmedAbsent(packageName,userId) OR Engine.uninstallClone(...). When the Engine already confirms the exact Clone absent, cleanup retry should skip a redundant uninstall call and continue host-profile cleanup.
+
+Required test/source-contract work:
+1. Extend the existing failed-legacy-cleanup instrumentation test to seed an exact Clone row, typed profile, legacy profile and readback record, then corrupt only the legacy root to force a partial cleanup after typed-document removal.
+2. Assert first attempt fails, the registry row remains, typed target profile is already absent, readback remains pending cleanup, and the next free package user ID does not reuse the registered ID.
+3. Repair the isolated legacy preference payload with a valid supported root containing a Global profile and the target Clone override.
+4. Retry removeClone with the same exact identity and a separately confirmed Engine-absence precondition. Assert successful completion, target typed/legacy/readback removal, Global preservation, registry-row removal and only then availability of the numeric ID for allocation.
+5. Update the source-contract script to assert both single and batch uninstall flows check Engine.isCloneConfirmedAbsent before falling back to Engine.uninstallClone using short-circuit OR semantics, then pass the confirmed result to repository cleanup.
+
+Acceptance criteria:
+- The first partial cleanup cannot release the registry identity.
+- Repeated cleanup is safe after the preference defect is corrected; earlier committed removals are idempotent.
+- The second cleanup removes the remaining exact host-side profile/readback data and only then removes the registry row.
+- Global data is unchanged.
+- Source review distinguishes repository-level retry proof from physical Engine retry proof; no device/Engine success is inferred from this instrumentation test.
+- Exact-head Android instrumentation, Java build, source-contract script, source/APK audit and compatibility smoke remain required before VERIFIED.
+
+Task states:
+- VERIFIED: current MainActivity source uses Engine.isCloneConfirmedAbsent(...) || Engine.uninstallClone(...) in both single and batch paths, then passes the resulting boolean to AsyncCloneRepository.removeClone.
+- VERIFIED: current repository cleanup is idempotent across previously cleared profile stores and retains CloneStore row until all store removals succeed.
+- SPECIFIED: extend test for first partial cleanup, repaired store, and successful retry; strengthen static contract for short-circuit absent-first behavior.
+- NOT_STARTED: test and contract edits.
+- NOT VERIFIED: execution of the retry test, Engine integration/device retry and exact-head CI.
+
+Safety:
+- Instrumentation must use isolated preference namespaces only.
+- No test may uninstall or mutate a real virtual app, account, session, token, cookie, media or app-private data.
+- No production retry behavior change is authorized by this test-only task unless a separate defect is found and separately specified.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
