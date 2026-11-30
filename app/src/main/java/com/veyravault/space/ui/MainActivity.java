@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -440,7 +439,7 @@ public class MainActivity extends BaseActivity {
             int maxIcons = Math.min(3, clones.size());
             for (int i = 0; i < maxIcons; i++) {
                 ImageView mini = new ImageView(this);
-                mini.setImageDrawable(loadAppIcon(clones.get(i).packageName));
+                AppIconLoader.load(this, clones.get(i).packageName, mini, R.drawable.ic_launcher_vault);
                 LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(28), dp(28));
                 if (i > 0) mlp.setMargins(-dp(18), 0, 0, 0);
                 previewBox.addView(mini, mlp);
@@ -562,7 +561,7 @@ public class MainActivity extends BaseActivity {
 
         FrameLayout iconFrame = new FrameLayout(this);
         ImageView iconIv = new ImageView(this);
-        iconIv.setImageDrawable(loadAppIcon(item.packageName));
+        AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);
         iconIv.setContentDescription(fa
                 ? ("اجرای " + item.displayName + " در فضای " + item.getSpaceNumber())
                 : ("Launch " + item.displayName + " in Space " + item.getSpaceNumber()));
@@ -701,7 +700,7 @@ public class MainActivity extends BaseActivity {
         topRow.addView(infoCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         ImageView iconIv = new ImageView(this);
-        iconIv.setImageDrawable(loadAppIcon(item.packageName));
+        AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);
         topRow.addView(iconIv, new LinearLayout.LayoutParams(120, 120));
         root.addView(topRow);
 
@@ -1151,14 +1150,6 @@ public class MainActivity extends BaseActivity {
                     runBatchUninstall(all, checked, 0, new int[]{0, 0, 0});
                 })
                 .show();
-    }
-
-    private Drawable loadAppIcon(String pkg) {
-        try {
-            return getPackageManager().getApplicationIcon(pkg);
-        } catch (PackageManager.NameNotFoundException e) {
-            return getResources().getDrawable(R.drawable.ic_launcher_vault);
-        }
     }
 
     private TextView makePillChip(String text, String bgHex, String fgHex) {
