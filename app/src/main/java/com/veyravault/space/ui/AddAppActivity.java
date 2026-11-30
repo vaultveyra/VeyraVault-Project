@@ -57,6 +57,7 @@ public class AddAppActivity extends BaseActivity {
     private ExecutorService appEnumerationExecutor;
     private boolean appEnumerationRunning;
     private int appEnumerationGeneration;
+    private int gridRenderGeneration;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -180,6 +181,7 @@ public class AddAppActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         appEnumerationGeneration++;
+        gridRenderGeneration++;
         if (appEnumerationExecutor != null) {
             appEnumerationExecutor.shutdownNow();
             appEnumerationExecutor = null;
@@ -265,13 +267,37 @@ public class AddAppActivity extends BaseActivity {
     }
 
 private void renderGrid(final String query) {
+        final int generation = ++gridRenderGeneration;
+        if (grid == null || isFinishing() || isDestroyed()) return;
         grid.removeAllViews();
-        String q = query.trim().toLowerCase();
-        int cellW = (getResources().getDisplayMetrics().widthPixels - dp(48)) / 3;
-        for (final InstalledApp app : allApps) {
-            if (!q.isEmpty() && !app.label.toLowerCase().contains(q) && !app.pkg.toLowerCase().contains(q)) {
-                continue;
+        String q = query == null ? "" : query.trim().toLowerCase();
+        final List<InstalledApp> visibleApps = new ArrayList<InstalledApp>();
+        for (InstalledApp app : allApps) {
+            if (q.isEmpty() || (app.label != null && app.label.toLowerCase().contains(q))
+                    || (app.pkg != null && app.pkg.toLowerCase().contains(q))) {
+                visibleApps.add(app);
             }
+        }
+        if (visibleApps.isEmpty()) {
+            grid.setVisibility(View.GONE);
+            if (loadingStatus != null && !allApps.isEmpty()) {
+                loadingStatus.setVisibility(View.VISIBLE);
+                loadingStatus.setText(fa ? "برنامه‌ای با این عبارت پیدا نشد." : "No apps match this search.");
+            }
+            return;
+        }
+        if (loadingStatus != null) loadingStatus.setVisibility(View.GONE);
+        grid.setVisibility(View.VISIBLE);
+        renderGridBatch(visibleApps, 0, generation, query);
+    }
+
+    private void renderGridBatch(final List<InstalledApp> visibleApps, final int startIndex,
+                                 final int generation, final String query) {
+        if (generation != gridRenderGeneration || isFinishing() || isDestroyed()) return;
+        final int endIndex = Math.min(startIndex + 18, visibleApps.size());
+        final int cellW = (getResources().getDisplayMetrics().widthPixels - dp(48)) / 3;
+        for (int i = startIndex; i < endIndex; i++) {
+            final InstalledApp app = visibleApps.get(i);
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER);
@@ -302,32 +328,28 @@ private void renderGrid(final String query) {
             tv.setPadding(0, dp(10), 0, 0);
             card.addView(tv);
 
-            card.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (batchMode) {
-                        if (batchSelected.contains(app.pkg)) batchSelected.remove(app.pkg);
-                        else batchSelected.add(app.pkg);
-                        batchConfirmBtn.setText((fa ? "کلون کردن (" : "Clone (") + batchSelected.size() + ")");
-                        renderGrid(query);
-                    } else {
-                        if (!cloneOperationRunning) {
-                            cloneOperationRunning = true;
-                            cloneSingleApp(app, new CloneCallback() {
-                                @Override public void onComplete(boolean saved) {
-                                    cloneOperationRunning = false;
-                                    if (saved && !isFinishing() && !isDestroyed()) finish();
-                                }
-                            });
-                        }
-                    }
+            card.setOnClickListener(v -> {
+                if (batchMode) {
+                    if (batchSelected.contains(app.pkg)) batchSelected.remove(app.pkg);
+                    else batchSelected.add(app.pkg);
+                    batchConfirmBtn.setText((fa ? "کلون کردن (" : "Clone (") + batchSelected.size() + ")");
+                    renderGrid(query);
+                } else if (!cloneOperationRunning) {
+                    cloneOperationRunning = true;
+                    cloneSingleApp(app, saved -> {
+                        cloneOperationRunning = false;
+                        if (saved && !isFinishing() && !isDestroyed()) finish();
+                    });
                 }
             });
             grid.addView(card);
         }
+        if (endIndex < visibleApps.size()) {
+            grid.post(() -> renderGridBatch(visibleApps, endIndex, generation, query));
+        }
     }
 
-    private interface CloneCallback {
+private interface CloneCallback {
         void onComplete(boolean saved);
     }
 
