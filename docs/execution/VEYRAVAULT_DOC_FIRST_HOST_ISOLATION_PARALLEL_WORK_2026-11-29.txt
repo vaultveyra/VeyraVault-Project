@@ -5349,3 +5349,41 @@ Checklist:
 PR governance at record:
 - PR #4 head: 63c7108741ee4430bdeb09f52603424561758290; state OPEN, Draft true, merged false, base main.
 - Main was not modified directly.
+
+54.0.11 DOC-FIRST PERFORMANCE SLICE — OFF-MAIN-THREAD PIN/PATTERN DERIVATION AND DURABLE CREDENTIAL I/O (2026-11-30)
+Status: SPEC_RECORDED. The lock credential API is synchronous and cryptographic derivation plus SharedPreferences commit currently run from SecurityLockActivity UI callbacks. Move only the invocation boundary off the UI thread; do not modify SecurityManager or its credential algorithm.
+
+Source evidence:
+- SecurityManager.java blob 808b9392f17a09a0a896f23fa17b822d7f1f2041.
+- SecurityManager.setLockCredential() and verifyCredential() are synchronized and call SecurityCredentialHasher create/verify plus synchronous SharedPreferences commit.
+- SecurityManager.verifyCredential() itself enforces lockout, records failed attempts and marks sessionUnlocked only after successful verification. Keep it as the sole authority.
+- SecurityLockActivity currently invokes setLockCredential()/verifyCredential() from PIN click and Pattern completion callbacks, then reads lockout metadata synchronously for error display.
+
+Authorized change:
+1. SecurityLockActivity owns a single-thread credential ExecutorService and a main-thread Handler. Initialize them once on Activity create; shut down and invalidate UI callbacks on destroy.
+2. On PIN/Pattern submission, capture the immutable raw credential string and selected mode, immediately disable the relevant input/control and show a small semantic progress message.
+3. Invoke SecurityManager.setLockCredential() or verifyCredential() on the single background worker using applicationContext, not a long-lived Activity reference.
+4. For failed verification, obtain remaining lockout milliseconds on the same worker after verifyCredential() returns; never call getCredentialLockoutRemainingMillis() from a UI callback.
+5. Post success/failure only to the main Handler. Guard against Activity destruction and stale request generation before touching Views.
+6. On success, preserve the existing Toast for new credential setup and finish the Activity; for verification success, finish only after SecurityManager itself has set sessionUnlocked=true.
+7. On failed PIN, preserve input clearing; on failed Pattern, preserve pattern clearing; restore controls and show the same lockout/incorrect-credential feedback. On storage failure preserve the existing secure-save failure message.
+8. Keep PIN minimum length, Pattern minimum 4 points, mode selection, PBKDF/credential storage, failure throttling, lockout deadline and onBackPressed behavior unchanged.
+9. Do not parallelize credential attempts; single-thread ordering prevents concurrent attempts racing the attempt counter or lockout state. Do not introduce retries, caching of credentials, new preference writes or a second auth state.
+10. No test-only bypass, fake success, background unlock, new permission or session data export.
+
+Acceptance:
+- The only calls to SecurityManager.setLockCredential()/verifyCredential() from SecurityLockActivity occur inside the owned credential worker task.
+- The only call to getCredentialLockoutRemainingMillis() from SecurityLockActivity occurs on the worker after a failed verification.
+- Input disables and an accessible progress/status message appears while cryptography/storage is running; stale/destroyed Activity callbacks do not touch views.
+- Existing SecurityManager credential contract tests and lockout tests remain unchanged and passing.
+- Add source contract assertions for the worker invocation, input/progress state, main-thread callback and destruction generation.
+- Compile on API 21 and run existing Android instrumentation and exact-head CI. Do not claim physical-device latency until measured on a device.
+
+Rollback:
+- Revert only the SecurityLockActivity executor/callback presentation boundary if threading or lock lifecycle regression appears. Never weaken SecurityManager, delete credential prefs or reset lock state.
+
+Checklist:
+[ ] LOCK_CREDENTIAL_OPERATIONS_OFF_MAIN_THREAD_IMPLEMENTED.
+[ ] LOCK_SUBMISSION_UI_STATE_AND_STALE_CALLBACK_GUARD_IMPLEMENTED.
+[ ] SECURITY_AUTHORITY_AND_LOCKOUT_CONTRACT_PRESERVED.
+[ ] EXACT_HEAD_CI_AND_LOCK_LATENCY_REVIEW_RECORDED.
