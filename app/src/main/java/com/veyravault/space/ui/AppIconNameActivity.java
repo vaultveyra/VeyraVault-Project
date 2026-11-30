@@ -49,23 +49,15 @@ public class AppIconNameActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(22), dp(22), dp(22), dp(30));
+        root.setPadding(dp(16), dp(12), dp(16), dp(24));
         root.setBackgroundColor(UiPalette.page(this));
         scroll.addView(root);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView title = new TextView(this);
-        title.setText(fa ? "آیکون و نام لانچر" : "Launcher Icon & Label");
-        title.setTextSize(21f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(this));
-        header.addView(title, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        header.addView(createLanguageAction(fa));
-        header.addView(createImmediateLockSwitch(fa));
-        root.addView(header);
+        root.addView(createVeyraDetailHeader(fa,
+                fa ? "آیکون و نام لانچر" : "Launcher Icon & Label",
+                fa
+                        ? "فقط انتخاب‌های واقعاً تعریف‌شده در Manifest؛ این تغییر هویت یا امنیت برنامه را پنهان نمی‌کند."
+                        : "Only launcher aliases actually declared in the manifest; this does not hide app identity or change security."));
 
         TextView explanation = new TextView(this);
         explanation.setText(fa
@@ -83,7 +75,7 @@ public class AppIconNameActivity extends BaseActivity {
         searchInput.setHintTextColor(UiPalette.muted(this));
         searchInput.setTextColor(UiPalette.textPrimary(this));
         searchInput.setPadding(dp(14), dp(10), dp(14), dp(10));
-        searchInput.setBackgroundResource(R.drawable.bg_card_rounded);
+        searchInput.setBackground(launcherSurface());
         root.addView(searchInput, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -129,7 +121,8 @@ public class AppIconNameActivity extends BaseActivity {
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(android.view.Gravity.CENTER_VERTICAL);
             card.setPadding(dp(14), dp(12), dp(14), dp(12));
-            card.setBackgroundResource(R.drawable.bg_card_rounded);
+            card.setBackground(launcherSurface());
+            card.setElevation(dp(1));
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             cardParams.topMargin = dp(10);
@@ -192,6 +185,15 @@ public class AppIconNameActivity extends BaseActivity {
             empty.setPadding(0, dp(18), 0, dp(12));
             optionsContainer.addView(empty);
         }
+    }
+
+    private android.graphics.drawable.GradientDrawable launcherSurface() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(16));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
     }
 
     private TextView createOptionTitle(String label) {
