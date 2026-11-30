@@ -5673,3 +5673,39 @@ Checklist:
 [ x ] SECURITY_PENDING_RESERVATIONS_COMPATIBILITY_FIXED_SPACING_CONVERTED_TO_DP.
 [ x ] DENSITY_DIMENSION_CONTRACT_ADDED.
 [ ] EXACT_HEAD_CI_AND_MULTI_DPI_VISUAL_REVIEW_RECORDED.
+
+54.0.21 DOC-FIRST PAGE REDESIGN SLICE — GLOBAL ENVIRONMENT FORM INTO SEMANTIC PREMIUM CARDS (2026-11-30)
+Status: SPEC_RECORDED. The Global Environment detail screen must visually separate its existing independent concepts without merging their persistence semantics.
+
+Source baseline:
+- app/src/main/java/com/veyravault/space/ui/GlobalEnvironmentActivity.java current blob at spec: d019a5a663b2a7c14caa4d0db6babe72d28c8869.
+- Current screen has a branded detail header and a locale/time-zone section, but several metadata fields, Master GPS and Global Location controls are appended as loose root children rather than grouped cards.
+- The class already contains separate asynchronous profile, location-profile and Master GPS reads; its field-specific profile saves, Master GPS and location saves are distinct commits. Preserve all exact method routing and status semantics.
+
+Authorized UI restructuring:
+1. Keep the existing shared Veyra detail header at the top and the existing locale/time-zone registry section beneath it.
+2. Group only existing device metadata controls into a dedicated semantic surface card:
+   - existing enableGlobal checkbox;
+   - brand, model, country ISO and SIM MCC/MNC EditTexts;
+   - existing one-tap metadata preset buttons.
+   - Include an explicit metadata-only disclosure inside the card; do not imply these values are applied to third-party apps.
+3. Group Master Mock GPS into its own visually distinct card with its existing checkbox and a concise explanation that it is the existing global master kill switch.
+4. Group Global Location Defaults into its own card containing the existing title/description, inherit checkbox, enabled checkbox, latitude/longitude EditTexts and reset action. Keep the per-field Clone → Global → safe isolated default precedence wording.
+5. Present the existing main Save & Sync button as a prominent primary action inside its own footer card or at the bottom of the location group with clear spacing. Its existing onClick must remain saveSettings().
+6. Use a single private semantic card factory based on UiPalette.surfaceElevated, UiPalette.border, rounded corners and dp padding/margins. Use UiPalette tokens for headings, descriptions and primary-action foregrounds. Do not add blur, bitmap, gradients or continuous animation.
+7. Add proper labels and content descriptions only where useful; do not create decorative or fake controls.
+8. Keep all existing View field references (enableGlobal, brandEt/modelEt/countryEt/simOpEt, masterGps, globalLocationInherit, globalLocationEnabled, globalLatitudeEt/globalLongitudeEt, resetGlobalLocationButton, saveButton) pointing to the same functional controls.
+9. Preserve every listener, onCheckedChange callback, field value, loadSettings()/setControlsEnabled(), updateGlobalLocationControls(), resetGlobalLocation(), saveSettings() and profile-field Save/Reset paths.
+10. No new persistence, preference, Engine or Clone operations. Do not combine the two existing commits into an assumed atomic transaction or claim all writes succeeded on partial success.
+
+Acceptance:
+- The screen reads as four visually separate surfaces/sections: locale-timezone, saved device metadata, Master GPS, Global Location Defaults, plus a clear primary save area.
+- Metadata-only disclaimer remains visible near brand/model/country/operator fields.
+- Master GPS remains independent and retains its exact existing checked/readback/save state.
+- Global Location inherit/enable/coordinates/reset and primary Save & Sync actions remain reachable and functional.
+- Existing asynchronous loading, separate commit, partial-success, validation, hook sync and resolver tests remain wired; add a source-contract check for page-specific card grouping and existing event handlers.
+- Persian RTL and English LTR retain the same information order and readable labels.
+- No CloneStore identity, registry, reservation, account, credential, session or runtime behavior is modified.
+
+Rollback:
+- Revert only the buildContent() presentation grouping and card factory if layout/field/action regression occurs. Keep all persistence, resolver, async repository and Engine code unchanged.
