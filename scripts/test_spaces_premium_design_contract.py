@@ -58,7 +58,7 @@ assert "request == refreshGeneration" in main
 assert "clone.getSpaceNumber()" in main
 assert "String.valueOf(spaceNum)" in main
 assert "launchRepository.launchClone(item.packageName, item.userId" in main
-assert "repository.loadCloneProfileDocument(item.packageName, item.userId" in main
+assert "Intent intent = new Intent(MainActivity.this, CloneEnvironmentProfileActivity.class)" in main
 
 # Engine-backed GMS and all mutation/launch flows remain queued and repository-owned.
 space_card_start = main.index("    private View buildSpaceCard(")
