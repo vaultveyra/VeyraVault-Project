@@ -233,7 +233,7 @@ public class SetLocationActivity extends BaseActivity {
 
         saveButton = new Button(this);
         saveButton.setBackgroundResource(R.drawable.bg_pill_blue);
-        saveButton.setTextColor(Color.WHITE);
+        saveButton.setTextColor(UiPalette.onAccent(this));
         saveButton.setTextSize(15f);
         saveButton.setAllCaps(false);
         saveButton.setText(getString(R.string.set_mock_location));
