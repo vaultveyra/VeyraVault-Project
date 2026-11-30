@@ -66,6 +66,9 @@ assert "roundStroke(UiPalette.surface(this), UiPalette.border(this)" in settings
 assert 'fa ? "قفل فوری" : "Instant Lock"' in settings
 assert "ImageView lockIcon" in settings
 assert 'fa ? "تنظیمات Cloneها" : "Clone Settings"' in settings
+assert "ic_veyra_shield_mark" in settings
+assert "setContentDescription(fa ? \"نشان سپر VeyraVault\" : \"VeyraVault shield mark\")" in settings
+assert 'shield.setText("V")' not in settings
 assert "iconResource(heading)" in settings
 assert "createImmediateLockSwitch(fa)" in screen
 assert "addLanguageSection(root, fa)" not in settings
