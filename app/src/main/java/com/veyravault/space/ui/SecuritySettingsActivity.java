@@ -41,8 +41,10 @@ public class SecuritySettingsActivity extends BaseActivity {
         fa = LocaleHelper.isPersian(this);
 
         ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(UiPalette.page(this));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(UiPalette.page(this));
         root.setPadding(dp(16), dp(12), dp(16), dp(28));
         sv.addView(root);
 
