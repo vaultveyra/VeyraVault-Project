@@ -537,6 +537,7 @@ field_card = editor.split("private View buildFieldCard(", 1)[1].split(
 for marker in (
     "private void styleProfileInput(EditText input)",
     "private void styleProfileCheckBox(CheckBox check)",
+    "check.setButtonTintList(veyraSelectionTint());",
     "private void styleProfileAction(Button button, ProfileActionStyle style)",
     "UiPalette.surfaceSecondary(this)",
     "UiPalette.textPrimary(this)",
