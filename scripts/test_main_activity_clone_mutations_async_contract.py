@@ -71,7 +71,15 @@ assert "registry failures" in batch
 assert "refreshSpaces();" in batch
 
 assert "Engine.installPackageAsUser(" not in source
-assert "Engine.isCloneConfirmedAbsent(" not in source
+# Engine-confirmed absence checks and uninstall calls must stay on the shared queue.
+for call in ("Engine.isCloneConfirmedAbsent(", "Engine.uninstallClone(", "Engine.stopClone(",
+             "Engine.clearCloneData(", "Engine.isGmsInstalled(", "Engine.setGmsEnabled("):
+    positions = [m.start() for m in re.finditer(re.escape(call), source)]
+    assert positions, f"Expected queued Engine operation missing: {call}"
+    for pos in positions:
+        start = source.rfind("EngineOperationQueue.submit(", 0, pos)
+        close = source.find("});", start)
+        assert start >= 0 and close > pos, f"Engine call is not queued: {call}"
 assert "EngineOperationQueue.submit(" in source
 for call in ("Engine.stopClone(item.packageName, item.userId)",
              "Engine.clearCloneData(item.packageName, item.userId)",
