@@ -88,7 +88,7 @@ public class PendingReservationsActivity extends BaseActivity {
         rows.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rowsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowsParams.topMargin = 16;
+        rowsParams.topMargin = dp(16);
         root.addView(rows, rowsParams);
 
         setContentView(scroll);
@@ -158,7 +158,7 @@ public class PendingReservationsActivity extends BaseActivity {
         card.setElevation(dp(2));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.bottomMargin = 16;
+        cardParams.bottomMargin = dp(16);
         rows.addView(card, cardParams);
 
         TextView identity = new TextView(this);
@@ -172,7 +172,7 @@ public class PendingReservationsActivity extends BaseActivity {
 
         TextView detail = new TextView(this);
         detail.setTextSize(13f);
-        detail.setPadding(0, 12, 0, 8);
+        detail.setPadding(0, dp(12), 0, dp(8));
         switch (item.engineState) {
             case ABSENT:
                 detail.setText(fa
