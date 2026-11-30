@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_page">#0B1220</color>
-    <color name="bg_card">#1F2937</color>
-    <color name="bg_surface_secondary">#334155</color>
-    <color name="primary_blue">#2563EB</color>
-    <color name="primary_blue_light">#1E3A5F</color>
-    <color name="text_primary">#F9FAFB</color>
-    <color name="text_secondary">#CBD5E1</color>
+    <color name="bg_page">#080D2B</color>
+    <color name="bg_card">#151D49</color>
+    <color name="bg_surface_secondary">#202957</color>
+    <color name="primary_blue">#6D91FF</color>
+    <color name="primary_blue_light">#25336E</color>
+    <color name="text_primary">#F4F6FF</color>
+    <color name="text_secondary">#D4DBFA</color>
+    <color name="brand_violet">#AD8BFF</color>
+    <color name="brand_violet_surface">#352A68</color>
+    <color name="brand_cyan">#65D4ED</color>
+    <color name="status_success">#62D69A</color>
+    <color name="status_warning">#FFCF70</color>
+    <color name="status_error">#FF9DA8</color>
+    <color name="border_subtle">#354071</color>
 </resources>
