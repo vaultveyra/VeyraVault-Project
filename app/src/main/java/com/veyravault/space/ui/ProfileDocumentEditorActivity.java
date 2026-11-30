@@ -293,7 +293,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
     private void styleProfileCheckBox(CheckBox check) {
         check.setTextColor(UiPalette.textPrimary(this));
-        check.setButtonTintList(android.content.res.ColorStateList.valueOf(UiPalette.accent(this)));
+        check.setButtonTintList(veyraSelectionTint());
         check.setMinHeight(dp(48));
         check.setPadding(dp(4), dp(6), dp(4), dp(6));
     }
