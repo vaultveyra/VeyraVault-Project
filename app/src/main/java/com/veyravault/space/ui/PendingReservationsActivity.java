@@ -59,36 +59,29 @@ public class PendingReservationsActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(40, 40, 40, 48);
+        root.setPadding(dp(16), dp(12), dp(16), dp(28));
         root.setBackgroundColor(UiPalette.page(getApplicationContext()));
         scroll.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText(fa ? "بررسی رزروهای معلق شناسه" : "Pending Clone ID reservations");
-        title.setTextSize(22f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        root.addView(title);
-
-        TextView intro = new TextView(this);
-        intro.setText(fa
-                ? "این بخش فقط رزروهای باقی‌مانده را بررسی می‌کند. برنامه یا داده‌ای حذف نمی‌شود. آزادسازی فقط پس از تأیید دوبارهٔ نبودن بسته در موتور و تأیید شما انجام می‌شود."
-                : "This screen inspects pending reservations only. It never uninstalls an app or changes clone/session data. A reservation can be released only after a fresh Engine check confirms the package is absent and you approve the action.");
-        intro.setTextSize(14f);
-        intro.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        intro.setPadding(0, 16, 0, 20);
-        root.addView(intro);
+        root.addView(createVeyraDetailHeader(fa,
+                fa ? "رزروهای معلق شناسه Clone" : "Pending Clone ID Reservations",
+                fa
+                        ? "بررسی فقط‌خواندنی؛ آزادسازی تنها پس از تأیید تازه Engine و تأیید شما"
+                        : "Read-only inspection; release requires a fresh Engine absence check and your confirmation"));
 
         status = new TextView(this);
         status.setTextSize(14f);
         status.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        status.setPadding(0, 8, 0, 16);
+        status.setPadding(dp(14), dp(12), dp(14), dp(12));
+        status.setBackground(statusSurface());
         root.addView(status);
 
         Button refresh = new Button(this);
         refresh.setAllCaps(false);
         refresh.setText(fa ? "بررسی دوباره" : "Refresh status");
         refresh.setOnClickListener(v -> refreshReservations());
+        refresh.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_blue);
+        refresh.setTextColor(android.graphics.Color.WHITE);
         root.addView(refresh);
 
         rows = new LinearLayout(this);
@@ -160,8 +153,9 @@ public class PendingReservationsActivity extends BaseActivity {
     private void addReservationRow(ReservationState item) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(28, 24, 28, 24);
-        card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        card.setPadding(dp(16), dp(15), dp(16), dp(15));
+        card.setBackground(statusSurface());
+        card.setElevation(dp(2));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardParams.bottomMargin = 16;
@@ -265,6 +259,19 @@ public class PendingReservationsActivity extends BaseActivity {
                 })
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
                 .show();
+    }
+
+    private android.graphics.drawable.GradientDrawable statusSurface() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(18));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private boolean isCurrent(int generation) {
