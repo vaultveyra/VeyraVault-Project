@@ -442,7 +442,7 @@ public class MainActivity extends BaseActivity {
                 ImageView mini = new ImageView(this);
                 mini.setImageDrawable(loadAppIcon(clones.get(i).packageName));
                 LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(28), dp(28));
-                if (i > 0) mlp.setMargins(-18, 0, 0, 0);
+                if (i > 0) mlp.setMargins(-dp(18), 0, 0, 0);
                 previewBox.addView(mini, mlp);
             }
             TextView countPill = makePillChip(clones.size() + "+", "#E5E7EB", "#4B5563");
@@ -530,13 +530,17 @@ public class MainActivity extends BaseActivity {
                 TextView emptyTv = new TextView(this);
                 emptyTv.setText(fa ? "هنوز برنامه‌ای در این فضا نیست. دکمه + پایین را بزنید." : "No apps in this space yet. Tap + below to add.");
                 emptyTv.setTextColor(UiPalette.muted(getApplicationContext()));
-                emptyTv.setPadding(16, 32, 16, 16);
+                emptyTv.setPadding(dp(16), dp(32), dp(16), dp(16));
                 card.addView(emptyTv);
             } else {
                 GridLayout grid = new GridLayout(this);
-                grid.setColumnCount(3);
+                int availableWidth = Math.max(dp(1),
+                        getResources().getDisplayMetrics().widthPixels - dp(68));
+                int minimumTileWidth = dp(112);
+                int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));
+                grid.setColumnCount(columnCount);
                 grid.setPadding(0, dp(16), 0, dp(6));
-                int cellWidth = (getResources().getDisplayMetrics().widthPixels - dp(64)) / 3;
+                int cellWidth = Math.max(dp(1), availableWidth / columnCount);
                 for (final CloneStore.CloneEntry item : clones) {
                     grid.addView(buildCloneCell(item, cellWidth));
                 }
@@ -551,11 +555,17 @@ public class MainActivity extends BaseActivity {
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
         cell.setPadding(dp(6), dp(10), dp(6), dp(10));
+        cell.setContentDescription(fa
+                ? (item.displayName + "؛ فضای " + item.getSpaceNumber())
+                : (item.displayName + "; Space " + item.getSpaceNumber()));
         cell.setLayoutParams(new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout iconFrame = new FrameLayout(this);
         ImageView iconIv = new ImageView(this);
         iconIv.setImageDrawable(loadAppIcon(item.packageName));
+        iconIv.setContentDescription(fa
+                ? ("اجرای " + item.displayName + " در فضای " + item.getSpaceNumber())
+                : ("Launch " + item.displayName + " in Space " + item.getSpaceNumber()));
         FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER);
         iconFrame.addView(iconIv, iconLp);
 
@@ -1159,7 +1169,7 @@ public class MainActivity extends BaseActivity {
         tv.setTextColor(UiPalette.fromLegacyHex(getApplicationContext(), fgHex));
         tv.setBackgroundResource(R.drawable.bg_pill_lightblue);
         tv.getBackground().setTint(UiPalette.fromLegacyHex(getApplicationContext(), bgHex));
-        tv.setPadding(28, 12, 28, 12);
+        tv.setPadding(dp(12), dp(7), dp(12), dp(7));
         return tv;
     }
 
