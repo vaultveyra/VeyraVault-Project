@@ -6260,7 +6260,57 @@ Required tests/acceptance:
 7. Keep PR #4 Open + Draft + Unmerged and main untouched.
 
 Execution checklist:
-[ ] DETAIL_BUTTON_ROLE_ADOPTION_IMPLEMENTED.
-[ ] READ_ONLY_SELECTION_TINTS_IMPLEMENTED.
-[ ] ACTION/TRANSACTION REGRESSION CONTRACT UPDATED.
+[ x ] DETAIL_BUTTON_ROLE_ADOPTION_IMPLEMENTED.
+[ x ] READ_ONLY_SELECTION_TINTS_IMPLEMENTED.
+[ x ] ACTION/TRANSACTION REGRESSION CONTRACT UPDATED.
 [ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
+54.0.36 IMPLEMENTATION RECORD — ROLE-BASED DETAIL ACTIONS AND THEME-AWARE SELECTION STATES (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. The source and regression-contract changes are committed and read back. No fresh exact-head CI result or physical-device screenshot is claimed yet.
+
+Current branch/PR at record:
+- Feature branch: feat/veyra-vault-product-foundation.
+- PR #4 head: 897b2a35d8b2ffb663f3308a19f82ac6a229dff7.
+- PR remains OPEN + DRAFT + UNMERGED, base main. Main remains untouched.
+
+Shared helper baseline:
+- BaseActivity.java blob 595a6c5ab9d586bf2d27a476e1eb6c61310aaba6.
+- Existing styleVeyraPrimaryAction, styleVeyraSecondaryAction, styleVeyraWarningAction and veyraSelectionTint helpers centralize contrast-safe semantic colors, 16dp rounded geometry, semantic strokes and 48dp touch height.
+- Helper styling is presentation-only and does not set click listeners, IDs, strings, enabled state, checked state, or persistence.
+
+Implemented screen adoption:
+- SecuritySettingsActivity.java blob 0d66d18eea735f140eb0b6fcad82b5375359f1db: Pattern=Primary, PIN=Secondary, Disable Lock=Warning, Launcher navigation=Secondary; Device Admin checkbox and timeout radio options use semantic tint. Existing SecurityManager/AppLockPolicy listeners remain.
+- AboutActivity.java blob b20392314b381881a21f21846af2a4bca3d06ffe: the diagnostics, Telegram and email links delegate to the shared Secondary helper.
+- AppCompatibilityDiagnosticsActivity.java blob 89d5cbca533b1e4be9478c8177b284a36edc9f69: Share=Primary; exact Clone selector=Secondary. Its disabled-until-report state and read-only report flow remain.
+- CloneIdentityDiagnosticsActivity.java blob bc2400fe39cdb848927afddea06ed576c734f1a8: read-only Refresh=Secondary.
+- CompatibilityReportActivity.java blob b343ad30f5848c7e44a679a3701eb1d93edada15: Per-Clone diagnostics navigation=Secondary.
+- GlobalEnvironmentActivity.java blob 231b6cf28eae031575a2d9b3ba9c82130b2db674: primary global save and field saves; secondary presets and per-field reset; metadata, Master GPS and Global-location checkboxes use semantic tint. Existing separate commits, partial success reporting, coordinate validation and hook ordering remain.
+- PendingReservationsActivity.java blob c3adba47bf42ab7dbef989e86f0c91f7ac7a15ba: read-only Refresh=Secondary; manual release=Warning only inside the existing ABSENT branch. Confirmation, fresh Engine query, exact reservation token and repository release remain unchanged.
+- PermissionsActivity.java blob cfd99ed3dab088a33af62b34b7b670eb0c846360: disabled read-only permission rows use semantic checked/unchecked tint; no request/revoke action was added.
+- AppIconNameActivity.java blob 9f8f54c1dc4db9c396e93d2cb37c99fd9b7b903f: the visual selected-state RadioButton uses semantic tint and a 48dp minimum while retaining the existing card click/apply and launcher rollback behavior.
+- SetLocationActivity.java blob 6991fd0900c647737aea4b0d9f4a53b7212519a7: Save uses Primary; reset keeps a visibly distinct semantic secondary surface. Exact Clone target, coordinate selection, async repository save and hook behavior remain.
+- AddAppActivity.java blob ae9e7332669ce95e922c2dad85e1b9f88638766f: batch Clone confirmation uses the shared Primary helper; it remains disabled/hidden as before and continues to call the existing sequential Clone provisioning flow.
+- ProfileDocumentEditorActivity retains its own role-aware field action styling (Primary Save, Secondary Reset/Global inherit, Tertiary safe-default) because it has additional field-specific semantic roles. It was intentionally not flattened to a two-role helper.
+
+Regression contracts:
+- scripts/test_settings_detail_visual_system_contract.py blob b7453d31ae66d6d22ba9dadf2f387fd158e0923a: updated primary-action checks to recognize the shared helpers; added exact role checks for Global, Pending Reservations, diagnostic pages, About, Profile/Location and read-only selection tint behavior. Existing security, async persistence, authentication and permission read-only assertions remain.
+- scripts/test_secondary_detail_visual_system_contract.py blob bfbdb83e939615ed3670bf4aa84e2bd45051cfb1: added checks for shared helper use, warning-only reservation release, secondary refresh/navigation, read-only launcher selection and primary Add-App batch Clone action.
+- Both scripts were already explicitly wired into .github/workflows/build-and-audit.yml; no test was removed or made optional.
+
+Focused source review:
+- The only behavioral change in this slice is presentation styling. Existing listeners and calls to saveSettings, saveGlobalProfileField, resetGlobalProfileField, refreshReservations, confirmAndRelease, createSnapshot, refreshAudit, shareCurrentReport, applyDisguise, saveCloneProfileFields and Add-App clone batching remain present.
+- Permissions row CheckBox remains setEnabled(false).
+- AppIconNameActivity selected indicator remains a non-interactive state view; its pre-existing click listener/apply flow remains the only alias selection action.
+- Pending release is still shown only for Engine.CloneInstallState.ABSENT, then rechecks Engine before release. INSTALLED/UNKNOWN remain blocked.
+- No CloneStore schema/record, reservation journal, profile value, clone identity, installed package, Engine operation, account, credential, token, cookie, session, database, app-private data, location source or VPN route was modified by styling.
+
+Verification boundary:
+- File readback confirms all listed source/test blobs.
+- No exact-head Actions workflow run is recorded here. The last user-confirmed successful run #1690 (ID 46500222518) predates the 54.0.35 changes and cannot verify them.
+- No emulator/device screenshot or physical-device interaction is claimed. This record remains IMPLEMENTED_NOT_VERIFIED until CI and visual/device evidence exist.
+
+Checklist:
+[ x ] DETAIL_BUTTON_ROLE_ADOPTION_IMPLEMENTED.
+[ x ] READ_ONLY_SELECTION_TINTS_IMPLEMENTED.
+[ x ] ACTION/TRANSACTION REGRESSION CONTRACT UPDATED.
+[ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
+[ ] FINAL_DEVICE_VISUAL_REVIEW.
