@@ -5481,3 +5481,47 @@ Checklist:
 [ x ] PROFILE_EDITOR_GLOBAL_CLONE_SHARED_HEADER_PRESERVED.
 [ x ] RESOURCE_PARITY_CONTRACT_ADDED.
 [ ] EXACT_HEAD_RESOURCE_COMPILE_AND_VISUAL_REVIEW_RECORDED.
+
+54.0.15 DOC-FIRST PERFORMANCE SLICE — STAGED SPACES AND CLONE TILE RENDERING (2026-11-30)
+Status: SPEC_RECORDED. The objective is a responsive first frame and bounded per-frame View creation on the Spaces screen, not reducing APK size.
+
+Baseline evidence:
+- MainActivity.java current source blob: 98e4e3eebff259707b1861fa24b1db75fe3bb95b.
+- refreshSpaces() reads the strict Clone registry and persisted collapsed Space set asynchronously, but then removes all existing children and creates every Space card in one callback/UI turn.
+- buildSpaceCard() creates every Clone tile in an expanded Space using a synchronous for loop. Large numbers of Spaces or Clones can cause long UI frames even after icon lookup has been moved off-main-thread.
+- MainActivity already has refreshGeneration/isCurrentRefresh guards, AsyncCloneRepository, EngineOperationQueue and bounded asynchronous AppIconLoader. Keep these authorities and use the generation token for every staged render callback.
+
+Authorized change:
+1. Preserve the existing visible spacesContainer until both strict repository reads succeed and a staged replacement is fully built. If either read fails, keep the current visible content exactly as today.
+2. Build the next Space list in a detached staging LinearLayout with the same page padding, card order and per-Space collapsed state. Do not remove the currently visible container while work is in progress.
+3. Render at most 2 Space cards in one main-loop batch, then schedule the next batch through a main-thread Handler (one UI-loop turn between batches).
+4. Refactor buildSpaceCard() to create the full card/header and an empty GridLayout holder, but not every Clone tile. A small holder object may retain the card, grid, exact CloneEntry list and computed cell width.
+5. For each expanded card, append no more than 18 Clone cells per main-loop batch. Use the existing buildCloneCell() and AppIconLoader.load(); preserve exact packageName + userId and the exact launch/configuration listeners.
+6. Each scheduled Space/card tile batch must check isCurrentRefresh(request) immediately before mutating its staging container. A newer refresh cancels stale work by generation mismatch; no stale batch may commit or append to the replacement.
+7. Once all Space cards and their Clone tiles are staged, replace the current visible spacesContainer with the new container in the existing ScrollView. Preserve the current ScrollView Y position where possible. Commit the new list only if the request generation still matches and the Activity remains alive.
+8. Keep rendering bounded even with a large registry; never create all cards/tiles in one callback. A lightweight local empty state remains synchronous inside its one card.
+9. Keep the currently visible list interactive while a new snapshot renders. Any Clone/Space mutation that triggers refresh advances the existing generation and prevents a stale stage from replacing current state.
+10. Preserve Space order, exact canonical Space numbers, collapsed state, all Clone click/action semantics, GMS state reading/toggling through EngineOperationQueue, collapse/expand persistence, duplicate/provision/uninstall sequence and strict failure behavior.
+11. Do not put Engine, PackageManager, repository, SharedPreferences, network, file I/O or icon decoding on the UI thread. Only bounded view creation/layout work runs in these small batches.
+12. The staging approach may transiently hold the old visible view tree and the partially constructed next view tree. Do not retain obsolete stage objects beyond generation completion/cancellation; no permanent second list or cache is added.
+
+Acceptance:
+- Existing visible Space/Clone screen is preserved until the next validated snapshot is fully staged.
+- At most 2 Space cards and 18 Clone cells per UI-loop batch are appended; all batches are generation-guarded.
+- The replacement uses the latest strict registry/collapsed snapshot only; a read failure or superseded render cannot replace the last known list.
+- The ScrollView retains a bounded/restorable scroll position after successful replacement.
+- Clone/Space card order, display names, numeric Space labels, exact packageName + userId, click paths and GMS queue semantics remain unchanged.
+- Existing async Spaces, responsive-grid, icon-loader, clone mutation and premium design contracts are retained and updated for staged batches.
+- No CloneStore/Engine/Profile/Reservation/Auth/Session/Account/Media data is modified by rendering.
+- Run all Python contracts, Android instrumentation, API 21/API 27, source audit, release/APK audit and signed job on exact head; do not claim physical scroll performance verified from source alone.
+
+Rollback:
+- Revert only the staged presentation rendering in MainActivity if any card/clone disappears, stale generation replaces new state, click target identity changes, or API 21 compilation fails. Preserve async icon loading and all underlying repository/Engine safety behavior.
+
+Checklist:
+[ ] SPACES_STAGED_SNAPSHOT_RENDER_IMPLEMENTED.
+[ ] SPACE_CARD_BATCH_LIMIT_2_ENFORCED.
+[ ] CLONE_TILE_BATCH_LIMIT_18_ENFORCED.
+[ ] STALE_GENERATION_AND_LAST_KNOWN_UI_PRESERVED.
+[ ] SPACES_SCROLL_AND_ACTION_REGRESSION_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_SCROLL_PERFORMANCE_REVIEW_RECORDED.
