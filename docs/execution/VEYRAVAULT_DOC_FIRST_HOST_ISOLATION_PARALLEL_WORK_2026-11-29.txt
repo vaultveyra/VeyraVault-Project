@@ -6159,3 +6159,24 @@ PR governance at record:
 - PR #4 head before this documentation record: f1565aea6615ff5954d0f05144890bdefe3f6b16.
 - State open; Draft true; merged false; base main.
 - Main remains untouched.
+
+54.0.34 DOC-FIRST SHARED ACTION COMPONENTS — SEMANTIC PRIMARY/SECONDARY/WARNING BUTTONS (2026-11-30)
+Status: SPEC_RECORDED. Multiple detail screens still contain plain Android Buttons whose default Material colors and touch dimensions differ across Android/theme versions. Add small shared presentation helpers to BaseActivity.
+
+Authorized design:
+1. Add three protected BaseActivity helpers:
+   - styleVeyraPrimaryAction(Button): UiPalette.accent background, UiPalette.onAccent foreground.
+   - styleVeyraSecondaryAction(Button): UiPalette.accentSurface background, UiPalette.textPrimary foreground, UiPalette.border stroke.
+   - styleVeyraWarningAction(Button): UiPalette.errorSurface background, UiPalette.error foreground, UiPalette.border stroke.
+2. All share rounded 16dp geometry, 1dp semantic stroke, bold 13sp text, all-caps disabled, minimum 48dp height and dp-based balanced padding.
+3. Styling helpers must not change text, click listener, enabled state, checked state, accessibility label or parent layout params.
+4. Adopt in SecuritySettingsActivity for Pattern setup (Primary), PIN setup (Secondary), Disable lock (Warning), Launcher Icon/Label destination (Secondary). Keep the existing confirmation/lock authority semantics: disabling still goes through SecurityManager.setLockCredential(MODE_NONE) and its result message.
+5. Apply semantic checkbox/radio tint to the existing anti-uninstall checkbox and timeout radio choices using explicit ColorStateList (checked=accent, unchecked=border, disabled=muted); preserve the existing checked-state callback and IDs.
+6. Apply only to other detail buttons where source review confirms role and action; do not blanket-style Android alert dialogs or lock-gate controls.
+7. No new UI action or persistence, no credential/session/timeout/security policy change.
+
+Acceptance:
+- Security Settings buttons all use the shared semantic style helpers with roles listed above.
+- CheckBox/radio controls remain visible under Light/Dark themes and retain their listeners/current values.
+- Button foreground, surface and touch height use the same semantic system as Global/Profile/Spaces.
+- Existing SecurityManager, SecurityLock, AppLockPolicy and detail visual contracts remain; update source contract for helper roles.
