@@ -185,7 +185,7 @@ assert "warning ? UiPalette.errorSurface(this) : UiPalette.surfaceElevated(this)
 assert "warning ? UiPalette.error(this) : UiPalette.textPrimary(this)" in main
 
 # The action sheet uses bundled 24dp vectors, not device-dependent emoji glyphs.
-action_sheet_start = main.index("    private View showCloneConfigBottomSheet")
+action_sheet_start = main.index("    private void showCloneConfigBottomSheet")
 action_sheet_end = main.index("    private void duplicateCloneWithPreflight", action_sheet_start)
 action_sheet = main[action_sheet_start:action_sheet_end]
 action_icons = (
