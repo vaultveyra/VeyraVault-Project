@@ -1,0 +1,322 @@
+from pathlib import Path
+import re
+
+root = Path("app/src/main")
+editor = (root / "java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java").read_text(encoding="utf-8")
+clone_entry = (root / "java/com/veyravault/space/ui/CloneEnvironmentProfileActivity.java").read_text(encoding="utf-8")
+settings = (root / "java/com/veyravault/space/ui/SettingsHubActivity.java").read_text(encoding="utf-8")
+spaces = (root / "java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
+manifest = (root / "AndroidManifest.xml").read_text(encoding="utf-8")
+repository = (root / "java/com/veyravault/space/core/AsyncCloneRepository.java").read_text(encoding="utf-8")
+lazy_test = Path("app/src/androidTest/java/com/veyravault/space/ui/ProfileDocumentEditorLazyMaterializationInstrumentationTest.java").read_text(encoding="utf-8")
+registry = (root / "java/com/veyravault/space/core/ProfileFieldRegistry.java").read_text(encoding="utf-8")
+
+assert "ProfileFieldRegistry.all()" in editor
+lazy_builder = editor.split("private void buildEditor()", 1)[1].split(
+    "private void prepareFieldPresentationIndex", 1
+)[0]
+lazy_materializer = editor.split("private void materializeCategory", 1)[1].split(
+    "private void toggleCategory", 1
+)[0]
+lazy_search = editor.split("private void filterFields", 1)[1].split(
+    "private void updateSearchCount", 1
+)[0]
+lazy_lifecycle = editor.split("private void attachViewportListeners", 1)[1].split(
+    "private void updateCategoryHeader", 1
+)[0]
+assert "prepareFieldPresentationIndex(resolved, displayStatuses)" in lazy_builder
+assert "addSearchControls(fieldIndex.size())" in lazy_builder
+assert "fieldsByCategory.entrySet()" in lazy_builder
+assert "categoryExpanded.put(categoryKey, Boolean.TRUE)" in lazy_builder
+assert "CATEGORY_HEADER_TAG_PREFIX + categoryKey" in lazy_builder
+assert "CATEGORY_CONTENT_TAG_PREFIX + categoryKey" in lazy_builder
+assert "buildFieldCard(" not in lazy_builder, "Initial buildEditor must not eagerly construct field-card Views."
+assert "fieldIndex.put(field.key, presentation)" in editor
+assert "fieldsByCategory.put(field.category, categoryFields)" in editor
+assert "field.capability" in editor and "field.readbackMethod" in editor
+assert "materializedCategories.contains(categoryKey)" in lazy_materializer
+assert "materializedCategories.add(categoryKey)" in lazy_materializer
+assert "buildFieldCard(" in lazy_materializer
+assert "FIELD_VIEW_TAG_PREFIX + presentation.field.key" in lazy_materializer
+assert "presentation.searchableText.contains(normalized)" in lazy_search
+assert "fieldIndex.values()" in lazy_search
+assert "materializeCategory(categoryKey)" in lazy_search
+assert "updateSearchCount(matchedCount, fieldIndex.size())" in lazy_search
+assert "searchEmpty.setVisibility(searching && matchedCount == 0 ? View.VISIBLE : View.GONE)" in lazy_search
+assert "viewportScrollListener = this::scheduleViewportMaterialization" in lazy_lifecycle
+assert "viewportLayoutListener = this::scheduleViewportMaterialization" in lazy_lifecycle
+assert "removeOnScrollChangedListener" in lazy_lifecycle
+assert "removeOnGlobalLayoutListener" in lazy_lifecycle
+assert "mainHandler.removeCallbacks(viewportMaterializationCheck)" in editor
+assert "protected void onDestroy()" in editor
+assert "searchableCards" not in editor
+assert "private final Map<View, String> searchableText" not in editor
+assert "searchableCategories" not in editor
+attach_order = editor.split("editorScrollView = scroll", 1)[1].split("private void prepareFieldPresentationIndex", 1)[0]
+assert attach_order.index("setContentView(page)") < attach_order.index("attachViewportListeners()"), (
+    "Viewport listeners must attach after the ScrollView is nested in the page and connected to the Window."
+)
+assert "page.addView(scroll," in attach_order and "page.addView(createEditorBottomNavigation())" in attach_order
+isolation_panel = editor.split("private View buildIsolationBoundaryPanel()", 1)[1].split(
+    "private void addIsolationBoundaryText", 1
+)[0]
+assert "root.addView(buildIsolationBoundaryPanel());" in editor
+build_editor = editor.split("private void buildEditor()", 1)[1].split(
+    "private View buildIsolationBoundaryPanel()", 1
+)[0]
+panel_insert = "root.addView(buildIsolationBoundaryPanel());"
+assert build_editor.count(panel_insert) == 1, "Isolation panel must be attached exactly once by the shared editor builder."
+assert build_editor.index(panel_insert) < build_editor.index("if (cloneMode) {"), (
+    "Isolation panel insertion must not be inside the Clone-only UI branch."
+)
+assert "Isolation Boundary / Runtime Capability Status" in isolation_panel
+assert "مرز ایزوله‌سازی / وضعیت واقعی قابلیت‌ها" in isolation_panel
+assert "PARTIAL / NOT FULLY VERIFIED" in isolation_panel
+assert "PARTIAL / NOT FULLY VERIFIED" in isolation_panel
+assert "ProfileFieldRegistry.all()" in isolation_panel
+assert "field.capability.ordinal()" in isolation_panel
+assert "PROCESS_SCOPED" not in isolation_panel or "processScoped" in isolation_panel
+assert "ENGINE_SCOPED" not in isolation_panel or "engineScoped" in isolation_panel
+assert "networkRequired" in isolation_panel and "observedOnly" in isolation_panel
+assert "platformRestricted" in isolation_panel and "serviceOwned" in isolation_panel
+assert "profile value" in isolation_panel.lower() or "Safe Default is only the final profile value" in isolation_panel
+assert "does not block every Android API" in isolation_panel
+assert "real GPS, public IP, VPN route, DNS" in isolation_panel
+assert "packageName, virtualUserId" in isolation_panel
+assert "numeric virtualUserId" in isolation_panel
+assert "full account/token isolation is NOT VERIFIED" in isolation_panel
+assert "محدودیت مهم حساب‌ها و Tokenها" in isolation_panel
+assert "رمز عبور و Token" in isolation_panel
+assert "host-derived or fixed values" in isolation_panel
+assert "Hardware identifiers" in isolation_panel
+assert "Protected" not in isolation_panel
+assert "FULLY PROTECTED" not in isolation_panel
+assert "addEditorHeader();" in editor
+assert "Global App Profile" in editor and "Independent app & space profile" in editor
+assert "createEditorBottomNavigation()" in editor
+assert "page.addView(createEditorBottomNavigation())" in editor
+assert "metricCard(saved" in editor and "metricCard(configurable" in editor
+assert "metricCard(review" in editor
+assert "current.contains(field.key)" in editor, "Saved count must include explicit stored values as well as state markers."
+assert "editorSurface(UiPalette.accentSurface(this))" in editor
+assert "addSearchControls(fieldIndex.size())" in editor
+assert "filterFields(s == null ? \"\" : s.toString())" in editor
+assert "fieldIndex.put(field.key, presentation)" in editor
+assert "presentation.searchableText" in editor
+assert "categoryHeaders.put(categoryKey, category)" in editor
+assert "categoryContents.put(categoryKey, section)" in editor
+assert "categoryExpanded.put(categoryKey, Boolean.TRUE)" in editor
+assert "updateCategoryHeader(categoryKey)" in editor
+assert "category.setOnClickListener(v -> toggleCategory(categoryKey))" in editor
+assert "content.setVisibility(hasMatches && expanded ? View.VISIBLE : View.GONE)" in editor or "section.setVisibility(hasMatches && expanded ? View.VISIBLE : View.GONE)" in editor
+assert "new AlertDialog.Builder(this)" in editor
+assert "showFieldHelp(field, effective, displayStatus)" in editor
+assert 'details.append(fa ? "روش بازخوانی: " : "Readback method: ")' in editor
+assert "field.note" in editor
+assert "field.editable" in editor
+assert 'fa ? "شماره فضا: " : "Space: "' in editor
+assert "cloneDisplayName = entry.displayName" in editor
+assert "cloneSpaceNumber = entry.getSpaceNumber()" in editor
+assert "cloneSpaceNumber > 0" in editor
+assert "userId + 1" not in editor
+assert "تنظیمات اصلی VeyraVault" in editor
+assert "App-specific Clone Settings" in editor
+assert "No profile fields match this search." in editor
+assert "نمایش " in editor
+assert 'case STORED_ONLY: return "فقط ذخیره‌شده"' in editor
+assert "displayStatus(displayStatus)" in editor, "Field rows must render the localized runtime-application status."
+assert "field.category" in editor
+assert "field.label" in editor
+assert "field.validationRule" in editor
+assert "field.capability" in editor
+assert "field.unsupportedReason" in editor
+assert "field.adapterId" in editor
+assert "field.apiSupport" in editor
+assert "field.privacyClass" in editor
+assert "field.readbackMethod" in editor
+assert "displayPrivacyClass(field.privacyClass)" in editor
+assert "displayReadbackMethod(field.readbackMethod)" in editor
+assert "displayApiSupport(field.apiSupport)" in editor
+assert "displayAdapter(field.adapterId)" in editor
+label_method = editor.split("private String displayFieldLabel", 1)[1].split("private String displayCapability", 1)[0]
+registry_keys = re.findall(r'add\(fields,\s*"([^"]+)"', registry)
+localized_keys = re.findall(r'case "([^"]+)":', label_method)
+assert len(registry_keys) == 105
+assert "locationResolution" in registry_keys
+assert set(registry_keys) == set(localized_keys), "Every canonical profile field must have a Persian label"
+assert "displayFieldLabel(field)" in editor
+assert "case \"localeTag\": return \"زبان برنامه\"" in editor
+assert "case \"tlsNetworkStackProfile\": return \"پروفایل پشته شبکه TLS\"" in editor
+assert "displayCapability(field.capability)" in editor
+assert "displaySource(effective.source)" in editor
+assert "displayStatus(displayStatus)" in editor
+assert "displayValidation(field)" in editor
+assert "displayPrivacyClass(field.privacyClass)" in editor
+assert "displayReadbackMethod(field.readbackMethod)" in editor
+assert "displayUnsupportedReason(field)" in editor
+assert "displayFieldState(state)" in editor
+assert "Adapter:" in editor
+assert "API support:" in editor
+assert "Privacy class:" in editor
+assert "Readback method:" in editor
+assert "if (!field.editable || isLocationIdentityField(field.key))" in editor
+assert "ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument)" in editor
+assert "effective.source" in editor
+assert "Object editorValue = storedValue != null ? storedValue : effective.value;" in editor
+assert "check.setChecked(Boolean.TRUE.equals(editorValue));" in editor
+assert 'edit.setText(editorValue == null ? "" : String.valueOf(editorValue));' in editor
+assert "The value below previews the current effective profile." in editor
+assert "فقط با زدن" in editor
+assert "displayStatuses.get(field.key)" in editor
+assert "Last readback:" in editor
+assert "repository.loadGlobalProfileDocument" in editor
+assert "repository.loadCloneProfileDocument" in editor
+assert "repository.loadCloneRuntimeStatus" in editor
+assert "runtimeStatus.current" in editor
+assert "Last verified readback:" in editor
+assert "not proof that the process is still alive" in editor
+assert "repository.saveGlobalProfileField" in editor
+assert "repository.saveCloneProfileField" in editor
+assert "repository.clearGlobalProfileDocumentField" in editor
+assert "repository.clearCloneProfileDocumentField" in editor
+assert "repository.setCloneProfileFieldSafeDefault" in editor
+assert "if (isCoordinateCriticalField(field.key))" in editor
+assert "Location fields are managed as one tuple" in editor
+assert "validLocationConfiguration" not in editor
+assert "ProfileFieldRegistry.isValidValue(field, value)" in editor
+assert "locationPresetButton()" in editor
+assert "locationResetButton()" in editor
+assert "LocationProfileCatalog.resolveCoordinates" in editor
+assert "repository.saveGlobalProfileFields" in editor
+assert "repository.saveCloneProfileFields" in editor
+assert "repository.clearCloneLocationOverrides" in editor
+assert "repository.resetGlobalLocationProfileToSafeDefaults" in editor
+assert "ProfileDocumentStore" not in editor
+assert "ProfileStore" not in editor
+assert "ProfileDocumentEditorActivity.class" in settings
+assert "Advanced Location & Legacy Controls" in settings
+assert "Advanced Location & Legacy Controls" in settings
+assert "Clone Settings" in settings
+assert "CloneEnvironmentProfileActivity.class" not in settings, "Clone profile entry must route through the validated Spaces selection flow."
+global_legacy = (root / "java/com/veyravault/space/ui/GlobalEnvironmentActivity.java").read_text(encoding="utf-8")
+assert "Advanced Location & Legacy Metadata" in global_legacy
+assert "use Complete Environment Profile for the full Global field registry" in global_legacy
+assert "ProfileDocumentEditorActivity.class" in spaces
+assert "repository.loadGlobalProfileDocument" in spaces
+assert "ProfileDocumentResolver.resolveAll" in spaces
+assert "ProfileDocumentEditorActivity.class" in clone_entry
+assert 'android:name=".ui.ProfileDocumentEditorActivity" android:exported="false"' in manifest
+assert "setCloneProfileFieldSafeDefault" in repository
+assert "clearCloneOverrideField" in repository
+assert "clearGlobalField" in repository
+
+for field in ("altitude", "ipv6LeakStatus", "cameraPolicy", "webViewLocalStorageIsolation"):
+    assert f'"{field}"' in registry
+
+assert "globalEditorBuildsCategoriesOnDemandAndEventuallyRendersAll105Fields" in lazy_test
+assert "@Test(timeout = 150000L)" in lazy_test
+assert "Initial screen must not eagerly build all 105 field cards" in lazy_test
+assert "Every registry category header must exist immediately" in lazy_test
+assert "Searching an unbuilt field must materialize its canonical card" in lazy_test
+assert "No-match query must report zero results" in lazy_test
+assert "Clearing search must restore all category headers" in lazy_test
+assert "Collapse/re-expand must not add duplicate field cards" in lazy_test
+assert "Scrolling through the complete editor must materialize all 105 fields" in lazy_test
+assert "canonical registry order within each category" in lazy_test
+assert "first-appearance order" in lazy_test
+assert "waitForIdleSync" not in lazy_test and "runOnMainSync" not in lazy_test
+assert "saveGlobalProfile" not in lazy_test and "saveCloneProfile" not in lazy_test
+assert "saveLocationFields" not in lazy_test and "setCloneSafeDefault" not in lazy_test
+assert "performClick()" in lazy_test and "scroll.scrollBy(0, step)" in lazy_test
+assert "scrollUntilFirstCategoryMaterialized(activity)" in lazy_test
+assert "Zero" in lazy_test and "prefetch window." in lazy_test
+assert "ProfileFieldRegistry.all()" in lazy_test
+assert "veyra.profile.field:" in lazy_test and "veyra.profile.category:" in lazy_test
+
+
+# Persian field-help explanations are exhaustive against the live canonical registry.
+note_method = editor.split("private String displayFieldNote", 1)[1].split(
+    "private String displayFieldLabel", 1
+)[0]
+canonical_notes = set(re.findall(
+    r'add\(fields,\s*"[^"]+",\s*ValueType\.\w+,\s*Capability\.\w+,\s*[^,]+,\s*"[^"]*",\s*"([^"]*)"\);',
+    registry,
+))
+canonical_notes = {note for note in canonical_notes if note}
+localized_notes = set(re.findall(r'case "([^"]+)":\s*return "', note_method))
+assert len(canonical_notes) >= 80, (
+    f"Expected the full current set of unique field-note explanations, found {len(canonical_notes)}"
+)
+assert canonical_notes == localized_notes, (
+    "Every distinct canonical ProfileFieldRegistry note must have exactly one explicit Persian mapping; "
+    f"missing={sorted(canonical_notes - localized_notes)!r}, "
+    f"stale={sorted(localized_notes - canonical_notes)!r}"
+)
+assert "if (!fa) return field.note;" in note_method, (
+    "English Help must retain the exact canonical field.note explanation."
+)
+assert "توضیح فارسی این فیلد هنوز" in note_method, (
+    "Unknown future notes must fail visibly rather than silently leaking English into Persian UI."
+)
+search_index = editor.split("private void prepareFieldPresentationIndex", 1)[1].split(
+    "private void materializeCategory", 1
+)[0]
+help_dialog = editor.split("private void showFieldHelp", 1)[1].split(
+    "private void addSearchControls", 1
+)[0]
+assert "displayFieldNote(field)" in search_index and "field.note" not in search_index, (
+    "Persian search must index the localized field explanation."
+)
+assert "displayFieldNote(field)" in help_dialog and ".append(field.note)" not in help_dialog, (
+    "The Help dialog must display the localized field explanation."
+)
+
+# The Clone header must use a validated composite identity and CloneStore's canonical Space helper.
+assert "packageName.equals(entry.packageName) && userId == entry.userId" in editor
+assert "cloneSpaceNumber = entry.getSpaceNumber();" in editor
+identity_header = editor.split("TextView identity = new TextView(this);", 1)[1].split(
+    "root.addView(identity);", 1
+)[0]
+assert "cloneDisplayName" in identity_header and "cloneSpaceNumber" in identity_header
+assert "packageName" in identity_header
+assert "userId + 1" not in editor, "Do not duplicate canonical Space-number arithmetic in the editor."
+
+
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_dashboard' in editor
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_spaces' in editor
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_add' in editor
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_vpn' in editor
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_settings' in editor
+assert 'android.widget.ImageView icon = new android.widget.ImageView(this);' in editor
+assert 'glyph.setText(glyphText)' not in editor
+assert 'setContentDescription(label)' in editor
+assert 'categoryIconResource(categoryKey)' in editor
+assert 'categoryIconResource(field.category)' in editor
+assert 'setCompoundDrawablesRelative(' in editor
+assert 'ic_vv_nav_chevron_down' in editor and 'ic_vv_nav_chevron_right' in editor
+assert '🌐' not in editor and '📍' not in editor and '📱' not in editor and '🔒' not in editor
+assert '((TextView) view).setText((expanded ?' not in editor
+
+
+vector_root = Path("app/src/main/res/drawable")
+for icon in (
+    "ic_vv_settings_global.xml", "ic_vv_settings_location.xml",
+    "ic_vv_settings_launcher.xml", "ic_vv_category_network.xml",
+    "ic_vv_category_identity.xml", "ic_vv_category_browser.xml",
+    "ic_vv_category_privacy.xml", "ic_vv_settings_security.xml",
+    "ic_vv_nav_dashboard.xml", "ic_vv_nav_spaces.xml", "ic_vv_nav_add.xml",
+    "ic_vv_nav_vpn.xml", "ic_vv_nav_settings.xml",
+    "ic_vv_nav_chevron_down.xml", "ic_vv_nav_chevron_right.xml",
+):
+    xml = (vector_root / icon).read_text(encoding="utf-8")
+    assert "<vector " in xml and 'android:width="24dp"' in xml and "android:pathData=" in xml, (
+        f"Invalid or incomplete Profile Editor VectorDrawable: {icon}"
+    )
+
+print("PASS: Global and per-Clone editor is generated from the canonical registry.")
+print("PASS: Effective source, capability, validation and status are displayed per field.")
+print("PASS: Adapter mapping, API support, privacy class and readback method are visible for every registry-generated field.")
+print("PASS: Clone editor displays only profile-fresh last-readback metadata and labels it as historical, not live-process proof.")
+print("PASS: Restricted and observed-only fields are read-only; editable writes are validated and asynchronous.")
+print("PASS: Reset-to-Global and explicit Clone Safe Default use field-scoped persistence.")
+print("PASS: Settings and Clone profile entry points open the complete editor.")
