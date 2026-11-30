@@ -147,15 +147,15 @@ print("PASS: About shows installed build information and honest capability/suppo
 
 # All remaining Clone/detail-sheet geometry uses density-independent spacing.
 for marker in (
-    "root.setPadding(dp(42), dp(32), dp(42), dp(48));",
+    "root.setPadding(dp(16), dp(16), dp(16), dp(24));",
     "btnSetLoc.setPadding(dp(42), dp(22), dp(42), dp(22));",
     "infoCol.setPadding(dp(24), 0, dp(24), 0);",
-    "new LinearLayout.LayoutParams(dp(120), dp(120))",
+    "new LinearLayout.LayoutParams(dp(88), dp(88))",
     "cfgHeader.setPadding(0, dp(36), 0, dp(24));",
-    "int btnW = Math.max(dp(1), (getResources().getDisplayMetrics().widthPixels - dp(120)) / 3);",
-    "wrap.setPadding(dp(12), dp(16), dp(12), dp(16));",
-    "new LinearLayout.LayoutParams(dp(144), dp(144))",
-    "tv.setPadding(0, dp(10), 0, 0);",
+    "int availableActionWidth = Math.max(dp(1), getResources().getDisplayMetrics().widthPixels - dp(48));",
+    "wrap.setPadding(dp(6), dp(8), dp(6), dp(8));",
+    "new LinearLayout.LayoutParams(dp(54), dp(54))",
+    "tv.setPadding(dp(3), dp(6), dp(3), 0);",
     "box.setPadding(dp(48), dp(32), dp(48), dp(16));",
     "lp.topMargin = dp(10);",
 ):
