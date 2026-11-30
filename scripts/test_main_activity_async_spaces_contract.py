@@ -3,6 +3,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 source = (root / "app/src/main/java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
+icon_loader = (root / "app/src/main/java/com/veyravault/space/ui/AppIconLoader.java").read_text(encoding="utf-8")
 
 assert "AsyncCloneRepository.getInstance(getApplicationContext())" in source
 assert "repository.loadClones" in source
@@ -75,3 +76,27 @@ print("PASS: MainActivity uses strict asynchronous repository reads for Spaces a
 print("PASS: The Spaces Global profile banner opens the registry-driven all-fields editor.")
 print("PASS: Collapse/expand actions are commit-aware and preserve the last rendered UI on read failure.")
 print("PASS: Clone provisioning and uninstall work are delegated to the shared Engine operation queue.")
+
+# Clone icons must never block Spaces rendering: exact package lookups are bounded,
+# coalesced, cached and delivered only to still-matching weakly referenced targets.
+assert source.count("AppIconLoader.load(") == 3
+assert "loadAppIcon(" not in source
+assert "getApplicationIcon(" not in source
+assert "PackageManager" not in source
+for token in (
+    "private static final int CACHE_CAPACITY = 96",
+    "new LruCache<String, Drawable.ConstantState>(CACHE_CAPACITY)",
+    "Executors.newFixedThreadPool(2",
+    "WeakReference<ImageView>",
+    "IN_FLIGHT",
+    "target.setTag(packageName)",
+    "target.setImageResource(fallbackDrawableResource)",
+    "PackageManager manager = workerContext.getPackageManager()",
+    "manager.getApplicationIcon(requestedPackage)",
+    "requestedPackage.equals(tag)",
+    "newDrawable(result, image)",
+    "WORKERS.execute(() ->",
+    "MAIN.post(() ->",
+    "PackageManager.NameNotFoundException | RuntimeException",
+):
+    assert token in icon_loader, f"Async icon loader contract missing: {token}"
