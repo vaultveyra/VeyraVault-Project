@@ -2247,3 +2247,36 @@ B. Make the Global/Clone context visible in the header, including exact validate
 C. Give the identity and precedence explanation consistent rounded surfaces and spacing, without removing either.
 D. Keep all controls, summary/search, categories, lazy materialization and bottom navigation behavior intact.
 E. Add a source contract that asserts reuse of existing brand/wave resources, explicit scope copy and Clone identity metadata, while guarding lazy rendering and existing controls.
+
+
+33. GLOBAL / CLONE EDITOR BRAND HEADER IMPLEMENTATION (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — full CI and screenshot review required.
+Spec-first:
+- Section 32 above was committed before implementation and defines the complete scope and acceptance criteria.
+Implementation:
+- ProfileDocumentEditorActivity now reuses the existing Settings Hub bg_settings_wave and ic_veyra_shield_mark assets; no duplicate artwork was added.
+- Header shows VeyraVault brand + tagline, page title and explicit scope chip: GLOBAL APP SETTINGS / تنظیمات اصلی VeyraVault or CLONE-SPECIFIC SETTINGS / تنظیمات اختصاصی Clone.
+- Clone mode includes validated Clone display name, package name and canonical Space number in the header. Existing registry validation remains the source of that identity; no arithmetic or unvalidated intent-only identity is used.
+- The identity/context banner remains as a separate readable card; the per-field precedence explanation remains separate with consistent rounded surfaces and spacing.
+- Existing isolation boundary, location controls, Clone runtime/readback summaries, summary, search, category order, vector category/field icons, lazy materialization, field-level async persistence and bottom navigation are unchanged by intent.
+- No profile schema/resolver/storage/runtime, CloneStore, Engine, location hook, account/session/token/cookie, lock, VPN, Room, manifest permission or app-private data code was changed.
+Commits:
+- Visual refinement specification: c850986c826d7198e7c1c1a4171bce0c83903344.
+- Editor branded header implementation: 6b80cb09415c65147e274c14336e1b2fe7878b9c.
+- Source-contract assertions: 5d2bcb478aa5d1c813a1786cf260c03ba48077ca.
+Contract changes:
+- Assert existing wave and shield assets are reused.
+- Assert Global/Clone scope labels and Clone name/package/Space metadata are present in the header.
+- Assert identity and precedence cards remain.
+- Assert buildEditor calls the header builder and does not eagerly call buildFieldCard; the 105-field lazy-materialization invariant remains.
+- Update the identity-card contract to the new explicit layout-params addView call.
+Verification:
+- No CI run has yet been observed for the final combined head after these three commits. Do not infer source-contract or Android compile success.
+- The preceding Run #1679 remains green evidence for the semantic vector-icon implementation before this new branded-header change; it does not validate section 33.
+- Required next: inspect the exact latest feature-branch commit and associated PR workflow; confirm updated source-contract test passes, then inspect full Android14/API21/API27 and APK audit results.
+- Capture/review screenshots for Persian RTL and English LTR. No pixel-perfect visual-parity claim until actual screenshots are inspected.
+Task state:
+- IMPLEMENTED_NOT_VERIFIED: Global/Clone branded header and context.
+- IMPLEMENTED_NOT_VERIFIED: updated source-contract assertions.
+- VERIFIED on prior head only: 105-field lazy materialization, bilingual rendering, 142/142 Android14 suite, API21/API27 and unsigned APK audit (Run #1679).
+- NOT_VERIFIED on new head: source-contract, compilation, instrumentation, screenshots and physical Huawei DUB-LX1.
