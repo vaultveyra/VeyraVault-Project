@@ -928,7 +928,8 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         for (ProfileFieldRegistry.Field field : ProfileFieldRegistry.all()) {
             ProfileDocument current = cloneMode ? cloneDocument : globalDocument;
             ProfileDocument.FieldState storedState = current == null ? null : current.state(field.key);
-            if (storedState != null && storedState != ProfileDocument.FieldState.INHERIT_GLOBAL) saved++;
+            if ((current != null && current.contains(field.key))
+                    || (storedState != null && storedState != ProfileDocument.FieldState.INHERIT_GLOBAL)) saved++;
             if (field.editable && !isLocationIdentityField(field.key)) configurable++;
             ProfileFieldRegistry.ApplyStatus status = displayStatuses.get(field.key);
             if (status == ProfileFieldRegistry.ApplyStatus.NOT_TESTED
@@ -940,15 +941,21 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         metrics.setOrientation(LinearLayout.HORIZONTAL);
         metrics.setGravity(android.view.Gravity.CENTER_VERTICAL);
         metrics.setPadding(0, dp(14), 0, dp(4));
+        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        first.setMargins(0, 0, dp(4), 0);
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        second.setMargins(dp(2), 0, dp(2), 0);
+        LinearLayout.LayoutParams third = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        third.setMargins(dp(4), 0, 0, 0);
         metrics.addView(metricCard(saved, fa ? "ذخیره‌شده" : "Saved",
-                UiPalette.success(this), UiPalette.successSurface(this)),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                UiPalette.success(this), UiPalette.successSurface(this)), first);
         metrics.addView(metricCard(configurable, fa ? "قابل تنظیم" : "Configurable",
-                UiPalette.accent(this), UiPalette.accentSurface(this)),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                UiPalette.accent(this), UiPalette.accentSurface(this)), second);
         metrics.addView(metricCard(review, fa ? "نیازمند بررسی" : "Review",
-                UiPalette.warning(this), UiPalette.accentSurface(this)),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                UiPalette.warning(this), UiPalette.accentSurface(this)), third);
         root.addView(metrics);
     }
 
@@ -975,7 +982,6 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         caption.setTextColor(UiPalette.textPrimary(this));
         caption.setGravity(android.view.Gravity.CENTER);
         card.addView(caption);
-        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) card.getLayoutParams();
         return card;
     }
 
