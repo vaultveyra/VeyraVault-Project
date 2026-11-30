@@ -5314,3 +5314,38 @@ Checklist:
 [ ] ICON_CACHE_BOUNDED_AND_STALE_TARGET_GUARDED.
 [ ] SPACES_ICON_LOADING_CONTRACT_UPDATED.
 [ ] EXACT_HEAD_CI_AND_SCROLL_PERFORMANCE_REVIEW_RECORDED.
+
+54.0.10 IMPLEMENTATION RECORD — BOUNDED ASYNCHRONOUS CLONE ICON LOADING (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED pending execution of exact-head CI and runtime scrolling checks.
+
+Source:
+- Added app/src/main/java/com/veyravault/space/ui/AppIconLoader.java.
+- AppIconLoader current blob: 45829d26beef1cfee2e326996687313a12f24422; creation commit: 864748a62ed65c5b84f7d388a431f608521b1ce1.
+- MainActivity.java current blob: 98e4e3eebff259707b1861fa24b1db75fe3bb95b; the synchronous loadAppIcon() helper and all three PackageManager icon calls on view construction were removed.
+- MainActivity invokes AppIconLoader.load(...) for collapsed previews, Clone tiles and the configuration sheet.
+- MainActivity no longer imports or references PackageManager for synchronous icon lookup.
+- Loader has a two-worker bounded executor, a 96-entry LruCache of Drawable.ConstantState, in-flight coalescing by exact package name, WeakReference<ImageView> targets, immediate bundled fallback, a package-name tag guard and main-thread delivery of a fresh Drawable instance.
+- Package lookup is limited to explicit Clone packages passed by the already validated UI; no package enumeration is performed.
+
+Regression contract:
+- scripts/test_main_activity_async_spaces_contract.py current blob: 90f653bd6d30202dd40ec60c53cf1e82d1fff2a3; test update commit: 63c7108741ee4430bdeb09f52603424561758290.
+- The already wired Python contract now asserts exactly three async loader call sites, absence of the synchronous MainActivity helper/PackageManager lookup, bounded cache/worker count, coalescing, weak targets, immediate fallback, exact package tag check and UI-thread delivery.
+- Existing async repository, Space collapse, GMS queue, Clone launch, provisioning and uninstall assertions remain in the same test.
+
+Safety/performance boundaries:
+- Icon failure displays the local fallback and does not imply the package is installed or launchable.
+- Clone click/launch/configuration action routes are unchanged and still use exact packageName + userId.
+- The loader never changes CloneStore, IDs, reservation journal, Engine state, profile values, accounts, credentials, sessions, app data or permissions.
+- No network, remote image, bitmap prefetch, full package scan or main-thread PackageManager icon read was added.
+- Cache remains bounded and the executor has exactly two worker threads; targets are weakly held while a package request is in flight.
+- Source is reviewed and read back; the Python test contract has not yet been executed by CI on the current head. No physical-device scroll timing is claimed.
+
+Checklist:
+[ x ] APP_ICON_BACKGROUND_LOADING_IMPLEMENTED.
+[ x ] ICON_CACHE_BOUNDED_AND_STALE_TARGET_GUARDED.
+[ x ] SPACES_ICON_LOADING_CONTRACT_UPDATED.
+[ ] EXACT_HEAD_CI_AND_SCROLL_PERFORMANCE_REVIEW_RECORDED.
+
+PR governance at record:
+- PR #4 head: 63c7108741ee4430bdeb09f52603424561758290; state OPEN, Draft true, merged false, base main.
+- Main was not modified directly.
