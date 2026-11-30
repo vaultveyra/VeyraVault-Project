@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -70,10 +71,14 @@ public class SettingsHubActivity extends BaseActivity {
                 AppIconNameActivity.class);
 
         addSectionTitle(root, fa ? "پروفایل‌های محیط" : "Environment Profiles", "");
-        addRow(root, "◎", fa ? "تنظیمات اصلی VeyraVault" : "VeyraVault Global App Settings",
+        addRow(root, "◎", fa ? "تنظیمات اصلی VeyraVault" : "Global App Settings",
                 fa ? "مقادیر پایه مشترک برای Cloneهایی که Override معتبر ندارند"
-                   : "Complete Environment Profile (All Fields): shared baseline values for Clones without valid overrides",
+                   : "Shared defaults for Clones without valid overrides",
                 ProfileDocumentEditorActivity.class, true);
+        addRow(root, "▦", fa ? "تنظیمات Cloneها" : "Clone Settings",
+                fa ? "پروفایل مستقل برای هر برنامه و شماره فضا؛ از بخش فضاها انتخاب کنید"
+                   : "Independent profile for each app and space; choose a Clone in Spaces",
+                MainActivity.class);
         addRow(root, "⌖", fa ? "موقعیت مکانی و کنترل‌های سازگاری" : "Advanced Location & Legacy Controls",
                 fa ? "مدیریت Master GPS و تنظیمات سازگاری قدیمی؛ مستقل از پروفایل کامل"
                    : "Manage Master GPS and legacy-compatible controls separately",
@@ -155,6 +160,11 @@ public class SettingsHubActivity extends BaseActivity {
         lockColumn.setGravity(Gravity.CENTER);
         lockColumn.setPadding(dp(14), 0, 0, 0);
         lockColumn.addView(createImmediateLockSwitch(fa));
+        ImageView lockIcon = new ImageView(this);
+        lockIcon.setImageResource(android.R.drawable.ic_lock_lock);
+        lockIcon.setColorFilter(UiPalette.accent(this));
+        lockIcon.setContentDescription(fa ? "نماد قفل فوری" : "Instant Lock icon");
+        lockColumn.addView(lockIcon, new LinearLayout.LayoutParams(dp(22), dp(22)));
         TextView lockLabel = new TextView(this);
         lockLabel.setText(fa ? "قفل فوری" : "Instant Lock");
         lockLabel.setTextSize(11f);
@@ -263,13 +273,14 @@ public class SettingsHubActivity extends BaseActivity {
         LinearLayout card = createCard();
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        TextView glyph = new TextView(this);
-        glyph.setText(icon);
-        glyph.setTextSize(21f);
-        glyph.setTextColor(UiPalette.accent(this));
-        glyph.setGravity(Gravity.CENTER);
-        glyph.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_lightblue);
-        card.addView(glyph, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        ImageView glyph = new ImageView(this);
+        glyph.setImageResource(iconResource(heading));
+        glyph.setColorFilter(UiPalette.accent(this));
+        glyph.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        glyph.setPadding(dp(10), dp(10), dp(10), dp(10));
+        glyph.setBackground(roundFill(UiPalette.accentSurface(this), dp(15)));
+        glyph.setContentDescription(heading);
+        card.addView(glyph, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
@@ -298,6 +309,18 @@ public class SettingsHubActivity extends BaseActivity {
         if (featured) {
             card.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_lightblue);
         }
+    }
+
+    private int iconResource(String heading) {
+        if (heading.contains("آیکون") || heading.contains("Launcher")) return android.R.drawable.ic_menu_gallery;
+        if (heading.contains("Global") || heading.contains("اصلی")) return android.R.drawable.ic_menu_preferences;
+        if (heading.contains("Clone") || heading.contains("کلون")) return android.R.drawable.ic_menu_view;
+        if (heading.contains("موقعیت") || heading.contains("Location")) return android.R.drawable.ic_menu_mylocation;
+        if (heading.contains("امنیت") || heading.contains("Security")) return android.R.drawable.ic_lock_lock;
+        if (heading.contains("مجوز") || heading.contains("Permission")) return android.R.drawable.ic_menu_info_details;
+        if (heading.contains("رزرو") || heading.contains("Reservation")) return android.R.drawable.ic_menu_recent_history;
+        if (heading.contains("هم‌پوشانی") || heading.contains("Overlap")) return android.R.drawable.ic_menu_sort_by_size;
+        return android.R.drawable.ic_menu_info_details;
     }
 
     private LinearLayout createCard() {
