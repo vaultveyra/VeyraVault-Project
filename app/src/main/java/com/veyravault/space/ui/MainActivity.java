@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
+import android.widget.ProgressBar;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -44,6 +45,10 @@ public class MainActivity extends BaseActivity {
 
     private LinearLayout spacesContainer;
     private ScrollView spacesScrollView;
+    private View spacesInitialPlaceholder;
+    private TextView spacesInitialStatus;
+    private TextView spacesInitialRetry;
+    private ProgressBar spacesInitialProgress;
     private final Handler spacesRenderHandler = new Handler(Looper.getMainLooper());
     private boolean fa;
     private AsyncCloneRepository repository;
@@ -282,12 +287,77 @@ public class MainActivity extends BaseActivity {
         spacesContainer = new LinearLayout(this);
         spacesContainer.setOrientation(LinearLayout.VERTICAL);
         spacesContainer.setPadding(dp(16), dp(4), dp(16), dp(18));
+        spacesInitialPlaceholder = createInitialSpacesPlaceholder();
+        spacesContainer.addView(spacesInitialPlaceholder);
         sv.addView(spacesContainer);
         root.addView(sv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         root.addView(createVeyraBottomNavigation(fa, "spaces"));
         setContentView(root);
+    }
+
+    private View createInitialSpacesPlaceholder() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(20), dp(22), dp(20), dp(22));
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(20));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        card.setBackground(surface);
+        card.setElevation(dp(1));
+
+        spacesInitialProgress = new ProgressBar(this);
+        spacesInitialProgress.setIndeterminate(true);
+        card.addView(spacesInitialProgress, new LinearLayout.LayoutParams(dp(28), dp(28)));
+
+        spacesInitialStatus = new TextView(this);
+        spacesInitialStatus.setText(fa ? "در حال بارگذاری فضاهای شما…" : "Loading your Spaces…");
+        spacesInitialStatus.setTextColor(UiPalette.textSecondary(this));
+        spacesInitialStatus.setTextSize(13f);
+        spacesInitialStatus.setGravity(Gravity.CENTER);
+        spacesInitialStatus.setPadding(0, dp(12), 0, dp(4));
+        card.addView(spacesInitialStatus);
+
+        spacesInitialRetry = new TextView(this);
+        spacesInitialRetry.setText(fa ? "تلاش مجدد" : "Try again");
+        spacesInitialRetry.setTextColor(UiPalette.onAccent(this));
+        spacesInitialRetry.setTextSize(13f);
+        spacesInitialRetry.setTypeface(Typeface.DEFAULT_BOLD);
+        spacesInitialRetry.setGravity(Gravity.CENTER);
+        spacesInitialRetry.setMinHeight(dp(44));
+        spacesInitialRetry.setPadding(dp(18), dp(8), dp(18), dp(8));
+        android.graphics.drawable.GradientDrawable retrySurface =
+                new android.graphics.drawable.GradientDrawable();
+        retrySurface.setColor(UiPalette.accent(this));
+        retrySurface.setCornerRadius(dp(14));
+        spacesInitialRetry.setBackground(retrySurface);
+        spacesInitialRetry.setVisibility(View.GONE);
+        spacesInitialRetry.setContentDescription(fa ? "تلاش مجدد برای بارگذاری فضاها"
+                : "Retry loading Spaces");
+        spacesInitialRetry.setOnClickListener(v -> {
+            spacesInitialRetry.setEnabled(false);
+            spacesInitialRetry.setVisibility(View.GONE);
+            spacesInitialProgress.setVisibility(View.VISIBLE);
+            spacesInitialStatus.setText(fa
+                    ? "در حال بارگذاری دوباره فضاها…"
+                    : "Retrying Spaces…");
+            refreshSpaces();
+        });
+        LinearLayout.LayoutParams retryParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        retryParams.topMargin = dp(12);
+        card.addView(spacesInitialRetry, retryParams);
+        return card;
+    }
+
+    private boolean isInitialSpacesPlaceholderVisible() {
+        return spacesContainer != null && spacesInitialPlaceholder != null
+                && spacesInitialPlaceholder.getParent() == spacesContainer
+                && spacesContainer.getChildCount() == 1;
     }
 
     private android.graphics.drawable.GradientDrawable globalProfileCardBackground() {
@@ -435,6 +505,10 @@ public class MainActivity extends BaseActivity {
         spacesScrollView.removeView(spacesContainer);
         spacesScrollView.addView(staged);
         spacesContainer = staged;
+        spacesInitialPlaceholder = null;
+        spacesInitialStatus = null;
+        spacesInitialRetry = null;
+        spacesInitialProgress = null;
         spacesScrollView.post(() -> {
             if (isCurrentRefresh(request) && spacesScrollView != null) {
                 spacesScrollView.scrollTo(0, Math.max(0, previousScrollY));
@@ -447,7 +521,16 @@ public class MainActivity extends BaseActivity {
         String message = fa ? "خواندن فهرست فضاها ناموفق بود؛ اطلاعات قبلی نمایش‌داده‌شده حفظ شد."
                 : "Could not read Spaces; the previously displayed data was preserved.";
         if (detail != null && !detail.trim().isEmpty()) message += " " + detail;
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        if (isInitialSpacesPlaceholderVisible()) {
+            spacesInitialProgress.setVisibility(View.GONE);
+            spacesInitialStatus.setText(fa
+                    ? "فضاها بارگذاری نشدند. اتصال یا وضعیت ذخیره‌سازی را بررسی و دوباره تلاش کنید."
+                    : "Spaces could not be loaded. Check storage availability and try again.");
+            spacesInitialRetry.setEnabled(true);
+            spacesInitialRetry.setVisibility(View.VISIBLE);
+        } else {
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        }
     }
 
     private Map<Integer, List<CloneStore.CloneEntry>> groupClonesBySpace(List<CloneStore.CloneEntry> clones) {
