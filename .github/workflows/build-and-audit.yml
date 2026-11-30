@@ -169,6 +169,9 @@ jobs:
         run: python3 scripts/test_dashboard_read_only_security_engine_contract.py
       - name: Test launcher icon and truthful About contract
         run: python3 scripts/test_launcher_icon_and_about_contract.py
+
+      - name: Test premium secondary detail screens and safety contracts
+        run: python3 scripts/test_secondary_detail_visual_system_contract.py
       - name: Test Add App picker UI contract
         run: python3 scripts/test_add_app_picker_ui_contract.py
 
