@@ -61,7 +61,13 @@ assert "SecurityManager.isSessionUnlocked(this)" in base
 # The language control and lock switch share the top header on all primary screens.
 for screen in (settings, main, dashboard, app_icon, about):
     assert "createLanguageAction(fa)" in screen
-    assert "createImmediateLockSwitch(fa)" in screen
+    assert "headerBackdrop()" in settings
+assert "roundStroke(UiPalette.surface(this), UiPalette.border(this)" in settings
+assert 'fa ? "قفل فوری" : "Instant Lock"' in settings
+assert "ImageView lockIcon" in settings
+assert 'fa ? "تنظیمات Cloneها" : "Clone Settings"' in settings
+assert "iconResource(heading)" in settings
+assert "createImmediateLockSwitch(fa)" in screen
 assert "addLanguageSection(root, fa)" not in settings
 assert "createLanguageAction(boolean fa)" in base
 assert "createImmediateLockSwitch(boolean fa)" in base
