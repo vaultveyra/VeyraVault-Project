@@ -196,6 +196,8 @@ public class PermissionsActivity extends BaseActivity {
 
                 Set<String> savedDenied = match.deniedPermissions == null
                         ? new HashSet<String>() : new HashSet<String>(match.deniedPermissions);
+                status.setText(fa ? "در حال خواندن مجوزهای همین Clone…" : "Reading permissions for this exact Clone…");
+                status.setTextColor(UiPalette.textSecondary(this));
                 loadPermissionRows(requestedPackage, true, savedDenied, status, rows);
             });
         }
