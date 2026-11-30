@@ -23,23 +23,14 @@ public class CompatibilityReportActivity extends BaseActivity {
         int muted = UiPalette.textSecondary(getApplicationContext());
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(48, 40, 48, 40);
+        root.setPadding(dp(16), dp(12), dp(16), dp(28));
+        root.setBackgroundColor(UiPalette.page(this));
 
-        TextView title = new TextView(this);
-        title.setText(fa ? "گزارش سازگاری" : "Compatibility report");
-        title.setTextSize(22);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setTextColor(ink);
-        root.addView(title);
-
-        TextView intro = new TextView(this);
-        intro.setText(fa
-                ? "این بررسی فقط اطلاعات تشخیصیِ قابل مشاهده برای برنامه را می‌خواند و هیچ تنظیم، مجوز، شبکه یا دادهٔ کلونی را تغییر نمی‌دهد."
-                : "Read-only diagnostics visible to the host app. No settings, permissions, network routes, or clone data are changed.");
-        intro.setTextSize(14);
-        intro.setTextColor(muted);
-        intro.setPadding(0, 16, 0, 24);
-        root.addView(intro);
+        root.addView(createVeyraDetailHeader(fa,
+                fa ? "گزارش سازگاری" : "Compatibility Report",
+                fa
+                        ? "بررسی تشخیصی فقط‌خواندنی؛ بدون تغییر تنظیمات، مجوزها، مسیر شبکه یا داده Clone"
+                        : "Read-only diagnostics; no settings, permissions, network routes or Clone data are changed"));
 
         diagnosticsRows = new LinearLayout(this);
         diagnosticsRows.setOrientation(LinearLayout.VERTICAL);
@@ -53,6 +44,8 @@ public class CompatibilityReportActivity extends BaseActivity {
         Button cloneDiagnostics = new Button(this);
         cloneDiagnostics.setAllCaps(false);
         cloneDiagnostics.setText(fa ? "عیب‌یابی اختصاصی Cloneها" : "Per-Clone App Diagnostics");
+        cloneDiagnostics.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_lightblue);
+        cloneDiagnostics.setTextColor(UiPalette.textPrimary(this));
         cloneDiagnostics.setOnClickListener(v ->
                 startActivity(new android.content.Intent(
                         CompatibilityReportActivity.this, AppCompatibilityDiagnosticsActivity.class)));
@@ -68,9 +61,23 @@ public class CompatibilityReportActivity extends BaseActivity {
         root.addView(footer);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(UiPalette.page(this));
         scroll.addView(root);
         setContentView(scroll);
         loadCompatibilitySnapshot(ink);
+    }
+
+    private android.graphics.drawable.GradientDrawable reportRowSurface() {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(UiPalette.surfaceElevated(this));
+        surface.setCornerRadius(dp(15));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        return surface;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void loadCompatibilitySnapshot(final int ink) {
@@ -96,8 +103,9 @@ public class CompatibilityReportActivity extends BaseActivity {
                                 + "  •  " + status + "\n" + item.detail);
                         row.setTextSize(14);
                         row.setTextColor(ink);
-                        row.setPadding(24, 20, 24, 20);
-                        row.setBackgroundColor(UiPalette.surfaceSecondary(getApplicationContext()));
+                        row.setPadding(dp(14), dp(13), dp(14), dp(13));
+                        row.setBackground(reportRowSurface());
+                        row.setElevation(dp(1));
                         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                         lp.bottomMargin = 16;
