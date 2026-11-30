@@ -5048,3 +5048,43 @@ Task state:
 - IMPLEMENTED_NOT_VERIFIED after implementation and source test commit.
 - VERIFIED_FOR_CI only after exact-head full workflow passes.
 - VERIFIED_ON_DEVICE only after actual map gestures, lock verification and visual checks on device.
+
+54.0.2 DOC-FIRST IMPLEMENTATION SLICE — SPACES RESPONSIVE VISUAL REFINEMENT (2026-11-30)
+Status: SPEC_RECORDED; source edits for this slice are not yet authorized until this text is read back and confirmed.
+Purpose: move the existing Spaces page toward the two-reference visual system while improving responsiveness and perceived speed, without changing any Clone operation or repository semantics.
+
+Exact scope:
+- File: app/src/main/java/com/veyravault/space/ui/MainActivity.java
+- Current source blob at specification: df37b6dbbca8457834f51717ead86f2a68c9e146.
+- Preserve the existing brand header, language and quick-lock actions, canonical Global Profile banner, Spaces title, collapse/expand-all control, async repository reads, per-Space cards, GMS status/control, per-Clone launch/configuration actions, five-destination navigation, and every existing transaction/repository call.
+- Improve visual semantics on Space cards: use UiPalette semantic tokens for primary/secondary status chips and badges rather than fixed light-only hex colors; preserve GMS status distinctions and disabled/loading states. Do not represent an unknown GMS result as enabled or successful.
+- Make the Clone tile grid responsive to available content width, with a conservative minimum tile width and bounded column count. Compute cell widths from the measured/available content area, not raw device pixel width or a hard-coded three-column assumption. Keep every Clone tile bound to the exact existing CloneEntry and exact packageName + userId.
+- Improve card/tile hierarchy, touch targets, accessible labels, and Persian RTL/English LTR text alignment without changing which click launches a Clone versus opens its configuration sheet.
+- Use dp-converted spacing consistently for any changed measurements; do not introduce large images, blur, expensive shadows, synchronous package enumeration, or main-thread Engine/repository work.
+- Do not change any profile values, Global/Clone precedence, CloneStore records, Space numbers, reservation journal, Engine GMS semantics, clone launch/uninstall/provisioning order, permissions, sessions, accounts, or data.
+- DashboardActivity at current branch already has a page-specific card composition, live Tehran/New York clocks, device/network metadata, real registry counts, effective profile summary and read-only security/Engine summary; do not replace these with sample values. Its visual refinement remains a separate future slice if visual evidence identifies a gap.
+
+Acceptance criteria for this slice:
+1. MainActivity compiles on the project's min API 21 configuration; no API newer than 21 is used without a guard.
+2. All registered Space cards remain ordered and keyed by their actual Space numbers; collapsed state remains repository-backed and is unchanged.
+3. Clone tile selection and configuration retain exact packageName + userId; all existing click routes and confirmations remain intact.
+4. GMS chip remains asynchronously read and toggled through EngineOperationQueue only; unknown/failure remains visibly unknown and cannot be toggled as if verified.
+5. Grid layout adapts to narrow and wide content widths without clipped labels, overflow or zero/negative cell widths; no forced extra column when content is too narrow.
+6. All changed colors use UiPalette semantic roles and remain legible in both System/Light/Dark themes.
+7. RTL/LTR order, touch targets, and screen-reader descriptions remain usable.
+8. Existing source contracts, Python test suite, Android instrumentation, API 21/API 27 jobs and release APK audit pass on the exact new head.
+9. PR #4 remains OPEN + DRAFT + UNMERGED; main and all persistent app/runtime data remain untouched.
+
+Rollback:
+- Revert only the MainActivity presentation-only commit if any visual, compile, layout, navigation or regression check fails. Never revert unrelated commits or modify persistent app data as a rollback strategy.
+
+Evidence baseline:
+- MainActivity.java blob df37b6dbbca8457834f51717ead86f2a68c9e146 was reviewed at the current feature head.
+- Existing code already renders per-Space cards and Clone tiles, but uses fixed 3-column sizing, hard-coded light-only colors in some chips, and some raw pixel-like layout values. These are the narrow presentation issues targeted here.
+- The latest user-confirmed CI run #1690 (46500222518) has successful unsigned-build/audit and isolated signing jobs and provides unsigned, instrumentation-report and signed-release artifacts. This run predates this slice and cannot verify its source changes.
+
+Implementation checklist update:
+[ x ] DASHBOARD_SOURCE_BASELINE_REVIEWED: current DashboardActivity contains page-specific real-data cards and async read paths; it is not treated as "all screens complete".
+[ ] SPACES_RESPONSIVE_VISUAL_SLICE_IMPLEMENTED.
+[ ] SPACES_VISUAL_AND_ACTION_REGRESSION_VERIFIED.
+[ ] ALL_SCREEN_DESIGN_AND_IMPLEMENTATION: remains open for all other Activities listed in section 54.0.
