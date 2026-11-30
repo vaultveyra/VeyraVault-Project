@@ -275,11 +275,29 @@ assert "displayFieldNote(field)" in help_dialog and ".append(field.note)" not in
 assert "packageName.equals(entry.packageName) && userId == entry.userId" in editor
 assert "cloneSpaceNumber = entry.getSpaceNumber();" in editor
 identity_header = editor.split("TextView identity = new TextView(this);", 1)[1].split(
-    "root.addView(identity);", 1
+    "root.addView(identity, identityParams);", 1
 )[0]
 assert "cloneDisplayName" in identity_header and "cloneSpaceNumber" in identity_header
 assert "packageName" in identity_header
 assert "userId + 1" not in editor, "Do not duplicate canonical Space-number arithmetic in the editor."
+
+editor_header = editor.split("private void addEditorHeader()", 1)[1].split(
+    "private android.graphics.drawable.GradientDrawable editorSurface", 1
+)[0]
+assert "R.drawable.bg_settings_wave" in editor_header
+assert "R.drawable.ic_veyra_shield_mark" in editor_header
+assert '"GLOBAL APP SETTINGS"' in editor_header
+assert '"CLONE-SPECIFIC SETTINGS"' in editor_header
+assert "cloneDisplayName" in editor_header and "packageName" in editor_header
+assert "cloneSpaceNumber" in editor_header
+assert "addEditorHeader();" in editor.split("private void buildEditor()", 1)[1].split(
+    "private void prepareFieldPresentationIndex", 1
+)[0]
+assert "root.addView(identity, identityParams);" in editor
+assert "root.addView(explanation, explanationParams);" in editor
+assert "buildFieldCard(" not in editor.split("private void buildEditor()", 1)[1].split(
+    "private void prepareFieldPresentationIndex", 1
+)[0], "Branding must not regress lazy 105-field materialization."
 
 
 assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_dashboard' in editor
