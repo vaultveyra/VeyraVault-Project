@@ -40,6 +40,7 @@ for marker in (
     "UiPalette.accent(this)",
     "Math.min(dp(320), availableWidth)",
     "SecurityManager.getLockMode(this)",
+    "styleVeyraPrimaryAction(btn)",
     "SecurityManager.setLockCredential(",
     "SecurityManager.verifyCredential(",
     "SecurityManager.getCredentialLockoutRemainingMillis(this)",
@@ -88,6 +89,7 @@ for forbidden in (
     "Color.WHITE",
     "Color.GRAY",
     "720, 720",
+    "btn.setBackgroundResource(R.drawable.bg_pill_blue);",
 ):
     assert forbidden not in lock, f"Fixed lock-screen presentation value remains: {forbidden}"
 for forbidden in ("#CBD5E1", "#2563EB", "#60A5FA"):
@@ -109,6 +111,13 @@ assert "content.setVisibility(expanded ? View.VISIBLE : View.GONE)" in hub
 assert "content.setImportantForAccessibility" in hub
 for category in ("Personalization", "Environment Profiles", "Security & Privacy", "Tools & Diagnostics"):
     assert category in hub
+
+# Appearance choice radios use the shared semantic selection tint and minimum target.
+radio_start = hub.index("private RadioButton makeRadio(String text)")
+radio_end = hub.index("private void addFutureBackupSection", radio_start)
+radio_builder = hub[radio_start:radio_end]
+assert "button.setButtonTintList(veyraSelectionTint());" in radio_builder
+assert "button.setMinHeight(dp(48));" in radio_builder
 
 # Global Environment is visibly disclosed as a legacy/Master GPS surface, not the canonical profile editor.
 assert "createVeyraDetailHeader(fa," in global_env
