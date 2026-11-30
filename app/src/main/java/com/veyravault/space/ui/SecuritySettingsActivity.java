@@ -69,6 +69,9 @@ public class SecuritySettingsActivity extends BaseActivity {
 
         antiUninstallSwitch = new CheckBox(this);
         antiUninstallSwitch.setText(fa ? "فعال‌سازی دسترسی مدیر دستگاه اندروید" : "Enable Android Device Admin");
+        antiUninstallSwitch.setTextColor(UiPalette.textPrimary(this));
+        antiUninstallSwitch.setButtonTintList(veyraSelectionTint());
+        antiUninstallSwitch.setMinHeight(dp(48));
         antiUninstallSwitch.setChecked(VaultDeviceAdminReceiver.isAntiUninstallActive(this));
         antiUninstallSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
@@ -94,6 +97,7 @@ public class SecuritySettingsActivity extends BaseActivity {
         Button btnPattern = new Button(this);
         btnPattern.setAllCaps(false);
         btnPattern.setText(fa ? "تنظیم قفل الگو (Pattern Lock)" : "Set Pattern Lock");
+        styleVeyraPrimaryAction(btnPattern);
         btnPattern.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -107,6 +111,7 @@ public class SecuritySettingsActivity extends BaseActivity {
         Button btnPin = new Button(this);
         btnPin.setAllCaps(false);
         btnPin.setText(fa ? "تنظیم رمز پین عددی (PIN Code)" : "Set Numeric PIN Lock");
+        styleVeyraSecondaryAction(btnPin);
         btnPin.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -120,6 +125,7 @@ public class SecuritySettingsActivity extends BaseActivity {
         Button btnDisableLock = new Button(this);
         btnDisableLock.setAllCaps(false);
         btnDisableLock.setText(fa ? "غیرفعال کردن قفل برنامه" : "Disable App Lock");
+        styleVeyraWarningAction(btnDisableLock);
         btnDisableLock.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -161,6 +167,8 @@ public class SecuritySettingsActivity extends BaseActivity {
             option.setText(timeoutLabels[i]);
             option.setTextSize(13f);
             option.setTextColor(UiPalette.textPrimary(this));
+            option.setButtonTintList(veyraSelectionTint());
+            option.setMinHeight(dp(44));
             backgroundTimeoutChoices.addView(option);
         }
         backgroundTimeoutChoices.setOnCheckedChangeListener((group, checkedId) -> {
@@ -206,6 +214,7 @@ public class SecuritySettingsActivity extends BaseActivity {
         Button openLauncherOptions = new Button(this);
         openLauncherOptions.setAllCaps(false);
         openLauncherOptions.setText(fa ? "انتخاب آیکون و نام" : "Choose Icon & Label");
+        styleVeyraSecondaryAction(openLauncherOptions);
         openLauncherOptions.setOnClickListener(v ->
                 startActivity(new Intent(SecuritySettingsActivity.this, AppIconNameActivity.class)));
         cardDisguise.addView(openLauncherOptions);
