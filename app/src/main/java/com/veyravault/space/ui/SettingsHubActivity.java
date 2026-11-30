@@ -154,7 +154,7 @@ public class SettingsHubActivity extends BaseActivity {
         lockColumn.setPadding(dp(14), 0, 0, 0);
         lockColumn.addView(createImmediateLockSwitch(fa));
         ImageView lockIcon = new ImageView(this);
-        lockIcon.setImageResource(android.R.drawable.ic_lock_lock);
+        lockIcon.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_lock);
         lockIcon.setColorFilter(UiPalette.accent(this));
         lockIcon.setContentDescription(fa ? "نماد قفل فوری" : "Instant Lock icon");
         lockColumn.addView(lockIcon, new LinearLayout.LayoutParams(dp(22), dp(22)));
@@ -249,11 +249,30 @@ public class SettingsHubActivity extends BaseActivity {
 
     private void addFutureBackupSection(LinearLayout root, boolean fa) {
         LinearLayout card = createCard();
-        card.addView(cardTitle(fa ? "پشتیبان‌گیری و بازیابی داده‌ها" : "Backup & Restore"));
-        card.addView(bodyText(fa
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(com.veyravault.space.R.drawable.ic_vv_settings_backup);
+        icon.setColorFilter(UiPalette.accent(this));
+        icon.setPadding(dp(9), dp(9), dp(9), dp(9));
+        icon.setBackground(roundFill(UiPalette.accentSurface(this), dp(14)));
+        icon.setContentDescription(fa ? "نماد پشتیبان‌گیری" : "Backup and restore icon");
+        card.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(dp(12), 0, 0, 0);
+        copy.addView(cardTitle(fa ? "پشتیبان‌گیری و بازیابی داده‌ها" : "Backup & Restore"));
+        copy.addView(bodyText(fa
                 ? "جایگاه این قابلیت برای نسخه آینده رزرو شده است. هنوز هیچ پشتیبان‌گیری یا بازیابی انجام نمی‌شود و داده‌ای تغییر نمی‌کند."
                 : "Reserved for a future release. Backup and restore are not active yet; no data is read, written, exported or restored."));
-        root.addView(card);
+        card.addView(copy, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.setContentDescription(fa ? "پشتیبان‌گیری و بازیابی؛ قابلیت آینده و غیرفعال"
+                : "Backup & Restore; future-only and currently inactive");
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        root.addView(card, params);
     }
 
     private void addRow(LinearLayout root, int iconResource, String heading, String detail,
