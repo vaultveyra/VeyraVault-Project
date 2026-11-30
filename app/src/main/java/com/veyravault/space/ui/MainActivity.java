@@ -1023,8 +1023,13 @@ public class MainActivity extends BaseActivity {
         wrap.setElevation(dp(1));
         wrap.setClickable(true);
         wrap.setFocusable(true);
-        wrap.setLayoutParams(new ViewGroup.LayoutParams(
-                Math.max(dp(1), width - dp(8)), ViewGroup.LayoutParams.WRAP_CONTENT));
+        GridLayout.LayoutParams tileParams = new GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED, 1f),
+                GridLayout.spec(GridLayout.UNDEFINED, 1f));
+        tileParams.width = Math.max(dp(1), width - dp(8));
+        tileParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        tileParams.setMargins(dp(4), dp(4), dp(4), dp(4));
+        wrap.setLayoutParams(tileParams);
 
         android.graphics.drawable.GradientDrawable iconSurface =
                 new android.graphics.drawable.GradientDrawable();
