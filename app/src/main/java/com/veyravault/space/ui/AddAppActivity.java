@@ -149,13 +149,17 @@ public class AddAppActivity extends BaseActivity {
 
         final TextView batchBtn = new TextView(this);
         batchBtn.setText(fa ? "انتخاب چندگانه" : "Select multiple");
-        batchBtn.setTextColor(UiPalette.accent(this));
-        batchBtn.setBackgroundResource(R.drawable.bg_pill_lightblue);
-        batchBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
-        batchBtn.setMinHeight(dp(42));
+        batchBtn.setTextColor(UiPalette.textPrimary(this));
+        batchBtn.setBackground(batchSelectionSurface(false));
+        batchBtn.setPadding(dp(12), dp(9), dp(12), dp(9));
+        batchBtn.setMinHeight(dp(48));
+        batchBtn.setMinWidth(dp(104));
         batchBtn.setTextSize(11.5f);
         batchBtn.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         batchBtn.setGravity(Gravity.CENTER);
+        batchBtn.setContentDescription(fa
+                ? "تغییر حالت انتخاب چندگانه برنامه‌ها"
+                : "Toggle multi-select mode for apps");
         batchBtn.setOnClickListener(v -> {
             batchMode = !batchMode;
             batchSelected.clear();
@@ -163,6 +167,8 @@ public class AddAppActivity extends BaseActivity {
             batchBtn.setText(batchMode
                     ? (fa ? "لغو انتخاب" : "Cancel selection")
                     : (fa ? "انتخاب چندگانه" : "Select multiple"));
+            batchBtn.setTextColor(batchMode ? UiPalette.accent(this) : UiPalette.textPrimary(this));
+            batchBtn.setBackground(batchSelectionSurface(batchMode));
             renderGrid(currentQuery);
         });
         titleRow.addView(batchBtn);
@@ -243,6 +249,15 @@ public class AddAppActivity extends BaseActivity {
             }
             @Override public void afterTextChanged(Editable s) {}
         });
+    }
+
+    private android.graphics.drawable.GradientDrawable batchSelectionSurface(boolean active) {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(active ? UiPalette.accentSurface(this) : UiPalette.surfaceSecondary(this));
+        surface.setCornerRadius(dp(15));
+        surface.setStroke(dp(1), active ? UiPalette.accent(this) : UiPalette.border(this));
+        return surface;
     }
 
     private android.graphics.drawable.GradientDrawable searchFieldBackground() {
