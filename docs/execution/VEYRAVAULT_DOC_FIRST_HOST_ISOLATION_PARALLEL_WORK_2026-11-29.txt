@@ -4888,3 +4888,27 @@ Acceptance:
 5. Tests verify no set/request/revoke permission API, no CloneStore write and no package/user cross-fallback.
 
 This is read-only UI information and does not change security or permission state. Keep API 21 compatibility, PR4 open/draft/unmerged, and all prior safety rules.
+
+54.6.2 DOC-FIRST REFINEMENT SPEC — ASYNC EXACT-CLONE PERMISSION IDENTITY RESOLUTION (2026-11-30)
+Status: SPEC_RECORDED — after source review, the initial PermissionsActivity proposal still reads CloneStore.getClone() synchronously in onCreate. This is a responsiveness issue on the UI thread. Replace only this identity lookup with the existing AsyncCloneRepository.loadClones() strict asynchronous read before inspecting a Clone permission list.
+
+Scope:
+- Use AsyncCloneRepository.getInstance(applicationContext).loadClones(callback) when Intent includes any Clone identity extra.
+- Validate nonblank packageName and userId >= 0 before starting the repository read; partial or invalid identity produces an error and must not fall back to host permissions.
+- Find exactly one matching Clone by packageName AND userId from a successful non-null strict registry snapshot. If read fails, value is null, identity is absent or duplicate/ambiguous, fail closed. Do not query PackageManager for another package before exact identity is validated.
+- Only after a matching entry is returned may its displayName/Space number and a defensive copy of deniedPermissions be used to render the Clone-specific permission view.
+- Host mode remains a separate explicit route when neither pkg nor uid extras are present; it reads VeyraVault's own package only.
+- PackageManager package permission query and host grant check stay on the permission worker executor; no PackageManager inventory or CloneStore read is added to onCreate.
+- Use Activity-live guards before rendering callback results. The permission worker's generation and shutdown behavior remains.
+- Do not add any permission mutation API or CloneStore write.
+- Update the new source-contract test to require repository-backed identity validation and reject direct CloneStore.getClone in PermissionsActivity.
+- Also correct the stale test assertion from 54.6 test source: GlobalEnvironmentActivity is a legacy Master GPS/metadata screen and is not the canonical Clone → Global → System profile editor; remove that incorrect marker assertion. Continue guarding the actual Global-specific asynchronous APIs and commit/hook order.
+
+Acceptance:
+1. No CloneStore.getClone or direct CloneStore.readAllStrict executes on PermissionsActivity main thread.
+2. Clone permission query happens only after successful async registry read and exact two-part identity match.
+3. Invalid / partial / unknown identity cannot fall back to host or another Clone.
+4. Host permission mode works only with no Clone identity extras.
+5. Tests check strict async resolution, no cross-scope fallback, no writes and actual read-only Android status.
+
+This is a presentation/performance refinement and does not change Clone identity, profile state or permission state. Existing app/Clone data is untouched.
