@@ -2876,3 +2876,45 @@ Safety:
 - No test may uninstall or mutate a real virtual app, account, session, token, cookie, media or app-private data.
 - No production retry behavior change is authorized by this test-only task unless a separate defect is found and separately specified.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+45.1 IMPLEMENTATION RECORD — PARTIAL CLEANUP RETRY COVERAGE (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — instrumentation and source-contract changes are present and re-read from GitHub; execution remains pending.
+
+Implemented test changes:
+- Extended AsyncCloneRepositoryInstrumentationTest.failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair.
+- The test seeds one exact Clone registry identity, Global and target typed profile values, Global and target legacy profile values, and a runtime readback record in isolated instrumentation preferences.
+- It corrupts only the legacy ProfileStore root, invokes cleanup once, and asserts failure, retained CloneStore row, unavailable numeric user ID, successful earlier typed-profile removal, preservation of Global typed data, and retained readback because later cleanup stages were not reached.
+- It repairs the isolated legacy JSON root with a Global value and the target Clone override, retries cleanup using the same exact identity and a separately asserted Engine-absence precondition, then asserts success, target typed/legacy/readback removal, Global preservation, registry-row removal and numeric ID availability only after completion.
+- This is a repository/store retry test. It does not execute the real Engine or prove device-level Engine absence; that remains a separate device integration test.
+
+Implemented source-contract changes:
+- scripts/test_profile_document_editor_contract.py now checks absent-first short-circuit order in both single and batch uninstall flows: Engine.isCloneConfirmedAbsent(...) precedes the fallback Engine.uninstallClone(...).
+- It verifies the returned confirmed result is passed to repository cleanup.
+- It checks the partial-cleanup retry test calls repository.removeClone twice and asserts both retained identity before retry and allocator availability after successful completion.
+- Corrected the test file path to app/src/androidTest/... (the contract script's `root` variable points to app/src/main).
+
+Commits:
+- 4e375f7d0ab631c7d4bb14f0d3b84983485aee93 — test: cover retry after partial clone profile cleanup.
+- 21eeddcaa68c871f509e09397d9c3399616e7eae — test: assert absent-first uninstall retry ordering.
+- 9e0f8d85c7b27805eaa5c3d7fa0f4001c069d3bb — test: correct instrumentation source path in contract check.
+
+Source review:
+- PASS: test source contains two sequential removeClone attempts and verifies registry/allocator retention then release.
+- PASS: test uses isolated SharedPreferences context and modifies no production/user data.
+- PASS: source-contract path points to app/src/androidTest, matching repository layout.
+- PASS: single and batch MainActivity flows currently evaluate Engine.isCloneConfirmedAbsent(...) before the Engine.uninstallClone(...) fallback and pass the resulting boolean to repository cleanup.
+- NOT VERIFIED: Python contract execution, Android instrumentation execution, Java compilation, exact-head CI, APK audit, API 21/API 27 smoke, or real Engine/device retry behavior.
+
+Task states:
+- VERIFIED: requirements in Section 45 were recorded before test edits.
+- IMPLEMENTED_NOT_VERIFIED: repository-level partial cleanup retry instrumentation.
+- IMPLEMENTED_NOT_VERIFIED: absent-first single/batch source-contract assertions.
+- NOT VERIFIED: any execution of the new test/contract or build on this exact branch head.
+- DEFERRED: Huawei DUB-LX1 physical-device uninstall/retry and UI confirmation flow.
+
+Safety:
+- Test uses only veyra_instrumentation_* preference namespaces supplied by the isolated test context.
+- No real Engine uninstall, Clone private data, account/session/token/cookie/media operation was executed.
+- No production source code was changed by Section 45 implementation.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
