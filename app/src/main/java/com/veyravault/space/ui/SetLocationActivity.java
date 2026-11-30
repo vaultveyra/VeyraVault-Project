@@ -232,10 +232,8 @@ public class SetLocationActivity extends BaseActivity {
         coordBox.addView(sourceTv);
 
         saveButton = new Button(this);
-        styleVeyraPrimaryAction(saveButton);
-        saveButton.setTextSize(15f);
-        saveButton.setAllCaps(false);
         saveButton.setText(getString(R.string.set_mock_location));
+        styleVeyraPrimaryAction(saveButton);
         saveButton.setEnabled(false);
         saveButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -268,9 +266,11 @@ public class SetLocationActivity extends BaseActivity {
         resetButton = new TextView(this);
         resetButton.setText(fa ? "بازگشت تنظیمات موقعیت این کلون به پروفایل سراسری" :
                 "Reset this clone's location to Global profile");
-        resetButton.setTextColor(UiPalette.accent(getApplicationContext()));
+        resetButton.setTextColor(UiPalette.textPrimary(getApplicationContext()));
         resetButton.setGravity(Gravity.CENTER);
-        resetButton.setPadding(0, dp(14), 0, 0);
+        resetButton.setMinHeight(dp(48));
+        resetButton.setPadding(dp(12), dp(10), dp(12), dp(10));
+        resetButton.setBackground(locationActionSurface());
         resetButton.setEnabled(false);
         resetButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
