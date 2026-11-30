@@ -3169,3 +3169,42 @@ Task states:
 Safety:
 - UI asynchronous-result correctness only; no persisted data, CloneStore, Engine, accounts, sessions, tokens, cookies, media or private app data were modified.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+50. LEGACY GPS BOOLEAN MIGRATION AMBIGUITY — PRESERVE MEANING WITHOUT GUESSING (2026-11-30)
+Status: VERIFIED_BY_SOURCE_REVIEW — limitation identified; no migration behavior changed.
+
+Source evidence:
+- CloneStore.CloneEntry stores `mockGpsEnabled` as a primitive boolean, with no companion field indicating whether a user explicitly configured the value.
+- CloneStore.serializeEntries writes `gpsOn` for every serialized Clone, including false.
+- CloneStore.readAllStrict uses `readOptionalBoolean(o, "gpsOn", false)`, so the runtime model cannot distinguish a historically explicit false from an absent/legacy-default false.
+- ProfileStore.migrateLegacyLocationSettings / importLegacyLocationSettings imports only entries with mockGpsEnabled=true. Its source comment explicitly states false is not imported because the old model cannot distinguish off from unset.
+- Therefore an old false value is not converted into a typed Clone locationEnabled=false override. The new field resolver can fall back to Global/Safe Default for that Clone. This is an intentional ambiguity policy, not proof that every historical false meant unset.
+
+Product/compatibility risk:
+- If a user explicitly turned GPS off for a Clone in an older build while Master Mock GPS and Global location were enabled, the primitive legacy schema does not reliably preserve that intention through migration.
+- Blindly treating every false as an explicit override would create false overrides for Clones that never configured GPS and would violate the desired per-Clone → Global fallback semantics.
+- Blindly treating every false as unset may lose some explicit historical off choices. Existing source does not preserve provenance to decide which case applies.
+
+Approved safe boundary for this task:
+- Do not rewrite or reinterpret existing CloneStore records automatically.
+- Continue importing only unambiguous legacy true + valid coordinate tuples, retaining the existing explicit-reset tombstone behavior.
+- Do not mutate real Clone location settings or re-enable/disable hooks based on guessed legacy intent.
+- Record this as a migration compatibility limitation for release notes and physical-device acceptance.
+
+Future compatible design if product owner authorizes it:
+- Add an explicit tri-state/provenance field for newly written legacy location choices (for example `gpsConfigured` alongside `gpsOn`) or route all future settings writes exclusively through typed ProfileDocument field states.
+- Missing provenance on old records must remain UNKNOWN; do not infer an explicit false from a primitive false.
+- Add migration tests for explicit true, explicit false with provenance, unknown legacy false, missing key, invalid coordinates, explicit INHERIT_GLOBAL tombstone and explicit SAFE_DEFAULT state.
+- Keep packageName + userId scoping and the Global fallback contract.
+
+Task states:
+- VERIFIED: primitive boolean has no provenance bit; serializer persists false; strict reader defaults absent gpsOn to false; migration imports only true.
+- VERIFIED: current explicit-reset tombstone prevents reimporting a previously cleared legacy true setting.
+- NOT_STARTED: a future versioned tri-state legacy schema or exclusive typed-write migration; requires separate approval and specification.
+- NOT VERIFIED: physical-device behavior for any historical record whose old false intent cannot be known.
+
+Safety:
+- Source review only; no CloneStore or ProfileStore values were changed.
+- No real Engine hook, virtual app, account, session, token, cookie, media or app-private data touched.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
