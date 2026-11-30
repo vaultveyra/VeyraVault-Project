@@ -12,6 +12,36 @@ lazy_test = Path("app/src/androidTest/java/com/veyravault/space/ui/ProfileDocume
 registry = (root / "java/com/veyravault/space/core/ProfileFieldRegistry.java").read_text(encoding="utf-8")
 
 assert "ProfileFieldRegistry.all()" in editor
+# Every async callback from the current Profile Editor load must ignore stale generations.
+load_documents = editor.split("private void loadDocuments()", 1)[1].split(
+    "private void finishLoadIfReady()", 1
+)[0]
+registry_load_callback = load_documents.split("repository.loadClones(result ->", 1)[1].split(
+    "repository.loadCloneProfileDocument(", 1
+)[0]
+clone_document_callback = load_documents.split("repository.loadCloneProfileDocument(", 1)[1].split(
+    "repository.loadCloneRuntimeStatus(", 1
+)[0]
+runtime_status_callback = load_documents.split("repository.loadCloneRuntimeStatus(", 1)[1].split(
+    "// Reconcile only this exact Clone", 1
+)[0]
+location_hook_callback = load_documents.split("syncCloneLocationHook(", 1)[1].split(
+    "} else {", 1
+)[0]
+global_document_callback = load_documents.split("repository.loadGlobalProfileDocument(", 1)[1]
+for callback_name, callback_source in (
+    ("Clone registry", registry_load_callback),
+    ("Clone document", clone_document_callback),
+    ("Clone runtime status", runtime_status_callback),
+    ("Engine location hook", location_hook_callback),
+    ("Global document", global_document_callback),
+):
+    assert "generation != loadGeneration" in callback_source, (
+        f"{callback_name} callback must ignore results from stale editor load generations."
+    )
+assert load_documents.count("generation != loadGeneration") == 5, (
+    "All five asynchronous Profile Editor load callbacks must be generation-guarded exactly once."
+)
 lazy_builder = editor.split("private void buildEditor()", 1)[1].split(
     "private void prepareFieldPresentationIndex", 1
 )[0]
