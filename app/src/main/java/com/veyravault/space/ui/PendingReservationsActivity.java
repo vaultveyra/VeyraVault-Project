@@ -81,7 +81,7 @@ public class PendingReservationsActivity extends BaseActivity {
         refresh.setText(fa ? "بررسی دوباره" : "Refresh status");
         refresh.setOnClickListener(v -> refreshReservations());
         refresh.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_blue);
-        refresh.setTextColor(android.graphics.Color.WHITE);
+        refresh.setTextColor(UiPalette.onAccent(this));
         root.addView(refresh);
 
         rows = new LinearLayout(this);
