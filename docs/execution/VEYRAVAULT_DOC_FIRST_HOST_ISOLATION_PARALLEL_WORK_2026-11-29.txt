@@ -1913,3 +1913,13 @@ Required correction and acceptance:
 3. Run the failing contract locally/CI, then inspect subsequent checks for additional stale assumptions.
 4. Do not mark build, instrumentation, API 27, screenshots or device verification successful unless corresponding evidence exists.
 5. Preserve PR #4 Open + Draft + Unmerged; no main changes, no destructive Clone/data/session operations.
+
+
+21. APPROVED SETTINGS BRAND MARK — IMPLEMENTATION SPEC (2026-11-30)
+Status: SPECIFIED / IMPLEMENTATION IN PROGRESS.
+- The existing drawable ic_launcher_vault.xml was inspected. It depicts a padlock inside a blue rounded square, not the approved VeyraVault shield/V brand. Do not misrepresent it as the brand logo.
+- Add a dedicated API-21-compatible vector drawable for the brand: blue shield silhouette with a clean white V mark; use it only in the Settings Hub brand header. Do not alter launcher icon, aliases, disguise icons or manifest.
+- Replace the temporary text-only “V” header tile with an ImageView using the dedicated vector; preserve accessible content description, dimensions, spacing, Persian RTL and English LTR.
+- Extend source-contract tests to require the dedicated vector reference and prohibit the old text-only brand glyph.
+- Keep the visual mark simple and crisp at small sizes; no raster assets, network dependency, or animation.
+- Acceptance: vector XML is well-formed; Settings Hub references it; existing launcher identity and icon-switching behavior are untouched; CI must pass before claiming verified.
