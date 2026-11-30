@@ -212,6 +212,15 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         brandLine.addView(brandCopy, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(brandLine);
+        LinearLayout headerActions = new LinearLayout(this);
+        headerActions.setOrientation(LinearLayout.HORIZONTAL);
+        headerActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        headerActions.setPadding(0, dp(12), 0, dp(4));
+        headerActions.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        headerActions.addView(createQuickLockControl(fa), new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(headerActions);
 
         TextView pageTitle = title();
         pageTitle.setTextSize(23f);
@@ -266,44 +275,12 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     }
 
     private View createEditorBottomNavigation() {
-        LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(android.view.Gravity.CENTER);
-        nav.setPadding(dp(5), dp(7), dp(5), dp(7));
-        nav.setBackgroundColor(UiPalette.surface(this));
-        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_dashboard, fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
-        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_spaces, fa ? "فضاها" : "Spaces", MainActivity.class, false);
-        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_add, fa ? "افزودن" : "Add", AddAppActivity.class, false);
-        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_vpn, "VPN", VpnStatusActivity.class, false);
-        addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_settings, fa ? "تنظیمات" : "Settings", SettingsHubActivity.class, true);
-        return nav;
+        return createVeyraBottomNavigation(fa, "settings");
     }
 
-    private void addEditorNavItem(LinearLayout nav, int iconResource, String label,
-                                  Class<?> target, boolean selected) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(android.view.Gravity.CENTER);
-        item.setPadding(dp(5), dp(6), dp(5), dp(6));
-        item.setMinimumHeight(dp(56));
-        item.setContentDescription(label);
-        if (selected) item.setBackground(editorSurface(UiPalette.accentSurface(this)));
-        android.widget.ImageView icon = new android.widget.ImageView(this);
-        icon.setImageResource(iconResource);
-        icon.setColorFilter(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
-        icon.setContentDescription(label);
-        item.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
-        TextView text = new TextView(this);
-        text.setText(label);
-        text.setTextSize(10f);
-        text.setGravity(android.view.Gravity.CENTER);
-        text.setTextColor(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
-        item.addView(text);
-        nav.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (!selected) item.setOnClickListener(v -> startActivity(
-                new android.content.Intent(this, target)));
-    }
 
-    private TextView title() {
+
+private TextView title() {
         TextView title = new TextView(this);
         title.setText(cloneMode
                 ? (fa ? "تنظیمات اختصاصی اپ" : "App-specific Clone Settings")
