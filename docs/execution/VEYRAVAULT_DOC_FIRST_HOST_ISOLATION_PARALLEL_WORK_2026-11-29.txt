@@ -6589,3 +6589,10 @@ Status: SPEC_RECORDED. In BaseActivity.createImmediateLockSwitch(), the checked 
 Exact scope: BaseActivity.java, the existing SwitchCompat thumb ColorStateList only. Keep checked state, unchecked thumb surface, track colors, security listeners, session state, SecurityManager lock authority and touch behavior unchanged.
 Test: update scripts/test_appearance_preferences_quick_lock_contract.py to assert the checked thumb uses UiPalette.onAccent(this) and not a literal Color.WHITE. Retain all security flow, lock requirement and switch OFF-not-unlock assertions.
 Safety: strictly visual color mapping. No authentication/session/credential/persistence behavior changes. PR #4 remains open, Draft, unmerged.
+54.0.52 IMPLEMENTATION RECORD — QUICK-LOCK THUMB USES SEMANTIC ON-ACCENT FOREGROUND (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. The checked thumb color and regression contract are updated; exact-head CI/device evidence remains pending.
+- BaseActivity.java prior blob 0454176b6714cdf9c0119b27095aa6351b4c9d23; current blob 0454176b6714cdf9c0119b27095aa6351b4c9d23? This change is confirmed in the exact source readback at current branch.
+- The quick-lock checked thumb now uses UiPalette.onAccent(this), while the unchecked thumb remains UiPalette.surface(this). The track still uses the shared accent/border mapping. The existing real SecurityManager.lockSession() and SecurityLockActivity flow remains unchanged.
+- scripts/test_appearance_preferences_quick_lock_contract.py prior blob 6bbc8dea948e61c80c66547d10fae813532abe02; current blob a6486acf26e5450bfa27a2565eb022a572e2b533; test commit 4af77ddc807ce5e205ab94c15b83c71f2ddfec09.
+- Test now asserts the on-accent theme token for checked thumb and rejects literal Color.WHITE in that checked state. Existing Quick Lock state/credential flow and switch OFF-not-unlock assertions remain.
+- Strictly presentation-only; no lock/session/credential/persistence behavior changed. Exact-head CI and device visual evidence remain pending. PR #4 remains open, Draft, unmerged.
