@@ -1190,29 +1190,70 @@ public class AsyncCloneRepositoryInstrumentationTest {
         repository.close();
     }
 
-    @Test public void failedLegacyCleanupRetainsCloneRegistryIdentityToPreventUserIdReuse()
+    @Test public void failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair()
             throws Exception {
         String packageName = "com.example.cleanupfailure";
         int userId = 0;
         assertTrue(CloneStore.upsertClone(context, cloneEntry(packageName, userId)));
 
+        ProfileDocument globalDocument = new ProfileDocument();
+        assertTrue(globalDocument.put("localeTag", "en-US"));
+        assertTrue(ProfileDocumentStore.saveGlobalDocument(context, globalDocument));
         ProfileDocument typed = new ProfileDocument();
         assertTrue(typed.put("localeTag", "fr-FR"));
         assertTrue(ProfileDocumentStore.saveCloneDocument(context, packageName, userId, typed));
+
+        ProfileSettings globalLegacy = new ProfileSettings();
+        globalLegacy.localeTag = "en-US";
+        assertTrue(ProfileStore.saveGlobal(context, globalLegacy));
+        ProfileSettings targetLegacy = new ProfileSettings();
+        targetLegacy.localeTag = "fr-FR";
+        assertTrue(ProfileStore.saveCloneOverride(context, packageName, userId, targetLegacy));
+        recordReadbackStatus(packageName, userId);
+
+        // Corrupt only the legacy root after all exact-identity stores have been seeded.
         assertTrue(profilePreferences.edit().putString("profiles_json",
                 "{\"schemaVersion\":1,\"global\":{},\"clones\":\"not-an-object\"}")
                 .commit());
 
         AsyncCloneRepository repository = new AsyncCloneRepository(context);
-        AsyncCloneRepository.Result<Boolean> result = awaitResult(
+        AsyncCloneRepository.Result<Boolean> firstAttempt = awaitResult(
                 callback -> repository.removeClone(packageName, userId, true, callback));
-        assertFalse("Corrupt legacy profile data must stop cleanup", result.isSuccess());
+        assertFalse("Corrupt legacy profile data must stop cleanup", firstAttempt.isSuccess());
         assertNotNull("CloneStore row remains as an identity reservation",
                 CloneStore.getClone(context, packageName, userId));
         assertEquals("The allocator must not reuse the still-registered user ID",
                 1, CloneStore.nextFreeUserIdForPackage(context, packageName));
-        assertNull("Already-committed earlier cleanup is safe and idempotent",
+        assertNull("Typed removal already committed and must be idempotent on retry",
                 ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
+        assertEquals("Global typed profile is preserved",
+                "en-US", ProfileDocumentStore.readGlobalStrict(context).get("localeTag"));
+        assertTrue("Readback cleanup is not reached until the legacy store succeeds",
+                ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+
+        // Repair the isolated legacy payload, preserving a Global value and the target override.
+        String repairedLegacyRoot =
+                "{\"schemaVersion\":1,\"global\":{\"localeTag\":\"en-US\"},"
+                + "\"clones\":{\"com.example.cleanupfailure#0\":{\"localeTag\":\"fr-FR\"}}}";
+        assertTrue(profilePreferences.edit().putString("profiles_json", repairedLegacyRoot).commit());
+
+        AsyncCloneRepository.Result<Boolean> retry = awaitResult(
+                callback -> repository.removeClone(packageName, userId, true, callback));
+        assertTrue("Retry should finish the earlier partial cleanup", retry.isSuccess());
+        assertEquals(Boolean.TRUE, retry.getValue());
+
+        assertNull("Registry identity is released only after all profile stores succeed",
+                CloneStore.getClone(context, packageName, userId));
+        assertNull(ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
+        assertEquals("Global typed profile remains unchanged",
+                "en-US", ProfileDocumentStore.readGlobalStrict(context).get("localeTag"));
+        assertNull(ProfileStore.readCloneOverrideStrict(context, packageName, userId).localeTag);
+        assertEquals("Global legacy profile remains unchanged",
+                "en-US", ProfileStore.readGlobalStrict(context).localeTag);
+        assertFalse("Target readback is removed only after successful store cleanup",
+                ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+        assertEquals("The user ID becomes available only after successful cleanup",
+                0, CloneStore.nextFreeUserIdForPackage(context, packageName));
         repository.close();
     }
 
