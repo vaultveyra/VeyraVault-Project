@@ -104,4 +104,12 @@ assert "CloneStore." not in base
 assert "Engine." not in base
 assert "scripts/test_appearance_preferences_quick_lock_contract.py" in workflow
 
+
+assert 'addNavItem(nav, android.R.drawable.ic_menu_view' in settings
+assert 'addNavItem(nav, android.R.drawable.ic_menu_agenda' in settings
+assert 'ImageView icon = new ImageView(this);' in settings
+assert 'glyph.setText(icon)' not in settings
+assert 'setContentDescription(label)' in settings
+assert 'ic_media_next' in settings and 'setRotation(LocaleHelper.isPersian(this) ? 180f : 0f)' in settings
+
 print("PASS: System/Light/Dark theme persistence, DayNight resources, shared language/header lock switch, authenticated quick-lock behavior, and no-unlock-bypass contract are present.")
