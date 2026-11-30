@@ -3416,3 +3416,31 @@ Task states:
 - IMPLEMENTED_NOT_VERIFIED: Stage 52.1 Global editor post-commit all-Clone location Hook reconciliation and its source-contract guards.
 - SPEC_RECORDED: exact-head CI validation plan in this section.
 - NOT VERIFIED: current-head CI, instrumentation execution, Release APK/audit, and physical-device Hook observation.
+
+52.3 EXACT-HEAD WORKFLOW TRIGGER RESULT — MANUAL DISPATCH REQUIRED (2026-11-30)
+Status: BLOCKED — exact-head validation has not run. Do not mark Stage 52.1 VERIFIED.
+
+Observed facts after Section 52.2:
+- Documentation-only commit `98a2a080cd7a9d18cfea7105a4cdae076f3e7331` was created on `feat/veyra-vault-product-foundation`; its only changed path is this execution TXT. Its content was fetched back successfully.
+- PR #4 now reports head SHA `98a2a080cd7a9d18cfea7105a4cdae076f3e7331`, state OPEN, Draft=true, Merged=false, base=main.
+- GitHub Actions query filtered by that exact head SHA returned total_count=0 and no workflow runs. The combined commit status endpoint returned an empty statuses array.
+- The latest PR success remains run #1681 / ID 46366329706 at older SHA `c850986c826d7198e7c1c1a4171bce0c83903344`; it cannot validate this head.
+- Workflow file `.github/workflows/build-and-audit.yml` on both the feature branch and main contains a `workflow_dispatch` trigger. However, the available GitHub connector in this session exposes read/fetch and retry-existing-run operations but no dispatch/create-workflow-run operation. Local GitHub network access was also unavailable. Therefore no manual dispatch was sent and no test result is claimed.
+
+Required operator action:
+- Open https://github.com/vaultveyra/VeyraVault-Project/actions/workflows/build-and-audit.yml
+- Select “Run workflow”, choose branch `feat/veyra-vault-product-foundation`, and start the workflow.
+- After GitHub creates the run, inspect the run against exact HEAD `98a2a080cd7a9d18cfea7105a4cdae076f3e7331`; if the event instead uses a different head or synthetic merge SHA, record and verify the checked-out source SHA before attributing results.
+- Required gates remain the Stage 52.1 editor contract, the full Android instrumentation suite (including the two Stage 51 async reset tests), source audit, Release build/package/APK audit and API 27 compatibility. PR event signing may be skipped by design; do not claim a signed artifact from that run.
+- If any gate fails, retain IMPLEMENTED_NOT_VERIFIED/BLOCKED and add a new DOC-FIRST correction spec before touching source.
+
+Current states:
+- Stage 52.1 source implementation: IMPLEMENTED_NOT_VERIFIED.
+- Stage 52.1 source-contract guards: IMPLEMENTED_NOT_VERIFIED until executed.
+- Exact-head CI/instrumentation/build/APK audit: BLOCKED / NOT RUN.
+- Physical Huawei DUB-LX1 Engine Hook observation: NOT_TESTED.
+- Settings visual A-01/A-02 and full Hub/Global/Clone screenshot acceptance: NOT VERIFIED; do not conflate this runtime validation checkpoint with the separate visual-redesign checklist.
+
+Safety:
+- This checkpoint is documentation-only. No application source, workflow, CloneStore, reservation journal, profiles, installed Clone data, Engine package state, accounts, credentials, sessions, tokens, cookies, media or main-branch content was changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED. Do not merge, rebase or force-push to resolve the separately observed feature/main divergence without a separate reviewed decision.
