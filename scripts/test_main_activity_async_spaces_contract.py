@@ -43,7 +43,8 @@ assert "Do not silently expand every Space" in refresh
 # A validated next Space tree is staged off-screen and swapped only after every
 # bounded card/tile batch completes. Each batch checks the current refresh generation.
 assert "private static final int SPACE_CARDS_PER_BATCH = 1;" in source
-assert "private static final int CLONE_TILES_PER_BATCH = 18;" in source
+assert "private static final int CLONE_TILES_PER_BATCH = 8;" in source
+assert "CLONE_TILES_PER_BATCH <= 18" in source
 assert "private static final long SPACES_RENDER_FRAME_DELAY_MS = 16L;" in source
 assert "private void stageSpacesSnapshot(" in source
 assert "private void renderSpaceCardsBatch(" in source
