@@ -6225,3 +6225,42 @@ PR governance at record:
 - PR #4 head before this documentation record: 4d3cb7c320bd8db2714e231586f0087cef90d494.
 - State open; Draft true; merged false; base main.
 - Main remains untouched.
+
+54.0.35 DOC-FIRST DETAIL ACTION CONSISTENCY ADDENDUM — ROLE-BASED BUTTONS AND SELECTION TINTS (2026-11-30)
+Status: SPEC_RECORDED. The shared BaseActivity helpers from 54.0.34 are present in current source; this addendum authorizes adopting them across existing detail-screen controls where the current action role is evident.
+
+Files and authorized role mapping:
+- SecuritySettingsActivity.java: already adopts Primary for Pattern, Secondary for PIN/navigation, Warning for Disable Lock, plus semantic selection tint. Preserve existing behavior; do not rewrite.
+- AboutActivity.java: keep the current local styleAboutAction implementation only if it delegates to styleVeyraSecondaryAction; all three actions are navigation/external contact, not destructive or save actions.
+- AppCompatibilityDiagnosticsActivity.java: Share report is Primary; per-Clone selection is Secondary. Keep disabled state and report privacy.
+- CloneIdentityDiagnosticsActivity.java: Refresh report is Secondary (read-only refresh).
+- CompatibilityReportActivity.java: open Clone diagnostics is Secondary.
+- GlobalEnvironmentActivity.java: Save/commit is Primary; Reset/clear override and preset selection are Secondary; checkboxes use veyraSelectionTint. Preserve separate profile and Master GPS commits and all validation/retry semantics.
+- PendingReservationsActivity.java: Refresh is Secondary; manual reservation release is Warning and remains shown only under the existing verified ABSENT + user-confirmation + exact-token path.
+- PermissionsActivity.java: permission check rows use veyraSelectionTint only as read-only state presentation; do not make a checkbox capable of requesting/revoking permissions.
+- AppIconNameActivity.java: existing alias selection RadioButtons use veyraSelectionTint; do not alter alias activation or launcher semantics.
+- ProfileDocumentEditorActivity.java: do not replace its specialized per-field action helper blindly. First inspect its role-based buttons and preserve Stored/Resolved/Applied status; only map Save=Primary and Reset/Clear=Secondary through existing helper logic if the current custom semantics permit it.
+- SetLocationActivity.java: Save profile/location is Primary; Reset is Secondary; city-picker is Secondary. Preserve exact selected Clone identity, map gestures, location-source precedence, and async save/hook behavior.
+- AddAppActivity.java: keep the current batch/create action presentation if already semantically correct; do not restyle per-app selection as a destructive operation.
+- MainActivity.java: existing Clone action sheets retain their own semantically labelled actions; avoid a broad blind conversion because install/uninstall and GMS actions carry different confirmation and error policies.
+
+Style helper constraints:
+- BaseActivity helper changes may alter only presentation properties. They cannot change click handlers, enabled/checked state, selected values, IDs, strings, layout params, action order or persistence.
+- CheckBox and RadioButton state tint is presentation-only; never add a listener to read-only permission rows or switch their behavior.
+- Unknown/error status colors stay warning/error; they are not mapped to success.
+- Avoid Android AlertDialog default button styling changes unless separate source review and tests prove safe.
+
+Required tests/acceptance:
+1. Add role-specific source checks for every adopted Button, CheckBox and RadioButton.
+2. Keep existing action listener methods and transaction method calls present and in the same relative order.
+3. For Pending Reservations, verify Warning styling does not bypass the existing confirmation or fresh Engine ABSENT check.
+4. For Global/Location/Profile save controls, verify styling does not alter async repository commits, partial failure handling, or Clone identity.
+5. For Permissions, assert checkboxes remain non-clickable/read-only (unless an already-existing explicit permission action is independently defined).
+6. Run all source contracts, Python test suite, instrumentation, API 21/API 27, Release APK package audit and signed job on exact head.
+7. Keep PR #4 Open + Draft + Unmerged and main untouched.
+
+Execution checklist:
+[ ] DETAIL_BUTTON_ROLE_ADOPTION_IMPLEMENTED.
+[ ] READ_ONLY_SELECTION_TINTS_IMPLEMENTED.
+[ ] ACTION/TRANSACTION REGRESSION CONTRACT UPDATED.
+[ ] EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
