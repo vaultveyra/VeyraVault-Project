@@ -194,6 +194,31 @@ public final class ProfileStore {
         }
     }
 
+    /** Removes only one exact Clone's legacy override; Global and other Clone values remain intact. */
+    public static synchronized boolean removeCloneOverride(
+            Context context, String packageName, int userId) {
+        if (context == null || packageName == null || packageName.trim().isEmpty() || userId < 0) {
+            return false;
+        }
+        JSONObject root = readRoot(context);
+        if (!isCompatibleRoot(root)) return false;
+        try {
+            JSONObject clones = root.optJSONObject("clones");
+            if (clones == null) return true;
+            String identity = cloneKey(packageName, userId);
+            Object raw = clones.opt(identity);
+            if (raw == null) return true;
+            if (!(raw instanceof JSONObject)) return false;
+            fromJsonStrict((JSONObject) raw);
+            clones.remove(identity);
+            if (clones.length() == 0) root.remove("clones");
+            else root.put("clones", clones);
+            return writeRoot(context, root);
+        } catch (Exception invalidOrCorrupt) {
+            return false;
+        }
+    }
+
     /** Atomically replaces the global location fields while preserving locale/time-zone defaults. */
     public static synchronized boolean saveGlobalLocationOverrides(
             Context context, Boolean enabled, Double latitude, Double longitude) {

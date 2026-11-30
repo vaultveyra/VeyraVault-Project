@@ -997,7 +997,8 @@ public class MainActivity extends BaseActivity {
         CloneStore.CloneEntry entry = all.get(next);
         final int nextIndex = next + 1;
         EngineOperationQueue.submit(
-                () -> Engine.uninstallClone(entry.packageName, entry.userId),
+                () -> Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)
+                        || Engine.uninstallClone(entry.packageName, entry.userId),
                 (removed, engineFailure) -> {
                     if (engineFailure != null || !Boolean.TRUE.equals(removed)) {
                         if (isFinishing() || isDestroyed()) return;
@@ -1049,7 +1050,8 @@ public class MainActivity extends BaseActivity {
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
                 .setPositiveButton(fa ? "حذف Clone" : "Uninstall Clone", (dialog, which) -> {
                     EngineOperationQueue.submit(
-                            () -> Engine.uninstallClone(item.packageName, item.userId),
+                            () -> Engine.isCloneConfirmedAbsent(item.packageName, item.userId)
+                                    || Engine.uninstallClone(item.packageName, item.userId),
                             (removed, engineFailure) -> {
                                 if (engineFailure != null || !Boolean.TRUE.equals(removed)) {
                                     if (!isFinishing() && !isDestroyed()) {
@@ -1065,8 +1067,8 @@ public class MainActivity extends BaseActivity {
                                     if (isFinishing() || isDestroyed()) return;
                                     if (!result.isSuccess()) {
                                         Toast.makeText(MainActivity.this,
-                                                fa ? "برنامه از موتور حذف شد، اما ثبت حذف در فهرست ناموفق بود."
-                                                   : "The Engine reports the app absent, but the registry update failed.",
+                                                fa ? "نبودن برنامه در موتور تأیید شد، اما پاک‌سازی تنظیمات اختصاصی یا حذف رکورد فضا کامل نشد؛ رکورد فضا برای جلوگیری از تخصیص دوباره شناسه حفظ شده است."
+                                                   : "The Engine confirms the app is absent, but Clone profile/readback cleanup or registry removal is incomplete; the Space record was retained to prevent ID reuse.",
                                                 Toast.LENGTH_LONG).show();
                                     }
                                     refreshSpaces();

@@ -744,4 +744,41 @@ public class ProfileDocumentStoreInstrumentationTest {
         assertEquals(ProfileDocumentResolver.Source.CLONE, stillCloneB.source);
     }
 
+
+    @Test
+    public void removingCloneDocumentDeletesOnlyExactCompositeIdentityAndPreservesGlobalAndNeighbors()
+            throws Exception {
+        ProfileDocument global = new ProfileDocument();
+        assertTrue(global.put("localeTag", "en-US"));
+        assertTrue(ProfileDocumentStore.saveGlobalDocument(testContext, global));
+
+        ProfileDocument target = new ProfileDocument();
+        assertTrue(target.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(testContext, "com.example.cleanup", 7, target));
+
+        ProfileDocument samePackageOtherUser = new ProfileDocument();
+        assertTrue(samePackageOtherUser.put("localeTag", "de-DE"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(testContext, "com.example.cleanup", 8, samePackageOtherUser));
+
+        ProfileDocument otherPackageSameUser = new ProfileDocument();
+        assertTrue(otherPackageSameUser.put("localeTag", "ja-JP"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(testContext, "com.example.neighbor", 7, otherPackageSameUser));
+
+        long before = ProfileDocumentStore.readRevisionStrict(testContext);
+        assertTrue(ProfileDocumentStore.removeCloneDocument(testContext, "com.example.cleanup", 7));
+        assertEquals("Removing one existing Clone document increments one revision",
+                before + 1L, ProfileDocumentStore.readRevisionStrict(testContext));
+
+        assertNull(ProfileDocumentStore.readCloneStrict(testContext, "com.example.cleanup", 7).get("localeTag"));
+        assertEquals("en-US", ProfileDocumentStore.readGlobalStrict(testContext).get("localeTag"));
+        assertEquals("de-DE", ProfileDocumentStore.readCloneStrict(testContext, "com.example.cleanup", 8).get("localeTag"));
+        assertEquals("ja-JP", ProfileDocumentStore.readCloneStrict(testContext, "com.example.neighbor", 7).get("localeTag"));
+
+        long after = ProfileDocumentStore.readRevisionStrict(testContext);
+        assertTrue("Removing an already absent Clone document is idempotent",
+                ProfileDocumentStore.removeCloneDocument(testContext, "com.example.cleanup", 7));
+        assertEquals(after, ProfileDocumentStore.readRevisionStrict(testContext));
+    }
+
+
 }

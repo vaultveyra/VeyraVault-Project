@@ -336,6 +336,28 @@ public final class ProfileDocumentStore {
         }
     }
 
+    /** Removes only one exact Clone document. Global and adjacent Clone documents are preserved. */
+    public static synchronized boolean removeCloneDocument(
+            Context context, String packageName, int userId) {
+        if (context == null || packageName == null || packageName.trim().isEmpty() || userId < 0) {
+            return false;
+        }
+        try {
+            JSONObject root = readRoot(context);
+            if (!isCompatibleRoot(root)) return false;
+            JSONObject clones = root.optJSONObject("clones");
+            if (clones == null) return true;
+            String identity = cloneKey(packageName, userId);
+            Object raw = clones.opt(identity);
+            if (raw == null) return true;
+            if (!(raw instanceof JSONObject)) return false;
+            parseDocument((JSONObject) raw, true);
+            return commitProfile(context, root, identity, new JSONObject());
+        } catch (Exception invalidOrCorrupt) {
+            return false;
+        }
+    }
+
     private static boolean commitProfile(Context context, JSONObject root,
                                          String cloneIdentity, JSONObject profile) throws JSONException {
         if (cloneIdentity == null) {

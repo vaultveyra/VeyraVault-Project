@@ -28,6 +28,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     private SharedPreferences preferences;
     private SharedPreferences profilePreferences;
     private SharedPreferences profileDocumentPreferences;
+    private SharedPreferences profileRuntimeStatusPreferences;
 
     @Before public void setUp() {
         rawContext = ApplicationProvider.getApplicationContext();
@@ -37,15 +38,19 @@ public class AsyncCloneRepositoryInstrumentationTest {
         preferences = context.getSharedPreferences("veyravault_clones_v2", Context.MODE_PRIVATE);
         profilePreferences = context.getSharedPreferences("veyravault_profiles_v1", Context.MODE_PRIVATE);
         profileDocumentPreferences = context.getSharedPreferences("veyravault_profile_documents_v1", Context.MODE_PRIVATE);
+        profileRuntimeStatusPreferences = context.getSharedPreferences(
+                "veyra_profile_runtime_status_v1", Context.MODE_PRIVATE);
         preferences.edit().clear().commit();
         profilePreferences.edit().clear().commit();
         profileDocumentPreferences.edit().clear().commit();
+        profileRuntimeStatusPreferences.edit().clear().commit();
     }
 
     @After public void tearDown() {
         preferences.edit().clear().commit();
         profilePreferences.edit().clear().commit();
         profileDocumentPreferences.edit().clear().commit();
+        profileRuntimeStatusPreferences.edit().clear().commit();
     }
 
     @Test public void queuedUpsertThenReadPreservesSubmissionOrder() throws Exception {
@@ -1076,6 +1081,120 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertNull(rawContext.getSharedPreferences(
                 "veyravault_clones_v2", Context.MODE_PRIVATE).getString(probe, null));
         preferences.edit().remove(probe).commit();
+    }
+
+
+    @Test public void removeCloneCleansExactTypedLegacyAndReadbackDataBeforeRegistryRelease()
+            throws Exception {
+        String targetPackage = "com.example.cleanup";
+        int targetUser = 7;
+        String samePackageNeighbor = targetPackage;
+        int neighborUser = 8;
+        String otherPackageNeighbor = "com.example.neighbor";
+        int otherPackageUser = targetUser;
+
+        assertTrue(CloneStore.upsertClone(context, cloneEntry(targetPackage, targetUser)));
+        assertTrue(CloneStore.upsertClone(context, cloneEntry(samePackageNeighbor, neighborUser)));
+        assertTrue(CloneStore.upsertClone(context, cloneEntry(otherPackageNeighbor, otherPackageUser)));
+
+        ProfileDocument globalDocument = new ProfileDocument();
+        assertTrue(globalDocument.put("localeTag", "en-US"));
+        assertTrue(ProfileDocumentStore.saveGlobalDocument(context, globalDocument));
+
+        ProfileDocument targetDocument = new ProfileDocument();
+        assertTrue(targetDocument.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, targetPackage, targetUser, targetDocument));
+        ProfileDocument samePackageDocument = new ProfileDocument();
+        assertTrue(samePackageDocument.put("localeTag", "de-DE"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, samePackageNeighbor, neighborUser, samePackageDocument));
+        ProfileDocument otherPackageDocument = new ProfileDocument();
+        assertTrue(otherPackageDocument.put("localeTag", "ja-JP"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, otherPackageNeighbor, otherPackageUser, otherPackageDocument));
+
+        ProfileSettings globalLegacy = new ProfileSettings();
+        globalLegacy.localeTag = "en-US";
+        assertTrue(ProfileStore.saveGlobal(context, globalLegacy));
+        ProfileSettings targetLegacy = new ProfileSettings();
+        targetLegacy.localeTag = "fr-FR";
+        assertTrue(ProfileStore.saveCloneOverride(context, targetPackage, targetUser, targetLegacy));
+        ProfileSettings samePackageLegacy = new ProfileSettings();
+        samePackageLegacy.localeTag = "de-DE";
+        assertTrue(ProfileStore.saveCloneOverride(context, samePackageNeighbor, neighborUser, samePackageLegacy));
+        ProfileSettings otherPackageLegacy = new ProfileSettings();
+        otherPackageLegacy.localeTag = "ja-JP";
+        assertTrue(ProfileStore.saveCloneOverride(context, otherPackageNeighbor, otherPackageUser, otherPackageLegacy));
+
+        recordReadbackStatus(targetPackage, targetUser);
+        recordReadbackStatus(samePackageNeighbor, neighborUser);
+        recordReadbackStatus(otherPackageNeighbor, otherPackageUser);
+
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        AsyncCloneRepository.Result<Boolean> removed = awaitResult(
+                callback -> repository.removeClone(targetPackage, targetUser, callback));
+        assertTrue("Exact Clone profile cleanup should succeed", removed.isSuccess());
+        assertEquals(Boolean.TRUE, removed.getValue());
+
+        assertNull(CloneStore.getClone(context, targetPackage, targetUser));
+        assertNotNull(CloneStore.getClone(context, samePackageNeighbor, neighborUser));
+        assertNotNull(CloneStore.getClone(context, otherPackageNeighbor, otherPackageUser));
+
+        assertNull(ProfileDocumentStore.readCloneStrict(context, targetPackage, targetUser).get("localeTag"));
+        assertEquals("en-US", ProfileDocumentStore.readGlobalStrict(context).get("localeTag"));
+        assertEquals("de-DE", ProfileDocumentStore.readCloneStrict(context, samePackageNeighbor, neighborUser).get("localeTag"));
+        assertEquals("ja-JP", ProfileDocumentStore.readCloneStrict(context, otherPackageNeighbor, otherPackageUser).get("localeTag"));
+
+        assertNull(ProfileStore.readCloneOverrideStrict(context, targetPackage, targetUser).localeTag);
+        assertEquals("en-US", ProfileStore.readGlobalStrict(context).localeTag);
+        assertEquals("de-DE", ProfileStore.readCloneOverrideStrict(context, samePackageNeighbor, neighborUser).localeTag);
+        assertEquals("ja-JP", ProfileStore.readCloneOverrideStrict(context, otherPackageNeighbor, otherPackageUser).localeTag);
+
+        assertFalse("Target readback record must be deleted",
+                ProfileRuntimeStatusStore.read(context, targetPackage, targetUser).exists);
+        assertTrue("Same-package different-user readback must survive",
+                ProfileRuntimeStatusStore.read(context, samePackageNeighbor, neighborUser).current);
+        assertTrue("Different-package same-user readback must survive",
+                ProfileRuntimeStatusStore.read(context, otherPackageNeighbor, otherPackageUser).current);
+        repository.close();
+    }
+
+    @Test public void failedLegacyCleanupRetainsCloneRegistryIdentityToPreventUserIdReuse()
+            throws Exception {
+        String packageName = "com.example.cleanupfailure";
+        int userId = 0;
+        assertTrue(CloneStore.upsertClone(context, cloneEntry(packageName, userId)));
+
+        ProfileDocument typed = new ProfileDocument();
+        assertTrue(typed.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, packageName, userId, typed));
+        assertTrue(profilePreferences.edit().putString("profiles_json",
+                "{\"schemaVersion\":1,\"global\":{},\"clones\":\"not-an-object\"}")
+                .commit());
+
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        AsyncCloneRepository.Result<Boolean> result = awaitResult(
+                callback -> repository.removeClone(packageName, userId, callback));
+        assertFalse("Corrupt legacy profile data must stop cleanup", result.isSuccess());
+        assertNotNull("CloneStore row remains as an identity reservation",
+                CloneStore.getClone(context, packageName, userId));
+        assertEquals("The allocator must not reuse the still-registered user ID",
+                1, CloneStore.nextFreeUserIdForPackage(context, packageName));
+        assertNull("Already-committed earlier cleanup is safe and idempotent",
+                ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
+        repository.close();
+    }
+
+    private void recordReadbackStatus(String packageName, int userId) throws Exception {
+        ProfileResolver.ResolvedProfile effective =
+                ProfileRuntimeProvider.resolveMergedProfile(context, packageName, userId, null);
+        java.util.Map<String, ProfileFieldRegistry.ApplyStatus> statuses =
+                new java.util.LinkedHashMap<>();
+        statuses.put("localeTag", ProfileFieldRegistry.ApplyStatus.NOT_TESTED);
+        statuses.put("timeZoneId", ProfileFieldRegistry.ApplyStatus.NOT_TESTED);
+        assertTrue(ProfileRuntimeStatusStore.record(
+                context, packageName, userId,
+                ProfileDocumentStore.readRevisionStrict(context),
+                ProfileRuntimeFingerprint.compute(effective),
+                "com.veyravault.space:p0", statuses));
     }
 
     private static final class IsolatedPreferencesContext extends ContextWrapper {

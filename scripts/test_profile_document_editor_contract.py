@@ -338,3 +338,33 @@ print("PASS: Clone editor displays only profile-fresh last-readback metadata and
 print("PASS: Restricted and observed-only fields are read-only; editable writes are validated and asynchronous.")
 print("PASS: Reset-to-Global and explicit Clone Safe Default use field-scoped persistence.")
 print("PASS: Settings and Clone profile entry points open the complete editor.")
+
+
+# Exact Clone profile cleanup is ordered before CloneStore identity release.
+legacy_profile_store = (root / "java/com/veyravault/space/core/ProfileStore.java").read_text(encoding="utf-8")
+runtime_status_store = (root / "java/com/veyravault/space/core/ProfileRuntimeStatusStore.java").read_text(encoding="utf-8")
+remove_clone = repository.split("public void removeClone(", 1)[1].split(
+    "public void loadCollapsedSpaces", 1
+)[0]
+assert "CloneStore.readAllStrict(appContext)" in remove_clone
+assert "CloneStore.readPendingReservationsStrict(appContext)" in remove_clone
+assert remove_clone.index("ProfileDocumentStore.removeCloneDocument") < remove_clone.index(
+    "ProfileStore.removeCloneOverride"
+)
+assert remove_clone.index("ProfileStore.removeCloneOverride") < remove_clone.index(
+    "ProfileRuntimeStatusStore.remove"
+)
+assert remove_clone.index("ProfileRuntimeStatusStore.remove") < remove_clone.index(
+    "CloneStore.removeClone"
+)
+assert "removeCloneDocument" in (root / "java/com/veyravault/space/core/ProfileDocumentStore.java").read_text(encoding="utf-8")
+assert "removeCloneOverride" in legacy_profile_store
+assert "remove(Context context, String packageName, int userId)" in runtime_status_store
+single_uninstall = spaces.split("private void confirmUninstallClone", 1)[1].split(
+    "private void confirmBatchUninstall", 1
+)[0]
+batch_uninstall = spaces.split("private void runBatchUninstall", 1)[1].split(
+    "private void confirmClearCloneData", 1
+)[0]
+assert "Engine.isCloneConfirmedAbsent(item.packageName, item.userId)" in single_uninstall
+assert "Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)" in batch_uninstall

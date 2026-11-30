@@ -98,6 +98,43 @@ public final class ProfileRuntimeStatusStore {
         }
     }
 
+    /** Removes only one exact Clone's readback metadata; does not affect any other identity. */
+    public static synchronized boolean remove(Context context, String packageName, int userId) {
+        if (context == null || !validIdentity(packageName, userId)) return false;
+        try {
+            JSONObject root = readRoot(context);
+            if (root == null) return false;
+            Object rawVersion = root.opt("schemaVersion");
+            if (rawVersion != null && (!(rawVersion instanceof Number)
+                    || Double.compare(((Number) rawVersion).doubleValue(), SCHEMA_VERSION) != 0)) {
+                return false;
+            }
+            Object rawProfiles = root.opt("profiles");
+            if (rawProfiles == null) return true;
+            if (!(rawProfiles instanceof JSONObject)) return false;
+            JSONObject profiles = (JSONObject) rawProfiles;
+            String identity = cloneKey(packageName, userId);
+            Object rawProfile = profiles.opt(identity);
+            if (rawProfile == null) return true;
+            if (!(rawProfile instanceof JSONObject)) return false;
+            JSONObject profile = (JSONObject) rawProfile;
+            Object storedPackage = profile.opt("packageName");
+            Object storedUserId = profile.opt("userId");
+            if (!(storedPackage instanceof String) || !packageName.equals(storedPackage)
+                    || !(storedUserId instanceof Number)
+                    || Double.compare(((Number) storedUserId).doubleValue(), (double) userId) != 0) {
+                return false;
+            }
+            profiles.remove(identity);
+            if (profiles.length() == 0) root.remove("profiles");
+            else root.put("profiles", profiles);
+            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(KEY, root.toString()).commit();
+        } catch (Exception invalidOrCorrupt) {
+            return false;
+        }
+    }
+
     public static synchronized Snapshot read(Context context, String packageName, int userId) {
         if (context == null || !validIdentity(packageName, userId)) {
             return Snapshot.empty(-1L);
