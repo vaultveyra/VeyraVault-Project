@@ -3984,3 +3984,60 @@ Task states:
 - NOT_STARTED: update the one instrumentation test method and add read-only test helper.
 - NOT VERIFIED: corrected instrumentation test, all 148-test suite, API 21/API 27, source audit, Release APK build/package/audit, physical device.
 
+52.15 IMPLEMENTATION RECORD — RAW READBACK RETENTION ASSERTION AND POST-REPAIR VERIFICATION (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — the instrumentation test correction is committed and read back; full emulator execution and all later CI gates remain pending.
+
+Run #1689 evidence:
+- Run ID 46496153791, #1689, workflow_dispatch, exact feature/PR #4 head 8ec63309a03e78c61d37b00a44818b10e88ae986.
+- The previous Map import correction is validated as a compile fix: compileDebugAndroidTestJavaWithJavac completed (UP-TO-DATE in the run after prior successful compilation).
+- Emulator execution completed 148 tests, 0 skipped, 1 failed (147 passed).
+- The sole failure was AsyncCloneRepositoryInstrumentationTest.failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair at source line 1431: the test expected ProfileRuntimeStatusStore.read(...).exists to remain true while the test had deliberately corrupted its strict Legacy profile dependency.
+- The raw report artifact was downloaded and inspected. HTML and XML agree on exactly this one test failure; no other failing test was reported.
+- Production code was source-reviewed: AsyncCloneRepository.removeClone performs typed profile removal → strict Legacy profile removal → runtime status removal → CloneStore row removal, and stops on Legacy failure. ProfileRuntimeStatusStore.read recomputes an effective profile fingerprint through strict ProfileStore reads; when the Legacy root is deliberately malformed, it returns an empty fail-closed Snapshot even while the raw JSON status record remains physically present.
+- The failure was therefore a test-observation mismatch: validated readback availability was incorrectly used to infer raw SharedPreferences record existence while the dependency required for validation was intentionally corrupt. Production cleanup order and fail-closed read semantics are intentional and were not altered.
+
+Test-only correction:
+- Changed only app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java.
+- Test commit: d8b3b83d5d78ad07013920334b1c27cd19987512.
+- Prior blob: 773e70c4d72942246e5f5e0c17fd882fc6cf3416.
+- Current re-read blob: 4e2fe86099ae84ecb3e2b751214c68f165dffc30.
+- Added read-only helper hasRawRuntimeStatusRecord(packageName, userId). It reads the already-isolated profileRuntimeStatusPreferences value at runtime_status_json, verifies schema version, the profiles object, the exact composite identity packageName#userId, and the stored package/user values. It performs no writes.
+- Replaced the invalid public-read .exists assertion during deliberately corrupt Legacy state with an exact raw-entry-presence assertion.
+- After repairing the Legacy payload and before retry, added public readback assertions that the retained status is both present and current again. This verifies the original fingerprint is still valid against the restored effective Clone/Global profile.
+- After successful retry, retained the existing public .exists == false assertion and added a raw-entry-absence assertion. Registry removal and user-ID reuse remain gated behind successful cleanup.
+- Kept the Map import from the previous correction. Existing isolated SharedPreferences setup/teardown remains unchanged.
+
+Focused source-level verification:
+- PASS: test file re-read from GitHub after commit.
+- PASS: raw helper reads only from the test-injected profileRuntimeStatusPreferences and calls no edit/clear/write operation.
+- PASS: helper validates schema, profiles map, exact composite identity, packageName and numeric userId.
+- PASS: first failed cleanup asserts raw status record remains.
+- PASS: after repairing Legacy data, public status read returns exists=true and current=true before retry.
+- PASS: after successful retry, public status read returns exists=false and raw status entry is absent.
+- PASS: intentional malformed Legacy input remains in the test.
+- PASS: CloneStore row and ID remain retained/blocked after first failure and released only after successful cleanup.
+- PASS: typed and legacy Global profile preservation assertions remain.
+- PASS: GitHub compare between the doc-spec commit 5f40fa68747bd57a457d7d1851428236852ba80e and test commit d8b3b83d5d78ad07013920334b1c27cd19987512 shows only the Android instrumentation test file changed; 28 additions and 2 deletions.
+- LIMITATION: focused checks inspect fetched source and test structure; the corrected instrumentation test has not yet been executed by CI. No emulator pass is claimed.
+
+Safety:
+- Only an Android instrumentation test was changed. No production Java/Kotlin source, ProfileRuntimeStatusStore schema, ProfileStore, ProfileRuntimeProvider, AsyncCloneRepository cleanup order, CloneStore, reservation journal, workflow YAML, APK resources or runtime behavior changed.
+- Helper accesses only the test-isolated SharedPreferences namespace. It reads raw metadata and never modifies it.
+- No live Clone, reservation, account, credential, token, session, cookie, media or app data was touched.
+
+Next action:
+- Trigger a NEW full workflow-dispatch on the latest feature head after this doc record is committed. A rerun of run #1689 uses the old SHA and cannot validate the test correction.
+- Confirm new run HEAD matches the current PR #4 feature head. Inspect Step 80 and verify all 148 (or updated count) instrumentation tests actually execute and pass; then inspect API 21, API 27, source audit, Release compilation and APK audit. Skipped steps are not passes.
+- The GitHub connection in this session exposes read/fetch and retry-existing-run operations but no manual workflow-dispatch/create-run action; therefore no new run is claimed here.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1689 executed 148 instrumentation tests, 147 passed, 1 failed, 0 skipped; the sole failure was the invalid readback .exists expectation while Legacy was deliberately malformed.
+- VERIFIED_BY_SOURCE_REVIEW: strict Legacy resolution fails closed during malformed input; raw readback storage is not cleared until after Legacy cleanup succeeds.
+- IMPLEMENTED_NOT_VERIFIED: test-only correction committed and read back.
+- FOCUSED_SOURCE_REVIEW: raw presence, post-repair readability/currentness, post-retry absence, identity reservation and Global preservation assertions verified in source.
+- NOT VERIFIED: corrected Room/Android instrumentation run, API 21/API 27, source audit, Release APK build/package/audit, physical device.
+
+PR governance:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. Do not merge, rebase or force-push.
+- Main remains untouched.
+
