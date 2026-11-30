@@ -173,6 +173,7 @@ for old in (
 assert "int minimumActionTileWidth = dp(112);" in main
 assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in main
 assert "GridLayout.LayoutParams tileParams" in main
+assert "GridLayout.spec(GridLayout.UNDEFINED)," in main
 assert "GridLayout.spec(GridLayout.UNDEFINED, 1f)" in main
 assert "actionGrid.addView(makeSheetActionBtn(item," in main
 assert main.count("actionGrid.addView(makeSheetActionBtn(item,") == 10
