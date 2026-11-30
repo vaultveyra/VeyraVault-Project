@@ -2469,3 +2469,52 @@ Safety and scope:
 - No application source or test code changed during this reconciliation.
 - No CloneStore keys, clone records, app data, account/session data, credentials, tokens, cookies, Room runtime state, or main branch were changed.
 - PR #4 remains Draft, open and unmerged. Do not merge or mark ready.
+
+
+38. LIVE CONTINUATION AUDIT — PHONE-ONLY SESSION / EXACT PR HEAD (2026-11-30)
+Status: LIVE_AUDIT_COMPLETE — no application source changes; exact-head CI remains NOT VERIFIED.
+
+User constraint and execution decision:
+- User is currently messaging from a phone and cannot access the GitHub website/computer.
+- Manual workflow dispatch is NOT a prerequisite to continue documentation review and safe source inspection. Defer manual dispatch, screenshots and physical-device checks until the user has computer access.
+- Do not block all engineering progress on this manual action. Continue read-only audits and documentation-only work where safe; do not claim unrun tests or builds.
+
+Live PR state at this audit:
+- PR #4: OPEN, DRAFT=true, MERGED=false.
+- Base branch: main.
+- Head branch: feat/veyra-vault-product-foundation.
+- Exact current PR head: 086a5ae7de424b2430a829518f8bb37544ce791b.
+- No PR state transition, merge, base change, or main-branch modification was performed.
+
+Live Actions reconciliation:
+- Latest workflow run returned by the branch-filtered Actions API: Run #1681, ID 46366329706, event=pull_request, conclusion=success, created 2026-11-30T06:26:25Z, workflow head_sha=c850986c826d7198e7c1c1a4171bce0c83903344.
+- Run #1681 is NOT validation of current PR head 086a5ae7de424b2430a829518f8bb37544ce791b. Compare from its workflow merge SHA to current PR head reports 9 commits ahead, 0 behind; changed paths are ProfileDocumentEditorActivity.java, this execution TXT, and test_profile_document_editor_contract.py. Therefore the corrected source and updated test assertions are later than Run #1681.
+- Latest overall repository run is Run #1682, ID 46366373612, event=push, branch=main, conclusion=failure, created 2026-11-30T06:26:48Z, head SHA 6b80cb09415c65147e274c14336e1b2fe7878b9c. This is a main-branch push run, not a run for the feature branch or PR #4; do not attribute its failure to the current feature-branch changes.
+- The workflow file on the feature branch contains both workflow_dispatch and pull_request triggers. This does not provide an available connector action to create a new workflow run in this session.
+
+Read-only source checks at exact PR head 086a5ae7de424b2430a829518f8bb37544ce791b:
+- ProfileDocumentEditorActivity.java blob checked separately at current branch: contains addEditorHeader() call and both expected Global / Clone localized header labels.
+- scripts/test_profile_document_editor_contract.py: contains assertions for both expected header labels.
+- These checks establish source presence only. They do NOT establish Python test execution, Android compilation, instrumentation success, API 21/API 27 compatibility, APK audit, visual screenshot parity, or physical-device behavior.
+
+Next execution plan while user is phone-only:
+1. Continue read-only review of the current editor/header implementation and relevant acceptance criteria; identify any concrete code/spec mismatch before proposing source changes.
+2. For any new source change, append the complete requirement, rationale, constraints and acceptance criteria to this execution TXT first, then implement on the feature branch only.
+3. Keep status labels evidence-based: IMPLEMENTED_NOT_VERIFIED until exact-head CI/test evidence exists.
+4. When user later has computer access, obtain a fresh run for the exact PR head (or a run whose checked-out ref/SHA is independently reconciled), then inspect contract tests, Android instrumentation, API 21/API 27 checks, Release build, source audit and APK audit.
+5. Defer Persian RTL / English LTR screenshot review, Huawei DUB-LX1 physical-device validation and signed APK for corrected source until exact-head CI is green.
+
+Task states:
+- VERIFIED: PR #4 remains OPEN + DRAFT + UNMERGED, base main, exact head 086a5ae7de424b2430a829518f8bb37544ce791b.
+- VERIFIED: latest branch-filtered PR workflow result is Run #1681 success, but it predates the current source/test changes.
+- VERIFIED: Run #1682 failure belongs to push on main, not the feature branch PR run.
+- VERIFIED: current source and test files contain the expected header call/labels/assertions (source-presence checks only).
+- IMPLEMENTED_NOT_VERIFIED: corrected Global/Clone loaded-editor header and updated source-contract assertions.
+- NOT_VERIFIED: executing the updated Python contract test and compiling/building the exact current PR head.
+- NOT_VERIFIED: current-head Android instrumentation, API 21/API 27, source audit and APK audit.
+- DEFERRED: visual screenshots, physical Huawei DUB-LX1 validation and signed APK for corrected source.
+- BLOCKED_FOR_LATER: manual GitHub Actions dispatch / obtaining a fresh exact-head workflow run; not a blocker to continuing safe read-only work now.
+
+Safety:
+- This update is documentation-only. No app source/test code, CloneStore keys, clone records, app data, accounts/sessions, credentials, tokens, cookies, Room runtime state, signing secrets or main-branch files were changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED. Do not merge or mark ready.
