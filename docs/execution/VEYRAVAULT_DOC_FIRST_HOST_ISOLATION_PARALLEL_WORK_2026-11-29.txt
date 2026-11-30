@@ -1998,3 +1998,46 @@ Next acceptance:
 3. Obtain signed APK only through the existing isolated signing workflow with user-configured secrets; do not expose secrets.
 4. Continue visual parity pass for iconography/cards/navigation only after new green CI, then capture Persian/English emulator screenshots and compare with supplied reference.
 5. Physical-device Huawei DUB-LX1 validation remains pending.
+
+
+26. SETTINGS HUB + GLOBAL/CLONE VISUAL PARITY — ICONS, CARDS, NAVIGATION (2026-11-30)
+Status: SPEC_RECORDED — implementation not started for this bounded pass.
+Reason:
+- The reference-wave resources and Settings Hub hookup have been committed, and latest observed workflow run 46350861596 completed its unsigned build/audit job successfully.
+- The isolated signing job for that run was SKIPPED. The resulting artifact is unsigned and must not be described as a signed install-ready APK.
+- CI success does not prove screenshot parity or physical-device behavior. The current request continues the approved visual refinement for Settings Hub and the shared Global/Clone profile editor.
+
+Scope and exact requirements:
+1. Inspect the current feature-branch source and existing vector assets before changing UI. Use existing semantic assets where suitable; add only API-21-compatible local vector drawables where necessary. Do not use Unicode glyphs as substitute icons in the Settings Hub, profile category cards, field rows, or five-item bottom navigation.
+2. Settings Hub: retain the shield brand mark, layered wave header, bilingual title/tagline, language action, and Instant Lock control with Persian label exactly «قفل فوری» beneath its lock icon. Refine card hierarchy, spacing, corner radii, dividers, icon sizing/alignment, selected state, and touch targets to the supplied reference. Preserve actual destinations and behavior.
+3. Global/Clone profile editor: preserve the validated scope header, app display name and canonical Space number for Clone scope, Global/Clone scope chip, dynamic truthful summary metrics, search, categories, per-field help, validation, source/status/readback wording, async persistence, location coordinator and lazy category materialization. Refine category cards, row icons, field value/status hierarchy and spacing consistently with Settings Hub. Never add a fake batch Save action.
+4. Bottom navigation: use the same five destinations and consistent API-21-compatible vector icon family on Settings Hub and profile editor: Dashboard, Spaces, Add (+), VPN, Settings. Keep existing routes, selected state, accessibility descriptions, RTL/LTR order and adequate touch targets. Do not alter VPN transport or claim a tunnel exists.
+5. Theme and localization: verify Persian RTL and English LTR, Light/Dark/System surfaces, contrast, content descriptions and scalable text. Keep wave/header visuals theme-aware and ensure content remains readable over the backdrop.
+6. Strict scope: UI presentation only. Do not change ProfileDocumentStore schema/resolution, CloneStore, Clone identity/IDs/reservations, AsyncCloneRepository semantics, Engine/runtime hooks, permissions, app-lock lifecycle/credentials, sessions/accounts/tokens/cookies, app-private data, Room activation/migration, VPN, Dashboard data or launcher aliases.
+7. Preserve document-first history by appending later amendments before any further source/test correction. Fetch fresh file SHAs before sequential writes. Never modify main, force-push, merge or change PR draft status.
+
+Acceptance:
+A. Source inspection documents every changed screen/resource and confirms no existing approved behavior is removed.
+B. No text glyph remains as a visual substitute for an icon in the targeted Settings Hub/profile editor/bottom-navigation elements; all icons have meaningful accessibility descriptions.
+C. Settings Hub and Global/Clone editor share consistent card, icon, spacing, typography and navigation treatment while preserving scope-specific identity.
+D. Persian RTL and English LTR layouts retain correct reading/order/alignment and no clipped controls; Light/Dark/System remain legible.
+E. API 21-compatible drawable resources compile; automated source contracts assert actual resource references, navigation routes and accessibility.
+F. Run full CI on the resulting exact feature-branch HEAD. Record emulator/API21/API27/instrumentation evidence separately from physical-device evidence.
+G. Capture emulator screenshots for Settings Hub and Global/Clone editor in Persian RTL and English LTR, plus Light/Dark/System as supported; compare against the user's supplied references. Do not claim pixel-identical or VERIFIED until screenshots are actually inspected.
+H. Physical Huawei DUB-LX1 validation remains a separate pending gate; no claim of physical-device success without evidence.
+
+Execution sequence:
+1. Fetch this amendment back and verify it is present before source changes.
+2. Inspect exact current SettingsHubActivity, ProfileDocumentEditorActivity, shared bottom-navigation implementation, existing drawable assets and current contract tests.
+3. Implement only the bounded visual refinements above; sequence same-file changes and re-fetch SHA before each write.
+4. Update/add contract tests for vector usage, destinations, accessibility and preserved scope identity.
+5. Run focused contracts, then full CI; inspect failed job logs rather than assuming failure class.
+6. Capture and inspect emulator screenshots in both locales/directions and supported themes.
+7. Report implemented vs verified accurately. Obtain a signed artifact only through the existing isolated signing workflow when it actually runs successfully.
+
+Task states:
+- VERIFIED: latest recorded prior CI run 46349511462 on its own earlier head (not evidence for newer changes).
+- IMPLEMENTED_NOT_VERIFIED: layered Settings wave resource hookup at the earlier checkpoint; newer workflow run 46350861596 unsigned build/audit job reports SUCCESS.
+- BLOCKED_FOR_SIGNED_APK: isolated signing job in run 46350861596 was SKIPPED.
+- SPEC_RECORDED: this bounded icon/card/navigation parity pass.
+- NOT_STARTED: source inspection and implementation for this new bounded pass; screenshot comparison; physical Huawei DUB-LX1 validation.
