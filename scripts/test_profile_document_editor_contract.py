@@ -42,6 +42,56 @@ for callback_name, callback_source in (
 assert load_documents.count("generation != loadGeneration") == 5, (
     "All five asynchronous Profile Editor load callbacks must be generation-guarded exactly once."
 )
+
+# Global location edits must reconcile Engine location hooks only after persistence succeeds.
+global_location_reset = editor.split("private Button locationResetButton()", 1)[1].split(
+    "private void saveLocationFields", 1
+)[0]
+global_location_save = editor.split("private void saveLocationFields(Map<String, ?> fields, View actionView)", 1)[1].split(
+    "private boolean isLocationIdentityField", 1
+)[0]
+default_mutation = editor.split("private void performMutation(View card, Mutation mutation)", 1)[1].split(
+    "private void performMutation(View card, Mutation mutation, boolean reconcileGlobalLocationHooks)", 1
+)[0]
+global_mutation = editor.split(
+    "private void performMutation(View card, Mutation mutation, boolean reconcileGlobalLocationHooks)", 1
+)[1].split("private void showGlobalLocationHookSyncResult", 1)[0]
+global_hook_result = editor.split("private void showGlobalLocationHookSyncResult", 1)[1].split(
+    "private void setCardEnabled", 1
+)[0]
+assert "resetGlobalLocationProfileToSafeDefaults(callback)" in global_location_reset
+assert "}, true));" in global_location_reset, (
+    "Complete Global location reset must explicitly request post-commit all-Clone Hook reconciliation."
+)
+assert "saveGlobalProfileFields(fields, callback)" in global_location_save
+assert "}, true);" in global_location_save, (
+    "Global curated-location/coordinate saves must explicitly request post-commit Hook reconciliation."
+)
+assert "performMutation(card, mutation, false)" in default_mutation, (
+    "Metadata-only mutations must keep the no-global-Hook-sync default."
+)
+assert "if (!cloneMode && reconcileGlobalLocationHooks)" in global_mutation, (
+    "All-Clone Hook synchronization is allowed only for explicitly flagged Global location changes."
+)
+assert global_mutation.index("mutation.run(result ->") < global_mutation.index(
+    "if (!result.isSuccess() || !Boolean.TRUE.equals(result.getValue()))"
+) < global_mutation.index("syncAllCloneLocationHooks("), (
+    "Global Engine Hook reconciliation must start only after the persistence callback succeeds."
+)
+assert global_mutation.count("syncAllCloneLocationHooks(") == 1
+assert "showGlobalLocationHookSyncResult(summary, error)" in global_mutation
+assert global_mutation.index("showGlobalLocationHookSyncResult(summary, error)") < global_mutation.index(
+    "showLoading();"
+) < global_mutation.index("loadDocuments();"), (
+    "Refresh the editor after the truthful Hook sync outcome is presented."
+)
+assert "if (error != null || summary == null)" in global_hook_result
+assert "summary.registryReadable" in global_hook_result
+assert "summary.unsupported > 0 || summary.failed > 0" in global_hook_result
+assert "summary.applied" in global_hook_result and "summary.disabled" in global_hook_result
+assert editor.count("syncAllCloneLocationHooks(") == 1, (
+    "The full Profile Editor must keep one explicit, gated all-Clone Hook reconciliation path."
+)
 lazy_builder = editor.split("private void buildEditor()", 1)[1].split(
     "private void prepareFieldPresentationIndex", 1
 )[0]
