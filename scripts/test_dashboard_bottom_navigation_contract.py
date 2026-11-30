@@ -19,7 +19,7 @@ assert "setClickable(true)" in base and "setFocusable(true)" in base
 assert 'icon.setContentDescription(fa ? "افزودن برنامه" : "Add app")' in base
 assert "new LinearLayout.LayoutParams(lockActionDp(42), lockActionDp(42))" in base
 assert "setContentView(shell)" in source
-assert "createLanguageAction(fa)" in source and "createImmediateLockSwitch(fa)" in source
+assert "createLanguageAction(fa)" in source and "createQuickLockControl(fa)" in source
 assert "AsyncCloneRepository.getInstance(getApplicationContext()).loadClones(" in source
 assert "loadEffectiveProfileSummary(result.getValue(), profileSummary, fa)" in source
 print("PASS: Dashboard and Spaces use the shared, accessible five-destination navigation shell.")
