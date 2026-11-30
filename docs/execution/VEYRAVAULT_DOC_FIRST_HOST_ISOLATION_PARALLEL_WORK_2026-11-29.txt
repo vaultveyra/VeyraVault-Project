@@ -3133,3 +3133,39 @@ Task states:
 Safety:
 - UI asynchronous-result correctness only. No deletion, Engine call, preference/data migration, account/session/token/cookie/media changes.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+49.1 IMPLEMENTATION RECORD — PROFILE EDITOR ASYNC LOAD GENERATION GUARD (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — all five async callback guards and the source-contract regression check are present and re-read from GitHub; execution remains pending.
+
+Production source change:
+- Updated ProfileDocumentEditorActivity.loadDocuments().
+- Added `generation != loadGeneration` to the four repository callbacks: loadClones, loadCloneProfileDocument, loadCloneRuntimeStatus and loadGlobalProfileDocument.
+- Preserved the existing location-hook callback generation guard.
+- All five asynchronous results now return before modifying activity fields, load flags, calling failLoad()/finishLoadIfReady(), or updating the location-hook panel when their captured generation is stale.
+- Repository scheduling, profile precedence, persistence, runtime calculation and Clone identity remain unchanged.
+
+Regression contract:
+- Updated scripts/test_profile_document_editor_contract.py.
+- Extracts loadDocuments() and separately checks the registry, Clone document, runtime status, Engine location-hook and Global document callback sections.
+- Asserts each section contains `generation != loadGeneration` and the method contains exactly five such guards.
+
+Commits:
+- 4c8137c1178efa4d5c9ebbe44d75f5def2899ce0 — fix: ignore stale profile editor load callbacks.
+- 2590372ae8f8dc9b65c2d7b98e32ff262c5c7507 — test: guard all profile editor async load generations.
+
+Source readback:
+- PASS: all four repository callback guards were added; existing Engine callback guard retained.
+- PASS: each callback remains separately guarded and callback generation is captured at loadDocuments() entry.
+- PASS: source-contract script now checks all five callback regions and exact count.
+- NOT VERIFIED: Python source-contract script execution, Java compile, Android editor/instrumentation, APK build/audit or physical-device reproduction.
+
+Task states:
+- VERIFIED: specification in Section 49 preceded production source/test edits.
+- IMPLEMENTED_NOT_VERIFIED: all five load callbacks ignore stale generations.
+- IMPLEMENTED_NOT_VERIFIED: regression contract checks all five callback guards.
+- NOT VERIFIED: execution/build and physical-device behavior.
+
+Safety:
+- UI asynchronous-result correctness only; no persisted data, CloneStore, Engine, accounts, sessions, tokens, cookies, media or private app data were modified.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
