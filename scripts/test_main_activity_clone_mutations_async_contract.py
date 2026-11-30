@@ -68,7 +68,9 @@ assert "Engine.uninstallClone(entry.packageName, entry.userId)" in batch
 assert "repository.removeClone(entry.packageName, entry.userId" in batch
 assert batch.index("Engine.uninstallClone(entry.packageName, entry.userId)") < batch.index("repository.removeClone(entry.packageName, entry.userId")
 assert batch.index("repository.removeClone(entry.packageName, entry.userId") < batch.index("if (isFinishing() || isDestroyed()) return;", batch.index("repository.removeClone(entry.packageName, entry.userId"))
-assert "registry failures" in batch
+assert "profile/registry cleanup failures" in batch
+assert "counts[2]++" in batch
+assert "counts[2]" in batch
 assert "refreshSpaces();" in batch
 
 assert "Engine.installPackageAsUser(" not in source
