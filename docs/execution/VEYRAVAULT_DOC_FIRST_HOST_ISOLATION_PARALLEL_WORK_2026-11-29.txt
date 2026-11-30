@@ -3377,3 +3377,42 @@ Task states:
 Safety:
 - Source/UI and contract changes only. The operation reads the existing strict Clone registry and uses the existing package/user-scoped location Hook manager; it does not create/delete/reinstall Clones or mutate accounts, sessions, tokens, cookies or media.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base is main; main untouched.
+
+52.2 EXACT-HEAD VALIDATION CHECKPOINT — GLOBAL LOCATION HOOK RECONCILIATION (2026-11-30)
+Status: SPEC_RECORDED — the Stage 52.1 source and contract changes are IMPLEMENTED_NOT_VERIFIED. No validation result is inferred from older workflow runs.
+
+Live repository state at checkpoint:
+- PR #4 is OPEN, DRAFT=true, MERGED=false; base=main; head branch=feat/veyra-vault-product-foundation; pre-checkpoint head SHA=3463a54de350db1d9f0bdde2b9285fe242b4d0df.
+- The latest successful PR workflow before this checkpoint is run #1681 (ID 46366329706), head SHA c850986c826d7198e7c1c1a4171bce0c83903344. It is not the current feature head and cannot validate Stage 52.1.
+- The current feature head had no associated PR workflow run and no combined commit status at inspection time.
+- Run #1682 (ID 46366373612) failed on main SHA 6b80cb09415c65147e274c14336e1b2fe7878b9c. This is a separate main-branch commit and must not be attributed to PR #4.
+- The current main branch contains one commit beyond the feature branch's merge base: 6b80cb09415c65147e274c14336e1b2fe7878b9c, "ui: brand Global and Clone profile editor". The feature branch and main are therefore diverged (feature branch ahead by 1293; main ahead by 1 at this checkpoint). Do not merge, rebase, force-push, update the PR base, or modify main as part of this validation. Any eventual reconciliation requires a separately documented, reviewed task.
+
+Validation trigger and exact checks:
+- The workflow file on the feature branch declares pull_request targeting main. A documentation-only commit to this PR branch is used solely to produce a new pull_request synchronize run against the existing source tree. No source/UI behavior is changed by this checkpoint.
+- Verify that the new workflow run is associated with PR #4 and the new documentation commit / exact latest head. Do not treat the previous c850986... run or the unrelated main run as evidence.
+- Inspect every job and step, especially:
+  1. "Test registry-driven Global and Clone profile editor" running scripts/test_profile_document_editor_contract.py.
+  2. Android instrumentation via :app:connectedDebugAndroidTest, including AsyncCloneRepositoryInstrumentationTest coverage for complete Clone reset-to-Global, complete Global reset-to-Safe-Defaults, all 18 location/environment fields, resolver source/value assertions, five legacy mirror cleanups, tombstone protection, and adjacent-Clone/Global preservation.
+  3. Source audit, Java/Gradle compilation, unsigned Release APK compilation, APK packaging/audit and API 27 compatibility instrumentation.
+- If any step fails or is skipped, retain IMPLEMENTED_NOT_VERIFIED / BLOCKED as appropriate; inspect the exact failing step/log and create a new DOC-FIRST correction specification before editing code.
+- If all required CI steps pass on the exact new head, record their run/job IDs, test counts, skipped/failed counts, and APK/signing artifact status before changing Stage 52.1 to VERIFIED. A PR-triggered run is expected to skip isolated signing; do not claim a signed artifact from it.
+- Emulator/API 27 workflow validation does not equal physical Huawei DUB-LX1 validation; keep physical-device behavior NOT_TESTED until separately observed.
+
+Acceptance criteria:
+- The exact latest PR head has a completed successful workflow.
+- The profile editor contract passes and the Android instrumentation suite completes with zero failed tests (record any skips explicitly).
+- All relevant build, source-audit, APK-audit and API 27 steps pass.
+- No unsupported runtime behavior is presented as applied; actual Engine Hook behavior on a physical device remains separately unverified.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main remains untouched.
+
+Safety / rollback:
+- This checkpoint is documentation-only. Do not edit application source, workflow configuration, CloneStore, reservation journal, profile documents, installed Clone data, Engine package state, accounts, credentials, sessions, tokens, cookies, or media.
+- Do not use the main-only failed run as evidence against the feature branch, and do not claim success based on an older feature SHA.
+- If the documentation checkpoint is inaccurate, revert only this documentation commit on the feature branch. No source rollback or data recovery is applicable.
+
+Task states:
+- VERIFIED_BY_SOURCE_REVIEW: Stage 52.1 source and regression contract are present in the feature branch readback; workflow contains the corresponding Python contract step and Android instrumentation task.
+- IMPLEMENTED_NOT_VERIFIED: Stage 52.1 Global editor post-commit all-Clone location Hook reconciliation and its source-contract guards.
+- SPEC_RECORDED: exact-head CI validation plan in this section.
+- NOT VERIFIED: current-head CI, instrumentation execution, Release APK/audit, and physical-device Hook observation.
