@@ -5137,3 +5137,38 @@ Checklist:
 [ ] SPACES_VISUAL_AND_ACTION_REGRESSION_VERIFIED.
 [ ] FINAL_EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
 [ ] ALL_SCREEN_DESIGN_AND_IMPLEMENTATION: remains open for all other Activities listed in section 54.0.
+
+54.0.5 DOC-FIRST IMPLEMENTATION SLICE — SECURE LOCK SCREEN AND PATTERN CANVAS RESPONSIVE DUAL-THEME PRESENTATION (2026-11-30)
+Status: SPEC_RECORDED. This slice is strictly presentation/responsiveness and custom-view drawing; authentication, credential storage, verification, lockout and back-navigation behavior are not to be changed.
+
+Exact files and baseline:
+- app/src/main/java/com/veyravault/space/ui/SecurityLockActivity.java — blob 2d988bc0ba6e0af8dc966ce29c5fcf41d14b0bb0.
+- app/src/main/java/com/veyravault/space/ui/PatternLockView.java — blob 198073247e1d31f05b7d28042442f069a0c0c94d.
+- SecurityLockActivity currently uses a fixed #1E293B background, fixed WHITE/GRAY text, raw integer padding and a 720x720 PatternLockView dimension. This is inconsistent with both themes and can overflow or clip on common phone widths.
+- PatternLockView currently hard-codes line/dot colors and pixel sizes; geometry must scale with density and actual view dimensions.
+
+Authorized presentation changes:
+1. Use UiPalette semantic colors for page, card, text, hints, primary action, Pattern dots and stroke. Pattern lines must meet visible contrast in both Light and Dark themes.
+2. Replace 720x720 raw dimensions with a square bounded by the actual available content width, a comfortable dp maximum and a safe minimum only when available space permits. The canvas must remain fully visible on narrow screens and allow ordinary system font scaling.
+3. Convert root, buttons, input and PatternLockView drawing measurements to dp-scaled dimensions; derive hit radius from the drawn dot radii so visible and touch targets stay aligned.
+4. Keep a focused secure composition: shield/brand identity, clear setup/verification title, short instructions, credential input or Pattern surface, and primary action. Do not use the shared bottom nav or ordinary detail header on the authenticated lock gate.
+5. The PIN keyboard, password input type, minimum length, Pattern minimum 4 points, SecurityManager.setLockCredential(), verifyCredential(), lockout checks and messages must remain behaviorally identical.
+6. Keep setup_mode semantics and existing onBackPressed behavior exactly: setup can return; an active lock cannot be bypassed by Back and continues moving the task to background.
+7. Do not add biometrics, unlock shortcuts, skip controls, new credentials, storage, permissions, or any authentication bypass.
+8. Keep rendering and drawing local/lightweight; no blur, bitmap, animation loop, network, disk or Engine work is added.
+
+Acceptance:
+- Existing PIN/Pattern setup and verification calls, mode branches and lockout/back behavior remain present and ordered as before.
+- Pattern drawing still uses the same nine logical nodes and encodes the same ordered node indices; only rendered dimensions/colors and hit target scaling change.
+- Pattern canvas fits within measured width on narrow and normal phones, in both RTL and LTR.
+- Light/Dark/System themes use semantic colors; no hard-coded dark background or white-only text remains in SecurityLockActivity.
+- Existing SecurityManager and lock instrumentation/contract tests are retained. Run all applicable Python/Android CI on exact head; do not claim physical-device lock verification from source review.
+
+Rollback:
+- Revert only presentation changes in SecurityLockActivity/PatternLockView if compilation, hit detection, accessibility or credential regression is found. Never reset security settings or credentials to recover a test.
+
+Checklist:
+[ ] SECURITY_LOCK_DUAL_THEME_RESPONSIVE_IMPLEMENTED.
+[ ] PATTERN_CANVAS_DP_AND_CONTRAST_IMPLEMENTED.
+[ ] PIN_PATTERN_AUTHENTICATION_CONTRACT_REVIEWED.
+[ ] EXACT_HEAD_CI_AND_DEVICE_LOCK_REVIEW_RECORDED.
