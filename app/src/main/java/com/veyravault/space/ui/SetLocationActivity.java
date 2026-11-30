@@ -187,7 +187,7 @@ public class SetLocationActivity extends BaseActivity {
         bottomCard.addView(locTitle);
 
         citiesButton = new TextView(this);
-        citiesButton.setText(fa ? "🌍 انتخاب سریع شهر / مختصات" : "🌍 Quick Cities / Coordinates");
+        citiesButton.setText(fa ? "انتخاب سریع شهر / مختصات" : "Quick Cities / Coordinates");
         citiesButton.setTextColor(UiPalette.accent(this));
         citiesButton.setTextSize(12f);
         citiesButton.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
@@ -214,7 +214,7 @@ public class SetLocationActivity extends BaseActivity {
         coordsTv.setTextSize(19f);
         coordsTv.setTypeface(Typeface.DEFAULT_BOLD);
         coordsTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        coordsTv.setText(String.format("%.4f, %.4f  📍", selectedLat, selectedLng));
+        coordsTv.setText(String.format("%.4f, %.4f", selectedLat, selectedLng));
         coordBox.addView(coordsTv);
 
         TextView targetTv = new TextView(this);
@@ -426,7 +426,7 @@ public class SetLocationActivity extends BaseActivity {
         pinMarker.setPosition(gp);
         mapView.getController().animateTo(gp);
         mapView.invalidate();
-        coordsTv.setText(String.format("%.4f, %.4f  📍", selectedLat, selectedLng));
+        coordsTv.setText(String.format("%.4f, %.4f", selectedLat, selectedLng));
     }
 
     private void updateSelectedPoint(double lat, double lng) {
