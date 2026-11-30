@@ -282,11 +282,21 @@ assert "packageName" in identity_header
 assert "userId + 1" not in editor, "Do not duplicate canonical Space-number arithmetic in the editor."
 
 
-assert 'addEditorNavItem(nav, android.R.drawable.ic_menu_view' in editor
-assert 'addEditorNavItem(nav, android.R.drawable.ic_menu_agenda' in editor
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_dashboard' in editor
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_spaces' in editor
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_add' in editor
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_vpn' in editor
+assert 'addEditorNavItem(nav, com.veyravault.space.R.drawable.ic_vv_nav_settings' in editor
 assert 'android.widget.ImageView icon = new android.widget.ImageView(this);' in editor
 assert 'glyph.setText(glyphText)' not in editor
 assert 'setContentDescription(label)' in editor
+assert 'categoryIconResource(categoryKey)' in editor
+assert 'categoryIconResource(field.category)' in editor
+assert 'setCompoundDrawablesRelative(' in editor
+assert 'ic_vv_nav_chevron_down' in editor and 'ic_vv_nav_chevron_right' in editor
+assert '🌐' not in editor and '📍' not in editor and '📱' not in editor and '🔒' not in editor
+assert '((TextView) view).setText((expanded ?' not in editor
+
 
 print("PASS: Global and per-Clone editor is generated from the canonical registry.")
 print("PASS: Effective source, capability, validation and status are displayed per field.")
