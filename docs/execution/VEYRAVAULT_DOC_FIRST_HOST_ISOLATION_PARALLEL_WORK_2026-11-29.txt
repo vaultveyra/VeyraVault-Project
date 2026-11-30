@@ -4268,3 +4268,185 @@ Next gate:
 - Review every new/updated job and download the instrumentation report artifact. If any contract fails, diagnose its source; do not remove tests or weaken safety gates for a green result.
 - Only after exact-head CI succeeds should these source changes be marked VERIFIED_FOR_CI. Visual/device behavior remains separate until the specified manual tests are completed.
 
+54.0 DOC-FIRST MASTER VISUAL DESIGN SYSTEM — UNIFIED DUAL-THEME SCREEN REDESIGN FROM USER-PROVIDED VISUAL REFERENCES (2026-11-30)
+Status: SPEC_RECORDED — the two user-uploaded images are now the visual direction for a coordinated, page-by-page VeyraVault redesign. This specification authorizes visual-system and presentation-layer work only. It does not authorize changes to clone/runtime/security data or claim that all screens are already redesigned.
+
+User-provided visual references (received 2026-11-30):
+- Reference A: "VeyraVault Persian Security Dashboard-1.webp" (1024x1536). Single-screen Persian RTL dashboard. Its relevant visual cues are a pale lavender/near-white background, royal/deep blue typography, a soft wave brand header, language pill at the left, quick-lock control at the right, a centered page title, balanced Tehran/New York clock cards, device/region information, an explicitly labelled VPN status card, real Space/Clone count tiles, a security/execution summary card, and a five-destination bottom bar with the Add action centered and visually prominent.
+- Reference B: "VeyraVault_ Futuristic Persian App Showcase-2.webp" (1211x1299). A multi-screen visual mood/reference board, not a literal app screen or final implementation asset. Its relevant cues are a deep navy/indigo environment, electric blue and violet highlights, restrained cyan light, glass-like/high-contrast cards, consistent icon treatment, compact but clear headers, card-based Spaces, searchable app selection, a structured Settings hierarchy with collapsible groups, and the same five-destination bottom navigation.
+- Do not copy the date/time, sample counts, app inventory, connected VPN state, server, IP address, profile values, or any other sample data embedded in either reference. All values and state indicators must continue to be sourced from the real existing app/runtime APIs.
+- The second image is a mood board. It must not be used as a single collage inside the app or as a substitute for individual screen designs. Every app-owned screen in the inventory below requires its own independent composition/mockup and its own implementation review.
+
+Verified repository baseline at specification time:
+- PR #4 is OPEN, DRAFT, UNMERGED, and targets main. Its current head is b7f69aecee51aca2a995d0d3108a27b2826a975e.
+- The parent code/UI implementation baseline is d122f24fe4a02f6caf97914e0b23ee4713215e19. GitHub compare confirms the only commit after that baseline and before this specification is a documentation-only commit; the application source baseline is unchanged.
+- The current authoritative execution document blob before this amendment was 130343cbc4dbfde69b4da006b52e5928fb3ca368.
+- Source files inspected at the current feature head include:
+  - BaseActivity.java blob 8f7ce256860a5c8acaab4c3df964bf8016e27984
+  - UiPalette.java blob 9f63b267f00a7ccc2bb9719aec28e55b5ada1ae5
+  - DashboardActivity.java blob 2818a96d46e7ecc5576b12c50473f2bd70155bb7
+  - MainActivity.java blob 46182a05ba4c498d4cf310bb7c97d270e8621292
+  - AddAppActivity.java blob 67de5083a2f79b04b5fa0308fc6ba6f0ff23a085
+  - VpnStatusActivity.java blob b4442a0bda913af062d3af4f50bc38598f1c36d2
+  - SettingsHubActivity.java blob 289351e2ed95a55d807c4e121e9aa7a59f155ee5
+  - ProfileDocumentEditorActivity.java blob b78c90f9daba20591b4eb3e03c21aa54eb8e45a2
+  - GlobalEnvironmentActivity.java blob ebe42aa31abb92cfb36338a8a4f720b472313f2c
+  - SecuritySettingsActivity.java blob f9edf2c99e4c65f1fff9c26db829f36569bb8fba
+  - PermissionsActivity.java blob 9f0c2c9b9e5d7b71f6a4e7e35c1b6b...
+- Existing implementation record 53.1 confirms that shared navigation, theme-aware language/quick-lock controls, four Settings disclosures, Add-App background enumeration/render batching, and a truthful read-only VPN screen have source changes. The record explicitly labels them IMPLEMENTED_NOT_VERIFIED and says exact-head CI/device visual review is outstanding.
+- DashboardActivity and MainActivity/Spaces still retain their previous main content composition; their shared navigation does not equal a full page-specific visual redesign.
+- UiPalette currently provides basic light/dark semantic colors, but not the complete blue-violet visual language represented by the two references.
+- Several detail Activities use standalone layouts and do not yet share the full presentation shell. Their app-owned content must be reviewed individually. Do not mark any page as visually complete from a shared nav or a common background alone.
+
+Unified visual language:
+1. One design system, two theme variants:
+   - Light theme follows Reference A: pale lavender/near-white page surface, white/light-glass cards, deep navy text, royal/electric blue as primary accent, violet as a restrained secondary accent, subtle lavender borders and soft shadows.
+   - Dark theme follows Reference B: deep navy/indigo page surface, layered midnight-blue cards, bright blue primary accent, violet secondary accent and limited cyan highlights. Text remains high-contrast and controls retain clear boundaries.
+   - Do not mix the light screenshot background with dark-theme cards on the same screen. Both variants use the same dimensions, semantic roles, spacing, hierarchy, component behavior and selected-state rules.
+2. Centralize semantic design tokens in UiPalette (or a small shared Veyra UI helper after source review): page, surface, elevated surface, primary/secondary text, muted text, brand blue, brand violet, optional cyan highlight, border, divider, focus, success, warning, error, disabled, and status backgrounds. Components must consume semantic tokens instead of fixed legacy hex values.
+3. Reusable building blocks should include a primary-screen brand header, compact detail header/back affordance, page title row, surface/card, status pill, stat tile, icon-and-label row, search/input surface, real disclosure header, action button, empty/loading/error state, and five-destination bottom navigation. Keep the existing route destinations and per-screen selected state.
+4. The five-destination bar must remain Dashboard / Spaces / centered Add (+) / VPN / Settings. Match the reference with one common implementation: consistent height, icon family, label baseline, selected-state capsule/indicator, touch area, and a centered high-emphasis Add control. Use it on the five primary destinations and existing eligible profile surfaces. Do not force it onto SecurityLockActivity, a full-screen map, or an OS-sensitive flow if it would obscure their back/close/system affordances.
+5. Headers: primary destinations may use the brand/utility header with language and quick lock; detail pages use a compact title/back header and show the language/lock actions only where they fit without crowding the identity/title. The scope header for Global/Clone profile editors is mandatory and must remain unambiguous.
+6. Card geometry: consistent 16–22dp corner radii, balanced 12–16dp outer spacing, predictable internal spacing, restrained elevation/border, and no excessive glow that damages text contrast or scrolling performance. Preserve minimum 48dp interactive targets.
+7. Typography: preserve Android's Persian glyph fallback and the user's selected language. Scale headlines/body/meta consistently; support system font scaling and narrower devices. Avoid hard-coded line lengths, clipped Persian glyphs and mixed-direction package identifiers.
+8. RTL/LTR: use LocaleHelper and layout-direction-aware ordering/gravity. Persian text, package names, dates, numeric IDs, coordinates and English app labels must remain readable using bidi-safe formatting. Icons indicating navigation/chevrons must mirror only where semantic direction requires it.
+9. Theme: retain AppearanceManager's existing System/Light/Dark preference contract and storage key. UI redesign must not introduce a second theme preference or change existing appearance persistence semantics.
+10. Performance and platform: use API-21-compatible Drawable/View APIs or guarded alternatives; avoid mandatory blur rendering, heavy shader effects, unnecessary large bitmaps, synchronous package scans, or repeated expensive icon work on the main thread.
+
+Page-by-page design inventory and individual composition requirements:
+A. Dashboard (DashboardActivity):
+- Brand/utility header; distinct centered dashboard title.
+- Two responsive world-clock cards for Tehran and New York, with live time/date from their actual time zones; no sample values.
+- Device/region information card populated only from existing verified sources.
+- VPN state card explicitly labelled as Android system VPN detection, with unknown/unavailable rendered honestly.
+- Actual Space and Clone count tiles, derived from strict repository state.
+- Security/execution summary with truthful statuses; tap-to-expand detail only if supported and backed by real diagnostics.
+- Optional shortcuts only for actual available apps/actions. The five-item navigation remains common.
+B. Spaces (MainActivity):
+- Page title and clear primary action to add a Space.
+- Space-specific cards with real Space numbers, exact Clone identities, real app icons/names, active/collapsed state and supported actions.
+- Retain current collapse/expand, expand-all, collapse-all, launch, duplicate, rename, configuration, GMS, uninstall, undo and error flows exactly. Visual grouping must not change transaction ordering or reservation safety.
+C. Add applications (AddAppActivity):
+- Clear title/back affordance, real search field, responsive grid/list of the actual PackageManager result set, app labels/icons, selection state and batch action.
+- Immediate non-black loading/skeleton state, retryable failure and distinct empty state remain mandatory.
+- Do not show hard-coded popular apps or sample inventory as installed apps. Preserve background enumeration, batched rendering and AsyncCloneProvisionRepository provisioning order.
+D. VPN (VpnStatusActivity):
+- A visually prominent shield/status surface and concise explanation.
+- Display only Android's real TRANSPORT_VPN observation, its unavailable/unknown state and supported diagnostic facts.
+- Do not invent a VeyraVault tunnel, provider, server, IP, connected duration, connect/disconnect button or route controls. The current UI is read-only until a separately reviewed real VPN service exists.
+E. Settings Hub (SettingsHubActivity):
+- Branded title/header, visible Persian/English language control and authenticated quick-lock control.
+- Four real independent disclosure groups: Personalization; Environment Profiles; Security & Privacy; Tools & Diagnostics. The chevron, expanded state, child visibility and accessibility must agree.
+- Keep each child destination and future Backup & Restore placeholder reachable; no data is read/exported/restored by the placeholder.
+F. Personalization and appearance surface:
+- Present only supported settings. Existing System/Light/Dark theme selection is real and may be surfaced prominently. Do not add nonfunctional palette, wallpaper, font or motion controls unless the underlying setting and persistence are implemented and tested.
+G. Global Profile editor (ProfileDocumentEditorActivity / Global scope):
+- Always show the exact scope title "VeyraVault Global App Settings" / localized equivalent.
+- Organize existing profile fields into clear groups with labels, values, editable control, validation/help and Save/Reset affordances.
+- Show actual stored/effective source where available; do not imply values are applied to third-party apps without target-process readback.
+H. Clone Profile editor (ProfileDocumentEditorActivity / Clone scope):
+- Always show the exact Clone display name, exact package name and canonical Space number at the top.
+- For each nullable field, present the exact per-field precedence Clone override → Global → safe isolated default and clearly distinguish Stored, Resolved and Applied. Never label Stored/Resolved as Applied without readback.
+- Preserve strict exact identity, lazy materialization, async reads/writes, validation, and separate Global/Clone persistence.
+I. Clone Environment Profile (CloneEnvironmentProfileActivity):
+- Dedicated scope heading and actual Clone identity; show current effective locale/time-zone fields with field-specific inheritance indicators, Save/Reset per supported field, and truthful loading/error states.
+J. Global Environment (GlobalEnvironmentActivity):
+- Separate visual cards for Global metadata, locale/time-zone, Master GPS and Global location settings.
+- Preserve asynchronous load readiness, separate profile and Master GPS commits, explicit partial success, coordinate validation, reset/inherit semantics and hook sync only after all required writes succeed.
+K. Location selection (SetLocationActivity):
+- Map remains the main surface; use a compact bottom/side sheet for selected point, coordinate/source, city presets and Save/Reset.
+- Do not hide map gestures, change location source precedence, fabricate GPS accuracy, or write host-device location.
+L. Security & App Lock (SecuritySettingsActivity):
+- Clear lock status and security sections for existing features only; present Pattern/PIN configuration, disable flow, background timeout and anti-uninstall setting with current semantics.
+- Improve visual hierarchy without weakening authentication, PIN/Pattern verification, timeouts, anti-uninstall policy or confirmation requirements.
+M. Security Lock (SecurityLockActivity):
+- Minimal focused secure screen, strong brand shield, clear PIN/Pattern entry and accessible validation/error states.
+- Do not add a bypass, quick unlock, decorative control that suggests unsupported biometrics, or the five-tab bar if it compromises lock flow.
+N. Permissions (PermissionsActivity):
+- Separate permission rows with truthful Granted/Denied/Restricted/Unknown/Not applicable wording as supported by current data. Read-only reporting remains read-only. Do not style unknown as a green success.
+O. Pending Clone ID reservations (PendingReservationsActivity):
+- Summary of pending count, individual package/user/token-safe identity display and tri-state Engine result (INSTALLED/ABSENT/UNKNOWN).
+- Only expose the existing manually confirmed release action when Engine state is freshly verified ABSENT and all exact-identity consistency checks pass. INSTALLED/UNKNOWN remain blocked.
+P. Clone Identity Diagnostics (CloneIdentityDiagnosticsActivity):
+- Read-only structured report: clone identity, numeric user ID overlap, Engine inventory coverage and explicit limits (including inability to inspect AccountManager values).
+- Distinguish complete, partial and unavailable inventories; never equate unavailable inventory with zero IDs.
+Q. App Compatibility Diagnostics (AppCompatibilityDiagnosticsActivity):
+- Clear Clone selector, read-only snapshot generation, report preview and Share action. Keep report generation and privacy boundaries unchanged.
+R. Compatibility Report (CompatibilityReportActivity):
+- Distinct summary header, grouped checks and clear loading/error/partial-state presentation; preserve diagnostics truthfulness and output content.
+S. App Icon & Name (AppIconNameActivity):
+- Preview only launcher options actually bundled/available, current selection state and supported apply flow. Search and empty state remain functional; no fictitious options.
+T. About VeyraVault (AboutActivity):
+- Brand/version hero, concise product capabilities, honest feature availability, permissions/transparency and support links. Do not claim real VPN or unimplemented isolation/backup capabilities.
+U. Other app-owned Activity surfaces discovered in AndroidManifest.xml:
+- Inventory every registered Activity before declaring the page set complete. Launcher aliases are entry points and must retain their targets, labels, icons, exported state and shortcuts; visual redesign must not change alias routing.
+
+Non-negotiable behavior and data-safety boundaries:
+- This is a presentation-layer project. Do not change CloneStore schemas/keys/records, Clone identities, package/user mapping, pending reservation journal, numeric ID allocation/reuse, Engine operations, install/uninstall/launch order, installed packages, account data, credentials, auth tokens, cookies, sessions, databases, app-private data, media, GPS, public IP, VPN routes, host locale/time zone, host device settings or manifest exported permissions solely for appearance.
+- Do not replace real values with sample values; do not turn read-only statuses into fake switches or actions.
+- Existing async repositories remain the only UI write path where already adopted; do not bypass them with direct SharedPreferences writes.
+- UI expansion/collapse, theme selection and navigation must not mutate Clone/profile/security data except through their existing explicitly defined setting actions.
+- Preserve Add-App provisioning transactions and exact composite identity packageName + virtualUserId.
+- Preserve account/session/cookie/database/sharedPreferences isolation as separate P0 work. A beautiful screen or passing UI test is not evidence that third-party app runtime isolation is fixed.
+- Keep the existing security lock authority and quick-lock semantics. Switch OFF must not unlock an authenticated session.
+- Do not claim perfect/no-defect quality. Every claim of completion must cite exact source commit, CI run/test evidence, and visual/device evidence separately.
+
+Required verification:
+1. Every app-owned Activity in AndroidManifest.xml is assigned one named design spec, reviewed and represented by an independent mockup/screenshot. No four-panel composite is accepted as the only design artifact for a screen.
+2. Capture every primary destination and each major detail surface separately in Persian RTL and English LTR.
+3. Capture Light, Dark and System theme resolution; confirm the selected AppearanceManager preference is respected without duplicated settings.
+4. Check minimum supported API 21, API 27 and a current Android API; use guarded alternatives where platform features differ.
+5. Check at least one narrow phone viewport, a 360/412dp-class viewport, larger font scale and normal scroll/keyboard navigation; no clipped text, hidden actions or inaccessible controls.
+6. Check all bottom-nav targets, current-selected state, center Add button, header actions, every Settings disclosure and every child destination.
+7. Check real status values: Tehran/New York clocks, device/region, counts, security, permissions, Engine states and VPN detection. Missing/unknown data must remain explicitly unknown/unavailable, never a fabricated safe/zero state.
+8. Check Add-App startup first frame, worker scan, search cancellation, stale callback handling, empty/error/retry and batch/single clone provisioning.
+9. Regression-test the complete Spaces actions and Clone identity; verify UI-only actions do not alter CloneStore or reservation journal.
+10. Run all existing/new Python source contracts, Android instrumentation, API 21/API 27 jobs, source audit, Release compile/APK audit and signed-job verification on the exact final feature head.
+11. Perform physical-device visual and functional inspection. Emulator and source-contract results alone do not prove physical-device rendering, performance or third-party app behavior.
+12. Keep PR #4 OPEN + DRAFT + UNMERGED and main untouched throughout.
+
+Implementation checklist — no item may be marked complete without its evidence:
+[ x ] DOC_FIRST_REFERENCE_REVIEWED: both user visual references inspected; their light/dark visual roles and page-specific scope recorded.
+[ x ] DOC_FIRST_PAGE_INVENTORY_RECORDED: primary screens and major detail surfaces listed with individual composition requirements.
+[ x ] DOC_FIRST_SAFETY_CONTRACT_RECORDED: all presentation-only constraints and existing runtime/security contracts recorded.
+[ ] INVENTORY_COMPLETE: reconcile the inventory against every Activity and navigation route in AndroidManifest.xml and actual Settings entry points.
+[ ] DESIGN_TOKENS_APPROVED_IN_SOURCE: align UiPalette semantic tokens to the dual-theme navy/royal-blue/violet language; test all usages before changing defaults.
+[ ] SHARED_COMPONENTS_REVIEWED: brand/detail headers, cards, buttons, status chips, search surfaces, disclosure rows and bottom navigation.
+[ ] DASHBOARD_DESIGN + IMPLEMENTATION + RTL/LTR/THEME_VERIFICATION.
+[ ] SPACES_DESIGN + IMPLEMENTATION + ACTION/IDENTITY REGRESSION.
+[ ] ADD_APPS_DESIGN + IMPLEMENTATION + LOADING/SEARCH/PROVISIONING REGRESSION.
+[ ] VPN_DESIGN + IMPLEMENTATION + READ_ONLY_TRUTHFULNESS.
+[ ] SETTINGS_HUB_DESIGN + IMPLEMENTATION + DISCLOSURE/ACCESSIBILITY TESTS.
+[ ] PERSONALIZATION_DESIGN + IMPLEMENTATION + PERSISTENCE TESTS FOR EXISTING CONTROLS.
+[ ] GLOBAL_PROFILE_EDITOR_DESIGN + IMPLEMENTATION + PRECEDENCE/READBACK REGRESSION.
+[ ] CLONE_PROFILE_EDITOR_DESIGN + IMPLEMENTATION + EXACT IDENTITY/INHERITANCE REGRESSION.
+[ ] GLOBAL_ENVIRONMENT_DESIGN + IMPLEMENTATION + SEPARATE_COMMIT/LOCATION REGRESSION.
+[ ] CLONE_ENVIRONMENT_DESIGN + IMPLEMENTATION + EXACT IDENTITY REGRESSION.
+[ ] LOCATION_PICKER_DESIGN + IMPLEMENTATION + MAP/COORDINATE/RESET REGRESSION.
+[ ] SECURITY_SETTINGS_DESIGN + IMPLEMENTATION + AUTHENTICATION/LOCK REGRESSION.
+[ ] SECURITY_LOCK_DESIGN + IMPLEMENTATION + PIN/PATTERN/LOCKOUT REGRESSION.
+[ ] PERMISSIONS_DESIGN + IMPLEMENTATION + READ_ONLY/TRUTHFUL_STATUS REGRESSION.
+[ ] PENDING_RESERVATIONS_DESIGN + IMPLEMENTATION + TRI_STATE/MANUAL_RELEASE SAFETY REGRESSION.
+[ ] CLONE_IDENTITY_DIAGNOSTICS_DESIGN + IMPLEMENTATION + READ_ONLY/UNKNOWN COVERAGE REGRESSION.
+[ ] APP_COMPATIBILITY_DIAGNOSTICS_DESIGN + IMPLEMENTATION + REPORT/SHARE REGRESSION.
+[ ] COMPATIBILITY_REPORT_DESIGN + IMPLEMENTATION + LOADING/PARTIAL/ERROR REGRESSION.
+[ ] APP_ICON_NAME_DESIGN + IMPLEMENTATION + BUNDLED_OPTION/SELECTION REGRESSION.
+[ ] ABOUT_DESIGN + IMPLEMENTATION + FEATURE_CLAIM/TRUTHFULNESS REGRESSION.
+[ ] REMAINING_REGISTERED_ACTIVITY_DESIGN_AND_REVIEW: all other app-owned Activities are inventoried and individually reviewed.
+[ ] FINAL_EXACT_HEAD_CI_AND_SIGNED_APK_VERIFICATION.
+[ ] FINAL_DEVICE_VISUAL_REVIEW: all required screenshots and device checks captured; no claim of completion before this item.
+
+Current state at this amendment:
+- SPEC_RECORDED: reference interpretation, dual-theme design principles, page inventory, safety contract and acceptance criteria are recorded.
+- IMPLEMENTED_NOT_VERIFIED (pre-existing, not newly verified by this amendment): Section 53.1 foundations for shared primary navigation, quick lock/language controls, Settings disclosures, Add-App non-blocking loading and read-only VPN presentation.
+- NOT_COMPLETE: there is no evidence yet that every screen has received an independent final design/mockup and page-specific visual implementation. Dashboard and Spaces content/cards remain specifically marked for visual refinement in Section 53.1.
+- NOT_VERIFIED: exact-head CI on b7f69aecee51aca2a995d0d3108a27b2826a975e, Persian/English screenshots, Light/Dark/System screenshots, physical-device review and the full P0 isolation backlog.
+- The two uploaded WebP files remain user-provided conversation references at specification time; this text amendment records their identity and design content. Do not claim the binary images themselves were committed to the repository unless a subsequent asset commit explicitly records that action.
+
+Execution order:
+- First reconcile the registered Activity inventory and inspect current source/test contracts.
+- Then implement one small reversible presentation slice at a time, starting with design-token/component compatibility and Dashboard, followed by Spaces, Add, VPN, Settings, profiles/environment, then security/diagnostic/detail pages.
+- Before each source slice, append that slice's precise scope, exact files, behavior invariants, test plan and rollback to this execution TXT; read the specification back; then edit source.
+- After each source slice, record exact commit, blobs, tests actually executed and visual evidence. Keep IMPLEMENTED_NOT_VERIFIED distinct from VERIFIED_FOR_CI and VERIFIED_ON_DEVICE.
+- Continue the outstanding P0 profile/runtime/account/session/cookie/database isolation work in parallel only within its own independently documented, non-destructive scope; visual work must not silently close or displace it.
+- PR #4 remains OPEN + DRAFT + UNMERGED with base main; never merge, modify main directly, force-push or rewrite history as part of this effort.
