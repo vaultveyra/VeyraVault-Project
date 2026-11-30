@@ -6034,3 +6034,30 @@ Acceptance:
 - Both locations use the same bilingual tagline.
 - No other source or feature behavior changes.
 - Existing bilingual UI contract remains.
+
+54.0.30 DOC-FIRST PERFORMANCE SLICE — ASYNC DASHBOARD HOST NETWORK/VPN OBSERVATION (2026-11-30)
+Status: SPEC_RECORDED. Dashboard currently calls ConnectivityManager.getActiveNetwork()/getNetworkCapabilities() synchronously during onCreate. This is a Binder/system-service read on the UI thread and can delay first-frame interaction on slower devices.
+
+Authorized presentation/read-boundary change:
+1. Keep the existing host-network status card and its truthful text states.
+2. Immediately render the existing loading message into the card ("Checking Android system state...").
+3. Execute only the read-only describeHostNetwork query on a single Activity-owned worker executor with one worker. Do not use the EngineOperationQueue for general host ConnectivityManager reads.
+4. Use applicationContext for ConnectivityManager, not an Activity context.
+5. Post the resulting string to the existing main Handler; guard it by WeakReference to the Activity and target TextView, finishing/destroyed state, and a monotonically increasing request generation.
+6. On destroy increment generation and shut down the owned worker. A stale network result must not touch the new/finished Activity.
+7. Make describeHostNetwork(Context, boolean) handle unavailable service and SecurityException/RuntimeException by reporting unavailable; it must not fabricate a transport or validation state.
+8. Preserve all existing labels:
+   - host-only transport status remains explicitly host-only;
+   - VPN transport must not claim per-Clone traffic routing;
+   - API 21 and earlier guarded NetworkInfo fallback remains;
+   - Internet validated vs capability-present/not-validated distinction remains.
+9. Keep Dashboard live Tehran/New York clocks, date formatting, strict async Clone counts, Global metadata, last-active exact identity, read-only security/Engine diagnostics, redaction on pause and all navigation/action handlers unchanged.
+10. No public-IP lookup or external request; no OS locale/timezone/GPS/VPN route modification; no new permissions.
+
+Acceptance:
+- DashboardActivity.onCreate() contains no direct describeHostNetwork/ConnectivityManager active-network read.
+- The system-network observation is performed within the owned single-worker task only.
+- Main-thread result callback uses weak refs and the exact generation guard.
+- onDestroy invalidates callback and stops the executor.
+- Existing dashboard verified-network/source truth, date/clock, security redaction and navigation contracts remain active; add assertions for the new worker path.
+- Exact-head CI/API 21/API 27 and a device first-frame check are separate evidence; no physical speed claim from source-only review.
