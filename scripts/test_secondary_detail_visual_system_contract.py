@@ -25,6 +25,21 @@ for marker in (
 assert "SecurityManager.lockSession()" in base
 assert "SecurityLockActivity.class" in base
 
+# Detail action hierarchy is semantic across the existing screens.
+for source, marker in (
+    (base, "protected void styleVeyraPrimaryAction(Button button)"),
+    (base, "protected void styleVeyraSecondaryAction(Button button)"),
+    (base, "protected void styleVeyraWarningAction(Button button)"),
+    (pending, "styleVeyraSecondaryAction(refresh);"),
+    (pending, "styleVeyraWarningAction(release);"),
+    (identity, "styleVeyraSecondaryAction(refresh);"),
+    (app_diag, "styleVeyraPrimaryAction(shareButton);"),
+    (compat, "styleVeyraSecondaryAction(cloneDiagnostics);"),
+    (launcher, "selected.setButtonTintList(veyraSelectionTint());"),
+    (about, "styleVeyraSecondaryAction(button);"),
+):
+    assert marker in source, f"Semantic detail action contract missing: {marker}"
+
 # Pending reservations: truthful Engine tri-state and fresh, confirmed release only after ABSENT.
 assert "createVeyraDetailHeader(fa," in pending
 assert "repository.loadPendingReservations(result ->" in pending
