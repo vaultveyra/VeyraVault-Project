@@ -1942,3 +1942,19 @@ Next:
 1. Obtain a new PR workflow run for the latest head (or a permitted workflow_dispatch) and inspect its logs.
 2. Resolve subsequent failures one by one, updating this document before each source/test correction.
 3. Only after green CI, continue the remaining flowing-wave header, category/field visual refinement, emulator screenshot comparison and API 27/device checks.
+
+
+23. CI TRIAGE — RUN 46346989615 (2026-11-30)
+Status: ROOT CAUSE IDENTIFIED; CONTRACT TEST CORRECTION IN PROGRESS.
+Evidence:
+- Job 141611510231 reached and passed "Profile document/registry/resolver contract tests".
+- It failed in scripts/test_profile_document_editor_contract.py at line 198:
+  assert "Complete Environment Profile" in settings
+- The current SettingsHubActivity routes the complete registry editor through ProfileDocumentEditorActivity.class (verified around line 77) and separately labels the legacy screen "Advanced Location & Legacy Controls" (around line 82). The exact legacy phrase "Complete Environment Profile" is absent from SettingsHubActivity.
+- The test already asserts ProfileDocumentEditorActivity.class in settings immediately before the stale assertion. The failed assertion therefore checks a retired UI label rather than missing navigation or missing profile-editor implementation. Do not reintroduce a confusing duplicate/legacy label just to satisfy it.
+- This failure is a stale source-contract assertion, not a Java/resource compilation result. The job stops before subsequent checks/build.
+Correction acceptance:
+1. Keep the assertion that Settings opens ProfileDocumentEditorActivity.
+2. Replace only the obsolete label assertion with assertions for the current explicit Settings Hub labels and routing target.
+3. Run CI again and inspect the next failure; do not claim green CI until all jobs complete.
+4. PR #4 stays Open + Draft + Unmerged; no main edits and no destructive data/Clone/session operations.
