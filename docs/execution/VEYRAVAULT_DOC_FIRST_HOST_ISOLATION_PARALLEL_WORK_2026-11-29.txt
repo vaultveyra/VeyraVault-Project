@@ -3574,3 +3574,50 @@ Task states:
 - NOT_STARTED: update the Python test contract.
 - NOT VERIFIED: full async provisioning contract execution, remaining Python checks, instrumentation, API 21/API 27, source audit, Release build/package/APK audit, physical device.
 
+52.7 IMPLEMENTATION RECORD — VERIFY QUEUED CLONE ABSENCE CHECKS WITHOUT OVERREJECTING UNINSTALL (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — the narrow Python contract correction is committed and read back; full Python execution and exact-head CI remain pending.
+
+Correction:
+- Updated only `scripts/test_async_clone_provision_contract.py`.
+- Test commit: `b50aed67998cf5f083795c175c9e227df29f67f1`.
+- Current re-read test blob: `144505d51f3ba0db262b0d9a227712c847d5af21`.
+- Removed the overbroad assertion that prohibited any `Engine.isCloneConfirmedAbsent(...)` occurrence in MainActivity.
+- Added `Engine.isCloneConfirmedAbsent(...)` to the existing MainActivity queued-Engine-operation verification loop. The check now requires every such MainActivity call to be enclosed by `EngineOperationQueue.submit(...)`.
+- Preserved the AddApp direct absence-check prohibition; preserved direct Engine installer prohibitions in AddApp and MainActivity; preserved shared queue, preflight/reservation/install/commit ordering, fail-closed rollback and reservation-retention assertions.
+- No production source, resources, workflow YAML, CloneStore, reservation journal or user data changed.
+
+Readback / focused source-level validation:
+- PASS: test file re-read from GitHub after commit; the broad MainActivity absence-check prohibition is absent.
+- PASS: absence-check method added to the existing queue guard.
+- PASS: AddApp has no `Engine.isCloneConfirmedAbsent(...)`, direct Engine install or direct Engine uninstall call.
+- PASS: MainActivity has no direct Engine installer call.
+- PASS: EngineOperationQueue is backed by one process-wide single-thread executor with the expected worker name.
+- PASS: provisioning repository source retains ABI preflight → durable ID reservation → Engine install → atomic Clone Registry commit order.
+- PASS: provision, launch, location and pending-reservation operations use the shared Engine queue.
+- PASS: exactly two MainActivity `Engine.isCloneConfirmedAbsent(...)` call sites were found, and both are structurally enclosed by `EngineOperationQueue.submit(...)`.
+- Focused validation total: 11/11 source-level checks passed.
+- LIMITATION: this focused validation inspected fetched source text in the tool environment. It did not execute the complete `scripts/test_async_clone_provision_contract.py` Python file, Android Gradle build, emulator instrumentation or physical device tests.
+
+Run #1684 result retained:
+- Run #1684 / ID 46481244170 used exact previous feature head `ca0583537b10d8dcd2c7458a09a12067e6d493ea`.
+- Profile Editor contract step 18 passed.
+- Async Clone provisioning contract step 31 failed only at the obsolete broad MainActivity absence-check assertion; downstream steps were skipped. Run artifacts list was empty.
+- This test correction is not retroactively verified by run #1684 because that run predates test commit `b50aed67998cf5f083795c175c9e227df29f67f1`.
+
+Next action:
+- Trigger a new FULL workflow-dispatch run on the latest feature branch head after this documentation record is committed.
+- Confirm the new run's `head_sha` equals the latest branch/PR head. Inspect step 31 first, then all subsequent contract steps, Android instrumentation, API 21/API 27 compatibility, source audit, Release compilation/package/APK audit. Record intentionally skipped signing separately.
+- Do not use "re-run failed jobs" on run #1684 as verification: it would test the old SHA and cannot validate the new contract edit.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1684 passed Step 18 and failed Step 31 at the identified broad assertion.
+- VERIFIED_BY_SOURCE_REVIEW: both MainActivity absence-check call sites belong to user-confirmed single/batch uninstall and are queued.
+- IMPLEMENTED_NOT_VERIFIED: test-only contract correction committed and read back.
+- FOCUSED_SOURCE_REVIEW: 11/11 source-level checks passed.
+- NOT VERIFIED: complete Python contract execution, remaining Python checks, instrumentation, API 21/API 27, source audit, Release APK build/package/audit, physical device.
+
+Safety:
+- Only `scripts/test_async_clone_provision_contract.py` changed in the correction commit.
+- No application source or runtime behavior, workflow, CloneStore, reservation journal, profiles, Engine state, package data, accounts, credentials, sessions, tokens, cookies or media were modified.
+- PR #4 must remain OPEN + DRAFT + UNMERGED; do not merge, rebase or force-push. Main remains untouched.
+
