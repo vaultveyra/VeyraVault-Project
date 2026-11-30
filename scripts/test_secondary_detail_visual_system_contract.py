@@ -141,6 +141,7 @@ for marker in (
     "new LinearLayout.LayoutParams(dp(144), dp(144))",
     "tv.setPadding(0, dp(10), 0, 0);",
     "box.setPadding(dp(48), dp(32), dp(48), dp(16));",
+    "lp.topMargin = dp(10);",
 ):
     assert marker in main, f"Spaces Clone configuration sheet dimension must use dp: {marker}"
 for old in (
@@ -162,6 +163,7 @@ for source, markers in (
         "description.setPadding(0, dp(8), 0, dp(12));",
         "card.setPadding(dp(16), dp(12), dp(16), dp(16));",
         "effective.setPadding(0, dp(6), 0, dp(8));",
+        "cardParams.bottomMargin = dp(12);",
     )),
     (security_settings, ("antiDesc.setPadding(0, dp(10), 0, dp(16));",)),
     (pending, (
