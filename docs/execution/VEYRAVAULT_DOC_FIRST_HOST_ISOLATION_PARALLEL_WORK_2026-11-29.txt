@@ -6097,3 +6097,27 @@ PR governance at record:
 - PR #4 head before this documentation record: 215f49131bb0d8663e8d33fb5aca18d9e4f3b44a.
 - State open; Draft true; merged false; base main.
 - Main remains untouched.
+
+54.0.32 DOC-FIRST UX/PERFORMANCE SLICE — EXPLICIT INITIAL SPACES LOADING, RETRY AND LAST-KNOWN LIST PRESERVATION (2026-11-30)
+Status: SPEC_RECORDED. The staged renderer deliberately keeps the previous visible list during refresh; on first install/first entry that list is empty, so the user currently sees an empty content area while the strict repository snapshot is read and staged.
+
+Authorized change:
+1. Add a lightweight app-owned initial loading card inside the existing spacesContainer, synchronously before setContentView:
+   - one small indeterminate ProgressBar;
+   - localized Persian/English "Loading your Spaces…" text;
+   - no animation loop, network, IO, repository or Engine work.
+2. Keep a reference to that exact placeholder and status view. The placeholder is only present before the first successful staged commit.
+3. On strict registry/collapsed state read failure:
+   - if the placeholder is still the only visible child, replace its text with an explicit unavailable/read-failed message and expose a Retry control that calls refreshSpaces();
+   - if an actual previously committed Space list is visible, preserve it completely and only show the existing failure feedback; do not insert an overlay or clear children.
+4. On successful commitStagedSpaces(), replace the placeholder with the validated staged Space tree and clear placeholder references. Empty registry continues to render the existing canonical "Space 1" empty card, preserving current behavior.
+5. The placeholder must never be treated as a real Space/Clone or alter counts/registry/reservation/IDs. It exists only as view state.
+6. Keep the staged renderer generation and last-known UI safeguards intact. Retry begins a new generation and makes all older batches stale.
+7. Keep all Clone actions, async repository reads, collapse state, GMS and Engine queues unchanged.
+
+Acceptance:
+- First Spaces frame shows a branded/localized loading surface, not a blank black or white viewport.
+- Initial read failure gives an actionable Retry state; retry invokes the existing strict async refresh.
+- After at least one successful list render, subsequent read failure leaves the last-known Space/Clone cards untouched.
+- A successful staged replacement removes the loading/error placeholder and displays the actual registry state.
+- The Python MainActivity contract verifies placeholder, retry and last-known UI guards; all existing Clone/Engine/persistence contracts remain.
