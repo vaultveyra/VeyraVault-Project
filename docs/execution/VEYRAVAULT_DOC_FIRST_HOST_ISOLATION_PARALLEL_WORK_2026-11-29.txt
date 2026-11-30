@@ -1958,3 +1958,20 @@ Correction acceptance:
 2. Replace only the obsolete label assertion with assertions for the current explicit Settings Hub labels and routing target.
 3. Run CI again and inspect the next failure; do not claim green CI until all jobs complete.
 4. PR #4 stays Open + Draft + Unmerged; no main edits and no destructive data/Clone/session operations.
+
+
+24. SETTINGS HUB REFERENCE-WAVE VISUAL PASS — SPEC (2026-11-30)
+Status: SPEC_RECORDED; implementation begins after this entry.
+Reference basis: the user's four supplied Settings/Global Settings screenshots in this conversation.
+Scope:
+- Improve the Settings Hub header backdrop to include layered flowing blue/lavender wave shapes similar to the reference screenshots, while retaining the current branded shield, bilingual title/tagline, language selector and Instant Lock control.
+- Use local Android drawable resources only (vector/layer-list); no remote assets, network calls, runtime bitmap allocation or animation.
+- Keep API 21 compatibility, RTL/LTR behavior, current theme palette, scroll performance and header accessibility.
+- Do not alter settings persistence, global/clone profile resolution, clone identity, sessions, permissions, app data, launcher aliases, security policies or bottom navigation behavior in this visual-only pass.
+- Add/adjust source contract checks for resource reference and keep existing UI behavior unchanged.
+Acceptance:
+1. Header references the layered wave drawable and the resource XML parses.
+2. Wave overlay remains within header bounds and does not obscure controls or reduce touch targets.
+3. Existing shield mark, language action, Instant Lock switch, and navigation destinations remain present.
+4. Full CI, API21/API27 compatibility and instrumentation pass before this visual pass is called verified.
+5. Compare actual emulator screenshots against supplied reference in Persian and English; do not claim pixel-identical until screenshot evidence is reviewed.
