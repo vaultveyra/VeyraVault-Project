@@ -2108,3 +2108,47 @@ Task states before implementation:
 - SPEC_RECORDED: this semantic vector/icon/category card enhancement.
 - NOT_STARTED: new resource family, semantic Settings mapping, profile category/field icon visuals, new focused screenshot comparison.
 - DEFERRED: physical Huawei DUB-LX1 UI validation until a user-provided physical-device test session/evidence is available.
+
+
+29. SEMANTIC VECTOR ICON IMPLEMENTATION CHECKPOINT (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED — new CI run required.
+Prior workflow review:
+- Run #1656 (46352439224) was cancelled after a later run superseded it; it is not counted as a test failure.
+- Run #1657 (46352498456) build/audit job completed SUCCESS, 93/93 steps, zero failed steps.
+- API 21 legacy compatibility smoke-test step SUCCESS; Android 8.1 / API 27 compatibility instrumentation step SUCCESS.
+- Downloaded instrumentation report artifact 15347386363 and inspected its JUnit XML: Android 14 emulator suite 142 tests, 0 failures, 0 errors, 0 skipped.
+- Isolated signing job was SKIPPED; unsigned artifacts only. No signed APK is claimed.
+New vector resources added:
+- Navigation: ic_vv_nav_dashboard, ic_vv_nav_spaces, ic_vv_nav_add, ic_vv_nav_vpn, ic_vv_nav_settings, ic_vv_nav_lock, ic_vv_nav_chevron_right, ic_vv_nav_chevron_down.
+- Settings Hub: ic_vv_settings_launcher, ic_vv_settings_global, ic_vv_settings_clone, ic_vv_settings_location, ic_vv_settings_security, ic_vv_settings_permissions, ic_vv_settings_about, ic_vv_settings_pending, ic_vv_settings_audit, ic_vv_settings_backup.
+- Profile categories: ic_vv_category_network, ic_vv_category_identity, ic_vv_category_browser, ic_vv_category_privacy.
+Source/UI changes:
+- SettingsHubActivity call sites now pass explicit vector resource IDs for every destination; icon selection no longer infers semantics from translated heading text.
+- Settings Hub and ProfileDocumentEditorActivity use the same five local navigation vector resources.
+- Settings card arrow uses a local vector and keeps RTL direction handling.
+- Quick Lock uses the new local lock vector.
+- Backup & Restore remains explicitly future-only/inactive and now has a visual backup icon; it does not read, write, export or restore data.
+- ProfileDocumentEditorActivity replaces emoji category icon/Unicode expand-collapse arrows with tinted relative vector drawables. Category headers remain TextViews with the same tags, click behavior, counts and expansion state.
+- Each lazily materialized profile field card receives a leading icon for its canonical category. Icon creation occurs inside buildFieldCard called by materializeCategory; buildEditor remains lazy.
+- No profile schema, resolver, storage, runtime readback, Clone identity, Engine, lock credentials/lifecycle, VPN transport, sessions/accounts/tokens/cookies, app-private data or Room behavior was intentionally changed.
+- Contract tests now require semantic nav/card/category resource mapping, vector file presence and category-aware field icons.
+Implementation commits:
+- Settings semantic mapping: 6b5d09951d8ec6bf5e29cff207541c86af472d35.
+- Profile category and field icons: 3c26d1f2a004221b3996e70c4071b2c79582b90c.
+- Settings future Backup placeholder / local Quick Lock icon: 8db7b3084c330a5346dbdf2997f6e9fa31a6dff6.
+- Settings source contract: 01c5e194dbfff4fb197d5e928f80b382bbbcbe94.
+- Profile editor source contract: 27d6584644f4a8b9c72a306574c9a2fac07be200.
+- Additional vector asset commits include the icon resource additions listed above.
+Required next verification:
+1. Confirm every referenced vector asset exists on the exact feature-branch HEAD and that Android resource compilation accepts all pathData.
+2. Check the new CI run on the latest combined source/test/doc head; inspect source-contract, resource compilation, API21/API27 and API34 instrumentation outcomes.
+3. Review the Android 14 JUnit report from this new run for 142 tests and inspect any failure/skipped counts rather than assuming previous counts apply.
+4. Capture and inspect actual emulator screenshots for Settings Hub and Global/Clone categories in Persian RTL and English LTR; no visual-parity claim before image review.
+5. Physical Huawei DUB-LX1 validation remains pending.
+Governance unchanged: PR #4 stays OPEN + DRAFT + UNMERGED; main remains untouched; no force push, merge, destructive data operation, or secrets in the repository.
+Task states:
+- VERIFIED: prior run #1657 93/93 CI steps and Android14 instrumentation 142/142, applicable to the earlier generic-icon code head only.
+- IMPLEMENTED_NOT_VERIFIED: semantic icon resource family and its Settings/Global/Clone integration.
+- IMPLEMENTED_NOT_VERIFIED: new vector-resource source-contract assertions.
+- NOT_STARTED: exact-new-head CI verification, screenshots and physical device validation.
+- BLOCKED_FOR_SIGNED_APK: most recent recorded signing job was skipped.
