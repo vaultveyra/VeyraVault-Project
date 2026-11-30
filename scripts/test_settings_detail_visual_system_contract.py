@@ -227,7 +227,7 @@ for source, control in (
     (base, "icon.setColorFilter(UiPalette.onAccent(this));"),
     (main, "spaceBadge.setTextColor(UiPalette.onAccent(this));"),
     (main, "btnSetLoc.setTextColor(UiPalette.onAccent(this));"),
-    (add, "batchConfirmBtn.setTextColor(UiPalette.onAccent(this));"),
+    (add, "styleVeyraPrimaryAction(batchConfirmBtn);"),
     (global_env, "styleVeyraPrimaryAction(saveButton);"),
     (location, "styleVeyraPrimaryAction(saveButton);"),
     (pending, "styleVeyraSecondaryAction(refresh);"),
