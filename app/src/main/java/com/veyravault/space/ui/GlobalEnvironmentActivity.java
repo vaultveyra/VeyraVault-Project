@@ -240,7 +240,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         card.setBackgroundResource(R.drawable.bg_card_rounded);
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.bottomMargin = 12;
+        cardParams.bottomMargin = dp(12);
         card.setLayoutParams(cardParams);
 
         TextView heading = new TextView(this);
