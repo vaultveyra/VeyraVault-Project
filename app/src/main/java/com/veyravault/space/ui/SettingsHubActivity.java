@@ -18,6 +18,28 @@ import com.veyravault.space.core.LocaleHelper;
 
 /** Polished, bilingual Settings hub. Existing destinations and preference behavior are preserved. */
 public class SettingsHubActivity extends BaseActivity {
+
+    private android.graphics.drawable.GradientDrawable roundFill(int color, int radius) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(radius);
+        return d;
+    }
+
+    private android.graphics.drawable.GradientDrawable roundStroke(int color, int stroke, int radius) {
+        android.graphics.drawable.GradientDrawable d = roundFill(color, radius);
+        d.setStroke(dp(1), stroke);
+        return d;
+    }
+
+    private android.graphics.drawable.Drawable headerBackdrop() {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{UiPalette.accentSurface(this), UiPalette.page(this), UiPalette.page(this)});
+        d.setCornerRadius(dp(24));
+        return d;
+    }
+
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
@@ -40,14 +62,14 @@ public class SettingsHubActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         addBrandHeader(root, fa);
-        addSectionTitle(root, fa ? "شخصی‌سازی" : "Personalize", "✦");
+        addSectionTitle(root, fa ? "شخصی‌سازی" : "Personalize", "");
         addAppearanceSection(root, fa);
         addRow(root, "◈", fa ? "آیکون و نام لانچر" : "Launcher Icon & Label",
                 fa ? "انتخاب از میان گزینه‌های واقعی بسته‌بندی‌شده در برنامه"
                    : "Choose from launcher options bundled in this app",
                 AppIconNameActivity.class);
 
-        addSectionTitle(root, fa ? "پروفایل‌های محیط" : "Environment Profiles", "◉");
+        addSectionTitle(root, fa ? "پروفایل‌های محیط" : "Environment Profiles", "");
         addRow(root, "◎", fa ? "تنظیمات اصلی VeyraVault" : "VeyraVault Global App Settings",
                 fa ? "مقادیر پایه مشترک برای Cloneهایی که Override معتبر ندارند"
                    : "Complete Environment Profile (All Fields): shared baseline values for Clones without valid overrides",
@@ -57,7 +79,7 @@ public class SettingsHubActivity extends BaseActivity {
                    : "Manage Master GPS and legacy-compatible controls separately",
                 GlobalEnvironmentActivity.class);
 
-        addSectionTitle(root, fa ? "امنیت و حریم خصوصی" : "Security & Privacy", "⬡");
+        addSectionTitle(root, fa ? "امنیت و حریم خصوصی" : "Security & Privacy", "");
         addRow(root, "⛨", fa ? "امنیت و قفل برنامه" : "Security & App Lock",
                 fa ? "مدیریت PIN، الگو و سیاست قفل برنامه"
                    : "Manage PIN, Pattern and app-lock policy",
@@ -67,7 +89,7 @@ public class SettingsHubActivity extends BaseActivity {
                    : "Review the app's reported permission status",
                 PermissionsActivity.class);
 
-        addSectionTitle(root, fa ? "ابزارها و عیب‌یابی" : "Tools & Diagnostics", "⌁");
+        addSectionTitle(root, fa ? "ابزارها و عیب‌یابی" : "Tools & Diagnostics", "");
         addRow(root, "ⓘ", fa ? "درباره برنامه و گزارش سازگاری" : "About & Compatibility",
                 fa ? "اطلاعات نسخه و عیب‌یابی خواندنی"
                    : "Version information and read-only diagnostics",
@@ -92,6 +114,7 @@ public class SettingsHubActivity extends BaseActivity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(dp(4), dp(4), dp(4), dp(18));
+        header.setBackground(headerBackdrop());
 
         LinearLayout brandLine = new LinearLayout(this);
         brandLine.setGravity(Gravity.CENTER_VERTICAL);
@@ -131,34 +154,28 @@ public class SettingsHubActivity extends BaseActivity {
         lockColumn.setOrientation(LinearLayout.VERTICAL);
         lockColumn.setGravity(Gravity.CENTER);
         lockColumn.setPadding(dp(14), 0, 0, 0);
-        TextView lockIcon = new TextView(this);
-        lockIcon.setText("ϟ");
-        lockIcon.setTextSize(22f);
-        lockIcon.setTypeface(Typeface.DEFAULT_BOLD);
-        lockIcon.setTextColor(UiPalette.accent(this));
-        lockIcon.setGravity(Gravity.CENTER);
-        lockColumn.addView(lockIcon, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(24)));
+        lockColumn.addView(createImmediateLockSwitch(fa));
         TextView lockLabel = new TextView(this);
-        lockLabel.setText(fa ? "قفل فوری" : "Quick Lock");
+        lockLabel.setText(fa ? "قفل فوری" : "Instant Lock");
         lockLabel.setTextSize(11f);
         lockLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        lockLabel.setGravity(Gravity.CENTER);
         lockLabel.setTextColor(UiPalette.textPrimary(this));
-        lockColumn.addView(lockLabel);
-        lockColumn.addView(createImmediateLockSwitch(fa));
+        lockColumn.addView(lockLabel, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         actions.addView(lockColumn);
         header.addView(actions);
 
         TextView title = new TextView(this);
-        title.setText(fa ? "تنظیمات اصلی برنامه" : "App Settings");
+        title.setText(fa ? "تنظیمات" : "Settings");
         title.setTextSize(23f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(UiPalette.textPrimary(this));
         title.setPadding(0, dp(20), 0, dp(3));
         header.addView(title);
         TextView subtitle = new TextView(this);
-        subtitle.setText(fa ? "تنظیمات عمومی و مدیریت محیط اپ‌ها"
-                : "General settings and app environment management");
+        subtitle.setText(fa ? "شخصی‌سازی تجربه VeyraVault"
+                : "Customize your VeyraVault experience");
         subtitle.setTextSize(12f);
         subtitle.setTextColor(UiPalette.textSecondary(this));
         header.addView(subtitle);
@@ -168,18 +185,16 @@ public class SettingsHubActivity extends BaseActivity {
     private void addSectionTitle(LinearLayout root, String label, String icon) {
         LinearLayout line = new LinearLayout(this);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(dp(2), dp(16), dp(2), dp(8));
-        TextView glyph = new TextView(this);
-        glyph.setText(icon);
-        glyph.setTextSize(19f);
-        glyph.setTextColor(UiPalette.accent(this));
-        line.addView(glyph);
+        line.setPadding(0, dp(18), 0, dp(9));
+        View accent = new View(this);
+        accent.setBackground(roundFill(UiPalette.accent(this), dp(3)));
+        line.addView(accent, new LinearLayout.LayoutParams(dp(4), dp(23)));
         TextView title = new TextView(this);
         title.setText(label);
         title.setTextSize(15f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(UiPalette.textPrimary(this));
-        title.setPadding(dp(9), 0, 0, 0);
+        title.setPadding(dp(10), 0, 0, 0);
         line.addView(title);
         root.addView(line);
     }
@@ -289,7 +304,7 @@ public class SettingsHubActivity extends BaseActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        card.setBackground(roundStroke(UiPalette.surface(this), UiPalette.border(this), dp(18)));
         return card;
     }
 
@@ -314,7 +329,7 @@ public class SettingsHubActivity extends BaseActivity {
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(dp(6), dp(8), dp(6), dp(8));
-        nav.setBackgroundColor(0xFFF9FAFF);
+        nav.setBackgroundColor(UiPalette.surface(this));
         addNavItem(nav, "⌂", fa ? "داشبورد" : "Dashboard", DashboardActivity.class, false);
         addNavItem(nav, "▦", fa ? "فضاها" : "Spaces", MainActivity.class, false);
         addNavItem(nav, "+", fa ? "افزودن" : "Add", AddAppActivity.class, false);
@@ -328,7 +343,8 @@ public class SettingsHubActivity extends BaseActivity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(5), dp(5), dp(5), dp(5));
+        item.setPadding(dp(5), dp(7), dp(5), dp(7));
+        if (selected) item.setBackground(roundFill(UiPalette.accentSurface(this), dp(18)));
         TextView glyph = new TextView(this);
         glyph.setText(icon);
         glyph.setTextSize(20f);
