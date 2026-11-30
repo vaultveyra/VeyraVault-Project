@@ -3621,3 +3621,57 @@ Safety:
 - No application source or runtime behavior, workflow, CloneStore, reservation journal, profiles, Engine state, package data, accounts, credentials, sessions, tokens, cookies or media were modified.
 - PR #4 must remain OPEN + DRAFT + UNMERGED; do not merge, rebase or force-push. Main remains untouched.
 
+52.8 DOC-FIRST CORRECTION SPEC — MAINACTIVITY SPACES/MUTATION TESTS REJECT LEGITIMATELY QUEUED UNINSTALL ABSENCE CHECKS (2026-11-30)
+Status: SPEC_RECORDED — a narrowly scoped test-only correction is authorized for the two named Python contract files. No production source change is authorized for this failure.
+
+Failure evidence:
+- Manual workflow-dispatch run #1685, ID 46485034599, completed FAILURE against exact feature/PR #4 head `d3ab615c5c7734da4a7a5dd60e5fa2f1b8528db9`.
+- PR #4 is still linked; base is `main`. Branch and PR HEAD both match the run SHA.
+- In this run the previous Stage 8.23 provisioning contract now PASSED at step 31, confirming the prior fix was included. Stage 8.24 safety/Engine queue contract step 32, async location UI step 33, Global environment persistence step 34, and per-Clone environment profile UI step 35 also PASSED.
+- Step 36, "Test MainActivity async Spaces persistence contract", failed. Raw traceback: `scripts/test_main_activity_async_spaces_contract.py:49`, assertion `assert "Engine.isCloneConfirmedAbsent(" not in source`, raising AssertionError.
+- The script blob at the run SHA is `78b1f6a74cb47f475ba4c43944da28ead9301caa`.
+- MainActivity source blob is `4b50fa6dce1bad331ff228e8f4d1707aab46471d`. Readback shows exactly two occurrences of `Engine.isCloneConfirmedAbsent(...)`: batch uninstall around lines 999–1001 and user-confirmed single uninstall around lines 1052–1054. Both are arguments to `EngineOperationQueue.submit(...)`.
+- The same failing contract already asserts that `Engine.uninstallClone(item.packageName, item.userId)` and `Engine.uninstallClone(entry.packageName, entry.userId)` exist and that `EngineOperationQueue.submit(...)` is present. Therefore the file-wide absence prohibition contradicts the removal paths the test itself expects and the Stage 8.23 design requires.
+- Proactive source review found the same stale file-wide prohibition in the next workflow contract, `scripts/test_main_activity_clone_mutations_async_contract.py`, blob `9469e6efc5c06b73441a2f7f20bd730f9bf4d17f`, at its assertion `assert "Engine.isCloneConfirmedAbsent(" not in source`. Step 37 was skipped after step 36 failed, so this is a source-reviewed latent failure, not a reported failing step.
+- That mutation contract already checks single and batch uninstall ordering and Registry removal. The production implementation uses the same queued uninstall/absence-check path; the prohibition is overly broad.
+- The companion AddApp contract `scripts/test_add_app_dashboard_async_persistence_contract.py` correctly prohibits this call in AddAppActivity itself, which has no uninstall UI call site. That guard MUST remain unchanged.
+- The async Clone provisioning contract's AddApp guard also remains unchanged. Production MainActivity and AddApp source are not implicated.
+
+Root cause:
+- Two MainActivity-specific regression scripts encode the invalid assumption that a method used for Engine-confirmed uninstall absence must not appear anywhere in MainActivity.
+- The correct invariant is contextual: all synchronous MainActivity `Engine.isCloneConfirmedAbsent(...)` and `Engine.uninstallClone(...)` call sites must execute inside the shared `EngineOperationQueue.submit(...)`; Clone Registry removal must remain downstream of positive Engine confirmation.
+- This must not be "fixed" by removing the absence check from the app, bypassing the shared queue, skipping tests, or weakening the commit-after-confirmation behavior.
+
+Authorized minimal correction:
+1. Change only:
+   - `scripts/test_main_activity_async_spaces_contract.py`
+   - `scripts/test_main_activity_clone_mutations_async_contract.py`
+2. In each file remove the broad assertion prohibiting `Engine.isCloneConfirmedAbsent(...)` anywhere in MainActivity.
+3. Add a contextual queue-guard loop that enumerates all occurrences of `Engine.isCloneConfirmedAbsent(` and `Engine.uninstallClone(` in the complete MainActivity source, and asserts each occurrence is between a preceding `EngineOperationQueue.submit(` and its matching end of the submission block. Reuse the already passing pattern from `scripts/test_async_clone_provision_contract.py` where appropriate.
+4. Preserve all existing strict async Spaces persistence, collapse/expand, last-known UI, Clone creation delegation, single/batch uninstall ordering, Registry removal-after-confirmation, profile revert, and no-direct-installer assertions.
+5. Keep AddAppActivity's prohibition of direct `Engine.isCloneConfirmedAbsent(...)`, installer and uninstall calls unchanged.
+6. Re-read both updated scripts from GitHub. Focused source validation must prove exactly two MainActivity absence-check occurrences and that both, plus every uninstall call, are in the shared queue. Also confirm no forbidden direct install or AddApp call has been introduced.
+7. Do not claim Python contract execution until the complete scripts have actually been run in CI. Trigger a new full workflow only after the doc record and both test edits are committed; verify exact HEAD and all subsequent gates.
+
+Acceptance criteria:
+- Step 36 MainActivity async Spaces persistence contract passes while checking both uninstall absence-check calls are queue-submitted.
+- Step 37 MainActivity async Clone mutation contract passes while preserving single/batch Engine-first and Registry-commit-aware semantics.
+- The already-passing steps 31–35 remain intact.
+- All later UI contracts, Android instrumentation, API 21/API 27 compatibility, source audit, Release build and APK audit must run and be inspected; skipped steps are not passes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; `main` remains untouched.
+
+Safety / rollback:
+- Test-only scope limited to the two Python contract scripts above.
+- No Java/Kotlin production source, resources, workflow YAML, Engine, CloneStore, reservation journal, profile, installed Clone package, account, credential, token, session, cookie or media is changed.
+- No reservations or Clone data may be modified for test validation.
+- If any source occurrence is found outside the queue, stop and record a separate production defect; do not broaden or disable the guard.
+- Do not merge, rebase or force-push PR #4.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1685 passed steps 31–35 and failed step 36 at the broad absence-check assertion.
+- VERIFIED_BY_SOURCE_REVIEW: both MainActivity absence checks are inside EngineOperationQueue submissions; the spaces test's global prohibition conflicts with legitimate uninstall paths.
+- VERIFIED_BY_SOURCE_REVIEW: step 37 contains the same stale global prohibition; step 37 was skipped in run #1685.
+- SPEC_RECORDED: two-file narrow test correction and queue-guard acceptance criteria.
+- NOT_STARTED: update the two Python contracts.
+- NOT VERIFIED: full execution of steps 36/37, downstream contracts, instrumentation, API 21/API 27, source audit, Release build/package/APK audit, physical device.
+
