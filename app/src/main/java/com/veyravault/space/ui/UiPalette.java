@@ -71,7 +71,7 @@ public final class UiPalette {
     }
 
     public static int onAccent(Context context) {
-        return Color.WHITE;
+        return isDark(context) ? 0xFF080D2B : Color.WHITE;
     }
 
     public static int success(Context context) {
