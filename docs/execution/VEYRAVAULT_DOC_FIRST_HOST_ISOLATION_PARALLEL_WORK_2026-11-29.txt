@@ -6576,3 +6576,11 @@ Status: SPEC_RECORDED. The Space number badge uses the semantic accent surface v
 Exact scope: app/src/main/java/com/veyravault/space/ui/MainActivity.java, the Space number badge immediately after its `makePillChip(String.valueOf(spaceNum), "#2563EB", "#FFFFFF")` construction. Override only its text color with UiPalette.onAccent(this). Do not alter its background, text, click/selection behavior or any Space number.
 Test scope: scripts/test_spaces_premium_design_contract.py or the currently wired Spaces visual contract. Assert the exact Space badge applies UiPalette.onAccent(this) after construction. Preserve all existing clone identity, GMS, collapse, navigation and responsive-grid assertions.
 Safety: style-only; no CloneStore, Engine, profile, account/session, user identity or Space mapping change. PR #4 remains OPEN + DRAFT + UNMERGED.
+54.0.50 IMPLEMENTATION RECORD — THEME-AWARE SPACE NUMBER BADGE CONTRAST (2026-11-30)
+Status: IMPLEMENTED_NOT_VERIFIED. The Space number badge now explicitly uses the theme-aware on-accent foreground.
+- MainActivity.java prior blob e111389f0a7338d936bcb06452a565cc3a707ebd; current blob 2fd3ac679fe11874f37e33a897d04ac143d3eb3f; source commit 770520a65b49c8063d7d148c0be9fd13a07bc6d8.
+- After creating the actual Space number badge through the existing UiPalette-aware legacy chip adapter, the label foreground is explicitly set to UiPalette.onAccent(this). Background, Space number, card order and card behavior are unchanged.
+- scripts/test_spaces_premium_design_contract.py prior blob 6a13ff3716050debe7bec201d21e8735edc83829; current blob 67b5ca6a98b6d47e0eb187c7c93f235b5652d7f6; test commit 93c254271cf49a83248acd115b8efcb165277067.
+- Test checks both the exact Space badge construction and the theme-aware foreground override.
+- This is source/test readback only, not Android visual contrast measurement or exact-head CI. Status remains IMPLEMENTED_NOT_VERIFIED.
+- No Clone identity, Space number, persistence, Engine, account/session or security behavior changed. PR #4 remains open, Draft, unmerged.
