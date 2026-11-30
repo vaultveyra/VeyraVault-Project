@@ -163,13 +163,10 @@ public class SecurityLockActivity extends BaseActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             Button btn = new Button(this);
-            btn.setBackgroundResource(R.drawable.bg_pill_blue);
-            btn.setTextColor(UiPalette.onAccent(this));
             btn.setText(setupMode != -1
                     ? (fa ? "ذخیره رمز پین" : "Save PIN")
                     : (fa ? "بازگشایی قفل" : "Unlock"));
-            btn.setAllCaps(false);
-            btn.setTypeface(Typeface.DEFAULT_BOLD);
+            styleVeyraPrimaryAction(btn);
             btn.setMinHeight(dp(50));
             LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
