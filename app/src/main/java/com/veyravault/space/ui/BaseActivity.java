@@ -1,5 +1,12 @@
 package com.veyravault.space.ui;
 
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
@@ -37,14 +44,20 @@ public abstract class BaseActivity extends AppCompatActivity {
     /** Language action shared by primary screen headers. */
     protected TextView createLanguageAction(boolean fa) {
         TextView action = new TextView(this);
-        action.setText(getString(com.veyravault.space.R.string.lang_switch));
+        action.setText(fa ? "فارسی  /  English" : "English  /  فارسی");
         action.setTextSize(12f);
         action.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        action.setTextColor(UiPalette.accent(this));
-        action.setBackgroundResource(com.veyravault.space.R.drawable.bg_pill_lightblue);
-        action.setGravity(android.view.Gravity.CENTER);
-        action.setPadding(lockActionDp(10), lockActionDp(8), lockActionDp(10), lockActionDp(8));
-        action.setContentDescription(fa ? "تغییر زبان برنامه" : "Change app language");
+        action.setTextColor(UiPalette.textPrimary(this));
+        action.setGravity(Gravity.CENTER);
+        action.setMinimumHeight(lockActionDp(40));
+        action.setMinimumWidth(lockActionDp(112));
+        action.setPadding(lockActionDp(14), lockActionDp(8), lockActionDp(14), lockActionDp(8));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(UiPalette.accentSurface(this));
+        surface.setCornerRadius(lockActionDp(16));
+        surface.setStroke(lockActionDp(1), UiPalette.border(this));
+        action.setBackground(surface);
+        action.setContentDescription(fa ? "تغییر زبان؛ فارسی و انگلیسی" : "Change language; Persian and English");
         action.setOnClickListener(view -> {
             LocaleHelper.toggleLanguage(BaseActivity.this);
             recreate();
@@ -52,7 +65,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         return action;
     }
 
-    /**
+/**
      * A real, stateful lock switch. ON means the app session is locked; OFF means
      * the authenticated session is open. Turning it OFF never authenticates or
      * bypasses PIN/Pattern verification.
@@ -61,20 +74,25 @@ public abstract class BaseActivity extends AppCompatActivity {
         SwitchCompat toggle = new SwitchCompat(this);
         toggle.setTextOn(fa ? "قفل" : "Locked");
         toggle.setTextOff(fa ? "باز" : "Open");
-        toggle.setShowText(true);
+        toggle.setShowText(false);
         toggle.setTextSize(12f);
         toggle.setTextColor(UiPalette.textPrimary(this));
         toggle.setContentDescription(fa
                 ? "قفل فوری؛ روشن کردن برای قفل کردن برنامه"
                 : "Quick Lock; turn on to lock the app");
+        toggle.setMinimumHeight(lockActionDp(40));
         toggle.setChecked(SecurityManager.isLockEnabled(this)
                 && !SecurityManager.isSessionUnlocked(this));
+        toggle.setTrackTintList(new ColorStateList(
+                new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
+                new int[] { UiPalette.accent(this), UiPalette.border(this) }));
+        toggle.setThumbTintList(new ColorStateList(
+                new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
+                new int[] { Color.WHITE, UiPalette.surface(this) }));
         immediateLockSwitch = toggle;
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (updatingImmediateLockSwitch) return;
-
             if (!isChecked) {
-                // The switch cannot unlock. Only SecurityLockActivity can verify credentials.
                 setImmediateLockSwitchChecked(SecurityManager.isLockEnabled(BaseActivity.this)
                         && !SecurityManager.isSessionUnlocked(BaseActivity.this));
                 if (!SecurityManager.isSessionUnlocked(BaseActivity.this)) {
@@ -85,7 +103,6 @@ public abstract class BaseActivity extends AppCompatActivity {
                 }
                 return;
             }
-
             if (!SecurityManager.isLockEnabled(BaseActivity.this)) {
                 setImmediateLockSwitchChecked(false);
                 Toast.makeText(BaseActivity.this,
@@ -95,7 +112,6 @@ public abstract class BaseActivity extends AppCompatActivity {
                 startActivity(new Intent(BaseActivity.this, SecuritySettingsActivity.class));
                 return;
             }
-
             SecurityManager.lockSession();
             setImmediateLockSwitchChecked(true);
             Intent lock = new Intent(BaseActivity.this, SecurityLockActivity.class);
@@ -105,7 +121,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         return toggle;
     }
 
-    private void setImmediateLockSwitchChecked(boolean checked) {
+private void setImmediateLockSwitchChecked(boolean checked) {
         if (immediateLockSwitch == null) return;
         updatingImmediateLockSwitch = true;
         immediateLockSwitch.setChecked(checked);
@@ -114,6 +130,112 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     private int lockActionDp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    protected View createQuickLockControl(boolean fa) {
+        LinearLayout control = new LinearLayout(this);
+        control.setOrientation(LinearLayout.HORIZONTAL);
+        control.setGravity(Gravity.CENTER_VERTICAL);
+        control.setPadding(lockActionDp(10), lockActionDp(6), lockActionDp(10), lockActionDp(6));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(UiPalette.accentSurface(this));
+        surface.setCornerRadius(lockActionDp(15));
+        surface.setStroke(lockActionDp(1), UiPalette.border(this));
+        control.setBackground(surface);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_lock);
+        icon.setColorFilter(UiPalette.accent(this));
+        icon.setContentDescription(fa ? "نماد قفل فوری" : "Quick Lock icon");
+        control.addView(icon, new LinearLayout.LayoutParams(lockActionDp(20), lockActionDp(20)));
+        TextView label = new TextView(this);
+        label.setText(fa ? "قفل فوری" : "Instant Lock");
+        label.setTextSize(12f);
+        label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        label.setTextColor(UiPalette.textPrimary(this));
+        label.setPadding(lockActionDp(8), 0, lockActionDp(8), 0);
+        control.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        control.addView(createImmediateLockSwitch(fa));
+        control.setContentDescription(fa ? "قفل فوری؛ بازکردن نیازمند PIN یا Pattern است."
+                : "Quick Lock; PIN or Pattern is required to unlock.");
+        return control;
+    }
+
+    protected View createVeyraBottomNavigation(boolean fa, String selectedTab) {
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(lockActionDp(6), lockActionDp(6), lockActionDp(6), lockActionDp(6));
+        nav.setMinimumHeight(lockActionDp(74));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(UiPalette.surface(this));
+        background.setCornerRadius(lockActionDp(19));
+        background.setStroke(lockActionDp(1), UiPalette.border(this));
+        nav.setBackground(background);
+        nav.setElevation(lockActionDp(5));
+        addVeyraNavItem(nav, fa ? "داشبورد" : "Dashboard",
+                com.veyravault.space.R.drawable.ic_vv_nav_dashboard, DashboardActivity.class,
+                "dashboard".equals(selectedTab), false, fa);
+        addVeyraNavItem(nav, fa ? "فضاها" : "Spaces",
+                com.veyravault.space.R.drawable.ic_vv_nav_spaces, MainActivity.class,
+                "spaces".equals(selectedTab), false, fa);
+        addVeyraNavItem(nav, fa ? "افزودن" : "Add",
+                com.veyravault.space.R.drawable.ic_vv_nav_add, AddAppActivity.class,
+                "add".equals(selectedTab), true, fa);
+        addVeyraNavItem(nav, "VPN",
+                com.veyravault.space.R.drawable.ic_vv_nav_vpn, VpnStatusActivity.class,
+                "vpn".equals(selectedTab), false, fa);
+        addVeyraNavItem(nav, fa ? "تنظیمات" : "Settings",
+                com.veyravault.space.R.drawable.ic_vv_nav_settings, SettingsHubActivity.class,
+                "settings".equals(selectedTab), false, fa);
+        return nav;
+    }
+
+    private void addVeyraNavItem(LinearLayout nav, String label, int iconResource,
+                                Class<?> target, boolean selected, boolean addAction, boolean fa) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(lockActionDp(2), lockActionDp(4), lockActionDp(2), lockActionDp(4));
+        item.setMinimumHeight(lockActionDp(60));
+        item.setClickable(true);
+        item.setFocusable(true);
+        item.setSelected(selected);
+        item.setContentDescription(label + (selected ? (fa ? "، انتخاب‌شده" : ", selected") : ""));
+        if (selected && !addAction) {
+            GradientDrawable active = new GradientDrawable();
+            active.setColor(UiPalette.accentSurface(this));
+            active.setCornerRadius(lockActionDp(14));
+            active.setStroke(lockActionDp(1), UiPalette.border(this));
+            item.setBackground(active);
+        }
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconResource);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        if (addAction) {
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(UiPalette.accent(this));
+            icon.setBackground(circle);
+            icon.setPadding(lockActionDp(10), lockActionDp(10), lockActionDp(10), lockActionDp(10));
+            icon.setColorFilter(Color.WHITE);
+            icon.setContentDescription(fa ? "افزودن برنامه" : "Add app");
+            item.addView(icon, new LinearLayout.LayoutParams(lockActionDp(42), lockActionDp(42)));
+        } else {
+            icon.setColorFilter(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
+            icon.setContentDescription(label);
+            item.addView(icon, new LinearLayout.LayoutParams(lockActionDp(22), lockActionDp(22)));
+        }
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setGravity(Gravity.CENTER);
+        text.setTextSize(10f);
+        text.setSingleLine(true);
+        text.setTypeface(selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+        text.setTextColor(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
+        text.setPadding(0, lockActionDp(3), 0, 0);
+        item.addView(text);
+        nav.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (!selected) item.setOnClickListener(v -> startActivity(new Intent(BaseActivity.this, target)));
     }
 
     @Override
