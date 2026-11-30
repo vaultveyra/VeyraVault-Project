@@ -119,7 +119,7 @@ public class PatternLockView extends View {
 
     private void checkHit(float x, float y) {
         // Keep targets larger than the visible dot while preventing adjacent-node overlap.
-        float radius = Math.max(dp(22), Math.min(getWidth(), getHeight()) / 8f);
+        float radius = Math.min(getWidth(), getHeight()) / 8f;
         for (int i = 0; i < 9; i++) {
             if (!selectedDots.contains(i)) {
                 float dx = x - getDotX(i);
