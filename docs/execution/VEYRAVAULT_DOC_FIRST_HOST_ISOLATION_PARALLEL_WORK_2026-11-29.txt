@@ -3743,3 +3743,48 @@ PR governance:
 - PR #4 must remain OPEN + DRAFT + UNMERGED, base `main`; no merge, rebase or force-push.
 - Main remains untouched.
 
+52.10 DOC-FIRST CORRECTION SPEC — BATCH UNINSTALL CONTRACT EXPECTS OBSOLETE SUMMARY LABEL (2026-11-30)
+Status: SPEC_RECORDED — one test-only assertion correction is authorized. No MainActivity or Clone uninstall behavior change is authorized.
+
+Failure evidence:
+- Manual workflow-dispatch run #1686, ID 46488938662, completed FAILURE against exact feature/PR #4 head `6c209562162d81dcc755321361abee519e50c188`.
+- PR #4 is still open, Draft, unmerged; branch head and run head match exactly.
+- The previous two queue-contract corrections are now confirmed by CI:
+  - Step 36, "Test MainActivity async Spaces persistence contract", PASSED.
+  - Step 37 advanced into `scripts/test_main_activity_clone_mutations_async_contract.py` and failed at line 71, assertion `assert "registry failures" in batch`.
+- The current test blob before correction is `d5bb4a0debad285d238b4a625497c172aa98b9e3`.
+- MainActivity blob inspected is `4b50fa6dce1bad331ff228e8f4d1707aab46471d`.
+- MainActivity's batch-uninstall summary text explicitly reports: `"profile/registry cleanup failures: " + counts[2]` (English), with a corresponding Persian summary for profile cleanup / registry commit failures.
+- Its method comment defines counts as Engine-confirmed absences, Engine uninstall failures, and registry commit failures. On async registry removal failure, the callback increments `counts[2]++`; the summary later displays `counts[2]`.
+- The existing test substring `"registry failures"` does not appear because the actual UI string includes the intervening word `cleanup` and the explicit profile scope. This is a stale exact-string expectation, not a missing registry failure counter or a defective uninstall implementation.
+- The failing test's `batch` extraction begins at `showBatchUninstallDialog` and ends before `loadAppIcon`; it includes the actual `runBatchUninstall` method and the summary/counter implementation. The problem is the phrase expected, not a missing source region.
+
+Authorized minimal correction:
+1. Change only `scripts/test_main_activity_clone_mutations_async_contract.py`.
+2. Replace the stale exact phrase assertion `assert "registry failures" in batch` with assertions for the current intended behavior:
+   - `"profile/registry cleanup failures" in batch` (the actual English summary label);
+   - `"counts[2]++" in batch` (failure count increment on registry cleanup failure);
+   - `"counts[2]" in batch` (reported count in summary).
+3. Preserve the existing batch-selection read, Engine-uninstall-before-Registry-removal order, commit failure counter, refresh behavior, single-uninstall behavior, Engine queue checks and all creation/profile persistence assertions.
+4. Do not edit MainActivity strings or counting logic solely to satisfy the old test wording.
+5. Re-read the test from GitHub and evaluate the full contract's source predicates against the current MainActivity source. Do not claim full Python execution until CI runs it.
+6. Trigger a new full workflow only after this spec, test edit and implementation record have been committed; verify exact HEAD and downstream gates.
+
+Acceptance criteria:
+- The test accepts the user-facing batch result label actually implemented in both app languages and verifies that the registry failure count is incremented and reported.
+- Single/batch uninstall remains Engine-confirmed and queue-serialized; Registry rows are removed only after positive Engine confirmation.
+- No Clone data, accounts, credentials or sessions are altered by this test correction.
+- PR #4 remains OPEN + DRAFT + UNMERGED; `main` remains untouched.
+
+Safety / rollback:
+- Test-only scope, limited to `scripts/test_main_activity_clone_mutations_async_contract.py`.
+- No Java/Kotlin production source, resources, workflow YAML, Engine, CloneStore, reservation journal, profile, package data, account, credential, token, session, cookie or media is changed.
+- If source evidence does not support one of the replacement assertions, stop and document rather than weaken semantic protection.
+
+Task states:
+- VERIFIED_BY_RUN_LOG: run #1686 passed step 36 and failed step 37 only at the obsolete `"registry failures"` substring assertion.
+- VERIFIED_BY_SOURCE_REVIEW: actual batch summary is `profile/registry cleanup failures: counts[2]`; async repository failure increments counts[2].
+- SPEC_RECORDED: minimal test-only summary-label/counter assertion update.
+- NOT_STARTED: update the one stale assertion.
+- NOT VERIFIED: full execution of step 37 and all later contracts, instrumentation, API 21/API 27, source audit, Release build/package/APK audit, physical device.
+
