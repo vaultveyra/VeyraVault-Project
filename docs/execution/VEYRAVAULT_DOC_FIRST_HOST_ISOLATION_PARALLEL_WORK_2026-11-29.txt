@@ -6934,3 +6934,35 @@ Current validation boundary:
 - A connected action to manually dispatch this workflow is not available in this session. Do not claim that the Python contract, Gradle build, Android instrumentation, screenshots, release APK or physical-device checks have run.
 - Permissions row visual slice remains IMPLEMENTED_NOT_VERIFIED. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No permission, CloneStore, Engine, profile, account/session/token/cookie or app data was changed.
 
+
+
+54.0.68 DOC-FIRST — SECURITY CONTROLS VISUAL POLISH (2026-12-01)
+Status: SPEC_RECORDED. Detailed standalone spec: docs/execution/VEYRAVAULT_SECURITY_CONTROLS_VISUAL_POLISH_2026-12-01.txt.
+Spec commit: ef3a657a07fe64638c337c27c1ceeb5ba45e4d58.
+
+Live source baseline:
+- PR #4 was re-fetched: OPEN, DRAFT, UNMERGED; base main; branch feat/veyra-vault-product-foundation.
+- Source baseline: 5453f3b2559fa0f9846eb94cc4148d051a089d1c.
+- SecuritySettingsActivity timeout choices are native RadioButtons with semantic tint but 44dp minimum height and no selected-surface/ripple treatment. The stored timeout values, generated IDs and save/refresh callback are authoritative.
+- SecurityLockActivity PIN field already uses semantic text/surface/border but has no explicit minimum height. operationStatus is muted plain text while a worker operation is active.
+- PatternLockView already uses semantic UiPalette colors and responsive density-aware geometry/hit testing; this component is excluded from changes.
+
+Approved scope:
+1) SecuritySettingsActivity: style the existing timeout RadioButtons as full-width rounded semantic option surfaces, selected=accentSurface/accent border, unselected=surfaceSecondary/border, RippleDrawable feedback. Increase min height to 52dp and apply 12dp horizontal / 6dp vertical padding. Refresh option backgrounds after selection and persisted-state restoration (including save failure). Preserve exact RadioButton identity, labels, callback, mapping, AppLockPolicy read/write, callback suppression and accessibility.
+2) SecurityLockActivity: set existing PIN EditText minimum height 60dp; give existing operationStatus a rounded accentSurface/accent status-chip presentation and 12dp × 8dp padding. Keep it GONE until current worker operation begins. Preserve text, live region, input type, credential worker, verification and state timing.
+3) Extend scripts/test_settings_detail_visual_system_contract.py (already invoked in build-and-audit workflow) to assert target dimensions, ripple and selected/unselected palette, state refresh, PIN and status presentation and all existing security/credential-worker invariants.
+
+Safety/non-goals:
+- Presentation only. No SecurityManager, SecurityCredentialHasher, PBKDF, PIN/pattern credential, lockout, session authentication, Device Admin, timeout values/mapping/persistence, worker/thread/callback/back behavior changes.
+- PatternLockView drawing/touch/hit testing/serialization unchanged.
+- No CloneStore, profiles, Engine, permissions, accounts/sessions/tokens/cookies/app-data/startup/navigation changes. No new library, permission, remote asset, network request, bitmap or fixed palette color. No fake progress.
+- Authenticated lock gate remains standalone; do not add detail header, language/quick-lock actions or bottom navigation.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+Acceptance:
+- 52dp full-width timeout options visibly distinguish selected and unselected states in Light/Dark themes, with ripple feedback.
+- PIN input and in-progress status visually join the semantic rounded control family.
+- Persian RTL / English LTR text remains intact and no authentication or persistence semantics change.
+- Existing contract is extended, not bypassed. Exact-head CI/build/emulator evidence is required before VERIFIED. Physical-device screenshot review is separate.
+- Rollback only timeout option styling/sizing and PIN/status presentation.
+
