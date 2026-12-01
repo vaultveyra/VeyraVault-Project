@@ -6846,3 +6846,42 @@ Safety:
 - No current-head Gradle build, Android instrumentation, API 21/27 run, light/dark or Persian/English screenshot matrix, signed APK, or physical-device validation has been obtained.
 - No CloneStore/clone identity/reservation/Engine/profile data, credentials/accounts/sessions/tokens/cookies/app data were modified by these presentation slices.
 - Library copy of the running Priority Index/Decision/Checklist could not be updated in this session because the explicit Library mutation path required authorization that was not granted; do not claim Library synchronization. Repository execution TXT and the slice-specific specs were committed and read back.
+
+
+54.0.65 DOC-FIRST — PERMISSIONS READ-ONLY ROW VISUAL REFINEMENT (2026-12-01)
+Status: SPEC_RECORDED. Detailed standalone specification:
+docs/execution/VEYRAVAULT_PERMISSIONS_READONLY_ROW_VISUAL_REFINEMENT_2026-12-01.txt
+Specification commit: f2f974080c8e0caa3e5e60a07feb0c414115fbde.
+
+Live source baseline:
+- PR #4 was re-fetched: OPEN, DRAFT, UNMERGED; base main; feature branch feat/veyra-vault-product-foundation.
+- Source baseline before this slice: 2675e0ee358d0643f9ee760d6fc16e2563a23902.
+- PermissionsActivity correctly separates host PackageManager grants from exact-Clone saved denied flags, and preserves asynchronous loading plus fail-closed identity validation.
+- Permission results are currently represented by disabled CheckBox widgets. This is misleading for strictly informational/read-only rows and does not provide the same card hierarchy as the rest of the VeyraVault detail UI.
+- Existing permissionSurface() already supplies a theme-aware 15dp elevated surface and semantic border.
+
+Approved implementation scope:
+1) Replace only the visual construction of each completed permission result row in PermissionsActivity with a non-clickable, keyboard/accessibility-focusable vertical card. Keep the PermissionRow model, original permission key, result ordering, executor, generation guard, loading/failure/empty messages and read-only semantics.
+2) Show the permission identifier as primary text; remove only the "android.permission." prefix in display text. Do not change the underlying permission lookup/key.
+3) Show the existing stateLabel in a separate rounded status chip, preserving its exact factual wording.
+4) Apply evidence-aware semantic colors:
+   - Exact Clone metadata: UiPalette.accentSurface + UiPalette.accent. This indicates metadata only and must not imply Android grant or Engine enforcement.
+   - Host permission granted: UiPalette.successSurface + UiPalette.success.
+   - Host permission not granted: UiPalette.surfaceSecondary + UiPalette.textSecondary; do not portray a missing grant as an error.
+5) Each row uses permissionSurface(), at least 64dp minimum height, 12dp internal padding and 6dp name-to-chip separation. It is focusable and explicitly non-clickable, with the existing item.contentDescription exposed on the row.
+6) Extend scripts/test_settings_detail_visual_system_contract.py, already called by .github/workflows/build-and-audit.yml, to assert the hierarchy, palette variants, display-only prefix trimming, accessibility/contentDescription and removal of the disabled CheckBox presentation.
+
+Safety/non-goals:
+- Presentation only. No PackageManager reads, exact Clone identity validation, deniedPermissions, CloneStore, AsyncCloneRepository, permission retrieval, background executor, result state, OS grant, Engine enforcement or persistence change.
+- No credential, Device Admin, quick-lock, accounts/session/token/cookie/app-data/startup/navigation changes.
+- No new library, permission, image, network request or fixed theme color. No bottom navigation added to detail pages.
+- Preserve PR #4 OPEN + DRAFT + UNMERGED; base main; do not modify main.
+
+Acceptance and validation:
+- Permission rows visually join the semantic Light/Dark detail-screen family and clearly look informational, not disabled controls.
+- Permission key and evidence/status have separate readable hierarchy in RTL/LTR; Clone metadata stays distinct from actual host Android grants.
+- Assistive technology/keyboard can focus and read a row, but it cannot be activated or mutated.
+- All existing exact identity, PackageManager, async, error/empty and read-only contracts remain.
+- Source contract and exact-head CI/build/emulator evidence are required before VERIFIED; physical-device screenshot review is separate.
+- Rollback only row rendering and local status-chip presentation. Until validation evidence exists, implementation status must remain IMPLEMENTED_NOT_VERIFIED at most.
+
