@@ -240,11 +240,12 @@ public class MainActivity extends BaseActivity {
         banner.addView(globalCopy, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView globalArrow = new TextView(this);
-        globalArrow.setText(fa ? "‹" : "›");
-        globalArrow.setTextSize(25f);
-        globalArrow.setTextColor(UiPalette.accentSecondary(this));
-        banner.addView(globalArrow);
+        ImageView globalArrow = new ImageView(this);
+        globalArrow.setImageResource(R.drawable.ic_vv_nav_chevron_right);
+        globalArrow.setColorFilter(UiPalette.accentSecondary(this));
+        globalArrow.setScaleType(ImageView.ScaleType.CENTER);
+        globalArrow.setRotation(fa ? 180f : 0f);
+        banner.addView(globalArrow, new LinearLayout.LayoutParams(dp(24), dp(24)));
         banner.setClickable(true);
         banner.setFocusable(true);
         banner.setContentDescription(fa
