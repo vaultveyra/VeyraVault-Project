@@ -113,7 +113,7 @@ public class CompatibilityReportActivity extends BaseActivity {
 
         TextView statusChip = new TextView(this);
         statusChip.setText(status);
-        statusChip.setTextSize(10f);
+        statusChip.setTextSize(11f);
         statusChip.setTypeface(Typeface.DEFAULT_BOLD);
         statusChip.setGravity(Gravity.CENTER);
         statusChip.setPadding(dp(10), dp(5), dp(10), dp(5));
