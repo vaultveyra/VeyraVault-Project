@@ -1,0 +1,57 @@
+VEYRA VAULT — CROSS-SCREEN RTL/LTR RELATIVE SPACING
+Date: 2026-12-01
+Workstream: Phase 2 / Shared visual system, directional copy spacing
+Status: SPEC_RECORDED
+
+## Source-backed findings
+
+A source audit of the Android UI tree found ten additional horizontal text/copy containers that use asymmetric absolute left/right padding. These are shared visual elements used in Persian RTL and English LTR. Their physical spacing can reverse the intended gap between a leading icon/marker and its text, or between text and adjacent trailing control.
+
+Exact affected call sites and preserved logical start/end values:
+
+1. MainActivity brand copy: 9dp / 8dp.
+2. MainActivity Global Profile banner copy: 12dp / 8dp.
+3. AddAppActivity brand copy: 9dp / 8dp.
+4. BaseActivity shared detail-header identity copy: 9dp / 8dp.
+5. DashboardActivity statistics-card title after its accent marker: 9dp / 4dp.
+6. DashboardActivity shortcut/action-card copy between icon and trailing arrow: 12dp / 8dp.
+7. AppIconNameActivity launcher-option labels after the app icon: 14dp / 8dp.
+8. ProfileDocumentEditorActivity brand copy: 12dp / 8dp.
+9. ProfileDocumentEditorActivity profile-field heading after its category icon and before the help action: 10dp / 4dp.
+10. VpnStatusActivity brand copy: 10dp / 8dp.
+
+The prior Settings-specific RTL task has already converted five additional Settings containers. This stage extends the same rule to the ten call sites above.
+
+## Intended implementation
+
+1. Replace each named asymmetric absolute setPadding(left, top, right, bottom) call with setPaddingRelative(start, top, end, bottom).
+2. Keep the listed logical start/end values exactly as they are today; do not swap the numeric values.
+3. Do not change symmetric all-around padding or horizontal padding where left and right are equal.
+4. Do not change vertical-only spacing, icon interior padding, card outer padding, root padding, centered controls or bottom navigation.
+5. Preserve every parent layout orientation, child order, width/weight, gravity, min size, font, line spacing, label, icon, chevron rotation, click listener, destination, selection state and content description.
+6. Keep RTL/LTR layout-direction resolution delegated to Android's relative padding API. No manual locale-dependent left/right swapping is added.
+7. Extend scripts/test_settings_detail_visual_system_contract.py with focused assertions for the ten exact call sites and retained navigation/profile/launcher/action listeners.
+
+## Constraints / non-goals
+
+- This is a presentation-only correction; do not change app data, runtime or persisted settings.
+- No changes to language selection, quick lock authentication, appearance selection, security policy, permission state, profile precedence, VPN status semantics, navigation routes/order or Engine lifecycle.
+- No changes to CloneStore, registry identity, Clone IDs/reservations, accounts, credentials, sessions, tokens, cookies, media, Engine behavior, permissions or VPN/network state.
+- Keep Android minSdk 21 compatibility.
+- Keep PR #4 open, Draft, unmerged and based on main. Do not modify main, merge/close PR, or run workflow_dispatch.
+
+## Acceptance criteria
+
+1. All ten listed UI call sites use setPaddingRelative and retain the given logical start/end dp values.
+2. Their old asymmetric physical setPadding forms are absent from the corresponding method scopes.
+3. Symmetric padding remains unchanged.
+4. Navigation, launcher selection, profile editor help, shortcut actions, quick-lock and header interactions remain unchanged.
+5. The existing source-contract suite checks all ten new locations plus the five Settings locations already recorded in the previous spec.
+6. Fetch all ten changed production sources, test, this specification, master beautification checklist and roadmap back from GitHub after changes.
+7. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head Android build/CI, RTL/LTR screenshots, TalkBack and physical-device validation are actually performed.
+
+## Work tracking
+
+- SPEC_RECORDED: this specification is committed and fetched back before implementation.
+- NOT STARTED: ten cross-screen production-source and contract changes.
+- NOT VERIFIED: test execution, exact-head build/CI, RTL/LTR screenshots, TalkBack and physical-device validation.
