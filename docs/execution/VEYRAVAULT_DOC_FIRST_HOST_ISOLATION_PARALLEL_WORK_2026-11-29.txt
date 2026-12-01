@@ -6724,3 +6724,28 @@ Source readback:
 Safety readback:
 - No CloneStore/CloneEntry/Space mapping, ProfileStore/profile values/precedence, location coordinates, map persistence, Engine, EngineOperationQueue, AsyncLocationHookRepository, permissions, accounts, credentials, sessions, tokens, cookies, app data or startup behavior was intentionally changed.
 - PR #4 must remain OPEN + DRAFT + UNMERGED; base main. main untouched.
+
+
+54.0.59 DOC-FIRST — GLOBAL LOCALE / TIME-ZONE INPUT VISUAL ALIGNMENT (2026-12-01)
+Status: SPEC_RECORDED. Detailed standalone spec: docs/execution/VEYRAVAULT_GLOBAL_LOCALE_TIMEZONE_INPUT_VISUAL_ALIGNMENT_2026-12-01.txt (commit a7d332095a10100dcaebeb8f4252788e1e3d44cb).
+
+Source finding:
+- GlobalEnvironmentActivity.buildGlobalProfileField(boolean locale) creates its Locale and Time Zone EditText inputs without using the same theme-aware style helper used by sibling Device Metadata inputs.
+- Existing styleEnvironmentInput() already provides UiPalette text/hint roles, single-line rendering, consistent typography, density-aware padding and a semantic secondary-surface/border treatment.
+- The two Global Profile inputs thus have a visibly different default Android appearance inside the same page.
+
+Implementation scope:
+- In GlobalEnvironmentActivity.java, add only styleEnvironmentInput(input) to both Locale and Time Zone EditText instances in buildGlobalProfileField(), after their existing text/hint assignment.
+- Extend scripts/test_global_environment_persistence_ui_contract.py to assert exactly two helper uses inside buildGlobalProfileField() while retaining all existing profile validation, async field-level save/reset, resolver and Master GPS independence checks.
+- The test script is already invoked in .github/workflows/build-and-audit.yml; no workflow modification.
+
+Acceptance:
+- Both fields visually share the same UiPalette-driven styling as the sibling Device Metadata inputs in Light/Dark themes.
+- Existing hints, values, field references, controls enabled/disabled gating, keyboard/input semantics and layout positions remain.
+- Async save/reset, validation, per-field profile semantics, Clone override precedence, System fallback, Master GPS and hook synchronization remain unchanged.
+- Exact-head CI/build and screenshots are needed before VERIFIED; source readback alone is IMPLEMENTED_NOT_VERIFIED.
+
+Safety:
+- Presentation only. No ProfileStore, repository, persisted fields, profile precedence, CloneStore, Engine, GPS, permissions, account/session/token/cookie/app-data or lifecycle changes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+- Rollback only the two calls to styleEnvironmentInput(input).
