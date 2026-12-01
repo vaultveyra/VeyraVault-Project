@@ -458,10 +458,11 @@ Files reviewed: `BProcessManagerService.java`, `ProcessRecord.java`, `BActivityM
 1. `startProcessLocked(packageName, processName, userId, bpid, callingPid)` resolves the package ApplicationInfo and computes the virtual UID from the package AppId plus virtual userId. Its active process map is nested by that virtual UID and target processName. This keeps process records scoped by the package-derived app identity, virtual user and target process name; it is not keyed by numeric userId alone.
 2. For the normal `bpid == -1` path, an existing record for the same virtual UID + target processName is reused after waiting for initialization when needed, provided its `bActivityThread` is available. The existing Worker process therefore retains its process-local `BlackBoxCore` singleton and lifecycle callback list across that same-record reuse.
 3. When no reusable record exists, `getUsingBPidL()` enumerates Android running host processes, parses the numeric `:pN` slot, and selects the first slot not currently present in that running-process set, bounded by `ProxyManifest.FREE_COUNT`. It does not choose an occupied live slot for a different process record. If all slots are occupied, it returns -1 and startup throws “No processes available”.
-4. A new `ProcessRecord` stores package ApplicationInfo, target processName, virtual userId, virtual UID/appId and selected bpid. The record's client config passes packageName, target processName, userId and bpid to the Worker Provider initialization path.
-5. The client Binder is linked to death. On Binder death, `onProcessDie` removes the record from the package/user process map and PID list and removes the proc cmdline record. The source does not establish an independent durable worker-readiness state; the running OS process list remains the slot-allocation guard.
+4. Identity nuance: the outer `mProcessMap` key is the composite virtual UID returned by `BUserHandle.getUid(userId, appId)`; its inner key is target `processName`. However, `ProcessRecord.buid` is assigned only `getAppId(packageName)` (the appId), while `ProcessRecord.userId` separately stores virtual userId. `ProcessRecord.getClientConfig()` forwards `buid` as appId and `userId` separately. Do not describe `record.buid` as the composite virtual UID.
+5. Binder death calls `onProcessDie`, which currently looks up `mProcessMap.get(record.buid)` before removing the target process entry. Since the map was keyed by composite virtual UID but `record.buid` contains appId only, that lookup does not address the correct outer map for nonzero virtual userId. The record is removed from `mPidsSelfLocked` and proc cmdline metadata is removed, but the outer process-map entry may remain stale. This is a source-level defect/risk in the pinned upstream revision, not a confirmed VeyraVault runtime failure. The running OS process list remains the slot-allocation guard; it does not repair this stale map entry.
 6. The restart path can pass the parsed current `:pN` slot back into `startProcessLocked` when the caller PID no longer maps to a ProcessRecord. This is a distinct explicit-bpid path and should be covered by runtime/process-death validation; source review alone does not establish all race outcomes around Binder death, stale process visibility or OEM process reporting.
 7. Distinct target process names for one package/user are separate ProcessRecord entries and may be hosted by separate Worker slots. Each Worker is a separate host process and must instantiate VaultApp and register its own process-local callback. A callback registration in one Worker does not cover another Worker.
+8. Additional map-key mismatch: `killAllByPackageName` also calls `mProcessMap.remove(processRecord.buid)` although the map is keyed by composite virtual UID. For nonzero userId, this may fail to remove the corresponding outer map entry. By contrast, `killPackageAsUser` computes the composite key with `BUserHandle.getUid(userId, appId)` and removes that key. These three paths (`onProcessDie`, `killAllByPackageName`, `killPackageAsUser`) therefore do not use a consistent key. This warrants upstream fix/review or a VeyraVault-owned safe adapter only after dependency ownership and compatibility are established; do not patch vendor Engine or change lifecycle behavior as part of this audit.
 
 ### Consequences for VeyraVault callback evidence
 - Same package + same virtual user + same target process may legitimately reuse an existing live Worker; do not require a new registration event for every relaunch if the same process remains alive. Require a matching callback-entry event for each actual bind/lifecycle invocation being evaluated.
@@ -479,3 +480,32 @@ Files reviewed: `BProcessManagerService.java`, `ProcessRecord.java`, `BActivityM
 - Do not add a persistent readiness registry, launch gate, retry loop, Engine lifecycle mutation, worker-pool change or status-store schema change on the basis of source review alone.
 
 Safety: no Engine/Bcore/manifest/Provider lifecycle code, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data or main branch changed. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+## 24. Composite virtual UID vs ProcessRecord.buid mismatch — pinned Engine source finding — 2026-12-01
+
+STATUS: SOURCE_REVIEWED; HIGH-PRIORITY UPSTREAM DEFECT/RISK; runtime impact NOT VERIFIED.
+
+### Exact source facts
+- `BUserHandle.getUid(userId, appId)` returns `userId * 100000 + (appId % 100000)` when multi-user mode is enabled.
+- `BProcessManagerService.startProcessLocked` uses that composite value as the outer `mProcessMap` key.
+- The same method assigns `ProcessRecord.buid = BPackageManagerService.get().getAppId(packageName)`, which is appId only, and stores `record.userId` separately.
+- `ProcessRecord.getClientConfig()` forwards `buid` and `userId` as separate values.
+- `findProcessRecord`, `killPackageAsUser` and `getPackageProcessAsUser` compute the composite map key from userId + appId.
+- In contrast, `onProcessDie` uses `mProcessMap.get(record.buid)`; `killAllByPackageName` uses `mProcessMap.remove(processRecord.buid)`. For nonzero userId, these appId-only lookups do not match the composite outer map key.
+
+### Risk analysis (source-derived, not runtime-confirmed)
+- Binder-death cleanup can remove the record from `mPidsSelfLocked` and delete proc cmdline metadata while leaving a stale entry in `mProcessMap` for nonzero virtual users.
+- A later `startProcessLocked(..., bpid=-1, ...)` may find that stale inner entry. The reuse branch waits on the already-open initLock and checks only whether `bActivityThread != null`; the reviewed code does not test `isBinderAlive()` before returning that record. This creates a plausible stale-dead-Binder reuse path after the mismatched cleanup. Exact manifestation depends on Binder death timing and calling path; it is NOT claimed as a reproduced failure.
+- `killAllByPackageName` may similarly leave outer map entries for nonzero virtual users, while `killPackageAsUser` uses the composite key correctly.
+- User 0 is not sufficient coverage: appId and composite UID coincide only when userId is zero. Runtime acceptance must include at least one nonzero virtual user.
+
+### Required disposition
+- Treat as a pinned-upstream source defect/risk and P0 investigation item for multi-user process cleanup/reuse correctness.
+- Do not silently reinterpret `ProcessRecord.buid` as composite UID; it is appId in this revision and is passed as such to AppConfig.
+- Do not patch upstream Engine/Bcore, vendored dependency, process map keys, Provider initialization, callback timing, CloneStore, session or launch lifecycle in this documentation-only step.
+- Before any code change, establish the exact Engine dependency source/revision used by VeyraVault and inspect all consumers of `ProcessRecord.buid`, `AppConfig.buid`, map keys and cleanup methods. A correction must use one explicit composite key consistently without breaking fields that expect appId.
+- Add a focused regression test for userId=0 and userId>0 covering start, lookup, Binder death, stale-record prevention, restart/reuse, killAllByPackageName and killPackageAsUser. Include distinct target process names and package identities. Run against the exact dependency revision and prove no cross-user/package process collision.
+- Runtime proof must show a dead worker's record is absent from both active PID list and correct composite-key map, and a subsequent launch creates/attaches a live worker rather than returning a dead Binder.
+
+Safety: this is a source audit and documentation amendment only. No Engine/Bcore/manifest/Provider lifecycle, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data or main branch changed. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
