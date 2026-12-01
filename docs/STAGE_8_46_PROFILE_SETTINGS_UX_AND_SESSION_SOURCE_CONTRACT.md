@@ -791,3 +791,15 @@ Convert the source-confirmed `mPackages -> mInstallLock` / `mInstallLock -> mPac
 
 #### Safety boundary
 No Engine source, generated code, CloneStore namespace/records, Clone IDs or reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or `main` branch may be modified. PR #4 remains OPEN + DRAFT + UNMERGED with base `main`.
+
+
+### Stage 8.51 implementation record — read-only Package Manager lock-order audit and bounded model fixture
+
+- Re-read the immutable upstream file `Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java` at Engine pin `89b59836c66f173756a4ae258cf379a957649820`.
+- Confirmed `deleteUser` holds `mPackages` while invoking `uninstallPackageAsUser`; that method enters `mInstallLock` and then `mPackages`. Confirmed `installPackageAsUser` enters `mInstallLock` before calling `installPackageAsUserLocked`, whose body enters `mPackages`.
+- Added read-only `audit_package_manager_lock_order(workspace)` to `scripts/prepare_workspace.py`, invoked immediately after the immutable Engine pin verification and the Stage 8.50 caller audit. The audit extracts exact method/block bodies and fails closed on missing/duplicate signatures or lock/call nesting drift.
+- Added `scripts/test_stage_8_51_package_manager_lock_order.py`: positive read-only source fixture, negative nested-call and lock-block drift fixtures, a two-thread opposing-lock-order model with bounded acquisitions, and a consistent-order negative model. All fixture threads use bounded waits and cleanup; no Android service or Clone data is used.
+- Added the Stage 8.51 test to `.github/workflows/build-and-audit.yml`.
+- GitHub readback of the updated implementation, test and workflow is required before execution evidence is recorded. Tests have NOT yet been executed; no CI pass, Android runtime deadlock reproduction, or lock-order correction is claimed.
+- This is a source contract plus a synthetic scheduling model, not proof of an actual Android runtime deadlock. Full cross-service lock/callback/re-entry inventory remains open.
+- No pinned Engine source, generated code, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or `main` branch was modified. PR #4 remains OPEN + DRAFT + UNMERGED with base `main`.
