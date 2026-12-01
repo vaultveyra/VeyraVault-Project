@@ -58,12 +58,8 @@ public class VpnStatusActivity extends BaseActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(brandLine);
         LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(0, dp(12), 0, 0);
-        actions.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        actions.addView(createQuickLockControl(fa), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        populateResponsiveHeaderActions(actions, fa);
         header.addView(actions);
         TextView pageTitle = heading(fa ? "وضعیت VPN" : "VPN Status", 23);
         pageTitle.setPadding(0, dp(17), 0, dp(4));
