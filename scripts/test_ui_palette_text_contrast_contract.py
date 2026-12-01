@@ -54,16 +54,22 @@ secondary_surface = java_pair("surfaceSecondary")
 muted = java_pair("muted")
 success = java_pair("success")
 success_surface = java_pair("successSurface")
+accent = java_pair("accent")
+accent_surface = java_pair("accentSurface")
 
 # Java palette and Android resource values must remain synchronized in both themes.
 assert resource_color(DAY, "text_muted") == muted[0]
 assert resource_color(NIGHT, "text_muted") == muted[1]
 assert resource_color(DAY, "status_success") == success[0]
 assert resource_color(NIGHT, "status_success") == success[1]
+assert resource_color(DAY, "primary_blue") == accent[0]
+assert resource_color(NIGHT, "primary_blue") == accent[1]
 
 # WCAG AA normal-text contrast for the shared muted and success semantic roles.
 require_aa("Light muted", muted[0], (page[0], secondary_surface[0], surface[0]))
 require_aa("Dark muted", muted[1], (page[1], secondary_surface[1], surface[1]))
+require_aa("Light accent", accent[0], (accent_surface[0],))
+require_aa("Dark accent", accent[1], (accent_surface[1],))
 require_aa(
     "Light success",
     success[0],
@@ -76,4 +82,4 @@ require_aa(
 )
 
 print("PASS: Java semantic muted/success values match Android day/night resources.")
-print("PASS: Light and dark muted/success text pairs meet WCAG AA 4.5:1 on reviewed semantic surfaces.")
+print("PASS: Light and dark muted/success/accent text pairs meet WCAG AA 4.5:1 on reviewed semantic surfaces.")
