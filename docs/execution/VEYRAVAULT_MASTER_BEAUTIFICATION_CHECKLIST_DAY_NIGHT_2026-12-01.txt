@@ -1773,3 +1773,13 @@ BE. SPACES CLONE NUMBER BADGE READABILITY — 2026-12-01
 - Evidence: spec blob cc79f614a04e6068fca5afd39aa0e389213a11f6; MainActivity commit f6f88978595a8a84bbcc6435fc47cf53f3e5f813 / blob 0ed78e6e9882ac25847ee8452f489345b4d081bd; contract commit 06d71e878289e129164e77bcdcf67c155ca4d9f3 / blob ed4b371b1463d8bc1b3f162150ef92025423de1d.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-head readback pending; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are not claimed.
 - No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network, security or workflow behavior changed.
+
+
+BF. SPACES COLLAPSED CLONE COUNT READABILITY — 2026-12-01
+[I] Source audit found the compact/collapsed Space clone-count pill used 10sp while the shared wide-header default is 12sp.
+[I] Increased only compact countPill text to 11sp; retained 6dp horizontal / 4dp vertical padding, count expression, visibility guard, icon preview count/size/overlap, margins, header weight and all Space/GMS actions.
+[I] Extended scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+[I] Specification: docs/execution/VEYRAVAULT_SPACES_COLLAPSED_CLONE_COUNT_READABILITY_2026-12-01.txt.
+- Evidence: spec blob f2bf40f4e66fcdf916f2e3379b5e8e06591cb82a; MainActivity commit 4850b84b8f5490901564e012e173bc2e35a891f2 / blob 78f8b568a7d169defbef0ae689b950797f3f955e; contract commit 03130562f558f206b175947ed715291286d17e9d / blob cc8f89fcdd871c94c7e5fa8a41415b14e0c5b093.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-head readback pending; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are not claimed.
+- No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
