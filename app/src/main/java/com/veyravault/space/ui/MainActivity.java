@@ -734,12 +734,13 @@ public class MainActivity extends BaseActivity {
                 card.addView(emptyTv);
             } else {
                 GridLayout grid = new GridLayout(this);
-                int availableWidth = Math.max(dp(1),
-                        getResources().getDisplayMetrics().widthPixels - dp(68));
+                int availableWidth = getAvailableSpacesContentWidth(68);
                 int minimumTileWidth = dp(112);
                 int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));
                 grid.setColumnCount(columnCount);
                 grid.setPadding(0, dp(16), 0, dp(6));
+                grid.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 int cellWidth = Math.max(dp(1), availableWidth / columnCount);
                 card.addView(grid);
                 return new SpaceCardRender(card, grid,
@@ -747,6 +748,18 @@ public class MainActivity extends BaseActivity {
             }
         }
         return new SpaceCardRender(card, null, new ArrayList<CloneStore.CloneEntry>(), 0);
+    }
+
+    /**
+     * Resolve the actual app content-window width for responsive Space grids.
+     * Display metrics are only a fallback before the ScrollView has been measured.
+     */
+    private int getAvailableSpacesContentWidth(int horizontalInsetDp) {
+        int windowWidth = spacesScrollView == null ? 0 : spacesScrollView.getWidth();
+        if (windowWidth <= 0) {
+            windowWidth = getResources().getDisplayMetrics().widthPixels;
+        }
+        return Math.max(dp(1), windowWidth - dp(horizontalInsetDp));
     }
 
     private View buildCloneCell(final CloneStore.CloneEntry item, int width) {
@@ -916,8 +929,7 @@ public class MainActivity extends BaseActivity {
         root.addView(cfgHeader);
 
         GridLayout actionGrid = new GridLayout(this);
-        int availableActionWidth = Math.max(dp(1),
-                getResources().getDisplayMetrics().widthPixels - dp(48));
+        int availableActionWidth = getAvailableSpacesContentWidth(48);
         int minimumActionTileWidth = dp(112);
         int actionColumns = Math.max(1,
                 Math.min(3, availableActionWidth / minimumActionTileWidth));
