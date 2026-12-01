@@ -611,6 +611,9 @@ public class MainActivity extends BaseActivity {
         cardLp.bottomMargin = dp(14);
         card.setLayoutParams(cardLp);
 
+        final boolean compactHeader = getAvailableSpacesContentWidth(68) <= dp(320)
+                || getResources().getConfiguration().fontScale >= 1.25f;
+
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -631,24 +634,32 @@ public class MainActivity extends BaseActivity {
         previewBox.setOrientation(LinearLayout.HORIZONTAL);
         previewBox.setGravity(Gravity.CENTER_VERTICAL);
         if (collapsed && !clones.isEmpty()) {
-            int maxIcons = Math.min(3, clones.size());
-            for (int i = 0; i < maxIcons; i++) {
-                ImageView mini = new ImageView(this);
-                AppIconLoader.load(this, clones.get(i).packageName, mini, R.drawable.ic_launcher_vault);
-                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(28), dp(28));
-                if (i > 0) mlp.setMargins(-dp(18), 0, 0, 0);
-                previewBox.addView(mini, mlp);
+            if (!compactHeader) {
+                int maxIcons = Math.min(3, clones.size());
+                for (int i = 0; i < maxIcons; i++) {
+                    ImageView mini = new ImageView(this);
+                    AppIconLoader.load(this, clones.get(i).packageName, mini, R.drawable.ic_launcher_vault);
+                    LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(28), dp(28));
+                    if (i > 0) mlp.setMargins(-dp(18), 0, 0, 0);
+                    previewBox.addView(mini, mlp);
+                }
             }
             TextView countPill = makePillChip(clones.size() + "+", "#E5E7EB", "#4B5563");
+            if (compactHeader) {
+                countPill.setTextSize(10f);
+                countPill.setPadding(dp(6), dp(4), dp(6), dp(4));
+            }
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            clp.setMargins(dp(8), 0, dp(8), 0);
+            int countMargin = compactHeader ? dp(2) : dp(8);
+            clp.setMargins(countMargin, 0, countMargin, 0);
             previewBox.addView(countPill, clp);
         }
         header.addView(previewBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final int uid = spaceNum - 1;
         final TextView gmsChip = makePillChip("GMS …", "#F3F4F6", "#6B7280");
+        if (compactHeader) gmsChip.setPadding(dp(6), dp(4), dp(6), dp(4));
         gmsChip.setEnabled(false);
         EngineOperationQueue.submit(() -> Engine.isGmsInstalled(uid), (gmsOn, failure) -> {
             if (isFinishing() || isDestroyed()) return;
@@ -689,16 +700,22 @@ public class MainActivity extends BaseActivity {
             });
         });
         LinearLayout.LayoutParams gmlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        gmlp.setMargins(dp(8), 0, dp(8), 0);
+        int gmsMargin = compactHeader ? dp(4) : dp(8);
+        gmlp.setMargins(gmsMargin, 0, gmsMargin, 0);
         header.addView(gmsChip, gmlp);
 
         TextView badge = makePillChip(String.valueOf(spaceNum), "#2563EB", "#FFFFFF");
         badge.setTextColor(UiPalette.onAccent(this));
+        if (compactHeader) badge.setPadding(dp(6), dp(4), dp(6), dp(4));
         header.addView(badge);
 
         TextView spaceTitle = new TextView(this);
-        spaceTitle.setText("  " + getString(R.string.space_label));
-        spaceTitle.setTextSize(17f);
+        spaceTitle.setText(compactHeader
+                ? getString(R.string.space_label)
+                : "  " + getString(R.string.space_label));
+        spaceTitle.setTextSize(compactHeader ? 15f : 17f);
+        spaceTitle.setSingleLine(true);
+        spaceTitle.setEllipsize(TextUtils.TruncateAt.END);
         spaceTitle.setTypeface(Typeface.DEFAULT_BOLD);
         spaceTitle.setTextColor(UiPalette.textPrimary(getApplicationContext()));
         header.addView(spaceTitle);
