@@ -48,3 +48,29 @@ assert "new LinearLayout.LayoutParams(dp(28), dp(28))" in source
 
 print("PASS: Spaces collapse/GMS actions and async clone launch/configuration paths remain present.")
 print("PASS: Space cards and clone grid use compact density-independent dimensions.")
+
+
+# Clone display names are primary identity labels; preserve compact wrapping and tile actions.
+clone_cell_start = source.index("    private View buildCloneCell(")
+clone_cell_end = source.index("    private void showCloneConfigBottomSheet(", clone_cell_start)
+clone_cell = source[clone_cell_start:clone_cell_end]
+name_start = clone_cell.index("        TextView nameTv = new TextView(this);")
+name_end = clone_cell.index("        LinearLayout.LayoutParams nameParams", name_start)
+name_label = clone_cell[name_start:name_end]
+for marker in (
+    "nameTv.setText(item.displayName);",
+    "nameTv.setTextSize(12f);",
+    "nameTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));",
+    "nameTv.setLineSpacing(dp(2), 1f);",
+    "nameTv.setMaxLines(2);",
+    "nameTv.setEllipsize(TextUtils.TruncateAt.END);",
+    "nameTv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);",
+):
+    assert marker in name_label, f"Clone tile name label contract missing: {marker}"
+assert "new LinearLayout.LayoutParams(\n                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)" in clone_cell
+assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
+assert "launchRepository.launchClone(item.packageName, item.userId" in clone_cell
+assert "showCloneConfigBottomSheet(item)" in clone_cell
+assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell
+assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell
+print("PASS: Clone tile names use primary semantic text and readable two-line spacing without changing tile actions or identity.")
