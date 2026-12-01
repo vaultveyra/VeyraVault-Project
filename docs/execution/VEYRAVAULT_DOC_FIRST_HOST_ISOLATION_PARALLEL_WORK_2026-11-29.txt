@@ -6783,3 +6783,23 @@ Safety:
 - Presentation-only. No ProfileStore/repository logic, persisted values/keys, profile precedence, Clone identity, CloneStore, Engine, GPS, permissions, accounts, credentials, sessions, tokens, cookies, app data or lifecycle behavior changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main. main untouched.
 - Rollback only the single shared styleEnvironmentInput(input) call site in buildGlobalProfileField().
+
+
+54.0.62 DOC-FIRST — SETTINGS HUB ROW FOCUS + RIPPLE FEEDBACK (2026-12-01)
+Status: SPEC_RECORDED. Detailed standalone spec: docs/execution/VEYRAVAULT_SETTINGS_HUB_ROW_INTERACTION_POLISH_2026-12-01.txt (commit e644a99bc89351b2db1769cc15d585da9ef6a6f1).
+
+Source finding:
+- Settings Hub collapsible category headers already have explicit 56dp minimum height, clickability, keyboard focus and expanded/collapsed accessibility labels.
+- addRow() creates full-card navigation rows with contentDescription and click listener, but no explicit focusability/clickability/minimum height or pressed-state ripple. The icon is 48dp but the clickable row surface lacks matching interaction feedback.
+- The Hub remains its own primary destination with the branded hero and five-destination bottom navigation.
+
+Approved implementation:
+1) Add a local row background helper in SettingsHubActivity. Use semantic UiPalette surface/border for normal rows, accentSurface/accent for the featured Global Settings row, radius 18dp, and an API 21+ RippleDrawable using accentSurface ripple tint and a rounded mask. minSdk=21.
+2) In addRow(), assign the helper background once based on featured, explicitly set clickable + focusable and 76dp minimum height. Preserve existing labels, descriptions, icons, chevron, contentDescription, exact destination Intent and click callback. Remove the trailing duplicate featured-only background reassignment.
+3) Extend scripts/test_settings_detail_visual_system_contract.py (already invoked by build-and-audit workflow) to assert RippleDrawable, semantic colors, 76dp, clickable/focusable, featured/non-featured styling and retained navigation callbacks/destinations.
+
+Safety:
+- Presentation/interaction affordance only. No settings values/persistence, appearance/language, quick-lock security, profile resolution, Backup placeholder, CloneStore, reservations, Engine, permissions, accounts, credentials, sessions, tokens, cookies, app data, lifecycle, navigation order or destination changes.
+- No new library, permission, remote asset, bitmap or network request.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+- Rollback only new row background helper and explicit interaction flags.
