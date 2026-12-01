@@ -262,3 +262,14 @@ J. DASHBOARD CLOCK PATCH RECORDED — 2026-12-01
 - NOT YET VERIFIED: the Python test script has not run in CI/local checkout; current HEAD has no associated PR workflow run, Android build, emulator instrumentation or screenshot matrix.
 - PR #4 re-read after patch: OPEN + DRAFT + UNMERGED, base main. main untouched.
 - Next bounded task: obtain an exact-HEAD Actions run (workflow_dispatch capability is not exposed through the connected GitHub actions in this session); if unavailable, continue source-level review but keep all verification statuses pending. Continue Dashboard screenshot and responsive/RTL checks before moving on.
+
+
+K. DASHBOARD DATE-REFRESH LIFECYCLE FOLLOW-UP — 2026-12-01
+- [S] Exact-head source review found that each Dashboard city date refresh Runnable schedules itself every 60 seconds and is only cancelled in onDestroy(); it is not cancelled when Dashboard enters onPause(). This causes periodic main-thread updates while the Dashboard is inactive but not destroyed.
+- [~] Spec-first bounded correction recorded in docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 15: schedule date refresh tasks onResume, cancel pending tasks onPause, retain onDestroy cleanup and immediate initial date rendering.
+- [ ] Add lifecycle source-contract assertions and implement the bounded scheduling correction.
+- [ ] Execute the Python contract at exact HEAD; no claim of pass until actual execution evidence exists.
+- [ ] Verify Dashboard Day/Night x Persian/English screenshots, narrow layout and font scale; visual completion remains pending.
+- Dashboard remains [I] IMPLEMENTED_NOT_VERIFIED. No CloneStore, profile, account, session, credential, token, cookie, media, Engine, network or VPN behavior is to be changed by this follow-up.
+- Dashboard spec commit: 08b058f76936388bbcadca6ae6f92f9d9cab118a.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
