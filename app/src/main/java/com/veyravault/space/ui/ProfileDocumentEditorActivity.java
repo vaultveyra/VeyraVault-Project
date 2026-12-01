@@ -227,13 +227,8 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(brandLine);
         LinearLayout headerActions = new LinearLayout(this);
-        headerActions.setOrientation(LinearLayout.HORIZONTAL);
-        headerActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
         headerActions.setPadding(0, dp(12), 0, dp(4));
-        headerActions.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        headerActions.addView(createQuickLockControl(fa), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        populateResponsiveHeaderActions(headerActions, fa);
         header.addView(headerActions);
 
         TextView pageTitle = title();
