@@ -1805,3 +1805,14 @@ BH. SPACES CLONE GRID BOTTOM SPACING BALANCE — 2026-12-01
 - Evidence: spec blob 93c57f18108e079e3b94da027457483ad117d048; MainActivity commit 85db5cd071a524a90cdd08804497898b5ab7e387 / blob 47cdab0ec95f0fa148e2b874766a2bc6f27fe5fb; contract commit c513ceb46beaddd2d353d1f6ceb3b9f3da2a59c6 / blob 9f309104daa691567d676cbe370a59e0ffc3c436.
 - Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered Day/Night screenshots or physical-device validation claimed.
 - No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
+
+
+BI. SPACES CLONE NAME READABILITY — 2026-12-01
+[I] Increased primary Clone name labels from 12sp to 13sp for improved readability.
+[I] Preserved 2dp line spacing, primary semantic text color, two-line maximum, END ellipsis and weighted label width.
+[I] Preserved 48dp overflow target, 64dp icon, cell padding, responsive grid geometry and Clone actions.
+[I] Extended scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+[I] Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_NAME_READABILITY_2026-12-01.txt.
+- Evidence: spec blob 09e9079723ffc3b94373bad79b854abbff9e1882; MainActivity commit c26c8032888279efd498e51ea1d53effa68b1594 / blob 5e1af6464a84173e1588db8d9b0af0feccf85304; contract commit 39b11ad47b2b12ea3685ec34042d749fb506d7f8 / blob cda54fd45716cf1dfe46cb498cdfb74642dde207.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered Day/Night screenshots or physical-device validation claimed.
+- No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
