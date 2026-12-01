@@ -455,6 +455,36 @@ for icon in (
         f"Invalid or incomplete Profile Editor VectorDrawable: {icon}"
     )
 
+
+# Configured, resolved and observed-result evidence are separate presentation layers.
+assert 'fa ? "مقدار حل‌شده: " : "Resolved: "' in editor
+assert "configuredLayerSummary(field, current, storedValue, state)" in editor
+assert "observedRuntimeResultSummary(field.key)" in editor
+observed_method = editor.split("private String observedRuntimeResultSummary", 1)[1].split(
+    "private TextView runtimeStatusSummary()", 1
+)[0]
+assert "runtimeStatusUnavailable" in observed_method
+assert "runtimeStatus == null || !runtimeStatus.exists" in observed_method
+assert "!runtimeStatus.current" in observed_method
+assert "runtimeStatus.statuses.get(fieldKey)" in observed_method
+assert "NOT_TESTED" in observed_method
+assert "STALE / NOT_TESTED" in observed_method
+assert "UNAVAILABLE" in observed_method
+assert "runtimeStatus.updatedAt" in observed_method
+assert "runtimeStatus.processName" in observed_method
+assert "Historical:" in observed_method
+assert "سابقه تاریخی" in observed_method
+assert "raw observed values are not stored" in observed_method
+assert "مقدار خام مشاهده‌شده ذخیره نشده است" in observed_method
+observed_render = editor.split("if (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED)", 1)[1].split(
+    "if (state != null)", 1
+)[0]
+assert "observedRuntimeResultSummary(field.key)" in observed_render
+assert "runtimeStatus.statuses.get(fieldKey)" in observed_method
+assert "runtimeStatus.current" in observed_method
+assert "Last readback:" not in editor
+assert "مقدار مؤثر: " not in editor
+
 print("PASS: Global and per-Clone editor is generated from the canonical registry.")
 print("PASS: Effective source, capability, validation and status are displayed per field.")
 print("PASS: Adapter mapping, API support, privacy class and readback method are visible for every registry-generated field.")
