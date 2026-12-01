@@ -87,10 +87,12 @@ for marker in (
     "DashboardDateFormatter.formatTehranJalaliDate(now, fa)",
     "DashboardDateFormatter.formatNewYorkGregorianDate(now, fa)",
     "dateRefreshHandler.removeCallbacks(task)",
-    'clock.setFormat24Hour("hh:mm:ss a")' not in dashboard,
+
     "dateRefreshTasks.clear()",
 ):
     assert marker in dashboard, f"Dashboard clock/date behavior missing: {marker}"
+
+assert 'clock.setFormat24Hour("hh:mm:ss a")' not in dashboard, "Dashboard must not use the obsolete 24-hour format"
 
 # Counts, profiles, VPN/network and security remain real, asynchronous or read-only.
 for marker in (
