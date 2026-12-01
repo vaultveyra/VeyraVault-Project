@@ -587,3 +587,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_COLLAPSED_CLONE_COUNT_READABILITY_2026-12-01.txt.
 - Evidence: MainActivity blob 78f8b568a7d169defbef0ae689b950797f3f955e; Spaces card contract blob cc8f89fcdd871c94c7e5fa8a41415b14e0c5b093; master checklist append commit 3b5ca05499b808c8235bf4169f72ca89c9c05d52.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation pending.
+
+
+51. SPACE HEADER TITLE SPACING CONSISTENCY — 2026-12-01
+- Replace conditional literal whitespace with explicit relative title spacing: 6dp compact / 8dp regular.
+- Preserve localized title, 15sp/17sp sizes, single-line ellipsize, bold weight, semantic color, accessibility and collapse/expand behavior.
+- Extend scripts/test_spaces_cards_ui_contract.py.
+- Specification: docs/execution/VEYRAVAULT_SPACE_HEADER_TITLE_SPACING_2026-12-01.txt.
+- Evidence: MainActivity blob d5c0140cdb4e220366eb631c0186b7579e824fdc; contract blob d893f8659560c8ddaeb5bb162372862bd236fd20; checklist append commit b68de3443c4d296d5bbfcf0270c38c048f6ea420.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
