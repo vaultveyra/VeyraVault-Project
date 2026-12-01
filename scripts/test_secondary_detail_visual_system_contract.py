@@ -185,6 +185,50 @@ assert "AppCompatibilityDiagnosticsActivity.class" in compat
 assert "does not certify compatibility" in compat
 assert "Compatibility diagnostics could not be read" in compat
 
+
+# Compatibility report status is presented as a semantic, accessible information card.
+compat_card_start = compat.index("private void addCompatibilityStatusCard(CompatibilityManager.CheckItem item)")
+compat_card_end = compat.index("private void loadCompatibilitySnapshot(", compat_card_start)
+compat_card = compat[compat_card_start:compat_card_end]
+for marker in (
+    "LinearLayout card = new LinearLayout(this)",
+    "card.setOrientation(LinearLayout.VERTICAL)",
+    "card.setFocusable(true)",
+    "card.setClickable(false)",
+    "View.IMPORTANT_FOR_ACCESSIBILITY_YES",
+    'card.setContentDescription(key + ", " + status + ". " + item.detail);',
+    "TextView title = new TextView(this)",
+    "title.setTypeface(Typeface.DEFAULT_BOLD)",
+    "TextView statusChip = new TextView(this)",
+    "statusChip.setClickable(false)",
+    "statusChip.setFocusable(false)",
+    "chipParams.setMarginStart(dp(8))",
+    "TextView detail = new TextView(this)",
+    "detail.setText(item.detail)",
+    "detail.setLineSpacing(dp(2), 1f)",
+    "View.IMPORTANT_FOR_ACCESSIBILITY_NO",
+    "case OK:",
+    "UiPalette.success(this)",
+    "UiPalette.successSurface(this)",
+    "case INFO:",
+    "UiPalette.accent(this)",
+    "UiPalette.accentSurface(this)",
+    "case WARNING:",
+    "UiPalette.warning(this)",
+    "UiPalette.warningSurface(this)",
+    "chipSurface.setCornerRadius(dp(12))",
+    "chipSurface.setStroke(dp(1), UiPalette.border(this))",
+    "diagnosticsRows.addView(card, cardParams)",
+):
+    assert marker in compat_card, f"Compatibility status-card contract missing: {marker}"
+assert 'String status = item.status.name();' in compat_card
+assert "TextView row = new TextView(this)" not in compat_card
+assert "addCompatibilityStatusCard(item);" in compat
+assert "CompatibilityManager.collect(getApplicationContext())" in compat
+assert "EngineOperationQueue.submit(" in compat
+assert "AppCompatibilityDiagnosticsActivity.class" in compat
+assert "does not certify compatibility" in compat
+
 # Launcher identity selector uses only the five real manifest-backed aliases.
 assert "createVeyraDetailHeader(fa," in launcher
 assert "searchInput.setMinHeight(dp(48));" in launcher
