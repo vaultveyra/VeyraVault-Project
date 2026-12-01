@@ -169,6 +169,13 @@ public class PendingReservationsActivity extends BaseActivity {
         identity.setTextColor(UiPalette.textPrimary(getApplicationContext()));
         card.addView(identity);
 
+        TextView stateChip = buildStateChip(item.engineState);
+        LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chipParams.topMargin = dp(10);
+        chipParams.bottomMargin = dp(2);
+        card.addView(stateChip, chipParams);
+
         TextView detail = new TextView(this);
         detail.setTextSize(13f);
         detail.setPadding(0, dp(12), 0, dp(8));
@@ -202,6 +209,42 @@ public class PendingReservationsActivity extends BaseActivity {
             release.setOnClickListener(v -> confirmAndRelease(item.reservation));
             card.addView(release);
         }
+    }
+
+    private TextView buildStateChip(Engine.CloneInstallState state) {
+        final String label;
+        final int foreground;
+        final int backgroundColor;
+        if (state == Engine.CloneInstallState.ABSENT) {
+            label = fa ? "تأیید شد: نصب نیست" : "CONFIRMED ABSENT";
+            foreground = UiPalette.success(this);
+            backgroundColor = UiPalette.successSurface(this);
+        } else if (state == Engine.CloneInstallState.INSTALLED) {
+            label = fa ? "نصب‌شده؛ رزرو حفظ می‌شود" : "INSTALLED — RESERVED";
+            foreground = UiPalette.warning(this);
+            backgroundColor = UiPalette.warningSurface(this);
+        } else {
+            label = fa ? "نامشخص؛ رزرو مسدود است" : "UNKNOWN — BLOCKED";
+            foreground = UiPalette.warning(this);
+            backgroundColor = UiPalette.warningSurface(this);
+        }
+
+        TextView chip = new TextView(this);
+        chip.setText(label);
+        chip.setTextSize(11f);
+        chip.setTypeface(Typeface.DEFAULT_BOLD);
+        chip.setTextColor(foreground);
+        chip.setPadding(dp(10), dp(6), dp(10), dp(6));
+        chip.setContentDescription(label);
+        chip.setClickable(false);
+        chip.setFocusable(false);
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(backgroundColor);
+        surface.setCornerRadius(dp(12));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        chip.setBackground(surface);
+        return chip;
     }
 
     private void confirmAndRelease(CloneStore.CloneReservation reservation) {
