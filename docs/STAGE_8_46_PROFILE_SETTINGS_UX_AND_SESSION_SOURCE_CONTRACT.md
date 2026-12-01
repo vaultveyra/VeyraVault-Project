@@ -980,3 +980,11 @@ Acceptance criteria:
 - The seven Process Manager call sites must remain an exact inventory, with the lock-context distribution above checked independently.
 - Record this as a lock-free map-read boundary, not as a proven race or deadlock. No concurrent mutation failure has been demonstrated. The audit must not add a production lock or alter the Engine behavior.
 - Add an isolated negative fixture proving that adding `synchronized (mPackages)` to `getAppId` is caught, while retaining byte-for-byte non-mutation checks.
+
+
+### Stage 8.53.3 implementation evidence
+
+- The recursive source audit now extracts the exact pinned `BPackageManagerService.getAppId(String packageName)` method, verifies the direct `mPackages.get(packageName)` body and fails closed if a `synchronized (mPackages)` block appears.
+- It checks exactly seven Process Manager calls and checks their distribution across the two `startProcessLocked` regions, `findProcessRecord`, `killAllByPackageName`, `killPackageAsUser`, `getPackageProcessAsUser` and the `getBUidByPidOrPackageName` fallback.
+- The Stage 8.53 test script now has a seventh negative fixture for an added `mPackages` monitor in `getAppId`. The existing Workflow test invocation automatically covers this additional case.
+- This remains source-level contract coverage only; the lock-free map read is a concurrency boundary to review, not proof of an observed data race. No Engine production lock change was made, and test execution remains pending.
