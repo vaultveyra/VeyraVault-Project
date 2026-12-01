@@ -51,9 +51,11 @@ PROCESS_FIXTURE = """class BProcessManagerService {
     private final Object mProcessLock = new Object();
 
     public ProcessRecord startProcessLocked(String packageName, String processName, int userId, int bpid, int callingPid) {
+        int buid = BUserHandle.getUid(userId, BPackageManagerService.get().getAppId(packageName));
         synchronized (mProcessLock) {
             Map<String, ProcessRecord> bProcess = mProcessMap.get(buid);
             getUsingBPidL();
+            app.buid = BPackageManagerService.get().getAppId(packageName);
             getBUidByPidOrPackageName(callingPid, packageName);
             mPidsSelfLocked.add(app);
             synchronized (mProcessMap) {
@@ -88,7 +90,8 @@ PROCESS_FIXTURE = """class BProcessManagerService {
 
     public int getBUidByPidOrPackageName(int pid, String packageName) {
         ProcessRecord callingProcess = findProcessByPid(pid);
-        return callingProcess == null ? 0 : callingProcess.buid;
+        if (callingProcess == null) return BPackageManagerService.get().getAppId(packageName);
+        return callingProcess.buid;
     }
 
     public int getUserIdByCallingPid(int callingPid) {
@@ -149,6 +152,7 @@ PROCESS_FIXTURE = """class BProcessManagerService {
 
     public ProcessRecord findProcessRecord(String packageName, String processName, int userId) {
         synchronized (mProcessMap) {
+            int appId = BPackageManagerService.get().getAppId(packageName);
             Map<String, ProcessRecord> processRecordMap = mProcessMap.get(buid);
             if (processRecordMap == null) return null;
             return processRecordMap.get(processName);
@@ -158,6 +162,7 @@ PROCESS_FIXTURE = """class BProcessManagerService {
     public void killAllByPackageName(String packageName) {
         synchronized (mProcessLock) {
             synchronized (mPidsSelfLocked) {
+                int appId = BPackageManagerService.get().getAppId(packageName);
                 for (ProcessRecord processRecord : mPidsSelfLocked) {
                     removeProcessRecordFromMapLocked(processRecord);
                 }
@@ -167,6 +172,7 @@ PROCESS_FIXTURE = """class BProcessManagerService {
 
     public void killPackageAsUser(String packageName, int userId) {
         synchronized (mProcessLock) {
+            int buid = BUserHandle.getUid(userId, BPackageManagerService.get().getAppId(packageName));
             Map<String, ProcessRecord> process = mProcessMap.get(buid);
             if (process == null) return;
             for (ProcessRecord value : process.values()) {
@@ -179,6 +185,7 @@ PROCESS_FIXTURE = """class BProcessManagerService {
 
     public List<ProcessRecord> getPackageProcessAsUser(String packageName, int userId) {
         synchronized (mProcessMap) {
+            int buid = BUserHandle.getUid(userId, BPackageManagerService.get().getAppId(packageName));
             Map<String, ProcessRecord> process = mProcessMap.get(buid);
             if (process == null) return new ArrayList<>();
             return new ArrayList<>(process.values());
@@ -235,6 +242,12 @@ PACKAGE_FIXTURE = """class BPackageManagerService {
             BProcessManagerService.get().findProcessByPid(getCallingPid());
             return new String[]{};
         }
+    }
+    public int getAppId(String packageName) {
+        BPackageSettings bPackageSettings = mPackages.get(packageName);
+        if (bPackageSettings != null)
+            return bPackageSettings.appId;
+        return -1;
     }
 }
 """
@@ -428,6 +441,20 @@ class ProcessManagerCallGraphAuditTests(unittest.TestCase):
         )
         self.write(PROCESS_PATH, changed)
         with self.assertRaisesRegex(RuntimeError, "source anchor missing or duplicated"):
+            self.audit()
+
+
+    def test_get_app_id_lock_boundary_change_fails_closed(self):
+        changed = self.read(PACKAGE_PATH).replace(
+            "    public int getAppId(String packageName) {\\n"
+            "        BPackageSettings bPackageSettings = mPackages.get(packageName);",
+            "    public int getAppId(String packageName) {\\n"
+            "        synchronized (mPackages) {\\n"
+            "            BPackageSettings bPackageSettings = mPackages.get(packageName);",
+            1,
+        )
+        self.write(PACKAGE_PATH, changed)
+        with self.assertRaisesRegex(RuntimeError, "getAppId gained an mPackages monitor"):
             self.audit()
 
     def test_unreviewed_provider_boundary_inside_process_lock_fails_closed(self):
