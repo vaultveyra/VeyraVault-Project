@@ -417,3 +417,17 @@ V. VPN STATUS LIFECYCLE REFRESH — SPEC FIRST — 2026-12-01
 - VPN remains [I] IMPLEMENTED_NOT_VERIFIED overall; do not claim test or visual verification from source readback.
 - Preserve read-only system observation, existing capability disclaimer, shared navigation/language/quick-lock and all profile/clone/user data.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+V.1 VPN STATUS LIFECYCLE REFRESH IMPLEMENTED — 2026-12-01
+- [I] VPN status card now retains icon/title/detail views and refreshes all three together from a fresh read-only system snapshot in onResume.
+- [I] Existing ACTIVE/INACTIVE/UNKNOWN evidence rules and localized truthful copy are preserved; no polling, timers, network callbacks or network mutations added.
+- [I] VPN truthfulness source-contract test extended for retained views, onResume refresh, centralized rendering and absence of polling.
+- [I] GitHub source readback confirms source/test changes and preservation of the capability disclaimer, navigation, language and quick-lock actions. No Python test execution or runtime proof is claimed.
+- Commits: source 9b238b02d5ef3cddcd421831f2e0248fcb6160d4; contract e669f4045442e1e9acd13be41db3201af1bcf9ff; implementation record 9b67a964891dbb9075577c7ab9665101b0bda82a.
+- [ ] Execute focused VPN contract and full source-contract suite at exact HEAD.
+- [ ] Exact-head CI, Android build/instrumentation and API 21/23/27 checks.
+- [ ] Day/Night x Persian/English screenshots, accessibility review and physical-device resume/state-change validation.
+- [ ] Release APK and signing audit.
+- VPN remains [I] IMPLEMENTED_NOT_VERIFIED; no [V] assigned.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. Read-only system VPN observation; no network or user data mutation.
