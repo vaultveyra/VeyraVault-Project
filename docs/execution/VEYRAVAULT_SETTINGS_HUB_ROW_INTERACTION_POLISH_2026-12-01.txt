@@ -1,0 +1,48 @@
+VEY RAVA VAULT — SETTINGS HUB ROW FOCUS AND RIPPLE FEEDBACK
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+
+STATUS
+SPEC_RECORDED. This is a bounded interaction/presentation slice.
+
+1. LIVE SOURCE FINDING
+SettingsHubActivity.addCollapsibleSection() explicitly provides a 56dp minimum header, clickability, keyboard focus and expanded-state accessibility descriptions.
+By contrast, addRow() creates full-card navigation rows with a click listener and contentDescription but does not explicitly set focusability/clickability/minimum height or a pressed-state ripple. The row contains a 48dp icon, but the card surface has no consistent pressed feedback.
+The Settings Hub is a root destination and retains its own premium hero header and five-item bottom navigation.
+
+2. SCOPE
+Files:
+- app/src/main/java/com/veyravault/space/ui/SettingsHubActivity.java
+- scripts/test_settings_detail_visual_system_contract.py
+
+A. Add a private Settings Hub row-background helper:
+- Build the default row surface from UiPalette.surface(this) + UiPalette.border(this), radius 18dp.
+- Build the featured Global Settings surface from UiPalette.accentSurface(this) + UiPalette.accent(this), radius 18dp.
+- Wrap the surface in API-21-compatible RippleDrawable, with UiPalette.accentSurface(this) as ripple color and a rounded mask. minSdk is 21.
+- Do not use a fixed visible color as the card fill or ripple tint.
+
+B. In addRow():
+- Assign the helper background once, using the existing featured flag.
+- Explicitly set the row card clickable, focusable and minimum height 76dp (the existing 48dp icon plus vertical padding already establishes the visual row height).
+- Preserve its existing contentDescription, icon/title/description/chevron, featured semantic accent treatment, and exact Intent target/click listener.
+- Remove the trailing featured-only background reassignment because the helper already selects the correct surface before attachment.
+
+3. ACCEPTANCE
+- Each settings row has a semantic Light/Dark base surface, visible pressed Ripple feedback and explicit keyboard focus.
+- Featured Global Settings row remains subtly highlighted with accent surface/stroke.
+- All existing category headers remain 56dp, focusable and accessible.
+- Existing row labels, detail copy, content descriptions, navigation destinations, collapse/expand behavior, saved appearance selection, Backup & Restore placeholder, and bottom five-destination navigation remain unchanged.
+- Source contract asserts RippleDrawable, semantic fill/ripple colors, 76dp minimum height, clickable/focusable state, featured/non-featured styling and retained navigation listener/destination.
+- The script is already invoked by the existing build-and-audit workflow. No workflow changes.
+- Exact-head CI/build and API 21/27 + Light/Dark + Persian/English rendering are required before VERIFIED.
+
+4. SAFETY / NON-GOALS
+- UI only. Do not edit profile field definitions, settings persistence, language/theme storage, quick-lock security, Backup/Restore logic, CloneStore, reservations, Engine, permissions, accounts, credentials, sessions, tokens, cookies, app data or startup lifecycle.
+- No new library, permission, remote asset, bitmap or network request.
+- Do not add bottom navigation items or reorder Settings destinations.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+5. ROLLBACK
+Revert only the row background helper and explicit row interaction properties if API 21 ripple/focus behavior, touch interaction or row navigation regresses. Keep all existing settings destinations and actions.
