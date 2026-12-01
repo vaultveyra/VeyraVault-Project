@@ -1,0 +1,56 @@
+VEYRAVAULT — STAGE 8.52 NEGATIVE-FIXTURE MUTATION CORRECTION
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main. Do not modify main.
+
+1. EXACT FAILURE EVIDENCE
+- GitHub Actions run: #46655840035 (workflow_dispatch, run number 1694).
+- Tested HEAD: 9ef1040a95e774e588f4b84128bfe74a17d987c1.
+- Job: Build and audit unsigned APK.
+- Stage 8.51: PASS (all 5 tests).
+- Stage 8.52: FAIL (5 passed, 1 failed).
+- Failed test: test_start_mutation_moved_outside_process_lock_fails_closed.
+- Location: scripts/test_stage_8_52_process_manager_pid_lock_audit.py:107.
+- Error: AssertionError: RuntimeError not raised.
+- All downstream stages, Stage 8.53 onward, Android instrumentation, API 21/API 27 checks, source audit, APK build/audit and isolated signing were skipped due to this first failure.
+
+2. ROOT CAUSE CONFIRMED FROM CURRENT SOURCE
+- Current fixture now correctly contains:
+  app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName);
+  inside startProcessLocked's synchronized(mProcessLock) block, before mPidsSelfLocked.add(app).
+- The negative test still calls FIXTURE.replace() using the obsolete two-line marker:
+  synchronized (mProcessLock) {
+      mPidsSelfLocked.add(app);
+- The new callingBUid assignment is between those two lines. Therefore the exact replace marker is no longer present, replace() returns the original FIXTURE unchanged, and the audit accepts the unmodified baseline. The test then fails because assertRaises(RuntimeError) sees no exception.
+- This is a stale negative-test mutation pattern. It is not evidence that the production audit or pinned Engine source is incorrect.
+- prepare_workspace.py audit_process_manager_pid_list_lock_ownership() must remain unchanged; its read-only checks correctly require start add/remove mutations in the extracted mProcessLock block and the indirect PID lookup call inside that same block.
+
+3. APPROVED MINIMAL CORRECTION
+Modify only scripts/test_stage_8_52_process_manager_pid_lock_audit.py:
+- Replace the brittle two-line mutation marker with a full, exact startProcessLocked fixture-block replacement that includes the newly required callingBUid lookup line.
+- The mutated block must move mPidsSelfLocked.add(app) and its paired conditional remove(app) outside the extracted mProcessLock block, while preserving the original fixture as the passing baseline.
+- Add an explicit assertion that the mutation actually changed FIXTURE (e.g. assertNotEqual(changed, FIXTURE)) before writing it. This prevents a future stale marker from silently turning a negative test into a no-op.
+- Keep the six-test inventory and all existing production audit assertions intact.
+- Do not weaken the audit, alter expected write counts, skip a test, or catch/suppress the expected failure.
+
+4. ACCEPTANCE CRITERIA
+- Fetch the edited test back from GitHub and inspect the exact diff/blob.
+- Confirm the patch changes only scripts/test_stage_8_52_process_manager_pid_lock_audit.py.
+- Run the exact six-test file in GitHub Actions on the new exact branch HEAD.
+- Require all six tests to pass, especially:
+  a) baseline inventory passes without modifying source;
+  b) moving start PID-list mutations outside mProcessLock reliably raises RuntimeError;
+  c) untracked writer mutation reaches the write-inventory guard and fails closed;
+  d) bulk monitor, PID reader monitor and signature drift negative tests still fail closed.
+- Continue to inspect Stage 8.53 and every downstream workflow step; Stage 8.52 passing alone does not certify later stages.
+- Do not mark Stage 8.52 or the build VERIFIED until exact-head workflow evidence passes.
+
+5. SAFETY / NON-GOALS
+- Test-only correction. No edits to prepare_workspace.py, pinned Engine source, production app Java/Kotlin, workflow definitions, or runtime lock behavior.
+- No changes to CloneStore, clones, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, or persisted app data.
+- No main-branch write, merge, rebase, force-push, cherry-pick or branch deletion.
+- PR #4 remains OPEN + DRAFT + UNMERGED.
+
+6. STATUS
+SPEC_RECORDED. Implementation pending. Stage 8.52 remains IMPLEMENTED_NOT_VERIFIED until a new exact-head Actions run passes all six tests. Stage 8.51 passed on the preceding run but is not a substitute for the complete downstream workflow.
