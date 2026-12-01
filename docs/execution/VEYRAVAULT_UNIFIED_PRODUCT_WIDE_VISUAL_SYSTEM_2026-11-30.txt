@@ -161,3 +161,13 @@ Acceptance criteria:
 3. Language control, Quick Lock label and switch remain visible without overlap on narrow widths; screenshot verification is still required for this visual criterion.
 4. Day/Night semantic colors, content descriptions, navigation, lock state and authentication behavior remain unchanged.
 5. Do not mark the shared component VERIFIED until test execution, exact-head build and Day/Night x Persian/English narrow-width screenshots are available.
+
+
+### Implementation result — shared Quick Lock label intrinsic width — 2026-12-01
+
+- Updated BaseActivity.createQuickLockControl(): the localized label now uses WRAP_CONTENT width and height instead of width=0 with weight=1 inside a wrap-content parent.
+- The label text, text size, padding, Quick Lock SwitchCompat, security state, authenticated lock flow, language action, semantic colors and navigation remain unchanged.
+- Extended scripts/test_appearance_preferences_quick_lock_contract.py to assert intrinsic label sizing and reject the previous zero-width weighted sizing.
+- GitHub readback verified BaseActivity blob SHA 09c636136bb15dbb84b4d1de318d9e3a8710bcd0 and test blob SHA 1c4a2acf67c3376aa7dcc56fea6baa8ea9c806cf. Source/test commit HEAD before documentation: d95bfa7aecc82f3b4502ce9bec552c85097d928b.
+- Targeted source readback assertions passed. The Python contract has not been executed; no Android build, screenshot matrix, narrow-device rendering or physical-device evidence is available. The shared control remains IMPLEMENTED_NOT_VERIFIED.
+- PR #4 was read back as OPEN + DRAFT + UNMERGED, base main. main untouched.
