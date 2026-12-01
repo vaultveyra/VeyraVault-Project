@@ -1,6 +1,6 @@
 VEYRAVAULT GLOBAL ENVIRONMENT CHECKBOX TOUCH TARGETS
 Date: 2026-12-01
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 1. Finding
 GlobalEnvironmentActivity creates three interactive CheckBox controls:
@@ -26,3 +26,13 @@ No changes to GPS providers, location hooks, coordinates, persisted profile valu
 
 5. Rollback
 If regression is found, remove only the three minimum-height calls and matching contract assertions.
+
+6. Implementation result — 2026-12-01
+- [x] Added 48dp minimum height to masterGps, globalLocationInherit and globalLocationEnabled.
+- [x] Extended scripts/test_secondary_detail_visual_system_contract.py to protect all three target sizes and the existing inherit/enable listeners and mutual-exclusion behavior.
+- [x] Read back production source and contract from GitHub; structural readback PASS.
+- Source commit: 0699ebdcfd525e6e59e9baaf9ed22abfcb9dfe5f; source blob ce9f4df34d4896c1efbb47e118a7d2f2c8005bed.
+- Contract commit: 4f95d70fcdae17a2795576298571f9f972640061; contract blob 6f60f2b9fc7b56d23b2f144605532cc24791b197.
+- Spec commit: 9f047ef914f5236e917b40ec2dc5b32e3bfa01a8; initial readback blob 39fafc269deb3894ffa24ee11471c3bf1ff19814.
+- Contract execution, exact-head CI/build, screenshots and device validation remain NOT RUN / NOT VERIFIED.
+- No GPS, hooks, profile precedence, CloneStore, Engine, permissions, manifest, network, session or persisted profile behavior changed.
