@@ -39,6 +39,20 @@ assert "repository.setSpaceCollapsed(spaceNumbers.get(index), collapsed" in main
 assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in main
 assert "content.setVisibility" not in screen  # This is persisted Space collapse, not Settings disclosure.
 
+# Initial loading/error retry stays localized, accessible and meets the shared 48dp target.
+retry_start = main.index("        spacesInitialRetry = new TextView(this);")
+retry_end = main.index("        LinearLayout.LayoutParams retryParams", retry_start)
+retry_control = main[retry_start:retry_end]
+for marker in (
+    "spacesInitialRetry.setText(fa ? \"تلاش مجدد\" : \"Try again\");",
+    "spacesInitialRetry.setMinHeight(dp(48));",
+    "spacesInitialRetry.setContentDescription(fa ? \"تلاش مجدد برای بارگذاری فضاها\"",
+    "spacesInitialRetry.setOnClickListener(v -> {",
+    "spacesInitialRetry.setEnabled(false);",
+    "refreshSpaces();",
+):
+    assert marker in retry_control, f"Spaces retry control contract missing: {marker}"
+
 # Registry reads remain strict and asynchronous; a failure preserves prior rendered Spaces.
 refresh_start = main.index("    private void refreshSpaces()")
 refresh_end = main.index("    private boolean isCurrentRefresh(", refresh_start)
