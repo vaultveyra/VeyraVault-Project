@@ -779,3 +779,20 @@ X.17 IMPLEMENTATION UPDATE — STAGE 8.51
 [ ] Runtime deadlock reproduction and reviewed lock-order correction remain separate; no correction is authorized here.
 Status: IMPLEMENTED_NOT_VERIFIED; synthetic model is not Android runtime proof.
 Safety: no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+
+X.18 PROCESS-MANAGER LOCK OWNERSHIP / CALLBACK BOUNDARY — SOURCE REVIEW — 2026-12-01
+[S] startProcessLocked reads ApplicationInfo before mProcessLock; inspected getAppId reads mPackages without acquiring its monitor.
+[S] findProcessRecord/getPackageProcessAsUser hold mProcessMap while calling unsynchronized getAppId; no reverse lock acquisition is established by this alone.
+[S] mPidsSelfLocked mutations occur under mProcessLock in start/death/kill paths, while findProcessByPid separately synchronizes mPidsSelfLocked; consistent monitor ownership is not established.
+[S] onProcessDie calls NotificationManager-backed deletePackageNotification while mProcessLock is held; callback/re-entry cycle is unproven.
+[S] Settings.scanPackage -> updatePackageLP -> killAllByPackageName gives another mPackages -> mProcessLock call path.
+[~] Stage 8.46 section 33 records the source evidence, unknowns, and safety boundaries.
+[ ] Inventory all mPidsSelfLocked reads/writes and monitor ownership in pinned and transformed source.
+[ ] Add deterministic synthetic add/remove/find-by-PID race fixtures.
+[ ] Audit every external/Binder/platform callback made under mProcessLock for re-entry and lock acquisition.
+[ ] Document a unified mProcessLock / mPidsSelfLocked / mProcessMap order before any correction.
+[ ] Keep package-manager lock correction separate; no lifecycle/lock patch until a reviewed design and tests exist.
+Status: SOURCE_REVIEWED; runtime race/deadlock NOT VERIFIED.
+Safety: no production lock/lifecycle changes; no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
