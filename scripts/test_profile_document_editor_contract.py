@@ -822,3 +822,38 @@ assert "configuration.fontScale >= 1.25f" in field_card
 assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in field_card
 assert "resetParams.topMargin = dp(6);" in field_card
 assert "actionsParams.topMargin = dp(8);" in field_card
+
+
+# Field help preserves its complete diagnostic payload in a bounded accessible scroll surface.
+field_help = editor.split("private void showFieldHelp(", 1)[1].split(
+    "private void addSearchControls(", 1
+)[0]
+for detail_label in (
+    "Meaning:", "Effective value:", "Value source:", "Status:", "Capability:",
+    "Validation:", "Field key:", "Adapter:", "API support:", "Privacy class:",
+    "Readback method:", "Limitation:", "Editable:", "Clone scope:",
+    "Scope: VeyraVault Global Settings",
+):
+    assert detail_label in field_help
+assert "details.append(displayFieldLabel(field))" in field_help
+assert "details.append(fa ? \"معنی فیلد: \" : \"Meaning: \" )" not in field_help
+assert "ScrollView helpScroll = new ScrollView(this);" in field_help
+assert "helpScroll.setFillViewport(true);" in field_help
+assert "helpScroll.setFocusable(true);" in field_help
+assert "helpScroll.setFocusableInTouchMode(true);" in field_help
+assert "helpScroll.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));" in field_help
+assert "TextView helpBody = new TextView(this);" in field_help
+assert "helpBody.setText(details.toString());" in field_help
+assert "helpBody.setTextSize(13f);" in field_help
+assert "helpBody.setTextColor(UiPalette.textPrimary(this));" in field_help
+assert "helpBody.setLineSpacing(dp(3), 1.15f);" in field_help
+assert "helpBody.setPadding(dp(12), dp(12), dp(12), dp(12));" in field_help
+assert "helpBody.setFocusable(true);" in field_help
+assert "helpBody.setFocusableInTouchMode(true);" in field_help
+assert "جزئیات و مشخصات راهنمای فیلد" in field_help
+assert "Detailed profile field help and diagnostics" in field_help
+assert "Math.max(240, Math.min(520, Math.round(screenHeightDp * 0.62f)))" in field_help
+assert "dp(helpHeightDp)" in field_help
+assert ".setView(helpContainer)" in field_help
+assert '.setTitle(fa ? "راهنمای فیلد" : "Field help")' in field_help
+assert '.setPositiveButton(fa ? "متوجه شدم" : "Close", null)' in field_help
