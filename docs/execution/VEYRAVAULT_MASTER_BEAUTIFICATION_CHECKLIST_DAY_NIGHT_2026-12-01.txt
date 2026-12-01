@@ -523,3 +523,12 @@ X.4 CLONE LIFECYCLE REGISTRATION AND PROFILE CAPABILITY BOUNDARY AUDIT — 2026-
 [ ] Verify Clone -> Global -> Safe Default and real runtime outcomes independently; metadata-only fields must not be represented as applied.
 Status: SOURCE_REVIEWED only. No code change, Python test execution, Android build, emulator run, Eitaa reproduction or device verification is claimed.
 Safety: no CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data, host settings or Engine behavior modified. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+X.5 EXPLICIT CALLBACK REGISTRATION OUTCOME — 2026-12-01
+[~] Specified minimal diagnostic improvement: capture Engine.registerCloneProfileLifecycleCallback result per host process and log explicit success/failure with sanitized process identity and Engine diagnostic.
+[ ] Implement VaultApp result handling without retry, launch gate, Engine lifecycle mutation or upstream callback-list changes.
+[ ] Extend source contract for call ordering, boolean capture and both diagnostic branches.
+[ ] Execute Python contract and exact-HEAD Android build.
+[ ] Runtime-confirm registration trace in default process and every active :pN worker; source review alone is insufficient.
+Status: SPECIFIED / IN_PROGRESS. No launch-gating behavior is authorized in this item.
