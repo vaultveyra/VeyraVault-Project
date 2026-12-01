@@ -792,3 +792,33 @@ assert "capability.setTextColor(UiPalette.textPrimary(this));" in capability_row
 assert "capability.setPadding(0, dp(4), 0, dp(6));" in capability_row
 for metadata_view in ("effectiveText", "sourceText", "configuredLayer", "capability"):
     assert f"styleProfileMetadataText({metadata_view});" in field_card
+
+
+# Field actions expose localized, field-aware accessibility descriptions.
+save_action = field_card.split("Button save = new Button(this);", 1)[1].split(
+    "if (stackFieldActions)", 1
+)[0]
+reset_action = field_card.split("Button reset = new Button(this);", 1)[1].split(
+    "if (stackFieldActions)", 1
+)[0]
+safe_default_action = field_card.split("Button safeDefault = new Button(this);", 1)[1].split(
+    "card.addView(safeDefault", 1
+)[0]
+assert "save.setContentDescription(fa" in save_action
+assert "ذخیره مقدار به‌صورت Override برای فیلد " in save_action
+assert "Save an override for the " in save_action
+assert "reset.setContentDescription(cloneMode" in reset_action
+assert "حذف Override و پیروی از تنظیم Global برای فیلد " in reset_action
+assert "Remove the Clone override and use the Global setting for " in reset_action
+assert "بازنشانی فیلد " in reset_action
+assert "safeDefault.setContentDescription(fa" in safe_default_action
+assert "تنظیم Safe Default اختصاصی همین کلون برای فیلد " in safe_default_action
+assert "Set the Clone-only Safe Default for the " in safe_default_action
+assert "saveParams.setMargins(dp(2), 0, dp(2), 0);" in field_card
+assert "resetRowParams.setMargins(dp(2), 0, dp(2), 0);" in field_card
+assert "0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f" in field_card
+assert "configuration.screenWidthDp <= 360" in field_card
+assert "configuration.fontScale >= 1.25f" in field_card
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in field_card
+assert "resetParams.topMargin = dp(6);" in field_card
+assert "actionsParams.topMargin = dp(8);" in field_card
