@@ -409,3 +409,29 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - Exact GitHub source/test/spec/checklist readback: PASS on the recorded feature-branch head. The Python contract has not been executed; Android compilation, instrumentation, active :pN worker traces, secondary-process lifecycle and physical-device validation have not been performed.
 - No worker readiness persistence, PID logging, launch gate, retry, CloneStore/ID/reservation, account/session, credential/token/cookie or app-private data operation was added.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+## 21. Worker startup ordering audit — pinned Engine revision — 2026-12-01
+
+STATUS: SOURCE_REVIEWED; runtime proof remains pending.
+
+### Exact startup sequence reviewed
+1. The merged app manifest declares `.VaultApp` as the Application. The pinned Bcore manifest declares ProxyActivity and ProxyContentProvider components in host processes `:p0` through `:p49`; those processes therefore instantiate the host Application class.
+2. In each such process, Android creates the host Application and calls `attachBaseContext` before `onCreate`. VeyraVault's `VaultApp.attachBaseContext` calls `Engine.doAttachBaseContext`; `VaultApp.onCreate` then calls `Engine.doOnCreate` and registers the Clone lifecycle callback.
+3. Pinned `ProxyContentProvider.onCreate()` returns false and does not bind a target app. Its `call("_Black_|_init_process_")` invokes `BActivityThread.initProcess(appConfig)`, which only records the process configuration and Binder death handling; it does not call `bindApplication`.
+4. Pinned `BProcessManagerService.initAppProcessL` performs ProviderCall, attaches the returned client Binder and writes the proc cmdline. The examined method does not call target `bindApplication` before returning.
+5. Pinned `BActivityThread.bindApplication` dispatches `handleBindApplication` to `BlackBoxCore.get().getHandler()` and blocks when invoked off the main Looper. When invoked on the main Looper it calls `handleBindApplication` directly.
+6. Pinned `handleBindApplication` calls `onBeforeCreateApplication` before `makeApplication`; the callback dispatcher iterates the process-local `BlackBoxCore.get().getAppLifecycleCallbacks()` list. Thus the intended callback must already have been registered in that Worker before this main-Looper bind task executes.
+7. Because the host Application's `onCreate` and the posted `handleBindApplication` execute on the same Worker main Looper, a bind request arriving while `VaultApp.onCreate` is still running is queued until `onCreate` returns. This supports registration-before-target-bind for the pinned flow reviewed.
+
+### Scope and remaining uncertainty
+- This is a source-order conclusion for the exact pinned Engine revision, not runtime proof for every Android version, OEM, worker slot, launch path or process-reuse path.
+- The callback list is per BlackBoxCore instance/process. Every worker must still emit its own registration outcome and a matching callback-entry trace with the same `hostProcess=:pN`.
+- A worker with registration success but no callback-entry trace is not proven to have processed a target app. A historical ProfileRuntimeStatusStore row is not worker-liveness proof.
+- No code changes to Engine/Bcore, Android manifest, Provider, startup timing, callback list, launch gating, retry, Clone identity or persistence are authorized by this audit.
+
+### Acceptance / next evidence
+- Keep the local source contract asserting `VaultApp.attachBaseContext -> Engine.doAttachBaseContext`, and `VaultApp.onCreate: Engine.doOnCreate -> registerCloneProfileLifecycleCallback`.
+- Exact-head tests/build must run before runtime collection.
+- Runtime evidence must pair `ENGINE_LIFECYCLE_CALLBACK_REGISTERED` with `VIRTUAL_PROCESS_BEFORE_APP_CREATE` for the same host worker and target package/user/process, followed by resolve/readback and Application lifecycle events.
+- Validate at least two distinct worker slots and a target secondary process when supported; capture evidence from real process logs, not inferred from source.
