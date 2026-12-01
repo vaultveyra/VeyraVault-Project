@@ -878,7 +878,8 @@ public class MainActivity extends BaseActivity {
         TextView nameTv = new TextView(this);
         nameTv.setText(item.displayName);
         nameTv.setTextSize(12f);
-        nameTv.setTextColor(UiPalette.textSecondary(getApplicationContext()));
+        nameTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));
+        nameTv.setLineSpacing(dp(2), 1f);
         nameTv.setMinWidth(0);
         nameTv.setMaxLines(2);
         nameTv.setEllipsize(TextUtils.TruncateAt.END);
