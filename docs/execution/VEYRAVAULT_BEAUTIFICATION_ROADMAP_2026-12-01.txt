@@ -380,3 +380,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec: docs/execution/VEYRAVAULT_SPACES_CLONE_TILE_LABEL_CONSTRAINT_2026-12-01.txt.
 - Evidence: source commit 73e5c7cbf51b3711de3eeba35b866a08c1eceea4; contract commit 7c1baadb179841416f54df2cbb2f819530f9aab0.
 - Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, responsive screenshots, large-font, TalkBack and device checks remain outstanding.
+
+
+30. RESPONSIVE COMPACT SPACE CARD HEADERS — 2026-12-01
+- PHASE 2 / Spaces: added compact Space-card header mode for measured content width <=320dp or system fontScale >=1.25.
+- Compact mode removes only decorative overlapping Clone mini-icons; the Clone count pill remains. GMS status/action, Space-number badge, localized title and 48dp collapse target stay visible.
+- Tightened compact chip padding/margins and title size; roomy screens retain up to three Clone previews and original chip geometry.
+- Preserved GMS Engine queue semantics and async collapse persistence.
+- Spec: docs/execution/VEYRAVAULT_SPACES_CARD_HEADER_COMPACT_MODE_2026-12-01.txt.
+- Evidence: source commit 068954545cbfe64741e01e2de3a2299fcfd67136; contract commit 8c4d12067eff93b72e3317ed1c53ea14c47cb36f.
+- Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, narrow-window and enlarged-font screenshots, TalkBack and device validation remain outstanding.
