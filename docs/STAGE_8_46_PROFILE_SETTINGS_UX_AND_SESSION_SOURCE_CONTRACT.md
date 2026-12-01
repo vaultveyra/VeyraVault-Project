@@ -952,3 +952,14 @@ The implementation audit must run against the prepared, immutable Engine workspa
 - Recheck external/blocking boundaries reached while `mProcessLock` is held, including ActivityManager process enumeration, ProviderCall, Binder liveness/DeathRecipient/getActivityThread, process termination, virtual proc-directory work and notification cleanup. Any unreviewed call or context drift fails closed.
 - Add isolated fixtures for read-only success, exact caller inventory, a new/moved caller, method-signature drift, a changed monitor context and an unexpected external/Binder boundary under the process lock. Every successful fixture must prove byte-for-byte source non-mutation.
 - Report source inventory and source-proven lock edges only. The audit is not proof of Android runtime deadlock freedom, Binder callback ordering, race absence or physical-device correctness. No production Engine lock changes are authorized by this stage.
+
+
+### Stage 8.53.2 — implementation evidence and current boundaries (2026-12-01)
+
+- The pinned Engine recursive tree was fetched with `truncated=false`: 1,021 entries total, including 501 Java files under `Bcore/src/main/java`. The pinned repository `main` ref resolved to the same immutable commit `89b59836c66f173756a4ae258cf379a957649820`.
+- Exact API token counts, including declarations in `BProcessManagerService`, were reconciled across the complete source tree. No reference was observed outside the eight expected Java source files listed in section 35.1.
+- The prepared-source audit is implemented as `audit_process_manager_call_graph(workspace)` in `scripts/prepare_workspace.py`. It recursively scans every prepared Bcore Java file after process-map, AIDL and AccountManager hardening transforms; it checks exclusive map/PID-list ownership, map operation inventory, exact API call counts, required method signatures, source-visible monitor contexts, and expected external/Binder/process boundaries.
+- The fixture file is `scripts/test_stage_8_53_process_manager_call_graph_audit.py`; it defines six positive/negative source fixtures including byte-for-byte non-mutation.
+- CI wiring was added after the Stage 8.52 source test in `.github/workflows/build-and-audit.yml`.
+- Implementation is present in the feature branch but is not yet verified by an executed test run. No Android build, instrumentation, runtime concurrency result, or physical-device outcome is claimed.
+- This remains a read-only audit of prepared Engine sources. It does not alter production Process Manager locking or establish global deadlock freedom.
