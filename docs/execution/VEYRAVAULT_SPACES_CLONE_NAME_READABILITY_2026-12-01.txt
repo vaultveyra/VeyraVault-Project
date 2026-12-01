@@ -1,0 +1,35 @@
+VEYRAVAULT SPACES CLONE NAME READABILITY — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Improve readability of primary Clone names in the expanded Spaces grid without changing tile geometry or interaction behavior.
+
+Observed source condition
+- Clone name TextView currently uses 12sp.
+- Clone name is the primary identifying label for each tile.
+- The row already constrains names to two lines with END ellipsize and gives the overflow action a 48dp target.
+
+Requirement
+- Change only nameTv.setTextSize(12f) to nameTv.setTextSize(13f) in buildCloneCell.
+- Preserve the existing 2dp line spacing, primary semantic text color, START/CENTER_VERTICAL gravity, maxLines=2, END ellipsize and weighted width.
+- Preserve cell padding, icon dimensions, overflow target dimensions and all grid geometry.
+
+Constraints / non-goals
+- Do not change CloneStore, Clone identity/data, Clone ordering, packageName, userId, profiles, Engine, launch orchestration, persistence, accounts, credentials, sessions, tokens, cookies, media, permissions, VPN/network or security behavior.
+- Do not change responsive columns, minimum tile width, cell width, icon size, badges, click listeners, or configuration sheet behavior.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches or manually dispatch workflows.
+- PR #4 remains open, Draft and unmerged.
+
+Acceptance criteria
+1. Clone name font size is 13sp.
+2. Name remains at most two lines and END-ellipsized.
+3. Primary semantic text color, 2dp line spacing, gravity and weighted width remain unchanged.
+4. 48dp overflow target, 64dp icon, cell padding and responsive grid geometry remain unchanged.
+5. Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+6. Update master beautification checklist item BI and roadmap item 53, preserving all prior entries.
+7. Read back specification before implementation and all changed files at final exact branch HEAD.
+8. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night screenshots and physical-device validation are evidenced.
+
+Validation boundary
+Source readback is not test execution or visual/device verification.
