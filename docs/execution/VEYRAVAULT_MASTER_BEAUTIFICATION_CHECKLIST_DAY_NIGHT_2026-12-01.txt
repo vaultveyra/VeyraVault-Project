@@ -1363,3 +1363,14 @@ Y. SHARED LIGHT/DARK SEMANTIC TEXT CONTRAST CORRECTION — 2026-12-01
 - Independent calculations: new light muted = 4.78:1 page / 4.51:1 secondary surface / 5.29:1 white; new light success = 4.75:1 success surface / 4.86:1 page / 4.59:1 secondary surface / 5.38:1 white.
 - Exact GitHub readback of source, day/night resources, test and spec: PASS. The Python test itself has NOT been executed. No exact-head CI/build, rendered screenshots, TalkBack or physical-device evidence exists.
 - Status: IMPLEMENTED_NOT_VERIFIED. This correction improves shared palette contrast but does not mark any page or the whole app visually complete.
+
+
+Z. SHARED FIVE-TAB NAVIGATION RESPONSIVE LABEL WIDTH — 2026-12-01
+[I] Source audit found the equal-width navigation items used a wrap-content single-line label with no ellipsize policy, risking label overflow/clipping on narrow screens or larger font scales.
+[I] Constrained each label TextView to MATCH_PARENT width within its weighted item and added END ellipsizing. Full localized accessibility description remains unchanged.
+[I] Added scripts/test_shared_bottom_navigation_visual_contract.py to protect label width/ellipsis, all five destination routes/order, 60dp touch target, focusability, selected state and click behavior.
+- Spec: docs/execution/VEYRAVAULT_SHARED_BOTTOM_NAV_LABEL_RESPONSIVE_WIDTH_2026-12-01.txt; implementation record blob 3deaca72c6bf96a05ba4a30dea0055a5936363e2.
+- Source commit e0b9e86672910ffec9719ef5f3db719a3326df64; blob b6d42255b62b578d7f5c7b2f7924588f1721263c.
+- Test commit 50573cd6b73a6d1fe2c1968c81a9058b2df7daab; blob 5ed9bd044bd83ef4415d5662e9da69eda7de2abb.
+- Exact GitHub readback: PASS. Python contract execution, narrow-width/font-scale rendering, four-way theme/locale screenshots, TalkBack, Android build/CI and physical-device validation remain pending.
+- Status: IMPLEMENTED_NOT_VERIFIED. All five destinations and their order remain unchanged; no app/runtime/data behavior changed.
