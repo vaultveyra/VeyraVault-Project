@@ -710,7 +710,10 @@ public class MainActivity extends BaseActivity {
 
         TextView badge = makePillChip(String.valueOf(spaceNum), "#2563EB", "#FFFFFF");
         badge.setTextColor(UiPalette.onAccent(this));
-        if (compactHeader) badge.setPadding(dp(6), dp(4), dp(6), dp(4));
+        if (compactHeader) {
+            badge.setTextSize(11f);
+            badge.setPadding(dp(6), dp(4), dp(6), dp(4));
+        }
         header.addView(badge);
 
         TextView spaceTitle = new TextView(this);
