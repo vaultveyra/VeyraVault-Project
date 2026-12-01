@@ -709,3 +709,27 @@ for metadata_view in (
     assert f"styleProfileMetadataText({metadata_view});" in field_card, (
         f"Profile metadata row is missing full-width wrapping style: {metadata_view}"
     )
+
+
+# Category headers retain their visual identity and expose current expansion state accessibly.
+category_creation = editor.split("for (Map.Entry<String, List<FieldPresentation>> entry : fieldsByCategory.entrySet())", 1)[1].split(
+    "searchEmpty = new TextView(this)", 1
+)[0]
+category_update = editor.split("private void updateCategoryHeader(String categoryKey)", 1)[1].split(
+    "private android.graphics.drawable.Drawable tintedDrawable", 1
+)[0]
+assert "category.setMinHeight(dp(64));" in category_creation
+assert "category.setPadding(dp(16), dp(10), dp(16), dp(10));" in category_creation
+assert "category.setFocusable(true);" in category_creation
+assert "category.setClickable(true);" in category_creation
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in category_creation
+assert "headerParams.topMargin = dp(14);" in category_creation
+assert "header.setText(displayCategory(categoryKey) + \"  ·  \" + fieldCount);" in category_update
+assert "header.setFocusable(true);" in category_update
+assert "header.setClickable(true);" in category_update
+assert "شامل \" + fieldCount + \" فیلد" in category_update
+assert "باز است؛ برای بستن لمس کنید." in category_update
+assert "بسته است؛ برای باز کردن لمس کنید." in category_update
+assert "\" fields; \"" in category_update
+assert "expanded; tap to collapse." in category_update
+assert "collapsed; tap to expand." in category_update
