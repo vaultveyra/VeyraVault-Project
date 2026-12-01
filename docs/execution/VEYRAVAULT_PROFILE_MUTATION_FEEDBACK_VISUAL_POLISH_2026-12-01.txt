@@ -58,3 +58,17 @@ GOVERNANCE
 - Never modify main directly.
 - Keep PR #4 OPEN, DRAFT and UNMERGED.
 - No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
+
+IMPLEMENTATION RECORD
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java
+  - Commit: 358e1931e11db8e9a76f7ad8c3da7209d6fe7c2c
+  - Blob: 4c2f4f121447cec8de9e517f9dfd94f2929403c4
+- Contract: scripts/test_profile_document_editor_contract.py
+  - Commit: 932bfd4474be08ef128a2f9295b761ce9f771afd
+  - Blob: ede6766583d86d06a0a2ba43b82685fa65949497
+- Specification first commit: 2b5951d724d4b71314751a529649bc20862c118f
+- Specification first blob: 9c3dbc96ce9f66863ed0ee3b19a5bf0ac8387470
+- Implemented: compact inline semantic feedback panel on the affected profile card for ordinary mutation failures; localized accessible description; duplicate panel updates in place; original Toast retained.
+- Preserved: card disable/re-enable timing; typed commit + legacy Runtime sync partial-success detection, exact diagnostic Toast and reload; successful reload; Global Hook summary branches/counts/messages; all mutation and persistence behavior.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract extended but NOT executed. CI, APK build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation have NOT been performed.
+- Exact-HEAD source/contract/spec/checklist/roadmap readback and PR state verification must be completed after documentation updates.
