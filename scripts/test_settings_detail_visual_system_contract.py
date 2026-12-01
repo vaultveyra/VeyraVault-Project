@@ -432,6 +432,23 @@ assert 'fa ? "پروفایل ذخیره‌شده: " : "Saved profile: "' in main
 print("PASS: security card headings use bundled vector icons; Spaces and Location metadata labels remain clean and behavior-preserving.")
 
 
+# Backup & Restore remains a passive future placeholder with a distinct localized status.
+backup_start = hub.index("private void addFutureBackupSection(LinearLayout root, boolean fa)")
+backup_end = hub.index("private void addRow(LinearLayout root, int iconResource, String heading, String detail,", backup_start)
+backup = hub[backup_start:backup_end]
+for marker in (
+    'futureStatus.setText(fa ? "به‌زودی" : "Coming soon");',
+    "UiPalette.textSecondary(this)",
+    "UiPalette.surfaceSecondary(this)",
+    "futureStatus.setClickable(false);",
+    "futureStatus.setFocusable(false);",
+    "Reserved for a future release",
+    "پشتیبان‌گیری یا بازیابی انجام نمی‌شود",
+    'card.setContentDescription(fa ? "پشتیبان‌گیری و بازیابی؛ قابلیت آینده و غیرفعال"',
+):
+    assert marker in backup, f"Backup placeholder status/behavior missing: {marker}"
+assert "setOnClickListener" not in backup, "Future backup placeholder must not navigate or imply active behavior"
+
 # Settings Hub navigation rows use theme-aware pressed feedback and explicit keyboard focus.
 row_surface_start = hub.index("private android.graphics.drawable.Drawable rowSurface(boolean featured)")
 row_surface_end = hub.index("private int dp(int value)", row_surface_start)
