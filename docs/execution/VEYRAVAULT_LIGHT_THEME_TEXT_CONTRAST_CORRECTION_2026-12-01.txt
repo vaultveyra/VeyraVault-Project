@@ -25,5 +25,21 @@ Other reviewed primary/secondary text, action foreground, warning and error pair
 - Read back spec, source, resource and test from GitHub after writes. Do not claim Python test execution unless it actually runs.
 
 4. STATUS / LIMITATIONS
-Initial status: SPEC_RECORDED. Implementation may become IMPLEMENTED_NOT_VERIFIED only after exact source/test/resource readback. Test execution, exact-head CI/build, rendered Day/Night x RTL/LTR screenshots, TalkBack and physical-device validation remain separate pending gates.
+Status: IMPLEMENTED_NOT_VERIFIED. Exact source, day/night resource and focused test files were fetched back from GitHub after writes. Test execution, exact-head CI/build, rendered Day/Night x RTL/LTR screenshots, TalkBack and physical-device validation remain separate pending gates.
 No speculative visual redesign. Keep PR #4 open/draft/unmerged and main untouched.
+
+5. IMPLEMENTATION RECORD — 2026-12-01
+- UiPalette.java light muted updated to #5D699D; dark muted remains #A3AEDB.
+- UiPalette.java light success updated to #147A47; dark success remains #62D69A.
+- values/colors.xml now declares text_muted #5D699D and status_success #147A47.
+- values-night/colors.xml now declares text_muted #A3AEDB and retains status_success #62D69A.
+- Added scripts/test_ui_palette_text_contrast_contract.py. It reads Java and both Android color resource files, verifies day/night token parity, calculates WCAG relative luminance/contrast and asserts >=4.5:1 for muted/success on the reviewed semantic surfaces.
+- Spec commit: 0e4cf5e12d8c924fd1bee68aa8a6f821cc6ec802; spec readback blob: ab37c907731f776c312244910320dc2811e84ab8.
+- Source commit: 96f770e4dabec2e007f181dec738598468ed0c62; source blob: 2c478f93c8ca756f76f670cbc4fcc0891c1f6199.
+- Day resource commit: 31b7139bccf7d6dddc02706755d1fff9d46c3a8a; blob: 7369e1880743691898c23d798bd94edfb37515b8.
+- Night resource commit: 9ada18c391646a16ad2d4be4719deebf01643a52; blob: 555d3cfb040c46367d288545311733252222a562.
+- Test commit: 444837f34d5230740f6bbed8412ec09737535797; test blob: 3d81282c7117526b0cb70e85f21bce2dec1ddad0.
+- Independent calculation for the new light muted color: 4.78:1 on page, 4.51:1 on secondary surface, 5.29:1 on white.
+- Independent calculation for the new light success color: 4.75:1 on success surface, 4.86:1 on page, 4.59:1 on secondary surface, 5.38:1 on white.
+- Dark muted/success values were retained. Exact source/resource/test readback: PASS.
+- Python test execution, exact-head CI/build, rendered screenshots, TalkBack and physical-device validation: NOT RUN / NOT VERIFIED. Do not mark the shared palette or any page VERIFIED.
