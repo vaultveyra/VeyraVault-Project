@@ -1,0 +1,232 @@
+from pathlib import Path
+
+source = Path("app/src/main/java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
+
+# Space cards retain collapse/expand persistence and GMS controls.
+assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in source
+assert "Engine.isGmsInstalled(uid)" in source
+assert "Engine.setGmsEnabled(uid, next)" in source
+assert "private View buildSpaceCard(" in source
+
+# GMS status chips map pending, enabled and disabled states to semantic theme roles.
+gms_start = source.index("    private void applyGmsChipAppearance(TextView chip, int state)")
+gms_end = source.index("    private int getAvailableSpacesContentWidth(", gms_start)
+gms_style = source[gms_start:gms_end]
+for marker in (
+    "if (state > 0)",
+    "surface.setColor(UiPalette.successSurface(this));",
+    "chip.setTextColor(UiPalette.success(this));",
+    "surface.setColor(UiPalette.surfaceSecondary(this));",
+    "chip.setTextColor(UiPalette.textSecondary(this));",
+    "surface.setColor(UiPalette.warningSurface(this));",
+    "chip.setTextColor(UiPalette.warning(this));",
+    "surface.setStroke(dp(1), UiPalette.border(this));",
+    "surface.setCornerRadius(dp(12));",
+):
+    assert marker in gms_style, f"GMS semantic chip appearance missing: {marker}"
+assert 'applyGmsChipAppearance(gmsChip, -1);' in source
+assert 'applyGmsChipAppearance(gmsChip, gmsOn ? 1 : 0);' in source
+assert 'applyGmsChipAppearance(gmsChip, actual ? 1 : 0);' in source
+assert 'applyGmsChipAppearance(gmsChip, result[1] ? 1 : 0);' in source
+assert 'gmsChip.setText(gmsOn ? "GMS ✓" : "GMS +");' in source
+assert 'gmsChip.setText("GMS ?");' in source
+assert 'EngineOperationQueue.submit(() -> Engine.isGmsInstalled(uid)' in source
+assert 'Engine.setGmsEnabled(uid, next)' in source
+
+# Clone cells retain the existing async launch and per-clone configuration actions.
+assert "launchRepository.launchClone(item.packageName, item.userId" in source
+assert "showCloneConfigBottomSheet(item)" in source
+assert "private View buildCloneCell(" in source
+
+# Responsive, density-independent card and clone-grid dimensions.
+assert "card.setPadding(dp(18), dp(16), dp(18), dp(16))" in source
+assert "card.setElevation(dp(2))" in source
+assert "grid.setColumnCount(3)" in source
+assert "getDisplayMetrics().widthPixels - dp(64)) / 3" in source
+assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in source
+assert "new LinearLayout.LayoutParams(dp(28), dp(28))" in source
+
+print("PASS: Spaces collapse/GMS actions and async clone launch/configuration paths remain present.")
+print("PASS: Space cards and clone grid use compact density-independent dimensions.")
+
+
+# Clone display names are primary identity labels; preserve compact wrapping and tile actions.
+clone_cell_start = source.index("    private View buildCloneCell(")
+clone_cell_end = source.index("    private void showCloneConfigBottomSheet(", clone_cell_start)
+clone_cell = source[clone_cell_start:clone_cell_end]
+name_start = clone_cell.index("        TextView nameTv = new TextView(this);")
+name_end = clone_cell.index("        LinearLayout.LayoutParams nameParams", name_start)
+name_label = clone_cell[name_start:name_end]
+for marker in (
+    "nameTv.setText(item.displayName);",
+    "nameTv.setTextSize(12f);",
+    "nameTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));",
+    "nameTv.setLineSpacing(dp(2), 1f);",
+    "nameTv.setMaxLines(2);",
+    "nameTv.setEllipsize(TextUtils.TruncateAt.END);",
+    "nameTv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);",
+):
+    assert marker in name_label, f"Clone tile name label contract missing: {marker}"
+assert "new LinearLayout.LayoutParams(\n                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)" in clone_cell
+assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
+assert "launchRepository.launchClone(item.packageName, item.userId" in clone_cell
+assert "showCloneConfigBottomSheet(item)" in clone_cell
+assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell
+assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell
+print("PASS: Clone tile names use primary semantic text and readable two-line spacing without changing tile actions or identity.")
+
+
+# Clone Space-number badge remains theme-aware and legible over the app icon.
+badge_start = clone_cell.index("        TextView spaceBadge = new TextView(this);")
+badge_end = clone_cell.index("        FrameLayout.LayoutParams badgeLp", badge_start)
+badge = clone_cell[badge_start:badge_end]
+for marker in (
+    "spaceBadge.setText(String.valueOf(item.getSpaceNumber()));",
+    "spaceBadge.setTextColor(UiPalette.onAccent(this));",
+    "spaceBadge.setTextSize(11f);",
+    "spaceBadge.setTypeface(Typeface.DEFAULT_BOLD);",
+    "spaceBadge.setBackgroundResource(R.drawable.bg_pill_blue);",
+    "spaceBadge.setPadding(dp(8), dp(3), dp(8), dp(3));",
+):
+    assert marker in badge, f"Clone Space-number badge contract missing: {marker}"
+assert "Gravity.TOP | Gravity.START" in clone_cell
+assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_cell
+assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
+assert "launchRepository.launchClone(item.packageName, item.userId" in clone_cell
+print("PASS: Clone Space-number badge has readable typography and preserves theme-aware color, placement, icon and launch behavior.")
+
+
+# Compact collapsed-Space clone count remains legible without changing preview layout.
+space_card_start = source.index("    private View buildSpaceCard(")
+space_card_end = source.index("    private void applyGmsChipAppearance(", space_card_start)
+space_card = source[space_card_start:space_card_end]
+count_start = space_card.index("            TextView countPill = makePillChip(clones.size() + \"+\", \"#E5E7EB\", \"#4B5563\");")
+count_end = space_card.index("            LinearLayout.LayoutParams clp", count_start)
+count_block = space_card[count_start:count_end]
+assert "if (collapsed && !clones.isEmpty())" in space_card
+assert "countPill.setTextSize(11f);" in count_block
+assert "countPill.setPadding(dp(6), dp(4), dp(6), dp(4));" in count_block
+assert "int maxIcons = Math.min(3, clones.size());" in space_card
+assert "new LinearLayout.LayoutParams(dp(28), dp(28))" in space_card
+assert "mlp.setMarginStart(-dp(18));" in space_card
+assert "mlp.setMarginEnd(0);" in space_card
+assert "mlp.setMargins(-dp(18), 0, 0, 0);" not in space_card
+assert "header.addView(previewBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));" in space_card
+assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in space_card
+assert 'final TextView gmsChip = makePillChip("GMS …", "#F3F4F6", "#6B7280");' in space_card
+print("PASS: Compact collapsed-Space clone count uses 11sp while preview, margins, header weight and Space actions remain intact.")
+
+
+# Space header title uses explicit locale-aware layout spacing instead of literal whitespace.
+space_header_start = source.index("    private View buildSpaceCard(")
+space_header_end = source.index("    private void applyGmsChipAppearance(", space_header_start)
+space_header = source[space_header_start:space_header_end]
+title_start = space_header.index("        TextView spaceTitle = new TextView(this);")
+title_end = space_header.index("        header.setMinimumHeight(dp(48));", title_start)
+title_block = space_header[title_start:title_end]
+assert "spaceTitle.setText(getString(R.string.space_label));" in title_block
+assert '"  " + getString(R.string.space_label)' not in title_block
+assert "spaceTitleLp.setMarginStart(dp(compactHeader ? 6 : 8));" in title_block
+assert "spaceTitle.setTextSize(compactHeader ? 15f : 17f);" in title_block
+assert "spaceTitle.setSingleLine(true);" in title_block
+assert "spaceTitle.setEllipsize(TextUtils.TruncateAt.END);" in title_block
+assert "spaceTitle.setTypeface(Typeface.DEFAULT_BOLD);" in title_block
+assert "spaceTitle.setTextColor(UiPalette.textPrimary(getApplicationContext()));" in title_block
+assert "header.setContentDescription(" in space_header
+assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in space_header
+print("PASS: Space title uses explicit compact/regular start spacing and preserves typography, accessibility and collapse action.")
+
+
+# Expanded Space grid relies on the card's existing bottom inset; avoid a redundant grid bottom gap.
+grid_start = source.index("                GridLayout grid = new GridLayout(this);")
+grid_end = source.index("                card.addView(grid);", grid_start)
+grid_block = source[grid_start:grid_end]
+assert "card.setPadding(dp(18), dp(16), dp(18), dp(16));" in source
+assert "grid.setPadding(0, dp(16), 0, 0);" in grid_block
+assert "grid.setPadding(0, dp(16), 0, dp(6));" not in grid_block
+assert "int minimumTileWidth = dp(112);" in grid_block
+assert "int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));" in grid_block
+assert "int cellWidth = Math.max(dp(1), availableWidth / columnCount);" in grid_block
+assert "new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)" in grid_block
+assert "cell.setPadding(dp(6), dp(10), dp(6), dp(10));" in source
+print("PASS: Expanded Space grid uses balanced bottom spacing while preserving card inset, responsive columns and Clone cell padding.")
+
+
+# Clone names are primary tile labels; keep them legible while preserving compact two-line truncation.
+clone_cell_start = source.index("    private View buildCloneCell(")
+clone_cell_end = source.index("    private void showCloneConfigBottomSheet(", clone_cell_start)
+clone_cell_block = source[clone_cell_start:clone_cell_end]
+assert "nameTv.setTextSize(13f);" in clone_cell_block
+assert "nameTv.setTextSize(12f);" not in clone_cell_block
+assert "nameTv.setMaxLines(2);" in clone_cell_block
+assert "nameTv.setEllipsize(TextUtils.TruncateAt.END);" in clone_cell_block
+assert "nameTv.setLineSpacing(dp(2), 1f);" in clone_cell_block
+assert "nameTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));" in clone_cell_block
+assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell_block
+assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell_block
+assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_cell_block
+print("PASS: Space Clone labels use 13sp with preserved two-line truncation and controls.");
+
+
+# Collapsed Space preview icon overlap must use logical margins for RTL/LTR parity.
+preview_start = source.index("        LinearLayout previewBox = new LinearLayout(this);")
+preview_end = source.index("        header.addView(previewBox,", preview_start)
+preview_block = source[preview_start:preview_end]
+assert "int maxIcons = Math.min(3, clones.size());" in preview_block
+assert "new LinearLayout.LayoutParams(dp(28), dp(28))" in preview_block
+assert "if (i > 0) {" in preview_block
+assert "mlp.setMarginStart(-dp(18));" in preview_block
+assert "mlp.setMarginEnd(0);" in preview_block
+assert "mlp.setMargins(-dp(18), 0, 0, 0)" not in preview_block
+print("PASS: Collapsed Space preview icon overlap uses RTL-aware logical margins.");
+
+
+# Compact GMS chip typography matches the compact count-pill scale.
+ gms_chip_start = source.index("        final TextView gmsChip = makePillChip(")
+ gms_chip_end = source.index("        gmsChip.setEnabled(false);", gms_chip_start)
+ gms_chip_block = source[gms_chip_start:gms_chip_end]
+assert "if (compactHeader) {" in gms_chip_block
+assert "gmsChip.setTextSize(11f);" in gms_chip_block
+assert "gmsChip.setPadding(dp(6), dp(4), dp(6), dp(4));" in gms_chip_block
+assert "gmsChip.setMinWidth(dp(48));" in gms_chip_block
+assert "gmsChip.setMinHeight(dp(48));" in gms_chip_block
+assert "gmsChip.setGravity(Gravity.CENTER);" in gms_chip_block
+assert "final TextView gmsChip = makePillChip(" in gms_chip_block
+assert "tv.setTextSize(12f);" in source[source.index("private TextView makePillChip("):]
+assert "gmsChip.setText(gmsOn ? \"GMS ✓\" : \"GMS +\");" in source
+assert "applyGmsChipAppearance(gmsChip, gmsOn ? 1 : 0);" in source
+print("PASS: Compact GMS chip uses 11sp while regular pill default and GMS state handling remain intact.")
+
+
+# Compact Space number badge follows the compact chip typography scale.
+ space_badge_start = source.index('        TextView badge = makePillChip(String.valueOf(spaceNum)')
+ space_badge_end = source.index("        header.addView(badge);", space_badge_start)
+ space_badge_block = source[space_badge_start:space_badge_end]
+assert "if (compactHeader) {" in space_badge_block
+assert "badge.setTextSize(11f);" in space_badge_block
+assert "badge.setPadding(dp(6), dp(4), dp(6), dp(4));" in space_badge_block
+assert "badge.setTextColor(UiPalette.onAccent(this));" in space_badge_block
+assert "TextView badge = makePillChip(String.valueOf(spaceNum)" in space_badge_block
+assert "spaceTitleLp.setMarginStart(dp(compactHeader ? 6 : 8));" in source
+print("PASS: Compact Space number badge typography and existing title spacing contract are preserved.")
+
+
+# Space header chip margins use logical layout-direction edges.
+ count_pill_start = source.index("            int countMargin = compactHeader ? dp(2) : dp(8);")
+ count_pill_end = source.index("            previewBox.addView(countPill, clp);", count_pill_start)
+ count_pill_block = source[count_pill_start:count_pill_end]
+assert "clp.setMarginStart(countMargin);" in count_pill_block
+assert "clp.setMarginEnd(countMargin);" in count_pill_block
+assert "clp.setMargins(" not in count_pill_block
+assert "int countMargin = compactHeader ? dp(2) : dp(8);" in count_pill_block
+
+ gms_margin_start = source.index("        int gmsMargin = compactHeader ? dp(4) : dp(8);")
+ gms_margin_end = source.index("        header.addView(gmsChip, gmlp);", gms_margin_start)
+ gms_margin_block = source[gms_margin_start:gms_margin_end]
+assert "gmlp.setMarginStart(gmsMargin);" in gms_margin_block
+assert "gmlp.setMarginEnd(gmsMargin);" in gms_margin_block
+assert "gmlp.setMargins(" not in gms_margin_block
+assert "int gmsMargin = compactHeader ? dp(4) : dp(8);" in gms_margin_block
+assert "spaceTitleLp.setMarginStart(dp(compactHeader ? 6 : 8));" in source
+print("PASS: Space count/GMS chip margins are logical start/end with existing dimensions.")
