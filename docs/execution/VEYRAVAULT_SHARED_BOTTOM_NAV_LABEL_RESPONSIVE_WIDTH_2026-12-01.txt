@@ -25,6 +25,17 @@ This means longer labels (notably English "Dashboard" and "Settings") can measur
 - Read back spec/source/test from GitHub after writes. Do not claim test execution unless it actually runs.
 
 4. STATUS / LIMITATIONS
-Initial status: SPEC_RECORDED. Implementation may become IMPLEMENTED_NOT_VERIFIED after exact GitHub source/test readback.
+Status: IMPLEMENTED_NOT_VERIFIED. Exact source, focused test and specification were fetched back from GitHub after writes.
 Narrow-screen/font-scale screenshots, Android build, test execution, TalkBack and physical-device validation remain pending.
 No visual completion claim. Keep PR #4 open/draft/unmerged and main untouched.
+
+5. IMPLEMENTATION RECORD — 2026-12-01
+- BaseActivity.addVeyraNavItem() now adds the label TextView with MATCH_PARENT width and WRAP_CONTENT height and applies END ellipsizing. Existing setSingleLine(true) remains.
+- Full localized item contentDescription, 60dp minimum item height, focusability, selected state, click callback, icon treatment and five destination routes remain in the read-back source.
+- Added scripts/test_shared_bottom_navigation_visual_contract.py to protect label width/ellipsis, full accessible names, 60dp target, selection/click semantics and the five destination classes/order.
+- Spec commit: dcc1b5d12c48eec8643b91e0e6f428ec2b0d0d59; readback blob: 03adc1bb47813d492bae91e02d2619a734694a40.
+- Source commit: e0b9e86672910ffec9719ef5f3db719a3326df64; source blob: b6d42255b62b578d7f5c7b2f7924588f1721263c.
+- Test commit: 50573cd6b73a6d1fe2c1968c81a9058b2df7daab; test blob: 5ed9bd044bd83ef4415d5662e9da69eda7de2abb.
+- Exact GitHub readback of source, test and spec: PASS. The Python contract has NOT been executed.
+- Narrow-width/font-scale rendering, full four-way screenshots, TalkBack, Android build/CI and physical-device validation: NOT RUN / NOT VERIFIED.
+- No navigation destinations/order, authentication, Clone/runtime data, Engine, profile, VPN, location or persistence behavior changed.
