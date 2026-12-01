@@ -1,7 +1,7 @@
 VEYRA VAULT — CLONE CONFIGURATION SHEET RESPONSIVE LAYOUT
 Date: 2026-12-01
 Workstream: Phase 2 / Spaces visual consistency and responsive layout
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 ## Problem statement and source evidence
 
@@ -47,3 +47,15 @@ The existing source-contract test also contains an obsolete assertion for the fo
 - NOT STARTED: implementation, contract adjustment, checklist/roadmap update.
 - SPEC_RECORDED: this specification is committed before source changes.
 - Implementation and contract-test evidence will be appended after readback.
+
+## Implementation record
+
+- Source implementation commit: `be2d09e36791e95d19fa27bb4ba64371c1141a35`; source blob: `d6495861c15329a1328be69ab475dcc9b1bae871`.
+- Contract-test update commit: `7542017fc660a219b96bf455c4692d05d756ea5`; test blob: `314dc5c8a044ab1579f792e75f4d7c66b7f99fda`.
+- Added a platform ScrollView around the existing sheet content. The original action order and click handlers remain in the same vertical content column, and the ten actions remain in the GridLayout.
+- The Clone configuration action grid is explicitly MATCH_PARENT width / WRAP_CONTENT height and still obtains its width from the measured app-window helper with the existing 48dp inset.
+- Reduced the location button's horizontal padding to 16dp, vertical padding to 12dp, and set a 48dp minimum height. Reduced the identity column's horizontal padding to 8dp and the app icon container to 72dp. Clone title is limited to two lines with end ellipsis.
+- Corrected the stale source-contract marker that expected displayMetrics.widthPixels for the Clone configuration action grid; the contract now expects getAvailableSpacesContentWidth(48), matching current implementation.
+- GitHub readback confirmed the source and test contain all required markers, the ten-action count remains asserted, and the obsolete width expression is absent.
+- Status: `IMPLEMENTED_NOT_VERIFIED`. The contract test has not been executed; no Android build/CI, device screenshot, large-font, TalkBack, or physical-device validation was performed for this change.
+- No CloneStore, Clone registry identity, profile, account, credential, token, session, cookie, media, Engine behavior, permission, VPN/network, security, or persisted application data was modified.
