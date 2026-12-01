@@ -569,3 +569,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_TILE_LABEL_HIERARCHY_2026-12-01.txt.
 - Evidence: MainActivity blob d0d45287b4159777d09fd8c47d03bfdf0a6b411c; Spaces card contract blob f519d6bdec91809deb91146158fce3f2863f60d0; master checklist append commit a222b3ceaec6aba0e3a72ba9d4adfe5be37af878.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation pending.
+
+
+49. SPACES CLONE NUMBER BADGE READABILITY — 2026-12-01
+- PHASE 2 / Spaces: improve the Space-number badge over each Clone app icon from 10sp to 11sp and vertical padding from 2dp to 3dp.
+- Preserve 8dp horizontal padding, bold type, theme-aware bg_pill_blue, onAccent text, Space number, top/start placement, icon dimensions/loading, launch action and Clone identity.
+- Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+- Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_NUMBER_BADGE_READABILITY_2026-12-01.txt.
+- Evidence: MainActivity blob 0ed78e6e9882ac25847ee8452f489345b4d081bd; Spaces card contract blob ed4b371b1463d8bc1b3f162150ef92025423de1d; master checklist append commit cd60dc41294bb35e57d5fcc64289bcd6d984aed1.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation pending.
