@@ -1545,3 +1545,17 @@ AM. ADD APP GRID USES MEASURED WINDOW WIDTH AND RE-FLOWS ON RESIZE — 2026-12-0
 - Evidence: source commit b262b00c281d97d8feb0292c1299f8c62df98f03 (blob d19fc033eeb69058acae6a55c30a4267aeecc58c); contract commit bb9eb7267ab3a70d48dc428fe4969f5179155332 (blob 9c5020b51c6c2e51d42574020806c2477250045e).
 - Status: IMPLEMENTED_NOT_VERIFIED. GitHub source/test readback completed; contract execution, exact-head CI/build, narrow-window/resized-window screenshots, large-font checks, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, profile, session/account data, Engine, permissions, VPN/network or persisted-data behavior changed.
+
+
+AN. SHARED RESPONSIVE HEADER ACTIONS AND SETTINGS SUPPORTING-TEXT READABILITY — 2026-12-01
+[I] Source-backed issue: Main, Add App, VPN, Settings and shared detail headers assembled language/quick-lock actions with inconsistent horizontal sizing and no width/font-scale reflow. Narrow windows or enlarged font could compress localized labels and the authenticated lock control.
+[I] Added BaseActivity.populateResponsiveHeaderActions. It creates the existing language and quick-lock views once and moves the same instances between a weighted horizontal row and a full-width vertical stack.
+[I] Compact mode activates when measured usable inner width (actual action-container bounds minus horizontal padding) is <=320dp, or system fontScale >=1.25. Roomy mode preserves horizontal weighting and 8dp start gap.
+[I] Integrated the shared helper into MainActivity, AddAppActivity, VpnStatusActivity, SettingsHubActivity and BaseActivity's shared detail header. Dashboard's existing centered intrinsic-size utility controls were intentionally unchanged.
+[I] Settings row descriptions increased from 11sp to 12sp with 2dp line spacing. Existing row targets, destinations, icons and order are preserved.
+[I] VPN ACTIVE/INACTIVE/UNKNOWN read-only observation and authenticated quick-lock/PIN/Pattern routing remain unchanged.
+[I] Added contract assertions for the helper's measured inner-width thresholds, reflow, screen call sites, Settings readability and retained VPN/lock semantics.
+[I] Spec: docs/execution/VEYRAVAULT_SHARED_RESPONSIVE_HEADER_ACTIONS_AND_SETTINGS_READABILITY_2026-12-01.txt.
+- Evidence: BaseActivity helper commit ed18539b179ce443984712c637ff36f0e332adbb (blob d5c931957458ec3419c14d7575a39d1d28415e3a); MainActivity commit 7dd49894775fccac6ee2929cd964775af5b13573; AddAppActivity commit fc53b13dccca66e8d909cfa42d1887c9ab1914be; VpnStatusActivity commit 7d5425527896eaff2f5577952acbcd3d70303589; SettingsHubActivity commit b854aa3a939244f819b23fcb478d622904491dbc; contract commit 0fbf2cd998d07c51f76e7382deec1cb41e34ba13 (blob 38a9370cccd7a54644b5922dc92bdbd333d9afd3).
+- Status: IMPLEMENTED_NOT_VERIFIED. GitHub source/test readback completed; contract execution, exact-head CI/build, width/font-scale screenshots, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, profile, session/account data, Engine, permissions, VPN/network state or persisted-data behavior changed.
