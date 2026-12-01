@@ -14,6 +14,9 @@ compat = (ui / "CompatibilityReportActivity.java").read_text(encoding="utf-8")
 launcher = (ui / "AppIconNameActivity.java").read_text(encoding="utf-8")
 about = (ui / "AboutActivity.java").read_text(encoding="utf-8")
 add_app = (ui / "AddAppActivity.java").read_text(encoding="utf-8")
+vpn = (ui / "VpnStatusActivity.java").read_text(encoding="utf-8")
+settings = (ui / "SettingsHubActivity.java").read_text(encoding="utf-8")
+dashboard = (ui / "DashboardActivity.java").read_text(encoding="utf-8")
 
 # Shared detail shell remains branded, accessible and backed by real language/lock authorities.
 for marker in (
@@ -26,6 +29,56 @@ for marker in (
     assert marker in base, f"Shared detail header missing: {marker}"
 assert "SecurityManager.lockSession()" in base
 assert "SecurityLockActivity.class" in base
+
+# Shared responsive language / quick-lock actions use the same authenticated controls on all primary headers.
+responsive_start = base.index("    protected void populateResponsiveHeaderActions(")
+responsive_end = base.index("    /**\n     * Shared, theme-aware header for settings/detail destinations.", responsive_start)
+responsive_header = base[responsive_start:responsive_end]
+for marker in (
+    "createLanguageAction(fa)",
+    "createQuickLockControl(fa)",
+    "actions.setLayoutParams(new LinearLayout.LayoutParams(",
+    "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT",
+    "actions.addOnLayoutChangeListener(",
+    "availableWidth <= lockActionDp(320)",
+    "fontScale >= 1.25f",
+    "actions.getOrientation() == LinearLayout.VERTICAL",
+    "quickLock.setGravity(Gravity.CENTER)",
+    "lockParams.topMargin = lockActionDp(8);",
+    "actions.addView(language,",
+    "actions.addView(quickLock,",
+):
+    assert marker in responsive_header, f"Responsive header action contract missing: {marker}"
+assert responsive_header.count("createLanguageAction(fa)") == 1
+assert responsive_header.count("createQuickLockControl(fa)") == 1
+for source in (main, add_app, vpn, settings):
+    assert "populateResponsiveHeaderActions(" in source, "Primary page must use shared responsive header actions."
+assert "populateResponsiveHeaderActions(controls, fa);" in base
+assert "SecurityManager.lockSession();" in base
+assert "SecurityLockActivity.class" in base
+assert "LocaleHelper.toggleLanguage(BaseActivity.this);" in base
+# Dashboard retains its intentional centered intrinsic-size utility-control arrangement.
+assert "createLanguageAction(fa)" in dashboard
+assert "createQuickLockControl(fa)" in dashboard
+assert "populateResponsiveHeaderActions(" not in dashboard
+
+# Settings supporting copy is readable and retains natural wrapping.
+settings_row_start = settings.index("    private void addRow(LinearLayout root, int iconResource, String heading, String detail,")
+settings_row_end = settings.index("    private LinearLayout createCard()", settings_row_start)
+settings_row = settings[settings_row_start:settings_row_end]
+assert "description.setTextSize(12f);" in settings_row
+assert "description.setLineSpacing(dp(2), 1f);" in settings_row
+assert "card.setMinimumHeight(dp(76));" in settings_row
+assert "card.setOnClickListener(v -> startActivity(new Intent(SettingsHubActivity.this, target)));" in settings_row
+
+# VPN page remains a read-only Android system VPN observation with explicit tri-state truth.
+assert "private enum VpnObservation { ACTIVE, INACTIVE, UNKNOWN }" in vpn
+assert "NetworkCapabilities.TRANSPORT_VPN" in vpn
+assert "renderStatusChip(observation, fa);" in vpn
+assert "does not implement a dedicated VeyraVault VPN service" not in vpn
+assert "does not implement a dedicated VeyraVault VPN service" not in vpn  # wording remains bilingual in source text
+assert "does not change network settings" in vpn
+assert "This does not prove that VPN is inactive." in vpn
 
 # Detail action hierarchy is semantic across the existing screens.
 for source, marker in (
