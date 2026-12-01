@@ -430,7 +430,14 @@ for target in ("DashboardActivity.class", "MainActivity.class", "AddAppActivity.
 assert "addVeyraNavItem(nav" in base_ui
 assert "setContentDescription(label" in base_ui
 assert "glyph.setText(glyphText)" not in editor
-assert 'createLanguageAction(fa)' in editor and 'createQuickLockControl(fa)' in editor
+assert "populateResponsiveHeaderActions(headerActions, fa);" in editor
+shared_header = base_ui.split("protected void populateResponsiveHeaderActions", 1)[1].split(
+    "protected View createVeyraDetailHeader", 1
+)[0]
+assert "createLanguageAction(fa)" in shared_header
+assert "createQuickLockControl(fa)" in shared_header
+assert "headerActions.addView(createLanguageAction" not in editor
+assert "headerActions.addView(createQuickLockControl" not in editor
 assert 'categoryIconResource(categoryKey)' in editor
 assert 'categoryIconResource(field.category)' in editor
 assert 'setCompoundDrawablesRelative(' in editor
