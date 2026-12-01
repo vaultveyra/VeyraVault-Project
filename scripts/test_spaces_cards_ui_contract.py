@@ -113,3 +113,23 @@ assert "header.addView(previewBox, new LinearLayout.LayoutParams(0, ViewGroup.La
 assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in space_card
 assert 'final TextView gmsChip = makePillChip("GMS …", "#F3F4F6", "#6B7280");' in space_card
 print("PASS: Compact collapsed-Space clone count uses 11sp while preview, margins, header weight and Space actions remain intact.")
+
+
+# Space header title uses explicit locale-aware layout spacing instead of literal whitespace.
+space_header_start = source.index("    private View buildSpaceCard(")
+space_header_end = source.index("    private void applyGmsChipAppearance(", space_header_start)
+space_header = source[space_header_start:space_header_end]
+title_start = space_header.index("        TextView spaceTitle = new TextView(this);")
+title_end = space_header.index("        header.setMinimumHeight(dp(48));", title_start)
+title_block = space_header[title_start:title_end]
+assert "spaceTitle.setText(getString(R.string.space_label));" in title_block
+assert '"  " + getString(R.string.space_label)' not in title_block
+assert "spaceTitleLp.setMarginStart(dp(compactHeader ? 6 : 8));" in title_block
+assert "spaceTitle.setTextSize(compactHeader ? 15f : 17f);" in title_block
+assert "spaceTitle.setSingleLine(true);" in title_block
+assert "spaceTitle.setEllipsize(TextUtils.TruncateAt.END);" in title_block
+assert "spaceTitle.setTypeface(Typeface.DEFAULT_BOLD);" in title_block
+assert "spaceTitle.setTextColor(UiPalette.textPrimary(getApplicationContext()));" in title_block
+assert "header.setContentDescription(" in space_header
+assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in space_header
+print("PASS: Space title uses explicit compact/regular start spacing and preserves typography, accessibility and collapse action.")
