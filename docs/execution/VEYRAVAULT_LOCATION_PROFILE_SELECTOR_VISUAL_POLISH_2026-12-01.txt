@@ -58,3 +58,17 @@ GOVERNANCE
 - Never modify main directly.
 - Keep PR #4 OPEN, DRAFT and UNMERGED.
 - No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
+
+IMPLEMENTATION RECORD
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java
+  - Commit: 6fe460449bcf35a0edb8f58bdfea4e6eac56aa77
+  - Blob: a472f9bf6aaa9f42ece5fb599fc48b992c861e06
+- Contract: scripts/test_profile_document_editor_contract.py
+  - Commit: f0a7151fb73fd324906215f1baab045b8060dc29
+  - Blob: 1fdbb3ea13eaf4dfcdbc0709ebdecb9b0cf5887c
+- Specification first commit: 1e11f489ab8d1e32edbfe5dfa28b81d0a3aaaa03
+- Specification first blob: 89c47ed13a69d83445bb9a51bf1d6cae0791dc84
+- Implemented: bilingual semantic location section heading and tuple explanation; localized action content descriptions and 48dp minimum targets; curated-city dialog message; semantic ArrayAdapter rows with 48dp targets, themed text/surface, dividers and accessible city labels.
+- Preserved: LocationProfileCatalog.all() order and displayName labels; exact CityProfile.fields() tuple persistence; coordinate resolver; location identity guards; Clone full-location override clearing; Global safe-default reset; Hook reconciliation flag; no device location reads or permission prompts.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract extended but NOT executed. CI, APK build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation have NOT been performed.
+- Exact-HEAD source/contract/spec/checklist/roadmap readback and PR state verification must be completed after documentation updates.
