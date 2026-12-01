@@ -649,7 +649,8 @@ public class MainActivity extends BaseActivity {
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             int countMargin = compactHeader ? dp(2) : dp(8);
-            clp.setMargins(countMargin, 0, countMargin, 0);
+            clp.setMarginStart(countMargin);
+            clp.setMarginEnd(countMargin);
             previewBox.addView(countPill, clp);
         }
         header.addView(previewBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -705,7 +706,8 @@ public class MainActivity extends BaseActivity {
         });
         LinearLayout.LayoutParams gmlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         int gmsMargin = compactHeader ? dp(4) : dp(8);
-        gmlp.setMargins(gmsMargin, 0, gmsMargin, 0);
+        gmlp.setMarginStart(gmsMargin);
+        gmlp.setMarginEnd(gmsMargin);
         header.addView(gmsChip, gmlp);
 
         TextView badge = makePillChip(String.valueOf(spaceNum), "#2563EB", "#FFFFFF");
