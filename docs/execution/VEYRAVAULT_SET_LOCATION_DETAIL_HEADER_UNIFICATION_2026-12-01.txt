@@ -1,0 +1,72 @@
+VEY RAVA VAULT — SET LOCATION DETAIL HEADER UNIFICATION
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+
+STATUS
+SPEC_RECORDED. No source changes are included in this specification commit.
+
+1. PROBLEM FOUND IN LIVE SOURCE
+SetLocationActivity currently builds a one-off compact brand bar:
+- shield mark is 32dp × 36dp, smaller than the shared detail-header mark;
+- back navigation is a Unicode arrow rather than the app-owned vector icon;
+- the top header does not identify the validated Clone display name, package name and canonical Space number (the Space context is shown only lower in the content);
+- the screen duplicates brand/header construction instead of using BaseActivity.createVeyraDetailHeader().
+
+The current screen already validates and loads the exact CloneEntry before building the UI. Its map is the dominant interaction surface and must remain so.
+
+2. USER-APPROVED SCOPE
+The user's current product-wide redesign approval supersedes older checklist wording that limited visual work to Settings/Profile pages only. This bounded change aligns the location detail screen with the existing shared VeyraVault detail-screen shell; it does not introduce a new visual language or redesign the map.
+
+Exact files:
+- app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java
+- app/src/main/java/com/veyravault/space/ui/BaseActivity.java
+- scripts/test_secondary_detail_visual_system_contract.py
+
+3. IMPLEMENTATION REQUIREMENTS
+A. SetLocationActivity:
+- Remove the bespoke brandBar/titleCopy/back TextView construction.
+- Use createVeyraDetailHeader(fa, localized location title, localized exact Clone context).
+- Context must include the validated Clone display name (fallback only to its package name when the display name is blank), exact packageName, and CloneEntry.getSpaceNumber(). Do not infer the Space number from userId or list position.
+- Keep the map as the dominant center surface, the existing language/quick-lock actions, coordinate panel, city/coordinate picker, save/reset controls and their existing order.
+- Preserve the existing root/map/bottom-card layout, map touch behavior, map provider, coordinate validation, async profile reads/writes, hook synchronization, and finish/navigation behavior.
+- Do not add the five-destination bottom navigation to this full-screen map editor.
+
+B. Shared BaseActivity detail header:
+- Replace only the Unicode back-arrow TextView with the existing app-owned vector drawable ic_vv_nav_chevron_right in an ImageView.
+- Use a 48dp × 48dp clickable/focusable target; vector itself is 24dp × 24dp.
+- For Persian RTL, rotation is 0 degrees; for English LTR, rotation is 180 degrees, so the chevron points toward the previous screen in each direction.
+- Preserve content description, finish() callback, brand mark, language action, authenticated Quick Lock control, title/subtitle hierarchy, theme surfaces, dimensions and all caller behavior.
+- Use theme semantic tint UiPalette.textPrimary(this); do not introduce a literal color.
+
+4. SAFETY / NON-GOALS
+- Presentation-only. Do not change CloneStore, CloneEntry identity, packageName/userId, Space mapping, ProfileStore, profile precedence, location coordinates, safe defaults, map persistence, Engine APIs, EngineOperationQueue, hook repository, permissions, account/session/token/cookie data, app data, or startup lifecycle.
+- Do not alter save/reset ordering, persistence keys, async callback behavior, Engine readback semantics, or any location values.
+- No host-phone or other-Clone fallback.
+- No new runtime permission, network request, bitmap, third-party library or package scan.
+
+5. REGRESSION TEST
+Extend scripts/test_secondary_detail_visual_system_contract.py (already invoked by .github/workflows/build-and-audit.yml) to assert:
+- shared detail header uses ic_vv_nav_chevron_right as an ImageView;
+- vector is displayed at 24dp within a 48dp focusable/clickable target;
+- RTL/LTR rotation is 0/180 degrees;
+- content description and finish() callback remain;
+- SetLocationActivity calls createVeyraDetailHeader with the localized title and exact validated displayName/packageName/getSpaceNumber context;
+- the old bespoke 32dp × 36dp brandBar and Unicode back TextView are absent;
+- map remains weighted dominant content, and existing coordinate/profile/save/reset/hook markers remain present.
+Keep all existing secondary-detail safety and Clone action-sheet assertions.
+
+6. ACCEPTANCE
+- Location detail header visually matches shared detail pages in both themes and both locales.
+- Exact app / package / Space context is visible in the header.
+- Back target is accessible and points correctly in RTL/LTR.
+- Map remains the main visual/touch surface.
+- Existing runtime/persistence/Engine behavior is unchanged.
+- Source contract passes; exact-head CI/build/emulator results are required before VERIFIED.
+- Physical device screenshot evidence remains separate from emulator CI.
+
+7. STATUS / ROLLBACK
+Before validation: IMPLEMENTED_NOT_VERIFIED at most.
+Rollback only the header call-site/vector presentation changes if API/resource rendering or navigation regresses. Do not revert or alter profile, map, Engine or Clone persistence behavior.
+PR #4 remains OPEN + DRAFT + UNMERGED; main remains untouched.
