@@ -1051,3 +1051,30 @@ Audit boundary:
 - No CloneStore, reservation journal, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, permissions, VPN/network state or persisted application data was read or modified for this audit.
 - The main commit 6b80cb0 is observed GitHub state; it was not created by this audit. No write operation targeted main.
 - The feature-branch spec audit commit is 5b01ff0099e2511e4c7bac6a48dd8dc9770197d5. The checklist update below becomes the next feature-branch commit; dispatch must target the final HEAD after that commit.
+
+I.9 PROFILE DOCUMENT EDITOR ADD/ADD CONFLICT — READ-ONLY BEHAVIOR COMPARISON — 2026-12-01
+Status: SOURCE_REVIEWED; reconciliation plan recorded; no source merge or implementation claimed.
+
+- [x] Fetch and inspect the exact main and feature versions of app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java.
+- [x] Record main source snapshot: 1,870 lines; blob c56d8fd71872ab04d7836dbc8c561fe67bdbc2a0.
+- [x] Record feature source snapshot: 2,148 lines; blob 1277ce6e7a4ad1fd588589cc9466b67369e2c45e.
+- [x] Confirm both versions share the Clone-vs-Global identity model, AsyncCloneRepository, ProfileDocumentResolver, ProfileFieldRegistry and coordinated location tuple validation.
+- [x] Identify the feature-only incremental renderer: maximum 4 field cards per 16ms batch, round-robin category queue, search/expand cancellation, and queue cleanup during rebuild and Activity destruction.
+- [x] Identify broader feature-side loadGeneration guards on Clone registry, Clone document, runtime status, exact-Clone hook result and Global document callbacks. Main only applies the generation guard to the exact-Clone hook callback.
+- [x] Identify feature-side Global Location post-commit behavior: syncAllCloneLocationHooks() runs only after a successful Global profile write, reports applied/disabled/unsupported/failed counts and reloads the document. Clone-local writes remain package/user scoped.
+- [x] Identify feature-side per-field observedRuntimeResultSummary() for process-scoped fields; unavailable readback does not claim APPLIED. Main has aggregate status but no equivalent per-field observed result.
+- [x] Identify feature-side shared input/checkbox/action styling and 48dp minimum input/control heights; retain semantic UiPalette roles and actual callbacks.
+- [x] Identify category batch callback cancellation and queue clearing in feature onDestroy(); main has only viewport cleanup because it lacks the batch queue.
+- [x] Compare the two branded headers. Both already have Global/Clone scope and context. Main changes the shield dimensions, padding, title size and tagline; feature uses a different, more descriptive tagline. Do not select an unsubstantiated Unlimited marketing claim by default.
+- [x] Record exact differences and a safe selective-reconciliation acceptance plan in docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 27; spec commit 5ff914753c114ed7cbc2cd4a2b9c74cbce5d611b; readback blob c82ea0b1d037a7a5619939f1ef719dc0e8b2b09b.
+- [ ] Implement only a reviewed, selective header refinement on the feature branch if authorized; do not replace the feature file with main's full source.
+- [ ] Add/execute focused tests for batch rendering and cancellation, all async generation guards, Global-only post-commit Hook sync, observed per-field runtime truthfulness, and input/action styling.
+- [ ] Run exact-final-head Actions, Android instrumentation, Release build and APK audit.
+- [ ] Complete four-way Day/Night × Persian RTL/English LTR screenshot QA, narrow-screen/font-scale and runtime-preservation checks.
+- Current feature HEAD before this checklist update: 5ff914753c114ed7cbc2cd4a2b9c74cbce5d611b. The checklist update itself becomes the new final feature HEAD; any manual workflow dispatch must target that final head.
+- PR #4 remains OPEN + DRAFT + UNMERGED. Main remains the read-only base for this work; no merge/rebase/cherry-pick/conflict resolution was attempted.
+
+Safety:
+- Read-only source review and documentation only. No application source or workflow file was modified.
+- No CloneStore, reservation journal, user profile data, accounts, credentials, sessions, tokens, cookies, media, Engine operations or persisted application data was read or changed.
+- No write operation targeted main. ProfileDocumentEditorActivity.java remains an unresolved add/add integration conflict until a separately reviewed implementation is approved.
