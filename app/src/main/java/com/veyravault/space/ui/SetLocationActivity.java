@@ -88,59 +88,17 @@ public class SetLocationActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(UiPalette.page(this));
 
-        // Compact brand row keeps the map as the dominant touch surface.
-        LinearLayout brandBar = new LinearLayout(this);
-        brandBar.setOrientation(LinearLayout.HORIZONTAL);
-        brandBar.setGravity(Gravity.CENTER_VERTICAL);
-        brandBar.setPadding(dp(12), dp(6), dp(12), dp(4));
-
-        ImageView shield = new ImageView(this);
-        shield.setImageResource(R.drawable.ic_veyra_shield_mark);
-        shield.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        shield.setContentDescription(fa ? "نشان VeyraVault" : "VeyraVault shield");
-        brandBar.addView(shield, new LinearLayout.LayoutParams(dp(32), dp(36)));
-
-        LinearLayout titleCopy = new LinearLayout(this);
-        titleCopy.setOrientation(LinearLayout.VERTICAL);
-        titleCopy.setPadding(dp(8), 0, dp(8), 0);
-        TextView brandName = new TextView(this);
-        brandName.setText("VeyraVault");
-        brandName.setTextSize(15f);
-        brandName.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        brandName.setTextColor(UiPalette.textPrimary(this));
-        titleCopy.addView(brandName);
-        TextView pageTitle = new TextView(this);
-        pageTitle.setText(getString(R.string.set_location));
-        pageTitle.setTextSize(11f);
-        pageTitle.setTextColor(UiPalette.muted(this));
-        titleCopy.addView(pageTitle);
-        brandBar.addView(titleCopy, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView back = new TextView(this);
-        back.setText(fa ? "→" : "←");
-        back.setTextSize(21f);
-        back.setTextColor(UiPalette.textPrimary(this));
-        back.setGravity(Gravity.CENTER);
-        back.setMinimumWidth(dp(44));
-        back.setMinimumHeight(dp(44));
-        back.setContentDescription(fa ? "بازگشت" : "Back");
-        back.setOnClickListener(v -> finish());
-        brandBar.addView(back);
-        brandBar.setBackground(locationSurface());
-        root.addView(brandBar);
-
-        LinearLayout utilityRow = new LinearLayout(this);
-        utilityRow.setOrientation(LinearLayout.HORIZONTAL);
-        utilityRow.setGravity(Gravity.CENTER_VERTICAL);
-        utilityRow.setPadding(dp(12), dp(5), dp(12), dp(8));
-        utilityRow.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams lockControlParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
-        lockControlParams.setMarginStart(dp(8));
-        utilityRow.addView(createQuickLockControl(fa), lockControlParams);
-        root.addView(utilityRow);
+        String cloneDisplayName = cloneEntry.displayName == null
+                || cloneEntry.displayName.trim().isEmpty()
+                ? cloneEntry.packageName : cloneEntry.displayName.trim();
+        String cloneHeaderContext = cloneDisplayName + "  •  " + cloneEntry.packageName + "  •  "
+                + (fa ? "فضای " : "Space ") + cloneEntry.getSpaceNumber();
+        View detailHeader = createVeyraDetailHeader(
+                fa, getString(R.string.set_location), cloneHeaderContext);
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        headerParams.setMargins(dp(12), dp(8), dp(12), dp(8));
+        root.addView(detailHeader, headerParams);
 
         FrameLayout mapFrame = new FrameLayout(this);
         mapView = new MapView(this);
