@@ -1509,3 +1509,15 @@ AJ. CLONE CONFIGURATION SHEET RESPONSIVE AND SCROLLABLE LAYOUT — 2026-12-01
 - Evidence: source commit be2d09e36791e95d19fa27bb4ba64371c1141a35 (blob d6495861c15329a1328be69ab475dcc9b1bae871); contract commit 7542017fc660a219b96bf455c4692d05d756ea5 (blob 314dc5c8a044ab1579f792e75f4d7c66b7f99fda).
 - Status: IMPLEMENTED_NOT_VERIFIED. GitHub source/test readback completed; contract execution, exact-head CI/build, responsive screenshots, large-font validation, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, profile precedence, session/account data, Engine, permissions, VPN/network or persisted-data behavior changed.
+
+
+AK. SPACES CLONE TILE LABEL WIDTH AND WRAPPING — 2026-12-01
+[I] Source-backed issue: Clone tile labelRow had no explicit width constraint, while the app-name TextView used wrap-content/single-line sizing. Long app names could exceed the fixed tile width in responsive multi-column grids.
+[I] Constrained labelRow to MATCH_PARENT width within the existing Clone tile. The fixed 48dp overflow/settings target remains intact; the name TextView now receives only the remaining width through width=0 and weight=1.
+[I] Clone names can use two lines and end ellipsis, with minWidth=0 and START alignment for LTR/RTL. Reduced only the label-row top gap from 7dp to 4dp.
+[I] Preserved Clone icon launch, settings-sheet actions, exact packageName/userId routes, accessibility identity text, app icon source, Space badge, 112dp minimum tile width, 5-column cap, 8-item rendering batches and ordering.
+[I] Added source-contract assertions for row width, weighted name, two-line ellipsis, 48dp settings target and preserved click/launch handlers.
+[I] Spec: docs/execution/VEYRAVAULT_SPACES_CLONE_TILE_LABEL_CONSTRAINT_2026-12-01.txt.
+- Evidence: source commit 73e5c7cbf51b3711de3eeba35b866a08c1eceea4 (blob 4eedb08369c1ccc1319f9474c069f3ddda3b1c77); contract commit 7c1baadb179841416f54df2cbb2f819530f9aab0 (blob 617c7a8086d5bdd078855e4ba34f8e3c19ff89e3).
+- Status: IMPLEMENTED_NOT_VERIFIED. GitHub source/test readback completed; contract execution, exact-head CI/build, multi-column/narrow-window screenshots, large-font, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, profile precedence, session/account data, Engine, permissions, VPN/network or persisted-data behavior changed.
