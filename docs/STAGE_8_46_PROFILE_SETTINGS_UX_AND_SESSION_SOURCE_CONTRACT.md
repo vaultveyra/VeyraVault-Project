@@ -879,3 +879,29 @@ Status: SOURCE_REVIEWED; no production code changed; runtime behavior NOT VERIFI
 - `killPackageAsUser` accesses `mProcessMap` under `mProcessLock` without the map monitor, while lookup APIs synchronize on `mProcessMap`. The Stage 8.48 transform synchronizes selected death/bulk cleanup paths only; this remaining accessor requires separate design review.
 
 Status: SOURCE_REVIEWED; indirect lock edge confirmed, runtime deadlock/race NOT VERIFIED.
+
+
+## 35. Stage 8.53 — complete Process Manager call-site, map-access and callback-boundary inventory — 2026-12-01
+
+Pinned upstream remains `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820`. This stage is READ-ONLY source analysis and fail-closed source-contract instrumentation only. It must not alter Engine production behavior.
+
+### Scope
+1. Enumerate every direct `mProcessMap` read/write/iteration site in the pinned `BProcessManagerService`, including all methods not covered by Stage 8.52; classify the enclosing monitor and call path.
+2. Enumerate all callers across the pinned Bcore Java source tree of `killPackageAsUser`, `killAllByPackageName`, `findProcessByPid`, `findProcessRecord`, and `getPackageProcessAsUser`. Record caller method, lock context, and whether the call crosses Binder/platform/provider/filesystem/process-kill boundaries.
+3. Inspect `restartAppProcess` and indirect PID lookup paths, including calls to `findProcessByPid` while `mProcessLock` is held.
+4. Review all calls made while holding `mProcessLock`, including ProviderCall, Binder transactions and DeathRecipient registration/callback, process kill, NotificationManager, ActivityManager, and virtual proc filesystem operations. Distinguish an external/callback-capable boundary from a demonstrated re-entry or deadlock; do not infer a cycle without a reverse path.
+5. Search for reverse acquisition edges involving `mProcessMap`, `mPidsSelfLocked`, `mProcessLock`, `mPackages`, and `mInstallLock` across the bounded source tree. State the exact search boundary and unresolved dynamic/Binder edges.
+
+### Acceptance criteria
+- A read-only report identifies each direct map/list access and the exact synchronization context; newly added/unrecognized accesses fail closed.
+- Call-site inventory includes method signature and source path for every discovered caller, with explicit counts and no silent truncation.
+- External-call inventory distinguishes synchronous Binder/provider calls, callback registration, platform service calls, process termination and filesystem effects.
+- Lock graph records only source-proven acquisition edges and does not claim global deadlock freedom or runtime safety.
+- Fixture tests cover positive inventory, unexpected new map access/caller, signature drift, changed monitor context, and byte-for-byte non-mutation.
+- The audit is wired into the pinned-source preparation workflow and reads the immutable pinned source, not a mutable upstream branch.
+- No production lock, lifecycle, callback, process-map, PID-list, package-manager, account/session, or persistence changes are made in this stage.
+
+### Safety and delivery
+No Engine source patch, CloneStore/session/account/token/cookie/app-data mutation, ID/reservation change, Room/schema migration, APK signing/state change, or `main` modification. Do not execute live clone/process operations. A synthetic source fixture is not Android runtime proof. Keep PR #4 OPEN + DRAFT + UNMERGED, base `main`.
+
+Status at specification: SPECIFIED / IN PROGRESS; no production behavior changed.
