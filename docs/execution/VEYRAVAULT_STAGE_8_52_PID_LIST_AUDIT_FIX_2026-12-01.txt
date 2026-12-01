@@ -71,3 +71,19 @@ Revert only the added fixture line in scripts/test_stage_8_52_process_manager_pi
 
 8. STATUS
 SPEC_RECORDED. Implementation is pending. Stage 8.52 remains IMPLEMENTED_NOT_VERIFIED until its exact-head six-test execution passes, and later stages remain independently pending.
+
+
+9. IMPLEMENTATION RESULT — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Spec-first record was created at commit d2904308d8fa6496c2b577bb9da662f0c6ed5320 and fetched back; specification blob f2e074dc9b273f14cf6de641d079130b9fd70def.
+- Modified only scripts/test_stage_8_52_process_manager_pid_lock_audit.py.
+- Added the exact pinned-source statement inside the synthetic startProcessLocked synchronized(mProcessLock) fixture block:
+  app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName);
+- Implementation commit: d59db835483213c5c8f82e29c8b074bbe883f4c6.
+- Fetch-back blob: aebcec2183dffeb372bc61e2caa9712beee7e34a.
+- Exact read-back checks passed: the call exists inside mProcessLock and before mPidsSelfLocked.add(app); all six tests remain; the writer-mutation assertion still expects "write inventory changed".
+- Commit metadata confirms exactly one changed file: scripts/test_stage_8_52_process_manager_pid_lock_audit.py. No production Engine file, prepare_workspace.py, workflow or application code changed.
+- No local/CI test execution is claimed yet. The prior failed run #46653113499 tested the old head f5a9decc6b019a8d1c81352c2833da14d8b8c4c5. The corrected final head requires a new exact-head Actions run.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase or force-push.
+- No CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine runtime or persisted app data changed.
+- Next: trigger build-and-audit.yml workflow_dispatch on the latest feature-branch HEAD and inspect Stage 8.52, Stage 8.53 and all subsequent jobs. Do not mark Stage 8.52 VERIFIED before the six tests pass on the corrected exact head.
