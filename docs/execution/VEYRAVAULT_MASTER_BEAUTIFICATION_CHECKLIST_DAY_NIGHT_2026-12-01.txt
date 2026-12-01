@@ -1602,3 +1602,18 @@ AQ. CROSS-SCREEN RTL/LTR RELATIVE SPACING — 2026-12-01
 - GitHub readback confirmed all ten production call sites and contract assertions.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, Persian/English rendering screenshots, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, profile, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
+
+
+
+AR. DASHBOARD CLOCK + STATISTICS ROWS USE MEASURED WINDOW WIDTH — 2026-12-01
+[I] Source-backed issue: DashboardActivity used displayMetrics.widthPixels for both responsive rows only during onCreate. Split-screen/freeform Activity width could be narrower than the physical display, and resizing did not trigger a new layout decision.
+[I] Replaced the authoritative decision with measured usable root width: root.getWidth() minus horizontal root padding. The existing <=380dp and fontScale >=1.25 compact thresholds remain.
+[I] Display width remains only as an initial pre-measurement fallback. A root OnLayoutChangeListener runs only when width changes; height-only changes are ignored.
+[I] Both the Tehran/New York clock row and Clone/Space statistics row now use one layout helper. The same child card instances move between full-width vertical stack (8dp gap) and equal-weight horizontal pair (10dp logical start gap).
+[I] Preserved live TextClock instances, IANA zones/formats, date-refresh task registrations, Clone/Space order, existing count TextViews and strict async registry-backed loading/error states.
+[I] Extended scripts/test_dashboard_clocks_device_info_contract.py for measured width, initial fallback, width-only listener, same-view reflow helper and both row call sites.
+[I] Specification: docs/execution/VEYRAVAULT_DASHBOARD_MEASURED_WINDOW_RESPONSIVE_ROWS_2026-12-01.txt.
+- Evidence: spec commit 8143b3dc391b4af7d79b7631071d31312178f5d1; DashboardActivity commit 6ae787105b22447e560b0200929c7b4bf91c8c24 (blob dcb00a1ed54ca01dea23f151c2fda37288ad9d26); contract commit 88f5977fc171d38872769899d5b51852de08c7a7 (blob 0824db89989a2cd783769ca8ca2ad9603e56fd58); implementation record effbe2a6d70aeff2913d6702634504ec8b7e3dac.
+- GitHub readback confirmed the source and contract align on measured-window behavior.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, split-screen and large-font screenshots, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, profile, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
