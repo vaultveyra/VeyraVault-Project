@@ -1,0 +1,57 @@
+VEYRA VAULT — PROFILE INPUT CONTROLS VISUAL POLISH
+Date: 2026-12-01
+Checklist item: 79
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN, DRAFT, UNMERGED; base main.
+
+STATUS
+SPEC_RECORDED. No source implementation performed yet.
+
+AUDIT
+- EditText inputs already use semantic text/hint colors, rounded secondary surface, 14sp text and 48dp minimum height.
+- CheckBox controls already use semantic text/tint and 48dp minimum height.
+- Numeric input types are assigned from field metadata.
+- Validation and save failures currently use Toast messages only; input controls do not receive inline error feedback or a field-specific accessible label.
+- Field actions already adapt to narrow screens and large font scale.
+
+REQUIREMENTS
+1. Input visual hierarchy:
+   - Refine styleProfileInput(EditText) with semantic UiPalette colors, border, rounded surface, adequate vertical/horizontal padding and minimum 48dp target.
+   - Preserve current 14sp text size and do not hardcode day/night colors.
+   - Ensure hint contrast uses existing semantic muted color.
+2. Accessible identity:
+   - Add localized content description to each editable text input naming the field and its validation guidance, without echoing potentially sensitive entered values.
+   - Add localized content description to boolean CheckBox naming the field and its boolean purpose.
+3. Inline validation feedback:
+   - When saveField catches invalid parse/empty input or ProfileFieldRegistry.isValidValue fails, display localized inline EditText.setError message when input is EditText, while retaining the existing Toast feedback.
+   - For boolean input, retain existing Toast feedback; do not invent unsupported inline error behavior.
+   - Clear stale EditText error when the user edits the input.
+   - Error messages must not include the entered value.
+4. Touch and layout:
+   - Preserve 48dp minimum input/check control targets, MATCH_PARENT / WRAP_CONTENT sizing, existing margins, and narrow-screen/large-font action stacking.
+   - Do not set fixed heights or suppress keyboard/input type behavior.
+5. Safety and semantics:
+   - Do not change validation rules, parser types, ProfileFieldRegistry.isValidValue, save/reset callbacks, repository mutations, Clone/Global precedence, location tuple rules, persistence, runtime status or security behavior.
+   - Do not change lazy field-card rendering or four-cards-per-16ms scheduling.
+   - Never imply that typed or stored values are applied or verified.
+
+ACCEPTANCE
+- Text inputs retain 48dp minimum height and semantic day/night colors.
+- Each EditText and CheckBox has localized field-specific content description.
+- Parse/empty and registry validation failures show inline error for EditText plus existing Toast.
+- Editing text clears its stale inline error.
+- Boolean validation behavior remains unchanged and toast-based.
+- Existing numeric/text input types, callbacks, margins and responsive action stacking remain intact.
+- Extend scripts/test_profile_document_editor_contract.py with scoped assertions.
+
+VERIFICATION
+- Commit and read back this spec before source changes.
+- Update production source, contract, this spec implementation record, master beautification checklist and roadmap.
+- Read back all five changed files at exact final HEAD and confirm PR #4 remains open/draft/unmerged.
+- Unless actually executed, report Python contract execution, CI, APK build, Day/Night × Persian/English screenshots, TalkBack and physical-device validation as pending.
+- Final status remains IMPLEMENTED_NOT_VERIFIED until evidence is available.
+
+GOVERNANCE
+- Never modify main directly.
+- Keep PR #4 OPEN, DRAFT and UNMERGED.
+- No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
