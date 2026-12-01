@@ -776,3 +776,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_CATEGORY_HEADER_POLISH_2026-12-01.txt.
 - Evidence: spec-first commit cab998f83d59fd2d834e2476663b8f991536c450 / blob 09b2d94db2741f5cb5e135132130f19d64d94584; source commit 0ccf9ad656bfb47e31863b2db6c7fb21828ef5a7; contract commit 95aef4a103e9b73bee1d4386c622d5e274dde79f; implementation-record commit 834b0eecbc5f9c33ce591a41875a1329f39e49a8.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation remain outstanding.
+
+
+71. PROFILE SUMMARY METRICS RESPONSIVE POLISH — 2026-12-01
+- Preserve existing Saved / Configurable / Review counters and their status definitions.
+- Use horizontal cards normally and vertical full-width cards at screenWidthDp <= 360 or fontScale >= 1.25f.
+- Set 76dp minimum card height, improve spacing and use 11sp captions.
+- Add localized accessibility descriptions; explicitly state Saved is persisted only, not Applied/Verified; Review means NOT_TESTED, UNSUPPORTED or FAILED.
+- Extend the existing Profile Document Editor contract.
+- Specification: docs/execution/VEYRAVAULT_PROFILE_SUMMARY_METRICS_RESPONSIVE_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 81719714bb2d3a40be378a10ff136607864387c0 / blob 34b76ae6d417dea2f5d16b0acf7ff42e8e63f1bc; source commit 0a6982fe04b098b0d58390cd86d83cad5075f174; contract commit f7d69b9cce35dd66d5e256c9183570881851c549; implementation-record commit 24daff6f588eee123875338d0e28c3cd3f7f45a2.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and accessibility/device validation remain outstanding.
