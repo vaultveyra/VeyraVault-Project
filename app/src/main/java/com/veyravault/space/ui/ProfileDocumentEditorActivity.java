@@ -1412,13 +1412,33 @@ private TextView title() {
         return card;
     }
 
+    private View buildFieldStatusChip(ProfileFieldRegistry.Field field,
+                                       ProfileFieldRegistry.ApplyStatus status) {
+        TextView chip = new TextView(this);
+        String statusText = displayStatus(status);
+        chip.setText(statusText);
+        chip.setTextSize(11f);
+        chip.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        chip.setTextColor(UiPalette.textPrimary(this));
+        chip.setPadding(dp(10), dp(6), dp(10), dp(6));
+        chip.setLineSpacing(dp(1), 1f);
+        chip.setBackground(editorSurface(UiPalette.accentSurface(this)));
+        chip.setContentDescription(fa
+                ? "وضعیت اعمال فیلد " + displayFieldLabel(field) + ": " + statusText
+                : "Apply status for " + displayFieldLabel(field) + ": " + statusText);
+        chip.setFocusable(true);
+        chip.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return chip;
+    }
+
     private View buildFieldCard(ProfileFieldRegistry.Field field,
                                 ProfileDocumentResolver.FieldResult effective,
                                 ProfileFieldRegistry.ApplyStatus displayStatus) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(14), dp(14), dp(14));
-        card.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
+        card.setBackground(editorSurface(UiPalette.surface(this)));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardParams.bottomMargin = dp(10);
@@ -1458,6 +1478,9 @@ private TextView title() {
                 : "Help for " + displayFieldLabel(field));
         help.setOnClickListener(v -> showFieldHelp(field, effective, displayStatus));
         headingRow.addView(help, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        headingRow.setContentDescription(fa
+                ? "فیلد " + displayFieldLabel(field) + "، دسته " + displayCategory(field.category)
+                : "Field " + displayFieldLabel(field) + ", category " + displayCategory(field.category));
         card.addView(headingRow);
 
         TextView effectiveText = new TextView(this);
@@ -1488,15 +1511,16 @@ private TextView title() {
         card.addView(configuredLayer);
 
         TextView capability = new TextView(this);
-        capability.setText(displayCapability(field.capability)
-                + (field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED
-                        ? "" : "  ·  " + displayStatus(displayStatus)));
+        capability.setText(displayCapability(field.capability));
         capability.setTextSize(11.5f);
         capability.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         capability.setTextColor(UiPalette.textPrimary(this));
         capability.setPadding(0, dp(4), 0, dp(6));
         styleProfileMetadataText(capability);
         card.addView(capability);
+        if (field.capability != ProfileFieldRegistry.Capability.PROCESS_SCOPED) {
+            card.addView(buildFieldStatusChip(field, displayStatus));
+        }
 
         if (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED) {
             TextView observedResult = new TextView(this);
@@ -1540,9 +1564,16 @@ private TextView title() {
                     : (fa ? "فقط خواندنی — این فیلد قابل تنظیم نیست."
                             : "Read-only — this field cannot be configured."));
             readOnly.setTextSize(12f);
-            readOnly.setTextColor(UiPalette.textSecondary(this));
-            styleProfileMetadataText(readOnly);
-        card.addView(readOnly);
+            readOnly.setTextColor(UiPalette.textPrimary(this));
+            readOnly.setPadding(dp(10), dp(8), dp(10), dp(8));
+            readOnly.setLineSpacing(dp(2), 1f);
+            readOnly.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+            readOnly.setContentDescription(fa
+                    ? "توضیح فیلد فقط‌خواندنی " + displayFieldLabel(field) + ": " + readOnly.getText()
+                    : "Read-only field note for " + displayFieldLabel(field) + ": " + readOnly.getText());
+            readOnly.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            card.addView(readOnly);
             return card;
         }
 
