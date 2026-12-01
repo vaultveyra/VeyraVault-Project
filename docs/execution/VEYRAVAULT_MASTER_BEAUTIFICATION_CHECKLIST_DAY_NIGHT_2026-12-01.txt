@@ -388,3 +388,18 @@ U. ADD APP GRID CARD SELECTION / ACCESSIBILITY POLISH — SPEC FIRST — 2026-12
 - Add remains [I] IMPLEMENTED_NOT_VERIFIED overall; no visual verification is claimed.
 - Preserve worker-only PackageManager discovery, grid sizing, query generation, chunked rendering, batchSelected source of truth, AsyncCloneProvisionRepository, reservation -> Engine install -> commit/rollback order.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profiles or Engine state modified.
+
+
+U.1 ADD APP GRID CARD SELECTION / ACCESSIBILITY IMPLEMENTED — 2026-12-01
+- [I] Selected/unselected cards now use semantic surface/border treatment; selected cards show a local 18dp check vector at logical top/end.
+- [I] App labels wrap to at most two lines with a stable 32dp minimum label area and ellipsis.
+- [I] Cards expose localized selected/unselected or add-action descriptions, focusability and selected-state semantics; decorative icon/marker are not redundantly announced.
+- [I] Extended Add premium design and picker UI source contracts for selected state, vector marker, semantic border/fill, accessibility and label behavior.
+- [I] GitHub source readback confirms source, vector and test assertions are present; worker discovery, adaptive grid, staged rendering and Clone coordinator ordering remain unchanged. This is not Python test execution or rendering evidence.
+- Commits: source 6c59a0b2c1197f5a19088509b0269280e7006500; vector 0ede965290afb1ce500c37b3cd90c566324ecf30; premium contract 4f5d06ceed666c9ed455306d94305cd2210d4ae7; picker contract 932244ed3b1787979177c04040729908b18f6db8; implementation record 21e9e252362d2ecc62b824a71f33a6c9c3531337.
+- [ ] Execute focused Add Python contracts and broader source-contract suite.
+- [ ] Exact-head Android build/instrumentation and API 21/27 checks.
+- [ ] Day/Night x Persian/English, narrow-width, font-scale and accessibility screenshots/review.
+- [ ] Release APK/signing audit and physical-device validation.
+- Add remains [I] IMPLEMENTED_NOT_VERIFIED overall; do not mark [V] until real evidence exists.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profiles or Engine state modified.
