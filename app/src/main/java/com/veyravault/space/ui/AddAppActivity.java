@@ -291,6 +291,16 @@ public class AddAppActivity extends BaseActivity {
         return surface;
     }
 
+    private android.graphics.drawable.GradientDrawable appCardBackground(boolean selected) {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setColor(selected ? UiPalette.accentSurface(this) : UiPalette.surface(this));
+        surface.setCornerRadius(dp(18));
+        surface.setStroke(dp(selected ? 2 : 1),
+                selected ? UiPalette.accent(this) : UiPalette.border(this));
+        return surface;
+    }
+
     private android.graphics.drawable.GradientDrawable searchFieldBackground() {
         android.graphics.drawable.GradientDrawable field =
                 new android.graphics.drawable.GradientDrawable();
@@ -442,35 +452,54 @@ private void renderGrid(final String query) {
         final int cellW = Math.max(dp(1), calculateAppGridAvailableWidth() / columns);
         for (int i = startIndex; i < endIndex; i++) {
             final InstalledApp app = visibleApps.get(i);
+            final boolean selected = batchMode && batchSelected.contains(app.pkg);
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER);
-            card.setBackgroundResource(R.drawable.bg_card_rounded);
-            card.setPadding(dp(12), dp(16), dp(12), dp(16));
+            card.setBackground(appCardBackground(selected));
+            card.setPadding(dp(12), dp(14), dp(12), dp(14));
+            card.setFocusable(true);
+            card.setSelected(selected);
+            card.setContentDescription(batchMode
+                    ? (fa
+                        ? app.label + (selected ? "، انتخاب شده" : "، انتخاب نشده")
+                        : app.label + (selected ? ", selected" : ", not selected"))
+                    : (fa ? app.label + "، افزودن به فضا" : "Add " + app.label + " to a Space"));
             GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
             glp.width = cellW - dp(12);
             glp.setMargins(dp(6), dp(6), dp(6), dp(6));
             card.setLayoutParams(glp);
 
-            if (batchMode && batchSelected.contains(app.pkg)) {
-                card.getBackground().setTint(UiPalette.accentSurface(getApplicationContext()));
-            } else {
-                card.getBackground().setTint(UiPalette.surface(getApplicationContext()));
-            }
-
+            FrameLayout iconFrame = new FrameLayout(this);
             ImageView iv = new ImageView(this);
             iv.setImageDrawable(app.icon);
-            card.addView(iv, new LinearLayout.LayoutParams(dp(54), dp(54)));
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iv.setContentDescription(null);
+            iconFrame.addView(iv, new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER));
+            if (selected) {
+                ImageView selectedMark = new ImageView(this);
+                selectedMark.setImageResource(R.drawable.ic_vv_state_selected);
+                selectedMark.setColorFilter(UiPalette.accent(this));
+                selectedMark.setContentDescription(null);
+                FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(
+                        dp(18), dp(18), Gravity.TOP | Gravity.END);
+                iconFrame.addView(selectedMark, markParams);
+            }
+            card.addView(iconFrame, new LinearLayout.LayoutParams(dp(54), dp(54)));
 
             TextView tv = new TextView(this);
             tv.setText(app.label);
             tv.setTextSize(12f);
             tv.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-            tv.setSingleLine(true);
+            tv.setSingleLine(false);
+            tv.setMaxLines(2);
+            tv.setMinHeight(dp(32));
             tv.setEllipsize(TextUtils.TruncateAt.END);
             tv.setGravity(Gravity.CENTER);
-            tv.setPadding(0, dp(10), 0, 0);
-            card.addView(tv);
+            tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            tv.setPadding(0, dp(8), 0, 0);
+            card.addView(tv, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             card.setOnClickListener(v -> {
                 if (batchMode) {
