@@ -693,3 +693,19 @@ assert "card.addView(safeDefault, safeDefaultParams);" in safe_default_spacing
 assert "input.setMinHeight(dp(48));" in editor
 assert "check.setMinHeight(dp(48));" in editor
 assert "button.setMinHeight(dp(48))" in editor
+
+
+# Long profile-card metadata wraps to the available card width with readable line spacing.
+metadata_helper = editor.split("private void styleProfileMetadataText(TextView text)", 1)[1].split(
+    "private void styleProfileInput(EditText input)", 1
+)[0]
+assert "ViewGroup.LayoutParams.MATCH_PARENT" in metadata_helper
+assert "ViewGroup.LayoutParams.WRAP_CONTENT" in metadata_helper
+assert "text.setLineSpacing(dp(2), 1f);" in metadata_helper
+for metadata_view in (
+    "effectiveText", "sourceText", "configuredLayer", "capability",
+    "observedResult", "stateText", "inheritanceHint", "readOnly",
+):
+    assert f"styleProfileMetadataText({metadata_view});" in field_card, (
+        f"Profile metadata row is missing full-width wrapping style: {metadata_view}"
+    )
