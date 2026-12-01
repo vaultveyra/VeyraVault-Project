@@ -13,6 +13,19 @@ assert 'clock.setFormat24Hour("HH:mm:ss")' in source
 assert 'clock.setFormat12Hour("h:mm:ss a")' in source
 assert 'clock.setFormat24Hour("hh:mm:ss a")' not in source
 
+# Responsive layout must protect the live clock strings on narrow screens and enlarged text.
+assert "float screenWidthDp = getResources().getDisplayMetrics().widthPixels" in source
+assert "float fontScale = getResources().getConfiguration().fontScale;" in source
+assert "screenWidthDp <= 380f || fontScale >= 1.25f" in source
+assert "stackClockCards ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL" in source
+clock_layout = source.split("// Keep both live clocks side-by-side", 1)[1].split(
+    "root.addView(clocks);", 1
+)[0]
+assert "ViewGroup.LayoutParams.MATCH_PARENT" in clock_layout
+assert "nyStackedLp.topMargin = dp(8);" in clock_layout
+assert "new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)" in clock_layout
+assert clock_layout.index('"Asia/Tehran"') < clock_layout.index('"America/New_York"')
+
 # Periodic date refresh is foreground-only and lifecycle-safe.
 assert "scheduleDateRefreshTasks();" in source
 assert "private void scheduleDateRefreshTasks()" in source
