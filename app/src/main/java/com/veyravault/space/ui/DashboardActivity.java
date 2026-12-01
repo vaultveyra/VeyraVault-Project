@@ -44,6 +44,7 @@ public class DashboardActivity extends BaseActivity {
     private final List<Runnable> dateRefreshTasks = new ArrayList<>();
     private int dashboardStatusGeneration;
     private TextView platformSecuritySummary;
+    private TextView hostNetworkSummary;
     private final ExecutorService dashboardNetworkExecutor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "Veyra-DashboardNetwork");
         thread.setDaemon(true);
@@ -54,6 +55,9 @@ public class DashboardActivity extends BaseActivity {
     @Override protected void onResume() {
         super.onResume();
         scheduleDateRefreshTasks();
+        if (hostNetworkSummary != null) {
+            loadHostNetworkSummary(hostNetworkSummary, LocaleHelper.isPersian(this));
+        }
         if (com.veyravault.space.security.SecurityManager.isSessionUnlocked(this)) {
             refreshReadOnlyPlatformStatus();
         } else {
@@ -63,6 +67,7 @@ public class DashboardActivity extends BaseActivity {
 
     @Override protected void onPause() {
         dashboardStatusGeneration++;
+        dashboardNetworkGeneration++;
         for (Runnable task : dateRefreshTasks) dateRefreshHandler.removeCallbacks(task);
         hideReadOnlyPlatformStatus();
         super.onPause();
@@ -182,7 +187,7 @@ public class DashboardActivity extends BaseActivity {
         final TextView deviceInfo = addSummaryCard(root,
                 fa ? "اطلاعات دستگاه" : "Device information", hostDevice);
 
-        final TextView networkSummary = addSummaryCard(root,
+        hostNetworkSummary = addSummaryCard(root,
                 fa ? "وضعیت VPN و شبکه سیستم" : "System VPN & network status",
                 fa ? "در حال مشاهده وضعیت واقعی Android…" : "Observing Android system state…");
         final TextView globalMetadataSummary = addSummaryCard(root,
@@ -192,7 +197,6 @@ public class DashboardActivity extends BaseActivity {
                 fa ? "خلاصه پروفایل مؤثر Clone" : "Effective Clone profile summary",
                 fa ? "در حال خواندن پروفایل‌ها…" : "Reading profile documents…");
 
-        loadHostNetworkSummary(networkSummary, fa);
         loadGlobalDeviceMetadata(globalMetadataSummary, fa);
 
         addSectionHeading(root, fa ? "آمار فضاهای شما" : "Your spaces");
