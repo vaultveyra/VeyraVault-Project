@@ -63,5 +63,27 @@ Modify only scripts/test_profile_document_editor_contract.py:
 - No force-push, rebase, merge, cherry-pick, branch deletion or main write.
 - PR #4 remains OPEN + DRAFT + UNMERGED.
 
-7. STATUS
-SPEC_RECORDED. Implementation pending. Profile editor contract remains IMPLEMENTED_NOT_VERIFIED until exact-head GitHub Actions passes. Stages 8.51, 8.52 and 8.53 are now confirmed PASS on run #46657167861; downstream stages remain independently pending.
+7. IMPLEMENTATION RESULT
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Spec-first commit: 6d8075ec2061f55e4836e8f3c6e649163b91266b.
+- Spec fetched back before implementation; blob: 9984f5c3c1e37668757d9a1e98e26f9d7b179b02.
+- Test-only implementation commit: d580ce88527a57b5747456226c06322c31104788.
+- Changed only scripts/test_profile_document_editor_contract.py (one insertion/one deletion; commit metadata confirms exactly one changed file).
+- New fetched-back test blob: 17b5059a359de4f3d5a1aa11c7e4e87b72d36cd6.
+- Updated lazy_materializer source interval now ends at the next method declaration private void scheduleCategoryRenderBatch, so the no-buildFieldCard assertion applies to materializeCategory() alone.
+- Structural readback confirms all category state guards, queue insertion and schedule call remain inside materializeCategory(); buildFieldCard() is absent from that method and remains present in renderPendingCategoryBatch().
+- Adjacent renderer contract remains unchanged, including four-card batch bound, card insertion/tagging, saved render position, materialized-state tracking, round-robin scheduling and cancellation checks.
+- Production ProfileDocumentEditorActivity.java is unchanged (blob 1277ce6e7a4ad1fd588589cc9466b67369e2c45e); Android lazy-materialization instrumentation file is unchanged (blob 88c8017fb1ac040869920aed555d24013f21fc27).
+- No full local execution of scripts/test_profile_document_editor_contract.py is claimed. Exact-head GitHub Actions execution is still required.
+- Stages 8.51 (5/5), 8.52 (6/6), 8.53, 8.37, 8.38 and Stage 8.27–8.33 passed on run #46657167861. The profile editor contract failed only at the incorrect source-range assertion; later steps were skipped.
+
+8. REMAINING VERIFICATION
+- Dispatch build-and-audit.yml on the newest exact feature-branch HEAD after all documentation/checklist updates.
+- Require profile editor contract to pass; then inspect all following profile/runtime/clone, UI, persistence and safety tests.
+- Continue through Room instrumentation, API 21 and API 27 compatibility, source audit, Release runtime dependency audit, unsigned Release APK compilation/package audit, artifact upload and isolated signing.
+- Do not mark the profile editor or full APK build VERIFIED until exact-head CI evidence passes.
+
+9. SAFETY / STATUS
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main-branch change.
+- No production source, Engine, workflow, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media or persisted app data changed.
+- Profile editor contract remains IMPLEMENTED_NOT_VERIFIED pending exact-head workflow validation.
