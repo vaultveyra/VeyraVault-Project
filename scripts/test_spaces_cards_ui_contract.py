@@ -8,6 +8,31 @@ assert "Engine.isGmsInstalled(uid)" in source
 assert "Engine.setGmsEnabled(uid, next)" in source
 assert "private View buildSpaceCard(" in source
 
+# GMS status chips map pending, enabled and disabled states to semantic theme roles.
+gms_start = source.index("    private void applyGmsChipAppearance(TextView chip, int state)")
+gms_end = source.index("    private int getAvailableSpacesContentWidth(", gms_start)
+gms_style = source[gms_start:gms_end]
+for marker in (
+    "if (state > 0)",
+    "surface.setColor(UiPalette.successSurface(this));",
+    "chip.setTextColor(UiPalette.success(this));",
+    "surface.setColor(UiPalette.surfaceSecondary(this));",
+    "chip.setTextColor(UiPalette.textSecondary(this));",
+    "surface.setColor(UiPalette.warningSurface(this));",
+    "chip.setTextColor(UiPalette.warning(this));",
+    "surface.setStroke(dp(1), UiPalette.border(this));",
+    "surface.setCornerRadius(dp(12));",
+):
+    assert marker in gms_style, f"GMS semantic chip appearance missing: {marker}"
+assert 'applyGmsChipAppearance(gmsChip, -1);' in source
+assert 'applyGmsChipAppearance(gmsChip, gmsOn ? 1 : 0);' in source
+assert 'applyGmsChipAppearance(gmsChip, actual ? 1 : 0);' in source
+assert 'applyGmsChipAppearance(gmsChip, result[1] ? 1 : 0);' in source
+assert 'gmsChip.setText(gmsOn ? "GMS ✓" : "GMS +");' in source
+assert 'gmsChip.setText("GMS ?");' in source
+assert 'EngineOperationQueue.submit(() -> Engine.isGmsInstalled(uid)' in source
+assert 'Engine.setGmsEnabled(uid, next)' in source
+
 # Clone cells retain the existing async launch and per-clone configuration actions.
 assert "launchRepository.launchClone(item.packageName, item.userId" in source
 assert "showCloneConfigBottomSheet(item)" in source
