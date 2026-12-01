@@ -44,7 +44,7 @@ public final class UiPalette {
     }
 
     public static int muted(Context context) {
-        return color(context, 0xFF6571A6, 0xFFA3AEDB);
+        return color(context, 0xFF5D699D, 0xFFA3AEDB);
     }
 
     /** Primary electric/royal blue action and active state. */
@@ -75,7 +75,7 @@ public final class UiPalette {
     }
 
     public static int success(Context context) {
-        return color(context, 0xFF16834D, 0xFF62D69A);
+        return color(context, 0xFF147A47, 0xFF62D69A);
     }
 
     public static int successSurface(Context context) {
