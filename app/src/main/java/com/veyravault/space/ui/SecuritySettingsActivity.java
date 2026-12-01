@@ -1,7 +1,10 @@
 package com.veyravault.space.ui;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
@@ -165,8 +168,12 @@ public class SecuritySettingsActivity extends BaseActivity {
             option.setTextSize(13f);
             option.setTextColor(UiPalette.textPrimary(this));
             option.setButtonTintList(veyraSelectionTint());
-            option.setMinHeight(dp(44));
-            backgroundTimeoutChoices.addView(option);
+            option.setMinHeight(dp(52));
+            option.setPadding(dp(12), dp(6), dp(12), dp(6));
+            LinearLayout.LayoutParams optionParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            optionParams.bottomMargin = dp(6);
+            backgroundTimeoutChoices.addView(option, optionParams);
         }
         backgroundTimeoutChoices.setOnCheckedChangeListener((group, checkedId) -> {
             if (updatingBackgroundTimeoutChoices) return;
@@ -178,6 +185,7 @@ public class SecuritySettingsActivity extends BaseActivity {
                 }
             }
             if (selectedIndex < 0) return;
+            styleTimeoutOptionBackgrounds();
             if (!AppLockPolicy.setBackgroundTimeoutSeconds(
                     SecuritySettingsActivity.this, backgroundTimeoutValues[selectedIndex])) {
                 Toast.makeText(SecuritySettingsActivity.this,
@@ -242,6 +250,31 @@ public class SecuritySettingsActivity extends BaseActivity {
         updatingBackgroundTimeoutChoices = true;
         backgroundTimeoutChoices.check(selectedId);
         updatingBackgroundTimeoutChoices = false;
+        styleTimeoutOptionBackgrounds();
+    }
+
+    private void styleTimeoutOptionBackgrounds() {
+        if (backgroundTimeoutChoices == null) return;
+        for (int i = 0; i < backgroundTimeoutChoices.getChildCount(); i++) {
+            View child = backgroundTimeoutChoices.getChildAt(i);
+            if (child instanceof RadioButton) {
+                child.setBackground(timeoutOptionBackground(((RadioButton) child).isChecked()));
+            }
+        }
+    }
+
+    private RippleDrawable timeoutOptionBackground(boolean selected) {
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(selected ? UiPalette.accentSurface(this)
+                : UiPalette.surfaceSecondary(this));
+        surface.setCornerRadius(dp(13));
+        surface.setStroke(dp(1), selected ? UiPalette.accent(this) : UiPalette.border(this));
+
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(dp(13));
+        return new RippleDrawable(
+                ColorStateList.valueOf(UiPalette.accentSurface(this)), surface, mask);
     }
 
     private LinearLayout makeSectionTitle(int iconResource, String titleText) {
