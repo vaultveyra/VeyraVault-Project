@@ -328,3 +328,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Source/resource/test files fetched back from GitHub; structural readback passed.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python test execution, Android build/CI, four-way screenshots, font scaling, narrow-width, TalkBack and physical-device verification remain pending.
 - Spec: docs/execution/VEYRAVAULT_ACCENT_TEXT_CONTRAST_NAV_LABEL_LEGIBILITY_2026-12-01.txt.
+
+
+
+24. NARROW-WIDTH + LARGE-TEXT SOURCE AUDIT — 2026-12-01
+- Reviewed responsive source structure across Dashboard, Spaces, Settings Hub, Add App, Global Environment, VPN Status, Set Location and shared navigation.
+- Confirmed adaptive grid rules (112dp minimum tiles), weighted settings rows, scroll containers, shared five-tab nav (11sp labels, 60dp targets), and accessible full labels.
+- No further code edit was justified without rendered narrow-window/font-scale evidence; no speculative source change made.
+- Audit: docs/execution/VEYRAVAULT_NARROW_WIDTH_LARGE_TEXT_SOURCE_AUDIT_2026-12-01.txt.
+- Status: SOURCE_AUDITED_NOT_VISUALLY_VERIFIED. Device/window screenshots at 320/360/393dp, Persian/English, light/dark, enlarged fonts, split-screen and accessibility checks remain pending.
