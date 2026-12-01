@@ -215,7 +215,7 @@ public class Engine {
                 // Process identity is diagnostic-only; registration must not depend on it.
             }
         }
-        CloneRuntimeTrace.record(event, hostPackage, processName, -1, outcome);
+        CloneRuntimeTrace.record(event, hostPackage, null, -1, processName, outcome);
     }
 
     public static boolean registerCloneProfileLifecycleCallback(Context context) {
