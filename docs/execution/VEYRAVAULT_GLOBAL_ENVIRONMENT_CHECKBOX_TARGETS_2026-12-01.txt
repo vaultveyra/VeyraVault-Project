@@ -1,0 +1,28 @@
+VEYRAVAULT GLOBAL ENVIRONMENT CHECKBOX TOUCH TARGETS
+Date: 2026-12-01
+Status: SPEC_RECORDED
+
+1. Finding
+GlobalEnvironmentActivity creates three interactive CheckBox controls:
+- masterGps (global master mock-location kill switch)
+- globalLocationInherit (inherit safe isolated default)
+- globalLocationEnabled (enable global location default)
+They currently receive tint and vertical padding but no explicit minimum height. Text metrics and font scaling can leave their interactive target below the shared 48dp baseline.
+
+2. Scope
+- Add setMinHeight(dp(48)) to each of the three CheckBox controls.
+- Preserve current text, tint, padding, listeners, enabled/checked logic, and placement.
+- Extend scripts/test_secondary_detail_visual_system_contract.py to assert each control has the 48dp minimum and retain the master switch and mutually exclusive inherit/enable listeners.
+
+3. Non-goals / safety
+No changes to GPS providers, location hooks, coordinates, persisted profile values, Global/Clone precedence, CloneStore, Engine, permissions, manifest, network, sessions, or runtime application. Do not modify main or PR #4 state.
+
+4. Acceptance
+- Each named CheckBox uses setMinHeight(dp(48)).
+- Existing listeners and semantics remain present.
+- Focused contract checks all three target sizes and existing listener behavior.
+- Read source/test back from GitHub and inspect.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head CI/build and screenshots/device review.
+
+5. Rollback
+If regression is found, remove only the three minimum-height calls and matching contract assertions.
