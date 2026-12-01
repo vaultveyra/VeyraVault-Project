@@ -163,3 +163,33 @@ TEST PLAN
 - Preserve the existing banner click target and canonical profile editor route assertions.
 - Run focused source contracts only when an execution environment is available; otherwise report source readback only.
 - Visual QA remains pending for Day/Night x Persian/English and narrow widths.
+
+
+IMPLEMENTATION RECORD — GLOBAL PROFILE BANNER DIRECTIONAL ICON — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Changes:
+- MainActivity.buildDashboardUi() now uses the existing ic_vv_nav_chevron_right ImageView instead of a Unicode ‹ / › TextView.
+- The vector is tinted with UiPalette.accentSecondary(this); LTR rotation is 0 degrees and Persian RTL rotation is 180 degrees.
+- The ImageView uses a 24dp square layout. Existing banner content description, click listener, ProfileDocumentEditorActivity destination, Global profile summary and card surface are unchanged.
+- scripts/test_spaces_premium_design_contract.py now asserts vector assignment, semantic tint, locale-based rotation, absence of the old text glyph and preservation of the canonical editor route.
+
+GitHub commits:
+- Specification addendum: 01ca0b37f8db68a573ad202d3e17debcb6c87502.
+- Master checklist spec-first record: 3ec1d5656ea43521d3408afc7aec9150dafab858.
+- MainActivity source patch: 94a1a8ae9f4d872bd72ea14b143b875845bca362.
+- Focused source-contract update: 3f2c8fbd5a7cfa26bd7ba90efba010dc5747c1ca.
+
+Source readback:
+- PASS: vector assignment exists.
+- PASS: semantic secondary-accent tint exists.
+- PASS: Persian/English rotation expression exists.
+- PASS: old Unicode arrow TextView assignment is absent.
+- PASS: canonical Global editor route remains present.
+- PASS: contract source contains all new assertions and route-preservation assertion.
+
+Not yet verified:
+- The Python contract has not been executed in this session; these are GitHub source readback assertions only.
+- No Android build, emulator/instrumentation, Day/Night x Persian/English screenshots, narrow-width rendering or device test was run.
+- Keep Spaces [I] IMPLEMENTED_NOT_VERIFIED; do not mark [V].
+- No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state changed.
