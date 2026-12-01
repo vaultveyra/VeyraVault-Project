@@ -263,6 +263,17 @@ for marker in (
 ):
     assert marker in global_environment, f"Global Environment bilingual hint missing: {marker}"
 
+# Global location switches have explicit 48dp targets without changing listeners.
+for marker in (
+    "masterGps.setMinHeight(dp(48));",
+    "globalLocationInherit.setMinHeight(dp(48));",
+    "globalLocationEnabled.setMinHeight(dp(48));",
+    "(button, checked) -> updateGlobalLocationControls()",
+    "if (checked && globalLocationInherit.isChecked())",
+    "globalLocationInherit.setChecked(false);",
+):
+    assert marker in global_environment, f"Global Environment switch contract missing: {marker}"
+
 for source, markers in (
     (global_environment, (
         "presetTitle.setPadding(0, dp(18), 0, dp(8));",
