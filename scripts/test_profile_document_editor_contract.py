@@ -733,3 +733,31 @@ assert "بسته است؛ برای باز کردن لمس کنید." in category
 assert "\" fields; \"" in category_update
 assert "expanded; tap to collapse." in category_update
 assert "collapsed; tap to expand." in category_update
+
+
+# Summary metric cards remain semantically accurate and adapt to compact / large-font layouts.
+summary_metrics = editor.split("private void addSummary(", 1)[1].split(
+    "private View metricCard(", 1
+)[0]
+metric_card = editor.split("private View metricCard(", 1)[1].split(
+    "private View buildFieldCard(", 1
+)[0]
+assert "configuration.screenWidthDp <= 360" in summary_metrics
+assert "configuration.fontScale >= 1.25f" in summary_metrics
+assert "stackMetrics ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL" in summary_metrics
+assert summary_metrics.count("ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT") >= 3
+assert "0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f" in summary_metrics
+assert "UiPalette.success(this)" in summary_metrics
+assert "UiPalette.accent(this)" in summary_metrics
+assert "UiPalette.warning(this)" in summary_metrics
+assert "saved++" in summary_metrics and "configurable++" in summary_metrics and "review++" in summary_metrics
+assert "ProfileFieldRegistry.ApplyStatus.NOT_TESTED" in summary_metrics
+assert "ProfileFieldRegistry.ApplyStatus.UNSUPPORTED" in summary_metrics
+assert "ProfileFieldRegistry.ApplyStatus.FAILED" in summary_metrics
+assert "card.setMinimumHeight(dp(76));" in metric_card
+assert "card.setPadding(dp(8), dp(12), dp(8), dp(12));" in metric_card
+assert "caption.setTextSize(11f);" in metric_card
+assert "card.setContentDescription(accessibilityDescription);" in metric_card
+assert "saved does not mean applied or verified." in summary_metrics
+assert "ذخیره‌شدن به معنی اعمال یا تأیید نیست." in summary_metrics
+assert "این عدد تأیید Runtime نیست." in summary_metrics
