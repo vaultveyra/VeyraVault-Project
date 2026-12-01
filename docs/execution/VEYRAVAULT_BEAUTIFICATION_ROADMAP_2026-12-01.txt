@@ -444,3 +444,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: source commits 17582f4c2711e027986715401075f6a9252fcf73, 83d3ad048cd9911d1f04f2e508dcc3d935e0d8a7, d4337014d4a3f48f931c85a71e5661d18db631e3, 787769851a15b07da1516da4079baf7fb9657e40, 1d25284c1097226af29d8e5a3a47eb69bdba5a55, a81c8a5f6aaf12c0779bbee67f4811b57aaa4340, b62a513e108166facc3dedd3884cdb36b7b4ddf2; contract c05640ef2b6f4a457895f0bb84ffa1c1188cd895; checklist append ee51a8500fbb7ed42c299a396cd88cf3b20fd2f3; implementation record efbf7639886d848114e180e1df8ddcadac10e6e5.
 - Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, RTL/LTR screenshots, TalkBack or physical-device validation is claimed.
 - No CloneStore, registry identity, profiles, accounts/sessions, credentials/tokens/cookies, Engine behavior, permissions, VPN/network state, security data or persisted application data was modified.
+
+
+
+36. DASHBOARD CLOCK + STATISTICS ROWS USE MEASURED WINDOW WIDTH — 2026-12-01
+- PHASE 2 / Dashboard: replace the authoritative physical-display width decision with actual measured usable content width (root width minus horizontal root padding) for both clock and statistics rows.
+- Preserve the 380dp compact threshold and fontScale >=1.25. Keep display width only as an initial pre-measurement fallback; listen to width changes only and ignore height-only layout changes.
+- Reflow the existing Tehran/New York clock cards and Clone/Space statistics cards with the same View instances, preserving IANA zones/live clocks/date refresh, counts, async registry errors, order and existing 8dp/10dp spacing.
+- Add a shared pair-layout helper and extend scripts/test_dashboard_clocks_device_info_contract.py for measured width, resize and view-instance reuse.
+- Specification: docs/execution/VEYRAVAULT_DASHBOARD_MEASURED_WINDOW_RESPONSIVE_ROWS_2026-12-01.txt.
+- Evidence: source commit 6ae787105b22447e560b0200929c7b4bf91c8c24; contract commit 88f5977fc171d38872769899d5b51852de08c7a7; checklist append commit a8e9b017f9ff3154b687c978aa2f5e69207c6a7d; implementation record effbe2a6d70aeff2913d6702634504ec8b7e3dac.
+- Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, split-screen screenshots, TalkBack or physical-device validation is claimed.
+- Dashboard data, CloneStore, profiles, Engine, permissions, VPN/network state and persisted application data remain unchanged.
