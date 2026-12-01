@@ -1,0 +1,38 @@
+# VeyraVault Dashboard Responsive Statistics Cards — 2026-12-01
+
+## Status
+SPEC_RECORDED — implementation not started; verification pending.
+
+## Requirement
+Make the Dashboard's two statistics cards (Clone count and Space count) remain readable and balanced on narrow Android windows and with enlarged system font settings. Preserve the current visual language and the five-item bottom navigation.
+
+## Source-backed finding
+DashboardActivity currently places both statistic cards in a permanent horizontal, equal-weight row. Each card contains a 29sp number and a 12sp caption, with no width/font-scale responsive branch. On narrow windows or large accessibility text, the captions and numbers can become cramped. This is a source audit finding; no screenshot/device failure is claimed.
+
+## Approved scope
+- Only adjust the Dashboard statistics-card layout and its presentation sizing if necessary.
+- Keep Clone count and Space count side-by-side on roomy windows at normal font scale.
+- Stack Clone then Space vertically when available screen width is <= 380dp OR system fontScale is >= 1.25.
+- In stacked mode, each card must use MATCH_PARENT width and a consistent 8dp vertical gap.
+- Keep current data sources, asynchronous registry loading, unavailable/error states, labels, values, colors, card backgrounds, and order unchanged.
+- Keep typography readable without forcing a fixed card height; allow captions to wrap.
+- Keep existing five-item bottom navigation and all Dashboard routes unchanged.
+
+## Safety boundaries
+- No changes to CloneStore, registry identity, clone creation/launch, profiles, profile precedence, sessions, Engine, permissions, VPN/network behavior, account/security state, persisted data, or external services.
+- Do not turn unavailable counts into zero or otherwise alter the existing error semantics.
+- Do not modify main, merge PR #4, close PR #4, or convert PR #4 out of Draft.
+- Do not run workflow dispatch as part of this task.
+
+## Acceptance criteria
+1. The source selects vertical layout at <= 380dp or fontScale >= 1.25 and horizontal layout otherwise.
+2. Vertical cards are full-width, ordered Clone then Space, separated by 8dp.
+3. Horizontal cards retain equal weights and the existing 10dp inter-card spacing.
+4. Existing async registry-backed count updates and failure/unavailable behavior remain unchanged.
+5. Existing five navigation destinations and their routing remain unchanged.
+6. A source-contract test covers the new layout branches and preservation requirements.
+7. Implementation and test changes are fetched back from GitHub and recorded here.
+8. Status remains IMPLEMENTED_NOT_VERIFIED until the contract test, Android build, screenshot matrix, and device/accessibility checks have actually run.
+
+## Implementation record
+Pending.
