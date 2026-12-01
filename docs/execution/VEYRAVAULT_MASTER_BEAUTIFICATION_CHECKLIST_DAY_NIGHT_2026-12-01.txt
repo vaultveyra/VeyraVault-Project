@@ -591,3 +591,8 @@ X.7.1 WORKER STARTUP ORDER CONTRACT IMPLEMENTED — 2026-12-01
 [ ] Exact-head Android build/instrumentation.
 [ ] Runtime traces and actual target profile readback across distinct workers and supported process scenarios.
 Status: IMPLEMENTED_NOT_VERIFIED; no test/build/runtime claim.
+
+X.7.2 READBACK RESULT — 2026-12-01
+[S] Exact GitHub readback passed for VaultApp, Engine, CloneProfileLifecycleCallback, CloneRuntimeTrace, ProcessUtils, test_profile_runtime_hook_contract.py, Stage 8.46 and the master checklist. All targeted source-order and host/target identity assertions were present in source.
+[ ] Python contract execution remains pending; source-text readback is not a test pass.
+[ ] Android build, instrumentation and worker runtime proof remain pending.
