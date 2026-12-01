@@ -1093,3 +1093,39 @@ assert "ProfileFieldRegistry.isValidValue(field, value)" in save_validation
 assert "Both effective coordinates are required before editing either coordinate." in save_validation
 assert "FIELD_CARDS_PER_BATCH = 4" in editor
 assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
+
+
+# Profile mutation failure feedback is inline, localized, semantic and behavior-preserving.
+mutation_feedback = editor.split("private void showMutationFailureFeedback(", 1)[1].split(
+    "private void performMutation(View card, Mutation mutation)", 1
+)[0]
+assert "veyra_profile_mutation_feedback" in mutation_feedback
+assert "UiPalette.textPrimary(this)" in mutation_feedback
+assert "editorSurface(UiPalette.accentSurface(this))" in mutation_feedback
+assert "جزئیات خطای ذخیره تنظیمات: " in mutation_feedback
+assert "Profile save error details: " in mutation_feedback
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in mutation_feedback
+assert "if (!(card instanceof LinearLayout)) return;" in mutation_feedback
+
+mutation_flow = editor.split("private void performMutation(View card, Mutation mutation, boolean", 1)[1].split(
+    "private void showGlobalLocationHookSyncResult(", 1
+)[0]
+assert "setCardEnabled(card, false);" in mutation_flow
+assert "setCardEnabled(card, true);" in mutation_flow
+assert "showMutationFailureFeedback(card, failureMessage);" in mutation_flow
+assert "toast(failureMessage);" in mutation_flow
+assert "typedCommitSucceeded" in mutation_flow
+assert "Typed profile was saved, but legacy Runtime synchronization failed: " in mutation_flow
+assert "showLoading();" in mutation_flow
+assert "loadDocuments();" in mutation_flow
+
+hook_feedback = editor.split("private void showGlobalLocationHookSyncResult(", 1)[1].split(
+    "private void setCardEnabled(", 1
+)[0]
+assert "summary.applied" in hook_feedback
+assert "summary.disabled" in hook_feedback
+assert "summary.unsupported" in hook_feedback
+assert "summary.failed" in hook_feedback
+assert "registry was unreadable" in hook_feedback
+assert "Clone Hook synchronization is partial" in hook_feedback
+assert "Global location profile saved; Clone Hook results:" in hook_feedback
