@@ -1288,3 +1288,13 @@ S. PROFILE / SECURITY / PERMISSIONS / DIAGNOSTICS SOURCE AUDIT — 2026-12-01
 - Audit record: docs/execution/VEYRAVAULT_PROFILE_SECURITY_DIAGNOSTICS_VISUAL_AUDIT_2026-12-01.txt; blob 90458cde34680b8c146fd9b7fe31496a56681eae.
 - No production code change was justified by this audit.
 - This is source review only; all these pages remain IMPLEMENTED_NOT_VERIFIED pending contract execution, exact-head CI/build and four-way screenshots/device validation.
+
+
+T. GLOBAL ENVIRONMENT INTERACTIVE SWITCH TARGETS — 2026-12-01
+[I] Added explicit 48dp minimum height to Master Mock GPS, Global Location Inherit and Global Location Enabled checkboxes.
+[I] Extended shared detail visual contract to protect all three target sizes and the existing inherit/enable listeners and mutual-exclusion behavior.
+- Spec: docs/execution/VEYRAVAULT_GLOBAL_ENVIRONMENT_CHECKBOX_TARGETS_2026-12-01.txt.
+- Source commit: 0699ebdcfd525e6e59e9baaf9ed22abfcb9dfe5f; blob ce9f4df34d4896c1efbb47e118a7d2f2c8005bed.
+- Contract commit: 4f95d70fcdae17a2795576298571f9f972640061; blob 6f60f2b9fc7b56d23b2f144605532cc24791b197.
+- Structural GitHub readback PASS. Contract execution, exact-head CI/build and screenshots remain pending.
+- Global Environment remains IMPLEMENTED_NOT_VERIFIED.
