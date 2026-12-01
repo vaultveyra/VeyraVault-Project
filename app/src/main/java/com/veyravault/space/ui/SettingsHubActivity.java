@@ -1,6 +1,7 @@
 package com.veyravault.space.ui;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -45,6 +46,18 @@ public class SettingsHubActivity extends BaseActivity {
         backdrop.setCornerRadius(dp(22));
         backdrop.setStroke(dp(1), UiPalette.border(this));
         return backdrop;
+    }
+
+    private android.graphics.drawable.Drawable rowSurface(boolean featured) {
+        android.graphics.drawable.GradientDrawable content = roundStroke(
+                featured ? UiPalette.accentSurface(this) : UiPalette.surface(this),
+                featured ? UiPalette.accent(this) : UiPalette.border(this),
+                dp(18));
+        // RippleDrawable uses the mask's alpha only; its white fill is never drawn as card content.
+        android.graphics.drawable.GradientDrawable mask =
+                roundFill(android.graphics.Color.WHITE, dp(18));
+        return new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(UiPalette.accentSurface(this)), content, mask);
     }
 
     private int dp(int value) {
@@ -321,6 +334,10 @@ public class SettingsHubActivity extends BaseActivity {
         LinearLayout card = createCard();
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setBackground(rowSurface(featured));
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setMinimumHeight(dp(76));
         ImageView icon = new ImageView(this);
         icon.setImageResource(com.veyravault.space.R.drawable.ic_vv_settings_backup);
         icon.setColorFilter(UiPalette.accent(this));
@@ -389,9 +406,6 @@ public class SettingsHubActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(8);
         root.addView(card, params);
-        if (featured) {
-            card.setBackground(roundStroke(UiPalette.accentSurface(this), UiPalette.accent(this), dp(18)));
-        }
     }
 
     private LinearLayout createCard() {
