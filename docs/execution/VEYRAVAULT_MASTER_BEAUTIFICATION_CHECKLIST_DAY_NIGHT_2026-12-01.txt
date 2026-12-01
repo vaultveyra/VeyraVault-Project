@@ -273,3 +273,14 @@ K. DASHBOARD DATE-REFRESH LIFECYCLE FOLLOW-UP — 2026-12-01
 - Dashboard remains [I] IMPLEMENTED_NOT_VERIFIED. No CloneStore, profile, account, session, credential, token, cookie, media, Engine, network or VPN behavior is to be changed by this follow-up.
 - Dashboard spec commit: 08b058f76936388bbcadca6ae6f92f9d9cab118a.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+L. DASHBOARD DATE-REFRESH LIFECYCLE IMPLEMENTED — 2026-12-01
+- [I] DashboardActivity now schedules its two city-date refresh tasks onResume(), cancels pending callbacks onPause(), and retains onDestroy() cleanup. Immediate date rendering at creation is preserved.
+- [I] scripts/test_dashboard_clocks_device_info_contract.py now includes lifecycle source-contract assertions alongside the 24h/12h clock, IANA time-zone, Android device facts, async registry counts and navigation preservation assertions.
+- Source blob: d0166d0ed9f6b5183ccac718a42f5d5ad3255682. Test blob: 44a48b3a62a4ff4027e0a5be26fac7fb5f57e472.
+- Source/test commit before documentation: f75d3d535aeffbdbcd20164e631316c70dba639e. Dashboard spec update: 9414457f5465d3177359e30eea5f6ec4306a70b5.
+- Targeted source readback assertions passed. The Python script has not been executed; no CI, Android build, instrumentation, screenshot matrix or device evidence exists. Dashboard remains [I] IMPLEMENTED_NOT_VERIFIED, not [V].
+- [ ] Execute exact-head automated tests and Android build when Actions execution is available.
+- [ ] Complete Dashboard Day/Night x Persian/English screenshots, narrow-screen/font-scale and interaction review.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No app data, CloneStore, reservation, account, credential, session, token, cookie, media or Engine state changed.
