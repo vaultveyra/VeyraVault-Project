@@ -256,8 +256,8 @@ assert "int btnW = Math.max(dp(1), availableActionWidth / actionColumns);" in sh
 assert "sheetScroll.addView(root" in sheet_block
 assert "sheet.setContentView(sheetScroll);" in sheet_block
 
-action_start = source.index("    private View makeSheetActionBtn(CloneStore.CloneEntry item, int iconResource, String label,")
-action_end = source.index("\\n    private ", action_start + 20)
+action_start = source.index("    private View makeSheetActionBtn(CloneStore.CloneEntry item, int iconResource, String label,\n                                    int width, View.OnClickListener listener, boolean warning)")
+action_end = source.index("\n    private ", action_start + 20)
 action_block = source[action_start:action_end]
 assert "wrap.setMinimumHeight(dp(104));" in action_block
 assert "tileParams.width = Math.max(dp(1), width - dp(8));" in action_block
