@@ -27,3 +27,13 @@ Acceptance criteria
 
 Safety boundaries
 No changes to main, PR lifecycle, clone provisioning/launch, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, permissions, VPN or persisted data.
+
+
+Implementation record — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED
+- DashboardActivity.java changed in commit 187fcf5b43c6f8f70594c1b7696db6b65eb406f9; resulting source blob: e54896703b6697a7feb35fd620ebc43f0c83e221.
+- On width <= 380dp or system fontScale >= 1.25, the two cards now stack vertically and each receives MATCH_PARENT width, with 8dp separation.
+- On wider screens at normal font scale, the original weighted horizontal two-column presentation remains.
+- Tehran-first / New York-second ordering and all TextClock, IANA timezone, time/date format and refresh lifecycle code are preserved.
+- Dashboard source-contract test extended in commit b2d3a8092d5efced3add34ff0ef64a1ad7e0cc28; resulting test blob: d9ca0673e1a03a9170d75157c5f5f75b2761d249.
+- No contract execution, Android build, CI, screenshot, accessibility scan or device validation has yet been performed. Exact source/test readback and responsive screenshot matrix remain required before VERIFIED.
