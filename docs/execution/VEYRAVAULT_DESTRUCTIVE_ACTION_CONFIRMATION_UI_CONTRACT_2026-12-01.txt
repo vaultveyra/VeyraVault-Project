@@ -1,0 +1,34 @@
+VEYRAVAULT DESTRUCTIVE ACTION CONFIRMATION UI CONTRACT — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Protect users from accidental destructive Clone actions through clear, bilingual confirmation-dialog contracts without changing operation behavior.
+
+Audited current UI
+1. Clear Clone data dialog has a permanent-action title, detailed Persian/English consequences, Cancel, and explicit Clear Clone data confirmation.
+2. Uninstall Clone dialog has a permanent-uninstall title, data-loss warning, Cancel, and explicit Uninstall Clone confirmation.
+3. Batch uninstall final confirmation includes selected count and a per-Clone / per-Space target list, irreversible/data-loss warning, Cancel, and explicit Confirm uninstall action.
+4. Existing EngineOperationQueue dispatch and CloneStore/registry handling must remain unchanged.
+
+Work
+Add source-contract assertions in scripts/test_spaces_cards_ui_contract.py for these existing safety UI properties. Include source-scoped checks that dialogs retain both negative/cancel and positive/destructive actions and that batch confirmation enumerates selected targets and count. Do not alter production source.
+
+Scope
+- Modify only the Spaces contract test and master beautification checklist and roadmap.
+- Preserve all current dialog copy, callback bodies, operation ordering, and registry behavior.
+- Add assertions for Persian/English branches and destructive intent labels.
+
+Safety
+- Never invoke or simulate Clear Data, Uninstall, Batch Uninstall or Stop actions.
+- No production source changes.
+- No changes to CloneStore, Clone registry, Clone identity, clones, reservations, profiles, accounts, credentials, sessions, tokens, cookies, app data, Engine behavior, permissions, VPN/network or persisted state.
+- Keep PR #4 open, Draft, unmerged, base main. Do not modify main or dispatch workflows.
+
+Acceptance criteria
+1. Contract verifies explicit warning titles and consequence copy in both locales for Clear Data and Uninstall.
+2. Contract verifies Cancel and explicit positive destructive action labels.
+3. Batch final confirmation verifies selected count, target enumeration including Space number, irreversible warning, Cancel and explicit confirmation.
+4. Existing callbacks and production source remain unchanged.
+5. GitHub readback confirms all changed files.
+6. No execution/CI/build/device verification is claimed unless performed; status remains IMPLEMENTED_NOT_VERIFIED.
