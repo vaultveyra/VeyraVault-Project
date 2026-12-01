@@ -441,3 +441,17 @@ W. SETTINGS BACKUP PLACEHOLDER STATUS AFFORDANCE — SPEC FIRST — 2026-12-01
 - [ ] Execute focused Python contract, exact-head Android build, Day/Night x Persian/English screenshots, narrow-width/font-scale and accessibility review before VERIFIED.
 - No backup/restore implementation, data access, permissions, persistence or profile/runtime behavior changes are permitted.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+W.1 SETTINGS BACKUP PLACEHOLDER STATUS IMPLEMENTED — 2026-12-01
+- [I] Added localized “Coming soon / به‌زودی” passive status pill using semantic secondary surface/text tokens.
+- [I] Kept the placeholder non-clickable and non-focusable; existing future-only explanation, card placement and accessibility description remain intact.
+- [I] Extended scripts/test_settings_detail_visual_system_contract.py for localized status, theme tokens, passive behavior, no navigation and preserved explanation.
+- [I] GitHub source readback assertions pass for all scoped markers. This is not execution of the Python contract, Android build, screenshot or device evidence.
+- Commits: source 8a9faf47c8778650001c3b7094d4eb55cce927dd; contract dc2527bd042d3d0469d3be5209645fb6e0c4c0f5; documentation implementation record pending this commit.
+- [ ] Execute focused Settings Python contract and broader source-contract suite at exact HEAD.
+- [ ] Exact-head CI, Android build/instrumentation, API 21/27 compatibility.
+- [ ] Day/Night x Persian/English, narrow-width, font-scale and accessibility screenshots/review.
+- [ ] Release APK/signing audit and final physical-device validation.
+- Settings remains [I] IMPLEMENTED_NOT_VERIFIED; no [V] assigned.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No backup/restore or user-data operations added.
