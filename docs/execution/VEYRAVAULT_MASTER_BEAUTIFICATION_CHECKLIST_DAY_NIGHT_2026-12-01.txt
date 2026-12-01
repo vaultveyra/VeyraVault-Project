@@ -554,6 +554,7 @@ X.6.1 PER-WORKER LIFECYCLE TRACE CORRELATION IMPLEMENTED — 2026-12-01
 [I] CloneRuntimeTrace now emits distinct target process and optional hostProcess fields; existing trace callers remain compatible.
 [I] CloneProfileLifecycleCallback captures the host process once at pre-Application callback entry and reuses it for the :pN worker boundary check and all pre-create milestones.
 [I] Target Application before/after onCreate traces also include hostProcess while preserving target process identity.
+[I] Engine registration events and callback milestones both use hostProcess for the host :pN identity; callback process remains the Engine-supplied target process.
 [I] Existing sanitization/bounded Logcat behavior, Provider PID -> ProcessRecord authorization, Clone package/user identity, ProfileRuntimeStatusStore schema and Engine callback behavior are unchanged by source review.
 [I] Focused Python source-contract assertions added for host/target process separation and trace correlation.
 [I] GitHub source readback confirms source and test markers; this is not Python execution, Android build, emulator/device runtime proof or worker registration validation.
