@@ -56,6 +56,9 @@ jobs:
       - name: Test Stage 8.52 Process Manager PID-list source audit
         run: python3 scripts/test_stage_8_52_process_manager_pid_lock_audit.py
 
+      - name: Test Stage 8.53 Process Manager call-graph source audit
+        run: python3 scripts/test_stage_8_53_process_manager_call_graph_audit.py
+
       - name: Test Stage 8.37 AccountManager TokenCache virtual-user scope patch
         run: python3 scripts/test_stage_8_37_account_manager_token_user_scope.py
       - name: Test Stage 8.38 read-only AccountManager numeric user-ID inventory
