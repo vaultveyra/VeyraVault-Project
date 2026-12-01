@@ -370,6 +370,25 @@ assert "getAvailableSpacesContentWidth(48)" in action_grid
 assert "int minimumActionTileWidth = dp(112);" in action_grid
 assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in action_grid
 
+# Clone tile labels stay inside each responsive cell, including narrow 5-column grids.
+clone_cell_start = main.index("    private View buildCloneCell(")
+clone_cell_end = main.index("\n    private ", clone_cell_start + 30)
+clone_cell = main[clone_cell_start:clone_cell_end]
+assert "labelRow.setGravity(Gravity.CENTER_VERTICAL);" in clone_cell
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in clone_cell
+assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell
+assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell
+assert "new LinearLayout.LayoutParams(dp(48), dp(48))" in clone_cell
+assert "nameTv.setMinWidth(0);" in clone_cell
+assert "nameTv.setMaxLines(2);" in clone_cell
+assert "nameTv.setEllipsize(TextUtils.TruncateAt.END);" in clone_cell
+assert "nameTv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);" in clone_cell
+assert "new LinearLayout.LayoutParams(\n                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)" in clone_cell
+assert "nameTv.setSingleLine(true);" not in clone_cell
+assert "labelRow.setOnClickListener" in clone_cell
+assert "overflowTarget.setOnClickListener(v -> showCloneConfigBottomSheet(item));" in clone_cell
+assert "launchRepository.launchClone(item.packageName, item.userId, outcome ->" in clone_cell
+
 # Shared detail-header back affordance is a bundled vector in a 48dp accessible target.
 assert "ImageView back = new ImageView(this);" in base
 assert "R.drawable.ic_vv_nav_chevron_right" in base
