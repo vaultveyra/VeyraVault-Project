@@ -835,3 +835,21 @@ X.19 FOLLOW-UP — INDIRECT PID LOCK EDGE
 [ ] Complete full call graph / reverse-edge search and Binder callback re-entry review.
 [ ] Decide one ownership policy for mPidsSelfLocked and mProcessMap; no lock patch before design review.
 Status: SOURCE_REVIEWED / IMPLEMENTED_NOT_VERIFIED; no runtime deadlock or race claim.
+
+
+X.20 STAGE 8.53 — PROCESS MANAGER CALL-SITE / PROCESS-MAP / CALLBACK INVENTORY — 2026-12-01
+[S] Re-read immutable pinned BProcessManagerService.java at ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+[S] Confirmed direct mProcessMap accesses in startProcessLocked, onProcessDie, findProcessRecord, killAllByPackageName, killPackageAsUser and getPackageProcessAsUser; monitor regimes are not uniform.
+[S] Confirmed restartAppProcess holds mProcessLock and calls findProcessByPid; this adds another source-proven mProcessLock -> mPidsSelfLocked path.
+[S] Search surfaced killPackageAsUser callers in BPackageManagerService, killAllByPackageName callers in Settings and BPackageManagerService, findProcessByPid callers in Activity/Notification/Package/Account services, and getPackageProcessAsUser caller in BActivityManagerService; exact caller method bodies and lock contexts remain to be inspected.
+[~] Stage 8.46 section 35 specifies complete read-only inventory, fail-closed audit, callback boundary review and acceptance criteria.
+[ ] Fetch and inspect every discovered caller method body; identify enclosing lock and callback/re-entry edges.
+[ ] Enumerate every direct mProcessMap and mPidsSelfLocked access across pinned Process Manager source and prepared transform.
+[ ] Review every external/Binder/provider/platform/process/filesystem call made under mProcessLock.
+[ ] Build a source-proven lock graph and document unresolved edges; do not claim global deadlock freedom.
+[ ] Implement fail-closed read-only source audit and isolated positive/negative fixtures.
+[ ] Wire audit and tests into immutable pinned-source preparation workflow.
+[ ] Execute Stage 8.53 and prior Stage 8.52/8.51/8.50/8.49/8.48/8.20 tests on exact PR HEAD.
+[ ] Actual Android build, instrumentation, runtime concurrency and physical-device validation remain separate and unverified.
+Status: SPECIFIED / IN PROGRESS; source review partial; no production Process Manager behavior changed.
+Safety: read-only analysis only; no Engine, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
