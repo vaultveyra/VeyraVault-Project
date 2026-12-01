@@ -1475,3 +1475,14 @@ AG. DASHBOARD RESPONSIVE CLOCK CARDS — 2026-12-01
 [I] Specification and implementation record: docs/execution/VEYRAVAULT_DASHBOARD_RESPONSIVE_CLOCK_CARDS_2026-12-01.txt.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact GitHub readback required and then source-contract execution, Android build, screenshot matrix (narrow/wide × normal/large font × Persian/English × light/dark) and device checks.
 - No changes to Dashboard data, navigation, CloneStore, Engine, profiles, sessions, permissions, VPN or persisted data.
+
+
+AH. DASHBOARD RESPONSIVE STATISTICS CARDS — 2026-12-01
+[I] Source-backed issue: Clone and Space count cards were permanently horizontal, with no narrow-window or enlarged-font branch.
+[I] DashboardActivity now stacks Clone then Space cards when width <= 380dp OR fontScale >= 1.25; each card is MATCH_PARENT width with an 8dp vertical gap. Roomy screens retain the original equal-weight horizontal pair and 10dp inter-card spacing.
+[I] Async registry-backed count loading, unavailable/error states, card labels/order, and the five navigation routes remain unchanged.
+[I] Focused assertions added to scripts/test_dashboard_clocks_device_info_contract.py.
+[I] Spec: docs/execution/VEYRAVAULT_DASHBOARD_RESPONSIVE_STATS_CARDS_2026-12-01.txt.
+- Evidence: source commit b7ec921df09029b52bfd8824b0e918c7576ca258 (blob fa8bca2f46e38177371757a65ff8f6a281e98dec); contract commit 81e0b220edf7678bb015aecb642cc2cd4f524be7 (blob 1ea8cd82d201e15ce29efa2537019132eb090237).
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/test readback completed; Python contract execution, exact-head CI/build, Day/Night x RTL/LTR screenshots, narrow-width/font-scale rendering, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, profile, session, Engine, permission, VPN/network, or persisted-data behavior changed.
