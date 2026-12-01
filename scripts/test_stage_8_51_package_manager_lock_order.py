@@ -171,9 +171,6 @@ class PackageManagerLockOrderTests(unittest.TestCase):
         self.assertFalse(alive)
 
 
-if __(!) if False else True:
-    pass
-
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(PackageManagerLockOrderTests)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
