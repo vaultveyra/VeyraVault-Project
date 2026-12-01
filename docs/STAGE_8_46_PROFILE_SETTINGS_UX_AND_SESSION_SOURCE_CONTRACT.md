@@ -445,3 +445,37 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - Retained the assertion that callback profile mutation is guarded by the exact `:pN` host worker check.
 - This is a local-source regression contract. It does not vendor or dynamically execute upstream Bcore; pinned Engine ordering was separately source-reviewed in section 21.
 - Exact GitHub source/test/spec/checklist readback: PASS. Python execution, Android build, instrumentation, worker runtime traces and device validation remain pending.
+
+
+## 23. Worker allocation, reuse and process-death source audit — pinned Engine revision — 2026-12-01
+
+STATUS: SOURCE_REVIEWED; runtime proof remains pending.
+
+Pinned source: `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820`.
+Files reviewed: `BProcessManagerService.java`, `ProcessRecord.java`, `BActivityManagerService.java`, and the previously reviewed `BActivityThread.java` lifecycle path.
+
+### Findings
+1. `startProcessLocked(packageName, processName, userId, bpid, callingPid)` resolves the package ApplicationInfo and computes the virtual UID from the package AppId plus virtual userId. Its active process map is nested by that virtual UID and target processName. This keeps process records scoped by the package-derived app identity, virtual user and target process name; it is not keyed by numeric userId alone.
+2. For the normal `bpid == -1` path, an existing record for the same virtual UID + target processName is reused after waiting for initialization when needed, provided its `bActivityThread` is available. The existing Worker process therefore retains its process-local `BlackBoxCore` singleton and lifecycle callback list across that same-record reuse.
+3. When no reusable record exists, `getUsingBPidL()` enumerates Android running host processes, parses the numeric `:pN` slot, and selects the first slot not currently present in that running-process set, bounded by `ProxyManifest.FREE_COUNT`. It does not choose an occupied live slot for a different process record. If all slots are occupied, it returns -1 and startup throws “No processes available”.
+4. A new `ProcessRecord` stores package ApplicationInfo, target processName, virtual userId, virtual UID/appId and selected bpid. The record's client config passes packageName, target processName, userId and bpid to the Worker Provider initialization path.
+5. The client Binder is linked to death. On Binder death, `onProcessDie` removes the record from the package/user process map and PID list and removes the proc cmdline record. The source does not establish an independent durable worker-readiness state; the running OS process list remains the slot-allocation guard.
+6. The restart path can pass the parsed current `:pN` slot back into `startProcessLocked` when the caller PID no longer maps to a ProcessRecord. This is a distinct explicit-bpid path and should be covered by runtime/process-death validation; source review alone does not establish all race outcomes around Binder death, stale process visibility or OEM process reporting.
+7. Distinct target process names for one package/user are separate ProcessRecord entries and may be hosted by separate Worker slots. Each Worker is a separate host process and must instantiate VaultApp and register its own process-local callback. A callback registration in one Worker does not cover another Worker.
+
+### Consequences for VeyraVault callback evidence
+- Same package + same virtual user + same target process may legitimately reuse an existing live Worker; do not require a new registration event for every relaunch if the same process remains alive. Require a matching callback-entry event for each actual bind/lifecycle invocation being evaluated.
+- A newly allocated or restarted Worker must emit its own registration outcome. Its callback-entry trace must carry the identical `hostProcess=:pN` and the expected package/user/target process.
+- A distinct target secondary process must be validated independently; do not assume the main target process callback proves secondary-process callback execution.
+- Registration success without a subsequent callback-entry event proves only that the callback was registered in that host process, not that a target app bind reached it.
+- A historical status-store row is not worker liveness, not proof of current process reuse, and not proof that the latest launch executed the callback.
+- The current trace does not include a unique bind-attempt correlation ID. Repeated lifecycle calls for the same package/user/process may therefore be distinguishable only by ordered event timing and process metadata; do not claim exact launch-attempt correlation from these fields alone.
+
+### Next evidence gates
+- Execute the focused and broader source-contract tests, then exact-HEAD Android build/instrumentation.
+- On runtime evidence, exercise: first launch into a free Worker; relaunch into the same live package/user/process Worker; a distinct secondary target process; Worker death followed by restart; and two different package/user identities without assuming numeric userId uniqueness across packages.
+- For every scenario, pair host Worker registration outcome with callback-entry and target lifecycle/readback milestones, preserving package + user + target process + host Worker identity. Verify that same-slot reuse does not leak a previous Clone's process-scoped profile.
+- Capture only sanitized technical process metadata. Do not inspect third-party app content, accounts, messages, credentials, tokens, cookies or private app data.
+- Do not add a persistent readiness registry, launch gate, retry loop, Engine lifecycle mutation, worker-pool change or status-store schema change on the basis of source review alone.
+
+Safety: no Engine/Bcore/manifest/Provider lifecycle code, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data or main branch changed. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
