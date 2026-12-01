@@ -1843,7 +1843,7 @@ private TextView title() {
                     ? (fa ? "فعال" : "Enabled")
                     : (fa ? "غیرفعال" : "Disabled");
         } else if (coordinate && result.value instanceof Number) {
-            Locale locale = fa ? Locale.forLanguageTag("fa-IR") : Locale.US;
+            Locale locale = fa ? new Locale("fa", "IR") : Locale.US;
             NumberFormat format = NumberFormat.getNumberInstance(locale);
             format.setGroupingUsed(false);
             format.setMaximumFractionDigits(6);
