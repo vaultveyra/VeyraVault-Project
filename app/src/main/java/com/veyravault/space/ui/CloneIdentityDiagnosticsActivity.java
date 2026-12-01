@@ -168,7 +168,7 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         if (failure != null) {
             TextView reason = new TextView(this);
             reason.setText((fa ? "علت: " : "Reason: ") + failure.getClass().getSimpleName());
-            reason.setTextSize(11f);
+            reason.setTextSize(12f);
             reason.setTextColor(UiPalette.textSecondary(this));
             rows.addView(reason);
         }
@@ -298,7 +298,7 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         scopeNote.setText(fa
                 ? "این گزارش فقط شناسه‌های عددی را مقایسه می‌کند. هیچ کلید AccountManager به یک package یا Clone مشخص منتسب نمی‌شود و هیچ رمز، نام حساب، userData یا Token خوانده نمی‌شود."
                 : "No AccountManager key is attributed to a package or specific Clone. This report compares numeric IDs only and does not read account names, passwords, userData or tokens.");
-        scopeNote.setTextSize(11f);
+        scopeNote.setTextSize(12f);
         scopeNote.setTextColor(UiPalette.textSecondary(this));
         scopeNote.setPadding(0, dp(10), 0, dp(10));
         rows.addView(scopeNote);
@@ -359,7 +359,7 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
 
         TextView detail = new TextView(this);
         detail.setText(detailText);
-        detail.setTextSize(11f);
+        detail.setTextSize(12f);
         detail.setTextColor(UiPalette.textSecondary(this));
         detail.setPadding(0, dp(8), 0, 0);
         card.addView(detail);
@@ -400,7 +400,7 @@ public final class CloneIdentityDiagnosticsActivity extends BaseActivity {
         detail.setText(fa
                 ? "این بسته‌ها در محدوده userId یکسان موتور قرار می‌گیرند. هیچ اصلاح یا پاکسازی خودکاری انجام نشده است."
                 : "These packages resolve to the same Engine virtual-user scope. No automatic repair or cleanup was performed.");
-        detail.setTextSize(11f);
+        detail.setTextSize(12f);
         detail.setTextColor(UiPalette.textSecondary(this));
         detail.setPadding(0, dp(10), 0, 0);
         card.addView(detail);
