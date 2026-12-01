@@ -1176,12 +1176,24 @@ private TextView title() {
                         : " · Current process liveness is not proven; raw observed values are not stored.");
     }
 
+    private void styleRuntimeStatusCard(TextView view, String message,
+                                         int minimumHeightDp, String accessibilityLabel) {
+        view.setText(message);
+        view.setTextSize(12f);
+        view.setTextColor(UiPalette.textPrimary(this));
+        view.setPadding(dp(12), dp(10), dp(12), dp(10));
+        view.setLineSpacing(dp(3), 1f);
+        view.setMinHeight(dp(minimumHeightDp));
+        view.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+        view.setFocusable(true);
+        view.setFocusableInTouchMode(true);
+        view.setContentDescription(accessibilityLabel + message);
+        view.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
     private TextView runtimeStatusSummary() {
         TextView info = new TextView(this);
-        info.setTextSize(11f);
-        info.setTextColor(UiPalette.textSecondary(this));
-        info.setPadding(dp(12), dp(10), dp(12), dp(10));
-        info.setBackgroundResource(com.veyravault.space.R.drawable.bg_card_rounded);
 
         String message;
         if (runtimeStatusUnavailable) {
@@ -1204,7 +1216,8 @@ private TextView title() {
                     + (fa ? " · این سابقه، زنده‌بودن فعلی پردازه را ثابت نمی‌کند."
                             : " · This is historical evidence, not proof that the process is still alive.");
         }
-        info.setText(message);
+        styleRuntimeStatusCard(info, message, 68,
+                fa ? "خلاصه وضعیت بازخوانی Runtime: " : "Runtime readback summary: ");
         return info;
     }
 
@@ -1274,7 +1287,8 @@ private TextView title() {
                 message += "\n" + (fa ? "جزئیات: " : "Detail: ") + locationHookResult.detail;
             }
         }
-        locationHookStatusView.setText(message);
+        styleRuntimeStatusCard(locationHookStatusView, message, 76,
+                fa ? "وضعیت Hook موقعیت مکانی همین Clone: " : "This Clone's location Hook status: ");
     }
 
     private void addSummary(Map<String, ProfileDocumentResolver.FieldResult> resolved,
@@ -1486,12 +1500,12 @@ private TextView title() {
 
         if (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED) {
             TextView observedResult = new TextView(this);
-            observedResult.setText(observedRuntimeResultSummary(field.key));
-            observedResult.setTextSize(11f);
-            observedResult.setTextColor(UiPalette.textSecondary(this));
-            observedResult.setPadding(0, 0, 0, dp(8));
-            styleProfileMetadataText(observedResult);
-        card.addView(observedResult);
+            String observedMessage = observedRuntimeResultSummary(field.key);
+            styleRuntimeStatusCard(observedResult, observedMessage, 56,
+                    fa ? "نتیجه بازخوانی Runtime برای همین Clone و همین فیلد: "
+                            : "Runtime readback for this Clone and this field: ");
+            observedResult.setTextSize(11.5f);
+            card.addView(observedResult);
         }
 
         if (state != null) {
