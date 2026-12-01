@@ -71,10 +71,24 @@ public final class ProfileRuntimeApplier {
         return locale.toLanguageTag();
     }
 
+    /**
+     * Reads the primary resource locale without invoking the deprecated field on API 24+.
+     * API 21–23 retain the legacy field because Configuration.getLocales() is unavailable.
+     */
+    @SuppressWarnings("deprecation")
+    static Locale readPrimaryLocale(Configuration configuration) {
+        if (configuration == null) return null;
+        if (Build.VERSION.SDK_INT >= 24) {
+            android.os.LocaleList locales = configuration.getLocales();
+            return locales == null || locales.isEmpty() ? null : locales.get(0);
+        }
+        return configuration.locale;
+    }
+
     private static String readResourceLocaleTag(Context packageContext) {
         if (packageContext == null) return null;
         Configuration configuration = packageContext.getResources().getConfiguration();
-        return configuration == null ? null : localeTag(configuration.locale);
+        return localeTag(readPrimaryLocale(configuration));
     }
 
     /**
@@ -193,7 +207,7 @@ public final class ProfileRuntimeApplier {
     }
 
     private static String readSystemLocaleTag() {
-        Locale locale = Resources.getSystem().getConfiguration().locale;
+        Locale locale = readPrimaryLocale(Resources.getSystem().getConfiguration());
         if (locale == null || locale.getLanguage() == null || locale.getLanguage().isEmpty()) return null;
         return locale.toLanguageTag();
     }
