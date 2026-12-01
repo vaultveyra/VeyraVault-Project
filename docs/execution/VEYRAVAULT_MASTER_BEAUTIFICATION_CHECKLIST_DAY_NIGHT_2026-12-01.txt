@@ -967,3 +967,12 @@ Status: SPEC_RECORDED; corrective implementation pending.
 - Next: move the negative condition to a standalone assert-not-in-dashboard immediately after the marker loop. Keep the two correct positive clock-format markers and all other assertions unchanged.
 - Test execution and exact-head CI remain pending. Dashboard is not VERIFIED; do not mark complete.
 - No production/runtime or persisted user data changed. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+I.4 PREMIUM DASHBOARD ASSERTION PLACEMENT CORRECTION — IMPLEMENTED_NOT_VERIFIED
+- Corrective test-only commit: 4042088919e4c7b26dc87bf6b842711aec760675.
+- File: scripts/test_dashboard_premium_design_contract.py; misplaced boolean removed from tuple and standalone negative assertion placed after the marker loop. Correct 24h HH:mm:ss and 12h h:mm:ss a positive markers remain.
+- Readback blob: 34577ea0adb5b45a3e5a74ed6febc82515d822bd; targeted structure checks passed.
+- PR #4 direct API readback: OPEN + DRAFT + UNMERGED; base main; exact head 4042088919e4c7b26dc87bf6b842711aec760675. main untouched.
+- Exact-head Actions query: zero runs; commit status pending with no statuses. Python tests, Android build, emulator, APK and screenshot matrix NOT RUN.
+- Dashboard remains IMPLEMENTED_NOT_VERIFIED. Next required gate: execute scripts/test_dashboard_clocks_device_info_contract.py and scripts/test_dashboard_premium_design_contract.py on a verified checkout, then exact-head CI/build and four-state Day/Night × Persian/English visual QA. Do not mark page complete.
+- No production/runtime or persisted user data changed.
