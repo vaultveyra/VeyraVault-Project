@@ -560,3 +560,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_GMS_STATUS_CHIP_SEMANTIC_VISUALS_2026-12-01.txt.
 - Evidence: MainActivity blob 6efc52a637677a85fa607a9e595d16348618db15; Spaces card contract blob aed4f2f32a7375f21f154e780380eb60700c75b3; checklist append commit 1f9e9ac38dace523df71ae3e8a035f0831a9bc5e.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/test readback only; Python execution, CI/build, screenshots, TalkBack and physical-device validation pending.
+
+
+48. SPACES CLONE TILE LABEL HIERARCHY — 2026-12-01
+- PHASE 2 / Spaces: give Clone display names primary semantic text priority and add 2dp line spacing for wrapped names.
+- Preserve 12sp size, two-line maximum, END ellipsis, gravity, weighted width, labels, Clone identity, icon/badge, launch/configuration actions and accessibility descriptions.
+- Extend scripts/test_spaces_cards_ui_contract.py with scoped source assertions.
+- Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_TILE_LABEL_HIERARCHY_2026-12-01.txt.
+- Evidence: MainActivity blob d0d45287b4159777d09fd8c47d03bfdf0a6b411c; Spaces card contract blob f519d6bdec91809deb91146158fce3f2863f60d0; master checklist append commit a222b3ceaec6aba0e3a72ba9d4adfe5be37af878.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation pending.
