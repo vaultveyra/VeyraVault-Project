@@ -66,9 +66,29 @@ public class VaultApp extends Application {
             });
         }
 
-        // Register the lifecycle callback in every BlackBox host process. Profile reads are
-        // routed back to the default process through the non-exported runtime provider.
-        Engine.registerCloneProfileLifecycleCallback(this);
+        // Each BlackBox host process owns its own Engine callback list. Record the
+        // registration result explicitly; this is diagnostic only and never gates launch.
+        String hostProcessName = safeHostProcessName();
+        boolean lifecycleCallbackRegistered =
+                Engine.registerCloneProfileLifecycleCallback(this);
+        String lifecycleDiagnostic = Engine.getProfileLifecycleDiagnostic();
+        if (lifecycleCallbackRegistered) {
+            Log.i(TAG, "Clone lifecycle callback registered for host process "
+                    + hostProcessName + " (" + lifecycleDiagnostic + ")");
+        } else {
+            Log.e(TAG, "Clone lifecycle callback registration failed for host process "
+                    + hostProcessName + " (" + lifecycleDiagnostic + ")");
+        }
+    }
+
+    private String safeHostProcessName() {
+        try {
+            String processName = ProcessUtils.currentProcessName(this);
+            return processName == null || processName.trim().isEmpty()
+                    ? "unknown" : processName;
+        } catch (RuntimeException unavailable) {
+            return "unknown";
+        }
     }
 
     public static VaultApp get() {
