@@ -1,0 +1,39 @@
+VEY RAVAULT PROFILE FIELD ACTIONS ACCESSIBILITY POLISH — 2026-12-01
+ITEM 73 — SPECIFICATION FIRST
+
+Initial status: NOT STARTED.
+
+Purpose
+Improve clarity and accessibility of the three profile-card actions (Save Override, Use Global / Safe Default, and Clone Safe Default) while preserving their existing semantics and responsive layout.
+
+Audited baseline
+- styleProfileAction() already provides 48dp minimum height, bold 13sp text, rounded 14dp surfaces and semantic primary/secondary/tertiary palette.
+- Save and reset actions share equal width in the horizontal layout; they stack when screenWidthDp <= 360 or fontScale >= 1.25f.
+- Clone Safe Default is a separate full-width tertiary action when the field defines a safe default.
+- Action buttons currently rely mainly on visible labels; explicit per-field accessibility descriptions are missing.
+- Horizontal equal-weight buttons have no explicit inter-button breathing room.
+
+Required implementation
+1. Add localized content descriptions to Save Override and reset buttons. Include the action meaning and displayFieldLabel(field), without changing visible labels or callbacks.
+2. Add localized content description to the optional Clone Safe Default action, identifying that it sets the safe default for the named field and this Clone only.
+3. Preserve existing primary/secondary/tertiary visual distinction, palette, 48dp minimum height, typography, rounded surfaces and visible labels.
+4. In the horizontal action row, add a small 4dp horizontal gap by using symmetric 2dp side margins on both equal-weight buttons. Preserve equal weights and current vertical stacking behavior.
+5. Preserve stacked layout threshold, full-width button sizing, 6dp vertical separation and existing 8dp action-row top margin.
+6. Do not change any onClick callback, validation, save/reset implementation, repository call, persistence, Clone/global precedence, or Safe Default semantics.
+7. Extend scripts/test_profile_document_editor_contract.py with scoped assertions for the localized content descriptions, equal-weight horizontal spacing and preserved stacked dimensions.
+
+Safety constraints
+- No changes to ProfileDocumentResolver, Clone → Global → Safe Default precedence, ProfileDocument, ProfileStore, AsyncCloneRepository, CloneStore, Engine, runtime application, permissions, VPN/network, accounts, sessions, credentials, tokens, cookies or persisted data.
+- No changes to main. PR #4 must remain open, Draft, and unmerged.
+- Source assertions do not prove actual TalkBack or rendered visual behavior.
+
+Acceptance criteria
+- Exact source readback confirms all three actions have localized field-aware accessibility descriptions.
+- Horizontal buttons retain equal weight with a modest 4dp combined gap.
+- Narrow/large-font stacked layout, visible labels, styles, callbacks and semantics remain intact.
+- Contract assertions cover the new accessibility and spacing rules without weakening previous assertions.
+- Exact-HEAD readback confirms source, contract, specification, checklist and roadmap.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, TalkBack and physical-device validation.
+
+Implementation record
+NOT STARTED.
