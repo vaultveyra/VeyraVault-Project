@@ -151,6 +151,7 @@ public class SetLocationActivity extends BaseActivity {
         citiesButton.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         citiesButton.setGravity(Gravity.CENTER);
         citiesButton.setPadding(dp(12), dp(10), dp(12), dp(10));
+        citiesButton.setMinHeight(dp(48));
         citiesButton.setBackground(locationActionSurface());
         citiesButton.setEnabled(false);
         citiesButton.setContentDescription(fa ? "انتخاب شهر یا ورود مختصات" : "Choose city or enter coordinates");
