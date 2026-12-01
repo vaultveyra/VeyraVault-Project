@@ -329,7 +329,6 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         input.setPadding(dp(14), dp(10), dp(14), dp(10));
         input.setMinHeight(dp(48));
         input.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
-        input.setSelectAllOnFocus(false);
     }
 
     private void styleProfileCheckBox(CheckBox check) {
