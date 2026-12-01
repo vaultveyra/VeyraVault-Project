@@ -7,13 +7,13 @@ Complete the bilingual visual polish of GlobalEnvironmentActivity by localizing 
 
 2. Evidence / current source
 - app/src/main/java/com/veyravault/space/ui/GlobalEnvironmentActivity.java
-- The four legacy metadata EditText fields currently use English-only hints: Brand, Model, Country ISO, SIM MCC/MNC.
+- The six EditText fields currently use English-only hints: Brand, Model, Country ISO, SIM MCC/MNC, Global latitude and Global longitude.
 - The Global Locale and Global Time Zone inputs also use English-only example hints.
 - The page description and action labels already switch between Persian and English.
 - Existing profile save/reset, resolver, master GPS, location and repository operations must remain untouched.
 
 3. Required implementation
-- Replace the six English-only hint assignments with bilingual fa ? Persian : English copy.
+- Replace the eight English-only hint assignments with bilingual fa ? Persian : English copy.
 - Preserve the exact data formats and examples:
   brand: samsung
   model: SM-S928B
@@ -32,7 +32,7 @@ Complete the bilingual visual polish of GlobalEnvironmentActivity by localizing 
 - Do not touch main, merge/rebase PR #4, or change its Draft/Open state.
 
 5. Acceptance criteria
-- All six hint expressions select Persian copy when fa is true and English copy otherwise.
+- All eight hint expressions select Persian copy when fa is true and English copy otherwise.
 - All existing examples and machine-readable identifiers remain intact.
 - Existing semantic styling and dp layout assertions remain.
 - The focused contract is read back from GitHub and executed when a suitable runtime is available; absent execution must remain explicitly unverified.
