@@ -48,6 +48,40 @@ assert "saveCloneProfileFields(" in repository
 assert "ProfileDocumentStore.saveCloneFields" in repository
 assert "Typed Clone profile was saved, but its legacy runtime mirror failed" in repository
 
+
+# The map and control panel must remain reachable in short, resized and large-font windows.
+assert "LinearLayout locationContent = new LinearLayout(this);" in source
+assert "locationContent.addView(mapFrame, mapParams);" in source
+assert "ScrollView controlsScroll = new ScrollView(this);" in source
+assert "controlsScroll.setFillViewport(false);" in source
+assert "controlsScroll.setVerticalScrollBarEnabled(true);" in source
+assert "controlsScroll.addView(bottomCard, new ScrollView.LayoutParams(" in source
+assert "locationContent.addView(controlsScroll, new LinearLayout.LayoutParams(" in source
+assert "locationContent.addOnLayoutChangeListener(" in source
+assert "int usableWidth = right - left" in source
+assert "if (usableWidth > 0)" in source
+assert "applyResponsiveLocationContentLayout(" in source
+responsive_start = source.index("private void applyResponsiveLocationContentLayout(")
+responsive_end = source.index("private android.graphics.drawable.GradientDrawable locationSurface()", responsive_start)
+responsive = source[responsive_start:responsive_end]
+for marker in (
+    "getResources().getConfiguration().fontScale >= 1.25f",
+    "dp(largeFont ? 760 : 600)",
+    "content.removeView(mapFrame)",
+    "content.removeView(controlsScroll)",
+    "content.setOrientation(targetOrientation)",
+    "content.addView(mapFrame, mapParams)",
+    "content.addView(controlsScroll,",
+    "0, ViewGroup.LayoutParams.MATCH_PARENT, 1.25f",
+    "ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.10f",
+    "mapFrame.setMinimumHeight(dp(150))",
+):
+    assert marker in responsive, f"Location responsive layout contract missing: {marker}"
+assert "controlsScroll.addView(mapView)" not in source, "Map must remain outside the controls ScrollView."
+assert "mapFrame.addView(mapView);" in source, "MapView must remain inside its map frame."
+assert "targetTv.setText(cloneDisplayName + \" (Space \" + cloneEntry.getSpaceNumber() + \")\");" in source
+assert "cloneDisplayName = cloneEntry.packageName" in source
+
 print("PASS: Clone location UI uses isolated profile persistence, field-source resolution, and explicit reset-to-Global tombstone.")
 
 
