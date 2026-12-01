@@ -58,3 +58,18 @@ GOVERNANCE
 - Never modify main directly.
 - Keep PR #4 OPEN, DRAFT and UNMERGED.
 - No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
+
+IMPLEMENTATION RECORD
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java
+  - Initial implementation commit: e08668ac6c77ff0a948d993a9f07d0ab6d38561f
+  - Compatibility refinement commit: 95175436b00da154bee120354ba78e1755b45e8e
+  - Final source blob: e042084754ec3fa7b1438954d0f1b9ea05155a77
+- Contract: scripts/test_profile_document_editor_contract.py
+  - Commit: bc1cd20fe08e683102101c9c1b0aa4dc7558b331
+  - Blob: f7dc61b3023926f068712f51e5ac389d1f8b12e5
+- Specification first commit: 5544397a454ca0e63081c2d51d6620a505344e20
+- Specification first blob: a1cadc71ca9c0d89ac4f3ca33b1f72d5bb1cdddb
+- Implemented: effective location summary card from ProfileDocumentResolver values; rows for enabled state, country, region, city, resolution, latitude and longitude; each row displays effective source Clone/Global/Safe Default/Unset; missing values shown as unavailable; zero values retained; locale-aware coordinate formatting capped at six decimals and no grouping; metadata-only caveat; explicit non-verification disclaimer; accessible descriptions and semantic responsive styling.
+- Preserved: resolver and precedence, tuple validation, persistence, runtime/Hook evidence cards, Clone/Global behavior, permissions and device location access; lazy renderer remains four cards per 16ms.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract extended but NOT executed. CI, APK build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation have NOT been performed.
+- Exact-HEAD source/contract/spec/checklist/roadmap readback and PR state verification must be completed after documentation updates.
