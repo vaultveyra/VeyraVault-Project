@@ -735,3 +735,30 @@ No upstream Engine file, generated AIDL, CloneStore, Clone IDs/reservations, ses
 - GitHub readback confirms the helper, invocation order, fixture file and workflow steps. These tests have NOT been executed yet; no passing CI, actual AIDL compile, Android build or runtime Worker validation is claimed.
 - This stage intentionally preserves the currently observed behavior; it does not add Binder liveness checks, retry, invalidation, recovery, restart or lifecycle changes.
 - No upstream Engine source, generated AIDL, CloneStore, IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch changed.
+
+
+## 32. Package-manager / Worker lock-order audit — source finding — 2026-12-01
+
+Pinned source: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+
+### Confirmed lock-order inversion candidate
+- `BPackageManagerService.installPackageAsUser` acquires `mInstallLock` and delegates to `installPackageAsUserLocked`; the install path subsequently accesses package state under `mPackages` (including synchronized Settings/package-map paths).
+- `BPackageManagerService.uninstallPackageAsUser` explicitly acquires `mInstallLock` and then `mPackages`.
+- `BPackageManagerService.deleteUser` explicitly holds `mPackages` while iterating package settings and calls `uninstallPackageAsUser`; that nested call attempts to acquire `mInstallLock` while the outer `mPackages` monitor is still held.
+- Thus the source contains both lock orders: `mInstallLock -> mPackages` and `mPackages -> mInstallLock`. If an install/uninstall path and deleteUser overlap on different threads, each can hold one monitor while waiting for the other. This is a source-confirmed deadlock risk; runtime reproduction has NOT been performed.
+
+### Related bounded observations
+- `uninstallPackageAsUser` holds `mInstallLock` and `mPackages` while calling `BProcessManagerService.killPackageAsUser`, which acquires `mProcessLock`.
+- `Settings.scanPackage` holds `mPackages` while its package reload path can call `killAllByPackageName`, which acquires `mProcessLock`. This is a second observed `mPackages -> mProcessLock` path.
+- In the inspected `BProcessManagerService.startProcessLocked`, `getApplicationInfo` and `getAppId` are called before acquiring `mProcessLock`; the package-manager lookup lock is released before the process lock is entered. The inspected process-manager `killPackageAsUser` / `killAllByPackageName` calls `getAppId` directly, whose current implementation reads `mPackages` without acquiring its monitor. This is not evidence that every external callback path is inversion-free.
+- The Stage 8.48 process-map helper's lock order remains `mProcessLock -> mPidsSelfLocked -> mProcessMap` for the bulk cleanup path. The current review has not completed all cross-service callbacks, notification-manager calls, or Settings/package-monitor re-entry.
+
+### Required next investigation
+1. Add a read-only source-contract guard for the `deleteUser` / `uninstallPackageAsUser` lock nesting so source drift forces re-review.
+2. Build a deterministic two-thread fixture: Thread A holds `mPackages` via `deleteUser` and reaches the nested install-lock acquisition; Thread B holds `mInstallLock` and waits for `mPackages`. Use bounded latches/timeouts and assert the deadlock pattern without touching real Clone data.
+3. Audit all `mInstallLock`, `mPackages`, `mProcessLock`, `mPidsSelfLocked`, and `mProcessMap` acquisition paths plus callbacks/re-entry before proposing a lock-order correction.
+4. Any correction must avoid holding `mPackages` while calling into `mInstallLock`; design a stable package-name snapshot or other safe iteration strategy only after proving concurrent mutation semantics. Do not patch by guesswork.
+
+### Status and safety
+Status: SOURCE_REVIEWED; deadlock risk source-confirmed, runtime reproduction NOT VERIFIED. No lock-order correction is authorized yet.
+No Engine source, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or main branch changed. PR #4 remains intended OPEN + DRAFT + UNMERGED with base main.
