@@ -184,3 +184,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Structural GitHub readback PASS. Contract execution, exact-head CI/build and four-way screenshots remain pending.
 - Dashboard/Spaces visual source audit: Dashboard contains live Tehran/New York clocks, semantic summary cards, read-only host network/VPN reporting, real registry-derived counts, profile summary and routed quick actions. Spaces retains async strict registry refresh, exact Clone identity, persisted collapse, Engine queue and repository-owned actions. No further source-backed defect identified in this bounded pass.
 - Next: continue the ordered Phase 2 audit with SettingsHubActivity and shared BaseActivity controls, then proceed through profile editor, location, security, diagnostics and integrated evidence. Do not mark pages verified based only on source inspection.
+
+
+12. ROADMAP PROGRESS — 2026-12-01
+- PHASE 1 / Shared BaseActivity controls: [I] Raised the shared language selector and immediate-lock switch minimum interactive target from 40dp to 48dp. Focused contract asserts target sizes and retains language toggle/recreate and authenticated lock-state behavior, including the fail-closed OFF path and lockSession -> SecurityLockActivity route.
+- Evidence: spec docs/execution/VEYRAVAULT_SHARED_LANGUAGE_LOCK_TOUCH_TARGETS_2026-12-01.txt; source commit 5b4a6805f6179f2b4ec98d3f30600fbca62af9fe; contract commit 2ff4fab47f1881ea36519a734d3bc2635163323a.
+- Structural GitHub readback PASS. Contract execution, exact-head CI/build and screenshots remain pending.
+- PHASE 2 / Spaces: [I] Raised initial retry action target from 44dp to 48dp; focused contract protects localized label, accessibility description and existing refresh sequence.
+- Evidence: docs/execution/VEYRAVAULT_SPACES_INITIAL_RETRY_TOUCH_TARGET_2026-12-01.txt; source commit 5b9736ff2af29527a25d48adcb857f9fd506f91a; contract commit 3137a51e4244f77aeb649559dbc4590f22eb4804.
+- Next: continue auditing the shared detail pages and complete remaining PHASE 3/4/5 destinations. Do not mark the shared foundation or any consuming page VERIFIED until executed tests and visual evidence are available.
