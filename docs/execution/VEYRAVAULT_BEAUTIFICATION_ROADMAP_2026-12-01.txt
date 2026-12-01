@@ -433,3 +433,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: source commit 787eafdafb3ab40623c407d4f0786a88508caf38; contract commit b7ac5e4c07f8e44e81a27591533d5b3b4a39dd52; checklist append commit fab23b263aca046afe389998fd3f08de7c7168bd; implementation record fdd35971ae1569e72dda5f69e6e607f012806235.
 - Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, RTL/LTR screenshots, TalkBack or physical-device validation is claimed.
 - No CloneStore, registry identity, profiles, accounts/sessions, credentials/tokens/cookies, Engine behavior, permissions, VPN/network state or persisted application data was modified.
+
+
+
+35. CROSS-SCREEN RTL/LTR RELATIVE SPACING — 2026-12-01
+- PHASE 2 / Shared primary UI: convert ten asymmetric horizontal text/copy padding sites in MainActivity (brand + Global Profile banner), AddAppActivity (brand), BaseActivity (detail-header identity), DashboardActivity (statistics title + shortcut copy), AppIconNameActivity (launcher option labels), ProfileDocumentEditorActivity (brand + field heading), and VpnStatusActivity (brand) from physical left/right to logical start/end padding.
+- Preserve the original dp values, all symmetric padding and vertical spacing, view hierarchy/child order, click and route behavior, launcher selection, profile help action, VPN status semantics, accessibility descriptions, five-tab navigation and all persisted/runtime behavior.
+- Add ten source-contract assertions and adjacent interaction-preservation checks to the existing settings/detail visual system contract.
+- Specification: docs/execution/VEYRAVAULT_CROSS_SCREEN_RTL_RELATIVE_SPACING_2026-12-01.txt.
+- Evidence: source commits 17582f4c2711e027986715401075f6a9252fcf73, 83d3ad048cd9911d1f04f2e508dcc3d935e0d8a7, d4337014d4a3f48f931c85a71e5661d18db631e3, 787769851a15b07da1516da4079baf7fb9657e40, 1d25284c1097226af29d8e5a3a47eb69bdba5a55, a81c8a5f6aaf12c0779bbee67f4811b57aaa4340, b62a513e108166facc3dedd3884cdb36b7b4ddf2; contract c05640ef2b6f4a457895f0bb84ffa1c1188cd895; checklist append ee51a8500fbb7ed42c299a396cd88cf3b20fd2f3; implementation record efbf7639886d848114e180e1df8ddcadac10e6e5.
+- Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, RTL/LTR screenshots, TalkBack or physical-device validation is claimed.
+- No CloneStore, registry identity, profiles, accounts/sessions, credentials/tokens/cookies, Engine behavior, permissions, VPN/network state, security data or persisted application data was modified.
