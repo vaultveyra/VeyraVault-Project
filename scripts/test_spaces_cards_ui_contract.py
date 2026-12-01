@@ -178,3 +178,17 @@ assert "mlp.setMarginStart(-dp(18));" in preview_block
 assert "mlp.setMarginEnd(0);" in preview_block
 assert "mlp.setMargins(-dp(18), 0, 0, 0)" not in preview_block
 print("PASS: Collapsed Space preview icon overlap uses RTL-aware logical margins.");
+
+
+# Compact GMS chip typography matches the compact count-pill scale.
+const gms_chip_start = source.index("        final TextView gmsChip = makePillChip(")
+const gms_chip_end = source.index("        gmsChip.setEnabled(false);", gms_chip_start)
+const gms_chip_block = source[gms_chip_start:gms_chip_end]
+assert "if (compactHeader) {" in gms_chip_block
+assert "gmsChip.setTextSize(11f);" in gms_chip_block
+assert "gmsChip.setPadding(dp(6), dp(4), dp(6), dp(4));" in gms_chip_block
+assert "final TextView gmsChip = makePillChip(" in gms_chip_block
+assert "tv.setTextSize(12f);" in source[source.index("private TextView makePillChip("):]
+assert "gmsChip.setText(gmsOn ? \"GMS ✓\" : \"GMS +\");" in source
+assert "applyGmsChipAppearance(gmsChip, gmsOn ? 1 : 0);" in source
+print("PASS: Compact GMS chip uses 11sp while regular pill default and GMS state handling remain intact.")
