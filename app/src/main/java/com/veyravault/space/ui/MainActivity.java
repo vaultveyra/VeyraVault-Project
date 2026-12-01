@@ -708,15 +708,16 @@ public class MainActivity extends BaseActivity {
         header.addView(badge);
 
         TextView spaceTitle = new TextView(this);
-        spaceTitle.setText(compactHeader
-                ? getString(R.string.space_label)
-                : "  " + getString(R.string.space_label));
+        spaceTitle.setText(getString(R.string.space_label));
         spaceTitle.setTextSize(compactHeader ? 15f : 17f);
         spaceTitle.setSingleLine(true);
         spaceTitle.setEllipsize(TextUtils.TruncateAt.END);
         spaceTitle.setTypeface(Typeface.DEFAULT_BOLD);
         spaceTitle.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        header.addView(spaceTitle);
+        LinearLayout.LayoutParams spaceTitleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        spaceTitleLp.setMarginStart(dp(compactHeader ? 6 : 8));
+        header.addView(spaceTitle, spaceTitleLp);
 
         header.setMinimumHeight(dp(48));
         header.setFocusable(true);
