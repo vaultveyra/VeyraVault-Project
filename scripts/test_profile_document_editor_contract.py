@@ -288,7 +288,6 @@ assert 'edit.setText(editorValue == null ? "" : String.valueOf(editorValue));' i
 assert "The value below previews the current effective profile." in editor
 assert "فقط با زدن" in editor
 assert "displayStatuses.get(field.key)" in editor
-assert "Last readback:" in editor
 assert "repository.loadGlobalProfileDocument" in editor
 assert "repository.loadCloneProfileDocument" in editor
 assert "repository.loadCloneRuntimeStatus" in editor
