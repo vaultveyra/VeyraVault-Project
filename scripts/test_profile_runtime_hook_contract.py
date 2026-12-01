@@ -7,6 +7,7 @@ engine = (root / "core/Engine.java").read_text(encoding="utf-8")
 vault = (root / "VaultApp.java").read_text(encoding="utf-8")
 store = (root / "core/ProfileStore.java").read_text(encoding="utf-8")
 callback = (root / "core/CloneProfileLifecycleCallback.java").read_text(encoding="utf-8")
+trace = (root / "core/CloneRuntimeTrace.java").read_text(encoding="utf-8")
 applier = (root / "core/ProfileRuntimeApplier.java").read_text(encoding="utf-8")
 client = (root / "core/ProfileRuntimeClient.java").read_text(encoding="utf-8")
 provider = (root / "core/ProfileRuntimeProvider.java").read_text(encoding="utf-8")
@@ -110,6 +111,19 @@ assert "fallback.longitude = Double.valueOf(-74.0060d)" in applier
 assert "safeFallbackNeverUsesHostLocaleOrTimeZone" in instrumentation
 assert "nextCloneBindStartsFromSafeDefaultsWithoutHostOrPreviousCloneLeakage" in instrumentation
 assert "packageName.equals(appContext.getPackageName())" in callback
+
+# Correlate each callback milestone to its host :pN worker without conflating
+# that host process with the Engine-supplied target process name.
+assert 'append(line, "process", processName);' in trace
+assert 'append(line, "hostProcess", hostProcessName);' in trace
+assert "record(event, packageName, processName, virtualUserId, null, outcome);" in trace
+assert "String hostProcessName = currentHostProcessName();" in callback
+assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())" in callback
+assert 'packageName, processName, userId, hostProcessName, "callback_entered"' in callback
+assert "hostProcessName, statusSummary(document)" in callback
+assert "userId, currentHostProcessName(), \"entered\"" in callback
+assert "userId, currentHostProcessName(), \"returned\"" in callback
+assert "ProfileRuntimeStatusStore" not in callback
 # Locale readback is API-aware: API 24+ uses LocaleList primary entry,
 # while API 21-23 retain the deprecated field only inside a guarded fallback.
 assert "static Locale readPrimaryLocale(Configuration configuration)" in applier
