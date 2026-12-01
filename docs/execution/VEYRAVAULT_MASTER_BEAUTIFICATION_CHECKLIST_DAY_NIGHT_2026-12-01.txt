@@ -707,3 +707,17 @@ X.14 IMPLEMENTATION UPDATE
 [ ] Run Stage 8.49, Stage 8.48 and Stage 8.20 Python tests on exact HEAD.
 [ ] Actual Gradle AIDL compile and Android build.
 [ ] Runtime Binder race fixture and Worker restart validation.
+
+
+X.15 WORKER STALE-RECORD CALLER SOURCE-CONTRACT AUDIT — SPECIFICATION — 2026-12-01
+[S] Re-read the four caller implementations from immutable upstream ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+[S] Confirmed BActivityManagerService.sendBroadcast logs RemoteException without local invalidation/restart; scheduleBroadcastReceiver directly calls scheduleReceiver for non-null records and propagates RemoteException.
+[S] Confirmed ActiveServices.peekService catches RemoteException and returns null without refreshing the record; BJobManagerService.schedule starts a process only when lookup returns null, so stale non-null records bypass that fallback.
+[~] Stage 8.46 section 31 specifies a read-only, fail-closed build-preparation audit of these exact method-body contracts.
+[ ] Implement the read-only source audit in prepare_workspace.py after immutable pin verification and before transformations.
+[ ] Add isolated fixture tests covering all four caller contracts, negative drift cases and byte-for-byte non-mutation.
+[ ] Execute the new fixture tests plus Stage 8.49, Stage 8.48 and Stage 8.20 tests on exact HEAD.
+[ ] Verify the source audit executes in a full pinned-source workflow; run actual Gradle AIDL compile and Android build separately.
+[ ] Build deterministic dead-Binder / stale-cache / old-DeathRecipient replacement-race fixture; no lifecycle patch until proven.
+Status: SPECIFIED / IN PROGRESS; no production Worker/Binder behavior changed.
+Safety: read-only audit only; no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
