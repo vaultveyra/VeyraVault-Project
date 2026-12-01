@@ -650,3 +650,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_HEADER_LOGICAL_CHIP_SPACING_2026-12-01.txt.
 - Evidence: MainActivity blob e5eb16a5ddd01ee6f246dcb217a9d95422c08f6b; contract blob 5d8f4684f9972232fd43e411c47825332faeefb3; checklist append commit f777d4c7cbfb8c3a1daa47f0d4fc99db6f11af21.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
+
+
+58. SPACES CONTRACT PYTHON SYNTAX AND RTL ASSERTION REPAIR — 2026-12-01
+- Repair Python syntax in scripts/test_spaces_cards_ui_contract.py by replacing JavaScript-style const declarations with Python assignments.
+- Correct the obsolete preview-overlap assertion to require setMarginStart(-dp(18)) and setMarginEnd(0), and reject the former physical-left setMargins call.
+- Preserve all existing independent source assertions for GMS, Space badge, clone count, title spacing, grid spacing, Clone name and tile actions.
+- Production source and runtime behavior are intentionally unchanged.
+- Specification: docs/execution/VEYRAVAULT_SPACES_CONTRACT_PYTHON_SYNTAX_REPAIR_2026-12-01.txt.
+- Evidence: spec commit d48271664835bfe202b36818f81dd97f5b71ac68 / blob 6f1a71950dbf6c728e1407df899889ca60aa6b2c; test commit 152ab266f3d9742af53d3b4c8a8e85c32446cc42 / blob 0c7c436a029a2ddd84963314ff591e33000489d3; master checklist commit 95c21c92cbb6513cdc81882fa1a63484b2310da8.
+- Status: IMPLEMENTED_NOT_VERIFIED. GitHub source readback completed; Python execution, CI/build, APK audit, screenshots, TalkBack and physical-device validation remain pending.
