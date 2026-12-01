@@ -23,6 +23,18 @@ status_instrumentation = Path(
 ).read_text(encoding="utf-8")
 
 assert "registerCloneProfileLifecycleCallback(this)" in vault
+
+# Guard host Worker initialization and callback registration order.
+attach_start = vault.index("protected void attachBaseContext(Context base)")
+create_start = vault.index("public void onCreate()")
+assert attach_start < create_start
+attach_section = vault[attach_start:create_start]
+assert "Engine.doAttachBaseContext(this, localized)" in attach_section
+create_section = vault[create_start:]
+assert create_section.index("Engine.doOnCreate(this)") < create_section.index(
+    "Engine.registerCloneProfileLifecycleCallback(this)"
+)
+assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName" in callback
 assert "boolean lifecycleCallbackRegistered" in vault
 assert vault.index("Engine.doOnCreate(this)") < vault.index(
     "Engine.registerCloneProfileLifecycleCallback(this)"
