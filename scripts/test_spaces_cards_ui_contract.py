@@ -189,6 +189,9 @@ print("PASS: Collapsed Space preview icon overlap uses RTL-aware logical margins
 assert "if (compactHeader) {" in gms_chip_block
 assert "gmsChip.setTextSize(11f);" in gms_chip_block
 assert "gmsChip.setPadding(dp(6), dp(4), dp(6), dp(4));" in gms_chip_block
+assert "gmsChip.setMinWidth(dp(48));" in gms_chip_block
+assert "gmsChip.setMinHeight(dp(48));" in gms_chip_block
+assert "gmsChip.setGravity(Gravity.CENTER);" in gms_chip_block
 assert "final TextView gmsChip = makePillChip(" in gms_chip_block
 assert "tv.setTextSize(12f);" in source[source.index("private TextView makePillChip("):]
 assert "gmsChip.setText(gmsOn ? \"GMS ✓\" : \"GMS +\");" in source
