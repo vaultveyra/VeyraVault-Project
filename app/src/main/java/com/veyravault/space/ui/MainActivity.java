@@ -634,7 +634,10 @@ public class MainActivity extends BaseActivity {
                     ImageView mini = new ImageView(this);
                     AppIconLoader.load(this, clones.get(i).packageName, mini, R.drawable.ic_launcher_vault);
                     LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(28), dp(28));
-                    if (i > 0) mlp.setMargins(-dp(18), 0, 0, 0);
+                    if (i > 0) {
+                        mlp.setMarginStart(-dp(18));
+                        mlp.setMarginEnd(0);
+                    }
                     previewBox.addView(mini, mlp);
                 }
             }
