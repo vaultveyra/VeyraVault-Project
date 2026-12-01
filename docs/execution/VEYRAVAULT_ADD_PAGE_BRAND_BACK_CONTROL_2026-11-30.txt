@@ -115,3 +115,34 @@ Governance:
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main.
 - main untouched.
 - No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state modified.
+
+
+IMPLEMENTATION SPEC ADDENDUM — ADD SEARCH FIELD VECTOR AFFORDANCE
+Date: 2026-12-01
+Status: SPEC_RECORDED. Source changes are limited to the search field's visual shell and local icon asset.
+
+SOURCE FINDING
+- AddAppActivity currently prefixes the localized search hint with the Unicode glyph ⌕.
+- The glyph is not part of the shared bundled vector icon family and its baseline/appearance can vary by Android font.
+- No dedicated search vector exists in drawable resources; add one small local 24dp vector.
+
+BOUNDED CHANGE
+1. Add app/src/main/res/drawable/ic_vv_action_search.xml: monochrome 24dp magnifying-glass vector, direction-neutral, no external asset/dependency.
+2. Wrap the existing EditText in a horizontal search container with the existing searchFieldBackground() semantic surface and border; retain a 48dp minimum height and comfortable horizontal padding.
+3. Add a 20dp ImageView using ic_vv_action_search, tinted UiPalette.muted(this), with null content description because the EditText retains the localized accessible label.
+4. Remove only the Unicode ⌕ prefix from the EditText hint; keep the exact localized string resource hint via getString(R.string.search_apps), existing EditText object, single-line mode, IME action, text colors, text size, search listener, currentQuery updates and renderGrid behavior.
+5. Keep the existing search field margins and location in the page hierarchy. Use layout-direction-aware relative positioning so the icon sits at the start in both Persian RTL and English LTR.
+
+SAFETY / NON-GOALS
+- Do not change PackageManager enumeration, worker lifecycle, generation guards, filtering, sorting, grid sizing, card rendering, multi-select, clone operation, reservation, Engine, commit/rollback or navigation.
+- Do not add a TextWatcher, query debounce, network call, remote font, animation or new dependency.
+- Do not modify app data, CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, profiles or Engine state.
+- PR #4 remains OPEN + DRAFT + UNMERGED; work only on feature branch; main untouched.
+
+ACCEPTANCE
+- The search field uses the local vector rather than Unicode ⌕.
+- Container retains semantic elevated surface/border and at least 48dp minimum height.
+- Search icon is 20dp, muted semantic tint, decorative to accessibility.
+- EditText keeps the localized search_apps hint and existing search behavior unchanged.
+- Source-contract tests assert the new icon/container and preserve IME/single-line/query behavior.
+- Day/Night x Persian/English, narrow width and font scale screenshots remain separately pending until captured.
