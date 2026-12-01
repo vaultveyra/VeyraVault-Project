@@ -1129,3 +1129,49 @@ assert "summary.failed" in hook_feedback
 assert "registry was unreadable" in hook_feedback
 assert "Clone Hook synchronization is partial" in hook_feedback
 assert "Global location profile saved; Clone Hook results:" in hook_feedback
+
+
+# Location profile selector polish preserves the complete curated tuple and reset behavior.
+location_intro = editor.split("private View buildLocationProfileSectionIntro()", 1)[1].split(
+    "private Button locationPresetButton()", 1
+)[0]
+assert "Location Profile" in location_intro
+assert "پروفایل موقعیت مکانی" in location_intro
+assert "UiPalette.surfaceSecondary(this)" in location_intro
+assert "UiPalette.textPrimary(this)" in location_intro
+assert "UiPalette.textSecondary(this)" in location_intro
+assert "MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in location_intro
+
+location_selector = editor.split("private Button locationPresetButton()", 1)[1].split(
+    "private Button locationResetButton()", 1
+)[0]
+assert "LocationProfileCatalog.all()" in location_selector
+assert "labels[i] = cities.get(i).displayName;" in location_selector
+assert "new android.widget.ArrayAdapter<String>" in location_selector
+assert "Choose a Curated City" in location_selector
+assert "Choose a city. Country, region and coordinates are saved together." in location_selector
+assert "row.setMinHeight(dp(48));" in location_selector
+assert "UiPalette.textPrimary(ProfileDocumentEditorActivity.this)" in location_selector
+assert "UiPalette.surfaceSecondary(ProfileDocumentEditorActivity.this)" in location_selector
+assert "cityList.setDividerHeight(dp(1));" in location_selector
+assert "cities.get(which).fields()" in location_selector
+assert "saveLocationFields(cities.get(which).fields(), button);" in location_selector
+assert "انتخاب شهر از فهرست معتبر و ذخیره مجموعه کامل موقعیت" in location_selector
+
+location_reset = editor.split("private Button locationResetButton()", 1)[1].split(
+    "private void saveLocationFields(", 1
+)[0]
+assert "Clear all Clone location overrides and inherit the Global profile" in location_reset
+assert "Reset the complete Global location profile to safe defaults" in location_reset
+assert "button.setMinHeight(dp(48));" in location_reset
+assert "repository.clearCloneLocationOverrides(packageName, userId, callback)" in location_reset
+assert "repository.resetGlobalLocationProfileToSafeDefaults(callback)" in location_reset
+assert "}, true));" in location_reset
+
+location_identity = editor.split("private boolean isLocationIdentityField(", 1)[1].split(
+    "private void saveField(", 1
+)[0]
+assert '"countryCode".equals(key)' in location_identity
+assert '"regionCode".equals(key)' in location_identity
+assert '"cityName".equals(key)' in location_identity
+assert '"locationResolution".equals(key)' in location_identity
