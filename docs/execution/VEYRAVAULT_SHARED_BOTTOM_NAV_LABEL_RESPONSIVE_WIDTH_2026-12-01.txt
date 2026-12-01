@@ -1,0 +1,30 @@
+VEYRAVAULT — SHARED BOTTOM NAVIGATION LABEL RESPONSIVE WIDTH
+Date: 2026-12-01
+Scope: BaseActivity shared five-destination bottom navigation label measurement only
+Target branch: feat/veyra-vault-product-foundation
+PR #4 remains OPEN + DRAFT + UNMERGED; base main. Never modify main.
+
+1. SOURCE FINDING
+Exact feature-branch readback of BaseActivity.addVeyraNavItem() shows:
+- Each navigation item is assigned an equal weighted width (0dp, weight=1) in the shared five-item bar.
+- The label TextView uses setSingleLine(true) but is added with the default wrap-content width.
+- No ellipsize policy is set.
+This means longer labels (notably English "Dashboard" and "Settings") can measure wider than the actual equal-width item on narrow displays or at larger system font scales. The full item contentDescription already retains the complete localized label, so the visual label can be safely constrained without losing its accessible name.
+
+2. BOUNDED CHANGE
+- Add the label TextView with MATCH_PARENT width and WRAP_CONTENT height inside its weighted navigation item.
+- Set END ellipsizing while preserving single-line layout.
+- Preserve full localized item contentDescription, selected state, icon, all five destination classes, click listeners, Add (+) emphasis, colors, heights, margins, and navigation order.
+- Do not change nav sizing, typography scale, destinations, authentication, runtime, CloneStore, profiles, Engine, permissions, VPN, location, app data, or dependencies.
+
+3. ACCEPTANCE CRITERIA
+- Label TextView is constrained to its parent item width, single-line and END-ellipsized.
+- Full localized label remains in the parent item's contentDescription.
+- All five destination classes and selected-state/click behavior remain present.
+- Add a focused source-contract test for the bounded width/ellipsis behavior and preservation of five destinations, accessible names and 60dp item minimum height.
+- Read back spec/source/test from GitHub after writes. Do not claim test execution unless it actually runs.
+
+4. STATUS / LIMITATIONS
+Initial status: SPEC_RECORDED. Implementation may become IMPLEMENTED_NOT_VERIFIED after exact GitHub source/test readback.
+Narrow-screen/font-scale screenshots, Android build, test execution, TalkBack and physical-device validation remain pending.
+No visual completion claim. Keep PR #4 open/draft/unmerged and main untouched.
