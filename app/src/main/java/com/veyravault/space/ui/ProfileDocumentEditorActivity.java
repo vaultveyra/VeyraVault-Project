@@ -1262,6 +1262,13 @@ private TextView title() {
         effectiveText.setPadding(0, dp(7), 0, dp(7));
         card.addView(effectiveText);
 
+        TextView configuredLayer = new TextView(this);
+        configuredLayer.setText(configuredLayerSummary(field, current, storedValue, state));
+        configuredLayer.setTextSize(11f);
+        configuredLayer.setTextColor(UiPalette.textSecondary(this));
+        configuredLayer.setPadding(0, 0, 0, dp(7));
+        card.addView(configuredLayer);
+
         TextView capability = new TextView(this);
         capability.setText(displayCapability(field.capability) + "  ·  " + displayStatus(displayStatus));
         capability.setTextSize(10.5f);
@@ -1359,6 +1366,43 @@ private TextView title() {
             card.addView(safeDefault);
         }
         return card;
+    }
+
+    private String configuredLayerSummary(ProfileFieldRegistry.Field field,
+                                           ProfileDocument current,
+                                           Object storedValue,
+                                           ProfileDocument.FieldState state) {
+        if (current != null && current.isInvalid(field.key)) {
+            if (cloneMode) {
+                return fa
+                        ? "تنظیم اختصاصی نامعتبر است و نادیده گرفته می‌شود؛ مقدار مؤثر از Global یا Safe Default می‌آید."
+                        : "Invalid Clone value is ignored; the effective value falls through to Global or Safe Default.";
+            }
+            return fa
+                    ? "مقدار سراسری نامعتبر است و نادیده گرفته می‌شود؛ مقدار مؤثر از Safe Default می‌آید."
+                    : "Invalid Global value is ignored; the effective value falls through to Safe Default.";
+        }
+        if (cloneMode) {
+            if (state == ProfileDocument.FieldState.SAFE_DEFAULT) {
+                return fa ? "تنظیم همین کلون: Safe Default صریح" : "This Clone setting: Explicit Safe Default";
+            }
+            if (state == ProfileDocument.FieldState.INHERIT_GLOBAL || storedValue == null) {
+                return fa
+                        ? "تنظیم همین کلون: بدون Override؛ پیروی از Global یا Safe Default"
+                        : "This Clone setting: No override; inherits Global or Safe Default";
+            }
+            return (fa ? "تنظیم همین کلون: Override اختصاصی · " : "This Clone setting: Clone override · ")
+                    + valueTextForField(field.key, storedValue);
+        }
+        if (state == ProfileDocument.FieldState.SAFE_DEFAULT) {
+            return fa ? "تنظیم سراسری: Safe Default صریح" : "Configured Global setting: Explicit Safe Default";
+        }
+        if (storedValue == null) {
+            return fa ? "تنظیم سراسری: تعریف‌نشده؛ Safe Default استفاده می‌شود."
+                    : "Configured Global setting: Not configured; Safe Default is used.";
+        }
+        return (fa ? "تنظیم سراسری: " : "Configured Global setting: ")
+                + valueTextForField(field.key, storedValue);
     }
 
     private Button locationPresetButton() {
