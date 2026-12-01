@@ -190,6 +190,20 @@ for marker in (
 ):
     assert marker in global_env, f"Global Environment controls are outside their intended card: {marker}"
 
+# Location quick-cities action is accessible and keeps its existing readiness gate and dialog route.
+city_start = location.index("citiesButton = new TextView(this);")
+city_end = location.index("LinearLayout.LayoutParams cityParams", city_start)
+city_button = location[city_start:city_end]
+for marker in (
+    'citiesButton.setText(fa ? "انتخاب سریع شهر / مختصات" : "Quick Cities / Coordinates");',
+    "citiesButton.setMinHeight(dp(48));",
+    "citiesButton.setEnabled(false);",
+    'citiesButton.setContentDescription(fa ? "انتخاب شهر یا ورود مختصات" : "Choose city or enter coordinates");',
+    "citiesButton.setOnClickListener(v -> showCitiesDialog());",
+):
+    assert marker in city_button, f"Location quick-cities action contract missing: {marker}"
+assert "citiesButton.setEnabled(true);" in location, "Quick-cities action must be enabled only by the existing readiness path."
+
 # Security presentation retains the existing credential, Device Admin and timeout actions.
 assert "createVeyraDetailHeader(fa," in security
 # Automatic-lock timing uses accessible full-width semantic choice cards with selected/ripple feedback.
