@@ -482,3 +482,16 @@ X.1 PROFILE EDITOR SOURCE CLARITY IMPLEMENTED — 2026-12-01
 - [ ] Runtime readback and final physical-device validation.
 - This item remains IMPLEMENTED_NOT_VERIFIED; no [V] assigned.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+X.2 CONFIGURED / RESOLVED / OBSERVED-RESULT PRESENTATION — 2026-12-01
+[~] Spec-first requirements added to docs/STAGE_8_46_PROFILE_SETTINGS_UX_AND_SESSION_SOURCE_CONTRACT.md, section 12.
+[ ] Rename effective-value presentation to explicit Resolved value/source without changing resolver output.
+[ ] Add a separate per-Clone PROCESS_SCOPED Observed-result line using only exact-scope runtime status snapshot.
+[ ] Show timestamp/process as historical evidence; never imply current process liveness or invent raw observed values.
+[ ] Missing/unavailable/stale/missing-field snapshots remain NOT_TESTED or explicitly unavailable; never APPLIED.
+[ ] Extend focused source-contract assertions; preserve configured-state, resolver, location, save/reset and lazy-render behavior.
+[ ] Read back exact source/spec/test/checklist from GitHub and confirm PR #4 remains OPEN + DRAFT + UNMERGED.
+[ ] Execute Python contract, Android build, visual matrix and runtime tests when execution evidence is available; no completion claim before then.
+
+Status: IN_PROGRESS. No source code changed in this spec-first step. No CloneStore, IDs, reservations, Engine, profile values, accounts, sessions, credentials, tokens, cookies or app data modified.
