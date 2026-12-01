@@ -265,10 +265,14 @@ for marker in (
 
 for source, markers in (
     (global_environment, (
-        "presetTitle.setPadding(0, dp(24), 0, dp(12));",
-        "masterGps.setPadding(0, dp(24), 0, dp(24));",
-        "locationTitle.setPadding(0, dp(20), 0, dp(8));",
-        "resetGlobalLocationButton.setPadding(0, dp(12), 0, dp(18));",
+        "presetTitle.setPadding(0, dp(18), 0, dp(8));",
+        "masterGps.setPadding(0, dp(8), 0, dp(8));",
+        "addEnvironmentCardHeading(locationCard,",
+        "title.setText(titleText);",
+        "subtitle.setText(subtitleText);",
+        "title.setTextColor(UiPalette.textPrimary(this));",
+        "subtitle.setTextColor(UiPalette.textSecondary(this));",
+        "resetGlobalLocationButton.setPadding(dp(10), dp(8), dp(10), dp(8));",
         "section.setPadding(0, 0, 0, dp(16));",
         "description.setPadding(0, dp(8), 0, dp(12));",
         "card.setPadding(dp(16), dp(12), dp(16), dp(16));",
