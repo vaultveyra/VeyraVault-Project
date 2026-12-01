@@ -231,7 +231,7 @@ public class PendingReservationsActivity extends BaseActivity {
 
         TextView chip = new TextView(this);
         chip.setText(label);
-        chip.setTextSize(11f);
+        chip.setTextSize(12f);
         chip.setTypeface(Typeface.DEFAULT_BOLD);
         chip.setTextColor(foreground);
         chip.setPadding(dp(10), dp(6), dp(10), dp(6));
