@@ -248,3 +248,45 @@ for source, markers in (
 ):
     for marker in markers:
         assert marker in source, f"Detail page spacing is not density-independent: {marker}"
+
+
+# Set Location uses the shared branded detail shell while keeping the map dominant.
+location = (ui / "SetLocationActivity.java").read_text(encoding="utf-8")
+assert "createVeyraDetailHeader(" in location
+assert "getString(R.string.set_location)" in location
+assert "cloneEntry.displayName" in location
+assert "cloneEntry.packageName" in location
+assert "cloneEntry.getSpaceNumber()" in location
+assert "cloneHeaderContext" in location
+assert "root.addView(detailHeader, headerParams);" in location
+assert "new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)" in location
+assert "mapFrame.addView(mapView);" in location
+assert "mapView.setTileSource(TileSourceFactory.MAPNIK);" in location
+assert "mapView.setMultiTouchControls(true);" in location
+assert "repository.loadCloneProfile(cloneEntry.packageName, cloneEntry.userId" in location
+assert "repository.loadGlobalProfile(result ->" in location
+assert "repository.saveCloneProfileFields(cloneEntry.packageName, cloneEntry.userId" in location
+assert "repository.clearCloneLocationOverrides(cloneEntry.packageName, cloneEntry.userId" in location
+assert "hookRepository.syncCloneLocationHook(cloneEntry.packageName, cloneEntry.userId" in location
+assert "Engine result verified:" in location
+for obsolete in ("LinearLayout brandBar =", "new LinearLayout.LayoutParams(dp(32), dp(36))",
+                 'back.setText(fa ? "→" : "←")', "LinearLayout utilityRow ="):
+    assert obsolete not in location, f"Set Location still has bespoke header/duplicate controls: {obsolete}"
+
+# Shared detail-header back affordance is a bundled vector in a 48dp accessible target.
+assert "ImageView back = new ImageView(this);" in base
+assert "R.drawable.ic_vv_nav_chevron_right" in base
+assert "back.setRotation(fa ? 0f : 180f);" in base
+assert "back.setMinimumWidth(lockActionDp(48));" in base
+assert "back.setMinimumHeight(lockActionDp(48));" in base
+assert "back.setClickable(true);" in base
+assert "back.setFocusable(true);" in base
+assert "back.setContentDescription(fa ? \"بازگشت به صفحه قبل\" : \"Back to previous screen\");" in base
+assert "back.setOnClickListener(v -> finish());" in base
+assert "new LinearLayout.LayoutParams(\n                lockActionDp(48), lockActionDp(48))" in base
+assert 'back.setText(fa ? "→" : "←")' not in base
+back_vector = ET.parse(root / "app/src/main/res/drawable/ic_vv_nav_chevron_right.xml").getroot()
+assert back_vector.tag == "vector"
+assert back_vector.attrib.get("{http://schemas.android.com/apk/res/android}width") == "24dp"
+assert back_vector.attrib.get("{http://schemas.android.com/apk/res/android}height") == "24dp"
+assert back_vector.findall("path")
