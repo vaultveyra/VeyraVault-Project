@@ -5,11 +5,11 @@ Status: SPEC_RECORDED
 
 ## Source-backed issue
 
-MainActivity.buildSpaceCard puts the 48dp collapse target, collapsed Clone icon previews, a padded GMS status chip, a Space-number badge and the Space title in one horizontal header. In collapsed state, up to three 28dp Clone icons overlap and are followed by a count pill. The header's content is mostly fixed-width, while previewBox receives only the remaining weighted width. At narrow app-window widths or enlarged font scale, the preview stack can be clipped or overlap its adjacent controls. The three previews are decorative; the count pill and GMS status remain the useful compact information.
+MainActivity.buildSpaceCard puts the 48dp collapse target, collapsed Clone icon previews, a padded GMS status chip, a Space-number badge and the Space title in one horizontal header. In collapsed state, up to three 28dp Clone icons overlap and are followed by a count pill. The header's content is mostly fixed-width, while previewBox receives only the remaining weighted width. At narrow app-window widths or enlarged font scale, the preview stack can be clipped or overlap its adjacent controls. The 320dp content threshold leaves room for the fixed header controls and the approximately 100dp preview cluster on typical phone widths. The three previews are decorative; the count pill and GMS status remain the useful compact information.
 
 ## Intended implementation
 
-1. Derive compactHeader from the measured app content width already used by the Spaces grid: compact when getAvailableSpacesContentWidth(68) <= 240dp OR system fontScale >= 1.25.
+1. Derive compactHeader from the measured app content width already used by the Spaces grid: compact when getAvailableSpacesContentWidth(68) <= 320dp OR system fontScale >= 1.25.
 2. Keep the existing horizontal header, 48dp collapse target, click listener, content description, GMS query/toggle, Space number badge and title.
 3. In roomy mode, retain up to three overlapping Clone icon previews and the existing larger count pill/chip spacing.
 4. In compact mode, omit only the decorative mini Clone ImageViews; retain the collapsed-state count pill. Reduce the count pill padding/text density.
@@ -27,7 +27,7 @@ MainActivity.buildSpaceCard puts the 48dp collapse target, collapsed Clone icon 
 
 ## Acceptance criteria
 
-1. Compact mode is based on actual measured app-content width <= 240dp or fontScale >= 1.25.
+1. Compact mode is based on actual measured app-content width <= 320dp or fontScale >= 1.25.
 2. Compact mode omits only decorative mini Clone icon previews; the collapsed count pill stays visible.
 3. Roomy mode preserves the existing up-to-three mini Clone previews and original chip padding/margins/title size.
 4. Compact mode reduces count/GMS/badge horizontal density, GMS margins and title size without removing GMS status or actions.
