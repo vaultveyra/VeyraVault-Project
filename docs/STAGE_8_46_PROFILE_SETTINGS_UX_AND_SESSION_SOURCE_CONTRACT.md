@@ -500,12 +500,43 @@ STATUS: SOURCE_REVIEWED; HIGH-PRIORITY UPSTREAM DEFECT/RISK; runtime impact NOT 
 - `killAllByPackageName` may similarly leave outer map entries for nonzero virtual users, while `killPackageAsUser` uses the composite key correctly.
 - User 0 is not sufficient coverage: appId and composite UID coincide only when userId is zero. Runtime acceptance must include at least one nonzero virtual user.
 
-### Required disposition
+### Required disposition and build ownership audit
 - Treat as a pinned-upstream source defect/risk and P0 investigation item for multi-user process cleanup/reuse correctness.
-- Do not silently reinterpret `ProcessRecord.buid` as composite UID; it is appId in this revision and is passed as such to AppConfig.
-- Do not patch upstream Engine/Bcore, vendored dependency, process map keys, Provider initialization, callback timing, CloneStore, session or launch lifecycle in this documentation-only step.
-- Before any code change, establish the exact Engine dependency source/revision used by VeyraVault and inspect all consumers of `ProcessRecord.buid`, `AppConfig.buid`, map keys and cleanup methods. A correction must use one explicit composite key consistently without breaking fields that expect appId.
-- Add a focused regression test for userId=0 and userId>0 covering start, lookup, Binder death, stale-record prevention, restart/reuse, killAllByPackageName and killPackageAsUser. Include distinct target process names and package identities. Run against the exact dependency revision and prove no cross-user/package process collision.
-- Runtime proof must show a dead worker's record is absent from both active PID list and correct composite-key map, and a subsequent launch creates/attaches a live worker rather than returning a dead Binder.
+- Do not silently reinterpret ProcessRecord.buid as composite UID; it is appId in this revision and is passed as such to AppConfig and consumed by BActivityThread.getAppBUid().
+- Build ownership was verified in VeyraVault scripts/prepare_workspace.py: it pins the exact upstream repository and commit, verifies a clean checkout, then applies only the listed cleanup, AccountManager and log-upload transformations. No process-map cleanup correction is currently applied. The production workspace therefore inherits this mismatch from the pinned source.
+- Code search at the exact pinned revision found record.buid / processRecord.buid map-key use only inside BProcessManagerService; AppConfig.buid is separately consumed as appId by BActivityThread.getAppBUid(). Keep this semantic boundary intact.
+- A narrowly scoped build-time hardening transformation in VeyraVault's ephemeral build_workspace is now authorized: add one helper that computes BUserHandle.getUid(record.userId, record.buid) for outer-map lookup/removal, synchronizes access to mProcessMap, and removes an inner entry only when it is still the exact same ProcessRecord instance. Apply it to onProcessDie and killAllByPackageName; leave killPackageAsUser semantics unchanged because it already computes the composite key.
+- Do not edit the upstream checkout, commit Engine/Bcore source into the repository, change ProcessRecord.buid, AppConfig.buid, Provider initialization, callback timing, CloneStore, sessions or launch lifecycle. The transformation must fail closed if the pinned source shape changes and must be applied only after exact Engine pin verification.
+- Add isolated fixture tests for userId=0 and userId>0 map keys, identity-guard behavior, both cleanup call sites, idempotency and fail-closed behavior. Add the test to the build workflow and source-pin ordering contract.
+- The remaining pre-death callback race / stale Binder reuse window is a separate open investigation; this patch only corrects cleanup key consistency and must not be reported as proof that all Worker death/restart races are solved.
+- Runtime proof must show a dead worker's record is absent from both active PID list and correct composite-key map, and a subsequent launch creates/attaches a live worker rather than returning a dead Binder. Include distinct target process names and package identities and prove no cross-user/package process collision.
 
 Safety: this is a source audit and documentation amendment only. No Engine/Bcore/manifest/Provider lifecycle, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data or main branch changed. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+## 25. Build-time Worker process-map cleanup key hardening — implementation specification — 2026-12-01
+
+STATUS: SPECIFIED; implementation pending.
+
+### Exact scope
+- Add harden_worker_process_map_cleanup(workspace) to scripts/prepare_workspace.py.
+- Target only pinned source Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java after verify_engine_source(WORKSPACE) succeeds.
+- Introduce one private helper that derives the map key as BUserHandle.getUid(record.userId, record.buid), synchronizes on mProcessMap, removes only when process.get(record.processName) == record, and removes the outer key only when the inner map becomes empty.
+- Route onProcessDie and killAllByPackageName cleanup through this helper. Preserve killPackageAsUser because it already computes the composite key.
+- Preserve ProcessRecord.buid and AppConfig.buid as appId. Do not edit Engine checkout files in Git; transformation occurs only in disposable build workspace.
+
+### Safety and non-goals
+- No changes to worker allocation, restart explicit-bpid path, Binder death timing, PID handling, proc cmdline deletion, Provider init, callback registration, runtime profile resolver/applier, CloneStore, Clone IDs, sessions, accounts, credentials, tokens, cookies or app-private data.
+- No launch gate, retry, persistent registry or new state.
+- Do not claim to solve the independent Binder-death callback race or prove current Worker liveness.
+
+### Acceptance criteria
+1. Exact pinned Engine source must match the expected pre-patch structure; partial or unexpected transformations fail closed before writes.
+2. The helper uses composite virtual UID from record.userId + appId-valued record.buid and uses identity comparison to avoid an old record removing a replacement record with the same process name.
+3. Both onProcessDie and killAllByPackageName use the helper; no remaining mProcessMap.get(record.buid) or mProcessMap.remove(processRecord.buid) remains in those cleanup paths.
+4. ProcessRecord.buid assignment and AppConfig.buid / BActivityThread.getAppBUid() appId semantics remain unchanged.
+5. Fixture tests cover user 0 (where composite UID equals appId), nonzero user (where it differs), multiple process names in one package/user, identity mismatch, empty-map removal, idempotency and fail-closed source drift.
+6. Stage 8.20 source-pin contract verifies this patch is invoked only after source identity verification and before workspace build. Workflow executes the new regression test.
+7. Exact-HEAD workflow/build and runtime tests are required before [V]. Source fixture tests alone are not runtime verification.
+
+Safety: only VeyraVault workspace-preparation scripts/tests/workflow and execution docs may change. Upstream Engine source and main remain untouched. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
