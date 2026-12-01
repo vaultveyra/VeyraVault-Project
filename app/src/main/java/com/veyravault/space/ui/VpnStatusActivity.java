@@ -19,10 +19,13 @@ import com.veyravault.space.core.LocaleHelper;
 public class VpnStatusActivity extends BaseActivity {
     private enum VpnObservation { ACTIVE, INACTIVE, UNKNOWN }
 
+    private ImageView statusIconView;
+    private TextView statusTitleView;
+    private TextView statusDetailView;
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         boolean fa = LocaleHelper.isPersian(this);
-        VpnObservation observation = readSystemVpnState();
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
         shell.setBackgroundColor(UiPalette.page(this));
@@ -67,30 +70,23 @@ public class VpnStatusActivity extends BaseActivity {
         content.addView(header);
 
         LinearLayout statusCard = card();
-        statusCard.addView(statusIcon(observation, fa), new LinearLayout.LayoutParams(dp(56), dp(56)));
-        TextView statusTitle = heading(observation == VpnObservation.ACTIVE
-                ? (fa ? "انتقال VPN شناسایی شد" : "VPN transport detected")
-                : observation == VpnObservation.INACTIVE
-                    ? (fa ? "انتقال VPN فعال شناسایی نشد" : "No active VPN transport detected")
-                    : (fa ? "وضعیت VPN در دسترس نیست" : "VPN status unavailable"), 18);
+        statusIconView = new ImageView(this);
+        statusIconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        statusCard.addView(statusIconView,
+                new LinearLayout.LayoutParams(dp(56), dp(56)));
+        statusTitleView = heading("", 18);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleParams.topMargin = dp(12);
-        statusCard.addView(statusTitle, titleParams);
-        TextView statusDetail = body(observation == VpnObservation.ACTIVE
-                ? (fa ? "اندروید یک شبکه با نوع انتقال VPN را گزارش می‌کند. این وضعیت به‌تنهایی اتصال به سرویس اختصاصی VeyraVault را ثابت نمی‌کند."
-                      : "Android reports a network with VPN transport. This alone does not prove a connection to a VeyraVault provider.")
-                : observation == VpnObservation.INACTIVE
-                    ? (fa ? "در snapshot قابل‌خواندن فعلی، Android شبکه‌ای با نوع انتقال VPN گزارش نکرد."
-                          : "In the readable network snapshot, Android did not report a VPN transport.")
-                    : (fa ? "اندروید اطلاعات کافی برای تشخیص وضعیت انتقال VPN ارائه نکرد. این وضعیت به معنی غیرفعال بودن VPN نیست."
-                          : "Android did not provide a reliable VPN transport snapshot. This does not prove that VPN is inactive."));
-        statusDetail.setPadding(0, dp(8), 0, 0);
-        statusCard.addView(statusDetail);
+        statusCard.addView(statusTitleView, titleParams);
+        statusDetailView = body("");
+        statusDetailView.setPadding(0, dp(8), 0, 0);
+        statusCard.addView(statusDetailView);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         statusParams.topMargin = dp(12);
         content.addView(statusCard, statusParams);
+        renderVpnObservation(fa);
 
         LinearLayout infoCard = card();
         ImageView infoIcon = new ImageView(this);
@@ -111,19 +107,40 @@ public class VpnStatusActivity extends BaseActivity {
         setContentView(shell);
     }
 
-    private ImageView statusIcon(VpnObservation observation, boolean fa) {
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_vpn);
-        int tint = observation == VpnObservation.ACTIVE ? UiPalette.success(this)
+    @Override protected void onResume() {
+        super.onResume();
+        if (statusIconView != null && statusTitleView != null && statusDetailView != null) {
+            renderVpnObservation(LocaleHelper.isPersian(this));
+        }
+    }
+
+    private void renderVpnObservation(boolean fa) {
+        if (statusIconView == null || statusTitleView == null || statusDetailView == null) return;
+        VpnObservation observation = readSystemVpnState();
+        statusIconView.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_vpn);
+        statusIconView.setColorFilter(observation == VpnObservation.ACTIVE
+                ? UiPalette.success(this)
                 : observation == VpnObservation.UNKNOWN ? UiPalette.warning(this)
-                : UiPalette.accent(this);
-        icon.setColorFilter(tint);
-        icon.setContentDescription(observation == VpnObservation.ACTIVE
+                : UiPalette.accent(this));
+        statusIconView.setContentDescription(observation == VpnObservation.ACTIVE
                 ? (fa ? "وضعیت انتقال VPN شناسایی شد" : "VPN transport detected")
                 : observation == VpnObservation.INACTIVE
                     ? (fa ? "انتقال VPN شناسایی نشد" : "No VPN transport detected")
                     : (fa ? "وضعیت VPN نامشخص" : "VPN status unknown"));
-        return icon;
+
+        statusTitleView.setText(observation == VpnObservation.ACTIVE
+                ? (fa ? "انتقال VPN شناسایی شد" : "VPN transport detected")
+                : observation == VpnObservation.INACTIVE
+                    ? (fa ? "انتقال VPN فعال شناسایی نشد" : "No active VPN transport detected")
+                    : (fa ? "وضعیت VPN در دسترس نیست" : "VPN status unavailable"));
+        statusDetailView.setText(observation == VpnObservation.ACTIVE
+                ? (fa ? "اندروید یک شبکه با نوع انتقال VPN را گزارش می‌کند. این وضعیت به‌تنهایی اتصال به سرویس اختصاصی VeyraVault را ثابت نمی‌کند."
+                      : "Android reports a network with VPN transport. This alone does not prove a connection to a VeyraVault provider.")
+                : observation == VpnObservation.INACTIVE
+                    ? (fa ? "در snapshot قابل‌خواندن فعلی، Android شبکه‌ای با نوع انتقال VPN گزارش نکرد."
+                          : "In the readable network snapshot, Android did not report a VPN transport.")
+                    : (fa ? "اندروید اطلاعات کافی برای تشخیص وضعیت انتقال VPN ارائه نکرد. این وضعیت به معنی غیرفعال بودن VPN نیست."
+                          : "Android did not provide a reliable VPN transport snapshot. This does not prove that VPN is inactive."));
     }
 
     private LinearLayout card() {
