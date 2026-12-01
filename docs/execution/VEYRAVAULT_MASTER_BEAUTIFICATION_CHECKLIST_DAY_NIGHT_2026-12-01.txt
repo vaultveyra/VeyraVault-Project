@@ -1861,3 +1861,15 @@ BM. SPACE HEADER LOGICAL CHIP SPACING — 2026-12-01
 - Evidence: spec blob 3dd02b5dc3903571357083993c44f0e1981dac36; MainActivity commit 6a3884c8870972a99ba8d932bb390c2083fb394f / blob e5eb16a5ddd01ee6f246dcb217a9d95422c08f6b; contract commit 5ce953339cea5633fc93761348ede065247f19f3 / blob 5d8f4684f9972232fd43e411c47825332faeefb3.
 - Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered RTL/LTR Day/Night screenshots or physical-device validation claimed.
 - No Engine/GMS state, Clone identity/data, profile, persistence, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
+
+
+BN. SPACES CONTRACT PYTHON SYNTAX AND RTL ASSERTION REPAIR — 2026-12-01
+[I] Replaced JavaScript-style const declarations in the Python Spaces contract with valid Python assignments.
+[I] Replaced the stale physical-left preview overlap expectation with logical start/end margin assertions and an explicit rejection of the old physical margin.
+[I] Preserved the existing GMS, Space badge, count pill, title spacing, grid spacing, Clone name and tile-action source contracts.
+[I] No production source or runtime behavior changed.
+[I] Specification: docs/execution/VEYRAVAULT_SPACES_CONTRACT_PYTHON_SYNTAX_REPAIR_2026-12-01.txt.
+- Evidence: spec commit d48271664835bfe202b36818f81dd97f5b71ac68 / blob 6f1a71950dbf6c728e1407df899889ca60aa6b2c; test commit 152ab266f3d9742af53d3b4c8a8e85c32446cc42 / blob 0c7c436a029a2ddd84963314ff591e33000489d3.
+- Source readback confirms no JavaScript const declarations and confirms the corrected logical RTL/LTR assertions. Python execution, CI/build, APK, screenshots and physical-device validation have not been performed in this repair.
+- Status: IMPLEMENTED_NOT_VERIFIED.
+- No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
