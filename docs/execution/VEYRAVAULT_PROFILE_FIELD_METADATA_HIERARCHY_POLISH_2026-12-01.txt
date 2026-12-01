@@ -1,7 +1,7 @@
 VEY RAVAULT PROFILE FIELD METADATA HIERARCHY POLISH — 2026-12-01
 ITEM 72 — SPECIFICATION FIRST
 
-Initial status: NOT STARTED.
+Status: IMPLEMENTED_NOT_VERIFIED. Specification was committed and read back before implementation.
 
 Purpose
 Improve visual hierarchy within each Profile Document Editor field card so users can distinguish the effective value, its source, configured-layer explanation, capability and apply status without changing profile semantics.
@@ -34,4 +34,11 @@ Acceptance criteria
 - Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, narrow-width/large-font review, TalkBack and physical-device validation.
 
 Implementation record
-NOT STARTED.
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java — commit b56d9391b49b1dd94079f63846455064d1102a27.
+- Contract: scripts/test_profile_document_editor_contract.py — commit c983e97059723d86aa70a4e43c53da8373cd7f4d.
+- Effective value row now uses 12.5sp bold primary text and adjusted 8dp/4dp vertical padding.
+- Source and configured-layer rows now use 11.5sp secondary text with 8dp bottom spacing.
+- Capability/status row now uses 11.5sp bold primary text and 4dp/6dp vertical spacing.
+- All four rows continue through styleProfileMetadataText() for full-width wrapping.
+- Existing row copy, source and configured-layer calculations, status semantics, runtime observation, stored state, field actions and persistence were preserved.
+- Contract execution, CI/build, rendered screenshots and accessibility/physical-device validation have not yet been performed.
