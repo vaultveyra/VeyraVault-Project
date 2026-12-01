@@ -146,3 +146,41 @@ ACCEPTANCE
 - EditText keeps the localized search_apps hint and existing search behavior unchanged.
 - Source-contract tests assert the new icon/container and preserve IME/single-line/query behavior.
 - Day/Night x Persian/English, narrow width and font scale screenshots remain separately pending until captured.
+
+
+IMPLEMENTATION RECORD — ADD SEARCH FIELD VECTOR AFFORDANCE — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Changes:
+- Added app/src/main/res/drawable/ic_vv_action_search.xml, a local 24dp monochrome magnifier vector.
+- Wrapped the existing EditText in a horizontal semantic search container using searchFieldBackground(), 48dp minimum height, relative start icon placement and comfortable padding.
+- Added a 20dp decorative ImageView using ic_vv_action_search and UiPalette.muted(this).
+- Removed the Unicode ⌕ prefix. The EditText retains getString(R.string.search_apps), localized content description, single-line mode, IME_ACTION_SEARCH, existing TextWatcher/currentQuery update and renderGrid behavior.
+- No PackageManager, worker, filtering, grid, batch selection, provisioning, reservation, Engine or persistence logic changed.
+
+GitHub commits:
+- Spec addendum: 1a3c1f5f498255b0ed77d531b1f10fde7fe2c4fc.
+- Master checklist spec-first record: 84dd6d20929d6a4345b4300d8dce887d0b252d6d.
+- Vector asset: d8c0186d3f5a8dfd51d42d708930e6e6f62a2128.
+- AddAppActivity search shell: 06d0e20225ff2ec28f50a6538c05592ba582eb41.
+- Focused premium design contract: 644053920d41164d009ed581c043c051fa8e8d35.
+
+GitHub source readback:
+- PASS: 24dp local vector asset exists.
+- PASS: AddAppActivity uses the vector and semantic muted tint.
+- PASS: search surface and 48dp minimum height remain.
+- PASS: existing EditText remains inside the container with localized resource hint.
+- PASS: old Unicode glyph prefix is absent.
+- PASS: single-line, IME search and TextWatcher/currentQuery behavior remain.
+- PASS: existing picker contract source still contains worker enumeration, batch clone path and staged grid rendering.
+- These are source readback assertions only; no Python test execution is claimed.
+
+Verification outstanding:
+- [ ] Execute test_add_app_premium_design_contract.py.
+- [ ] Execute test_add_app_picker_ui_contract.py and test_add_app_dashboard_async_persistence_contract.py.
+- [ ] Execute test_ui_shell_collapsible_addapp_performance.py and full source-contract suite.
+- [ ] Exact-head Android build/instrumentation, API 21/27 compatibility.
+- [ ] Day/Night x Persian/English screenshots, narrow-width and font-scale review.
+- [ ] Release APK/signing audit and physical device validation.
+- Add page remains IMPLEMENTED_NOT_VERIFIED, not VERIFIED.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state modified.
