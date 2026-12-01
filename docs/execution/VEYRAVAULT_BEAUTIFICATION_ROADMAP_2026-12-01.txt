@@ -660,3 +660,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_CONTRACT_PYTHON_SYNTAX_REPAIR_2026-12-01.txt.
 - Evidence: spec commit d48271664835bfe202b36818f81dd97f5b71ac68 / blob 6f1a71950dbf6c728e1407df899889ca60aa6b2c; test commit 152ab266f3d9742af53d3b4c8a8e85c32446cc42 / blob 0c7c436a029a2ddd84963314ff591e33000489d3; master checklist commit 95c21c92cbb6513cdc81882fa1a63484b2310da8.
 - Status: IMPLEMENTED_NOT_VERIFIED. GitHub source readback completed; Python execution, CI/build, APK audit, screenshots, TalkBack and physical-device validation remain pending.
+
+
+59. SPACE GMS CHIP MINIMUM TOUCH TARGET — 2026-12-01
+- Add minimum 48dp width and height to the interactive GMS chip and center its content.
+- Preserve compact/regular typography, padding, state labels/colors, logical margins, enabled states and EngineOperationQueue behavior.
+- Extend scripts/test_spaces_cards_ui_contract.py with scoped GMS touch-target assertions.
+- Specification: docs/execution/VEYRAVAULT_SPACE_GMS_CHIP_TOUCH_TARGET_2026-12-01.txt.
+- Evidence: spec commit 3ed0ee33df5c0198fac4ef7b72ea098ebf9c6084 / blob 82523d2291b77552ea2e9c9155b1c6e2c04b352a; MainActivity blob b67aac900868225a3c903c88e7b14578c596bcee; Spaces contract blob bb6fac407985c11f5a92c6ec7ea5c6901b18a128; master checklist append commit 125fd3ce533a627aa6eaa493c2de77a39aea856d.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots, TalkBack and physical-device validation pending.
