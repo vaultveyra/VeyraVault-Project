@@ -630,13 +630,15 @@ Safety: no Engine/Bcore/manifest/Provider lifecycle, CloneStore, IDs/reservation
 
 
 X.10 BUILD-TIME PROCESS-MAP CLEANUP HARDENING — SPECIFICATION APPROVED — 2026-12-01
-[I] Stage 8.46 section 25 now specifies a narrow fail-closed transformation of the pinned Engine source in disposable build_workspace only.
-[I] Scope: one composite-key helper using BUserHandle.getUid(record.userId, record.buid), synchronized mProcessMap access and identity-guarded inner-entry removal; apply only to onProcessDie and killAllByPackageName.
-[I] Preserve ProcessRecord.buid / AppConfig.buid as appId; preserve killPackageAsUser; do not modify upstream checkout or process lifecycle semantics beyond cleanup map-key correctness.
-[ ] Implement transformation in scripts/prepare_workspace.py after exact Engine pin verification.
-[ ] Add fixture tests for user 0/nonzero user, multiple process names, identity guard, empty outer map, idempotency and fail-closed source drift.
-[ ] Add regression test to .github/workflows/build-and-audit.yml and source-pin ordering contract.
-[ ] Run Stage 8.48 regression test and full workflow/build on exact HEAD.
+[I] Stage 8.46 section 25 specifies a narrow fail-closed transformation; implementation record is section 26.
+[I] scripts/prepare_workspace.py now applies the composite-key helper after exact Engine source verification and after Stage 8.25 cleanup hardening.
+[I] Generated helper uses BUserHandle.getUid(record.userId, record.buid), synchronized mProcessMap access and identity-guarded inner-entry removal; applied to onProcessDie and killAllByPackageName only.
+[I] ProcessRecord.buid / AppConfig.buid remain appId; killPackageAsUser remains unchanged; upstream checkout and lifecycle behavior are untouched.
+[I] Added scripts/test_stage_8_48_worker_process_map_cleanup.py with user 0/nonzero key, identity guard, cleanup call-site, idempotency and fail-closed fixture assertions.
+[I] Added Stage 8.48 test to .github/workflows/build-and-audit.yml and source-pin ordering assertion to scripts/test_stage_8_20_engine_source_pin.py.
+[ ] Execute Stage 8.48 regression test and Stage 8.20 source-pin contract.
+[ ] Run full workflow/build on exact HEAD and inspect all results.
 [ ] Runtime prove process-death cleanup and restart behavior for nonzero user; separately investigate pre-death Binder race.
-Status: SPECIFIED; implementation and verification pending.
+[ ] Runtime prove process-death cleanup and restart behavior for nonzero user; separately investigate pre-death Binder race.
+Status: IMPLEMENTED_NOT_VERIFIED; fixture test and full build not yet executed.
 Safety: no upstream Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
