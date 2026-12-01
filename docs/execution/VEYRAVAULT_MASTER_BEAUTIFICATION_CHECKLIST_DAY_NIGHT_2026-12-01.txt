@@ -1173,3 +1173,21 @@ Status: IMPLEMENTED_NOT_VERIFIED.
 - [ ] Inspect each subsequent profile/runtime/clone, UI, persistence and safety contract; Room instrumentation; API 21/API 27; source audit; Release dependency audit; unsigned APK compilation/package audit; artifact upload and isolated signing.
 - [ ] Do not claim Profile Editor, complete app build, unsigned APK, signed APK or release VERIFIED until exact-head CI evidence passes.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase, force-push, cherry-pick or branch deletion.
+
+
+X.23 PROFILE EDITOR EFFECTIVE/SOURCE LABEL CONTRACT — TEST EXPECTATION CORRECTION — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+- [x] Inspect exact-head GitHub Actions run #46668992709, run #1697, on HEAD 36aca1df4794ec0db98ace06333fd42ba41258c7.
+- [x] Confirm Stage 8.51/8.52/8.53 and earlier registry/resolver contracts passed; first failure occurred in the Profile Editor contract at line 583.
+- [x] Read production ProfileDocumentEditorActivity.java at the exact tested HEAD. buildFieldCard() creates a dedicated effectiveText view displaying the resolved value and source independently.
+- [x] Confirm production English labels are "Resolved: " and "Source: "; Persian labels are "مقدار حل‌شده: " and "منبع: ". The old test expected "Effective: " and therefore rejected the existing correct bilingual UI copy.
+- [x] Record exact failure, source evidence, test-only scope, acceptance criteria and safety constraints in docs/execution/VEYRAVAULT_PROFILE_EDITOR_EFFECTIVE_SOURCE_LABEL_CONTRACT_FIX_2026-12-01.txt; spec commit 71c0de64707be404c694bb0f3e7144622afbc62a; readback blob c3785c9d23acbcd3f597f838067fcd1376bbbd4b.
+- [x] Modify only scripts/test_profile_document_editor_contract.py to require the actual resolved/effective value label AND source label in English or Persian; do not weaken the independent-display requirement.
+- [x] Verify implementation commit 7e2c34ebde644cc44d1d078de3d20b04d13b89d7 changes exactly one file: scripts/test_profile_document_editor_contract.py (2 insertions, 1 deletion).
+- [x] Fetch the edited test back from GitHub; blob 8a551ef3bfa6bc83b54f9f902eaaddc877545bfe. Confirm bilingual resolved/source assertion and adjacent configured-layer, save and Safe Default assertions remain.
+- [x] Confirm production ProfileDocumentEditorActivity.java was not modified; source blob at tested HEAD: 1277ce6e7a4ad1fd588589cc9466b67369e2c45e.
+- [ ] Run the complete profile editor contract on the exact new HEAD and require it to pass.
+- [ ] Inspect all following profile/runtime/clone, UI, persistence and safety tests, instrumentation, API 21/API 27, source audit, Release dependency audit, unsigned APK build/package audit, artifact upload and isolated signing.
+- [ ] Do not mark Profile Editor, complete app build, unsigned APK, signed APK or release VERIFIED until exact-head CI evidence passes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase, force-push, cherry-pick or branch deletion.
