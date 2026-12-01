@@ -33,4 +33,8 @@ The same display-width assumption is used by the Clone configuration action grid
 9. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, Android build, screenshot matrix, and device/accessibility checks have actually run.
 
 ## Implementation record
-Pending.
+- Source implementation commit: `c99af218d2687b56efcfb0578cdaa63fed7c9004`; source blob: `b7210c22441426790c0b01f251dd1897efa321f3`.
+- Contract test commit: `5446477d4354cbe9af5f3fa6ff3ce292486f4c2e`; test blob: `e6020b226e468c67921738a9cb0d2df70129adc5`.
+- MainActivity now resolves grid widths from the measured Spaces ScrollView width, falling back to display width only before measurement. Clone grid uses the existing 68dp inset; configuration action grid uses its existing 48dp inset. Clone GridLayout explicitly fills available card width.
+- Preserved minimum tile width, column caps, clone tile rendering batches, launch/configuration actions, accessibility descriptions, labels, and data sources.
+- Status: `IMPLEMENTED_NOT_VERIFIED`. Source and contract readback pending; contract execution, Android build, CI, screenshot matrix, TalkBack and physical-device validation remain pending.
