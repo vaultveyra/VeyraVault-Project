@@ -253,3 +253,12 @@ I. DASHBOARD CLOCK DEFECT + CI EVIDENCE REVIEW — 2026-12-01
 - Latest observed Actions run for feature branch before this documentation update: run 46522317531, commit b7f69aecee51aca2a995d0d3108a27b2826a975e, failed in job "Build and audit unsigned APK". The source-contract steps through "Test read-only Clone identity diagnostics contract" completed successfully. Android API-34 emulator initially reported transient adb "device offline", then booted. The subsequent Gradle invocation failed resolving com.android.application:com.android.application.gradle.plugin:8.13.2 from Google/Maven Central/Gradle Plugin Portal/JitPack. Android instrumentation, API 21/API 27, source audit, Release APK build/package and signing were skipped. Do not attribute this failure to Dashboard UI without further evidence; do not mark build/CI green.
 - Current HEAD before this addendum was e3e539e556ce8db98d03ca78caa46398f1a9bf0c. PR #4 was re-read as OPEN + DRAFT + UNMERGED, base main.
 - Next: correct TextClock patterns and strengthen its existing focused source contract; then run the workflow on the resulting exact HEAD and inspect the first failing step. Keep visual verification pending until screenshots for Day/Night x Persian/English are captured.
+
+
+J. DASHBOARD CLOCK PATCH RECORDED — 2026-12-01
+- [I] Dashboard 24h/12h formatting defect corrected in DashboardActivity.clockCard(); 24h = HH:mm:ss, 12h = h:mm:ss a.
+- [I] scripts/test_dashboard_clocks_device_info_contract.py strengthened to prevent regression to the incorrect 12h pattern in both slots.
+- Exact branch HEAD after patch: db0eb6fe3c2f44ca1f23e081e56cee1fa10a3393. Source and test files read back from GitHub; targeted assertions on the returned source/test text passed.
+- NOT YET VERIFIED: the Python test script has not run in CI/local checkout; current HEAD has no associated PR workflow run, Android build, emulator instrumentation or screenshot matrix.
+- PR #4 re-read after patch: OPEN + DRAFT + UNMERGED, base main. main untouched.
+- Next bounded task: obtain an exact-HEAD Actions run (workflow_dispatch capability is not exposed through the connected GitHub actions in this session); if unavailable, continue source-level review but keep all verification statuses pending. Continue Dashboard screenshot and responsive/RTL checks before moving on.
