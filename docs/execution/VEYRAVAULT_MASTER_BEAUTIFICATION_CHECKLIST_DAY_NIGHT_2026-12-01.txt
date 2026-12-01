@@ -1838,3 +1838,14 @@ BK. COMPACT SPACE GMS CHIP TYPOGRAPHY — 2026-12-01
 - Evidence: spec blob e190f163efcad16e240626b28a2b9f877c5df164; MainActivity commit 938eb5ccad52016cca6473121f9a7ffe59f4844b / blob 64f3b076500f18cc220c2464b9b81fa160c6e59e; contract commit 78f4e34234138d283aae6899db87f42bfec7637d / blob aac6e07180a013b63cee8c1d850bdd36d8228bd2.
 - Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered compact/regular RTL/LTR Day/Night screenshots or physical-device validation claimed.
 - No Engine/GMS state, Clone identity/data, profile, persistence, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
+
+
+BL. COMPACT SPACE NUMBER BADGE TYPOGRAPHY — 2026-12-01
+[I] Reduced only the compact-header Space number badge label from the shared 12sp pill default to 11sp.
+[I] Retained compact 6dp horizontal / 4dp vertical padding and regular-header 12sp/default padding.
+[I] Preserved number, accent/on-accent colors, title marginStart and sizing, header minimum height, accessibility and collapse interaction.
+[I] Extended scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+[I] Specification: docs/execution/VEYRAVAULT_SPACES_NUMBER_BADGE_COMPACT_TYPOGRAPHY_2026-12-01.txt.
+- Evidence: spec blob b0244d53673a4256cfa966c57de48792ef3fda42; MainActivity commit 7a43b20024309c5b9157655b76d946c54a002d33 / blob dcb468a34e3955cf542956b068a89f4c99044447; contract commit 37510098aec4c140cc57699643a97386a370cef6 / blob afa9cba6f6baa11839404e27c06495891f9b4d58.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered compact/regular RTL/LTR Day/Night screenshots or physical-device validation claimed.
+- No GMS/Engine state, Clone identity/data, profile, persistence, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
