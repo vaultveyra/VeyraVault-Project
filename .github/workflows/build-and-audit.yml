@@ -45,6 +45,8 @@ jobs:
 
       - name: Test Stage 8.25 pinned Engine cleanup failure semantics patch
         run: python3 scripts/test_stage_8_25_engine_cleanup_failure_semantics.py
+      - name: Test Stage 8.48 pinned Worker process-map composite-key cleanup hardening
+        run: python3 scripts/test_stage_8_48_worker_process_map_cleanup.py
 
       - name: Test Stage 8.37 AccountManager TokenCache virtual-user scope patch
         run: python3 scripts/test_stage_8_37_account_manager_token_user_scope.py
