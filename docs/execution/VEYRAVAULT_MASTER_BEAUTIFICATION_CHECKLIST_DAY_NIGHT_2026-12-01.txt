@@ -1326,3 +1326,15 @@ NEXT EXECUTION ORDER
 3. When workflow execution is available, run the focused and full exact-head validation; diagnose the first real failure rather than retrying stale SHAs.
 4. Collect four-way screenshot matrix and physical-device evidence.
 5. Present integrated whole-app completion only after all page/theme/locale/functional gates are evidenced.
+
+
+W. APP ICON / LAUNCHER SEARCH TOUCH TARGET — 2026-12-01
+[I] Source audit found the launcher-option EditText search field had padding and styling but no explicit minimum touch height.
+[I] Added searchInput.setMinHeight(dp(48)) directly after the existing single-line setup.
+[I] Extended scripts/test_secondary_detail_visual_system_contract.py to assert the 48dp target while retaining existing manifest-backed alias, filtering and applyDisguise assertions.
+- Spec: docs/execution/VEYRAVAULT_APP_ICON_NAME_SEARCH_TARGET_2026-12-01.txt; implementation status IMPLEMENTED_NOT_VERIFIED.
+- Source commit: 85b5a61d3bb4282ef46e7edccce556e493a5fcc8.
+- Contract commit: ff94fcb46532dbd6399e0ece47925a1cf4bb6bbb.
+- Spec status-record commit: 708eba22d76f66662a05efee3fc97df4f4278ae9.
+- No launcher alias, manifest, icon, disguise persistence or selection behavior changed.
+- Structural readback pending; contract execution, exact-head CI/build and screenshots/device validation remain outstanding.
