@@ -1,0 +1,45 @@
+VEYRA VAULT — ADD APP GRID USES MEASURED APP WINDOW WIDTH
+Date: 2026-12-01
+Workstream: Phase 2 / Add App responsive layout
+Status: SPEC_RECORDED
+
+## Source-backed issue
+
+AddAppActivity.calculateAppGridAvailableWidth currently derives grid width from DisplayMetrics.widthPixels minus the existing 28dp app-content horizontal padding. DisplayMetrics.widthPixels describes the display, not necessarily the width granted to this Activity in split-screen, freeform or another constrained window. The activity can therefore compute too many columns or oversized app cards relative to its actual viewport.
+
+The grid column count is calculated during Activity creation/rendering; it does not explicitly react to a subsequent app-window width change while the Activity remains alive.
+
+## Intended implementation
+
+1. Keep a reference to the Add App ScrollView used as the app-grid viewport.
+2. Update calculateAppGridAvailableWidth to use the measured ScrollView width when available, subtracting the existing 28dp appContent horizontal padding. Keep displayMetrics.widthPixels only as a pre-measurement fallback.
+3. Preserve the existing minimum reported grid width of 112dp, minimum tile width of 112dp, maximum four columns, 6dp card grid margins, card inner padding, 54dp app icon, two-line app name, rendering batch size (18), sorting and app discovery.
+4. Add an OnLayoutChangeListener to the ScrollView. When its measured width changes and the installed-app list is already populated, call renderGrid(currentQuery) so the grid's column count and cell widths are recalculated. Ignore height-only layout changes and initial layout before app discovery.
+5. The existing render generation mechanism must continue to prevent stale batches from adding cards after a resize or query change.
+6. Preserve search by app label and package name; empty/error/loading states; selected package set across filtering; batch selection and sequential AsyncCloneProvisionRepository provisioning; single-clone creation flow and completion feedback.
+7. Do not change permission queries, PackageManager visibility, Clone identity, Engine provisioning, reservation behavior, persisted data, or other screen behavior.
+
+## Safety and compatibility boundaries
+
+- No changes to CloneStore, Clone registry identity, Clone IDs, app-private data, accounts, credentials, sessions, tokens, cookies, media, Engine behavior, permissions, VPN/network, security state, or persisted application data.
+- Do not alter app discovery filters, search semantics, selection semantics, clone provision/install ordering, or rollback/recovery.
+- Keep Android API 21+ compatibility; use standard ScrollView/View.OnLayoutChangeListener APIs already available.
+- Do not modify main, merge/close PR #4, or convert PR #4 out of Draft.
+- Do not run workflow_dispatch as part of this task.
+
+## Acceptance criteria
+
+1. Measured Add App ScrollView width determines available grid width after subtracting the existing 28dp horizontal app-content padding.
+2. DisplayMetrics width is used only while the ScrollView has not yet been measured.
+3. A width-only viewport resize triggers a fresh render using currentQuery; height-only changes do not.
+4. Existing 112dp minimum tile width, four-column cap, 18-item rendering batches, card dimensions, icon, name behavior and app sort remain unchanged.
+5. Search, selection, filter-preserved package selection, batch/single provisioning and callbacks remain unchanged.
+6. Add source-contract checks for measured-width fallback and resize re-render behavior.
+7. Fetch source, test, specification, master checklist and roadmap back from GitHub after changes.
+8. Keep status IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head CI/build, responsive screenshots, large-font checks, TalkBack and physical-device validation are actually complete.
+
+## Work tracking
+
+- NOT STARTED: implementation, contract adjustment, checklist/roadmap update.
+- SPEC_RECORDED: this specification is committed before source changes.
+- Append exact commit/blob evidence and results after readback.
