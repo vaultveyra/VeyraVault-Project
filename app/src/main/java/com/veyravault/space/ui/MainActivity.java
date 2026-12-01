@@ -817,8 +817,8 @@ public class MainActivity extends BaseActivity {
 
         LinearLayout labelRow = new LinearLayout(this);
         labelRow.setOrientation(LinearLayout.HORIZONTAL);
-        labelRow.setGravity(Gravity.CENTER);
-        labelRow.setPadding(0, dp(7), 0, 0);
+        labelRow.setGravity(Gravity.CENTER_VERTICAL);
+        labelRow.setPadding(0, dp(4), 0, 0);
 
         FrameLayout overflowTarget = new FrameLayout(this);
         overflowTarget.setMinimumWidth(dp(48));
@@ -841,9 +841,13 @@ public class MainActivity extends BaseActivity {
         nameTv.setText(item.displayName);
         nameTv.setTextSize(12f);
         nameTv.setTextColor(UiPalette.textSecondary(getApplicationContext()));
-        nameTv.setSingleLine(true);
+        nameTv.setMinWidth(0);
+        nameTv.setMaxLines(2);
         nameTv.setEllipsize(TextUtils.TruncateAt.END);
-        labelRow.addView(nameTv);
+        nameTv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        labelRow.addView(nameTv, nameParams);
 
         labelRow.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -851,7 +855,8 @@ public class MainActivity extends BaseActivity {
                 showCloneConfigBottomSheet(item);
             }
         });
-        cell.addView(labelRow);
+        cell.addView(labelRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return cell;
     }
 
