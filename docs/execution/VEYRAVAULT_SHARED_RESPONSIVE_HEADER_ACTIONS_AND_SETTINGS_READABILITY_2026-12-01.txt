@@ -1,7 +1,7 @@
 VEYRA VAULT — SHARED RESPONSIVE HEADER ACTIONS AND SETTINGS READABILITY
 Date: 2026-12-01
 Workstream: Phase 2 / VPN and Settings visual consistency
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 ## Source-backed issues
 
@@ -53,6 +53,24 @@ Status: SPEC_RECORDED
 
 ## Work tracking
 
-- NOT STARTED: implementation, contract adjustment, checklist/roadmap update.
-- SPEC_RECORDED: this specification is committed before source changes.
-- Append exact commit/blob evidence and results after readback.
+- SPEC_RECORDED: this specification was committed and fetched back before source changes.
+- IMPLEMENTED_NOT_VERIFIED: shared helper, screen integrations and contract assertions are committed and fetched back from GitHub.
+- NOT VERIFIED: contract execution, exact-head CI/build, responsive screenshots, large-font checks, TalkBack and physical-device validation.
+
+
+## Implementation record
+
+- Shared helper implementation commit: `3ad822822f24480bd8d09d7f096be43079537bd9`; initial BaseActivity blob: `a0b73d57bfd8674e62632c7bb08ca5b26d7537ff`.
+- Usable inner-width correction commit: `ed18539b179ce443984712c637ff36f0e332adbb`; final BaseActivity blob: `d5c931957458ec3419c14d7575a39d1d28415e3a`.
+- MainActivity integration commit: `7dd49894775fccac6ee2929cd964775af5b13573`; blob: `72bfe103a1c932e3f251cb18bdfa54161d975e65`.
+- AddAppActivity integration commit: `fc53b13dccca66e8d909cfa42d1887c9ab1914be`; blob: `4879b419ff8d36833733308360d36714f99d283c`.
+- VpnStatusActivity integration commit: `7d5425527896eaff2f5577952acbcd3d70303589`; blob: `10ecd7f555d8c175e81d5e3efc731b5874a447df`.
+- SettingsHubActivity integration and supporting-copy readability commit: `b854aa3a939244f819b23fcb478d622904491dbc`; blob: `4e25eb9d3bbf53a12fdf7258cb14b1a111a43704`.
+- Contract-test implementation commit: `157ae31f70adb3b8058ef452b49e0c62cfcab58b`; follow-up assertion correction commit: `fe30d66900680392cf428b7f4b1b419aef6c0c0c`; usable inner-width assertion commit: `0fbf2cd998d07c51f76e7382deec1cb41e34ba13`; final test blob: `38a9370cccd7a54644b5922dc92bdbd333d9afd3`.
+- Added BaseActivity.populateResponsiveHeaderActions. It creates one language action and one authenticated quick-lock control, then moves those same View instances between horizontal and vertical layouts. It does not recreate or reset the lock switch.
+- Compact mode is based on measured usable inner width after subtracting the action container's horizontal padding: <=320dp, or system fontScale >=1.25. Roomy mode retains the original horizontal weighted pair and 8dp start gap.
+- Integrated the helper into MainActivity, AddAppActivity, VpnStatusActivity, SettingsHubActivity and the shared BaseActivity detail header. DashboardActivity's centered intrinsic-size utility-control arrangement was intentionally left unchanged.
+- SettingsHubActivity row descriptions increased from 11sp to 12sp with 2dp line spacing; row destinations, click targets and row order remain unchanged.
+- GitHub readback confirmed all helper call sites, inner-width threshold, both layout modes, Settings typography and row destination, VPN tri-state/read-only semantics, authenticated lock-session route, and unchanged Dashboard layout in source/test assertions.
+- Status: `IMPLEMENTED_NOT_VERIFIED`. The updated source-contract script has not been executed; no exact-head CI/Android build, responsive screenshots, large-font validation, TalkBack or physical-device checks were performed for this change.
+- No CloneStore, Clone registry, Clone identity, profile, account, credential, token, session, cookie, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
