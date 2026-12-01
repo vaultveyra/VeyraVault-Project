@@ -842,3 +842,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_EDITOR_HEADER_SUMMARY_POLISH_2026-12-01.txt.
 - Evidence: spec-first commit 5d775214f11c6a58c4117203d14b730dc96ffac9 / blob 8a11ae2559cd3043a01b6756eb6726503a8a8359; source commit 2dfd77dfacd69c9feac87723f1585411b3e73b5a / blob cc12bcef5bfc4afa3f0b15d43756e27078743e48; contract commit d17b5b3275b0b4498ce9b038ab1753c1a13ae72a / blob 5f295072486c0fe4ee4d78e6c0e41f99925428f0; implementation-record commit 740c96ed4a60345cc022f7142dd4b75f7a18c107.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
+
+
+77. RUNTIME STATUS AND CLONE ENVIRONMENT CARDS VISUAL POLISH — 2026-12-01
+- Style Clone Runtime readback summary as a full-width semantic secondary-surface card with consistent typography, line spacing, minimum readable height, focusability and localized dynamic accessibility description.
+- Style Clone location Hook status as a separate semantic card; refresh localized accessibility description whenever asynchronous status changes.
+- Style PROCESS_SCOPED per-field readback results as compact semantic cards with localized dynamic accessibility descriptions, preserving Clone-only display.
+- Preserve all status branches, timestamps, process names, source/detail data, exact Clone identity guard, async Hook update timing and historical evidence caveats.
+- Preserve resolver, precedence, persistence, Engine/Hook, account/session/credential and security behavior.
+- Extend Profile Document Editor source contract.
+- Specification: docs/execution/VEYRAVAULT_RUNTIME_STATUS_CARDS_VISUAL_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit cdf4c04b184e6c868f01d4c02cd6b8d159033e50 / blob c1a1077c519db7676cabd05eeaea73bf0747f39f; source commit aa6e623c4f7234e2b3d654d246515ba07daed9de / blob bc3aaabd206f3f659b7c6f46e8fdf549bd6cbc53; contract commit 8e82d1bf096beb19a31314cb7b4ffc0d5059e3eb / blob cef953d18f7ac271674d761c4f5c04be4a5bd8cb; implementation-record commit b5abb36641b366fb8d6679a654e989abf4ae214b.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
