@@ -1,0 +1,49 @@
+VEYRA VAULT — CLONE CONFIGURATION SHEET RESPONSIVE LAYOUT
+Date: 2026-12-01
+Workstream: Phase 2 / Spaces visual consistency and responsive layout
+Status: SPEC_RECORDED
+
+## Problem statement and source evidence
+
+The current MainActivity.showCloneConfigBottomSheet implementation presents the location action, Clone identity text and app icon in one horizontal row. The location action uses 42dp horizontal padding on each side, the identity column uses 24dp horizontal padding on each side, and the icon is 88dp wide. On a constrained app window these fixed widths compete for the same row and can compress or clip the Clone title and profile summary.
+
+The sheet currently installs a vertical LinearLayout directly as BottomSheetDialog content. Its ten action tiles are arranged in a GridLayout and can produce a content height greater than the visible bottom-sheet viewport on short displays or enlarged system text. Without a vertical scroll container, lower actions are not guaranteed to remain reachable.
+
+The existing source-contract test also contains an obsolete assertion for the former displayMetrics-based action-grid width calculation, even though the current source uses getAvailableSpacesContentWidth(48). That assertion must be corrected to describe the actual measured-window resolver, not the superseded expression.
+
+## Intended implementation
+
+1. Wrap the existing vertical sheet content in a ScrollView configured for vertical scrolling, with the current LinearLayout retained as the content child. Preserve the existing card background, padding, vertical order and all ten action tiles.
+2. Give the ScrollView content child MATCH_PARENT width and WRAP_CONTENT height. Give the action GridLayout MATCH_PARENT width and WRAP_CONTENT height so its grid is bounded by the actual content column.
+3. Keep the existing action-grid available-width resolver, 48dp inset, minimum tile width (112dp), three-column maximum and adaptive column calculation. Do not revert to display widthPixels. Preserve the fallback already defined by getAvailableSpacesContentWidth for an unmeasured app window.
+4. Reduce the Set Location button's fixed horizontal padding from 42dp to 16dp, use 12dp vertical padding, and enforce a minimum 48dp height. Keep its label, localized resource and click behavior unchanged.
+5. Reduce the identity column's horizontal padding from 24dp to 8dp and reduce the app icon container from 88dp to 72dp. Keep the same Clone identity values, location status, optional saved device-profile summary, icon source and ordering.
+6. Limit the Clone title to two lines and ellipsize at the end so long localized/app-provided names do not dominate the header.
+7. Do not reorder, rename, add, remove, or repurpose any existing sheet action. Keep warning semantics, localized labels, exact packageName/userId routing and all existing click listeners unchanged.
+8. Keep clone tile rendering, grid calculations, asynchronous repository behavior and Clone identity/data paths unchanged.
+
+## Safety and compatibility boundaries
+
+- No changes to CloneStore, Clone registry records, Clone IDs, Clone package-private data, accounts, credentials, sessions, tokens, cookies, media, Engine operations, profile precedence, permissions, VPN/network state, security state, or persisted application data.
+- No fake or placeholder functionality. Do not alter confirmation guards for stop, clear-data, uninstall or batch-uninstall.
+- Keep Android API 21+ compatibility; use platform ScrollView and existing AndroidX/Material components only.
+- Do not modify main, merge/close PR #4, or convert PR #4 out of Draft.
+- Do not run workflow_dispatch as part of this task.
+
+## Acceptance criteria
+
+1. The bottom sheet content is vertically scrollable and all ten existing action tiles remain inside the scrollable content.
+2. The sheet's inner content and action grid use MATCH_PARENT width with WRAP_CONTENT height.
+3. The action grid continues to use the measured app-window width helper with 48dp inset, 112dp minimum tile width and max three columns.
+4. The location action has 16dp horizontal / 12dp vertical padding and min height 48dp.
+5. Header identity padding is 8dp per horizontal side, app icon container is 72dp square, and Clone title is limited to two lines with end ellipsis.
+6. Existing Clone identity, profile summary, location status, ten action labels/order, warning treatment, exact packageName/userId extras and action listeners are preserved.
+7. The source-contract test checks the new scrollable structure and responsive header, and no longer expects the obsolete displayMetrics width expression.
+8. Source, test, this specification, the master beautification checklist and roadmap are fetched back from GitHub after changes.
+9. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head CI/build, responsive screenshots, large-font checks, TalkBack and physical-device validation are actually complete.
+
+## Work tracking
+
+- NOT STARTED: implementation, contract adjustment, checklist/roadmap update.
+- SPEC_RECORDED: this specification is committed before source changes.
+- Implementation and contract-test evidence will be appended after readback.
