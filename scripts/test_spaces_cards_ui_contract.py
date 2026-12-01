@@ -307,3 +307,35 @@ assert '.setNegativeButton(fa ? "انصراف" : "Cancel", null)' in batch_dialo
 assert '.setPositiveButton(fa ? "تأیید حذف همه" : "Confirm uninstall"' in batch_dialog
 assert "runBatchUninstall(all, checked, 0, new int[]{0, 0, 0});" in batch_dialog
 print("PASS: Destructive Clone dialogs preserve bilingual warnings, explicit cancel/confirm controls and existing Engine/registry callbacks.")
+
+# Rename and per-Clone device profile forms: compact, localized and accessible inputs.
+rename_start = source.index("    private void showRenameDialog(")
+rename_end = source.index("    private void showPerCloneDeviceIdentityDialog(", rename_start)
+rename_form = source[rename_start:rename_end]
+assert 'et.setHint(fa ? "نام جدید Clone" : "New Clone name");' in rename_form
+assert "et.setSingleLine(true);" in rename_form
+assert "et.setMinHeight(dp(48));" in rename_form
+assert '.setPositiveButton(fa ? "ذخیره نام" : "Save name"' in rename_form
+assert 'String n = et.getText().toString().trim();' in rename_form
+assert "if (n.isEmpty()) return;" in rename_form
+assert "item.displayName = previousName;" in rename_form
+assert "refreshSpaces();" in rename_form
+
+profile_start = source.index("    private void showPerCloneDeviceIdentityDialog(")
+profile_end = source.index("    private void showBatchUninstallDialog(", profile_start)
+profile_form = source[profile_start:profile_end]
+assert "box.setPadding(dp(20), dp(16), dp(20), dp(12));" in profile_form
+assert 'brandEt.setSingleLine(true);' in profile_form
+assert 'brandEt.setMinHeight(dp(48));' in profile_form
+assert 'modelEt.setSingleLine(true);' in profile_form
+assert 'modelEt.setMinHeight(dp(48));' in profile_form
+assert '"Device profile for " + item.displayName' in profile_form
+assert '"پروفایل دستگاه برای " + item.displayName' in profile_form
+assert 'brandEt.setText(parts[0].trim());' in profile_form
+assert 'modelEt.setText(parts[1].trim());' in profile_form
+assert "item.customDeviceEnabled = previousEnabled;" in profile_form
+assert "item.deviceBrand = previousBrand;" in profile_form
+assert "item.deviceModel = previousModel;" in profile_form
+assert "repository.upsertClone(item, result -> {" in profile_form
+assert "refreshSpaces();" in profile_form
+print("PASS: Rename and per-Clone device profile forms retain persistence semantics with localized, compact and accessible inputs.")
