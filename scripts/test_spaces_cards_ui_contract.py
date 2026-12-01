@@ -192,3 +192,16 @@ assert "tv.setTextSize(12f);" in source[source.index("private TextView makePillC
 assert "gmsChip.setText(gmsOn ? \"GMS ✓\" : \"GMS +\");" in source
 assert "applyGmsChipAppearance(gmsChip, gmsOn ? 1 : 0);" in source
 print("PASS: Compact GMS chip uses 11sp while regular pill default and GMS state handling remain intact.")
+
+
+# Compact Space number badge follows the compact chip typography scale.
+const space_badge_start = source.index('        TextView badge = makePillChip(String.valueOf(spaceNum)')
+const space_badge_end = source.index("        header.addView(badge);", space_badge_start)
+const space_badge_block = source[space_badge_start:space_badge_end]
+assert "if (compactHeader) {" in space_badge_block
+assert "badge.setTextSize(11f);" in space_badge_block
+assert "badge.setPadding(dp(6), dp(4), dp(6), dp(4));" in space_badge_block
+assert "badge.setTextColor(UiPalette.onAccent(this));" in space_badge_block
+assert "TextView badge = makePillChip(String.valueOf(spaceNum)" in space_badge_block
+assert "spaceTitleLp.setMarginStart(dp(compactHeader ? 6 : 8));" in source
+print("PASS: Compact Space number badge typography and existing title spacing contract are preserved.")
