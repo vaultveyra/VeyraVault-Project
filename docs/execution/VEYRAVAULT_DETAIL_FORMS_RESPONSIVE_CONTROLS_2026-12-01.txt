@@ -1,0 +1,63 @@
+VEYRA VAULT — DETAIL AND FORM RESPONSIVE CONTROLS
+Date: 2026-12-01
+Workstream: Phase 2 / Profile Editor, Global Environment and Security Lock
+Status: SPEC_RECORDED
+
+## Source-backed findings
+
+1. ProfileDocumentEditorActivity.addEditorHeader manually creates language and authenticated quick-lock controls in a permanently horizontal weighted pair. Other primary/detail screens already use BaseActivity.populateResponsiveHeaderActions, which supports compact-window and large-font reflow.
+2. SecurityLockActivity sizes PatternLockView from DisplayMetrics.widthPixels minus a fixed inset, not from the measured security-card content width. In split-screen/freeform windows, the initial Pattern canvas can be wider than its actual card.
+3. GlobalEnvironmentActivity.buildGlobalProfileField creates Save Global default and Reset to Safe Default buttons in a permanently horizontal equal-weight row. Their localized labels can become compressed/wrapped in narrow windows or large font scale.
+
+## Intended implementation
+
+### A. Profile Editor shared responsive header
+
+1. Replace manual createLanguageAction/createQuickLockControl child construction and weighted params with BaseActivity.populateResponsiveHeaderActions(headerActions, fa).
+2. Keep the existing action container top/bottom padding and insertion point.
+3. Preserve the existing brand identity, Clone/global scope labels, validated Clone package/user/Space identity, title/subtitle, language change behavior, authenticated lock state, PIN/Pattern gate and bottom navigation.
+4. Keep the Profile Editor's lazy category/field materialization and search behavior unchanged.
+
+### B. Security Lock Pattern measured width
+
+1. Preserve the current initial display-width calculation only as a pre-measurement fallback.
+2. After PatternLockView is attached, add a width-change-only listener to the measured security card.
+3. Calculate available canvas width as measured securityCard width minus its actual horizontal content padding.
+4. Set the same PatternLockView's width and height to min(320dp, measured usable width), with a positive minimum of 1dp.
+5. Ignore zero/unmeasured width and height-only layout changes. Update LayoutParams only when the desired square size changes.
+6. Do not recreate PatternLockView, change pattern input behavior, selected-dot rendering, minimum four-dot rule, credential worker, lockout behavior or PIN/Pattern persistence.
+7. Do not change credential/authentication semantics, back behavior, or Android window/navigation behavior.
+
+### C. Global Locale/Time Zone action pairs
+
+1. Preserve the same Save and Reset Button instances, listeners, text, enabled state, Appearance/ProfileManager persistence and failure handling.
+2. Add a reusable local layout helper to move the two existing buttons between equal-weight horizontal and full-width vertical arrangements.
+3. Use compact mode at measured usable action-row width <=360dp OR system fontScale >=1.25. Roomy mode remains horizontal otherwise.
+4. Ignore unmeasured zero width and height-only layout changes. Reflow only when the desired orientation changes.
+5. Preserve the existing 48dp shared button minimum height and action order: Save first, Reset second.
+6. Use the actual measured action-row width after its own padding as the decision input.
+
+## Constraints / non-goals
+
+- Presentation-only. No change to profile precedence, typed profile persistence, legacy Environment values, location/Master GPS, Android Device Admin, security policy or automatic-lock timeout values.
+- No changes to CloneStore, registry identity, Clone IDs/reservations, profiles beyond the existing user-selected Save/Reset action, accounts, credentials, sessions, tokens, cookies, media, Engine operations, permissions or VPN/network state.
+- No changes to Pattern/PIN credential algorithms, authentication gates, operation worker threads, lockout state or Device Admin state.
+- Keep Android minSdk 21 compatibility using standard View.OnLayoutChangeListener and LinearLayout APIs.
+- Keep PR #4 open, Draft, unmerged and based on main. Do not modify main, merge/close PR, or run workflow_dispatch.
+
+## Acceptance criteria
+
+1. Profile Editor header uses the canonical BaseActivity responsive helper and no longer directly constructs the same controls.
+2. Security Pattern canvas is based on measured card content width and reflows only on card width changes.
+3. Pattern canvas remains square, at most 320dp, positive-sized, and is the same View instance across resize.
+4. Global Locale and Time Zone Save/Reset controls use a <=360dp/fontScale>=1.25 compact trigger, retain same Button instances, listeners and Save-before-Reset order.
+5. Existing profile/locale/time-zone writes and error handling remain unchanged.
+6. Extend scripts/test_profile_document_editor_contract.py and scripts/test_settings_detail_visual_system_contract.py for responsive helper use, measured Pattern size, and button-row reflow semantics.
+7. Fetch the changed production screens, source-contract scripts, this specification, master beautification checklist and roadmap back from GitHub after changes.
+8. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head Android build/CI, split-screen/large-font screenshots, TalkBack and physical-device validation are actually performed.
+
+## Work tracking
+
+- SPEC_RECORDED: this specification is committed and fetched back before implementation.
+- NOT STARTED: three production UI changes and focused source-contract changes.
+- NOT VERIFIED: test execution, exact-head build/CI, responsive screenshots, TalkBack and physical-device validation.
