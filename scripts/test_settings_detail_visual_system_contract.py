@@ -15,6 +15,10 @@ location = (ui / "SetLocationActivity.java").read_text(encoding="utf-8")
 pending = (ui / "PendingReservationsActivity.java").read_text(encoding="utf-8")
 identity = (ui / "CloneIdentityDiagnosticsActivity.java").read_text(encoding="utf-8")
 app_diag = (ui / "AppCompatibilityDiagnosticsActivity.java").read_text(encoding="utf-8")
+dashboard_ui = (ui / "DashboardActivity.java").read_text(encoding="utf-8")
+launcher_ui = (ui / "AppIconNameActivity.java").read_text(encoding="utf-8")
+profile_editor_ui = (ui / "ProfileDocumentEditorActivity.java").read_text(encoding="utf-8")
+vpn_ui = (ui / "VpnStatusActivity.java").read_text(encoding="utf-8")
 
 # Shared detail shell reuses real language/lock authorities and only finishes the current detail page.
 for marker in (
@@ -210,6 +214,42 @@ row_scope = hub[row_scope_start:row_scope_end]
 assert "copy.setPaddingRelative(dp(12), 0, dp(8), 0);" in row_scope
 assert "copy.setPadding(dp(12), 0, dp(8), 0);" not in row_scope
 assert "card.setOnClickListener(v -> startActivity(new Intent(SettingsHubActivity.this, target)));" in row_scope
+
+# Shared horizontal copy spacing follows logical START/END across the complete primary UI family.
+cross_screen_spacing = (
+    (main, "brandCopy.setPaddingRelative(dp(9), 0, dp(8), 0);",
+     "brandCopy.setPadding(dp(9), 0, dp(8), 0);"),
+    (main, "globalCopy.setPaddingRelative(dp(12), 0, dp(8), 0);",
+     "globalCopy.setPadding(dp(12), 0, dp(8), 0);"),
+    (add, "brandCopy.setPaddingRelative(dp(9), 0, dp(8), 0);",
+     "brandCopy.setPadding(dp(9), 0, dp(8), 0);"),
+    (base, "identity.setPaddingRelative(lockActionDp(9), 0, lockActionDp(8), 0);",
+     "identity.setPadding(lockActionDp(9), 0, lockActionDp(8), 0);"),
+    (dashboard_ui, "title.setPaddingRelative(dp(9), 0, dp(4), 0);",
+     "title.setPadding(dp(9), 0, dp(4), 0);"),
+    (dashboard_ui, "copy.setPaddingRelative(dp(12), 0, dp(8), 0);",
+     "copy.setPadding(dp(12), 0, dp(8), 0);"),
+    (launcher_ui, "labels.setPaddingRelative(dp(14), 0, dp(8), 0);",
+     "labels.setPadding(dp(14), 0, dp(8), 0);"),
+    (profile_editor_ui, "brandCopy.setPaddingRelative(dp(12), 0, dp(8), 0);",
+     "brandCopy.setPadding(dp(12), 0, dp(8), 0);"),
+    (profile_editor_ui, "heading.setPaddingRelative(dp(10), 0, dp(4), 0);",
+     "heading.setPadding(dp(10), 0, dp(4), 0);"),
+    (vpn_ui, "brandCopy.setPaddingRelative(dp(10), 0, dp(8), 0);",
+     "brandCopy.setPadding(dp(10), 0, dp(8), 0);"),
+)
+for source, relative_marker, obsolete_marker in cross_screen_spacing:
+    assert relative_marker in source, f"Cross-screen RTL relative spacing missing: {relative_marker}"
+    assert obsolete_marker not in source, f"Absolute directional padding remains: {obsolete_marker}"
+
+# Retain the interactive behavior adjacent to the text containers whose spacing changed.
+assert "banner.setOnClickListener(v ->" in main
+assert "startActivity(new Intent(MainActivity.this, ProfileDocumentEditorActivity.class))" in main
+assert "card.setOnClickListener(click);" in dashboard_ui
+assert "selected.setClickable(false);" in launcher_ui
+assert "help.setOnClickListener(v -> showFieldHelp(field, effective, displayStatus));" in profile_editor_ui
+assert "populateResponsiveHeaderActions(actions, fa);" in vpn_ui
+assert "private enum VpnObservation { ACTIVE, INACTIVE, UNKNOWN }" in vpn_ui
 
 # Global Environment is visibly disclosed as a legacy/Master GPS surface, not the canonical profile editor.
 assert "createVeyraDetailHeader(fa," in global_env
