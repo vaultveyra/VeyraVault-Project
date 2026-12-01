@@ -87,3 +87,16 @@ Status: IMPLEMENTED_NOT_VERIFIED.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase or force-push.
 - No CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine runtime or persisted app data changed.
 - Next: trigger build-and-audit.yml workflow_dispatch on the latest feature-branch HEAD and inspect Stage 8.52, Stage 8.53 and all subsequent jobs. Do not mark Stage 8.52 VERIFIED before the six tests pass on the corrected exact head.
+
+10. FOLLOW-UP WORKFLOW RESULT AND NEGATIVE-FIXTURE CORRECTION — 2026-12-01
+
+- The first corrected exact-head run was #46655840035 on commit 9ef1040a95e774e588f4b84128bfe74a17d987c1.
+- Stage 8.51 passed all five tests. Stage 8.52 passed five tests and failed test_start_mutation_moved_outside_process_lock_fails_closed with "RuntimeError not raised".
+- Root cause: the prior fixture change inserted app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName); between the two lines that the negative test's FIXTURE.replace() still expected contiguously. The mutation became a no-op, leaving the baseline fixture unchanged.
+- This is a stale test-mutation marker; the production audit in prepare_workspace.py and the pinned Engine source were not changed.
+- A separate spec-first correction was recorded in docs/execution/VEYRAVAULT_STAGE_8_52_NEGATIVE_FIXTURE_CORRECTION_2026-12-01.txt.
+- Test-only implementation commit: fd7811a269c2b252f245e50a6521f70e09638a52. It modifies only scripts/test_stage_8_52_process_manager_pid_lock_audit.py and replaces the full startProcessLocked fixture block, then asserts the mutation actually changed the fixture.
+- Fetch-back blob: 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857. Six test methods remain.
+- The six-test file has not yet been executed on the new exact head. Status remains IMPLEMENTED_NOT_VERIFIED.
+- Stage 8.53 and all downstream jobs were skipped in run #46655840035 and still require end-to-end verification.
+- PR #4 remains open, draft and unmerged; no main-branch change was made.
