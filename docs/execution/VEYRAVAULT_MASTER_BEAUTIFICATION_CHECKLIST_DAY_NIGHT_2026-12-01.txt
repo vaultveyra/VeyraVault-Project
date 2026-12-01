@@ -315,3 +315,14 @@ O. DASHBOARD HOST NETWORK / VPN SUMMARY FRESHNESS — 2026-12-01
 - [ ] Extend the Dashboard source-contract test for lifecycle freshness, no main-thread network read and no stale UI callback.
 - [ ] Verify Dashboard Day/Night x Persian/English, plus return-from-system-VPN-settings behavior. Do not claim per-Clone routing.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No VPN configuration, network interception, external IP lookup or new permissions are approved.
+
+
+P. DASHBOARD HOST NETWORK SUMMARY FRESHNESS IMPLEMENTED — 2026-12-01
+- [I] Dashboard now refreshes the existing Android host network/VPN observation onResume(); it no longer reads only once in onCreate().
+- [I] onPause() invalidates pending network-result generations so stale asynchronous results cannot update the inactive Dashboard. Existing background executor and truthful system-only status reporting remain.
+- [I] Dashboard source-contract test extended for field binding, onResume refresh, absence from onCreate, onPause invalidation and background execution.
+- Source blob: 6f3b968dc5c3120c5f2c79a13e721fdd06b467f4. Test blob: edeae08d5e1801cbe8dd8c31767d69bc7ac8870e. Source/test commit before documentation: 7794ab7ad3273c2377f6437998efbd111bfd9ec5. Dashboard spec implementation record: ae469c003d8672fc59da42820fb430879f6f0995.
+- Targeted source readback assertions passed; Python contract not executed. No exact-head CI/build, screenshot or runtime VPN toggle evidence. Dashboard remains [I], not [V].
+- [ ] Execute exact-head automated tests and Android build when Actions execution is available.
+- [ ] Capture four-way theme/language screenshots and verify return-from-system-VPN-settings behavior.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No VPN configuration, external IP lookup, traffic interception or per-Clone route claim added.
