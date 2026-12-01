@@ -2042,3 +2042,15 @@ CC. PROFILE FIELD HELP DIALOG READABILITY — 2026-12-01
 - Evidence: spec-first commit 3fb633569b0d65495a641deb179be435beccde96 / blob acc0db9f9be21d35e0cd573839e2e1e09a4ce5b2; source commit be8a1c0547363b9fe5a51edcc26a0ff88f00c717; contract commit 436cae53bab5c2cec7d435ec5a0709200c652890; implementation-record commit 09602ef07828901f4b8be509006226cb43763861.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python execution, CI/build, rendered Day/Night × Persian/English screenshots, scroll interaction, TalkBack and physical-device validation remain pending.
 - No field semantics, resolver, precedence, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
+
+
+CD. PROFILE SEARCH CONTROLS VISUAL POLISH — 2026-12-01
+[I] Added localized accessibility description and relative-start tinted search icon with 10dp gap; preserved hint, single-line input and 48dp minimum target.
+[I] Styled result count as a full-width semantic secondary-surface row with compact padding and dynamic localized accessibility description; count wording preserved.
+[I] Styled no-results state as a full-width semantic secondary-surface card with primary text, improved spacing and localized accessibility description; original bilingual message and hidden initial state preserved.
+[I] Preserved complete registry search, normalization, category scheduling/cancellation, viewport scheduling and bounded four-card/16ms lazy renderer.
+[I] Extended scripts/test_profile_document_editor_contract.py with scoped styling/accessibility and lazy-search invariant assertions.
+[I] Specification: docs/execution/VEYRAVAULT_PROFILE_SEARCH_CONTROLS_VISUAL_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 59b240f8dac7b214b8725499f3f0666deaef7527 / blob 73d14c2f9373e78b101f63d7135aba34e33c47b8; source commit 23f9f74658684f4bfc836298469423a5add68293; contract commit fff6d5b0483c4ff5011c1c91990f8272aa0c8f25; implementation-record commit 2e8726404329bf094d79caa8ccf6b826610e8b50.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python execution, CI/build, rendered Day/Night × Persian/English screenshots, interactive search, TalkBack and physical-device validation remain pending.
+- No resolver, precedence, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
