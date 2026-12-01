@@ -1,0 +1,27 @@
+VEYRAVAULT — PERSIAN / ENGLISH STRING RESOURCE PARITY CONTRACT
+Date: 2026-12-01
+Scope: Android string resource key parity only
+Target branch: feat/veyra-vault-product-foundation
+PR #4 remains OPEN + DRAFT + UNMERGED; base main. Never modify main.
+
+1. SOURCE FINDING
+The bounded source audit compared values/strings.xml, values-fa/strings.xml and values-en/strings.xml and found the Persian/default and English sets aligned. The repository has multiple source-contract tests but no dedicated resource-key parity contract was identified in the scripts inventory. A regression could silently leave a new UI string untranslated and cause Android to fall back to default-language text.
+
+2. BOUNDED CHANGE
+- Add a standalone Python source-contract test that parses Android XML resources using the standard library xml.etree.ElementTree.
+- Compare resource names across values/strings.xml, values-fa/strings.xml and values-en/strings.xml.
+- Fail on missing or extra keys in either localized file.
+- Fail on duplicate string resource names.
+- Ensure all resource files parse as valid XML.
+- Do not change any string values, translations, runtime locale behavior, layout, RTL direction, navigation, profiles, Engine, CloneStore, permissions, VPN, location, persistence or dependencies.
+
+3. ACCEPTANCE CRITERIA
+- Test reports exact missing/extra resource names per locale.
+- Default/Persian/English key sets must be identical.
+- Duplicate names or malformed XML fail clearly.
+- Read back spec and test from GitHub after writes. Do not claim test execution unless it actually runs.
+
+4. STATUS / LIMITATIONS
+Initial status: SPEC_RECORDED. Implementation may become IMPLEMENTED_NOT_VERIFIED after exact GitHub readback.
+Runtime language-switch validation, rendered Persian RTL/English LTR screenshots, Android build, CI and physical-device validation remain pending.
+No production UI behavior is changed. Keep PR #4 open/draft/unmerged and main untouched.
