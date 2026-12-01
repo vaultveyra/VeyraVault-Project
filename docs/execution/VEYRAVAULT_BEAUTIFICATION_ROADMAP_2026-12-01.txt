@@ -890,3 +890,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_MUTATION_FEEDBACK_VISUAL_POLISH_2026-12-01.txt.
 - Evidence: spec-first commit 2b5951d724d4b71314751a529649bc20862c118f / blob 9c3dbc96ce9f66863ed0ee3b19a5bf0ac8387470; source commit 358e1931e11db8e9a76f7ad8c3da7209d6fe7c2c / blob 4c2f4f121447cec8de9e517f9dfd94f2929403c4; contract commit 932bfd4474be08ef128a2f9295b761ce9f771afd / blob ede6766583d86d06a0a2ba43b82685fa65949497; implementation-record commit b8b097f24d73caa1907375247422a7fafbd94a53.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
+
+
+81. LOCATION PROFILE SELECTOR VISUAL POLISH — 2026-12-01
+- Add bilingual semantic Location Profile section heading and whole-tuple explanation.
+- Add localized accessible descriptions and 48dp minimum targets to curated city selector and complete reset action.
+- Improve city dialog with explanatory message and semantic themed city rows, readable padding, dividers and accessible labels.
+- Preserve LocationProfileCatalog.all() ordering, displayName labels and exact CityProfile.fields() tuple persistence.
+- Preserve coordinate resolution, location identity guards, Clone full-tuple reset, Global safe-default reset and Hook reconciliation.
+- Do not introduce device-location reads or permission prompts.
+- Extend Profile Document Editor source contract.
+- Specification: docs/execution/VEYRAVAULT_LOCATION_PROFILE_SELECTOR_VISUAL_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 1e11f489ab8d1e32edbfe5dfa28b81d0a3aaaa03 / blob 89c47ed13a69d83445bb9a51bf1d6cae0791dc84; source commit 6fe460449bcf35a0edb8f58bdfea4e6eac56aa77 / blob a472f9bf6aaa9f42ece5fb599fc48b992c861e06; contract commit f0a7151fb73fd324906215f1baab045b8060dc29 / blob 1fdbb3ea13eaf4dfcdbc0709ebdecb9b0cf5887c; implementation-record commit 4465dc27846512e00c1eea0946a87dbab3f4db4a.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
