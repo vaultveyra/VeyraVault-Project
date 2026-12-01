@@ -1740,3 +1740,15 @@ BB. CLONE SAVED DEVICE PROFILE METADATA READABILITY — 2026-12-01
 - Evidence: spec update commit 1dd2140a2076f89e314133a77bc85b21290f5fe0; MainActivity source commit 3b0db9db5702cac67bf616cdcccbe1bbfbb59aae / blob 7378e789da273a113766c243d31463580f6950c2; contract commit ec29143ec4474aa647d7b15cf7858c53f193aca7 / blob 4446331f2bbeabdf8a3fcbaea32684f64b6937ef.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-head source/test/document readback pending; no test execution, CI/build, screenshots, TalkBack or device validation claimed.
 - No Clone identity, profile data, persistence, Engine, permissions, VPN/network, account/session/security or workflow behavior changed.
+
+
+
+BC. SPACES GMS STATUS CHIP SEMANTIC VISUALS — 2026-12-01
+[I] GMS pending/error, confirmed-enabled and confirmed-disabled states previously shared the generic blue pill styling despite distinct status labels.
+[I] Added semantic rounded chip styling: pending/unknown uses warning surface/text; enabled uses success surface/text; disabled uses secondary surface/text. A 1dp semantic border and 12dp radius are used.
+[I] Applied styling at initial pending state, initial Engine readback, successful toggle and recovery readback. Existing labels, Engine queue, click/toggle/readback and error behavior are preserved.
+[I] Extended scripts/test_spaces_cards_ui_contract.py with state mapping and Engine-path assertions.
+[I] Specification: docs/execution/VEYRAVAULT_SPACES_GMS_STATUS_CHIP_SEMANTIC_VISUALS_2026-12-01.txt.
+- Evidence: source commit 5a1951885d7d58192f47fdb90277f899cc1b830f / blob 6efc52a637677a85fa607a9e595d16348618db15; contract commit 60ae93410de537a427cd7223d6f90713cd2c413c / blob aed4f2f32a7375f21f154e780380eb60700c75b3.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-head readback pending; no test execution, CI/build, screenshot, TalkBack or device validation claimed.
+- No Clone identity, profile values, Engine semantics, persistence, accounts, sessions, permissions, VPN/network or workflow dispatch changed.
