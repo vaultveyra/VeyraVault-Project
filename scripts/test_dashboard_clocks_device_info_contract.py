@@ -17,13 +17,14 @@ assert 'clock.setFormat24Hour("hh:mm:ss a")' not in source
 assert "float screenWidthDp = getResources().getDisplayMetrics().widthPixels" in source
 assert "float fontScale = getResources().getConfiguration().fontScale;" in source
 assert "screenWidthDp <= 380f || fontScale >= 1.25f" in source
-assert "stackClockCards ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL" in source
+assert "clocks.setOrientation(stackClockCards" in source
+assert "? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL" in source
 clock_layout = source.split("// Keep both live clocks side-by-side", 1)[1].split(
     "root.addView(clocks);", 1
 )[0]
 assert "ViewGroup.LayoutParams.MATCH_PARENT" in clock_layout
 assert "nyStackedLp.topMargin = dp(8);" in clock_layout
-assert "new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)" in clock_layout
+assert clock_layout.count("0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f") == 2
 assert clock_layout.index('"Asia/Tehran"') < clock_layout.index('"America/New_York"')
 
 # Periodic date refresh is foreground-only and lifecycle-safe.
