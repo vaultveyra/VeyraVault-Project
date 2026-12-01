@@ -440,6 +440,9 @@ def audit_process_manager_call_graph(workspace):
         "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/"
         "BPackageManagerService.java"
     )
+    process_record_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java"
+    )
     settings_path = (
         "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/Settings.java"
     )
@@ -463,8 +466,8 @@ def audit_process_manager_call_graph(workspace):
         "BAccountManagerService.java"
     )
     required_paths = (
-        process_path, package_path, settings_path, activity_path, job_path,
-        active_path, notification_path, account_path,
+        process_path, package_path, process_record_path, settings_path,
+        activity_path, job_path, active_path, notification_path, account_path,
     )
     for relative in required_paths:
         if relative not in sources:
@@ -568,6 +571,18 @@ def audit_process_manager_call_graph(workspace):
             "private static String getProcessName(Context context, int pid)",
             "BProcessManagerService.getProcessName",
         ),
+        "get_pid": method(
+            "public static int getPid(Context context, String processName)",
+            "BProcessManagerService.getPid",
+        ),
+        "create_proc": method(
+            "private static void createProc(ProcessRecord record)",
+            "BProcessManagerService.createProc",
+        ),
+        "remove_proc": method(
+            "private static void removeProc(ProcessRecord record)",
+            "BProcessManagerService.removeProc",
+        ),
     }
 
     start_lock = _extract_java_block_after(
@@ -670,8 +685,8 @@ def audit_process_manager_call_graph(workspace):
     )
     _require_worker_source_fragments(
         bulk_pid_lock,
-        ("removeProcessRecordFromMapLocked(processRecord);",),
-        "killAllByPackageName composite-key cleanup under PID-list monitor",
+        ("removeProcessRecordFromMapLocked(processRecord);", "processRecord.kill();"),
+        "killAllByPackageName composite-key cleanup and process termination under PID-list monitor",
     )
     if "mProcessMap.remove(processRecord.buid)" in bulk_pid_lock:
         raise RuntimeError("Legacy appId-only bulk process-map removal remains after hardening")
@@ -682,8 +697,11 @@ def audit_process_manager_call_graph(workspace):
     )
     _require_worker_source_fragments(
         package_lock,
-        ("mProcessMap.get(buid);", "mPidsSelfLocked.remove(value);", "mProcessMap.remove(buid);"),
-        "killPackageAsUser process-lock/map/PID mutation inventory",
+        (
+            "mProcessMap.get(buid);", "value.kill();",
+            "mPidsSelfLocked.remove(value);", "mProcessMap.remove(buid);",
+        ),
+        "killPackageAsUser process-lock/map/PID mutation and process termination inventory",
     )
     if "synchronized (mProcessMap)" in package_lock:
         raise RuntimeError(
@@ -733,13 +751,58 @@ def audit_process_manager_call_graph(workspace):
     )
     _require_worker_source_fragments(
         methods["attach"],
-        ("appThread.linkToDeath(", "activityThread.getActivityThread()"),
-        "Binder DeathRecipient and synchronous ActivityThread boundary",
+        ("appThread.linkToDeath(", "activityThread.getActivityThread()", "app.kill();"),
+        "Binder DeathRecipient, process termination and synchronous ActivityThread boundary",
     )
     _require_worker_source_fragments(
         methods["process_name"], ("am.getRunningAppProcesses()",),
         "ActivityManager process lookup reached from restartAppProcess",
     )
+    _require_worker_source_fragments(
+        methods["get_pid"], ("manager.getRunningAppProcesses()",),
+        "ActivityManager process enumeration reached under startProcessLocked",
+    )
+    _require_worker_source_fragments(
+        methods["create_proc"],
+        ("BEnvironment.getProcDir(record.bpid)", "FileUtils.writeToFile(record.processName.getBytes(), cmdline);"),
+        "virtual proc-directory creation/write reached under startProcessLocked",
+    )
+    _require_worker_source_fragments(
+        methods["remove_proc"],
+        ("FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));",),
+        "virtual proc-directory deletion reached under onProcessDie",
+    )
+
+    process_record_kill = _extract_unique_java_method(
+        sources[process_record_path], "public void kill()", "ProcessRecord.kill"
+    )
+    _require_worker_source_fragments(
+        process_record_kill, ("Process.killProcess(pid);",),
+        "platform process termination reached under Process Manager monitors",
+    )
+    delete_package_notification = _extract_unique_java_method(
+        sources[notification_path],
+        "public void deletePackageNotification(String packageName, int userId)",
+        "BNotificationManagerService.deletePackageNotification",
+    )
+    _require_worker_source_fragments(
+        delete_package_notification,
+        (
+            "mRealNotificationManager.deleteNotificationChannelGroup(blackGroupId);",
+            "mRealNotificationManager.deleteNotificationChannel(blackChannelId);",
+            "mRealNotificationManager.cancel(id);",
+            "removeNotificationRecord(packageName, userId);",
+        ),
+        "platform NotificationManager and record-removal boundary reached under onProcessDie",
+    )
+
+    process_kill_calls = len(re.findall(r"\\b(?:app|record|processRecord|value)\\.kill\\s*\\(\\s*\\)", process_source))
+    if process_kill_calls != 4:
+        raise RuntimeError(
+            "Prepared Worker ProcessRecord.kill call inventory changed: expected 4, found {}".format(
+                process_kill_calls
+            )
+        )
 
     get_app_id = _extract_unique_java_method(
         sources[package_path],
