@@ -532,3 +532,5 @@ X.5 EXPLICIT CALLBACK REGISTRATION OUTCOME — 2026-12-01
 [ ] Execute Python contract and exact-HEAD Android build.
 [ ] Runtime-confirm registration trace in default process and every active :pN worker; source review alone is insufficient.
 Status: SPECIFIED / IN_PROGRESS. No launch-gating behavior is authorized in this item.
+
+[ I ] Implemented explicit per-process registration result handling in VaultApp; source contract extended. Not executed or build-verified.
