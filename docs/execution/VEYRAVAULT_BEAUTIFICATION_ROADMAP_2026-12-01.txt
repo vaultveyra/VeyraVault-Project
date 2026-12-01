@@ -550,3 +550,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_CLONE_DEVICE_PROFILE_METADATA_READABILITY_2026-12-01.txt.
 - Evidence: MainActivity blob 7378e789da273a113766c243d31463580f6950c2; contract blob 4446331f2bbeabdf8a3fcbaea32684f64b6937ef; checklist append commit f34ad31efdf0b6e59d979de9be5afe467557f289.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/test readback only; Python execution, CI/build, screenshots, TalkBack and physical-device validation pending.
+
+
+
+47. SPACES GMS STATUS CHIP SEMANTIC VISUALS — 2026-12-01
+- PHASE 2 / Spaces: distinguish pending/unknown, confirmed-enabled and confirmed-disabled GMS chip states with the semantic Day/Night palette.
+- Preserve GMS text, Engine queue, toggle, readback and failure handling.
+- Extend the existing Spaces card contract.
+- Specification: docs/execution/VEYRAVAULT_SPACES_GMS_STATUS_CHIP_SEMANTIC_VISUALS_2026-12-01.txt.
+- Evidence: MainActivity blob 6efc52a637677a85fa607a9e595d16348618db15; Spaces card contract blob aed4f2f32a7375f21f154e780380eb60700c75b3; checklist append commit 1f9e9ac38dace523df71ae3e8a035f0831a9bc5e.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/test readback only; Python execution, CI/build, screenshots, TalkBack and physical-device validation pending.
