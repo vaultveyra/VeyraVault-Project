@@ -296,6 +296,59 @@ private void setImmediateLockSwitchChecked(boolean checked) {
     }
 
     /**
+     * Shared language/quick-lock actions that reflow when the available header width
+     * is constrained or the system font is enlarged. The same View instances are
+     * moved between layouts so the authenticated switch state/listener is retained.
+     */
+    protected void populateResponsiveHeaderActions(LinearLayout actions, boolean fa) {
+        if (actions == null) return;
+        final View language = createLanguageAction(fa);
+        final LinearLayout quickLock = (LinearLayout) createQuickLockControl(fa);
+        actions.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        Runnable useHorizontalLayout = () -> {
+            actions.removeAllViews();
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setGravity(Gravity.CENTER_VERTICAL);
+            quickLock.setGravity(Gravity.CENTER);
+            actions.addView(language, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
+            lockParams.setMarginStart(lockActionDp(8));
+            actions.addView(quickLock, lockParams);
+        };
+
+        Runnable useCompactLayout = () -> {
+            actions.removeAllViews();
+            actions.setOrientation(LinearLayout.VERTICAL);
+            actions.setGravity(Gravity.CENTER_HORIZONTAL);
+            quickLock.setGravity(Gravity.CENTER);
+            actions.addView(language, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lockParams.topMargin = lockActionDp(8);
+            actions.addView(quickLock, lockParams);
+        };
+
+        useHorizontalLayout.run();
+        actions.addOnLayoutChangeListener((view, left, top, right, bottom,
+                                           oldLeft, oldTop, oldRight, oldBottom) -> {
+            int availableWidth = right - left;
+            if (availableWidth <= 0) return;
+            boolean compact = availableWidth <= lockActionDp(320)
+                    || getResources().getConfiguration().fontScale >= 1.25f;
+            boolean currentlyCompact = actions.getOrientation() == LinearLayout.VERTICAL;
+            if (compact != currentlyCompact) {
+                if (compact) useCompactLayout.run();
+                else useHorizontalLayout.run();
+            }
+        });
+    }
+
+    /**
      * Shared, theme-aware header for settings/detail destinations.
      * The page keeps its own content hierarchy; this shell only supplies identity,
      * locale, authenticated quick-lock and a safe back affordance.
@@ -359,15 +412,8 @@ private void setImmediateLockSwitchChecked(boolean checked) {
         container.addView(brandLine);
 
         LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setPadding(0, lockActionDp(10), 0, lockActionDp(10));
-        controls.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
-        lockParams.setMarginStart(lockActionDp(8));
-        controls.addView(createQuickLockControl(fa), lockParams);
+        populateResponsiveHeaderActions(controls, fa);
         container.addView(controls);
 
         TextView title = new TextView(this);
