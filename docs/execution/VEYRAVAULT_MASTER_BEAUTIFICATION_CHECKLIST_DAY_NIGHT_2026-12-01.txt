@@ -1298,3 +1298,14 @@ T. GLOBAL ENVIRONMENT INTERACTIVE SWITCH TARGETS — 2026-12-01
 - Contract commit: 4f95d70fcdae17a2795576298571f9f972640061; blob 6f60f2b9fc7b56d23b2f144605532cc24791b197.
 - Structural GitHub readback PASS. Contract execution, exact-head CI/build and screenshots remain pending.
 - Global Environment remains IMPLEMENTED_NOT_VERIFIED.
+
+
+U. DASHBOARD / SETTINGS HUB / GLOBAL ENVIRONMENT CROSS-SCREEN AUDIT — 2026-12-01
+[I] Confirmed shared UiPalette and BaseActivity sizing language across all three screens.
+[I] Settings Hub category headers are focusable and 56dp minimum; destination rows are focusable and 76dp minimum, with localized descriptions and RTL-aware chevrons.
+[I] Dashboard retains live Tehran/New York clocks, separately labelled host/network/Global/effective-Clone summaries, asynchronous registry loading and honest unavailable state; action rows remain accessible and sufficiently sized.
+[I] Global Environment uses semantic cards, typed single-line coordinate inputs, 48dp switches/reset, shared primary save style, and explicitly documents Clone -> Global -> Safe System Default precedence.
+[I] No source-backed production defect justified a speculative patch.
+- Audit: docs/execution/VEYRAVAULT_DASHBOARD_SETTINGS_GLOBAL_CROSS_SCREEN_AUDIT_2026-12-01.txt; readback blob 5b67797e098ba3dd2bd8ed5e15a911f97743009d.
+- Source blobs: SettingsHub 60239fa5eba073ca14002c41f343d64a028788a5; Dashboard 6f3b968dc5c3120c5f2c79a13e721fdd06b467f4; Global Environment ce9f4df34d4896c1efbb47e118a7d2f2c8005bed.
+- This is source audit only. All three pages remain IMPLEMENTED_NOT_VERIFIED pending tests, exact-head CI/build and Light/Dark x Persian/English screenshots/device validation.
