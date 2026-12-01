@@ -903,3 +903,11 @@ X.20 IMPLEMENTATION RECORD — STAGE 8.53 — 2026-12-01
 [ ] Confirm exact HEAD CI, source preparation, Android build, instrumentation, APK audit and signed artifact; none is inferred from source edits.
 [ ] Dynamic Binder/death callback race, runtime deadlock, actual Clone/Profile behavior and physical-device validation remain separate and unverified.
 Status: IMPLEMENTED_NOT_VERIFIED; source-only audit + fixtures + Workflow wiring committed; no production Process Manager locking changes.
+
+
+X.20 SECOND-PASS LOCK-FREE APP-ID LOOKUP — 2026-12-01
+[S] Pinned BPackageManagerService.getAppId reads mPackages.get(packageName) without synchronized(mPackages); mPackages is a regular Map reference to Settings.mPackages.
+[S] Counted seven BProcessManager getAppId call sites: two in startProcessLocked, one in findProcessRecord, one in killAllByPackageName, one in killPackageAsUser, one in getPackageProcessAsUser, and one in getBUidByPidOrPackageName fallback.
+[S] These call paths include mProcessLock, mPidsSelfLocked and mProcessMap contexts; the direct getter itself does not add a mPackages lock edge. Unsynchronized visibility/race risk is not proven to manifest at runtime.
+[ ] Extend Stage 8.53 audit to pin the getAppId signature/body, seven call sites and per-method lock context.
+[ ] Add negative fixture for unexpected mPackages synchronization and keep source byte-parity assertion.
