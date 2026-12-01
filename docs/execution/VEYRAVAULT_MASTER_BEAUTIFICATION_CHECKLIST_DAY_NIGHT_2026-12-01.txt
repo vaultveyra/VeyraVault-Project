@@ -1011,3 +1011,18 @@ Status: IMPLEMENTED_NOT_VERIFIED.
 - Authoritative implementation evidence and limitations are recorded in docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 24.
 - No production/runtime files, workflow, persistence, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, network/VPN/permissions or app data changed.
 - Next: trigger exact-head Build and audit VeyraVault APK workflow and inspect every job/step. Keep Dashboard unverified until all required validation evidence is present.
+
+
+I.7 HISTORICAL CI FAILURE TRIAGE — 2026-12-01
+Status: OBSERVED_ON_OLDER_SHA; current HEAD not run.
+- [x] Inspect the latest historical failed workflow run 46522317531 and its job steps/logs.
+- [x] Confirm that this run used old commit b7f69aecee51aca2a995d0d3108a27b2826a975e, not the current PR head.
+- [x] Identify the first failed gate as Room Android instrumentation setup; the old log reports Gradle could not resolve com.android.application:8.13.2 from Google/Maven/Plugin Portal/JitPack.
+- [x] Record that downstream API 21/API 27 tests, source audit, Release APK build/audit and artifact upload were skipped; signing was skipped.
+- [x] Record that this historical failure is a dependency/plugin resolution observation, not a current-head result or proven source defect.
+- [x] Confirm current workflow contains both corrected Dashboard contracts; PR builds do not run the signing job; manual workflow_dispatch runs signing only after successful build.
+- [ ] Trigger workflow_dispatch on current feature branch and inspect exact-head logs.
+- [ ] If the same dependency-resolution failure recurs on current HEAD, create a separate spec-first investigation; do not change AGP/repositories or bypass tests without fresh evidence.
+- Current exact HEAD when recorded: 4e28e74141beb04df115ee6725058f7a9dc80870. No Actions run/check exists for it.
+- Dashboard remains IMPLEMENTED_NOT_VERIFIED. No production source, signing condition, secrets, CloneStore, profiles, sessions, or persisted app data changed.
+- Full historical diagnosis and evidence boundary: docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 25.
