@@ -310,3 +310,69 @@ Approved next steps / acceptance:
 Safety:
 - This audit made no write to main, no merge/rebase/cherry-pick, no workflow dispatch, no source modification and no changes to CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, permissions, VPN, network or app data.
 - Any future reconciliation must be a new spec-first task.
+
+27. PROFILE DOCUMENT EDITOR ADD/ADD CONFLICT — READ-ONLY SEMANTIC COMPARISON AND RECONCILIATION PLAN — 2026-12-01
+Status: SOURCE_REVIEWED; reconciliation plan recorded; no code merge/edit authorized by this audit.
+
+Reviewed exact source snapshots:
+- main: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java, blob c56d8fd71872ab04d7836dbc8c561fe67bdbc2a0, 1,870 lines, 37 imports.
+- feature branch: same path, blob 1277ce6e7a4ad1fd588589cc9466b67369e2c45e, 2,148 lines, 37 imports.
+- Both snapshots use the same path and substantially different method bodies. GitHub lists the path as independently ADDED on both sides after the common base. This confirms an add/add conflict; line-count or "newer" selection is not a safe reconciliation strategy.
+
+Shared behavior/source contracts observed in both:
+- The editor uses AsyncCloneRepository, ProfileDocumentResolver, ProfileFieldRegistry and the same Clone-vs-Global intent identity model (packageName + userId for Clone mode; explicit mode_global for Global).
+- Both load the Clone registry / Clone profile where relevant and the Global profile, validate field values, keep location identity fields within curated city controls, and treat latitude/longitude/locationEnabled as a coordinated tuple.
+- Both expose Global and Clone profile context, field descriptions/status, location controls, read-only isolation explanation and settings navigation.
+- This audit reads only source code. It does not inspect any user's persisted profile values or CloneStore data.
+
+Feature-branch behaviors that must not be lost:
+1) Fair incremental field-card renderer:
+   - FIELD_CARDS_PER_BATCH=4 and FIELD_RENDER_FRAME_DELAY_MS=16L.
+   - One shared pending-category queue, round-robin continuation between categories, per-category render position, and cancellation when a category collapses or no longer matches the search.
+   - The queue is cancelled/cleared on loading rebuild and Activity destruction; category cards are not synchronously materialized as one large batch.
+   - The main version's materializeCategory() constructs every field card in the category synchronously. Do not regress to this path without measured evidence that the category size and main-thread cost are bounded.
+2) Async read freshness:
+   - loadGeneration is incremented for each loadDocuments() cycle.
+   - The feature checks the captured generation before applying callbacks from Clone registry, Clone profile document, Clone runtime status, exact-Clone hook observation and Global profile document reads.
+   - The main version checks generation for the exact-Clone hook callback, but not consistently for the other load callbacks. Preserve the broader feature guards to prevent stale earlier reads from repainting newer UI.
+3) Global Location profile reconciliation:
+   - Feature saveLocationFields(..., actionView) invokes performMutation(..., true).
+   - After a successful Global save, the feature calls AsyncLocationHookRepository.syncAllCloneLocationHooks(), reports applied/disabled/unsupported/failed counts and registry readability, then reloads documents.
+   - Clone-specific location saves do not fan out to all Clones. Preserve this distinction and run hook synchronization only after confirmed persistence success.
+   - The main version's saveLocationFields() saves then reloads without this explicit Global-wide hook reconciliation.
+4) Observed per-field runtime evidence:
+   - Feature includes observedRuntimeResultSummary(fieldKey) for process-scoped fields and explicitly says UNAVAILABLE / APPLIED is not claimed when readback is unavailable; timestamps are not treated as a live-process heartbeat and raw observations are not stored.
+   - Main has aggregate runtimeStatusSummary() and locationRuntimeStatusSummary() but no equivalent per-field observed-result line.
+   - Preserve truthful, per-Clone, read-only runtime evidence; do not convert stored profile intent into an APPLIED claim.
+5) Presentation consistency and touch geometry:
+   - Feature adds shared styleProfileInput(), styleProfileCheckBox() and styleProfileAction() helpers; EditText/CheckBox controls use at least 48dp minimum height and actions use shared PRIMARY/SECONDARY/TERTIARY semantics.
+   - Preserve semantic UiPalette tokens and visible real callbacks. Do not replace these with decorative inert controls.
+6) Lifecycle cleanup:
+   - Feature onDestroy() cancels both viewport and category-render callbacks, clears pending/materializing category state and detaches listeners.
+   - Main only has viewport materialization cleanup because it lacks the category queue. Keep cleanup paired with any retained rendering queue.
+
+Main-branch header delta:
+- Main header uses a 48x50 shield, 17sp VeyraVault label, "Secure · Isolated · Unlimited" tagline, more inset padding and its scope/title/context blocks.
+- Feature header uses a 50x54 shield, 20sp VeyraVault label, "Multi-space · privacy · control" tagline, lower inset padding and the same essential Global/Clone scope/context concepts.
+- Both versions already implement a branded header, so the main commit is not a missing-feature replacement. Treat this as a visual variant, not authority to replace the feature file. Avoid absolute marketing claims such as "Unlimited" unless separately substantiated. A final unified header must be checked in Persian RTL and English LTR, Light and Dark, narrow width and increased font scale.
+
+Required reconciliation method (not executed):
+A) Keep the feature-branch functional baseline for incremental rendering, load-generation guards, Global Location hook fan-out, per-field observed readback, typed persistence result handling and lifecycle cleanup.
+B) Compare the main header markup/resources with the feature header and selectively incorporate only approved visual improvements into the feature implementation; do not replace the file wholesale.
+C) Verify exact global-vs-clone save behavior, identity scope, profile resolver precedence, field schema/keys, unsupported/APPLIED wording and absence of persisted-data operations.
+D) Add focused source contracts for: callback generation guards across all five reads; bounded 4-card/16ms fair rendering plus cancellation and destroy cleanup; Global-only post-commit hook synchronization with honest partial/failure reporting; per-field observed-result truthfulness; input/action styling and 48dp targets.
+E) Run focused tests, then exact-final-head Actions, Android instrumentation, Release build and APK audit. Perform four-way Day/Night × Persian RTL/English LTR screenshot QA, narrow-width/font-scale review and runtime regression checks.
+F) Keep PR #4 OPEN + DRAFT + UNMERGED throughout. No rebase, merge, cherry-pick or automatic conflict resolution is part of this plan.
+
+Acceptance:
+- No feature-branch behavior listed above is removed or weakened.
+- Main header visual improvements are incorporated only where they fit the approved unified design and do not introduce unsupported marketing/status claims.
+- Global Location writes reconcile Clone hooks only after a successful Global commit; Clone-local writes remain package/user scoped.
+- Every APPLIED claim is tied to supported, exact-Clone runtime readback; missing/stale/unsupported observations remain explicitly unverified.
+- Search, category expand/collapse, rendering cancellation, stale callback rejection, Activity destruction and large-category responsiveness are tested.
+- All changed source/test files are fetched back and reviewed; only then may implementation be marked IMPLEMENTED_NOT_VERIFIED. VERIFIED requires actual CI/build/screenshot/runtime evidence.
+
+Safety:
+- This section is a read-only source comparison and a proposed plan; it does not authorize implementation yet.
+- No application file, workflow, Gradle config, theme, manifest, CloneStore, reservation journal, profile setting, account, credential, session, token, cookie, media, Engine behavior or persisted app data changed.
+- No operation targeted main. Current feature branch remains the working branch and PR #4 stays OPEN + DRAFT + UNMERGED.
