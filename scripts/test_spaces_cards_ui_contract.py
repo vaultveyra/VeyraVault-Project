@@ -108,7 +108,9 @@ assert "countPill.setTextSize(11f);" in count_block
 assert "countPill.setPadding(dp(6), dp(4), dp(6), dp(4));" in count_block
 assert "int maxIcons = Math.min(3, clones.size());" in space_card
 assert "new LinearLayout.LayoutParams(dp(28), dp(28))" in space_card
-assert "mlp.setMargins(-dp(18), 0, 0, 0);" in space_card
+assert "mlp.setMarginStart(-dp(18));" in space_card
+assert "mlp.setMarginEnd(0);" in space_card
+assert "mlp.setMargins(-dp(18), 0, 0, 0);" not in space_card
 assert "header.addView(previewBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));" in space_card
 assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in space_card
 assert 'final TextView gmsChip = makePillChip("GMS …", "#F3F4F6", "#6B7280");' in space_card
@@ -181,9 +183,9 @@ print("PASS: Collapsed Space preview icon overlap uses RTL-aware logical margins
 
 
 # Compact GMS chip typography matches the compact count-pill scale.
-const gms_chip_start = source.index("        final TextView gmsChip = makePillChip(")
-const gms_chip_end = source.index("        gmsChip.setEnabled(false);", gms_chip_start)
-const gms_chip_block = source[gms_chip_start:gms_chip_end]
+ gms_chip_start = source.index("        final TextView gmsChip = makePillChip(")
+ gms_chip_end = source.index("        gmsChip.setEnabled(false);", gms_chip_start)
+ gms_chip_block = source[gms_chip_start:gms_chip_end]
 assert "if (compactHeader) {" in gms_chip_block
 assert "gmsChip.setTextSize(11f);" in gms_chip_block
 assert "gmsChip.setPadding(dp(6), dp(4), dp(6), dp(4));" in gms_chip_block
@@ -195,9 +197,9 @@ print("PASS: Compact GMS chip uses 11sp while regular pill default and GMS state
 
 
 # Compact Space number badge follows the compact chip typography scale.
-const space_badge_start = source.index('        TextView badge = makePillChip(String.valueOf(spaceNum)')
-const space_badge_end = source.index("        header.addView(badge);", space_badge_start)
-const space_badge_block = source[space_badge_start:space_badge_end]
+ space_badge_start = source.index('        TextView badge = makePillChip(String.valueOf(spaceNum)')
+ space_badge_end = source.index("        header.addView(badge);", space_badge_start)
+ space_badge_block = source[space_badge_start:space_badge_end]
 assert "if (compactHeader) {" in space_badge_block
 assert "badge.setTextSize(11f);" in space_badge_block
 assert "badge.setPadding(dp(6), dp(4), dp(6), dp(4));" in space_badge_block
@@ -208,17 +210,17 @@ print("PASS: Compact Space number badge typography and existing title spacing co
 
 
 # Space header chip margins use logical layout-direction edges.
-const count_pill_start = source.index("            int countMargin = compactHeader ? dp(2) : dp(8);")
-const count_pill_end = source.index("            previewBox.addView(countPill, clp);", count_pill_start)
-const count_pill_block = source[count_pill_start:count_pill_end]
+ count_pill_start = source.index("            int countMargin = compactHeader ? dp(2) : dp(8);")
+ count_pill_end = source.index("            previewBox.addView(countPill, clp);", count_pill_start)
+ count_pill_block = source[count_pill_start:count_pill_end]
 assert "clp.setMarginStart(countMargin);" in count_pill_block
 assert "clp.setMarginEnd(countMargin);" in count_pill_block
 assert "clp.setMargins(" not in count_pill_block
 assert "int countMargin = compactHeader ? dp(2) : dp(8);" in count_pill_block
 
-const gms_margin_start = source.index("        int gmsMargin = compactHeader ? dp(4) : dp(8);")
-const gms_margin_end = source.index("        header.addView(gmsChip, gmlp);", gms_margin_start)
-const gms_margin_block = source[gms_margin_start:gms_margin_end]
+ gms_margin_start = source.index("        int gmsMargin = compactHeader ? dp(4) : dp(8);")
+ gms_margin_end = source.index("        header.addView(gmsChip, gmlp);", gms_margin_start)
+ gms_margin_block = source[gms_margin_start:gms_margin_end]
 assert "gmlp.setMarginStart(gmsMargin);" in gms_margin_block
 assert "gmlp.setMarginEnd(gmsMargin);" in gms_margin_block
 assert "gmlp.setMargins(" not in gms_margin_block
