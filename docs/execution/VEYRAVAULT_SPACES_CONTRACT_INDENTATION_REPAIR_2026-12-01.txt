@@ -1,0 +1,35 @@
+VEYRAVAULT SPACES CONTRACT INDENTATION REPAIR AND CONTROL TARGET AUDIT — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Repair remaining top-level Python indentation defects in scripts/test_spaces_cards_ui_contract.py and record an evidence-based audit of Space header and Clone overflow touch targets.
+
+Observed defects
+- Several top-level assignments in the Spaces contract have exactly one leading space, which is invalid Python indentation outside a block.
+- The affected assignments are the GMS chip block selectors, Space number badge block selectors, count pill block selectors and GMS margin block selectors.
+- The preceding source-contract assertions remain at module scope and must remain there.
+
+Control audit
+- Space chevron target is a 48dp by 48dp child inside the clickable/focusable Space header; the parent header supplies localized contentDescription and collapse/expand action.
+- Clone overflow target is explicitly 48dp by 48dp, focusable, and has localized contentDescription and click action.
+- Clone app icon is 64dp and has localized launch contentDescription.
+- No production source change is justified by this audit.
+
+Scope
+- Modify only scripts/test_spaces_cards_ui_contract.py and documentation.
+- Remove the accidental single leading space from the identified module-level assignments.
+- Preserve all assertions and their intent; do not alter production source.
+- Record the control audit in the master checklist and roadmap.
+
+Safety constraints
+- No production behavior changes.
+- No modifications to CloneStore, Clone registry, Clone identity, pending reservations, clones, profiles, accounts, credentials, sessions, tokens, cookies, app data, Engine behavior, permissions, VPN/network or persisted state.
+- Keep PR #4 open, Draft, unmerged, based on main. Do not modify main or manually dispatch workflows.
+
+Acceptance criteria
+1. The affected module-level assignments begin at column zero.
+2. All existing assertions remain intact.
+3. GitHub readback confirms the corrected test and documentation.
+4. Python execution is not claimed unless actually performed.
+5. Status remains IMPLEMENTED_NOT_VERIFIED until execution evidence exists.
