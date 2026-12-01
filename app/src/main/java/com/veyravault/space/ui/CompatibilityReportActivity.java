@@ -1,6 +1,10 @@
 package com.veyravault.space.ui;
 
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -79,6 +83,88 @@ public class CompatibilityReportActivity extends BaseActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    private void addCompatibilityStatusCard(CompatibilityManager.CheckItem item) {
+        String key = item.key.toUpperCase(java.util.Locale.ROOT);
+        String status = item.status.name();
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setBackground(reportRowSurface());
+        card.setElevation(dp(1));
+        card.setFocusable(true);
+        card.setClickable(false);
+        card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        card.setContentDescription(key + ", " + status + ". " + item.detail);
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.HORIZONTAL);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+
+        TextView title = new TextView(this);
+        title.setText(key);
+        title.setTextSize(13f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(UiPalette.textPrimary(this));
+        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        heading.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView statusChip = new TextView(this);
+        statusChip.setText(status);
+        statusChip.setTextSize(10f);
+        statusChip.setTypeface(Typeface.DEFAULT_BOLD);
+        statusChip.setGravity(Gravity.CENTER);
+        statusChip.setPadding(dp(10), dp(5), dp(10), dp(5));
+        statusChip.setClickable(false);
+        statusChip.setFocusable(false);
+        statusChip.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int foreground;
+        int background;
+        switch (item.status) {
+            case OK:
+                foreground = UiPalette.success(this);
+                background = UiPalette.successSurface(this);
+                break;
+            case WARNING:
+                foreground = UiPalette.warning(this);
+                background = UiPalette.warningSurface(this);
+                break;
+            case INFO:
+            default:
+                foreground = UiPalette.accent(this);
+                background = UiPalette.accentSurface(this);
+                break;
+        }
+        statusChip.setTextColor(foreground);
+        GradientDrawable chipSurface = new GradientDrawable();
+        chipSurface.setColor(background);
+        chipSurface.setCornerRadius(dp(12));
+        chipSurface.setStroke(dp(1), UiPalette.border(this));
+        statusChip.setBackground(chipSurface);
+        LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chipParams.setMarginStart(dp(8));
+        heading.addView(statusChip, chipParams);
+        card.addView(heading);
+
+        TextView detail = new TextView(this);
+        detail.setText(item.detail);
+        detail.setTextSize(13f);
+        detail.setTextColor(UiPalette.textSecondary(this));
+        detail.setLineSpacing(dp(2), 1f);
+        detail.setPadding(0, dp(7), 0, 0);
+        detail.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        card.addView(detail, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardParams.bottomMargin = dp(12);
+        diagnosticsRows.addView(card, cardParams);
+    }
+
     private void loadCompatibilitySnapshot(final int ink) {
         EngineOperationQueue.submit(
                 () -> CompatibilityManager.collect(getApplicationContext()),
@@ -96,19 +182,7 @@ public class CompatibilityReportActivity extends BaseActivity {
                         return;
                     }
                     for (CompatibilityManager.CheckItem item : items) {
-                        TextView row = new TextView(this);
-                        String status = item.status.name();
-                        row.setText(item.key.toUpperCase(java.util.Locale.ROOT)
-                                + "  •  " + status + "\n" + item.detail);
-                        row.setTextSize(14);
-                        row.setTextColor(ink);
-                        row.setPadding(dp(14), dp(13), dp(14), dp(13));
-                        row.setBackground(reportRowSurface());
-                        row.setElevation(dp(1));
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                        lp.bottomMargin = dp(16);
-                        diagnosticsRows.addView(row, lp);
+                        addCompatibilityStatusCard(item);
                     }
                 });
     }
