@@ -1003,3 +1003,12 @@ Acceptance criteria:
 - Guard the kill invocation in all three Process Manager methods, not only the death callback.
 - Fail closed if these helper bodies or the relevant calls change; do not infer runtime callback or platform-service re-entry behavior from source alone.
 - Keep this read-only. No production Engine lock modifications.
+
+
+### Stage 8.53.4 implementation evidence
+
+- The audit now extracts and verifies `BProcessManagerService.getPid`, `createProc`, `removeProc`, `ProcessRecord.kill` and `BNotificationManagerService.deletePackageNotification`.
+- It verifies ActivityManager PID enumeration, virtual proc-directory writes/deletes, `android.os.Process.killProcess(pid)`, platform notification channel/group deletion and cancellation.
+- The Process Manager's four existing `.kill()` call sites are counted and guarded; their method-level locations are checked in startup/death/bulk/per-user kill paths.
+- The Stage 8.53 fixture now includes the ProcessRecord and notification-cleanup source files. Two additional negative fixtures guard unexpected extra kill calls and ProcessRecord.kill signature drift.
+- The fixture script now defines nine cases. Existing Workflow wiring remains in place and invokes the expanded script. Execution is still pending.
