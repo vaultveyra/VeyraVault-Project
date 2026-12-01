@@ -13,6 +13,7 @@ navigation = source.split(
 
 # Five weighted items must constrain their labels to each actual item width.
 assert "nav.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));" in navigation
+assert "text.setTextSize(11f);" in navigation
 assert "text.setSingleLine(true);" in navigation
 assert "text.setEllipsize(android.text.TextUtils.TruncateAt.END);" in navigation
 assert (
