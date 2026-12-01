@@ -58,3 +58,60 @@ TEST PLAN
 
 ROLLBACK
 Revert only the AddAppActivity brand-size/back-control presentation changes and related test assertions. Do not reset app data, CloneStore, reservations, accounts, sessions, preferences or Engine state.
+
+
+IMPLEMENTATION RECORD — 2026-11-30
+Status: IMPLEMENTED_NOT_VERIFIED. Source and contract edits are committed and read back; automated execution, Android build and screenshot verification remain outstanding.
+
+Commits:
+- Specification: fec3c1c0dbd3be9c2b211bbd1180d8fa60e8c1cd
+- AddAppActivity brand/back control: 6853bbbda49a25d89fb5c7efb6db6e9a756fa0fe
+- Premium design contract: 4b140ba09f726d47ad36e55e4ff350dcd84cb107
+- FrameLayout import compile fix: a27a3b3cde4d076626ee14abe802d1a587b331cf
+
+Changed files:
+- app/src/main/java/com/veyravault/space/ui/AddAppActivity.java
+- scripts/test_add_app_premium_design_contract.py
+- docs/execution/VEYRAVAULT_ADD_PAGE_BRAND_BACK_CONTROL_2026-11-30.txt
+
+Implementation:
+- Canonical VeyraVault shield frame is now 42x46dp, matching Dashboard and Spaces.
+- Unicode text back arrow was replaced with existing bundled ic_vv_nav_chevron_right in a 24dp ImageView.
+- Back control is inside a 48x48dp rounded semantic surface using UiPalette.accentSurface and UiPalette.border, with UiPalette.accent tint and explicit focusability.
+- RTL Persian rotation is 0 degrees; LTR English rotation is 180 degrees.
+- Localized content description remains "بازگشت" / "Back"; click action remains finish().
+- Existing app picker, PackageManager worker enumeration, query/search, batch selection, bounded grid rendering and reservation -> Engine install -> token-bound registry commit were not changed.
+
+Source readback:
+- PASS: FrameLayout import is present.
+- PASS: 42x46dp brand frame is present.
+- PASS: chevron vector and RTL/LTR rotation are present.
+- PASS: 48x48dp target, focusability, localized description and finish() callback are present.
+- PASS: old Unicode back arrow is absent.
+- PASS: source contract contains the new assertions.
+- PASS: reused vector is a local 24dp Android vector pointing right; rotation gives correct RTL/LTR back direction.
+- This is source readback only, not Python test execution or rendering evidence.
+
+Verification limitations:
+- No current-head GitHub Actions run has appeared after branch updates; the available GitHub connection does not expose a workflow-dispatch action.
+- Container could not resolve github.com, so local git clone and local contract execution were unavailable.
+- Python contract execution, full source-contract suite, exact-head Android build/instrumentation, API 21/27, RTL/LTR + Light/Dark screenshots, font scaling, Release signing and physical-device validation remain pending.
+- Prior CI #1690 and #1691 are older commits and do not verify this change.
+
+Checklist:
+[x] SPEC_RECORDED in GitHub and Library project documents.
+[x] IMPLEMENTED: Add brand scale alignment.
+[x] IMPLEMENTED: Add RTL/LTR vector back control.
+[x] IMPLEMENTED: contract assertions.
+[x] SOURCE_READBACK.
+[ ] Execute focused Add Python contracts.
+[ ] Exact-head CI / Android build and instrumentation.
+[ ] API 21 / API 27.
+[ ] Screenshot matrix and accessibility/font scaling.
+[ ] Release APK and signing audit.
+[ ] Physical device validation.
+
+Governance:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+- main untouched.
+- No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state modified.
