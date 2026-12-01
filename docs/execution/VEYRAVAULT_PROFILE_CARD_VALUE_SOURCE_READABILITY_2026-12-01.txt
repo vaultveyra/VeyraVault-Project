@@ -1,0 +1,49 @@
+VEYRA VAULT — PROFILE CARD VALUE / SOURCE READABILITY
+Date: 2026-12-01
+Work item: Beautification checklist item 67
+Status: SPEC_RECORDED
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: KEEP OPEN + DRAFT + UNMERGED; base main.
+
+1. Finding
+ProfileDocumentEditorActivity.buildFieldCard currently combines the effective/resolved value and its source into one TextView and one line separated by a vertical bar. The card already separately displays configured layer, capability/apply status, optional observed runtime result and stored state. On narrow screens and at larger font scales the combined value/source line can wrap awkwardly and makes the distinction less scannable.
+
+2. Requirement
+- Keep the effective value text and its truthful source text exactly derived from ProfileDocumentResolver.FieldResult.
+- Render effective value and source as two separate TextViews/rows in the field card.
+- Keep the existing localized labels (Persian and English) and existing valueTextForField / displaySource formatting.
+- Keep semantic UiPalette.textSecondary colors and readable text sizes; use 12sp for resolved value and 11sp for source.
+- Give the source row modest vertical spacing so it is visually distinct without making cards excessively tall.
+- Preserve the existing configured-layer summary, capability/apply status, historical runtime observation, stored state and editor controls.
+- Preserve card hierarchy, field order, and all help/save/reset callbacks.
+
+3. Exact scope
+- app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java
+- scripts/test_profile_document_editor_contract.py
+- this spec, master beautification checklist and beautification roadmap.
+
+4. Constraints / non-goals
+- Presentation-only. Do not change ProfileDocumentResolver, ProfileFieldRegistry, ProfileDocument, ProfileStore, ProfileDocumentStore, repository transactions, precedence, validation, field values, capability semantics, observed runtime status, persistence or runtime application.
+- Do not infer that a configured value was applied. Source must remain the resolver's actual effective.source.
+- Do not change Clone identity, CloneStore, Engine, permissions, VPN/network, accounts, credentials, sessions, tokens, cookies, or security behavior.
+- Do not change any field actions or their callbacks.
+- Do not modify main. Work only on feat/veyra-vault-product-foundation.
+- PR #4 must remain open, Draft, unmerged, based on main.
+- Do not dispatch CI/workflows manually; dispatch remains deferred per user instruction.
+
+5. Acceptance criteria
+A. Effective/resolved value and source are separate TextViews in each field card.
+B. Persian and English labels remain accurate; effective value uses valueTextForField and source uses displaySource(effective.source).
+C. Effective value row is 12sp; source row is 11sp; both use UiPalette.textSecondary.
+D. Source row has modest top/bottom spacing.
+E. Configured layer, capability/status, historical runtime result, stored state and controls remain present and in their existing order.
+F. Existing resolver, persistence, Clone identity and safety assertions remain intact; add focused assertions for the new two-row presentation.
+G. Fetch/read the committed specification before implementation.
+H. Read back source, contract, spec, checklist and roadmap at final exact feature-branch HEAD.
+I. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered screenshots and device evidence are separately available.
+
+6. Verification
+- Static source readback at exact feature-branch HEAD.
+- Add contract assertions; do not claim passed unless executed.
+- Python contract execution, CI, APK build, Day/Night × Persian/English screenshots, narrow-width/large-font review, TalkBack and physical-device validation are independent evidence and must be reported separately.
