@@ -1,0 +1,40 @@
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+source = (root / "app/src/main/java/com/veyravault/space/ui/VpnStatusActivity.java").read_text(encoding="utf-8")
+info_icon = (root / "app/src/main/res/drawable/ic_vv_info.xml").read_text(encoding="utf-8")
+
+assert "private enum VpnObservation { ACTIVE, INACTIVE, UNKNOWN }" in source
+assert "VpnObservation observation = readSystemVpnState();" in source
+state_reader = source.split("private VpnObservation readSystemVpnState()", 1)[1].split("\n    }", 1)[0]
+assert "Build.VERSION.SDK_INT < 23" in state_reader
+assert "return VpnObservation.UNKNOWN" in state_reader
+assert "capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)" in state_reader
+assert "return VpnObservation.ACTIVE" in state_reader
+assert "return sawCapabilities && !unreadableNetwork" in state_reader
+assert "VpnObservation.INACTIVE" in state_reader
+assert "catch (RuntimeException unavailable)" in state_reader
+
+# The page never labels an unavailable observation as a verified negative.
+assert "VPN status unavailable" in source
+assert "VPN status unknown" in source
+assert "This does not prove that VPN is inactive." in source
+assert "این وضعیت به معنی غیرفعال بودن VPN نیست." in source
+assert "does not implement a dedicated VeyraVault VPN service" in source
+assert "createVeyraBottomNavigation(fa, \"vpn\")" in source
+assert "createLanguageAction(fa)" in source
+assert "createQuickLockControl(fa)" in source
+
+# The VPN page shares the canonical shield scale and local semantic info icon.
+assert "new LinearLayout.LayoutParams(dp(42), dp(46))" in source
+assert "R.drawable.ic_vv_info" in source
+assert 'android:width="24dp"' in info_icon and 'android:height="24dp"' in info_icon
+assert "android:pathData=" in info_icon
+assert "android.R.drawable.ic_dialog_info" not in source
+
+# Observation is read-only; there is no connect/disconnect or network mutation control.
+for forbidden in ("VpnService", "setDefaultNetwork", "bindProcessToNetwork",
+                  "setProcessDefaultNetwork", "startActivity(new Intent(Settings.ACTION_VPN_SETTINGS)"):
+    assert forbidden not in source
+print("PASS: VPN status distinguishes ACTIVE, INACTIVE and UNKNOWN without false negatives.")
+print("PASS: VPN page uses the shared brand scale and bundled info vector while remaining read-only.")
