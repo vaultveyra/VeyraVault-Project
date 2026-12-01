@@ -720,7 +720,7 @@ public class DashboardActivity extends BaseActivity {
         card.addView(clock);
 
         TextView date = new TextView(this);
-        date.setTextSize(11f);
+        date.setTextSize(12f);
         date.setTextColor(UiPalette.textSecondary(this));
         date.setGravity(android.view.Gravity.CENTER);
         date.setPadding(0, dp(4), 0, 0);
@@ -746,7 +746,7 @@ public class DashboardActivity extends BaseActivity {
 
         TextView zone = new TextView(this);
         zone.setText(zoneId);
-        zone.setTextSize(10f);
+        zone.setTextSize(12f);
         zone.setTextColor(UiPalette.muted(this));
         zone.setGravity(android.view.Gravity.CENTER);
         zone.setPadding(0, dp(4), 0, 0);
