@@ -703,6 +703,7 @@ public class MainActivity extends BaseActivity {
         header.addView(spaceTitle);
 
         header.setMinimumHeight(dp(48));
+        header.setFocusable(true);
         header.setContentDescription(fa
                 ? ("فضای " + spaceNum + "؛ برای " + (collapsed ? "باز کردن" : "بستن") + " لمس کنید")
                 : ("Space " + spaceNum + "; tap to " + (collapsed ? "expand" : "collapse")));
@@ -808,6 +809,7 @@ public class MainActivity extends BaseActivity {
         FrameLayout overflowTarget = new FrameLayout(this);
         overflowTarget.setMinimumWidth(dp(48));
         overflowTarget.setMinimumHeight(dp(48));
+        overflowTarget.setFocusable(true);
         ImageView overflowIcon = new ImageView(this);
         overflowIcon.setImageResource(R.drawable.ic_vv_nav_more_vertical);
         overflowIcon.setColorFilter(UiPalette.muted(getApplicationContext()));
