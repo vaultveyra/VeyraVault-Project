@@ -1632,3 +1632,43 @@ AS. PROFILE EDITOR / SECURITY LOCK / GLOBAL PROFILE FORM RESPONSIVENESS — 2026
 - GitHub readback confirmed production source and contracts.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, split-screen/large-font screenshots, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, Clone IDs/reservations, profile precedence, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security credential state or persisted application data was modified.
+
+
+AT. LOCATION MAP + CONTROL PANEL RESPONSIVE LAYOUT — 2026-12-01
+[I] Source-backed finding: SetLocationActivity used an unscrollable wrap-content bottom card below the weighted map. Short-height, resized, landscape and enlarged-font windows could compress the map or push Save/Reset controls outside the visible region. The lower Clone summary also concatenated a possibly blank displayName.
+[I] Added a measured content container; the same MapView/frame and same bottom control card now reflow vertically or side-by-side. The controls are in a vertical ScrollView; the map remains outside that ScrollView and keeps its gestures/marker/controller.
+[I] Layout mode changes only when measured usable width changes. Threshold is 600dp normally and 760dp when fontScale >=1.25. Compact mode allocates weighted height to map + scrollable controls; roomy mode gives map 1.25 weight and controls 1.0.
+[I] Reused existing map/control view instances; corrected lower Clone display-name fallback while preserving exact packageName and getSpaceNumber().
+[I] Preserved New York initial center, Clone → Global → System resolution, selection gating, coordinate validation, async save/reset, hook sync and Engine result reporting.
+[I] Extended scripts/test_location_persistence_ui_contract.py for measured width-only reflow, large fonts, ScrollView boundary, same-view reparenting, display-name fallback and existing persistence behavior.
+[I] Specification: docs/execution/VEYRAVAULT_LOCATION_RESPONSIVE_MAP_AND_CONTROLS_2026-12-01.txt.
+- Evidence: spec commit 22bd44faaea978bd49dc23723947f310a60e4197; source commits 8a0dbd34c17a0cb01a91a7fda132a0ad849fada2 and c5b417114200557d8fae6f60cf73737d80908dd4 (final blob 87bc3afa07302320dd7ce9260d3635543538ce51); contract commit 8db9fbac8c282b8e30c5a913951b0f9f0d89b8c7 (final blob 5f8e2cb50a1d7d55ada2ba8783b568e087a6b612); implementation record 7b0963178e684b20b66359f7fb9336d7ac7b057e.
+- Exact-head GitHub readback confirmed source and contract markers.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, Android build, CI/emulator run, screenshot matrix, TalkBack or physical-device validation claimed.
+- No Clone identity/registry, profile precedence, location values, Engine, permissions, VPN/network or persisted data behavior was changed.
+
+
+
+AU. COMPATIBILITY REPORT STATUS-CARD HIERARCHY — 2026-12-01
+[I] Source-backed finding: CompatibilityReportActivity combined the technical key, raw status enum and detail into a single TextView, obscuring evidence hierarchy.
+[I] Replaced each successful CheckItem row with a rounded information card: bold technical key, separate status chip and natural-wrapping detail.
+[I] Preserved the exact status enum and mapped OK → success, INFO → accent, WARNING → warning semantic palette pairs. Chips are non-interactive; cards are one focusable/non-clickable accessibility item whose description contains exact key, status and detail.
+[I] Preserved CheckItem ordering/detail, CompatibilityManager.collect, EngineOperationQueue, existing loading/error behavior, Per-Clone diagnostics destination and limitation footer.
+[I] Extended scripts/test_secondary_detail_visual_system_contract.py for the three evidence palettes, card hierarchy, logical spacing, accessibility and existing read-only/diagnostics flow.
+[I] Specification: docs/execution/VEYRAVAULT_COMPATIBILITY_REPORT_STATUS_CARD_HIERARCHY_2026-12-01.txt.
+- Evidence: spec commit 8c8bfc209239386492f21823627771c2566d0a0e; source commits df916afd67603c26a7d2a738f271713369598752 and 872e4c93d1b588d3f3343c08bc7de82a3ae54210 (final blob 1e6ca0105027e27473acb389dc118402e88e142b); contract commit 49511574f0fb7db253e5fba19e14454f3ad71568 (final blob 0e3f877d8bc6406bb30b8e82c730382cd0f57cc5); implementation record 7383d504ae5f402c93d6526705be4089dfddd678.
+- Exact-head GitHub readback confirmed the structured cards and status palette markers.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, Android build, CI/emulator run, locale/theme screenshots, TalkBack or physical-device validation claimed.
+- Compatibility checks, Engine behavior, permission, Clone/session/account data, VPN/network routes and persisted data remain unchanged.
+
+
+
+AV. PERMISSIONS + PER-CLONE COMPATIBILITY ADJACENT-PAGE AUDIT — 2026-12-01
+[I] Re-read PermissionsActivity and AppCompatibilityDiagnosticsActivity at the exact final feature-branch head.
+[I] Permissions page still displays host PackageManager grants separately from exact-Clone saved metadata; rows remain semantic information cards, focusable and explicitly non-clickable. No disabled CheckBox or permission-mutation call is present.
+[I] Exact Clone validation, asynchronous permission worker/generation guard, result ordering, loading/failure/empty states, original item.contentDescription and evidence-appropriate chip palette remain intact.
+[I] Per-Clone diagnostics continues to load the Clone registry asynchronously, build its redacted report on EngineOperationQueue, and keep Share disabled until a non-empty report exists. No extra source change was justified.
+- Evidence at feature head 872e4c93d1b588d3f3343c08bc7de82a3ae54210: PermissionsActivity blob 2c2eefbfd5632a38dd05eb03e494032afae1dff2; AppCompatibilityDiagnosticsActivity blob 89d5cbca533b1e4be9478c8177b284a36edc9f69; Settings/detail contract blob ede8989ee86e0dc3096584355731c98d5e444eb7; secondary-detail contract blob 0e3f877d8bc6406bb30b8e82c730382cd0f57cc5.
+- Permission visual specification: docs/execution/VEYRAVAULT_PERMISSIONS_READONLY_ROW_VISUAL_REFINEMENT_2026-12-01.txt.
+- Status: EXISTING_IMPLEMENTATION_READBACK_ONLY; no permission source mutation in this audit. Visual runtime and accessibility verification remains pending.
+- No OS permission, Clone permission metadata, PackageManager state, Engine permission enforcement or persisted app data was changed.
