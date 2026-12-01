@@ -803,3 +803,25 @@ No Engine source, generated code, CloneStore namespace/records, Clone IDs or res
 - GitHub readback of the updated implementation, test and workflow is required before execution evidence is recorded. Tests have NOT yet been executed; no CI pass, Android runtime deadlock reproduction, or lock-order correction is claimed.
 - This is a source contract plus a synthetic scheduling model, not proof of an actual Android runtime deadlock. Full cross-service lock/callback/re-entry inventory remains open.
 - No pinned Engine source, generated code, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or `main` branch was modified. PR #4 remains OPEN + DRAFT + UNMERGED with base `main`.
+
+
+## 33. Process-manager lock ownership and callback boundary — source findings — 2026-12-01
+
+Pinned source: `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820`.
+
+### Confirmed source observations
+- `startProcessLocked` obtains package application information before entering `mProcessLock`; the inspected `getApplicationInfo` call releases its `mPackages` monitor before the process lock is acquired. Inside `mProcessLock`, it calls `getAppId`, whose inspected implementation reads the package map without synchronizing on `mPackages`.
+- `findProcessRecord` and `getPackageProcessAsUser` synchronize on `mProcessMap`, then call `getAppId`; the inspected `getAppId` does not acquire `mPackages` or `mProcessLock`. This is not a demonstrated reverse lock acquisition, but it is an unsynchronized package-map read.
+- `startProcessLocked`, `onProcessDie`, `killAllByPackageName`, and `killPackageAsUser` mutate `mPidsSelfLocked` while holding `mProcessLock`, but those paths do not consistently acquire `mPidsSelfLocked`. `findProcessByPid` separately synchronizes on `mPidsSelfLocked`. This is a source-confirmed synchronization-discipline mismatch; its concrete race outcomes are not yet established.
+- The VeyraVault Stage 8.48 workspace transform adds explicit `mProcessMap` synchronization to selected mutation/cleanup paths. That does not automatically establish a consistent ownership rule for `mPidsSelfLocked`.
+- `onProcessDie` calls `BNotificationManagerService.deletePackageNotification` while holding `mProcessLock`. The notification method invokes Android NotificationManager operations and updates notification-record state. A lock inversion or callback cycle through the platform manager has not been demonstrated; this remains an external-call-under-lock review item.
+- `Settings.updatePackageLP` calls `killAllByPackageName` while reached under `Settings.scanPackage`'s `mPackages` monitor, giving a second observed `mPackages -> mProcessLock` path. The earlier `deleteUser -> uninstallPackageAsUser` path remains the confirmed `mPackages -> mInstallLock` candidate.
+
+### Required next investigation
+1. Inventory every read/write of `mPidsSelfLocked` and classify the actual monitor held at each access, including workspace-transformed source.
+2. Build deterministic synthetic race fixtures for concurrent add/remove/find-by-PID operations; do not use live process records or Clone data.
+3. Review all calls made while holding `mProcessLock`, especially Binder, notification/platform-manager and process-kill operations, for callbacks/re-entry and lock acquisition.
+4. Reconcile `mProcessLock`, `mPidsSelfLocked`, and `mProcessMap` into one documented lock ownership/order model before proposing any code correction.
+5. Keep `mPackages` / `mInstallLock` correction separate; no lock change is authorized by these source observations.
+
+Status: SOURCE_REVIEWED; synchronization mismatch and external-call boundary identified, runtime race/deadlock NOT VERIFIED. No production lock or lifecycle changes authorized.
