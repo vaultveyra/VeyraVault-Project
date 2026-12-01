@@ -40,3 +40,23 @@ assert "glp.setMargins(dp(6), dp(6), dp(6), dp(6))" in source
 assert "private int dp(int value)" in source and "searchEt.setSingleLine(true)" in source
 assert "searchEt.setTextSize(14f)" in source
 print("PASS: Add App shows immediate loading, scans launcher packages off the UI thread, and preserves single/batch Clone flows.")
+
+
+# Add app cards communicate selection beyond a subtle fill tint.
+for marker in (
+    "final boolean selected = batchMode && batchSelected.contains(app.pkg);",
+    "card.setBackground(appCardBackground(selected));",
+    "card.setFocusable(true);",
+    "card.setSelected(selected);",
+    "R.drawable.ic_vv_state_selected",
+    "Gravity.TOP | Gravity.END",
+    "tv.setMaxLines(2);",
+    "tv.setMinHeight(dp(32));",
+    "private android.graphics.drawable.GradientDrawable appCardBackground(boolean selected)",
+):
+    assert marker in source, f"Missing app-card selection affordance: {marker}"
+assert "card.getBackground().setTint(UiPalette.accentSurface" not in source
+assert "batchSelected.contains(app.pkg)" in source
+assert "batchSelected.remove(app.pkg)" in source and "batchSelected.add(app.pkg)" in source
+assert "provisionRepository.createClone(app.pkg, app.label, fa" in source
+print("PASS: selected-card feedback is presentation-only; batch selection and Clone provisioning remain intact.")
