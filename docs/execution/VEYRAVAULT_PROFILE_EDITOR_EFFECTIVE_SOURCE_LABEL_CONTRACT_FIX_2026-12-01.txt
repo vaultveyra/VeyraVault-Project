@@ -46,3 +46,21 @@ Modify only scripts/test_profile_document_editor_contract.py:
 - No force-push, rebase, merge, cherry-pick, branch deletion or main write.
 - PR #4 remains OPEN + DRAFT + UNMERGED.
 - Status until exact-head CI: IMPLEMENTED_NOT_VERIFIED.
+
+
+6. IMPLEMENTATION RESULT
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Spec-first commit: 71c0de64707be404c694bb0f3e7144622afbc62a; readback blob c3785c9d23acbcd3f597f838067fcd1376bbbd4b.
+- Test-only implementation commit: 7e2c34ebde644cc44d1d078de3d20b04d13b89d7.
+- Commit metadata confirms exactly one changed file: scripts/test_profile_document_editor_contract.py (2 insertions, 1 deletion).
+- Fetched-back test blob: 8a551ef3bfa6bc83b54f9f902eaaddc877545bfe.
+- The assertion now requires the independently rendered resolved/effective value label ("Resolved: " or "مقدار حل‌شده: ") and source label ("Source: " or "منبع: ").
+- Adjacent configured-layer, saveField, Safe Default and UI styling checks remain.
+- Production ProfileDocumentEditorActivity.java and all Android instrumentation tests remain unchanged.
+- Master checklist entry X.23 appended in commit 3c1a8f88d09cf1a9f0a2f42321fb506bbb141017.
+- No complete local execution of the Python contract is claimed. Exact-head GitHub Actions validation is pending.
+
+7. REMAINING VERIFICATION
+- Dispatch the workflow on the latest exact branch HEAD.
+- Require the complete Profile Editor contract to pass, then inspect every subsequent test and build/signing stage.
+- Keep all status as IMPLEMENTED_NOT_VERIFIED until exact-head CI evidence passes.
