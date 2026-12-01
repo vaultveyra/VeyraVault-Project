@@ -59,7 +59,8 @@ assert "controlsScroll.addView(bottomCard, new ScrollView.LayoutParams(" in sour
 assert "locationContent.addView(controlsScroll, new LinearLayout.LayoutParams(" in source
 assert "locationContent.addOnLayoutChangeListener(" in source
 assert "int usableWidth = right - left" in source
-assert "if (usableWidth > 0)" in source
+assert "int oldUsableWidth = oldRight - oldLeft" in source
+assert "usableWidth > 0 && usableWidth != oldUsableWidth" in source
 assert "applyResponsiveLocationContentLayout(" in source
 responsive_start = source.index("private void applyResponsiveLocationContentLayout(")
 responsive_end = source.index("private android.graphics.drawable.GradientDrawable locationSurface()", responsive_start)
