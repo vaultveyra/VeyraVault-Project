@@ -798,3 +798,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_FIELD_METADATA_HIERARCHY_POLISH_2026-12-01.txt.
 - Evidence: spec-first commit 22b8c3b68f6447e31b23aeb2d1d27b0ef724e513 / blob 211dd1cb2f5c35ea3fe68fe503ba9abe130d335e; source commit b56d9391b49b1dd94079f63846455064d1102a27; contract commit c983e97059723d86aa70a4e43c53da8373cd7f4d; implementation-record commit e1e34f0a7e381f443439ee288414bd427b807ec6.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation remain outstanding.
+
+
+73. PROFILE FIELD ACTION ACCESSIBILITY POLISH — 2026-12-01
+- Add localized field-aware accessibility descriptions for Save Override, reset-to-Global/Safe-Default, and Clone-only Safe Default.
+- Add a 4dp gap between equal-weight horizontal actions using symmetric 2dp margins.
+- Preserve semantic button styles, labels, 48dp minimum target, responsive stacked layout and callbacks.
+- Extend existing Profile Document Editor contract.
+- Specification: docs/execution/VEYRAVAULT_PROFILE_FIELD_ACTIONS_ACCESSIBILITY_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit be05266b36495961fa4a3f6e258b1c7f050db6da / blob ae45a2ab71f0a9e3b545421502f8c88d547f790f; source commit b64deee6a1b14b15a1e8bd977910c66dac7355e4; contract commit 053d1d8b1d6c7400613ece7337608470d069be71; implementation-record commit b152767889677e4bf376a38a0ca8f720160b9394.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation remain outstanding.
