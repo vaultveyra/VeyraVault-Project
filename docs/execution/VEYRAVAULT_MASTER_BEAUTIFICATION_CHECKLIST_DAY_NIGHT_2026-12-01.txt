@@ -1752,3 +1752,13 @@ BC. SPACES GMS STATUS CHIP SEMANTIC VISUALS — 2026-12-01
 - Evidence: source commit 5a1951885d7d58192f47fdb90277f899cc1b830f / blob 6efc52a637677a85fa607a9e595d16348618db15; contract commit 60ae93410de537a427cd7223d6f90713cd2c413c / blob aed4f2f32a7375f21f154e780380eb60700c75b3.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-head readback pending; no test execution, CI/build, screenshot, TalkBack or device validation claimed.
 - No Clone identity, profile values, Engine semantics, persistence, accounts, sessions, permissions, VPN/network or workflow dispatch changed.
+
+
+BD. SPACES CLONE TILE LABEL HIERARCHY — 2026-12-01
+[I] Source audit found Clone display names were 12sp but used secondary text color despite being the primary app-identity label; wrapped names had no additional line spacing.
+[I] Changed only the Clone name label to semantic primary text and added 2dp line spacing. Preserved 12sp, two-line maximum, END ellipsis, gravity, weighted width, label value, Clone identity, icon, badge, launch action, overflow/configuration action and accessibility descriptions.
+[I] Extended scripts/test_spaces_cards_ui_contract.py with scoped checks for the label styling and retained constraints/actions.
+[I] Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_TILE_LABEL_HIERARCHY_2026-12-01.txt.
+- Evidence: spec blob 837beafc51b97e10a65ec3c6a41727b51be6a629; MainActivity commit 6d0b2ce9dc98ff8e2c15dce6f8fa1495757796ce / blob d0d45287b4159777d09fd8c47d03bfdf0a6b411c; contract commit 71edabd8ec2aacf426670c929b37b358916af915 / blob f519d6bdec91809deb91146158fce3f2863f60d0.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-head readback pending; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are not claimed.
+- No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network, security or workflow behavior changed.
