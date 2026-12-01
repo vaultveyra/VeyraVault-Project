@@ -692,3 +692,35 @@ Safety: no production Worker lifecycle, Binder policy, CloneStore, IDs/reservati
 - Added scripts/test_stage_8_49_worker_aidl_provider_info_import.py with six fixture cases: insertion/contract preservation, idempotency, unexpected layout, changed method signature, partial marker, and pre-existing unmarked import.
 - GitHub readback confirms helper invocation, marker and six test cases on branch HEAD. The Python test file has NOT been executed; actual Gradle AIDL compilation and Android build remain NOT VERIFIED.
 - No upstream pinned source, generated AIDL Java, Worker runtime behavior, CloneStore, IDs, sessions, accounts, credentials or main branch changed.
+
+
+## 31. Worker stale-record caller source-contract audit — specification — 2026-12-01
+
+Pinned Engine under review: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+
+### Purpose and boundary
+Add a build-preparation source audit for the four concrete stale-ProcessRecord call paths identified in section 30. This is a regression tripwire for the exact pinned source layout and call semantics; it is not a Binder-liveness fix, a process-recovery policy, or runtime proof. The audit must run only against the verified ephemeral Engine workspace after immutable source-pin verification. It must not edit any Engine source file.
+
+### Required call-site contracts
+1. BActivityManagerService.sendBroadcast: locate the method; require findProcessRecord lookup, null-record continue, synchronous bindApplication call and the existing RemoteException catch. Record that the catch currently logs only; do not silently add retry, record invalidation or restart behavior.
+2. BActivityManagerService.scheduleBroadcastReceiver: require findProcessRecord, non-null guard, ReceiverData construction and scheduleReceiver call. Preserve the current throws RemoteException propagation; do not swallow it or add a restart policy.
+3. ActiveServices.peekService: require findProcessRecord, null guard, peekService call, RemoteException catch and null fallback. Treat the null fallback as a safe return value, not evidence that the cached ProcessRecord was refreshed.
+4. BJobManagerService.schedule: require findProcessRecord; require startProcessLocked fallback only in the null-record branch; require scheduleJob to consume the resulting record. Explicitly document that a stale non-null record bypasses the null-only fallback in the pinned source.
+
+### Implementation constraints
+- Add a dedicated source-audit helper in scripts/prepare_workspace.py, invoked after verify_engine_source() has verified the exact pinned checkout and before any workspace transformations.
+- The helper reads only the four pinned Java source files; it must not write them.
+- Use bounded method-body extraction (brace-balanced, signature anchored) so similarly named methods or unrelated class text cannot satisfy assertions.
+- Fail closed on missing/duplicate method declarations, changed signatures, missing expected call/guard/error-handling fragments, or unexpected source layout.
+- Add an isolated fixture test with positive assertions for all four contracts and negative tests for missing lookup, missing null guard, changed call target, and altered exception handling. The test must prove the helper leaves fixture files byte-for-byte unchanged.
+- Do not assert that the current patterns are safe. Do not claim liveness, retry, cleanup, restart, or race protection.
+- No production lifecycle/Binder change is authorized by this stage. A deterministic dead-Binder/DeathRecipient/replacement race seam remains a separate required investigation before any lifecycle patch.
+
+### Acceptance gates
+- Source audit is wired after immutable Engine pin verification and before workspace mutation.
+- Fixture tests pass on exact feature-branch HEAD.
+- Full workflow must run the audit against the exact pinned checkout and pass.
+- Android Gradle/AIDL compile and runtime Worker validation remain separate gates; this source audit cannot satisfy them.
+
+### Safety
+No upstream Engine file, generated AIDL, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or main branch may be modified. PR #4 remains OPEN + DRAFT + UNMERGED with base main.
