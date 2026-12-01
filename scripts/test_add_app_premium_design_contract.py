@@ -88,3 +88,16 @@ print("PASS: Add Apps uses the new brand header, language/lock controls, real se
 print("PASS: first useful Loading frame precedes worker-only PackageManager discovery.")
 print("PASS: error/retry/empty states, query cancellation and incremental rendering remain active.")
 print("PASS: single/batch Clone provisioning retains reservation -> Engine install -> commit order.")
+
+
+# Add page brand and back affordance align with the shared VeyraVault visual family.
+assert "brandHeader.addView(shield, new LinearLayout.LayoutParams(dp(42), dp(46)));" in on_create
+assert "backIcon.setImageResource(R.drawable.ic_vv_nav_chevron_right)" in on_create
+assert "backIcon.setRotation(fa ? 0f : 180f)" in on_create
+assert "backTarget.setMinimumWidth(dp(48))" in on_create
+assert "backTarget.setMinimumHeight(dp(48))" in on_create
+assert "backTarget.setFocusable(true)" in on_create
+assert 'backTarget.setContentDescription(fa ? "بازگشت" : "Back")' in on_create
+assert "backTarget.setOnClickListener(v -> finish())" in on_create
+assert 'backBtn.setText(fa ? "→" : "←")' not in on_create
+print("PASS: Add page uses the canonical shield scale and an accessible RTL/LTR-aware vector back control.")
