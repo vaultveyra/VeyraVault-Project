@@ -1,7 +1,7 @@
 VEY RAVAULT PROFILE CATEGORY HEADER POLISH — 2026-12-01
 ITEM 70 — SPECIFICATION FIRST
 
-Initial status: NOT STARTED.
+Status: IMPLEMENTED_NOT_VERIFIED. Specification was committed and read back before implementation.
 
 Purpose
 Polish registry category headers in Profile Document Editor so each section is visually consistent, full-width, easy to activate, and its expanded/collapsed state and field count are clearly conveyed to accessibility services.
@@ -34,4 +34,9 @@ Acceptance criteria
 - Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, narrow-width/large-font review, TalkBack and physical-device validation.
 
 Implementation record
-NOT STARTED.
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java — commit 0ccf9ad656bfb47e31863b2db6c7fb21828ef5a7.
+- Contract: scripts/test_profile_document_editor_contract.py — commit 95aef4a103e9b73bee1d4386c622d5e274dde79f.
+- Category header minimum height increased from 58dp to 64dp; existing padding, icon, chevron, title/count and 14dp top margin preserved.
+- Headers explicitly remain clickable/focusable; accessibility descriptions now announce category name, field count, current expanded/collapsed state and the action, in Persian and English.
+- Lazy materialization, batched rendering, search filtering and category toggle behavior were not modified.
+- Contract execution, CI/build, rendered screenshots and TalkBack/device validation have not yet been performed.
