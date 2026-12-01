@@ -497,3 +497,15 @@ X.2 CONFIGURED / RESOLVED / OBSERVED-RESULT PRESENTATION — 2026-12-01
 Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, Android build, visual matrix and runtime tests remain pending. No CloneStore, IDs, reservations, Engine, profile values, accounts, sessions, credentials, tokens, cookies or app data modified.
 
 Implementation record: source commit d733c628f662f31358d06b38189db86c47077a49; test commit dca0ea4f7b4c41813a6c6a4655a610f9fb91a4f6; spec record commit 114ea70a3130c7610d02bad0588f7dececfe612d. No VERIFIED claim.
+
+
+X.3 ANDROID API-COMPATIBLE LOCALE READBACK — 2026-12-01
+[~] Spec-first scope and acceptance criteria added to docs/STAGE_8_46_PROFILE_SETTINGS_UX_AND_SESSION_SOURCE_CONTRACT.md, section 14.
+[ ] Add guarded API 24+ Configuration.getLocales().get(0) with null/empty handling.
+[ ] Preserve Configuration.locale only as API 21–23 compatibility fallback.
+[ ] Route both Clone resource locale readback and host system baseline readback through the helper.
+[ ] Extend source contract and instrumentation coverage; preserve minSdk 21 and all Runtime semantics.
+[ ] Read back exact source/test/spec/checklist and recheck PR #4 safeguards.
+[ ] Execute Python contract and Android API 21/23/24+ instrumentation/build when runners are available; no VERIFIED claim before evidence.
+
+Status: IN_PROGRESS. No runtime source changed in this spec-first step.
