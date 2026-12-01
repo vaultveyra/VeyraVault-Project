@@ -808,3 +808,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_FIELD_ACTIONS_ACCESSIBILITY_POLISH_2026-12-01.txt.
 - Evidence: spec-first commit be05266b36495961fa4a3f6e258b1c7f050db6da / blob ae45a2ab71f0a9e3b545421502f8c88d547f790f; source commit b64deee6a1b14b15a1e8bd977910c66dac7355e4; contract commit 053d1d8b1d6c7400613ece7337608470d069be71; implementation-record commit b152767889677e4bf376a38a0ca8f720160b9394.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation remain outstanding.
+
+
+74. PROFILE FIELD HELP DIALOG READABILITY — 2026-12-01
+- Preserve every diagnostic detail row and its bilingual labels/order.
+- Use bounded accessible ScrollView with semantic secondary-surface body; 13sp primary text, 1.15 line spacing +3dp, 12dp padding.
+- Bound height to 62% of screenHeightDp, clamped to 240–520dp; focusable scroll/body and localized body content description.
+- Preserve localized title/Close action and all field semantics.
+- Extend Profile Document Editor contract.
+- Specification: docs/execution/VEYRAVAULT_PROFILE_FIELD_HELP_DIALOG_READABILITY_2026-12-01.txt.
+- Evidence: spec-first commit 3fb633569b0d65495a641deb179be435beccde96 / blob acc0db9f9be21d35e0cd573839e2e1e09a4ce5b2; source commit be8a1c0547363b9fe5a51edcc26a0ff88f00c717; contract commit 436cae53bab5c2cec7d435ec5a0709200c652890; implementation-record commit 09602ef07828901f4b8be509006226cb43763861.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots, scroll and TalkBack/device validation remain outstanding.
