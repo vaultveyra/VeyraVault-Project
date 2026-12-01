@@ -277,6 +277,12 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
     private enum ProfileActionStyle { PRIMARY, SECONDARY, TERTIARY }
 
+    private void styleProfileMetadataText(TextView text) {
+        text.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        text.setLineSpacing(dp(2), 1f);
+    }
+
     private void styleProfileInput(EditText input) {
         input.setTextColor(UiPalette.textPrimary(this));
         input.setHintTextColor(UiPalette.muted(this));
@@ -1290,6 +1296,7 @@ private TextView title() {
         effectiveText.setTextSize(12f);
         effectiveText.setTextColor(UiPalette.textSecondary(this));
         effectiveText.setPadding(0, dp(7), 0, dp(3));
+        styleProfileMetadataText(effectiveText);
         card.addView(effectiveText);
 
         TextView sourceText = new TextView(this);
@@ -1298,6 +1305,7 @@ private TextView title() {
         sourceText.setTextSize(11f);
         sourceText.setTextColor(UiPalette.textSecondary(this));
         sourceText.setPadding(0, 0, 0, dp(8));
+        styleProfileMetadataText(sourceText);
         card.addView(sourceText);
 
         TextView configuredLayer = new TextView(this);
@@ -1305,6 +1313,7 @@ private TextView title() {
         configuredLayer.setTextSize(11f);
         configuredLayer.setTextColor(UiPalette.textSecondary(this));
         configuredLayer.setPadding(0, 0, 0, dp(7));
+        styleProfileMetadataText(configuredLayer);
         card.addView(configuredLayer);
 
         TextView capability = new TextView(this);
@@ -1313,6 +1322,7 @@ private TextView title() {
                         ? "" : "  ·  " + displayStatus(displayStatus)));
         capability.setTextSize(10.5f);
         capability.setTextColor(UiPalette.textSecondary(this));
+        styleProfileMetadataText(capability);
         card.addView(capability);
 
         if (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED) {
@@ -1321,7 +1331,8 @@ private TextView title() {
             observedResult.setTextSize(11f);
             observedResult.setTextColor(UiPalette.textSecondary(this));
             observedResult.setPadding(0, 0, 0, dp(8));
-            card.addView(observedResult);
+            styleProfileMetadataText(observedResult);
+        card.addView(observedResult);
         }
 
         if (state != null) {
@@ -1329,7 +1340,8 @@ private TextView title() {
             stateText.setText((fa ? "وضعیت ذخیره‌سازی: " : "Stored state: ") + displayFieldState(state));
             stateText.setTextSize(11f);
             stateText.setTextColor(UiPalette.textSecondary(this));
-            card.addView(stateText);
+            styleProfileMetadataText(stateText);
+        card.addView(stateText);
         }
 
         // The editor previews the effective value when this level has no explicit
@@ -1343,7 +1355,8 @@ private TextView title() {
             inheritanceHint.setTextSize(11f);
             inheritanceHint.setTextColor(UiPalette.textSecondary(this));
             inheritanceHint.setPadding(0, dp(2), 0, dp(6));
-            card.addView(inheritanceHint);
+            styleProfileMetadataText(inheritanceHint);
+        card.addView(inheritanceHint);
         }
 
         if (!field.editable || isLocationIdentityField(field.key)) {
@@ -1355,7 +1368,8 @@ private TextView title() {
                             : "Read-only — this field cannot be configured."));
             readOnly.setTextSize(12f);
             readOnly.setTextColor(UiPalette.textSecondary(this));
-            card.addView(readOnly);
+            styleProfileMetadataText(readOnly);
+        card.addView(readOnly);
             return card;
         }
 
