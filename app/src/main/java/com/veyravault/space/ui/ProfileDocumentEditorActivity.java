@@ -211,7 +211,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
 
         LinearLayout brandCopy = new LinearLayout(this);
         brandCopy.setOrientation(LinearLayout.VERTICAL);
-        brandCopy.setPadding(dp(12), 0, dp(8), 0);
+        brandCopy.setPaddingRelative(dp(12), 0, dp(8), 0);
         TextView brand = new TextView(this);
         brand.setText("VeyraVault");
         brand.setTextSize(20f);
@@ -1272,7 +1272,7 @@ private TextView title() {
         heading.setTextSize(14.5f);
         heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         heading.setTextColor(UiPalette.textPrimary(this));
-        heading.setPadding(dp(10), 0, dp(4), 0);
+        heading.setPaddingRelative(dp(10), 0, dp(4), 0);
         headingRow.addView(heading, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button help = new Button(this);
