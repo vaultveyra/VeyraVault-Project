@@ -748,3 +748,18 @@ X.16 PACKAGE-MANAGER / WORKER LOCK-ORDER REVIEW — 2026-12-01
 [ ] Design and review a safe lock-order correction before implementation; do not patch lifecycle or package-manager locking by guesswork.
 Status: SOURCE_REVIEWED; source risk confirmed, runtime NOT VERIFIED.
 Safety: no production lock/lifecycle change; no CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains intended OPEN + DRAFT + UNMERGED; base main.
+
+
+
+X.17 PACKAGE-MANAGER / WORKER LOCK-ORDER SOURCE CONTRACT — STAGE 8.51 SPECIFICATION — 2026-12-01
+[S] Section X.16 records source-confirmed lock-order inversion candidate: deleteUser holds mPackages and nests uninstallPackageAsUser (mInstallLock); install/uninstall acquire mInstallLock before mPackages.
+[~] Stage 8.51 specification added to Stage 8.46 contract document with exact method-body guards, fail-closed parser requirements, bounded two-thread fixture, negative cases and safety boundaries.
+[ ] Implement read-only source-contract audit against the immutable pinned Engine checkout.
+[ ] Add deterministic two-thread fixture using isolated monitor doubles, latches/barriers, bounded waits and guaranteed cleanup.
+[ ] Add negative cases for consistent order, absent nested call and missing synchronization point.
+[ ] Wire new audit and fixture into source/contract CI.
+[ ] Execute new tests on exact PR HEAD and record commit/result; do not equate modeled fixture with Android runtime reproduction.
+[ ] Complete cross-service acquisition/callback/re-entry inventory for mInstallLock, mPackages, mProcessLock, mPidsSelfLocked and mProcessMap.
+[ ] No lock correction until a separate reviewed design proves safe iteration and concurrent package mutation semantics.
+Status: SPECIFIED / IN PROGRESS; no production Engine/package-manager behavior changed.
+Safety: read-only audit + isolated synthetic fixture only; no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
