@@ -13,6 +13,7 @@ app_diag = (ui / "AppCompatibilityDiagnosticsActivity.java").read_text(encoding=
 compat = (ui / "CompatibilityReportActivity.java").read_text(encoding="utf-8")
 launcher = (ui / "AppIconNameActivity.java").read_text(encoding="utf-8")
 about = (ui / "AboutActivity.java").read_text(encoding="utf-8")
+add_app = (ui / "AddAppActivity.java").read_text(encoding="utf-8")
 
 # Shared detail shell remains branded, accessible and backed by real language/lock authorities.
 for marker in (
@@ -38,7 +39,7 @@ for source, marker in (
     (compat, "styleVeyraSecondaryAction(cloneDiagnostics);"),
     (launcher, "selected.setButtonTintList(veyraSelectionTint());"),
     (about, "styleVeyraSecondaryAction(button);"),
-    ((ui / "AddAppActivity.java").read_text(encoding="utf-8"), "styleVeyraPrimaryAction(batchConfirmBtn);"),
+    (add_app, "styleVeyraPrimaryAction(batchConfirmBtn);"),
 ):
     assert marker in source, f"Semantic detail action contract missing: {marker}"
 
@@ -369,6 +370,28 @@ action_grid = main.split("GridLayout actionGrid = new GridLayout(this);", 1)[1].
 assert "getAvailableSpacesContentWidth(48)" in action_grid
 assert "int minimumActionTileWidth = dp(112);" in action_grid
 assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in action_grid
+
+# Add App grid sizes itself from its measured app viewport and reflows after window resize.
+assert "private ScrollView appScrollView;" in add_app
+assert "appScrollView = sv;" in add_app
+assert "sv.addOnLayoutChangeListener(" in add_app
+assert "right - left == oldRight - oldLeft || allApps.isEmpty()" in add_app
+assert "renderGrid(currentQuery);" in add_app
+app_width_start = add_app.index("    private int calculateAppGridAvailableWidth()")
+app_width_end = add_app.index("    private int calculateAppGridColumnCount()", app_width_start)
+app_width = add_app[app_width_start:app_width_end]
+assert "appScrollView == null ? 0 : appScrollView.getWidth()" in app_width
+assert "if (viewportWidth <= 0)" in app_width
+assert "getResources().getDisplayMetrics().widthPixels" in app_width
+assert "viewportWidth - dp(28)" in app_width
+app_columns_start = add_app.index("    private int calculateAppGridColumnCount()")
+app_columns_end = add_app.index("\nprivate void renderGrid(", app_columns_start)
+app_columns = add_app[app_columns_start:app_columns_end]
+assert "int minimumTileWidth = dp(112);" in app_columns
+assert "Math.min(4, columns)" in app_columns
+assert "startIndex + 18" in add_app
+assert "batchSelected.contains(app.pkg)" in add_app
+assert "provisionRepository.createClone(app.pkg, app.label, fa, outcome ->" in add_app
 
 # Space card headers compact decorative previews on narrow windows / enlarged system fonts.
 space_header_start = main.index("    private SpaceCardRender buildSpaceCard(")
