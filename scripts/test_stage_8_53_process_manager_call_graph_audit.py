@@ -446,9 +446,9 @@ class ProcessManagerCallGraphAuditTests(unittest.TestCase):
 
     def test_get_app_id_lock_boundary_change_fails_closed(self):
         changed = self.read(PACKAGE_PATH).replace(
-            "    public int getAppId(String packageName) {\\n"
+            "    public int getAppId(String packageName) {\n"
             "        BPackageSettings bPackageSettings = mPackages.get(packageName);",
-            "    public int getAppId(String packageName) {\\n"
+            "    public int getAppId(String packageName) {\n"
             "        synchronized (mPackages) {\\n"
             "            BPackageSettings bPackageSettings = mPackages.get(packageName);",
             1,
