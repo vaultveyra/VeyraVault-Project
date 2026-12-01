@@ -25,6 +25,7 @@ FIXTURE = """class BProcessManagerService {
 
     public ProcessRecord startProcessLocked(String packageName, String processName, int userId, int bpid, int callingPid) {
         synchronized (mProcessLock) {
+            app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName);
             mPidsSelfLocked.add(app);
             if (!initAppProcessL(app)) {
                 mPidsSelfLocked.remove(app);
