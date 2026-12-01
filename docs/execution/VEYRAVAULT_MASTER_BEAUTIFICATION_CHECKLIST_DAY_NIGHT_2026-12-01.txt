@@ -1783,3 +1783,14 @@ BF. SPACES COLLAPSED CLONE COUNT READABILITY — 2026-12-01
 - Evidence: spec blob f2bf40f4e66fcdf916f2e3379b5e8e06591cb82a; MainActivity commit 4850b84b8f5490901564e012e173bc2e35a891f2 / blob 78f8b568a7d169defbef0ae689b950797f3f955e; contract commit 03130562f558f206b175947ed715291286d17e9d / blob cc8f89fcdd871c94c7e5fa8a41415b14e0c5b093.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-head readback pending; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are not claimed.
 - No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
+
+
+BG. SPACE HEADER TITLE SPACING CONSISTENCY — 2026-12-01
+[I] Source audit found literal two-space prefix in regular headers and no gap in compact headers.
+[I] Replaced whitespace-based spacing with explicit relative title margin: 6dp compact / 8dp regular; localized title text is now passed directly.
+[I] Preserved 15sp/17sp typography, single-line ellipsize, bold weight, semantic primary color, header accessibility and collapse persistence.
+[I] Extended scripts/test_spaces_cards_ui_contract.py with scoped title-layout assertions.
+[I] Specification: docs/execution/VEYRAVAULT_SPACE_HEADER_TITLE_SPACING_2026-12-01.txt.
+- Evidence: spec blob 64a435ebd9c4fabd686b411fc543d61110ed6d44; MainActivity commit 7e55206028fad67ea7b64642996e028305e0783c / blob d5c0140cdb4e220366eb631c0186b7579e824fdc; contract commit 7c3ecf2dd89dc36b13185624f6b5529709d73b68 / blob d893f8659560c8ddaeb5bb162372862bd236fd20.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered screenshots, TalkBack or physical-device validation claimed.
+- No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
