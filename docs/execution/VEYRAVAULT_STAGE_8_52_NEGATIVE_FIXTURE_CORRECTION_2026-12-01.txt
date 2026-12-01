@@ -52,5 +52,19 @@ Modify only scripts/test_stage_8_52_process_manager_pid_lock_audit.py:
 - No main-branch write, merge, rebase, force-push, cherry-pick or branch deletion.
 - PR #4 remains OPEN + DRAFT + UNMERGED.
 
-6. STATUS
-SPEC_RECORDED. Implementation pending. Stage 8.52 remains IMPLEMENTED_NOT_VERIFIED until a new exact-head Actions run passes all six tests. Stage 8.51 passed on the preceding run but is not a substitute for the complete downstream workflow.
+6. IMPLEMENTATION RESULT
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Spec commit: 230febbe04f9255a6fbeaae0c009819998e2967e; fetched-back specification blob: 8f907aa1eaf35ef471aa57ffb06ad071e9133d9e.
+- Implementation commit: fd7811a269c2b252f245e50a6521f70e09638a52.
+- Modified only scripts/test_stage_8_52_process_manager_pid_lock_audit.py.
+- Replaced the stale two-line mutation marker with an exact full startProcessLocked block replacement that preserves the indirect PID lookup but moves add/remove outside the extracted mProcessLock block.
+- Added assertIn(original_start_block, FIXTURE) and assertNotEqual(changed, FIXTURE, ...) so a stale mutation marker cannot silently produce an unchanged fixture.
+- Read-back test blob: 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857.
+- Read-back verification: six test methods remain; the corrected mutation is non-no-op and places both list mutations after the first mProcessLock block; the implementation commit metadata confirms exactly one changed file.
+- No local execution of the full six-test script is claimed. Exact-head GitHub Actions execution is still required.
+- Current Stage 8.52 status remains IMPLEMENTED_NOT_VERIFIED until all six tests pass on the new exact head. Stage 8.51 passed on run #46655840035; Stage 8.53 and downstream jobs were skipped.
+
+7. REMAINING VERIFICATION
+- Trigger build-and-audit.yml workflow_dispatch on the new exact branch HEAD.
+- Require Stage 8.51 and Stage 8.52 PASS, then inspect Stage 8.53 and every downstream step through Android instrumentation, API 21/API 27 checks, source audit, Release APK/audit and isolated signing.
+- PR #4 must remain OPEN + DRAFT + UNMERGED; do not write to main.
