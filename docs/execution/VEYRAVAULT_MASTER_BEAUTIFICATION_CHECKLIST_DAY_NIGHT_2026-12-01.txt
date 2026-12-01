@@ -1521,3 +1521,15 @@ AK. SPACES CLONE TILE LABEL WIDTH AND WRAPPING — 2026-12-01
 - Evidence: source commit 73e5c7cbf51b3711de3eeba35b866a08c1eceea4 (blob 4eedb08369c1ccc1319f9474c069f3ddda3b1c77); contract commit 7c1baadb179841416f54df2cbb2f819530f9aab0 (blob 617c7a8086d5bdd078855e4ba34f8e3c19ff89e3).
 - Status: IMPLEMENTED_NOT_VERIFIED. GitHub source/test readback completed; contract execution, exact-head CI/build, multi-column/narrow-window screenshots, large-font, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, profile precedence, session/account data, Engine, permissions, VPN/network or persisted-data behavior changed.
+
+
+AL. RESPONSIVE COMPACT SPACE CARD HEADERS — 2026-12-01
+[I] Source-backed issue: the Space header combines a 48dp collapse control, up to three overlapping Clone previews, a padded GMS chip, Space badge and title in one horizontal row. At narrow app widths or enlarged font scale, the decorative preview group can be clipped by the remaining weighted width.
+[I] Added compact header mode at measured card-content width <=320dp or system fontScale >=1.25. Compact mode removes only decorative mini Clone icons and retains the clone-count pill, GMS status/action, Space badge/title and 48dp collapse target.
+[I] Compact mode tightens count/GMS/badge chip padding, GMS margins and title size/leading spacing; roomy mode preserves the former up-to-three icon previews and original chip geometry.
+[I] Preserved EngineOperationQueue GMS read/toggle/re-read behavior, collapse persistence route, localized header content description and all Clone/card data sources.
+[I] Added source-contract assertions for the threshold, compact-vs-roomy preview behavior, count pill, chip geometry and preserved GMS/collapse behavior.
+[I] Spec: docs/execution/VEYRAVAULT_SPACES_CARD_HEADER_COMPACT_MODE_2026-12-01.txt.
+- Evidence: source commit 068954545cbfe64741e01e2de3a2299fcfd67136 (blob 36447d7389280c5df3e880e61a6a5ce882b7608b); contract commit 8c4d12067eff93b72e3317ed1c53ea14c47cb36f (blob dfb74eed470f64fc3b7e6d6ef87f1d9c51f3d8c6).
+- Status: IMPLEMENTED_NOT_VERIFIED. GitHub source/test readback completed; contract execution, exact-head CI/build, responsive screenshots, large-font checks, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, profile precedence, session/account data, Engine, permissions, VPN/network or persisted-data behavior changed.
