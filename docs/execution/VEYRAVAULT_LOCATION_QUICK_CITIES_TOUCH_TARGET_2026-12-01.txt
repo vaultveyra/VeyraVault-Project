@@ -1,0 +1,24 @@
+VEYRAVAULT LOCATION QUICK-CITIES TOUCH TARGET
+Date: 2026-12-01
+Status: SPEC_RECORDED
+
+1. Finding
+SetLocationActivity renders citiesButton as a full-width clickable TextView for opening the Quick Cities / Coordinates dialog. It currently uses 12dp vertical padding but no explicit minimum height. This does not guarantee the project's 48dp minimum target across font metrics and density configurations.
+
+2. Scope
+- Add citiesButton.setMinHeight(dp(48)) while retaining current full-width layout, padding, background, localized label/contentDescription, initially disabled state and showCitiesDialog() click listener.
+- Extend scripts/test_settings_detail_visual_system_contract.py to assert the 48dp target and existing route/state behavior.
+
+3. Non-goals
+No map SDK, map rendering, coordinates, city presets, location persistence, global/clone scope, GPS, permissions, network, Engine, profile precedence, CloneStore, manifest, app data or navigation changes. Do not change main or PR #4 state.
+
+4. Acceptance criteria
+- citiesButton has min height 48dp.
+- It remains disabled until the existing readiness callback enables it.
+- Its click listener continues to open showCitiesDialog().
+- Focused contract asserts target, localized accessible description, disabled initialization and listener.
+- Read source/test back from GitHub.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head CI/build and screenshots/device review.
+
+5. Rollback
+Revert only the minimum-height line and its focused contract assertion if a regression is found.
