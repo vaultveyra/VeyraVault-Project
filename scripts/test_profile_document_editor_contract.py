@@ -857,3 +857,48 @@ assert "dp(helpHeightDp)" in field_help
 assert ".setView(helpContainer)" in field_help
 assert '.setTitle(fa ? "راهنمای فیلد" : "Field help")' in field_help
 assert '.setPositiveButton(fa ? "متوجه شدم" : "Close", null)' in field_help
+
+
+# Profile search controls have accessible semantic surfaces without changing search behavior.
+search_controls = editor.split("private void addSearchControls(", 1)[1].split(
+    "private void filterFields(", 1
+)[0]
+search_count_update = editor.split("private void updateSearchCount(", 1)[1].split(
+    "private Map<String, ProfileFieldRegistry.ApplyStatus> displayStatuses(", 1
+)[0]
+empty_state_setup = editor.split("searchEmpty = new TextView(this);", 1)[1].split(
+    "scroll.setTag(SCROLL_VIEW_TAG);", 1
+)[0]
+assert "searchInput.setContentDescription(fa" in search_controls
+assert "جست‌وجو در نام، دسته، قابلیت و توضیحات فیلدهای پروفایل" in search_controls
+assert "Search profile field names, categories, capabilities and descriptions" in search_controls
+assert "tintedDrawable(android.R.drawable.ic_menu_search, UiPalette.textSecondary(this), 20)" in search_controls
+assert "searchInput.setCompoundDrawablePadding(dp(10));" in search_controls
+assert "searchInput.setSingleLine(true);" in search_controls
+assert "searchCount.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));" in search_controls
+assert "searchCount.setTextSize(11f);" in search_controls
+assert "searchCount.setPadding(dp(8), dp(6), dp(8), dp(6));" in search_controls
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in search_controls
+assert "searchCount.setContentDescription(fa" in search_controls
+assert "searchCount.setContentDescription((fa" in search_count_update
+assert '"نمایش " + visible + " از " + total + " فیلد"' in search_count_update
+assert '"Showing " + visible + " of " + total + " fields"' in search_count_update
+assert "searchEmpty.setText(fa ? \"فیلدی با این عبارت پیدا نشد.\" : \"No profile fields match this search.\");" in empty_state_setup
+assert "searchEmpty.setTextColor(UiPalette.textPrimary(this));" in empty_state_setup
+assert "searchEmpty.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));" in empty_state_setup
+assert "searchEmpty.setTextSize(13f);" in empty_state_setup
+assert "searchEmpty.setPadding(dp(12), dp(14), dp(12), dp(14));" in empty_state_setup
+assert "searchEmpty.setLineSpacing(dp(2), 1f);" in empty_state_setup
+assert "searchEmpty.setContentDescription(fa" in empty_state_setup
+assert "searchEmpty.setVisibility(View.GONE);" in empty_state_setup
+assert "searchEmptyParams.topMargin = dp(8);" in empty_state_setup
+
+# Search matching and lazy materialization invariants remain unchanged.
+assert "presentation.searchableText.contains(normalized)" in lazy_search
+assert "fieldIndex.values()" in lazy_search
+assert "materializeCategory(categoryKey)" in lazy_search
+assert "cancelCategoryMaterialization(categoryKey)" in lazy_search
+assert "updateSearchCount(matchedCount, fieldIndex.size())" in lazy_search
+assert "searchEmpty.setVisibility(searching && matchedCount == 0 ? View.VISIBLE : View.GONE)" in lazy_search
+assert "FIELD_CARDS_PER_BATCH = 4" in editor
+assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
