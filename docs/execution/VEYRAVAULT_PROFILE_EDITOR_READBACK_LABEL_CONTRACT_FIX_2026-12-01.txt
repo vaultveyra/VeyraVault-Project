@@ -1,0 +1,62 @@
+VEYRAVAULT — PROFILE EDITOR READBACK LABEL CONTRACT ALIGNMENT
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main. Do not modify main.
+
+1. EXACT CI FAILURE
+- Latest run inspected: #46658660854, run number 1696.
+- Event: workflow_dispatch.
+- Exact tested HEAD: 724b575d28c01cd1685a3eeb5160c1ec02ad714c.
+- Job: Build and audit unsigned APK.
+- First failed step: "Test registry-driven Global and Clone profile editor".
+- Script: scripts/test_profile_document_editor_contract.py.
+- Exact failure at line 291: assertion expecting "Last readback:" raised AssertionError.
+- Run URL: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46658660854
+
+2. VERIFIED PROGRESS IN THIS RUN
+- Stage 8.51: PASS (5/5).
+- Stage 8.52: PASS (6/6).
+- Stage 8.53: PASS.
+- Stage 8.37 and 8.38: PASS.
+- Stage 8.27 through 8.33 compatibility contracts: PASS.
+- Typed profile document registry and resolver engine: PASS.
+- The previous lazy-materializer test-scope assertion at line 123 no longer fails; this run proceeds to line 291.
+- Profile editor contract is still the first failed step. Following profile/runtime/clone, UI, persistence and safety contracts, Room instrumentation, API 21/API 27 smoke tests, source audit, Release APK build/audit and isolated signing are skipped.
+
+3. ROOT CAUSE — STALE EXPECTED LABEL
+- Test script asserts both "Last readback:" and "Last verified readback:".
+- Exact current production source at tested HEAD, app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java, blob 1277ce6e7a4ad1fd588589cc9466b67369e2c45e, does not contain "Last readback:".
+- It intentionally displays "Last verified readback:" in the successful readback state.
+- Its explanatory sentence explicitly says the record is historical evidence and not proof that the process is still alive.
+- Non-success states display accurate NOT_TESTED / stale / unavailable explanations rather than implying an observed readback.
+- Therefore "Last readback:" is an obsolete literal expectation in the static source test. The production string is more precise and must not be changed merely to satisfy the stale assertion.
+- The same script already asserts "Last verified readback:" and the historical-evidence qualifier later. Preserve those meaningful assertions.
+
+4. APPROVED MINIMAL TEST-ONLY CORRECTION
+Modify only scripts/test_profile_document_editor_contract.py:
+- Remove the obsolete assertion: assert "Last readback:" in editor.
+- Preserve assert "Last verified readback:" in editor.
+- Preserve the exact historical-evidence warning assertion: assert "not proof that the process is still alive" in editor.
+- Preserve adjacent assertions on runtimeStatus.current, runtime status repository reads, persisted status freshness and all surrounding profile/runtime behavior.
+- Do not change ProfileDocumentEditorActivity.java or any displayed Persian/English UI copy.
+- Do not add a generic/ambiguous "Last readback:" phrase to production UI.
+- Do not weaken unrelated registry/profile/editor/Clone/runtime assertions.
+
+5. REQUIRED VERIFICATION
+- Read back this specification from GitHub before implementation.
+- Fetch the edited test script back and inspect the exact diff/retained assertions.
+- Verify implementation commit changes exactly scripts/test_profile_document_editor_contract.py.
+- Trigger workflow_dispatch on the new exact branch HEAD.
+- Require the complete profile editor static contract to pass, then inspect each subsequent profile/runtime/clone, UI, persistence and safety contract.
+- Continue through Room instrumentation, API 21/API 27 compatibility, source audit, Release runtime dependency audit, unsigned Release APK compilation/package audit, artifact upload and isolated signing if reached.
+- No part of the end-to-end app build is VERIFIED based solely on a source-contract assertion passing.
+
+6. SAFETY / NON-GOALS
+- Test-only correction. No production Java/Kotlin, Engine, workflow, application data or runtime behavior changes.
+- No CloneStore, clones, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media or persisted app data changed.
+- No force-push, rebase, merge, cherry-pick, branch deletion or main write.
+- PR #4 remains OPEN + DRAFT + UNMERGED.
+
+7. STATUS
+SPEC_RECORDED. Implementation pending. Profile editor contract remains IMPLEMENTED_NOT_VERIFIED until the exact new HEAD passes in GitHub Actions. Earlier stages are only considered passed for the exact run evidence listed here.
