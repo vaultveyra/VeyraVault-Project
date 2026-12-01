@@ -2079,3 +2079,17 @@ CF. RUNTIME STATUS AND CLONE ENVIRONMENT CARDS VISUAL POLISH — 2026-12-01
 - Evidence: spec-first commit cdf4c04b184e6c868f01d4c02cd6b8d159033e50 / blob c1a1077c519db7676cabd05eeaea73bf0747f39f; source commit aa6e623c4f7234e2b3d654d246515ba07daed9de / blob bc3aaabd206f3f659b7c6f46e8fdf549bd6cbc53; contract commit 8e82d1bf096beb19a31314cb7b4ffc0d5059e3eb / blob cef953d18f7ac271674d761c4f5c04be4a5bd8cb; implementation-record commit b5abb36641b366fb8d6679a654e989abf4ae214b.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
 - No Runtime status logic, data, Clone identity, Engine/Hook behavior, resolver, precedence, persistence, accounts, credentials, sessions, tokens/cookies, permissions, VPN/network or security behavior changed.
+
+
+CG. PROFILE CATEGORY AND FIELD CARD VISUAL POLISH — 2026-12-01
+[I] Preserved category icon mapping, category names/counts, expansion callbacks, 64dp minimum height and localized expanded/collapsed announcements.
+[I] Replaced generic field-card outer background with semantic UiPalette surface.
+[I] Added localized dynamic field/category identity description to each field heading row.
+[I] Separated capability metadata from ApplyStatus and introduced a compact semantic status chip only for the existing non-PROCESS_SCOPED fields, preserving exact status wording.
+[I] Styled read-only and curated location-selector explanations as semantic secondary-surface notes with localized content descriptions.
+[I] Preserved PROCESS_SCOPED Clone readback behavior, field ordering, inputs, validation, resolver, persistence and four-cards-per-16ms lazy rendering.
+[I] Extended scripts/test_profile_document_editor_contract.py with scoped category/card/status/read-only and invariant assertions.
+[I] Specification: docs/execution/VEYRAVAULT_PROFILE_CATEGORY_AND_FIELD_CARD_VISUAL_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 074c0f7bd750fa6b0015bb1753eff3b549aba748 / blob a4aa1eaf8c7817cea8ae442e11b12bf3caf6c568; source commit 81e8a3c0bfdde838e42fc0c6661cab54885fa13d / blob 8cdafbae94dab38d2603acd78401a05d2a723261; contract commit 197df19310f920963047aa1b11086853e79a10aa / blob 2f7609b95be028f8d4513af6fa4c560a79724cfb; implementation-record commit 2d1eaa6ee097bf5739433d6fabf64bd63f003543.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
+- No registry, capability/status resolution, Clone/Global precedence, persistence, Runtime/Hook, input, validation, callback, identity, security or navigation behavior changed.
