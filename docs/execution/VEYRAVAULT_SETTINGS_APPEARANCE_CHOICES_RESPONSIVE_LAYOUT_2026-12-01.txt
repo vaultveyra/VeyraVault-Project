@@ -1,7 +1,7 @@
 VEYRA VAULT — SETTINGS APPEARANCE CHOICES RESPONSIVE LAYOUT
 Date: 2026-12-01
 Workstream: Phase 2 / Settings visual consistency and contract maintenance
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 ## Source-backed findings
 
@@ -50,6 +50,18 @@ Status: SPEC_RECORDED
 
 ## Work tracking
 
-- SPEC_RECORDED: this specification is committed and fetched back before implementation.
-- NOT STARTED: production UI and contract-test changes.
-- NOT VERIFIED: contract execution, exact-head CI/build, rendered screenshots, TalkBack and physical-device validation.
+- SPEC_RECORDED: commit `62f549e6dd199e19fda56e7887722d3bb4ca77ea`; specification fetched back exactly before implementation.
+- IMPLEMENTED_NOT_VERIFIED: responsive Settings appearance selector and the VPN shared-header contract correction are committed and fetched back.
+- NOT VERIFIED: the Python source-contract scripts have not been executed; no exact-head Android build/CI, rendered screenshots, TalkBack or physical-device validation has been performed.
+
+## Implementation record
+
+- SettingsHubActivity responsive selector commit: `1beba95077216b652b9a2f900f020224049bf46e`; final blob: `1a9e78156edd3c810a6647fc7b3d089803134ac4`.
+- Settings visual contract commit: `5aea13b1378fb0c3c6dae62fde104f0db7a91416`; final blob: `23513ba96dcaec20dc83ea2df9e58df5d8ce84db`.
+- VPN truthfulness contract alignment commit: `5c49aae16c3966a444b566f9f38ed8dfdc90975f`; final blob: `085d36bd121af4bd4578711310a906b083b15581`.
+- The same System/Light/Dark RadioButton instances and IDs are retained. The selector uses equal-weight horizontal options in roomy layouts, and full-width vertical options at measured usable width <=300dp or fontScale >=1.25.
+- Existing AppearanceManager read/write, selection, semantic tint, minimum target height and failure Toast are preserved.
+- VpnStatusActivity contract now checks the shared BaseActivity header helper and verifies that the helper still uses the original language and quick-lock creators.
+- GitHub readback confirmed the adaptive width/font thresholds, both orientations/LayoutParams, stable RadioButton array, retained AppearanceManager flow, and corrected VPN header assertions.
+- Status: `IMPLEMENTED_NOT_VERIFIED`. No source-contract execution, exact-head CI/build, Persian/English × light/dark screenshots, TalkBack or physical-device validation is claimed.
+- No CloneStore, Clone registry, Clone identity, profile, account, credential, token, session, cookie, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
