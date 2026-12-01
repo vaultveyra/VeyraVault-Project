@@ -1762,3 +1762,14 @@ BD. SPACES CLONE TILE LABEL HIERARCHY — 2026-12-01
 - Evidence: spec blob 837beafc51b97e10a65ec3c6a41727b51be6a629; MainActivity commit 6d0b2ce9dc98ff8e2c15dce6f8fa1495757796ce / blob d0d45287b4159777d09fd8c47d03bfdf0a6b411c; contract commit 71edabd8ec2aacf426670c929b37b358916af915 / blob f519d6bdec91809deb91146158fce3f2863f60d0.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-head readback pending; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are not claimed.
 - No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network, security or workflow behavior changed.
+
+
+BE. SPACES CLONE NUMBER BADGE READABILITY — 2026-12-01
+[I] Source audit found the Space-number badge over each Clone icon used 10sp text and 2dp vertical padding.
+[I] Increased the badge text to 11sp and vertical padding to 3dp; retained 8dp horizontal padding, bold type, onAccent foreground, theme-aware bg_pill_blue resource, number value and top/start placement.
+[I] Preserved icon size/loading, launch action, Clone identity and adjacent name/options controls.
+[I] Extended scripts/test_spaces_cards_ui_contract.py with scoped assertions for badge styling and retained behavior.
+[I] Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_NUMBER_BADGE_READABILITY_2026-12-01.txt.
+- Evidence: spec blob cc79f614a04e6068fca5afd39aa0e389213a11f6; MainActivity commit f6f88978595a8a84bbcc6435fc47cf53f3e5f813 / blob 0ed78e6e9882ac25847ee8452f489345b4d081bd; contract commit 06d71e878289e129164e77bcdcf67c155ca4d9f3 / blob ed4b371b1463d8bc1b3f162150ef92025423de1d.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-head readback pending; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are not claimed.
+- No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network, security or workflow behavior changed.
