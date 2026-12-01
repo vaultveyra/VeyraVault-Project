@@ -580,7 +580,8 @@ for marker in (
     assert marker in configured_layer, f"Configured-layer source label missing: {marker}"
 assert "configuredLayerSummary(field, current, storedValue, state)" in field_card
 assert "card.addView(configuredLayer)" in field_card
-assert "Effective: " in field_card and "Source: " in field_card, (
+assert (("Resolved: " in field_card or "مقدار حل‌شده: " in field_card)
+        and ("Source: " in field_card or "منبع: " in field_card)), (
     "The independently displayed effective value and source must remain visible."
 )
 assert "saveField(field, input, card)" in field_card, "Saving must remain the only Clone override mutation."
