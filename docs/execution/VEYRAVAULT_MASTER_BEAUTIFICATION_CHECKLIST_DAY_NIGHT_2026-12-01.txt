@@ -879,3 +879,13 @@ X.20 SECOND-PASS FINDINGS — 2026-12-01
 [ ] Implement fail-closed Stage 8.53 map-access/caller/external-boundary audit and fixtures.
 [ ] Run source fixtures, prior audit tests, exact-head CI/build and runtime scenarios.
 Status remains IN PROGRESS; no production Process Manager changes.
+
+
+X.20 IMPLEMENTATION CONTRACT UPDATE — STAGE 8.53.1 — 2026-12-01
+[ S ] Confirmed immutable pinned Engine main equals 89b59836c66f173756a4ae258cf379a957649820; recursive tree response contains 1,021 entries, 501 Bcore Java files, and is not truncated.
+[ S ] Compared exact caller references and source paths for all five Process Manager APIs; the complete expected per-file counts are now specified in contract section 35.1.
+[~] Audit must recursively scan the prepared Bcore Java tree after source transforms; hosted code search alone is not accepted as exhaustive evidence.
+[ ] Implement the Stage 8.53 audit, including direct map access counts, caller method inventory, lock contexts and external boundaries.
+[ ] Add isolated positive/negative fixtures and verify byte-for-byte non-mutation.
+[ ] Wire the new test into build-and-audit.yml and execute on exact PR HEAD.
+Status: SPECIFIED / IN PROGRESS; no Process Manager production locking changes.
