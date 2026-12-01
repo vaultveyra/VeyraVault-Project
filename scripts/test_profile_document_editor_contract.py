@@ -671,3 +671,25 @@ assert "reset.setOnClickListener(v -> resetField(field, card));" in field_action
 assert "styleProfileAction(save, ProfileActionStyle.PRIMARY);" in field_action_row
 assert "styleProfileAction(reset, ProfileActionStyle.SECONDARY);" in field_action_row
 assert "button.setMinHeight(dp(48))" in editor
+
+
+# Profile card controls have deliberate vertical breathing room on compact layouts.
+field_control_spacing = field_card.split("LinearLayout.LayoutParams inputParams =", 1)[1].split(
+    "android.content.res.Configuration configuration =", 1
+)[0]
+assert "inputParams.topMargin = dp(6);" in field_control_spacing
+assert "inputParams.bottomMargin = dp(8);" in field_control_spacing
+assert "card.addView(input, inputParams);" in field_control_spacing
+field_actions_spacing = field_card.split("LinearLayout.LayoutParams actionsParams =", 1)[1].split(
+    "if (cloneMode && field.safeDefault != null)", 1
+)[0]
+assert "actionsParams.topMargin = dp(8);" in field_actions_spacing
+assert "card.addView(actions, actionsParams);" in field_actions_spacing
+safe_default_spacing = field_card.split("if (cloneMode && field.safeDefault != null)", 1)[1].split(
+    "return card;", 1
+)[0]
+assert "safeDefaultParams.topMargin = dp(6);" in safe_default_spacing
+assert "card.addView(safeDefault, safeDefaultParams);" in safe_default_spacing
+assert "input.setMinHeight(dp(48));" in editor
+assert "check.setMinHeight(dp(48));" in editor
+assert "button.setMinHeight(dp(48))" in editor
