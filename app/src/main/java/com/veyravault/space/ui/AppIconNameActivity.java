@@ -70,6 +70,7 @@ public class AppIconNameActivity extends BaseActivity {
 
         searchInput = new EditText(this);
         searchInput.setSingleLine(true);
+        searchInput.setMinHeight(dp(48));
         searchInput.setTextSize(14f);
         searchInput.setHint(fa ? "جستجوی گزینه‌های موجود…" : "Search available options…");
         searchInput.setHintTextColor(UiPalette.muted(this));
