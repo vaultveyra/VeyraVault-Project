@@ -2,6 +2,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 source = (root / "app/src/main/java/com/veyravault/space/ui/VpnStatusActivity.java").read_text(encoding="utf-8")
+base = (root / "app/src/main/java/com/veyravault/space/ui/BaseActivity.java").read_text(encoding="utf-8")
 info_icon = (root / "app/src/main/res/drawable/ic_vv_info.xml").read_text(encoding="utf-8")
 
 assert "private enum VpnObservation { ACTIVE, INACTIVE, UNKNOWN }" in source
@@ -22,8 +23,12 @@ assert "This does not prove that VPN is inactive." in source
 assert "این وضعیت به معنی غیرفعال بودن VPN نیست." in source
 assert "does not implement a dedicated VeyraVault VPN service" in source
 assert "createVeyraBottomNavigation(fa, \"vpn\")" in source
-assert "createLanguageAction(fa)" in source
-assert "createQuickLockControl(fa)" in source
+assert "populateResponsiveHeaderActions(actions, fa);" in source
+shared_header = base.split("protected void populateResponsiveHeaderActions", 1)[1].split(
+    "protected View createVeyraDetailHeader", 1
+)[0]
+assert "createLanguageAction(fa)" in shared_header
+assert "createQuickLockControl(fa)" in shared_header
 
 # The VPN page shares the canonical shield scale and local semantic info icon.
 assert "new LinearLayout.LayoutParams(dp(42), dp(46))" in source
