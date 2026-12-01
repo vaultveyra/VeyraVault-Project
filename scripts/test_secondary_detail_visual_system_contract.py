@@ -59,6 +59,31 @@ for marker in (
 ):
     assert marker in pending, f"Pending reservation safety missing: {marker}"
 
+# Pending reservation state chips are visual-only and preserve the three truthful Engine states.
+chip_start = pending.index("    private TextView buildStateChip(Engine.CloneInstallState state)")
+chip_end = pending.index("    private void confirmAndRelease", chip_start)
+chip_renderer = pending[chip_start:chip_end]
+for marker in (
+    'label = fa ? "تأیید شد: نصب نیست" : "CONFIRMED ABSENT";',
+    "foreground = UiPalette.success(this);",
+    "backgroundColor = UiPalette.successSurface(this);",
+    'label = fa ? "نصب‌شده؛ رزرو حفظ می‌شود" : "INSTALLED — RESERVED";',
+    'label = fa ? "نامشخص؛ رزرو مسدود است" : "UNKNOWN — BLOCKED";',
+    "foreground = UiPalette.warning(this);",
+    "backgroundColor = UiPalette.warningSurface(this);",
+    "surface.setCornerRadius(dp(12));",
+    "surface.setStroke(dp(1), UiPalette.border(this));",
+    "chip.setClickable(false);",
+    "chip.setFocusable(false);",
+):
+    assert marker in chip_renderer, f"Pending reservation state chip contract missing: {marker}"
+row_start = pending.index("    private void addReservationRow(ReservationState item)")
+row_end = pending.index("    private TextView buildStateChip", row_start)
+reservation_row = pending[row_start:row_end]
+assert reservation_row.index("card.addView(identity)") < reservation_row.index("card.addView(stateChip, chipParams)") < reservation_row.index("card.addView(detail)"), "State chip must sit between exact identity and explanatory copy."
+assert "TextView stateChip = buildStateChip(item.engineState);" in reservation_row
+assert "if (item.engineState == Engine.CloneInstallState.ABSENT)" in reservation_row
+
 # Clone identity audit remains numeric-only, read-only and fail-closed on partial inventories.
 assert "createVeyraDetailHeader(fa," in identity
 assert "repository.loadClones(result ->" in identity
