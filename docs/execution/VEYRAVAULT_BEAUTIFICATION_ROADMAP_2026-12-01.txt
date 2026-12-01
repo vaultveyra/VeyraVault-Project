@@ -755,3 +755,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_CARD_CONTROL_SPACING_2026-12-01.txt.
 - Evidence: spec-first commit 2913a9baa81659ea0344bd5827e7dad2e3f0a1d3 / blob 8580b44aca30d983d4857c7b98853ef3a7a55bf2; source commit 737737871b419650d303c0cbe260e681af5fa3da; contract commit a4bcd1395a7a2c7ea34574b6eab3a2785054f961; spec record commit a30a60b3df3d5fde310b8c4d346342d7a397eb9f.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation remain outstanding.
+
+
+69. PROFILE CARD METADATA READABILITY — 2026-12-01
+- Add a shared metadata TextView style applying MATCH_PARENT width, WRAP_CONTENT height and 2dp line spacing.
+- Apply to effective value, source, configured layer, capability/status, optional runtime observation, stored state, Clone inheritance hint and read-only explanation.
+- Preserve localized text, font sizes, colors, padding, order, editor actions, callbacks and all profile semantics.
+- Extend the existing Profile Document Editor contract without weakening prior safety assertions.
+- Specification: docs/execution/VEYRAVAULT_PROFILE_CARD_METADATA_READABILITY_2026-12-01.txt.
+- Evidence: spec-first commit 1342fea5a49bf00eaed004f30607c5c0d98ea474 / blob 0666872865043a37788214bdc3e92bccb3ab285c; source commit 829017f21f5bfde720ff99e3e79abceafda2b9ab; contract commit c9f1b6b0446155601305dd74faca5b27b777e4eb; spec record commit 878fcfabe52aae8a384a15f3f7174d1e604034cc.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation remain outstanding.
