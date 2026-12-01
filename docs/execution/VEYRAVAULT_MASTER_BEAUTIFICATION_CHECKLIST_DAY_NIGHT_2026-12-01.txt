@@ -509,3 +509,17 @@ X.3 ANDROID API-COMPATIBLE LOCALE READBACK — 2026-12-01
 [ ] Execute Python contract and Android API 21/23/24+ instrumentation/build when runners are available; no VERIFIED claim before evidence.
 
 Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, Android compile and API-matrix runtime tests remain pending.
+
+
+X.4 CLONE LIFECYCLE REGISTRATION AND PROFILE CAPABILITY BOUNDARY AUDIT — 2026-12-01
+[S] Pinned Engine source reviewed: callback runs before makeApplication; pre-onCreate ordering is confirmed from source only.
+[S] VaultApp registration, process-local Engine callback list, :pN worker gate and Provider PID -> ProcessRecord identity validation reviewed.
+[S] Confirmed current runtime application scope: locale/timeZone through ProfileRuntimeApplier; location through separate package/user Engine hook.
+[S] Registry confirms formatting/country/city/unit fields are metadata-only, device model/manufacturer and other NOT_IMPLEMENTED fields have no verified adapter, and platform/service-owned fields remain non-configurable.
+[ ] Resolve the ignored callback-registration boolean with a safe per-worker readiness design; do not add a broad launch gate without race-free proof.
+[ ] Execute source contracts and exact-HEAD Android build/instrumentation.
+[ ] Trace target main + secondary processes and verify callback registration/entry before Application creation on supported API levels.
+[ ] Reproduce the reported Eitaa field mismatch using only sanitized package/process/status evidence; compare each field's capability and observed result before assigning root cause.
+[ ] Verify Clone -> Global -> Safe Default and real runtime outcomes independently; metadata-only fields must not be represented as applied.
+Status: SOURCE_REVIEWED only. No code change, Python test execution, Android build, emulator run, Eitaa reproduction or device verification is claimed.
+Safety: no CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data, host settings or Engine behavior modified. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
