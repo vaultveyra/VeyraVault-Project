@@ -325,3 +325,29 @@ STATUS: SOURCE_REVIEWED; no implementation or runtime verification is claimed.
 - Reproduce the reported Eitaa case only with the user's explicit runtime evidence when the code/CI stage is ready; do not inspect account content, messages, credentials, tokens, cookies or private app data.
 - No changes to CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data, host device settings, or Engine lifecycle behavior in this audit.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No VERIFIED status without executed tests/build and runtime evidence.
+
+
+## 17. Explicit per-process lifecycle callback registration outcome — 2026-12-01
+
+STATUS: SPECIFIED; implementation is pending until the source and contract are updated.
+
+### Source finding
+- VaultApp.onCreate calls Engine.doOnCreate(this) and then Engine.registerCloneProfileLifecycleCallback(this) in each process that instantiates VaultApp.
+- Engine.registerCloneProfileLifecycleCallback returns true only after invoking the pinned Engine addAppLifecycleCallback method and setting the process-local registration flag. Invalid context, unavailable Engine, reflection/API failure return false and emit a bounded registration-failed trace plus a diagnostic string.
+- The current VaultApp call discards the boolean return. This makes the failure less explicit in the primary application log even though Engine emits a trace.
+- The pinned Engine stores callbacks in an instance-local ArrayList. Each host process has its own Engine process state; registration in the default process does not prove registration in a :pN worker.
+
+### Approved minimal change
+- Capture the boolean result in VaultApp immediately after Engine.doOnCreate.
+- On true, emit one concise INFO diagnostic with current host process name and the Engine diagnostic state.
+- On false, emit one concise ERROR diagnostic with current host process name and Engine diagnostic state.
+- Do not retry registration, add synchronization to the upstream callback list, add a launch gate, block Clone startup, or change Engine callback ordering in this change.
+- Do not log target app content, user data, account/session information, credentials, tokens, cookies or profile field values.
+- Keep Engine's existing registration trace and diagnostic as the source of detailed technical outcome; this addition is host-process observability only.
+
+### Acceptance criteria
+- A source contract asserts the registration call remains after Engine.doOnCreate and its boolean return is captured.
+- Success and failure branches are both explicit and log only sanitized host process name plus Engine diagnostic.
+- No change to Engine registration API, callback list, Clone launch flow, process creation, profile resolution, CloneStore, IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data or host settings.
+- No claim that every Worker is registered until runtime traces from each relevant :pN process demonstrate it.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. Tests/build/device verification remain separate evidence gates.
