@@ -3,6 +3,7 @@ package com.veyravault.space.core;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.os.Build;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -15,10 +16,28 @@ import java.util.TimeZone;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
 public class ProfileRuntimeApplierInstrumentationTest {
+    @Test public void primaryLocaleReadbackUsesVersionCompatibleConfigurationAccessor() {
+        Context context = ApplicationProvider.getApplicationContext();
+        Configuration configuration = new Configuration(context.getResources().getConfiguration());
+        Locale expected;
+        if (Build.VERSION.SDK_INT >= 24) {
+            assertNotNull(configuration.getLocales());
+            assertFalse(configuration.getLocales().isEmpty());
+            expected = configuration.getLocales().get(0);
+        } else {
+            expected = configuration.locale;
+        }
+        assertNotNull(expected);
+        assertEquals(expected, ProfileRuntimeApplier.readPrimaryLocale(configuration));
+        assertNull(ProfileRuntimeApplier.readPrimaryLocale(null));
+    }
+
     @Test public void blackBoxWorkerGateRejectsMainHostAndForeignProcesses() {
         String host = "com.veyravault.space";
         assertTrue(ProcessUtils.isBlackBoxWorkerProcess(
