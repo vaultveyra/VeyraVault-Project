@@ -40,6 +40,8 @@ for marker in (
     "actions.setLayoutParams(new LinearLayout.LayoutParams(",
     "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT",
     "actions.addOnLayoutChangeListener(",
+    "right - left", 
+    "actions.getPaddingLeft() - actions.getPaddingRight()",
     "availableWidth <= lockActionDp(320)",
     "fontScale >= 1.25f",
     "actions.getOrientation() == LinearLayout.VERTICAL",
