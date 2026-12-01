@@ -6753,3 +6753,33 @@ Safety:
 
 54.0.60 SPEC CLARIFICATION — GLOBAL PROFILE INPUT STYLE CALL SITE (2026-12-01)
 Clarifies section 54.0.59 before its source-contract update: buildGlobalProfileField(boolean locale) is invoked twice, once for Locale and once for Time Zone. The correct implementation is one shared styleEnvironmentInput(input) call site inside the builder; it applies to both EditText instances. The contract must assert exactly one call site in the builder and both builder invocations remain present. Do not duplicate the helper line. Rollback reverts only this shared call site. No source behavior or scope changed.
+
+
+54.0.61 IMPLEMENTATION RECORD — GLOBAL LOCALE / TIME-ZONE INPUT VISUAL ALIGNMENT (2026-12-01)
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Commits:
+- Standalone specification: a7d332095a10100dcaebeb8f4252788e1e3d44cb; corrected spec/readback commit 1759d9255e22570b7cfea3afaa719fe0e926e87d.
+- Authoritative DOC-FIRST execution log plus call-site clarification: 033158076a84d582150fa9b2386f8e2892750e15 and 6cf8ec0a9a1b1aa785216879b91daa6ed5b2efb8.
+- GlobalEnvironmentActivity.java implementation commit: d1186f52f15273561f82fb25c114ca64f5b75b30.
+- scripts/test_global_environment_persistence_ui_contract.py regression-contract commit: 9c4c614dfc72abfe6a387442e698b69e8979fb2b.
+
+Implementation details:
+- GlobalEnvironmentActivity.buildGlobalProfileField(boolean locale) now calls the existing styleEnvironmentInput(input) helper once in its shared builder. That builder is invoked independently for Locale and Time Zone, so both controls receive the same theme-aware visual treatment without duplicate code.
+- The existing Device Metadata inputs continue to use the same style helper.
+- The helper applies UiPalette text/hint roles, 14sp typography, single-line rendering, density-aware padding and the semantic secondary surface + border.
+- Existing field hints and text assignment, EditText references, control gating, independent profile save/reset listeners, field validation, ProfileResolver behavior, AsyncCloneRepository calls, Master GPS and hook synchronization were not changed.
+- The test now asserts one shared helper call site inside buildGlobalProfileField(), both builder invocations, field references and Save/Reset button references. All previous persistence/validation/order assertions remain.
+- The test file remains invoked by the existing build-and-audit workflow; workflow triggers, permissions, signing, emulator configuration and artifacts were not edited.
+
+Exact branch readback:
+- GlobalEnvironmentActivity source blob: 807b5d301b0a014fb78bc4c5895bdedab38828d9.
+- Contract test source blob: 49919543130801d2a67e72d68da220754b53e495.
+- Existing workflow contains python3 scripts/test_global_environment_persistence_ui_contract.py.
+- A focused source readback check confirmed one helper call in the common builder, both Locale/Time Zone builder invocations, style order (after hint / before card attachment), and unchanged async save/reset/resolver markers.
+- The Python contract itself has NOT been executed. No exact-head CI result, Gradle build, Android instrumentation, API 21/27 or Light/Dark + Persian/English screenshot evidence is available. Status remains IMPLEMENTED_NOT_VERIFIED, not VERIFIED.
+
+Safety:
+- Presentation-only. No ProfileStore/repository logic, persisted values/keys, profile precedence, Clone identity, CloneStore, Engine, GPS, permissions, accounts, credentials, sessions, tokens, cookies, app data or lifecycle behavior changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. main untouched.
+- Rollback only the single shared styleEnvironmentInput(input) call site in buildGlobalProfileField().
