@@ -28,6 +28,25 @@ for marker in (
 assert "SecurityManager.lockSession()" in base
 assert "SecurityLockActivity.class" in base
 
+# Shared language and immediate-lock controls meet the 48dp target without changing authority.
+language_start = base.index("protected TextView createLanguageAction(boolean fa)")
+language_end = base.index("protected SwitchCompat createImmediateLockSwitch(boolean fa)", language_start)
+language_control = base[language_start:language_end]
+assert "action.setMinimumHeight(lockActionDp(48));" in language_control
+assert "LocaleHelper.toggleLanguage(BaseActivity.this);" in language_control
+assert "recreate();" in language_control
+assert "Change language; Persian and English" in language_control
+
+lock_switch_start = base.index("protected SwitchCompat createImmediateLockSwitch(boolean fa)")
+lock_switch_end = base.index("private void setImmediateLockSwitchChecked", lock_switch_start)
+lock_switch = base[lock_switch_start:lock_switch_end]
+assert "toggle.setMinimumHeight(lockActionDp(48));" in lock_switch
+assert "SecurityManager.isSessionUnlocked(BaseActivity.this)" in lock_switch
+assert "if (!isChecked)" in lock_switch
+assert "SecurityManager.lockSession();" in lock_switch
+assert "new Intent(BaseActivity.this, SecurityLockActivity.class)" in lock_switch
+assert "Enter your PIN or Pattern to unlock." in lock_switch
+
 # The secure lock gate and custom Pattern canvas are responsive and dual-theme,
 # while the authentication authority and Back behavior remain unchanged.
 lock = (ui / "SecurityLockActivity.java").read_text(encoding="utf-8")
