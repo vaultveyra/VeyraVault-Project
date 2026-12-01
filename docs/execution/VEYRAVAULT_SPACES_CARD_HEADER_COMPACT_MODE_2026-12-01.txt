@@ -1,7 +1,7 @@
 VEYRA VAULT — RESPONSIVE COMPACT MODE FOR SPACE CARD HEADERS
 Date: 2026-12-01
 Workstream: Phase 2 / Spaces card visual consistency
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 ## Source-backed issue
 
@@ -39,6 +39,19 @@ MainActivity.buildSpaceCard puts the 48dp collapse target, collapsed Clone icon 
 
 ## Work tracking
 
-- NOT STARTED: implementation, contract adjustment, checklist/roadmap update.
-- SPEC_RECORDED: this specification is committed before source changes.
-- Append exact commit/blob evidence and results after readback.
+- SPEC_RECORDED: this specification was committed and fetched back before source changes.
+- IMPLEMENTED_NOT_VERIFIED: source and contract changes are committed and fetched back from GitHub.
+- NOT VERIFIED: contract execution, exact-head CI/build, responsive screenshots, large-font checks, TalkBack and physical-device validation.
+
+
+## Implementation record
+
+- Source implementation commit: `068954545cbfe64741e01e2de3a2299fcfd67136`; source blob: `36447d7389280c5df3e880e61a6a5ce882b7608b`.
+- Contract-test update commit: `8c4d12067eff93b72e3317ed1c53ea14c47cb36f`; test blob: `dfb74eed470f64fc3b7e6d6ef87f1d9c51f3d8c6`.
+- Compact mode is based on measured available Spaces/card content width <=320dp or system fontScale >=1.25.
+- Roomy mode preserves the original up-to-three overlapping mini Clone icons and original count/GMS/badge chip padding/margins/title size.
+- Compact mode omits only decorative mini Clone ImageViews; the count pill remains and is tightened to 10sp with 6dp horizontal / 4dp vertical padding and 2dp margins. GMS chip and Space badge use compact padding, GMS side margins are reduced to 4dp, and title uses localized text without added leading spaces at 15sp.
+- Chevron 48dp target, header content description, collapse persistence callback, GMS Engine query/toggle/re-query route and action semantics are unchanged.
+- GitHub readback confirmed threshold, conditional preview rendering, count pill, responsive chip geometry, and unchanged GMS/collapse routes in source and test.
+- Status: `IMPLEMENTED_NOT_VERIFIED`. Contract execution, exact-head CI/build, responsive visual screenshots, large-font validation, TalkBack and physical-device validation have not been performed for this change.
+- No CloneStore, registry identity, profile, account, credential, token, session, cookie, media, Engine behavior, permission, VPN/network, security, or persisted application data was modified.
