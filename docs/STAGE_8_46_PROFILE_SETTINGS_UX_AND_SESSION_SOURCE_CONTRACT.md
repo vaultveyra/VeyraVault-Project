@@ -812,7 +812,7 @@ Pinned source: `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820`.
 ### Confirmed source observations
 - `startProcessLocked` obtains package application information before entering `mProcessLock`; the inspected `getApplicationInfo` call releases its `mPackages` monitor before the process lock is acquired. Inside `mProcessLock`, it calls `getAppId`, whose inspected implementation reads the package map without synchronizing on `mPackages`.
 - `findProcessRecord` and `getPackageProcessAsUser` synchronize on `mProcessMap`, then call `getAppId`; the inspected `getAppId` does not acquire `mPackages` or `mProcessLock`. This is not a demonstrated reverse lock acquisition, but it is an unsynchronized package-map read.
-- `startProcessLocked`, `onProcessDie`, `killAllByPackageName`, and `killPackageAsUser` mutate `mPidsSelfLocked` while holding `mProcessLock`, but those paths do not consistently acquire `mPidsSelfLocked`. `findProcessByPid` separately synchronizes on `mPidsSelfLocked`. This is a source-confirmed synchronization-discipline mismatch; its concrete race outcomes are not yet established.
+- `killAllByPackageName` explicitly nests `mPidsSelfLocked` inside `mProcessLock`; `findProcessByPid` synchronizes on `mPidsSelfLocked` alone. By contrast, `startProcessLocked` (add and failed-init remove), `onProcessDie` (remove), and `killPackageAsUser` (remove) mutate the list while holding `mProcessLock` but without entering `mPidsSelfLocked`. The mismatch is source-confirmed; concrete race outcomes remain unverified.
 - The VeyraVault Stage 8.48 workspace transform adds explicit `mProcessMap` synchronization to selected mutation/cleanup paths. That does not automatically establish a consistent ownership rule for `mPidsSelfLocked`.
 - `onProcessDie` calls `BNotificationManagerService.deletePackageNotification` while holding `mProcessLock`. The notification method invokes Android NotificationManager operations and updates notification-record state. A lock inversion or callback cycle through the platform manager has not been demonstrated; this remains an external-call-under-lock review item.
 - `Settings.updatePackageLP` calls `killAllByPackageName` while reached under `Settings.scanPackage`'s `mPackages` monitor, giving a second observed `mPackages -> mProcessLock` path. The earlier `deleteUser -> uninstallPackageAsUser` path remains the confirmed `mPackages -> mInstallLock` candidate.
@@ -825,3 +825,35 @@ Pinned source: `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820`.
 5. Keep `mPackages` / `mInstallLock` correction separate; no lock change is authorized by these source observations.
 
 Status: SOURCE_REVIEWED; synchronization mismatch and external-call boundary identified, runtime race/deadlock NOT VERIFIED. No production lock or lifecycle changes authorized.
+
+
+## 34. Stage 8.52 — exact PID-list and process-map monitor inventory — 2026-12-01
+
+Pinned upstream: `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820`. This section distinguishes pinned source from VeyraVault's ephemeral prepared-workspace transforms.
+
+### `mPidsSelfLocked` inventory in pinned source
+| Method / operation | Monitor context in pinned source | Finding |
+|---|---|---|
+| `startProcessLocked`: `add(app)` | `mProcessLock`, not `mPidsSelfLocked` | list write without the monitor used by PID lookup |
+| `startProcessLocked`: failed-init `remove(app)` | `mProcessLock`, not `mPidsSelfLocked` | same mismatch |
+| `onProcessDie`: `remove(record)` | `mProcessLock`, not `mPidsSelfLocked` | same mismatch |
+| `killAllByPackageName`: copy / iterate / clear / addAll | nested `mProcessLock -> mPidsSelfLocked` | explicit dual-lock path |
+| `killPackageAsUser`: `remove(value)` | `mProcessLock`, not `mPidsSelfLocked` | same mismatch |
+| `findProcessByPid`: iteration | `mPidsSelfLocked` only | reader synchronizes on list monitor |
+
+### Lock ordering and callouts
+- No inspected path was found that holds `mPidsSelfLocked` and then acquires `mProcessLock`; this is limited to the reviewed methods, not a whole-program proof.
+- `startProcessLocked` holds `mProcessLock` while invoking `initAppProcessL`. That calls `ProviderCall.callSafely` and later `IBActivityThread.getActivityThread()` over Binder, registers a DeathRecipient, and calls `createProc`. These are blocking/external or callback-capable boundaries under the process monitor and require a separate re-entry/deadlock analysis.
+- `onProcessDie` holds `mProcessLock` while calling `record.kill()`, `removeProc(record)`, and `BNotificationManagerService.deletePackageNotification`. `ProcessRecord.kill()` calls `android.os.Process.killProcess`; notification cleanup calls the platform NotificationManager. A callback cycle has not been demonstrated.
+- In pinned source, `mProcessMap` is read/written under different synchronization regimes: `startProcessLocked` enters `mProcessLock` and then `mProcessMap`; `findProcessRecord` and `getPackageProcessAsUser` synchronize on `mProcessMap`; `onProcessDie`, `killAllByPackageName`, and `killPackageAsUser` mutate/read the map under `mProcessLock` without consistently taking `mProcessMap`.
+- The VeyraVault ephemeral transform `harden_worker_process_map_cleanup` changes the death and bulk-cleanup paths to call `removeProcessRecordFromMapLocked`, which takes `mProcessMap` while callers hold `mProcessLock`, and uses composite virtual UID plus record-identity checking. This improves those selected cleanup paths only; it does not by itself resolve every `mProcessMap` access, nor the `mPidsSelfLocked` mismatch above.
+- `Settings.scanPackage` holds `mPackages` while `updatePackageLP` may call `killAllByPackageName`, so the observed order is `mPackages -> mProcessLock -> mPidsSelfLocked`. No reverse chain was established in this bounded review.
+
+### Stage 8.52 conclusion and guardrails
+- Confirmed: several PID-list mutations do not use the list monitor used by PID lookup; one bulk path does use nested `mProcessLock -> mPidsSelfLocked`.
+- Confirmed: Binder/provider calls and platform cleanup calls occur under `mProcessLock` in inspected process lifecycle paths.
+- Not confirmed: an actual deadlock, data corruption, callback re-entry cycle, or deterministic race manifestation on Android.
+- No production lock changes are authorized by this source review. Before a correction, define a single lock ownership/order rule and assess whether moving Binder/provider/process-kill/NotificationManager calls outside locks changes lifecycle atomicity.
+- Next: add a fail-closed read-only source audit over every exact list mutator and the prepared-workspace transform; add bounded synthetic tests for concurrent add/remove/find; then review all `mProcessLock` callouts and process-map accessors.
+
+Status: SOURCE_REVIEWED; no production code changed; runtime behavior NOT VERIFIED.
