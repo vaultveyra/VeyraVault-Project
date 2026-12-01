@@ -193,3 +193,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - PHASE 2 / Spaces: [I] Raised initial retry action target from 44dp to 48dp; focused contract protects localized label, accessibility description and existing refresh sequence.
 - Evidence: docs/execution/VEYRAVAULT_SPACES_INITIAL_RETRY_TOUCH_TARGET_2026-12-01.txt; source commit 5b9736ff2af29527a25d48adcb857f9fd506f91a; contract commit 3137a51e4244f77aeb649559dbc4590f22eb4804.
 - Next: continue auditing the shared detail pages and complete remaining PHASE 3/4/5 destinations. Do not mark the shared foundation or any consuming page VERIFIED until executed tests and visual evidence are available.
+
+
+13. ROADMAP PROGRESS — 2026-12-01
+- PHASE 3 / SetLocationActivity: [I] Added a guaranteed 48dp minimum height to the Quick Cities / Coordinates action. Focused shared detail contract protects localized label, accessibility description, initial disabled/readiness state and existing showCitiesDialog() route.
+- Evidence: spec docs/execution/VEYRAVAULT_LOCATION_QUICK_CITIES_TOUCH_TARGET_2026-12-01.txt; source commit 33af3a51debc06f9423053aff09b6ed704163e51; contract commit 6b58fc458f8acc623aafcc71beb221eb396f558f.
+- Structural GitHub readback PASS. Contract execution, exact-head CI/build and screenshots remain pending.
+- PHASE 1 / shared BaseActivity controls: [I] Language selector and immediate-lock switch minimum heights raised to 48dp, with existing language and authenticated lock behavior protected by contract.
+- Evidence: docs/execution/VEYRAVAULT_SHARED_LANGUAGE_LOCK_TOUCH_TARGETS_2026-12-01.txt; source commit 5b4a6805f6179f2b4ec98d3f30600fbca62af9fe; contract commit 2ff4fab47f1881ea36519a734d3bc2635163323a.
+- Next: continue auditing ProfileDocumentEditorActivity, Security/Permissions and remaining diagnostic pages for concrete source-backed visual/accessibility gaps; no speculative changes and no VERIFIED claims without evidence.
