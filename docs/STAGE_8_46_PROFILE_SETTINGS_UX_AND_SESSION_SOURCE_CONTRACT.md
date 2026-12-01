@@ -444,4 +444,4 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - Extended `scripts/test_profile_runtime_hook_contract.py` to assert that `VaultApp.attachBaseContext` precedes `onCreate`, Engine attach initialization is present in attachBaseContext, and `Engine.doOnCreate` precedes callback registration in onCreate.
 - Retained the assertion that callback profile mutation is guarded by the exact `:pN` host worker check.
 - This is a local-source regression contract. It does not vendor or dynamically execute upstream Bcore; pinned Engine ordering was separately source-reviewed in section 21.
-- Exact GitHub readback, Python execution, Android build, instrumentation, worker runtime traces and device validation remain pending.
+- Exact GitHub source/test/spec/checklist readback: PASS. Python execution, Android build, instrumentation, worker runtime traces and device validation remain pending.
