@@ -1266,3 +1266,13 @@ Q. SHARED LANGUAGE + QUICK-LOCK INTERACTIVE TARGETS — 2026-12-01
 - Contract commit: 2ff4fab47f1881ea36519a734d3bc2635163323a; blob 8883686de3258033f72dd132378f4fc2724756a3.
 - Structural GitHub readback PASS. Contract execution, exact-head CI/build and screenshots remain pending.
 - Shared control status: IMPLEMENTED_NOT_VERIFIED.
+
+
+R. LOCATION QUICK-CITIES TOUCH TARGET — 2026-12-01
+[I] Added a guaranteed 48dp minimum height to the full-width Quick Cities / Coordinates action.
+[I] Extended scripts/test_settings_detail_visual_system_contract.py to protect its bilingual label, accessible description, initial disabled state, readiness enable path and existing dialog callback.
+- Spec: docs/execution/VEYRAVAULT_LOCATION_QUICK_CITIES_TOUCH_TARGET_2026-12-01.txt.
+- Source commit: 33af3a51debc06f9423053aff09b6ed704163e51; blob 2b0a712758879233e020851ea7c84b4519149c58.
+- Contract commit: 6b58fc458f8acc623aafcc71beb221eb396f558f; blob b80f1cb512d247924377dc291778e125d16f249d.
+- Structural GitHub readback PASS. Contract execution, exact-head CI/build and screenshots remain pending.
+- Set Location status: IMPLEMENTED_NOT_VERIFIED.
