@@ -15,8 +15,8 @@ Status: SPEC_RECORDED
 1. Add protected BaseActivity.populateResponsiveHeaderActions(LinearLayout actions, boolean fa).
 2. The helper creates exactly one existing language action and one existing authenticated quick-lock control, then arranges those same View instances. It must not recreate controls during resize.
 3. Set the action container width to MATCH_PARENT and height to WRAP_CONTENT so it can observe the real available header width.
-4. In roomy mode (measured width > 320dp and fontScale < 1.25), use the existing horizontal two-column visual pattern with language weight 1, quick-lock weight 1.15, and an 8dp start gap.
-5. In compact mode (measured width <= 320dp OR fontScale >= 1.25), stack language first and quick-lock second, both MATCH_PARENT width, with 8dp vertical separation. Center the quick-lock contents inside its full-width surface.
+4. In roomy mode (measured usable inner width > 320dp (subtracting the action container's horizontal padding) and fontScale < 1.25), use the existing horizontal two-column visual pattern with language weight 1, quick-lock weight 1.15, and an 8dp start gap.
+5. In compact mode (measured usable inner width <= 320dp OR fontScale >= 1.25), stack language first and quick-lock second, both MATCH_PARENT width, with 8dp vertical separation. Center the quick-lock contents inside its full-width surface.
 6. Re-evaluate only when the action container's bounds change. Switch orientation and child LayoutParams only when the desired mode changes; ignore unmeasured zero width and do not recreate either control.
 7. Replace the duplicated language/quick-lock child construction in MainActivity, AddAppActivity, VpnStatusActivity, SettingsHubActivity and BaseActivity.createVeyraDetailHeader with this shared helper. Keep each page's existing action-container padding and placement.
 8. Keep DashboardActivity's centered intrinsic-size utility controls unchanged in this task; its existing layout is intentional and was not identified as the same weighted-row issue.
