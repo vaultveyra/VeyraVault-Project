@@ -33,6 +33,7 @@ assert "ProfileDocumentResolver.resolveAll(new ProfileDocument(), global)" in ma
 # Collapse/expand remains a real persisted action with the existing all-Spaces sequence.
 assert "toggleAllButton = btnToggleAll" in screen
 assert "btnToggleAll.setOnClickListener(v -> toggleAllSpaces())" in screen
+assert "btnToggleAll.setMinHeight(dp(48))" in screen
 assert "repository.loadCollapsedSpaces(collapsedResult ->" in main
 assert "repository.setSpaceCollapsed(spaceNumbers.get(index), collapsed" in main
 assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in main
