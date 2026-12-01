@@ -905,3 +905,15 @@ Pinned upstream remains `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957
 No Engine source patch, CloneStore/session/account/token/cookie/app-data mutation, ID/reservation change, Room/schema migration, APK signing/state change, or `main` modification. Do not execute live clone/process operations. A synthetic source fixture is not Android runtime proof. Keep PR #4 OPEN + DRAFT + UNMERGED, base `main`.
 
 Status at specification: SPECIFIED / IN PROGRESS; no production behavior changed.
+
+
+### Stage 8.53 partial source findings — exact pinned revision
+
+- Direct `mProcessMap` access sites in the pinned Process Manager are confined to six methods: `startProcessLocked` (lookup and insertion), `onProcessDie` (lookup/removal), `findProcessRecord` (lookup), `killAllByPackageName` (removal), `killPackageAsUser` (lookup/removal), and `getPackageProcessAsUser` (lookup/copy). Synchronization differs: start enters `mProcessLock` and takes `mProcessMap` only for insertion; death/bulk/package-kill map operations are under `mProcessLock` without consistently taking `mProcessMap`; the two lookup methods synchronize on `mProcessMap`.
+- `restartAppProcess` also holds `mProcessLock` while calling `findProcessByPid`, creating a second direct caller path into `mPidsSelfLocked`; it can then call `startProcessLocked` while still in the reentrant process monitor.
+- Search located `findProcessByPid` call paths in Process Manager, Activity Manager, Package Manager, Notification Manager and Account Manager; `findProcessRecord` callers in Job Manager, ActiveServices and Activity Manager; and `getPackageProcessAsUser` caller in Activity Manager. These call sites still require exact enclosing-method/lock review before declaring the inventory complete.
+- `killPackageAsUser` is called from Package Manager uninstall/clear/stop/install flows; `killAllByPackageName` is called from Settings package scan/load/error paths and Package Manager uninstall. Existing source confirms Package Manager paths can hold `mInstallLock` and/or `mPackages` when entering Process Manager; Settings package scan can hold `mPackages` when entering bulk kill.
+- `BPackageManagerService.getPackagesForUid` holds `mPackages` while calling `findProcessByPid`, adding a source-proven `mPackages -> mPidsSelfLocked` edge. This is not, by itself, a demonstrated reverse edge or deadlock.
+- The current findings are bounded to the immutable pinned Java sources searched and inspected. No dynamic Binder callback cycle, actual deadlock, data race manifestation, or Android runtime failure has been demonstrated.
+
+Status: PARTIAL SOURCE REVIEW ONLY; Stage 8.53 remains IN PROGRESS. No production code changed.
