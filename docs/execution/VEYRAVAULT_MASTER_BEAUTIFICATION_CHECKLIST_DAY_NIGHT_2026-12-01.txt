@@ -2135,3 +2135,18 @@ CJ. LOCATION PROFILE SELECTOR VISUAL POLISH — 2026-12-01
 - Evidence: spec-first commit 1e11f489ab8d1e32edbfe5dfa28b81d0a3aaaa03 / blob 89c47ed13a69d83445bb9a51bf1d6cae0791dc84; source commit 6fe460449bcf35a0edb8f58bdfea4e6eac56aa77 / blob a472f9bf6aaa9f42ece5fb599fc48b992c861e06; contract commit f0a7151fb73fd324906215f1baab045b8060dc29 / blob 1fdbb3ea13eaf4dfcdbc0709ebdecb9b0cf5887c; implementation-record commit 4465dc27846512e00c1eea0946a87dbab3f4db4a.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
 - No location tuple, country/region/city identity, resolver, persistence, Clone/Global precedence, Runtime/Hook, security or navigation behavior changed.
+
+
+CK. EFFECTIVE LOCATION SUMMARY CARD VISUAL POLISH — 2026-12-01
+[I] Added source-aware effective location summary card for enabled state, country, region, city, resolution and coordinate pair.
+[I] Each value displays its effective source: Clone, Global, Safe Default or Unset.
+[I] Missing values display Unavailable; numeric zero values remain visible.
+[I] Coordinates use locale-aware formatting, no grouping and at most six fractional digits.
+[I] Added explicit bilingual note that city/country/region are profile metadata, not GPS/IP/SIM/account geolocation.
+[I] Added explicit bilingual disclaimer that effective profile preview does not prove Runtime application or verification.
+[I] Preserved independent Runtime readback and location Hook evidence cards, resolver, precedence, tuple validation, persistence and lazy four-cards-per-16ms renderer.
+[I] Extended scripts/test_profile_document_editor_contract.py with scoped summary/source/formatting/safety assertions.
+[I] Specification: docs/execution/VEYRAVAULT_LOCATION_EFFECTIVE_SUMMARY_CARD_2026-12-01.txt.
+- Evidence: spec-first commit 5544397a454ca0e63081c2d51d6620a505344e20 / blob a1cadc71ca9c0d89ac4f3ca33b1f72d5bb1cdddb; final source blob e042084754ec3fa7b1438954d0f1b9ea05155a77; contract commit bc1cd20fe08e683102101c9c1b0aa4dc7558b331 / blob f7dc61b3023926f068712f51e5ac389d1f8b12e5; implementation-record commit d2608b4774698a03232fc6e17324736b8087dc8a.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
+- No resolver, registry, validation, location tuple, coordinates, Clone/Global precedence, persistence, Runtime, Hook, identity, security or navigation behavior changed.
