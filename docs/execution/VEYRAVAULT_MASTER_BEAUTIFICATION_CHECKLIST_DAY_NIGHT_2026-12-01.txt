@@ -824,3 +824,14 @@ Status: SOURCE_REVIEWED; runtime race/deadlock NOT VERIFIED; no production lock 
 [ ] Define and approve a unified monitor ownership/order design before production lock changes.
 [ ] Prove runtime behavior on Android; source fixtures alone are not runtime verification.
 Status: IMPLEMENTED_NOT_VERIFIED; source-only audit, no runtime safety claim.
+
+
+
+X.19 FOLLOW-UP — INDIRECT PID LOCK EDGE
+[S] startProcessLocked holds mProcessLock while calling getBUidByPidOrPackageName -> findProcessByPid, which acquires mPidsSelfLocked.
+[I] Stage 8.52 audit/test extended to assert this exact indirect call chain inside the mProcessLock block.
+[S] Reviewed paths include mInstallLock -> mPackages -> mProcessLock -> mPidsSelfLocked and Settings scan path mPackages -> mProcessLock -> mPidsSelfLocked; no reverse edge proven in this bounded review.
+[S] killPackageAsUser still accesses mProcessMap under mProcessLock without mProcessMap monitor; Stage 8.48 transform covers selected death/bulk cleanup paths only.
+[ ] Complete full call graph / reverse-edge search and Binder callback re-entry review.
+[ ] Decide one ownership policy for mPidsSelfLocked and mProcessMap; no lock patch before design review.
+Status: SOURCE_REVIEWED / IMPLEMENTED_NOT_VERIFIED; no runtime deadlock or race claim.
