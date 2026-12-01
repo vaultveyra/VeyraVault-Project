@@ -354,3 +354,34 @@ assert 'fa ? "انتخاب سریع شهر / مختصات" : "Quick Cities / Coo
 assert 'String.format("%.4f, %.4f", selectedLat, selectedLng)' in location
 assert 'fa ? "پروفایل ذخیره‌شده: " : "Saved profile: "' in main
 print("PASS: security card headings use bundled vector icons; Spaces and Location metadata labels remain clean and behavior-preserving.")
+
+
+# Settings Hub navigation rows use theme-aware pressed feedback and explicit keyboard focus.
+row_surface_start = hub.index("private android.graphics.drawable.Drawable rowSurface(boolean featured)")
+row_surface_end = hub.index("private int dp(int value)", row_surface_start)
+row_surface = hub[row_surface_start:row_surface_end]
+for marker in (
+    "featured ? UiPalette.accentSurface(this) : UiPalette.surface(this)",
+    "featured ? UiPalette.accent(this) : UiPalette.border(this)",
+    "new android.graphics.drawable.RippleDrawable(",
+    "ColorStateList.valueOf(UiPalette.accentSurface(this))",
+    "roundFill(android.graphics.Color.WHITE, dp(18))",
+):
+    assert marker in row_surface, f"Settings row ripple/surface contract missing: {marker}"
+
+row_builder_start = hub.index("private void addRow(LinearLayout root, int iconResource, String heading, String detail,")
+row_builder_start = hub.index("boolean featured)", row_builder_start)
+row_builder_end = hub.index("private LinearLayout createCard()", row_builder_start)
+row_builder = hub[row_builder_start:row_builder_end]
+for marker in (
+    "card.setBackground(rowSurface(featured));",
+    "card.setClickable(true);",
+    "card.setFocusable(true);",
+    "card.setMinimumHeight(dp(76));",
+    "card.setContentDescription(heading + \". \" + detail);",
+    "card.setOnClickListener(v -> startActivity(new Intent(SettingsHubActivity.this, target)));",
+):
+    assert marker in row_builder, f"Settings row interaction contract missing: {marker}"
+assert "if (featured)" not in row_builder, "Featured row surface must be selected before attachment, not overwritten later"
+assert "addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_global" in hub
+assert "ProfileDocumentEditorActivity.class, true);" in hub
