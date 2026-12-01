@@ -1877,6 +1877,35 @@ private TextView title() {
         return "locationEnabled".equals(key) || "latitude".equals(key) || "longitude".equals(key);
     }
 
+    private void showMutationFailureFeedback(View card, String message) {
+        if (!(card instanceof LinearLayout)) return;
+        LinearLayout container = (LinearLayout) card;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View child = container.getChildAt(i);
+            if ("veyra_profile_mutation_feedback".equals(child.getTag())) {
+                if (child instanceof TextView) ((TextView) child).setText(message);
+                return;
+            }
+        }
+        TextView feedback = new TextView(this);
+        feedback.setTag("veyra_profile_mutation_feedback");
+        feedback.setText(message);
+        feedback.setTextSize(12f);
+        feedback.setTextColor(UiPalette.textPrimary(this));
+        feedback.setPadding(dp(12), dp(10), dp(12), dp(10));
+        feedback.setLineSpacing(dp(2), 1f);
+        feedback.setBackground(editorSurface(UiPalette.accentSurface(this)));
+        feedback.setContentDescription(fa
+                ? "جزئیات خطای ذخیره تنظیمات: " + message
+                : "Profile save error details: " + message);
+        feedback.setFocusable(true);
+        feedback.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) feedback.getLayoutParams();
+        params.topMargin = dp(10);
+        container.addView(feedback, params);
+    }
+
     private void performMutation(View card, Mutation mutation) {
         performMutation(card, mutation, false);
     }
@@ -1898,7 +1927,9 @@ private TextView title() {
                     loadDocuments();
                     return;
                 }
-                toast((fa ? "ذخیره تغییر ناموفق بود: " : "Profile update failed: ") + detail);
+                String failureMessage = (fa ? "ذخیره تغییر ناموفق بود: " : "Profile update failed: ") + detail;
+                showMutationFailureFeedback(card, failureMessage);
+                toast(failureMessage);
                 return;
             }
             if (!cloneMode && reconcileGlobalLocationHooks) {
