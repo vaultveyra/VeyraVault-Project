@@ -1175,3 +1175,48 @@ assert '"countryCode".equals(key)' in location_identity
 assert '"regionCode".equals(key)' in location_identity
 assert '"cityName".equals(key)' in location_identity
 assert '"locationResolution".equals(key)' in location_identity
+
+
+# Effective location summary is a profile preview, source-aware and distinct from Runtime evidence.
+location_summary = editor.split("private View buildLocationEffectiveSummary(", 1)[1].split(
+    "private void addLocationSummaryRow(", 1
+)[0]
+assert "Effective Location Summary" in location_summary
+assert "خلاصه موقعیت مؤثر" in location_summary
+assert "do not prove Runtime application or verification" in location_summary
+assert "اعمال‌شدن یا تأیید Runtime را ثابت نمی‌کنند" in location_summary
+assert "locationEnabled" in location_summary
+assert "countryCode" in location_summary
+assert "regionCode" in location_summary
+assert "cityName" in location_summary
+assert "locationResolution" in location_summary
+assert '"latitude"' in location_summary
+assert '"longitude"' in location_summary
+assert "GPS, IP, SIM or account geolocation" in location_summary
+assert "فرادادهٔ پروفایل هستند" in location_summary
+assert "UiPalette.surfaceSecondary(this)" in location_summary
+assert "UiPalette.textPrimary(this)" in location_summary
+assert "UiPalette.textSecondary(this)" in location_summary
+assert "MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in location_summary
+
+location_summary_rows = editor.split("private void addLocationSummaryRow(", 1)[1].split(
+    "private Button locationPresetButton()", 1
+)[0]
+assert "result.source.name()" in location_summary_rows
+assert '"CLONE".equals(source)' in location_summary_rows
+assert '"GLOBAL".equals(source)' in location_summary_rows
+assert '"SAFE_DEFAULT".equals(source)' in location_summary_rows
+assert "NumberFormat.getNumberInstance(locale)" in location_summary_rows
+assert "new Locale(\"fa\", \"IR\")" in location_summary_rows
+assert "format.setGroupingUsed(false);" in location_summary_rows
+assert "format.setMaximumFractionDigits(6);" in location_summary_rows
+assert "result.value == null" in location_summary_rows
+assert "Boolean.TRUE.equals(result.value)" in location_summary_rows
+assert "row.setContentDescription(" in location_summary_rows
+
+resolved_location_insertion = editor.split(
+    "ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument);", 1
+)[1][:240]
+assert "root.addView(buildLocationEffectiveSummary(resolved));" in resolved_location_insertion
+assert "FIELD_CARDS_PER_BATCH = 4" in editor
+assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
