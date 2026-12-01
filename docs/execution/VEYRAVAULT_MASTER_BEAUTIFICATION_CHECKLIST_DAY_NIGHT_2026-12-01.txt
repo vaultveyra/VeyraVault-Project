@@ -284,3 +284,14 @@ L. DASHBOARD DATE-REFRESH LIFECYCLE IMPLEMENTED — 2026-12-01
 - [ ] Execute exact-head automated tests and Android build when Actions execution is available.
 - [ ] Complete Dashboard Day/Night x Persian/English screenshots, narrow-screen/font-scale and interaction review.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No app data, CloneStore, reservation, account, credential, session, token, cookie, media or Engine state changed.
+
+
+M. SHARED QUICK LOCK HEADER LABEL REVIEW — 2026-12-01
+- [S] Exact-head review of BaseActivity.createQuickLockControl() found its localized label uses width=0, weight=1 while the parent control is wrap-content inside the header row. The parent has no guaranteed extra width to distribute; the visible label can therefore collapse or clip. This affects the shared header control used by multiple pages.
+- [~] Spec-first correction recorded in docs/execution/VEYRAVAULT_UNIFIED_PRODUCT_WIDE_VISUAL_SYSTEM_2026-11-30.txt, section "Shared Quick Lock label intrinsic-width correction".
+- [ ] Change only the label LayoutParams to WRAP_CONTENT x WRAP_CONTENT; preserve lock switch/authentication and all header controls.
+- [ ] Add source-contract assertion that the label is intrinsically measured and reject the previous zero-width weighted sizing.
+- [ ] Verify language + Quick Lock row in Day/Night x Persian/English and narrow-width screenshots; no overlap or clipped label.
+- Shared control remains [I] IMPLEMENTED_NOT_VERIFIED until exact-head test/build/screenshots are available. No lock/authentication behavior is to be altered.
+- [ ] Execute scripts/test_appearance_preferences_quick_lock_contract.py at exact HEAD and verify build when Actions execution is available.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
