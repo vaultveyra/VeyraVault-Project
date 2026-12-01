@@ -498,3 +498,17 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No new source change was justified; retain the existing permission visual implementation.
 - Evidence: PermissionsActivity 2c2eefbfd5632a38dd05eb03e494032afae1dff2; AppCompatibilityDiagnosticsActivity 89d5cbca533b1e4be9478c8177b284a36edc9f69; Settings/detail contract ede8989ee86e0dc3096584355731c98d5e444eb7.
 - Status: EXISTING_IMPLEMENTATION_READBACK_ONLY. No test execution, device screenshot, TalkBack or permission-state runtime validation claimed.
+
+41. DASHBOARD CLOCK DATE + TIME-ZONE SUPPORTING-TEXT READABILITY — 2026-12-01
+- PHASE 2 / Dashboard: use 12sp for city-date and IANA zone metadata, keeping the live TextClock at 23sp and preserving exact clock format/time-zone/date/lifecycle behavior.
+- Add source-contract assertions for both values and retain existing timezone/data/navigation invariants.
+- Specification: docs/execution/VEYRAVAULT_DASHBOARD_CLOCK_SUPPORTING_TEXT_READABILITY_2026-12-01.txt.
+- Evidence: DashboardActivity blob 8eea19abcb8f4fa9c9e4a07e606dc66804d9a521; clock contract blob 703243cbfdcaff665234e277fd786f54ed28050a.
+- Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head build/CI, theme/locale screenshots, TalkBack or physical-device validation.
+
+
+42. DASHBOARD / ADD APP / SETTINGS / GLOBAL ENVIRONMENT RESPONSIVE SOURCE RECONCILIATION — 2026-12-01
+- Re-read exact feature-head sources: Dashboard measured clock/statistics row reflow; Add App measured viewport grid and width re-render; Settings appearance RadioGroup measured reflow; Global Environment measured Save/Reset action reflow.
+- Confirmed existing view reuse, width-change-only behavior and preserved screen-specific action/persistence routes at source level. No extra production changes justified in this pass.
+- Evidence: DashboardActivity 8eea19abcb8f4fa9c9e4a07e606dc66804d9a521; AddAppActivity e92ae48b86a55e1bc2dfae2a0db8ebca990f0242; SettingsHubActivity 24b18260abe4bfbc5240baa3bb9ba09603a0d12a; GlobalEnvironmentActivity 08050728def3fed819cdb4435f0547f4fcc8a33a.
+- Status: SOURCE_READBACK_ONLY. Runtime visuals, contract execution, exact-head CI/build, TalkBack and physical-device validation remain pending.
