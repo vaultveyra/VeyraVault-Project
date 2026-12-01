@@ -371,6 +371,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         input.setTextSize(15f);
         input.setHint(locale ? "e.g. en-US, fa-IR, de-DE"
                 : "e.g. America/New_York, Asia/Tehran, UTC");
+        styleEnvironmentInput(input);
         card.addView(input);
         if (locale) globalLocaleEt = input;
         else globalTimeZoneEt = input;
