@@ -337,3 +337,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No further code edit was justified without rendered narrow-window/font-scale evidence; no speculative source change made.
 - Audit: docs/execution/VEYRAVAULT_NARROW_WIDTH_LARGE_TEXT_SOURCE_AUDIT_2026-12-01.txt.
 - Status: SOURCE_AUDITED_NOT_VISUALLY_VERIFIED. Device/window screenshots at 320/360/393dp, Persian/English, light/dark, enlarged fonts, split-screen and accessibility checks remain pending.
+
+
+25. DASHBOARD RESPONSIVE CLOCK CARDS — 2026-12-01
+- Implemented responsive clock layout: stack the Tehran/New York cards at <= 380dp or system fontScale >= 1.25; preserve weighted side-by-side layout otherwise.
+- Preserved both IANA time zones, live TextClock 12/24-hour patterns, date refresh lifecycle and order.
+- Added responsive layout assertions to scripts/test_dashboard_clocks_device_info_contract.py.
+- Specification: docs/execution/VEYRAVAULT_DASHBOARD_RESPONSIVE_CLOCK_CARDS_2026-12-01.txt.
+- Status: IMPLEMENTED_NOT_VERIFIED; no test execution, Android build, CI, screenshot or device evidence yet.
