@@ -575,10 +575,19 @@ X.7 WORKER STARTUP ORDERING AUDIT — 2026-12-01
 [S] Pinned BActivityThread.bindApplication posts handleBindApplication to the BlackBoxCore main Handler and blocks when called off-main; on main it runs directly. handleBindApplication dispatches beforeCreateApplication before makeApplication.
 [S] Callback dispatcher iterates the process-local BlackBoxCore callback list. Source ordering supports registration-before-target-bind because VaultApp.onCreate and the posted bind task serialize on the Worker main Looper.
 [S] Full rationale and limitations recorded in Stage 8.46 section 21. This is pinned-source review only, not runtime proof across devices/OEMs/slots.
-[ ] Extend local source contract to guard VaultApp attachBaseContext and onCreate registration order.
+[I] Extended scripts/test_profile_runtime_hook_contract.py to guard VaultApp attachBaseContext -> Engine.doAttachBaseContext and onCreate Engine.doOnCreate -> callback registration order; not executed.
 [ ] Execute focused Python source contract and broader contracts at exact HEAD.
 [ ] Exact-head Android build/instrumentation.
 [ ] Pair registration and callback-entry traces for at least two distinct :pN workers, target package/user/process, readback and target Application lifecycle.
 [ ] Validate secondary target process and worker reuse/next-bind behavior where supported.
 Status: SOURCE_REVIEWED. Runtime callback invocation and real profile readback remain NOT VERIFIED.
 No Bcore/Engine/manifest/Provider lifecycle changes, launch gate, retry or persistent readiness registry. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+X.7.1 WORKER STARTUP ORDER CONTRACT IMPLEMENTED — 2026-12-01
+[I] Source contract now guards Application attachBaseContext before onCreate, Engine.doAttachBaseContext in attachBaseContext, and Engine.doOnCreate before callback registration in onCreate.
+[I] Contract retains the :pN worker boundary assertion. Upstream Bcore is source-reviewed at its pinned revision but is not vendored/executed by this local Python contract.
+[ ] Execute focused Python contract and broader source contracts.
+[ ] Exact-head Android build/instrumentation.
+[ ] Runtime traces and actual target profile readback across distinct workers and supported process scenarios.
+Status: IMPLEMENTED_NOT_VERIFIED; no test/build/runtime claim.
