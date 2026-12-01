@@ -1,0 +1,72 @@
+VEY RAVA VAULT — LOCATION MAP + CONTROL PANEL RESPONSIVE PRESENTATION
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+
+STATUS
+SPEC_RECORDED. No source or test changes are included in this specification commit.
+
+1. LIVE SOURCE FINDINGS
+File: app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java
+
+- The page uses a vertical root with a weighted full-width MapView followed by an unscrollable, wrap-content bottom control card.
+- The bottom card contains the city/coordinate picker, selected coordinates and profile source, Save, and reset-to-Global controls. With short usable height, landscape windows, split-screen, or enlarged system fonts, its measured height can leave the map with too little room and can push controls outside the visible window.
+- The map remains the primary interaction surface; a responsive layout must not replace it, overlay the controls, or make the map itself part of a vertical ScrollView.
+- Header display-name fallback is correctly computed for the shared header, but the lower target summary directly concatenates cloneEntry.displayName and can display the literal text "null" when the name is blank.
+
+2. APPROVED SCOPE
+Presentation-only responsive layout for the exact Clone Location editor. Exact file:
+- app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java
+- scripts/test_location_persistence_ui_contract.py
+
+3. IMPLEMENTATION REQUIREMENTS
+A. Responsive content container
+- Keep the existing shared detail header above the content and preserve its exact Clone display name/package/Space identity.
+- Put the existing MapView and existing control card into one measured responsive content container.
+- Preserve the same MapView, map frame, city action, coordinate/source labels, Save Button, and Reset TextView instances across reflow. Do not recreate controls or their listeners during resizing.
+- In compact/narrow mode, stack the map above a vertically scrollable control panel. Split available content height between the map and control ScrollView so controls never expand beyond the available screen height; the map must retain a practical minimum visible height.
+- In roomy mode, place map and control ScrollView side-by-side with proportional weights; keep the map dominant and the control panel readable.
+- Choose the mode from the content container's measured usable width, not physical DisplayMetrics.widthPixels. Re-evaluate only when measured width changes; ignore zero/unmeasured width and height-only changes.
+- Use a conservative width threshold and a larger threshold when system fontScale >= 1.25, keeping large-text layouts in stacked/scrollable mode unless the window is sufficiently wide.
+- Preserve themed page and card surfaces, current button order, 48dp touch targets, map touch gestures, and natural text wrapping. Keep control ScrollView clipping/scroll behavior usable in both orientations.
+- Correct the target summary to use the same validated display-name fallback already calculated for the header; package identity and canonical getSpaceNumber() remain authoritative.
+
+B. Location behavior preservation
+- Preserve initial New York catalog visual center and the subsequent strict Clone → Global → safe System effective-profile resolution.
+- Preserve profile readiness gating: no point selection while reads are pending; Save remains disabled until a valid map tap, long press, city choice or manual coordinate selection.
+- Preserve coordinate validation, city catalogue, manual input, map provider, touch overlays, selected point and marker updates.
+- Preserve AsyncCloneRepository save/clear operations, success/failure states, disabled controls during writes, hook synchronization only after successful persistence, typed Engine outcome messages, and existing finish behavior.
+- Do not change ProfileStore, global/Clone precedence, location values, Master GPS gate, CloneStore, Engine, permissions, manifest, network policy or persisted data.
+
+4. REGRESSION CONTRACT
+Extend scripts/test_location_persistence_ui_contract.py (already invoked by build-and-audit workflow) to assert:
+- responsive content container and both map/control children are created once;
+- control panel is hosted in a ScrollView with vertical scrolling enabled and fillViewport disabled;
+- measured-width layout listener ignores zero width and height-only changes;
+- stacked and side-by-side modes reuse the same map/control View instances and use the specified weighted LayoutParams;
+- large font scale selects the conservative compact mode;
+- map remains outside ScrollView and preserves MapView touch/marker/controller code;
+- lower Clone target summary uses validated displayName fallback + exact packageName + getSpaceNumber();
+- all existing profile precedence, selection gating, coordinate validation, async save/reset, hook and failure-ordering assertions remain.
+
+5. SAFETY / NON-GOALS
+- No map SDK/provider replacement, new permission, location source, GPS behavior, coordinate default, network request, tile-cache change or location value change.
+- No Clone ID/identity or CloneStore mutation beyond existing documented profile operations; no account/session/token/cookie/media/app-private data access or mutation.
+- No save/reset behavior, callback, async worker, engine API, hook outcome or finish/navigation change.
+- Do not add bottom navigation to this full-screen detail/map editor.
+- Do not change main or merge PR #4.
+
+6. ACCEPTANCE
+- All map and control actions remain reachable in narrow/short windows, landscape, split-screen and large-font configurations.
+- Map remains dominant and interactive.
+- Responsive layout reacts to measured width, reuses the same controls and does not recreate or lose state.
+- Both Light/Dark and Persian/English use the existing semantic palette and natural RTL/LTR text flow.
+- Existing persistence/profile/Engine contract remains intact.
+- GitHub source/test readback must pass. Exact-head CI/build and runtime/device screenshots are required before VERIFIED.
+- Until those results exist, status cannot exceed IMPLEMENTED_NOT_VERIFIED.
+
+7. ROLLBACK
+Rollback only the responsive container/reflow and display-name fallback presentation changes plus their focused test assertions. Do not revert profile, location, Clone identity, Engine, map selection or persistence behavior.
+
+PR #4 remains OPEN + DRAFT + UNMERGED; base main.
