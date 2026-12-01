@@ -1,0 +1,39 @@
+VEY RAVAULT PROFILE SEARCH CONTROLS VISUAL POLISH — 2026-12-01
+ITEM 75 — SPECIFICATION FIRST
+
+Initial status: NOT STARTED.
+
+Purpose
+Polish the Profile Document Editor search field, result count and empty-result state, while preserving complete registry search and bounded lazy card materialization.
+
+Audited baseline
+- addSearchControls() displays a localized label, a single-line EditText, a count TextView and a TextWatcher.
+- styleProfileInput() already provides semantic colors, 48dp minimum height and secondary-surface background.
+- updateSearchCount() reports visible/total field counts in Persian and English.
+- filterFields() searches the complete registry-backed metadata index and schedules category materialization in bounded batches.
+- searchEmpty is currently a plain secondary-colored TextView with padding and a localized no-results message.
+
+Required implementation
+1. Keep the localized search label and hint unchanged; give the search EditText a localized content description and a tinted search icon at the relative start edge, with 10dp drawable gap.
+2. Preserve the 48dp minimum touch target, single-line input, existing text/hint colors, padding and secondary-surface background.
+3. Present the result count as a compact, full-width, secondary-surface information row with rounded editorSurface background, 11sp secondary text, 8dp horizontal/6dp vertical padding and localized accessibility description. Preserve the exact count wording and update behavior.
+4. Present the empty-result message as a full-width semantic secondary-surface card with rounded editorSurface background, 13sp primary text, 12dp horizontal/14dp vertical padding, 2dp line spacing and localized content description. Preserve the exact Persian/English message.
+5. Keep the empty state hidden until a non-empty query yields zero matches; preserve current visibility and count update logic.
+6. Do not add a clear button or alter query normalization, matching, registry indexing, category expansion, cancellation, viewport scheduling or FIELD_CARDS_PER_BATCH.
+7. Extend scripts/test_profile_document_editor_contract.py with scoped assertions for localized accessibility, search icon/gap, count-row surface/layout, empty-state surface/layout, and preserved lazy-search invariants.
+
+Safety constraints
+- No changes to ProfileDocumentResolver, Clone → Global → Safe Default precedence, ProfileDocument, ProfileStore, AsyncCloneRepository, CloneStore, Engine, runtime application, permissions, VPN/network, accounts, sessions, credentials, tokens, cookies or persisted data.
+- No changes to main. PR #4 must remain open, Draft, and unmerged.
+- Source assertions do not prove actual search behavior or rendered appearance.
+
+Acceptance criteria
+- Exact source readback confirms search label/hint/count/no-result copy and behavior remain unchanged.
+- Search input, result count and empty state have semantic surfaces, readable spacing and localized accessibility descriptions.
+- Existing full-index matching and bounded lazy materialization invariants remain.
+- Contract assertions cover styling and preserved behavior without weakening existing checks.
+- Exact-HEAD readback confirms source, contract, specification, checklist and roadmap.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, interactive search testing, TalkBack and physical-device validation.
+
+Implementation record
+NOT STARTED.
