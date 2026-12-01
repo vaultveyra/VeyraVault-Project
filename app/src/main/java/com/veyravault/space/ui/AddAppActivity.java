@@ -48,6 +48,7 @@ public class AddAppActivity extends BaseActivity {
     private final Set<String> batchSelected = new HashSet<String>();
     private boolean batchMode = false;
     private GridLayout grid;
+    private ScrollView appScrollView;
     private Button batchConfirmBtn;
     private boolean fa;
     private String currentQuery = "";
@@ -221,6 +222,7 @@ public class AddAppActivity extends BaseActivity {
         root.addView(searchContainer, searchParams);
 
         ScrollView sv = new ScrollView(this);
+        appScrollView = sv;
         sv.setFillViewport(false);
         sv.setClipToPadding(false);
         LinearLayout appContent = new LinearLayout(this);
@@ -247,6 +249,11 @@ public class AddAppActivity extends BaseActivity {
         sv.addView(appContent);
         root.addView(sv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        sv.addOnLayoutChangeListener((view, left, top, right, bottom,
+                                      oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left == oldRight - oldLeft || allApps.isEmpty()) return;
+            renderGrid(currentQuery);
+        });
 
         batchConfirmBtn = new Button(this);
         batchConfirmBtn.setVisibility(View.GONE);
@@ -408,8 +415,11 @@ public class AddAppActivity extends BaseActivity {
     }
 
     private int calculateAppGridAvailableWidth() {
-        return Math.max(dp(112),
-                getResources().getDisplayMetrics().widthPixels - dp(28));
+        int viewportWidth = appScrollView == null ? 0 : appScrollView.getWidth();
+        if (viewportWidth <= 0) {
+            viewportWidth = getResources().getDisplayMetrics().widthPixels;
+        }
+        return Math.max(dp(112), viewportWidth - dp(28));
     }
 
     private int calculateAppGridColumnCount() {
