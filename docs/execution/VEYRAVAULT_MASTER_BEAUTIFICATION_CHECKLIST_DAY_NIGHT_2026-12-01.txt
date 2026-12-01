@@ -670,3 +670,16 @@ X.12 CACHED WORKER BINDER LIVENESS — PINNED SOURCE AUDIT — 2026-12-01
 [ ] Exact-HEAD CI, Android build, instrumentation and runtime worker death/reuse validation.
 Status: SOURCE_REVIEWED; cached Binder liveness remains NOT VERIFIED and no runtime patch is authorized yet.
 Safety: no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changed. PR #4 remains OPEN + DRAFT + UNMERGED.
+
+
+X.13 WORKER CALL-SITE AND LOCK-ORDER REVIEW — 2026-12-01
+[S] Pinned source call-site sample: ActivityStack, BActivityManagerService, ActiveServices and BJobManagerService call startProcessLocked; visible call patterns pass virtual userId.
+[S] Class-local lock review: start/death use mProcessLock; bulk cleanup nests mPidsSelfLocked then mProcessMap; lookup methods use map or PID lock alone. No reverse acquisition found in inspected BProcessManagerService methods.
+[S] Confirmed original onProcessDie appId-only lookup mismatch; Stage 8.48 composite UID helper derives outer key from record.userId + record.buid and guards ProcessRecord object identity.
+[~] AIDL/generated IBActivityThread declaration not located; Binder contract remains unverified.
+[ ] Exhaustive repository-wide call-site inventory and cross-service lock-order review.
+[ ] Deterministic cached-dead-Binder / DeathRecipient / replacement-race fixture.
+[ ] Execute Stage 8.48 and Stage 8.20 tests on exact HEAD.
+[ ] Exact-HEAD CI, Android build, instrumentation and runtime worker restart validation.
+Status: SOURCE_REVIEWED (bounded class and caller sample); Binder contract and runtime safety NOT VERIFIED.
+Safety boundaries unchanged; PR #4 OPEN + DRAFT + UNMERGED; main untouched.
