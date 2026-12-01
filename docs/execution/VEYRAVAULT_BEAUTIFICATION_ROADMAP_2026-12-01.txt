@@ -787,3 +787,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_SUMMARY_METRICS_RESPONSIVE_POLISH_2026-12-01.txt.
 - Evidence: spec-first commit 81719714bb2d3a40be378a10ff136607864387c0 / blob 34b76ae6d417dea2f5d16b0acf7ff42e8e63f1bc; source commit 0a6982fe04b098b0d58390cd86d83cad5075f174; contract commit f7d69b9cce35dd66d5e256c9183570881851c549; implementation-record commit 24daff6f588eee123875338d0e28c3cd3f7f45a2.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and accessibility/device validation remain outstanding.
+
+
+72. PROFILE FIELD METADATA HIERARCHY POLISH — 2026-12-01
+- Emphasize effective/resolved value using 12.5sp bold primary text.
+- Keep source and configured-layer explanations secondary at 11.5sp with consistent spacing.
+- Emphasize capability/apply-status at 11.5sp bold primary text without changing status semantics.
+- Preserve full-width wrapping, row text/order, runtime observation, stored state and all actions/persistence.
+- Extend existing Profile Document Editor contract.
+- Specification: docs/execution/VEYRAVAULT_PROFILE_FIELD_METADATA_HIERARCHY_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 22b8c3b68f6447e31b23aeb2d1d27b0ef724e513 / blob 211dd1cb2f5c35ea3fe68fe503ba9abe130d335e; source commit b56d9391b49b1dd94079f63846455064d1102a27; contract commit c983e97059723d86aa70a4e43c53da8373cd7f4d; implementation-record commit e1e34f0a7e381f443439ee288414bd427b807ec6.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation remain outstanding.
