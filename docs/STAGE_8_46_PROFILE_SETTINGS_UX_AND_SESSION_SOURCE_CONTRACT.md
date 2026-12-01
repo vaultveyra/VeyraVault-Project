@@ -252,5 +252,5 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - Process-scoped apply status is no longer duplicated into the capability label; non-process-scoped capability/status presentation remains intact.
 - No ProfileRuntimeStatusStore schema, resolver, runtime applier, Engine hook, profile persistence, Clone identity, CloneStore, session/account/token/cookie/app-data behavior was changed.
 - Focused assertions were added to scripts/test_profile_document_editor_contract.py. Source and test changes were read back from GitHub after writes. The Python contract has NOT been executed; no Android build, visual matrix, runtime instrumentation or device validation is claimed.
-- Source commit: d733c628f662f31358d06b38189db86c47077a49. Test commit: 61c88b8a6c1f3c9606b3e0b3b6a41350c625cea8.
+- Source commit: d733c628f662f31358d06b38189db86c47077a49. Test commit: dca0ea4f7b4c41813a6c6a4655a610f9fb91a4f6.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
