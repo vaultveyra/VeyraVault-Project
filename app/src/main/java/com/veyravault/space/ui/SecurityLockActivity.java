@@ -107,10 +107,15 @@ public class SecurityLockActivity extends BaseActivity {
         securityCard.addView(sub);
 
         operationStatus = new TextView(this);
-        operationStatus.setTextColor(UiPalette.muted(this));
+        operationStatus.setTextColor(UiPalette.accent(this));
         operationStatus.setTextSize(12f);
         operationStatus.setGravity(Gravity.CENTER);
-        operationStatus.setPadding(dp(4), 0, dp(4), dp(12));
+        operationStatus.setPadding(dp(12), dp(8), dp(12), dp(8));
+        GradientDrawable statusSurface = new GradientDrawable();
+        statusSurface.setColor(UiPalette.accentSurface(this));
+        statusSurface.setCornerRadius(dp(12));
+        statusSurface.setStroke(dp(1), UiPalette.border(this));
+        operationStatus.setBackground(statusSurface);
         operationStatus.setVisibility(TextView.GONE);
         if (android.os.Build.VERSION.SDK_INT >= 19) {
             operationStatus.setAccessibilityLiveRegion(TextView.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -153,6 +158,7 @@ public class SecurityLockActivity extends BaseActivity {
             pinInput.setTextSize(25f);
             pinInput.setSingleLine(true);
             pinInput.setPadding(dp(16), dp(10), dp(16), dp(10));
+            pinInput.setMinHeight(dp(60));
             GradientDrawable inputSurface = new GradientDrawable();
             inputSurface.setColor(UiPalette.surfaceSecondary(this));
             inputSurface.setCornerRadius(dp(16));
