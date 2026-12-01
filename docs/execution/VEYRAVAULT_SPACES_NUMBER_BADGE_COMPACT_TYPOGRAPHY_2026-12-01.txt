@@ -1,0 +1,34 @@
+VEYRAVAULT SPACE NUMBER BADGE COMPACT TYPOGRAPHY — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Align the Space number badge with the compact typography scale used by the adjacent compact GMS and clone-count chips, while retaining a stronger, readable Space identifier.
+
+Observed source condition
+- makePillChip creates bold labels at 12sp.
+- buildSpaceCard reduces the Space number badge padding in compact headers to 6dp horizontal / 4dp vertical but leaves its label at 12sp.
+- The compact GMS chip and clone-count pill use 11sp with the same compact padding.
+
+Requirement
+- In buildSpaceCard, set the Space number badge text size to 11sp only when compactHeader is true, alongside its existing 6dp horizontal / 4dp vertical padding.
+- Keep the regular badge at the makePillChip default 12sp and existing 12dp horizontal / 7dp vertical padding.
+- Preserve the badge number, accent background/on-accent foreground, position, title marginStart, title size, header minimum height, accessible content description and click behavior.
+
+Constraints / non-goals
+- Do not change GMS behavior, CloneStore, Clone registry/identity/data, profiles, persistence, accounts, credentials, sessions, tokens, cookies, media, Engine behavior, permissions, VPN/network or security.
+- Do not change header child order, compact-header threshold, badge shape/colors, title sizing, margins, preview stack, count pill or collapse behavior.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches or manually dispatch workflows.
+- PR #4 remains open, Draft and unmerged.
+
+Acceptance criteria
+1. Compact Space number badge uses 11sp and retains 6dp/4dp padding.
+2. Regular Space number badge remains 12sp by makePillChip default and retains default padding.
+3. Number text, accent/on-accent colors, title marginStart, title sizing, header minimum height, accessibility and click behavior remain unchanged.
+4. Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+5. Update master beautification checklist item BL and roadmap item 56.
+6. Read back this specification before implementation and all changed files at final exact branch HEAD.
+7. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered compact/regular RTL/LTR Day/Night screenshots and physical-device validation are evidenced.
+
+Validation boundary
+Source readback is not test execution or visual/device verification.
