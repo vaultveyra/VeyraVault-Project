@@ -1,7 +1,7 @@
 VEYRA VAULT — SPACES CLONE TILE LABEL WIDTH AND WRAPPING
 Date: 2026-12-01
 Workstream: Phase 2 / Spaces Clone card visual consistency
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 ## Source-backed issue
 
@@ -39,6 +39,18 @@ MainActivity.buildCloneCell currently creates a horizontal labelRow containing a
 
 ## Work tracking
 
-- NOT STARTED: implementation, contract adjustment, checklist/roadmap update.
-- SPEC_RECORDED: this specification is committed before source changes.
-- Append exact commit/blob evidence and implementation results after readback.
+- SPEC_RECORDED: this specification was committed and fetched back before source changes.
+- IMPLEMENTED_NOT_VERIFIED: source and contract changes are committed and fetched back from GitHub.
+- NOT VERIFIED: contract execution, exact-head CI/build, responsive screenshots, large-font checks, TalkBack and physical-device validation.
+
+
+## Implementation record
+
+- Source implementation commit: `73e5c7cbf51b3711de3eeba35b866a08c1eceea4`; source blob: `4eedb08369c1ccc1319f9474c069f3ddda3b1c77`.
+- Contract-test update commit: `7c1baadb179841416f54df2cbb2f819530f9aab0`; test blob: `617c7a8086d5bdd078855e4ba34f8e3c19ff89e3`.
+- Constrained the Clone tile label row to MATCH_PARENT within the existing padded cell. The 48dp overflow action remains fixed; the name TextView uses width 0 and weight 1.
+- Clone name is now at most two lines, end-ellipsized, minWidth 0 and START aligned with vertical centering. The row's top gap was reduced from 7dp to 4dp to keep the visual stack compact.
+- Preserved the icon click's launchRepository.launchClone(packageName, userId) call, overflow settings click, whole label-row settings click, Clone cell accessibility description, app icon loading/fallback, Space badge, grid dimensions, render batches and item order.
+- GitHub readback confirmed row MATCH_PARENT width, weighted name width, 48dp overflow dimensions, two-line end ellipsis, preserved listeners and source-contract assertions.
+- Status: `IMPLEMENTED_NOT_VERIFIED`. The contract test was not executed, and no exact-head CI/build, screenshots, large-font validation, TalkBack or physical-device validation was performed for this change.
+- No CloneStore, Clone registry identity, profile, account, credential, token, session, cookie, media, Engine behavior, permission, VPN/network, security, or persisted application data was modified.
