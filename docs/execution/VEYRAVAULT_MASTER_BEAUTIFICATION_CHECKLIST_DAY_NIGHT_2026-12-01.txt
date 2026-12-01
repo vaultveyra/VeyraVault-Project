@@ -2066,3 +2066,16 @@ CE. PROFILE EDITOR HEADER AND SUMMARY POLISH — 2026-12-01
 - Evidence: spec-first commit 5d775214f11c6a58c4117203d14b730dc96ffac9 / blob 8a11ae2559cd3043a01b6756eb6726503a8a8359; source commit 2dfd77dfacd69c9feac87723f1585411b3e73b5a / blob cc12bcef5bfc4afa3f0b15d43756e27078743e48; contract commit d17b5b3275b0b4498ce9b038ab1753c1a13ae72a / blob 5f295072486c0fe4ee4d78e6c0e41f99925428f0; implementation-record commit 740c96ed4a60345cc022f7142dd4b75f7a18c107.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback completed after documentation updates; Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
 - No resolver, precedence, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
+
+
+CF. RUNTIME STATUS AND CLONE ENVIRONMENT CARDS VISUAL POLISH — 2026-12-01
+[I] Styled Clone Runtime readback summary as a full-width semantic secondary-surface card with consistent typography, line spacing, minimum readable height, focusability and localized dynamic content description.
+[I] Styled the Clone location Hook status as a separate semantic card; refreshed its localized accessibility description whenever asynchronous status changes.
+[I] Styled each PROCESS_SCOPED per-field readback result as a compact semantic card with localized dynamic accessibility description; retained the exact Clone-only display gate.
+[I] Preserved all existing pending/unavailable/stale/current/Hook outcome branches, timestamps, process names, source/detail data and historical evidence caveats.
+[I] Preserved exact Clone identity guard, Hook update timing, profile resolver/persistence, and four-cards-per-16ms lazy rendering.
+[I] Extended scripts/test_profile_document_editor_contract.py with scoped status branch, Clone identity and visual/accessibility assertions.
+[I] Specification: docs/execution/VEYRAVAULT_RUNTIME_STATUS_CARDS_VISUAL_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit cdf4c04b184e6c868f01d4c02cd6b8d159033e50 / blob c1a1077c519db7676cabd05eeaea73bf0747f39f; source commit aa6e623c4f7234e2b3d654d246515ba07daed9de / blob bc3aaabd206f3f659b7c6f46e8fdf549bd6cbc53; contract commit 8e82d1bf096beb19a31314cb7b4ffc0d5059e3eb / blob cef953d18f7ac271674d761c4f5c04be4a5bd8cb; implementation-record commit b5abb36641b366fb8d6679a654e989abf4ae214b.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
+- No Runtime status logic, data, Clone identity, Engine/Hook behavior, resolver, precedence, persistence, accounts, credentials, sessions, tokens/cookies, permissions, VPN/network or security behavior changed.
