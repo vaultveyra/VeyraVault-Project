@@ -266,3 +266,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: source commit e0b9e86672910ffec9719ef5f3db719a3326df64; test commit 50573cd6b73a6d1fe2c1968c81a9058b2df7daab.
 - Status: IMPLEMENTED_NOT_VERIFIED. The Python test has not run; narrow-width/font-scale rendering, four-way screenshots, TalkBack, exact-head CI/build and physical-device validation remain pending.
 - No navigation routing, authentication, Clone/runtime data, Engine, profile, VPN, location or persistence behavior changed.
+
+
+19. EXACT CURRENT-HEAD VALIDATION BOUNDARY — 2026-12-01
+- Re-read PR #4 after the latest visual commits: OPEN + DRAFT + UNMERGED, base main; feature head be95855b90ed683f9d242da7c1147258a2eeda2a at the validation query.
+- Exact-head PR-triggered workflow-run query returned no runs; combined commit status returned no entries. This is not a CI pass.
+- Latest source changes and the master checklist/roadmap have been read back from GitHub. Manual workflow dispatch remains deferred at the user's request.
+- Continue safe spec-first/source review work, but do not claim tests/build/screenshots/device validation or whole-app visual completion without evidence.
+- Next gate: focused + full source contracts, Android instrumentation, Release APK/audit, per-page Day/Night x RTL/LTR screenshot matrix, narrow-width/font-scale and physical-device accessibility checks.
