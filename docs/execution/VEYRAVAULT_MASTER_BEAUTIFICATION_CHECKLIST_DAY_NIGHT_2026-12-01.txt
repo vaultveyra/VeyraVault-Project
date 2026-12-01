@@ -1078,3 +1078,24 @@ Safety:
 - Read-only source review and documentation only. No application source or workflow file was modified.
 - No CloneStore, reservation journal, user profile data, accounts, credentials, sessions, tokens, cookies, media, Engine operations or persisted application data was read or changed.
 - No write operation targeted main. ProfileDocumentEditorActivity.java remains an unresolved add/add integration conflict until a separately reviewed implementation is approved.
+X.19 STAGE 8.52 EXACT-HEAD FAILURE TRIAGE AND FIX — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED; corrective fixture patch committed, exact-head re-run pending.
+
+- [x] Inspect exact-head Actions run #46653113499 on commit f5a9decc6b019a8d1c81352c2833da14d8b8c4c5.
+- [x] Confirm steps 1–11 succeeded; step 12 Stage 8.52 failed; 6 fixture tests ran with 4 passed, 1 error and 1 failure.
+- [x] Inspect exact failure: prepare_workspace.audit_process_manager_pid_list_lock_ownership() expected getBUidByPidOrPackageName(callingPid, packageName) inside startProcessLocked.mProcessLock.
+- [x] Confirm the immutable pinned Engine source ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 contains app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName); inside that lock block.
+- [x] Confirm the synthetic FIXTURE in scripts/test_stage_8_52_process_manager_pid_lock_audit.py omitted the line, so the baseline test failed before the untracked-writer test could reach its expected write-inventory guard.
+- [x] Record doc-first fix scope and acceptance in docs/execution/VEYRAVAULT_STAGE_8_52_PID_LIST_AUDIT_FIX_2026-12-01.txt; spec commit d2904308d8fa6496c2b577bb9da662f0c6ed5320; initial spec readback blob f2e074dc9b273f14cf6de641d079130b9fd70def.
+- [x] Modify only the Stage 8.52 synthetic fixture to add the exact assignment inside mProcessLock before mPidsSelfLocked.add(app).
+- [x] Preserve all six fixture tests, the write-inventory check and all production audit assertions; no audit check was removed or weakened.
+- [x] Fetch the corrected test from GitHub: commit d59db835483213c5c8f82e29c8b074bbe883f4c6; readback blob aebcec2183dffeb372bc61e2caa9712beee7e34a.
+- [x] Confirm commit metadata shows exactly one changed file: scripts/test_stage_8_52_process_manager_pid_lock_audit.py.
+- [x] Record implementation result in the dedicated fix spec; documentation commit c67a0d6470bc73bff6a80382463b74a3425777fb; readback blob ecabbc8273af0beadfa27f9289c9cb59921a3a3c.
+- [ ] Run all six Stage 8.52 fixtures on the corrected exact final HEAD. The baseline must pass; the untracked-writer fixture must reach and fail specifically at the expected 'write inventory changed' guard.
+- [ ] Inspect Stage 8.53 and all subsequent workflow steps; require all source contracts, Android instrumentation, API 21/API 27 tests, source audit, Release APK build and APK audit to pass.
+- [ ] Inspect signing job/artifact only after the unsigned build succeeds; no artifact exists from the failed run #46653113499.
+- [ ] Keep runtime lock/deadlock/race safety unverified; this is a synthetic test-fixture correction, not an Engine lock implementation.
+- Current code-fix commit: d59db835483213c5c8f82e29c8b074bbe883f4c6. The documentation result commit above and this checklist update create newer branch heads; manual workflow dispatch must use the final current branch HEAD after this update.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase or force-push.
+- No production Engine file, prepare_workspace.py, workflow, Android application source, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media or persisted app data changed.
