@@ -389,23 +389,36 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         card.addView(presets);
 
         LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         Button save = new Button(this);
         save.setAllCaps(false);
         save.setText(fa ? "ذخیره پیش‌فرض" : "Save Global default");
         styleVeyraPrimaryAction(save);
         save.setOnClickListener(v -> saveGlobalProfileField(locale));
-        actions.addView(save, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         Button reset = new Button(this);
         reset.setAllCaps(false);
         reset.setText(fa ? "بازگشت به سیستم" : "Reset to Safe Default");
         styleVeyraSecondaryAction(reset);
         reset.setOnClickListener(v -> resetGlobalProfileField(locale));
-        actions.addView(reset, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        applyGlobalProfileActionLayout(actions, save, reset,
+                getResources().getConfiguration().fontScale >= 1.25f);
+        actions.addOnLayoutChangeListener((view, left, top, right, bottom,
+                                           oldLeft, oldTop, oldRight, oldBottom) -> {
+            if ((right - left) == (oldRight - oldLeft)) return;
+            int availableWidth = actions.getWidth()
+                    - actions.getPaddingLeft() - actions.getPaddingRight();
+            if (availableWidth <= 0) return;
+            boolean compact = availableWidth <= dp(360)
+                    || getResources().getConfiguration().fontScale >= 1.25f;
+            boolean currentlyCompact = actions.getOrientation() == LinearLayout.VERTICAL;
+            if (compact != currentlyCompact) {
+                applyGlobalProfileActionLayout(actions, save, reset, compact);
+            }
+        });
 
         card.addView(actions);
         if (locale) {
@@ -416,6 +429,31 @@ public class GlobalEnvironmentActivity extends BaseActivity {
             resetGlobalTimeZoneButton = reset;
         }
         return card;
+    }
+
+    private void applyGlobalProfileActionLayout(LinearLayout actions,
+                                                 Button save,
+                                                 Button reset,
+                                                 boolean compact) {
+        int wantedOrientation = compact ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL;
+        if (actions.getOrientation() == wantedOrientation && actions.getChildCount() == 2) return;
+        actions.removeAllViews();
+        actions.setOrientation(wantedOrientation);
+        if (compact) {
+            actions.addView(save, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            resetParams.topMargin = dp(8);
+            actions.addView(reset, resetParams);
+        } else {
+            actions.addView(save, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            resetParams.setMarginStart(dp(8));
+            actions.addView(reset, resetParams);
+        }
     }
 
     private void setGlobalProfileControlsEnabled(boolean enabled) {
