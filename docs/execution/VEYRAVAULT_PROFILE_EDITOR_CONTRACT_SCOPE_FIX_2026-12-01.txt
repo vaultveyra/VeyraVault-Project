@@ -1,0 +1,67 @@
+VEYRAVAULT — PROFILE DOCUMENT EDITOR CONTRACT TEST SCOPE FIX
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main. Do not modify main.
+
+1. EXACT CI FAILURE
+- GitHub Actions run #46657167861, run number 1695.
+- Event: workflow_dispatch.
+- Exact tested HEAD: c2da24ff1c89fba57f797c852c8692b83c8efd03.
+- Job: Build and audit unsigned APK.
+- First failed step: "Test registry-driven Global and Clone profile editor".
+- Script: scripts/test_profile_document_editor_contract.py.
+- Exact error at line 123:
+  AssertionError: Category request must enqueue; it must not build all field cards synchronously.
+  Triggering assertion: assert "buildFieldCard(" not in lazy_materializer.
+
+2. VERIFIED PASSING STAGES BEFORE FAILURE
+- Stage 8.51: PASS (5/5).
+- Stage 8.52: PASS (6/6).
+- Stage 8.53: PASS.
+- Stage 8.37 and 8.38: PASS.
+- Stage 8.27 through 8.33 compatibility contracts: PASS.
+- Typed profile document registry and resolver engine: PASS.
+- Registry-driven Global and Clone profile editor contract: FAIL at the assertion above.
+- Following profile/runtime/UI tests, Android instrumentation, API 21/API 27 smoke tests, source audit, Release APK build/audit and isolated signing were skipped after this first failure.
+- Run URL: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/46657167861
+
+3. SOURCE-LEVEL ROOT CAUSE
+- scripts/test_profile_document_editor_contract.py currently defines:
+  lazy_materializer = editor.split("private void materializeCategory", 1)[1].split(
+      "private void toggleCategory", 1
+  )[0]
+- This interval accidentally includes multiple separate methods between materializeCategory() and toggleCategory(), including renderPendingCategoryBatch().
+- Production ProfileDocumentEditorActivity.java intentionally builds individual field cards inside renderPendingCategoryBatch(), under its 4-card-per-batch and 16ms delayed scheduling rules.
+- The same test separately verifies renderer behavior via category_renderer, extracted from renderPendingCategoryBatch() to toggleCategory().
+- The assertion forbidding buildFieldCard() is valid for materializeCategory() itself, but invalid for the overly broad source interval which includes the renderer. Thus the current assertion rejects the correct lazy-render implementation.
+- Direct readback of ProfileDocumentEditorActivity.java at the tested SHA shows materializeCategory() only clears/resets category state, queues the category and schedules the batch. buildFieldCard() is called from renderPendingCategoryBatch().
+- The Android instrumentation test ProfileDocumentEditorLazyMaterializationInstrumentationTest.java independently exercises viewport-triggered rendering, category search/expand, no duplicates, and eventual rendering of all 105 registry fields. The production implementation must remain unchanged in this correction.
+
+4. APPROVED MINIMAL TEST-ONLY CORRECTION
+Modify only scripts/test_profile_document_editor_contract.py:
+- Narrow lazy_materializer extraction so it ends at the next method declaration, "private void scheduleCategoryRenderBatch", immediately after materializeCategory().
+- Retain all existing assertions requiring materialization state checks, queue insertion and scheduleCategoryRenderBatch() invocation.
+- Retain the assertion that buildFieldCard() is absent from the actual materializeCategory() method body.
+- Preserve the separate category_renderer slice and all checks confirming that renderPendingCategoryBatch() builds cards in bounded batches, records category positions, round-robins pending categories, checks cancellation/visibility and schedules later frames.
+- Preserve the Android instrumentation test unchanged.
+- Do not change ProfileDocumentEditorActivity.java, ProfileFieldRegistry.java, runtime/profile persistence, Global/Clone semantics, Engine hooks, UI strings/styles, or any production behavior.
+- Do not weaken/delete the lazy-render assertions; correct only their source scope.
+
+5. REQUIRED VERIFICATION
+- Read back the new spec from GitHub before implementation.
+- Fetch the edited Python contract back after implementation and check the exact new extraction boundary plus unchanged adjacent renderer assertions.
+- Verify implementation commit changes exactly scripts/test_profile_document_editor_contract.py.
+- Run the full profile editor contract on the exact new branch HEAD in GitHub Actions.
+- Require the profile editor source contract to pass, then inspect each subsequent profile/runtime/clone, UI, persistence and safety contract.
+- Continue through Room instrumentation, API 21 and API 27 compatibility tests, source audit, Release runtime dependency audit, unsigned Release APK compilation/package audit, artifact upload and isolated signing if reached.
+- No part of the end-to-end app build is VERIFIED based solely on this one Python contract passing.
+
+6. SAFETY / NON-GOALS
+- Test-only correction. No production Java/Kotlin, Engine, workflow, application data or runtime behavior changes.
+- No CloneStore, clones, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media or persisted app data changed.
+- No force-push, rebase, merge, cherry-pick, branch deletion or main write.
+- PR #4 remains OPEN + DRAFT + UNMERGED.
+
+7. STATUS
+SPEC_RECORDED. Implementation pending. Profile editor contract remains IMPLEMENTED_NOT_VERIFIED until exact-head GitHub Actions passes. Stages 8.51, 8.52 and 8.53 are now confirmed PASS on run #46657167861; downstream stages remain independently pending.
