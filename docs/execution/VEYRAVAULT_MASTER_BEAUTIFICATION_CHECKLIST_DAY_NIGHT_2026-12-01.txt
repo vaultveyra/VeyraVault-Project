@@ -1816,3 +1816,14 @@ BI. SPACES CLONE NAME READABILITY — 2026-12-01
 - Evidence: spec blob 09e9079723ffc3b94373bad79b854abbff9e1882; MainActivity commit c26c8032888279efd498e51ea1d53effa68b1594 / blob 5e1af6464a84173e1588db8d9b0af0feccf85304; contract commit 39b11ad47b2b12ea3685ec34042d749fb506d7f8 / blob cda54fd45716cf1dfe46cb498cdfb74642dde207.
 - Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered Day/Night screenshots or physical-device validation claimed.
 - No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
+
+
+BJ. COLLAPSED SPACE PREVIEW RTL/LTR OVERLAP — 2026-12-01
+[I] Replaced physical left overlap margin for subsequent preview icons with logical start/end margins.
+[I] This makes the 28dp overlapping icon stack direction-aware for Persian RTL and English LTR.
+[I] Preserved first icon, maximum three icons, 18dp overlap magnitude, order, count pill and compact-header behavior.
+[I] Extended scripts/test_spaces_cards_ui_contract.py with scoped RTL-aware margin assertions.
+[I] Specification: docs/execution/VEYRAVAULT_SPACES_COLLAPSED_PREVIEW_RTL_OVERLAP_2026-12-01.txt.
+- Evidence: spec blob 5e4dbe19482b543d1290498a982c26d8564584c4; MainActivity commit e2bd079867a164ee9906f26681064b3182af4236 / blob 030caa3c97e3f227462f35120c7b0b066e19a3f6; contract commit 93de13bd1666db459feeb6654ff202123e85fcdd / blob b731a53f8f1e216cde844d20a67beee6a18e4b17.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered RTL/LTR Day/Night screenshots or physical-device validation claimed.
+- No Clone identity/data, profile, persistence, Engine, launch orchestration, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
