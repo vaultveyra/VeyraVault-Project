@@ -6,7 +6,7 @@ PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
 Specification baseline observed: 2675e0ee358d0643f9ee760d6fc16e2563a23902.
 
 STATUS
-SPEC_RECORDED. This document is the required design/implementation authorization for one presentation-only refinement. No source changes are included in this specification commit.
+IMPLEMENTED_NOT_VERIFIED. The doc-first specification was recorded before source changes. The implementation and contract update are committed and read back; no exact-head CI/build/emulator result is yet available.
 
 1. LIVE SOURCE FINDING
 File: app/src/main/java/com/veyravault/space/ui/PermissionsActivity.java
@@ -65,3 +65,36 @@ B. Regression contract:
 Before runtime/CI validation: IMPLEMENTED_NOT_VERIFIED at most.
 Rollback only the permission result-row rendering and its local chip styling helper. Do not revert permission identity, async, PackageManager, data or security behavior.
 PR #4 remains OPEN + DRAFT + UNMERGED; base main. main remains untouched.
+
+
+7. IMPLEMENTATION RECORD — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Commits:
+- Doc-first standalone specification: f2f974080c8e0caa3e5e60a07feb0c414115fbde.
+- Authoritative execution log DOC-FIRST record: 6ef1cd58fd57aa81a11b9a29d0cb1b2511e7c502.
+- PermissionsActivity visual implementation: b7bdaf95551d8479374a83c4c32f3471e9397c92.
+- PermissionsActivity import normalization correction: c2662b63efc708928caa41b158fbd77a52dca6d1.
+- settings/detail visual contract extension: cb10bec97ca9a6b48d7b064f5e9eaa4300a814f5.
+- Contract assertion exact-string correction: 97c97a43078af546a093c3e8fa9ceacb9a717d07.
+
+Implementation:
+- PermissionsActivity now renders each completed permission result as a vertical information card on the existing semantic 15dp permission surface.
+- Permission identifiers are primary text. Only the displayed Android permission prefix "android.permission." is omitted; the original key continues to be passed to PackageManager and retained in PermissionRow.
+- Existing stateLabel wording is displayed in a separate rounded chip.
+- Exact Clone rows use accentSurface/accent to identify metadata-only evidence; host grants use successSurface/success; host not-granted state uses surfaceSecondary/textSecondary without treating absence of a grant as an error.
+- Rows use 68dp minimum height, 12dp internal padding, 6dp separation, keyboard/accessibility focus, explicit non-clickability, and the original item.contentDescription.
+- Disabled CheckBox construction and its import were removed. The read-only permission inventory does not become an interactive permission control.
+- The permission model, PackageManager reads, exact Clone identity lookup, async executor, generation guard, result ordering, loading/failure/empty states and persisted data are unchanged.
+
+Exact-branch readback:
+- PermissionsActivity blob: 2c2eefbfd5632a38dd05eb03e494032afae1dff2.
+- settings/detail visual contract blob: c92f33daf4dc6d10d45de28e2fd839124e62fc53.
+- Readback checks confirmed: CheckBox removed; row card has 68dp minimum and 12dp padding; focusable + non-clickable; existing accessible description; display-only Android prefix trim with original PackageManager check retained; Clone/host semantic palette variants; no permission mutation call introduced; contract stale disabled-row assertion replaced with new card assertions.
+- GitHub Actions workflow already invokes scripts/test_settings_detail_visual_system_contract.py; no workflow changes were made.
+- The Python contract has not been executed in this session. At the time of this record, fetch_commit_workflow_runs and combined-status query for code-contract commit 97c97a43078af546a093c3e8fa9ceacb9a717d07 returned no entries. Do not claim CI, build, instrumentation, screenshot or physical-device validation.
+
+Safety:
+- Presentation only. No PackageManager permission state, CloneStore, deniedPermissions, Clone identity, AsyncCloneRepository, permission retrieval, background worker, Engine permission enforcement, credentials, Device Admin, lock state, accounts, sessions, tokens, cookies, app data or startup behavior was changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. main untouched.
+- Rollback only permission-row rendering and local status-chip styling.
