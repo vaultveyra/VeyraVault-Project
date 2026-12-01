@@ -640,7 +640,7 @@ public class MainActivity extends BaseActivity {
             }
             TextView countPill = makePillChip(clones.size() + "+", "#E5E7EB", "#4B5563");
             if (compactHeader) {
-                countPill.setTextSize(10f);
+                countPill.setTextSize(11f);
                 countPill.setPadding(dp(6), dp(4), dp(6), dp(4));
             }
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
