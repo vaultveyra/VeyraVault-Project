@@ -991,3 +991,23 @@ Status: SPEC_RECORDED.
 - [ ] Apply minimal test-only corrections and read back both files.
 - [ ] Execute both Python contracts and inspect exact-head CI, build, instrumentation and APK audit.
 - [ ] Complete Day/Night × Persian RTL / English LTR visual review and runtime preservation checks before any VERIFIED status.
+
+
+I.6 DASHBOARD CONTRACT ARCHITECTURE ALIGNMENT — IMPLEMENTATION RECORD — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+- [x] Record the stale navigation/card assertions and approved repair in authoritative spec section 23 before code changes.
+- [x] Update scripts/test_dashboard_clocks_device_info_contract.py to verify the Dashboard-to-shared-navigation call and the five navigation targets in BaseActivity.
+- [x] Update scripts/test_dashboard_premium_design_contract.py to assert the actual hostNetworkSummary card in the existing ordered hierarchy.
+- [x] Fetch both test files back from GitHub and inspect their exact content.
+- [x] Verify each implementation commit changes only its intended test file.
+- [x] Run a 12-group JavaScript source-readback mirror: 12/12 passed. This is not execution of the Python scripts.
+- [x] Record exact-head Actions status: no run/check exists for f4bf37471356746bca3d8e0c9abd6458a80c66b2; commit status pending with zero checks.
+- [ ] Execute both Python test scripts in a verified checkout.
+- [ ] Run and inspect exact-head GitHub Actions, Release build, instrumentation and APK audit.
+- [ ] Complete four-way Day/Night × Persian RTL / English LTR screenshot review, responsive/font-scale checks and runtime preservation review.
+- Current HEAD: f4bf37471356746bca3d8e0c9abd6458a80c66b2.
+- Clock contract commit/blob: 31c7f6fd9af42218ffa9b5edec7e88c6f6177fb5 / bdeb2171f0e568681c5fd022558a42715191093d.
+- Premium contract commit/blob: f4bf37471356746bca3d8e0c9abd6458a80c66b2 / 1acd62e4ad0b301c038a868b4c1895d0f596ba6b.
+- Authoritative implementation evidence and limitations are recorded in docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 24.
+- No production/runtime files, workflow, persistence, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, network/VPN/permissions or app data changed.
+- Next: trigger exact-head Build and audit VeyraVault APK workflow and inspect every job/step. Keep Dashboard unverified until all required validation evidence is present.
