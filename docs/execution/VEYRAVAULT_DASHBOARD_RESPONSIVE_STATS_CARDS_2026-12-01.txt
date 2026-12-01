@@ -35,4 +35,7 @@ DashboardActivity currently places both statistic cards in a permanent horizonta
 8. Status remains IMPLEMENTED_NOT_VERIFIED until the contract test, Android build, screenshot matrix, and device/accessibility checks have actually run.
 
 ## Implementation record
-Pending.
+- Source implementation commit: `b7ec921df09029b52bfd8824b0e918c7576ca258`; fetched source blob: `fa8bca2f46e38177371757a65ff8f6a281e98dec`.
+- Contract test commit: `81e0b220edf7678bb015aecb642cc2cd4f524be7`; fetched test blob: `1ea8cd82d201e15ce29efa2537019132eb090237`.
+- Source and test files were fetched back from the target branch. Layout branches, order, 8dp stacked gap, and horizontal equal-weight spacing are present.
+- Status: `IMPLEMENTED_NOT_VERIFIED`. The test has not been executed; Android build, CI, screenshots, TalkBack, and physical-device validation remain pending.
