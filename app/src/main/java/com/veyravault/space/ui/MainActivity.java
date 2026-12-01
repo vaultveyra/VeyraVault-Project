@@ -1191,11 +1191,14 @@ public class MainActivity extends BaseActivity {
 
     private void showRenameDialog(final CloneStore.CloneEntry item) {
         final EditText et = new EditText(this);
+        et.setHint(fa ? "نام جدید Clone" : "New Clone name");
+        et.setSingleLine(true);
+        et.setMinHeight(dp(48));
         et.setText(item.displayName);
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.rename))
                 .setView(et)
-                .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                .setPositiveButton(fa ? "ذخیره نام" : "Save name", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
                         String n = et.getText().toString().trim();
@@ -1222,7 +1225,7 @@ public class MainActivity extends BaseActivity {
     private void showPerCloneDeviceIdentityDialog(final CloneStore.CloneEntry item) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(48), dp(32), dp(48), dp(16));
+        box.setPadding(dp(20), dp(16), dp(20), dp(12));
 
         final String[] presets = {
             fa ? "سفارشی" : "Custom",
@@ -1236,11 +1239,15 @@ public class MainActivity extends BaseActivity {
 
         final EditText brandEt = new EditText(this);
         brandEt.setHint(fa ? "برند (مثلاً Samsung)" : "Brand (e.g. Samsung)");
+        brandEt.setSingleLine(true);
+        brandEt.setMinHeight(dp(48));
         brandEt.setText(item.deviceBrand.isEmpty() ? "Samsung" : item.deviceBrand);
         box.addView(brandEt);
 
         final EditText modelEt = new EditText(this);
         modelEt.setHint(fa ? "مدل دستگاه در نشست‌ها (مثلاً Galaxy S24 Ultra)" : "Session Device Model (e.g. Galaxy S24 Ultra)");
+        modelEt.setSingleLine(true);
+        modelEt.setMinHeight(dp(48));
         modelEt.setText(item.deviceModel);
         box.addView(modelEt);
 
@@ -1262,8 +1269,8 @@ public class MainActivity extends BaseActivity {
         }
 
         new AlertDialog.Builder(this)
-                .setTitle(fa ? ("اطلاعات پروفایل دستگاه برای " + item.displayName + " (فضای " + item.getSpaceNumber() + ")")
-                             : ("Saved Device Profile for " + item.displayName))
+                .setTitle(fa ? ("پروفایل دستگاه برای " + item.displayName + " (فضای " + item.getSpaceNumber() + ")")
+                             : ("Device profile for " + item.displayName))
                 .setView(box)
                 .setPositiveButton(fa ? "ذخیره اطلاعات پروفایل" : "Save Profile Metadata", new DialogInterface.OnClickListener() {
                     @Override
