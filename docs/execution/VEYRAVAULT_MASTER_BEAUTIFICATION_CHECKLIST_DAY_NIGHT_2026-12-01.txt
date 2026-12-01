@@ -1237,3 +1237,11 @@ N. GLOBAL ENVIRONMENT BILINGUAL INPUT HINTS — 2026-12-01
 - Structural GitHub readback PASS. Python contract execution, exact-head CI/build, Light/Dark × RTL/LTR screenshots, API 21/27 and physical device: NOT VERIFIED.
 - Profile precedence, validation, field order, layout styling, repository calls, CloneStore, Engine, hooks, GPS, permissions, VPN/network and persisted settings unchanged.
 - Page status: IMPLEMENTED_NOT_VERIFIED; do not mark Global Environment complete.
+
+
+O. GLOBAL ENVIRONMENT VISUAL CONTRACT STALE SPACING ASSERTIONS — 2026-12-01
+[I] Root cause found by exact GitHub source comparison: four geometry assertions in the shared detail visual contract described obsolete values/nonexistent locationTitle view, while production currently uses a shared addEnvironmentCardHeading() helper.
+[I] Corrected only scripts/test_secondary_detail_visual_system_contract.py to assert actual dp geometry and the real localized shared heading helper. No production source changed.
+- Spec: docs/execution/VEYRAVAULT_GLOBAL_ENVIRONMENT_VISUAL_CONTRACT_SPACING_FIX_2026-12-01.txt; spec result recorded.
+- Contract commit: 1f43967bd551dd270955d692d38f29cba0fc176e; readback blob 6c64ecf3dd2957acf45c37d05a1a06c4f9a09904.
+- Structural readback PASS. Python contract execution and exact-head CI remain pending; do not mark VERIFIED.
