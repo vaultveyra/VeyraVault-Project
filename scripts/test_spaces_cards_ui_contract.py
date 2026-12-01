@@ -41,8 +41,16 @@ assert "private View buildCloneCell(" in source
 # Responsive, density-independent card and clone-grid dimensions.
 assert "card.setPadding(dp(18), dp(16), dp(18), dp(16))" in source
 assert "card.setElevation(dp(2))" in source
-assert "grid.setColumnCount(3)" in source
-assert "getDisplayMetrics().widthPixels - dp(64)) / 3" in source
+grid_contract_start = source.index("                GridLayout grid = new GridLayout(this);")
+grid_contract_end = source.index("                card.addView(grid);", grid_contract_start)
+grid_contract = source[grid_contract_start:grid_contract_end]
+assert "int availableWidth = getAvailableSpacesContentWidth(68);" in grid_contract
+assert "int minimumTileWidth = dp(112);" in grid_contract
+assert "int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));" in grid_contract
+assert "grid.setColumnCount(columnCount);" in grid_contract
+assert "int cellWidth = Math.max(dp(1), availableWidth / columnCount);" in grid_contract
+assert "grid.setColumnCount(3)" not in grid_contract
+assert "getDisplayMetrics().widthPixels - dp(64)) / 3" not in grid_contract
 assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in source
 assert "new LinearLayout.LayoutParams(dp(28), dp(28))" in source
 
