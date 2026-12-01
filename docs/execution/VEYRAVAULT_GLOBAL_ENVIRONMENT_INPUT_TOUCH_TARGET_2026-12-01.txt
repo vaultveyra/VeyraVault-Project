@@ -1,0 +1,32 @@
+VEY RAVA VAULT GLOBAL ENVIRONMENT INPUT TOUCH TARGET POLISH
+Date: 2026-12-01
+Work item: Beautification checklist item 65
+Status: SPEC_RECORDED
+
+1. Finding and rationale
+The GlobalEnvironmentActivity shared styleEnvironmentInput(EditText) applies semantic foreground, muted hint color, 14sp text, 14dp/10dp padding and a theme-aware rounded secondary-surface background. Unlike ProfileDocumentEditorActivity.styleProfileInput, it does not explicitly set a 48dp minimum height. This shared helper is used by the Global device metadata fields and the Global Locale/Time Zone field builder. The result relies on platform/theme intrinsic EditText sizing rather than the project's explicit touch/readability baseline.
+
+2. Requirement
+Add input.setMinHeight(dp(48)) to GlobalEnvironmentActivity.styleEnvironmentInput(EditText). Keep the existing foreground/hint colors, typography, padding, single-line policy, rounded surface, field ordering and all labels/hints unchanged. Because the helper is shared, both metadata inputs and Locale/Time Zone inputs must receive the same minimum height.
+
+3. Constraints / non-goals
+- UI-only change. Do not alter validation, field values, profile resolution, persistence, async repository calls, save/reset sequencing, location hooks, Master GPS, or Engine behavior.
+- Do not change CloneStore, SharedPreferences keys/data, Clone identity/data, profiles' meaning, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior.
+- Do not change day/night palette colors or theme resources.
+- Do not modify main; work only on feat/veyra-vault-product-foundation.
+- PR #4 must remain open, Draft, unmerged, based on main.
+- Follow spec-first workflow: this specification is committed and read back before production implementation.
+
+4. Acceptance criteria
+A. styleEnvironmentInput contains exactly one explicit input.setMinHeight(dp(48)); call.
+B. The shared helper continues to use UiPalette.textPrimary(this), UiPalette.muted(this), UiPalette.surfaceSecondary(this), the existing 14sp text and existing padding/background.
+C. Both the four device metadata fields and the common Global Locale/Time Zone field builder continue to call styleEnvironmentInput.
+D. scripts/test_global_environment_persistence_ui_contract.py gains scoped assertions for the 48dp target and preserved semantic style.
+E. No persistence or runtime behavior changes.
+F. Read back the spec, source, test, checklist and roadmap at the final exact feature-branch HEAD.
+G. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution/CI/build/rendered UI/device evidence is available.
+
+5. Verification plan
+- Static source readback at exact HEAD.
+- Add source-contract assertions; do not claim they passed unless executed.
+- CI, APK build, screenshot/rendered UI, TalkBack and physical-device validation are separate evidence and remain pending unless independently observed.
