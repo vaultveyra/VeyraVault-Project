@@ -1,0 +1,233 @@
+VEYRAVAULT — MASTER PRODUCT-WIDE BEAUTIFICATION CHECKLIST
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: KEEP OPEN + DRAFT + UNMERGED; base main. Never modify main.
+Purpose: Single running checklist for the complete application redesign. This continues the approved unified visual system and the work already recorded; it does NOT restart the design or replace existing page specifications.
+
+STATUS LEGEND
+[ ] NOT_STARTED
+[~] IN_PROGRESS
+[S] SOURCE_REVIEWED (source structure/tokens found; NOT proof of visual completion)
+[I] IMPLEMENTED_NOT_VERIFIED (code changes recorded; exact-head build/screenshots not yet verified)
+[V] VERIFIED (only use with exact evidence: source review, automated test, build, screenshot, or device; name the evidence)
+Do not mark an entire page complete merely because one component exists. For every screen, track Day and Night separately. A page is VISUALLY_COMPLETE only when both Day and Night, Persian RTL and English LTR, responsive layout, and functional-preservation checks are verified.
+
+A. APPROVED WHOLE-PRODUCT DESIGN RULES
+[S] Existing unified visual-system specification reviewed: docs/execution/VEYRAVAULT_UNIFIED_PRODUCT_WIDE_VISUAL_SYSTEM_2026-11-30.txt.
+[S] Existing source audit reviewed: docs/execution/VEYRAVAULT_PRODUCT_WIDE_UI_SOURCE_AUDIT_2026-11-30.txt.
+[S] Shared semantic UiPalette / Light-Dark token names exist in reviewed source. Pixel rendering still needs screenshot verification.
+[S] Shared five-destination navigation source presence confirmed on all five primary destinations: Dashboard / Spaces / Add (+) / VPN / Settings.
+[S] Shared detail-header source presence confirmed on reviewed detail pages; page-specific header composition remains allowed.
+[S] Persian RTL / English LTR handling is present in reviewed shared structures; per-screen visual proof remains outstanding.
+[S] Wave/brand shield header, vector icon family, language and authenticated quick-lock actions are present in reviewed source.
+[S] Settings Hub retains a future Backup & Restore placeholder.
+[ ] Compare current implementation against the user's previously supplied Day and Night visual reference screenshots; preserve those references as the governing look.
+[ ] Establish one shared semantic token map for canvas, elevated surface, secondary surface, primary/secondary text, primary/secondary accent, border/divider, selected, disabled, success, warning, error, overlay and navigation.
+[ ] Verify identical spacing scale, typography hierarchy, card radius, border/elevation, icon size/stroke, button geometry, field geometry, section spacing and state feedback in Day and Night.
+[ ] Verify system bars, dialogs, bottom sheets, popups, dropdowns, text fields, switches, checkboxes, chips, progress, empty/loading/error/retry states in both themes.
+[ ] Verify theme selection persists and updates all screens immediately without restart, stale colors or Activity-specific theme drift.
+[ ] Verify 48dp minimum interactive targets, TalkBack descriptions/focus order, font scaling and narrow-screen layout.
+[ ] No emoji as primary action icons; use bundled semantic vector assets. No remote images/fonts, large bitmap backgrounds, heavy blur or new decorative dependencies.
+[ ] No inert visible controls, fabricated live status, or visual changes that alter actual app behavior.
+
+B. PAGE-BY-PAGE MASTER CHECKLIST
+For each row, Day and Night must be checked independently and must also pass Persian RTL + English LTR. Status in this file records current evidence, not aspiration.
+
+B1. Primary application destinations
+DashboardActivity:
+[S] Existing Dashboard source and semantic UiPalette usage inspected; Tehran/New York clocks, status summaries, Clone count and shortcuts exist.
+[I] Existing brand hero and status/card visual refinements are recorded in prior execution notes; exact-head screenshots/build remain unverified.
+[ ] DAY visual review and final polish.
+[ ] NIGHT visual review and final polish.
+[ ] RTL + LTR, narrow width, font scale and all real data/actions verified.
+[ ] Dashboard final screenshot evidence recorded.
+
+MainActivity / Spaces:
+[S] Source inventory and shared five-tab navigation presence recorded in product-wide source audit.
+[I] Prior Spaces affordance/card/icon visual work recorded in VEYRAVAULT_SPACES_AFFORDANCE_POLISH_2026-11-30.txt; not final visual verification.
+[ ] DAY visual review and final polish.
+[ ] NIGHT visual review and final polish.
+[ ] RTL + LTR, responsive grid, exact Clone identity, overflow/actions and states verified.
+[ ] Spaces final screenshot evidence recorded.
+
+AddAppActivity / Add (+):
+[S] Shared five-tab navigation source presence recorded.
+[I] Responsive Add grid, background scan/loading and related visual changes are recorded; verify exact HEAD and behavior.
+[ ] DAY visual review and final polish.
+[ ] NIGHT visual review and final polish.
+[ ] RTL + LTR, scan/loading/error/empty, search, selection, batch and single-clone actions verified; no black/blank initial page.
+[ ] Add final screenshot evidence recorded.
+
+VpnStatusActivity:
+[S] Shared five-tab navigation and truthful system VPN state approach recorded.
+[I] VPN status/visual work recorded in VEYRAVAULT_VPN_TRUTHFUL_STATUS_AND_VISUAL_POLISH_2026-11-30.txt; exact-head verification outstanding.
+[ ] DAY visual review and final polish.
+[ ] NIGHT visual review and final polish.
+[ ] RTL + LTR and truthful active/inactive/unknown states verified; no fake tunnel/connect action.
+[ ] VPN final screenshot evidence recorded.
+
+SettingsHubActivity:
+[S] Shared five-tab navigation, language and authenticated quick-lock actions; expandable groups and future Backup & Restore placeholder are present in reviewed source.
+[I] Settings row interaction and security-control refinements recorded in page-specific execution notes; final screenshots/build outstanding.
+[ ] DAY visual review and final polish.
+[ ] NIGHT visual review and final polish.
+[ ] RTL + LTR, language, System/Light/Dark appearance, instant-lock behavior, groups, routes and placeholder truthfulness verified.
+[ ] Settings Hub final screenshot evidence recorded.
+
+B2. Settings and detail pages
+SecuritySettingsActivity:
+[S] Shared detail header and semantic palette source presence reviewed.
+[I] Security control visual polish recorded in VEYRAVAULT_SECURITY_CONTROLS_VISUAL_POLISH_2026-12-01.txt; exact-head verification outstanding.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR and real PIN/Pattern, lockout, Device Admin, anti-uninstall and timeout behavior preserved and verified.
+
+SecurityLockActivity:
+[S] Focused PIN/Pattern gate source reviewed; no five-tab navigation/bypass.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR, keyboard, errors, focus, authentication and lockout preserved and verified.
+
+PermissionsActivity:
+[S] Shared detail header and read-only inventory source reviewed.
+[I] Read-only row refinement recorded in VEYRAVAULT_PERMISSIONS_READONLY_ROW_VISUAL_REFINEMENT_2026-12-01.txt; final theme screenshots outstanding.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR, read-only truthfulness and exact Clone context verified.
+
+PendingReservationsActivity:
+[S] Shared detail header/source inventory reviewed.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR; INSTALLED/ABSENT/UNKNOWN states and explicit safe release rules preserved.
+
+GlobalEnvironmentActivity:
+[S] Shared detail header/source inventory reviewed.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR; metadata-only values clearly labeled and no unsupported runtime application implied.
+
+ProfileDocumentEditorActivity — Global scope:
+[S] Branded wave header, scope identity, search/categories and resolver contract reviewed.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR; Global scope, field labels, save/reset/inherit/effective states and persistence verified.
+
+ProfileDocumentEditorActivity — exact Clone scope:
+[S] Exact Clone display name/package/Space identity and Clone -> Global -> System resolution source reviewed.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR; per-Clone scope and settings remain bound to exact packageName + userId and are not confused with Global.
+
+CloneEnvironmentProfileActivity:
+[S] Compatibility/delegation route source reviewed; canonical editor remains ProfileDocumentEditorActivity.
+[ ] DAY route/state review.
+[ ] NIGHT route/state review.
+[ ] Exact identity validation and delegation verified; do not build a competing second editor.
+
+SetLocationActivity:
+[S] Compact map-focused brand/back bar and location surface source reviewed.
+[I] Header alignment refinement recorded in VEYRAVAULT_SET_LOCATION_DETAIL_HEADER_UNIFICATION_2026-12-01.txt.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR; map/pin/coordinate/preset/save/reset and scoped location behavior verified.
+
+B3. Diagnostics, compatibility and product information
+AppCompatibilityDiagnosticsActivity:
+[S] Shared detail header/source inventory reviewed.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR and evidence-based capability reporting verified.
+
+CompatibilityReportActivity:
+[S] Shared detail header/source inventory reviewed.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR, report readability and truthful capability states verified.
+
+CloneIdentityDiagnosticsActivity:
+[S] Source inventory reviewed.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR and privacy-safe exact Clone identity display verified.
+
+AboutActivity:
+[S] Shared detail header/source inventory reviewed.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR and brand/version/legal text readability verified.
+
+AppIconNameActivity:
+[S] Shared detail header/source inventory reviewed.
+[ ] DAY visual review.
+[ ] NIGHT visual review.
+[ ] RTL + LTR; real launcher icon/name action and confirmation behavior verified.
+
+B4. Shared and transient UI surfaces
+[ ] Shared app bars, wave headers, back controls, brand mark and contextual action slots — Day.
+[ ] Shared app bars, wave headers, back controls, brand mark and contextual action slots — Night.
+[ ] Five-tab bottom navigation — Day and Night, selected/unselected/pressed states and Add (+) emphasis.
+[ ] Dialogs, confirmation prompts, action sheets and popup menus — Day and Night.
+[ ] Text inputs, search, dropdowns, switches, checkboxes, radio controls, chips and sliders — Day and Night.
+[ ] Loading, empty, error, retry, disabled, selected, expanded and success states — Day and Night.
+[ ] Keyboard-visible, scroll, edge-to-edge/system bars, rotation/recreation and process restore states — Day and Night.
+
+C. VISUAL QA MATRIX — REQUIRED FOR EVERY PAGE
+Each page must be reviewed in all four combinations before visual completion:
+[ ] Day + Persian RTL
+[ ] Day + English LTR
+[ ] Night + Persian RTL
+[ ] Night + English LTR
+[ ] Narrow screen / Huawei DUB-LX1-compatible layout constraints
+[ ] Larger font scale and long translated strings
+[ ] Screenshot reviewed for clipping, contrast, overflow, spacing, alignment, icon consistency and visual rhythm
+[ ] Functional callback/data/state contract checked after visual changes
+
+D. AUTOMATED / BUILD / DEVICE VERIFICATION
+[ ] Run all existing source-contract tests at exact current HEAD.
+[ ] Add focused tests for visual tokens/theme mapping and functional markers where needed; never weaken assertions.
+[ ] Run Android instrumentation suite; record executed/passed/failed/skipped counts.
+[ ] Run configured API 21 and API 27 compatibility gates.
+[ ] Run source/security audit.
+[ ] Build Release APK at exact current HEAD.
+[ ] Audit APK contents/manifest/permissions and confirm no unexpected dependency or permission changes.
+[ ] Verify APK v2/v3 signature where signing is configured.
+[ ] Capture screenshot matrix for every page group in Day/Night and RTL/LTR.
+[ ] Review performance: first useful frame, no main-thread I/O, no freeze/black page, smooth scrolling, bounded rendering.
+[ ] Real device validation is recorded separately from repository/CI evidence; never claim it occurred without evidence.
+
+E. FUNCTIONAL PRESERVATION — HARD GATES
+[ ] CloneStore, clone identities, pending ID reservations and app-private data untouched by visual-only work.
+[ ] Accounts, credentials, sessions, cookies, tokens and media untouched.
+[ ] Engine install/launch/uninstall order and repository transaction semantics unchanged.
+[ ] Profile precedence remains Clone field override -> Global fallback -> System/default.
+[ ] Metadata-only or stored values are not labeled APPLIED without actual supported adapter and target-Clone readback.
+[ ] Permissions, authentication, lockout, Device Admin and fail-closed behavior unchanged.
+[ ] VPN reports Android system VPN state only; no false VeyraVault VPN tunnel claim.
+[ ] Location remains correctly scoped; no host-process spoofing or fabricated location.
+[ ] All I/O, package scans, network work, Engine and database work remain off main thread.
+[ ] Existing errors remain visible/recoverable; no corruption/read failure is silently rendered as empty data.
+
+F. EXECUTION ORDER
+1. Keep this master checklist and existing unified visual specification authoritative.
+2. Finish the previously started page work without discarding existing implementations: Settings/Global/Clone refinements and the already recorded Spaces/Add/VPN/Permissions/Security/Location work.
+3. Build and verify the shared Day/Night semantic visual layer across all current components.
+4. Complete each primary page in order: Dashboard -> Spaces -> Add (+) -> VPN -> Settings.
+5. Complete detail/editor pages in order: Global Environment -> Global Profile -> Clone Profile -> Set Location -> Security Settings -> Permissions -> Pending Reservations -> Diagnostics/Compatibility -> About/App Icon.
+6. Run the complete four-way Day/Night + RTL/LTR screenshot matrix for every page.
+7. Run exact-head tests, build, APK audit/signature and device compatibility gates.
+8. Only after every page is complete, present the integrated whole-app result. Do not call the whole app redesigned while any page/theme matrix remains unchecked.
+
+G. CURRENT CHECKPOINT — 2026-12-01
+- The product-wide visual specification and 2026-11-30 source audit have been read. Source audit confirms shared navigation, semantic palette token pairs, shared language/quick-lock actions, detail headers, focused lock gate and backup placeholder.
+- Prior screen-specific visual changes are recorded in their execution TXT files; these are IMPLEMENTED_NOT_VERIFIED unless the exact relevant evidence is added here.
+- No page currently has a complete verified Day + Night + RTL + LTR screenshot matrix in this master checklist.
+- Dashboard-specific spec was added at docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt. This master checklist now governs whole-product sequencing; Dashboard remains one page slice, not the whole redesign.
+- Current HEAD before this checklist commit: 9e11f8762fde9e88a4648daf1b12b20be64603ee.
+- Latest exact-head CI/build and screenshots have not been verified in this work segment.
+- PR #4 must remain OPEN + DRAFT + UNMERGED. main untouched.
+- No user data, CloneStore, reservation, account, session, credential, token, cookie, media or Engine state was modified.
+
+NEXT ACTION
+Continue from the current branch and existing page work. First inspect the current exact HEAD and the existing shared theme implementation. Do not start a parallel competing redesign system. Implement/verify the Day/Night design tokens and finish the next bounded page slice; update this checklist after each slice with evidence and exact commit/file references.
