@@ -13,19 +13,27 @@ assert 'clock.setFormat24Hour("HH:mm:ss")' in source
 assert 'clock.setFormat12Hour("h:mm:ss a")' in source
 assert 'clock.setFormat24Hour("hh:mm:ss a")' not in source
 
-# Responsive layout must protect the live clock strings on narrow screens and enlarged text.
-assert "float screenWidthDp = getResources().getDisplayMetrics().widthPixels" in source
-assert "float fontScale = getResources().getConfiguration().fontScale;" in source
-assert "screenWidthDp <= 380f || fontScale >= 1.25f" in source
-assert "clocks.setOrientation(stackClockCards" in source
-assert "? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL" in source
-clock_layout = source.split("// Keep both live clocks side-by-side", 1)[1].split(
-    "root.addView(clocks);", 1
+# Responsive layout uses measured Dashboard content width; display metrics are fallback only.
+assert "initialDisplayWidthDp = getResources().getDisplayMetrics().widthPixels" in source
+assert "initialFontScale >= 1.25f" in source
+assert "initialDisplayWidthDp <= 380f" in source
+assert "root.addOnLayoutChangeListener(" in source
+assert "if ((right - left) == (oldRight - oldLeft)) return;" in source
+assert "int availableWidth = root.getWidth()" in source
+assert "root.getPaddingLeft() - root.getPaddingRight()" in source
+assert "availableWidth <= dp(380)" in source
+assert "getResources().getConfiguration().fontScale >= 1.25f" in source
+assert "applyResponsiveDashboardPairLayout(\n                    clocks, tehranClock, newYorkClock, compact);" in source
+assert "applyResponsiveDashboardPairLayout(\n                    stats, cloneCard, spaceCard, compact);" in source
+assert "screenWidthDp" not in source
+
+clock_layout = source.split("LinearLayout clocks = new LinearLayout(this);", 1)[1].split(
+    "root.addView(clocks,", 1
 )[0]
-assert "ViewGroup.LayoutParams.MATCH_PARENT" in clock_layout
-assert "nyStackedLp.topMargin = dp(8);" in clock_layout
-assert clock_layout.count("0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f") == 2
-assert clock_layout.index('"Asia/Tehran"') < clock_layout.index('"America/New_York"')
+assert 'clockCard(fa ? "تهران" : "Tehran", "Asia/Tehran", fa, true)' in clock_layout
+assert 'clockCard(fa ? "نیویورک" : "New York"' in clock_layout
+assert '"America/New_York"' in clock_layout
+assert "applyResponsiveDashboardPairLayout(" in clock_layout
 
 # Periodic date refresh is foreground-only and lifecycle-safe.
 assert "scheduleDateRefreshTasks();" in source
@@ -35,22 +43,38 @@ assert "for (Runnable task : dateRefreshTasks) dateRefreshHandler.removeCallback
 clock_card = source.split("private View clockCard(", 1)[1].split("private int dp(", 1)[0]
 assert "dateRefreshHandler.postDelayed(refreshTask, 60_000L);" not in clock_card
 
-# Dashboard statistics cards adapt to narrow windows and enlarged system text.
-stats_layout = source.split("LinearLayout stats = new LinearLayout(this);", 1)[1].split(
-    "root.addView(stats);", 1
+# Clock and statistics rows move existing Views between compact and roomy layouts.
+pair_layout = source.split("private void applyResponsiveDashboardPairLayout(", 1)[1].split(
+    "private android.graphics.drawable.GradientDrawable dashboardCardBackground()", 1
 )[0]
-assert "boolean stackStatsCards = screenWidthDp <= 380f || fontScale >= 1.25f;" in stats_layout
-assert "stats.setOrientation(stackStatsCards" in stats_layout
-assert "? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL" in stats_layout
-assert "ViewGroup.LayoutParams.MATCH_PARENT" in stats_layout
-assert "spaceParams.topMargin = dp(8);" in stats_layout
-assert "spaceParams.setMarginStart(dp(10));" in stats_layout
-assert stats_layout.count("0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f") == 2
+for marker in (
+    "int wantedOrientation = compact ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL;",
+    "if (row.getOrientation() == wantedOrientation && row.getChildCount() == 2) return;",
+    "row.removeAllViews();",
+    "row.setOrientation(wantedOrientation);",
+    "View first",
+    "View second",
+    "ViewGroup.LayoutParams.MATCH_PARENT",
+    "secondParams.topMargin = dp(8);",
+    "0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f",
+    "secondParams.setMarginStart(dp(10));",
+):
+    assert marker in pair_layout, f"Dashboard responsive pair helper missing: {marker}"
+assert "new TextClock(" not in pair_layout
+assert "statCard(" not in pair_layout
+
+# Dashboard statistics cards use the exact same measured-width helper and preserve count views/order.
+stats_layout = source.split("LinearLayout stats = new LinearLayout(this);", 1)[1].split(
+    "root.addView(stats,", 1
+)[0]
+assert "final LinearLayout cloneCard = statCard(fa ? \"تعداد کلون‌ها\" : \"Clones\", \"…\");" in stats_layout
+assert "final TextView cloneCount = (TextView) cloneCard.getChildAt(0);" in stats_layout
+assert "final LinearLayout spaceCard = statCard(fa ? \"تعداد فضاها\" : \"Spaces\", \"…\");" in stats_layout
+assert "final TextView spaceCount = (TextView) spaceCard.getChildAt(0);" in stats_layout
+assert "applyResponsiveDashboardPairLayout(\n                stats, cloneCard, spaceCard, initiallyCompactDashboardRows);" in stats_layout
 assert stats_layout.index('fa ? "تعداد کلون‌ها" : "Clones"') < stats_layout.index(
     'fa ? "تعداد فضاها" : "Spaces"'
 )
-assert "final TextView cloneCount = (TextView) cloneCard.getChildAt(0);" in stats_layout
-assert "final TextView spaceCount = (TextView) spaceCard.getChildAt(0);" in stats_layout
 
 # Host VPN/network status is refreshed when Dashboard returns to foreground.
 assert "private TextView hostNetworkSummary;" in source
