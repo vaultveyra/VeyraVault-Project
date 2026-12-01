@@ -763,3 +763,19 @@ X.17 PACKAGE-MANAGER / WORKER LOCK-ORDER SOURCE CONTRACT — STAGE 8.51 SPECIFIC
 [ ] No lock correction until a separate reviewed design proves safe iteration and concurrent package mutation semantics.
 Status: SPECIFIED / IN PROGRESS; no production Engine/package-manager behavior changed.
 Safety: read-only audit + isolated synthetic fixture only; no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+
+X.17 IMPLEMENTATION UPDATE — STAGE 8.51
+[S] Re-read pinned BPackageManagerService.java and confirmed deleteUser(mPackages) -> uninstallPackageAsUser(mInstallLock -> mPackages), plus installPackageAsUser(mInstallLock) -> installPackageAsUserLocked(mPackages).
+[I] Added read-only audit_package_manager_lock_order(workspace) to prepare_workspace.py; it runs after immutable Engine pin verification and Stage 8.50 audit.
+[I] Added scripts/test_stage_8_51_package_manager_lock_order.py with positive/negative source fixtures and bounded two-thread opposing-order / consistent-order model fixtures.
+[I] Added Stage 8.51 test invocation to .github/workflows/build-and-audit.yml.
+[ ] GitHub readback of every changed file and latest PR head.
+[ ] Execute Stage 8.51 fixture and source audit on exact PR HEAD.
+[ ] Execute Stage 8.49, 8.50, 8.48 and 8.20 tests on exact PR HEAD.
+[ ] Verify a PR workflow run, Android AIDL/Gradle compile and Android build.
+[ ] Complete full cross-service lock acquisition/callback/re-entry inventory.
+[ ] Runtime deadlock reproduction and reviewed lock-order correction remain separate; no correction is authorized here.
+Status: IMPLEMENTED_NOT_VERIFIED; synthetic model is not Android runtime proof.
+Safety: no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
