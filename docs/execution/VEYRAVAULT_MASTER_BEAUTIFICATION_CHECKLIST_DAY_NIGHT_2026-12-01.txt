@@ -1309,3 +1309,20 @@ U. DASHBOARD / SETTINGS HUB / GLOBAL ENVIRONMENT CROSS-SCREEN AUDIT — 2026-12-
 - Audit: docs/execution/VEYRAVAULT_DASHBOARD_SETTINGS_GLOBAL_CROSS_SCREEN_AUDIT_2026-12-01.txt; readback blob 5b67797e098ba3dd2bd8ed5e15a911f97743009d.
 - Source blobs: SettingsHub 60239fa5eba073ca14002c41f343d64a028788a5; Dashboard 6f3b968dc5c3120c5f2c79a13e721fdd06b467f4; Global Environment ce9f4df34d4896c1efbb47e118a7d2f2c8005bed.
 - This is source audit only. All three pages remain IMPLEMENTED_NOT_VERIFIED pending tests, exact-head CI/build and Light/Dark x Persian/English screenshots/device validation.
+
+
+V. CROSS-SCREEN AUDIT COMPLETED / VERIFICATION QUEUE — 2026-12-01
+[I] Completed source-level consistency audit of Dashboard, Settings Hub and Global Environment; see section U and docs/execution/VEYRAVAULT_DASHBOARD_SETTINGS_GLOBAL_CROSS_SCREEN_AUDIT_2026-12-01.txt.
+[I] Reconfirmed Dashboard 24-hour/12-hour clock patterns in current source: HH:mm:ss and h:mm:ss a. The earlier stale note in section I is superseded by implementation evidence in section J and current source readback.
+[I] Reconfirmed Dashboard date-refresh lifecycle implementation: schedule in onResume, cancel in onPause, retain onDestroy cleanup; see section L.
+[ ] Execute scripts/test_dashboard_clocks_device_info_contract.py and all other source-contract tests against exact current HEAD; no execution claim from source readback.
+[ ] Run exact-head Actions CI, Android instrumentation and Release APK build/audit; prior runs on older SHAs are not current-head evidence.
+[ ] Capture and review all page screenshots in Light/Dark x Persian RTL/English LTR, including narrow-width and larger-font layouts.
+[ ] Validate real app behavior and accessibility on physical Android device; emulator/structural source review is not device verification.
+[ ] Only after evidence is collected, update each page to VERIFIED; until then preserve IMPLEMENTED_NOT_VERIFIED.
+NEXT EXECUTION ORDER
+1. Keep PR #4 OPEN + DRAFT + UNMERGED; do not touch main.
+2. Finish remaining source audits and page-specific contracts without speculative redesign.
+3. When workflow execution is available, run the focused and full exact-head validation; diagnose the first real failure rather than retrying stale SHAs.
+4. Collect four-way screenshot matrix and physical-device evidence.
+5. Present integrated whole-app completion only after all page/theme/locale/functional gates are evidenced.
