@@ -256,3 +256,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Calculated light contrast after correction: muted 4.78:1 on page and 4.51:1 on secondary surface; success 4.75:1 on success surface and 4.59:1 on secondary surface.
 - Status: IMPLEMENTED_NOT_VERIFIED. The Python contract has not been executed; no exact-head CI/build, rendered theme/locale screenshots, TalkBack or device validation has occurred.
 - Next: verify current branch/PR state, read back updated master checklist and roadmap, then continue remaining page-specific audits. Do not mark any page or whole-app beautification complete without the four-way screenshot and functional evidence.
+
+
+18. SHARED FIVE-TAB NAVIGATION RESPONSIVE LABEL WIDTH — 2026-12-01
+- Exact source audit found the equal-width five-tab navigation labels used wrap-content width without an ellipsize policy. This could overflow the item width on narrow screens or at increased font scale.
+- Spec-first correction: docs/execution/VEYRAVAULT_SHARED_BOTTOM_NAV_LABEL_RESPONSIVE_WIDTH_2026-12-01.txt.
+- Constrained label TextViews to MATCH_PARENT width within each weighted item and added END ellipsizing. Full localized accessibility names, 60dp touch targets, focus/selection/click behavior, five destinations and order are retained.
+- Added scripts/test_shared_bottom_navigation_visual_contract.py; source, test and spec were fetched back from GitHub.
+- Evidence: source commit e0b9e86672910ffec9719ef5f3db719a3326df64; test commit 50573cd6b73a6d1fe2c1968c81a9058b2df7daab.
+- Status: IMPLEMENTED_NOT_VERIFIED. The Python test has not run; narrow-width/font-scale rendering, four-way screenshots, TalkBack, exact-head CI/build and physical-device validation remain pending.
+- No navigation routing, authentication, Clone/runtime data, Engine, profile, VPN, location or persistence behavior changed.
