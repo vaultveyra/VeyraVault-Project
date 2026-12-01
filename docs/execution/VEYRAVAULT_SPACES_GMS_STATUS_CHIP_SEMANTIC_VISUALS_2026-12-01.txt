@@ -1,0 +1,33 @@
+VEYRA VAULT — SPACES GMS STATUS CHIP SEMANTIC VISUALS
+Date: 2026-12-01
+Scope: GMS status chip appearance in MainActivity.buildSpaceCard only.
+Target branch: feat/veyra-vault-product-foundation
+Governance: PR #4 remains open, Draft, unmerged, based on main.
+
+1. FINDING
+The GMS chip has distinct text for pending/error (GMS … / GMS ?), enabled (GMS ✓) and disabled (GMS +), but all states inherit the same generic blue pill styling from makePillChip. This weakens at-a-glance status recognition and does not use the shared semantic status palette.
+
+2. REQUIREMENT
+- Preserve the existing text labels, click behavior, queued Engine calls, verification/readback, failure handling and enabled/disabled interaction state.
+- Give the chip three visual states:
+  * pending/unknown: warningSurface + warning text;
+  * enabled/confirmed: successSurface + success text;
+  * disabled/confirmed: surfaceSecondary + textSecondary.
+- Use a rounded GradientDrawable with a 1dp semantic border and 12dp corner radius.
+- Preserve current text size, compact-header padding, margins and layout.
+- Apply the correct appearance immediately for pending, after initial Engine readback, after successful toggle, and after recovery readback; retain unknown styling if a readback fails.
+- Extend scripts/test_spaces_cards_ui_contract.py to assert each state-to-semantic-palette mapping and all existing Engine operations.
+- Do not use color alone: retain existing textual GMS state labels.
+
+3. ACCEPTANCE
+- Each confirmed state maps to its semantic palette role.
+- Pending/error remains visually distinct from enabled/disabled.
+- Existing GMS text, Engine queue, toggling, failure recovery and status feedback remain unchanged.
+- No change to clone identity, persisted configuration or Engine semantics.
+
+4. SAFETY
+No changes to CloneStore, clone/profile data, accounts, credentials, sessions, tokens, cookies, media, Engine behavior, permissions, VPN/network, persistence, app package, signing or workflow dispatch.
+
+5. EXECUTION
+Spec-first; fetch this specification back before implementation; update source and existing Spaces card contract; update master checklist and roadmap; final exact-head readback.
+Status: SPEC_RECORDED_PENDING_IMPLEMENTATION
