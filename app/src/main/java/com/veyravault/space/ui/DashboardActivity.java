@@ -167,36 +167,23 @@ public class DashboardActivity extends BaseActivity {
         pageTitleRow.addView(rightRule, new LinearLayout.LayoutParams(0, dp(1), 1f));
         root.addView(pageTitleRow);
 
-        // Keep both live clocks side-by-side on roomy screens, but stack them when
-        // narrow width or enlarged accessibility text could squeeze the 12-hour clock string.
-        LinearLayout clocks = new LinearLayout(this);
-        float screenWidthDp = getResources().getDisplayMetrics().widthPixels
+        // Display metrics are only a temporary first-layout fallback. The measured
+        // root width below becomes authoritative for narrow/split-screen windows.
+        float initialDisplayWidthDp = getResources().getDisplayMetrics().widthPixels
                 / getResources().getDisplayMetrics().density;
-        float fontScale = getResources().getConfiguration().fontScale;
-        boolean stackClockCards = screenWidthDp <= 380f || fontScale >= 1.25f;
-        clocks.setOrientation(stackClockCards
-                ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        float initialFontScale = getResources().getConfiguration().fontScale;
+        boolean initiallyCompactDashboardRows = initialDisplayWidthDp <= 380f
+                || initialFontScale >= 1.25f;
+        LinearLayout clocks = new LinearLayout(this);
         clocks.setGravity(android.view.Gravity.CENTER_VERTICAL);
         clocks.setPadding(0, dp(6), 0, dp(4));
         View tehranClock = clockCard(fa ? "تهران" : "Tehran", "Asia/Tehran", fa, true);
         View newYorkClock = clockCard(fa ? "نیویورک" : "New York",
                 "America/New_York", fa, false);
-        if (stackClockCards) {
-            clocks.addView(tehranClock, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            LinearLayout.LayoutParams nyStackedLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            nyStackedLp.topMargin = dp(8);
-            clocks.addView(newYorkClock, nyStackedLp);
-        } else {
-            clocks.addView(tehranClock, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            LinearLayout.LayoutParams nyLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            nyLp.setMarginStart(dp(10));
-            clocks.addView(newYorkClock, nyLp);
-        }
-        root.addView(clocks);
+        applyResponsiveDashboardPairLayout(
+                clocks, tehranClock, newYorkClock, initiallyCompactDashboardRows);
+        root.addView(clocks, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Host device facts and saved virtual metadata are kept separate and clearly labelled.
         String hostDevice = (fa ? "دستگاه میزبان: " : "Host device: ")
@@ -219,32 +206,14 @@ public class DashboardActivity extends BaseActivity {
 
         addSectionHeading(root, fa ? "آمار فضاهای شما" : "Your spaces");
         LinearLayout stats = new LinearLayout(this);
-        boolean stackStatsCards = screenWidthDp <= 380f || fontScale >= 1.25f;
-        stats.setOrientation(stackStatsCards
-                ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         final LinearLayout cloneCard = statCard(fa ? "تعداد کلون‌ها" : "Clones", "…");
         final TextView cloneCount = (TextView) cloneCard.getChildAt(0);
-        if (stackStatsCards) {
-            stats.addView(cloneCard, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        } else {
-            stats.addView(cloneCard, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
         final LinearLayout spaceCard = statCard(fa ? "تعداد فضاها" : "Spaces", "…");
         final TextView spaceCount = (TextView) spaceCard.getChildAt(0);
-        LinearLayout.LayoutParams spaceParams = stackStatsCards
-                ? new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                : new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        if (stackStatsCards) {
-            spaceParams.topMargin = dp(8);
-        } else {
-            spaceParams.setMarginStart(dp(10));
-        }
-        stats.addView(spaceCard, spaceParams);
-        root.addView(stats);
+        applyResponsiveDashboardPairLayout(
+                stats, cloneCard, spaceCard, initiallyCompactDashboardRows);
+        root.addView(stats, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final TextView registryStatus = new TextView(this);
         registryStatus.setTextSize(12f);
@@ -320,6 +289,22 @@ public class DashboardActivity extends BaseActivity {
         zone.setPadding(0, dp(14), 0, dp(4));
         root.addView(zone);
 
+        // Reflow both rows from the actual usable Dashboard width when the app window changes.
+        // Height-only changes are ignored; existing card/TextClock instances are moved, not rebuilt.
+        root.addOnLayoutChangeListener((view, left, top, right, bottom,
+                                        oldLeft, oldTop, oldRight, oldBottom) -> {
+            if ((right - left) == (oldRight - oldLeft)) return;
+            int availableWidth = root.getWidth()
+                    - root.getPaddingLeft() - root.getPaddingRight();
+            if (availableWidth <= 0) return;
+            boolean compact = availableWidth <= dp(380)
+                    || getResources().getConfiguration().fontScale >= 1.25f;
+            applyResponsiveDashboardPairLayout(
+                    clocks, tehranClock, newYorkClock, compact);
+            applyResponsiveDashboardPairLayout(
+                    stats, cloneCard, spaceCard, compact);
+        });
+
         shell.addView(createVeyraBottomNavigation(fa, "dashboard"));
         setContentView(shell);
     }
@@ -329,6 +314,37 @@ public class DashboardActivity extends BaseActivity {
         for (Runnable task : dateRefreshTasks) {
             dateRefreshHandler.removeCallbacks(task);
             dateRefreshHandler.postDelayed(task, 60_000L);
+        }
+    }
+
+    /**
+     * Reuses the same two child views while switching between roomy and compact
+     * Dashboard rows. Existing TextClock timers and async count TextViews remain attached
+     * to their original card instances through a window resize.
+     */
+    private void applyResponsiveDashboardPairLayout(LinearLayout row,
+                                                    View first,
+                                                    View second,
+                                                    boolean compact) {
+        int wantedOrientation = compact ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL;
+        if (row.getOrientation() == wantedOrientation && row.getChildCount() == 2) return;
+
+        row.removeAllViews();
+        row.setOrientation(wantedOrientation);
+        if (compact) {
+            row.addView(first, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams secondParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            secondParams.topMargin = dp(8);
+            row.addView(second, secondParams);
+        } else {
+            row.addView(first, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams secondParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            secondParams.setMarginStart(dp(10));
+            row.addView(second, secondParams);
         }
     }
 
