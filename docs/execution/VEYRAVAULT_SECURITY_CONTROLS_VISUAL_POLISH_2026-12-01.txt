@@ -6,7 +6,7 @@ PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
 Specification baseline observed: 5453f3b2559fa0f9846eb94cc4148d051a089d1c.
 
 STATUS
-SPEC_RECORDED. This doc-first specification authorizes a bounded presentation-only refinement of the Security Settings and Security Lock screens.
+IMPLEMENTED_NOT_VERIFIED. This doc-first specification was recorded before source changes. The implementation and contract update are committed and read back; exact-head CI/build/emulator evidence is not yet available.
 
 1. LIVE SOURCE FINDINGS
 SecuritySettingsActivity.java:
@@ -71,3 +71,39 @@ C. Regression contract:
 
 6. STATUS
 Before implementation: SPEC_RECORDED. After source/test readback without exact-head workflow evidence: IMPLEMENTED_NOT_VERIFIED at most.
+
+
+7. IMPLEMENTATION RECORD — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Commits:
+- Standalone DOC-FIRST specification: ef3a657a07fe64638c337c27c1ceeb5ba45e4d58.
+- Authoritative execution log DOC-FIRST record: 411386635a8ceb05066795e9a3b13a5c2d8e4a35.
+- SecuritySettingsActivity timeout option presentation: 7e3f3c17d4af174638ff43e3533a4d3990916e43.
+- SecurityLockActivity PIN/status presentation: a9bdcd961c9a72cd932bfc85c7c4ccdfd60d0edd.
+- settings/detail visual contract extension: 256e42751cc25629500eb285778a4de77bd2b561.
+
+Implementation:
+- SecuritySettingsActivity keeps native RadioButtons and their generated IDs, labels, timeout value mapping and checked-change handler. Each option is now MATCH_PARENT width, 52dp minimum height, 12dp horizontal / 6dp vertical padding and 6dp bottom spacing.
+- Added timeoutOptionBackground(boolean selected): selected uses UiPalette.accentSurface + accent border; unselected uses surfaceSecondary + border. Both use a rounded RippleDrawable whose ripple color is semantic accentSurface. The selection surfaces are refreshed on user selection and after persisted-value restoration, so a failed save restores the corresponding selected visual.
+- SecurityLockActivity PIN EditText minimum height is now 60dp; numeric password InputType, hint, text size, gravity, colors, input surface, accessibility description, field reference and worker callback remain.
+- operationStatus now uses a rounded 12dp accentSurface/accent card with 12dp horizontal / 8dp vertical padding. It remains GONE until the existing asynchronous operation sets it visible; existing polite accessibility live region remains.
+- PatternLockView was not changed. Its semantic colors, density-aware geometry, responsiveness and hit-radius behavior remain.
+
+Exact branch source/test readback:
+- SecuritySettingsActivity blob: 1421131916d2ababd60a12700e0c84c2ca36e899.
+- SecurityLockActivity blob: b5451424882c13fbeb6dbd5e69a4ff3444bd9d19.
+- scripts/test_settings_detail_visual_system_contract.py blob: fe2518c38fabefa81384160c54b25c709f6e7b2d.
+- app/build.gradle confirms minSdkVersion 21, compatible with RippleDrawable.
+- .github/workflows/build-and-audit.yml already invokes scripts/test_settings_detail_visual_system_contract.py; no workflow changes.
+- Readback confirmed: 52dp full-width options, selected/unselected semantic colors, ripple, visual refresh in both the user callback and persisted-state refresh, 60dp PIN input, rounded semantic status treatment and retained polite live region.
+- Existing timeout labels, TIMEOUT_* values, generated IDs, AppLockPolicy write/read, save-failure refresh, numeric password InputType, credential executor, set/verify calls, lockout query, callback generation guard and PatternLockView contract markers remain present.
+- The Python contract has not been executed in this session. No exact-head workflow run, Gradle build, emulator/instrumentation, screenshots, signed APK or physical-device validation is claimed.
+
+Safety:
+- No SecurityManager, SecurityCredentialHasher, PBKDF, credential schema/value, PIN/pattern data, lockout policy, authentication/session state, Device Admin state, stored timeout value/mapping, credential worker/callback/back behavior was changed.
+- PatternLockView source was not modified.
+- No CloneStore, profiles, Engine, permissions, accounts, sessions, tokens, cookies, app data, startup or navigation changes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. main untouched.
+- Rollback only timeout option styling/sizing and PIN/status presentation.
+
