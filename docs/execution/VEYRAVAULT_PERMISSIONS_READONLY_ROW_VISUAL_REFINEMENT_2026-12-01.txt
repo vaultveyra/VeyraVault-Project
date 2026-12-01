@@ -1,0 +1,67 @@
+VEY RAVA VAULT — PERMISSIONS READ-ONLY ROW VISUAL REFINEMENT
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+Specification baseline observed: 2675e0ee358d0643f9ee760d6fc16e2563a23902.
+
+STATUS
+SPEC_RECORDED. This document is the required design/implementation authorization for one presentation-only refinement. No source changes are included in this specification commit.
+
+1. LIVE SOURCE FINDING
+File: app/src/main/java/com/veyravault/space/ui/PermissionsActivity.java
+
+- The permission inventory correctly separates host PackageManager grants from exact-Clone saved denied flags and clearly labels Clone data as metadata only.
+- The permission inventory is strictly read-only: it does not request/revoke OS permissions or mutate Clone permission state.
+- Each result is currently rendered as a disabled CheckBox. This is a misleading control metaphor for an informational row, and its disabled checkbox appearance does not match the card-based VeyraVault detail system.
+- Permission identifier and status text are rendered together as one line, reducing hierarchy and making long permission identifiers/status text harder to scan.
+- Existing permissionSurface() already supplies a 15dp theme-aware card surface with UiPalette.surfaceElevated() and UiPalette.border().
+
+2. USER-APPROVED SCOPE
+The user has approved a product-wide visual redesign. Each page must keep its own functional hierarchy while sharing the VeyraVault visual language: semantic Light/Dark palette, rounded surfaces, clear typography, and accessible touch/focus behavior. This slice is limited to the read-only permission inventory presentation.
+
+Exact files:
+- app/src/main/java/com/veyravault/space/ui/PermissionsActivity.java
+- scripts/test_settings_detail_visual_system_contract.py
+
+3. IMPLEMENTATION REQUIREMENTS
+A. Permission row presentation:
+- Replace each disabled CheckBox with a non-clickable, vertically structured LinearLayout card.
+- Keep the existing PermissionRow data model, permission inventory ordering, loading executor, generation guard, failure/empty states, and existing report semantics.
+- Display the permission name as the primary text. For Android permissions, omit only the presentation prefix "android.permission."; retain the original full permission string in the data model and permission lookup.
+- Display the existing stateLabel as a separate compact status chip below the permission name. Do not rewrite or weaken the factual wording.
+- Use the existing permissionSurface() for the row surface and preserve the 15dp card radius, theme-aware elevated surface, and border.
+- Give each row at least 64dp minimum height, 12dp internal padding, and a consistent 6dp separation between name and status.
+- Make the row keyboard/accessibility focusable, explicitly non-clickable, and expose the existing item.contentDescription on the row. The visual row must not suggest a toggle or an action.
+- Set chip colors by evidence type:
+  * exact Clone rows: UiPalette.accentSurface() background and UiPalette.accent() text. This is a neutral metadata distinction; it must not imply Android permission grant or Engine enforcement.
+  * host Android permission granted: UiPalette.successSurface() background and UiPalette.success() text.
+  * host Android permission not granted: UiPalette.surfaceSecondary() background and UiPalette.textSecondary() text. Do not portray an ungranted state as an error or failure.
+- Use GradientDrawable with rounded corners for the chip and density-aware spacing. Do not add images, Unicode symbols, third-party libraries, network access, new permissions, or fixed theme colors.
+
+B. Regression contract:
+- Extend scripts/test_settings_detail_visual_system_contract.py, which is already part of the existing build-and-audit workflow.
+- Assert that the read-only result row is a structured LinearLayout card, uses semantic permission surfaces and evidence-appropriate chip colors, strips the Android prefix for display only, retains item.contentDescription, has at least a 64dp minimum height and 12dp padding, and is non-clickable but focusable.
+- Assert that the old disabled CheckBox row construction and row.setEnabled(false) are absent.
+- Keep all existing host/Clone identity validation, PackageManager read, metadata-only wording, read-only forbidden mutation markers, credential, security, global profile, Settings Hub, and secondary detail assertions.
+
+4. SAFETY / NON-GOALS
+- Presentation-only. Do not change permission retrieval, PackageManager calls, permission grant state, exact Clone identity validation, CloneStore, deniedPermissions, AsyncCloneRepository, permission executor lifecycle, thread behavior, status/failure/empty semantics, or any persisted value.
+- Do not request/revoke/change permissions. Do not change Engine permission enforcement or claim these displayed rows prove Engine enforcement.
+- Do not change security credentials, lock policy, Device Admin, quick lock, accounts, sessions, tokens, cookies, app data, startup lifecycle, navigation, or main branch.
+- Do not add bottom navigation to a detail screen that does not currently have it.
+- Do not change UI language/RTL configuration or introduce translations/labels not already supported by the existing stateLabel.
+
+5. ACCEPTANCE CRITERIA
+- The permission page reads as part of the same VeyraVault detail-screen family in Light and Dark themes.
+- A permission row is clearly informational, not a disabled switch/checkbox.
+- Permission name and evidence/status have distinct visual hierarchy and remain readable with long labels and RTL/LTR text.
+- Clone metadata remains visually distinguishable from actual host Android grants without overstating what it proves.
+- Rows are accessible to assistive technology and keyboard focus, but cannot be activated or mutated.
+- All existing permission read-only, exact identity, asynchronous loading and failure contracts remain unchanged.
+- The source contract passes and exact-head CI/build/emulator evidence is required before marking VERIFIED. Physical-device screenshot review is separate.
+
+6. STATUS / ROLLBACK
+Before runtime/CI validation: IMPLEMENTED_NOT_VERIFIED at most.
+Rollback only the permission result-row rendering and its local chip styling helper. Do not revert permission identity, async, PackageManager, data or security behavior.
+PR #4 remains OPEN + DRAFT + UNMERGED; base main. main remains untouched.
