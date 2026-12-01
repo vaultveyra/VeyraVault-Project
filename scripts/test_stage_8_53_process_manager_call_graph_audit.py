@@ -427,7 +427,7 @@ class ProcessManagerCallGraphAuditTests(unittest.TestCase):
             1,
         )
         self.write(PROCESS_PATH, changed)
-        with self.assertRaisesRegex(RuntimeError, "map monitor"):
+        with self.assertRaisesRegex(RuntimeError, "source anchor missing or duplicated"):
             self.audit()
 
     def test_unreviewed_provider_boundary_inside_process_lock_fails_closed(self):
