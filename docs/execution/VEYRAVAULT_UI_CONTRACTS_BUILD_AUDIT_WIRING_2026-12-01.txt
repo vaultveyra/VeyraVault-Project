@@ -68,7 +68,7 @@ Implementation:
   * Shared Light/Dark semantic palette text-contrast contract.
   * Secondary-screen supporting-text readability.
 - The four test scripts were left byte-for-byte unchanged.
-- No workflow_dispatch trigger, manual dispatch, app source, resources, permissions, environment, signing configuration, build target, emulator setting or artifact rule was added/changed.
+- The pre-existing workflow_dispatch trigger block was compared before/after and is byte-for-byte unchanged; no manual dispatch was performed. No app source, resources, permissions, environment, signing configuration, build target, emulator setting or artifact rule was changed.
 
 Evidence:
 - Doc-first specification commit: c1a0441e134453e2fe1dae747dac1441eff4e371; spec blob a7bfa976080ac803f76b1f3aa778989f703ed9a3.
