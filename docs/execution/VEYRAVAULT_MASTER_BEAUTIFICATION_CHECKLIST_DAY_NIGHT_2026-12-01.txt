@@ -843,12 +843,12 @@ X.20 STAGE 8.53 — PROCESS MANAGER CALL-SITE / PROCESS-MAP / CALLBACK INVENTORY
 [S] Confirmed restartAppProcess holds mProcessLock and calls findProcessByPid; this adds another source-proven mProcessLock -> mPidsSelfLocked path.
 [S] Search surfaced killPackageAsUser callers in BPackageManagerService, killAllByPackageName callers in Settings and BPackageManagerService, findProcessByPid callers in Activity/Notification/Package/Account services, and getPackageProcessAsUser caller in BActivityManagerService; exact caller method bodies and lock contexts remain to be inspected.
 [~] Stage 8.46 section 35 specifies complete read-only inventory, fail-closed audit, callback boundary review and acceptance criteria.
-[ ] Fetch and inspect every discovered caller method body; identify enclosing lock and callback/re-entry edges.
+[S] Reviewed discovered caller method bodies and recorded source-visible monitor/callback boundaries; no runtime re-entry or deadlock proof is claimed.
 [ ] Enumerate every direct mProcessMap and mPidsSelfLocked access across pinned Process Manager source and prepared transform.
 [ ] Review every external/Binder/provider/platform/process/filesystem call made under mProcessLock.
 [ ] Build a source-proven lock graph and document unresolved edges; do not claim global deadlock freedom.
-[ ] Implement fail-closed read-only source audit and isolated positive/negative fixtures.
-[ ] Wire audit and tests into immutable pinned-source preparation workflow.
+[I] Implemented fail-closed read-only source audit and six isolated positive/negative fixtures; execution remains pending.
+[I] Wired audit after relevant source transforms and the fixture test into build-and-audit.yml; execution remains pending.
 [ ] Execute Stage 8.53 and prior Stage 8.52/8.51/8.50/8.49/8.48/8.20 tests on exact PR HEAD.
 [ ] Actual Android build, instrumentation, runtime concurrency and physical-device validation remain separate and unverified.
 Status: SPECIFIED / IN PROGRESS; source review partial; no production Process Manager behavior changed.
@@ -861,8 +861,8 @@ X.20 PARTIAL EVIDENCE UPDATE — STAGE 8.53
 [S] Identified findProcessByPid callers in Activity Manager, Package Manager, Notification Manager and Account Manager; findProcessRecord callers in Job Manager, ActiveServices and Activity Manager; getPackageProcessAsUser caller in Activity Manager.
 [S] Confirmed BPackageManagerService.getPackagesForUid holds mPackages while calling findProcessByPid, creating mPackages -> mPidsSelfLocked in the reviewed source.
 [S] Confirmed Package Manager killPackageAsUser/killAllByPackageName call paths and existing mInstallLock/mPackages nesting; exact all-call-site method-body inventory remains open.
-[ ] Complete exact caller method and callback/re-entry inspection, including Account Manager call sites and every Settings call path.
-[ ] Implement and execute Stage 8.53 fail-closed audit and fixture tests.
+[S] Reviewed Activity/Job/ActiveServices/Package/Settings/Notification/Account caller bodies and recorded source-visible lock contexts.
+[I] Implemented Stage 8.53 audit and fixture tests; [ ] execution on exact PR HEAD remains pending.
 Status remains SPECIFIED / IN PROGRESS; no production Process Manager behavior changed.
 
 
@@ -876,7 +876,7 @@ X.20 SECOND-PASS FINDINGS — 2026-12-01
 [S] Reviewed Account Manager getCallingPackageName call order; process lookup occurs before account operation lock in the examined methods; Binder DeathRecipient lifecycle exists in account sessions.
 [S] Identified ProviderCall, ActivityManager process enumeration, Binder getActivityThread/DeathRecipient, process kill, proc filesystem and NotificationManager operations under mProcessLock.
 [ ] Exhaustively fetch/parse pinned repository tree and prove exact all-caller inventory (GitHub code search is not sufficient for exhaustive certification).
-[ ] Implement fail-closed Stage 8.53 map-access/caller/external-boundary audit and fixtures.
+[I] Implemented fail-closed Stage 8.53 map-access/caller/external-boundary audit and fixtures; test execution remains pending.
 [ ] Run source fixtures, prior audit tests, exact-head CI/build and runtime scenarios.
 Status remains IN PROGRESS; no production Process Manager changes.
 
@@ -885,7 +885,7 @@ X.20 IMPLEMENTATION CONTRACT UPDATE — STAGE 8.53.1 — 2026-12-01
 [ S ] Confirmed immutable pinned Engine main equals 89b59836c66f173756a4ae258cf379a957649820; recursive tree response contains 1,021 entries, 501 Bcore Java files, and is not truncated.
 [ S ] Compared exact caller references and source paths for all five Process Manager APIs; the complete expected per-file counts are now specified in contract section 35.1.
 [~] Audit must recursively scan the prepared Bcore Java tree after source transforms; hosted code search alone is not accepted as exhaustive evidence.
-[ ] Implement the Stage 8.53 audit, including direct map access counts, caller method inventory, lock contexts and external boundaries.
+[I] Implemented the Stage 8.53 audit including map counts, API caller inventory, lock contexts and known external boundaries; recursive CI execution remains pending.
 [ ] Add isolated positive/negative fixtures and verify byte-for-byte non-mutation.
 [ ] Wire the new test into build-and-audit.yml and execute on exact PR HEAD.
 Status: SPECIFIED / IN PROGRESS; no Process Manager production locking changes.
