@@ -82,11 +82,12 @@ for marker in (
     'clock.setTimeZone(zoneId)',
     '"Asia/Tehran"',
     '"America/New_York"',
-    'clock.setFormat24Hour("hh:mm:ss a")',
-    'clock.setFormat12Hour("hh:mm:ss a")',
+    'clock.setFormat24Hour("HH:mm:ss")',
+    'clock.setFormat12Hour("h:mm:ss a")',
     "DashboardDateFormatter.formatTehranJalaliDate(now, fa)",
     "DashboardDateFormatter.formatNewYorkGregorianDate(now, fa)",
     "dateRefreshHandler.removeCallbacks(task)",
+    'clock.setFormat24Hour("hh:mm:ss a")' not in dashboard,
     "dateRefreshTasks.clear()",
 ):
     assert marker in dashboard, f"Dashboard clock/date behavior missing: {marker}"
