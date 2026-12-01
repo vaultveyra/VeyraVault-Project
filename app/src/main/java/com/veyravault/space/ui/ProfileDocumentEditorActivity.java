@@ -30,6 +30,7 @@ import com.veyravault.space.core.ProfileRuntimeStatusStore;
 import com.veyravault.space.core.VirtualHookManager;
 
 import java.text.DateFormat;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -545,6 +546,7 @@ private TextView title() {
 
         Map<String, ProfileDocumentResolver.FieldResult> resolved =
                 ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument);
+        root.addView(buildLocationEffectiveSummary(resolved));
         Map<String, ProfileFieldRegistry.ApplyStatus> displayStatuses = displayStatuses(resolved);
         prepareFieldPresentationIndex(resolved, displayStatuses);
         addSummary(resolved, displayStatuses);
@@ -1759,6 +1761,110 @@ private TextView title() {
         params.bottomMargin = dp(8);
         section.setLayoutParams(params);
         return section;
+    }
+
+    private View buildLocationEffectiveSummary(
+            Map<String, ProfileDocumentResolver.FieldResult> resolved) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+        TextView heading = new TextView(this);
+        heading.setText(fa ? "خلاصه موقعیت مؤثر" : "Effective Location Summary");
+        heading.setTextSize(14f);
+        heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        heading.setTextColor(UiPalette.textPrimary(this));
+        heading.setContentDescription(fa
+                ? "خلاصه مقادیر مؤثر پروفایل موقعیت مکانی"
+                : "Summary of effective location profile values");
+        card.addView(heading, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView explanation = new TextView(this);
+        explanation.setText(fa
+                ? "این مقادیر پیش‌نمایش پروفایل مؤثر هستند و به‌تنهایی اعمال‌شدن یا تأیید Runtime را ثابت نمی‌کنند."
+                : "These values preview the effective profile; they do not prove Runtime application or verification.");
+        explanation.setTextSize(11.5f);
+        explanation.setTextColor(UiPalette.textSecondary(this));
+        explanation.setLineSpacing(dp(2), 1f);
+        explanation.setPadding(0, dp(5), 0, dp(8));
+        explanation.setContentDescription(fa
+                ? "مقادیر پروفایل با وضعیت اعمال و تأیید Runtime متفاوت هستند."
+                : "Profile values are distinct from Runtime application and verification.");
+        card.addView(explanation, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        addLocationSummaryRow(card, "locationEnabled", fa ? "وضعیت موقعیت" : "Location enabled",
+                resolved.get("locationEnabled"), false, true);
+        addLocationSummaryRow(card, "countryCode", fa ? "کشور" : "Country",
+                resolved.get("countryCode"), false, false);
+        addLocationSummaryRow(card, "regionCode", fa ? "منطقه" : "Region",
+                resolved.get("regionCode"), false, false);
+        addLocationSummaryRow(card, "cityName", fa ? "شهر" : "City",
+                resolved.get("cityName"), false, false);
+        addLocationSummaryRow(card, "locationResolution", fa ? "روش تعیین موقعیت" : "Location resolution",
+                resolved.get("locationResolution"), false, false);
+        addLocationSummaryRow(card, "latitude", fa ? "عرض جغرافیایی" : "Latitude",
+                resolved.get("latitude"), true, false);
+        addLocationSummaryRow(card, "longitude", fa ? "طول جغرافیایی" : "Longitude",
+                resolved.get("longitude"), true, false);
+
+        TextView metadataNote = new TextView(this);
+        metadataNote.setText(fa
+                ? "کشور، منطقه و شهر فقط فرادادهٔ پروفایل هستند؛ این اطلاعات موقعیت GPS، IP، سیم‌کارت یا حساب کاربری را نشان نمی‌دهند."
+                : "Country, region and city are profile metadata only; they do not represent GPS, IP, SIM or account geolocation.");
+        metadataNote.setTextSize(11f);
+        metadataNote.setTextColor(UiPalette.textSecondary(this));
+        metadataNote.setLineSpacing(dp(2), 1f);
+        metadataNote.setPadding(0, dp(8), 0, 0);
+        metadataNote.setContentDescription(fa
+                ? "توضیح: اطلاعات شهر و کشور، مکان‌یابی واقعی دستگاه نیست."
+                : "Metadata disclaimer: city and country are not device geolocation.");
+        card.addView(metadataNote, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(12);
+        params.bottomMargin = dp(8);
+        card.setLayoutParams(params);
+        return card;
+    }
+
+    private void addLocationSummaryRow(LinearLayout card, String key, String label,
+                                       ProfileDocumentResolver.FieldResult result,
+                                       boolean coordinate, boolean enabled) {
+        TextView row = new TextView(this);
+        String value;
+        String source = result == null ? "UNSET" : result.source.name();
+        if (result == null || result.value == null) {
+            value = fa ? "نامشخص" : "Unavailable";
+        } else if (enabled) {
+            value = Boolean.TRUE.equals(result.value)
+                    ? (fa ? "فعال" : "Enabled")
+                    : (fa ? "غیرفعال" : "Disabled");
+        } else if (coordinate && result.value instanceof Number) {
+            Locale locale = fa ? Locale.forLanguageTag("fa-IR") : Locale.US;
+            NumberFormat format = NumberFormat.getNumberInstance(locale);
+            format.setGroupingUsed(false);
+            format.setMaximumFractionDigits(6);
+            value = format.format(((Number) result.value).doubleValue());
+        } else {
+            value = String.valueOf(result.value);
+        }
+        String sourceLabel;
+        if ("CLONE".equals(source)) sourceLabel = fa ? "منبع: کلون" : "Source: Clone";
+        else if ("GLOBAL".equals(source)) sourceLabel = fa ? "منبع: سراسری" : "Source: Global";
+        else if ("SAFE_DEFAULT".equals(source)) sourceLabel = fa ? "منبع: پیش‌فرض امن" : "Source: Safe Default";
+        else sourceLabel = fa ? "منبع: تنظیم‌نشده" : "Source: Unset";
+        row.setText(label + ": " + value + "  ·  " + sourceLabel);
+        row.setTextSize(12f);
+        row.setTextColor(UiPalette.textPrimary(this));
+        row.setPadding(0, dp(5), 0, dp(5));
+        row.setLineSpacing(dp(1), 1f);
+        row.setContentDescription((fa ? "مقدار مؤثر " : "Effective value for ")
+                + label + ": " + value + ". " + sourceLabel);
+        card.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private Button locationPresetButton() {
