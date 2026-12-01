@@ -95,3 +95,10 @@ Validation boundary:
 - Status therefore remains IMPLEMENTED_NOT_VERIFIED.
 - No CloneStore identity/registry, location profile precedence, coordinate, GPS, permissions, Engine API/hook semantics or persisted data behavior was intentionally changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+9. FINAL IMPORT/CONTRACT READBACK CORRECTION — 2026-12-01
+- Final source review found the newly introduced ScrollView type needed an explicit Android widget import. Added `import android.widget.ScrollView;` before closing this implementation slice.
+- Import correction source commit: 5ba955abc8eb838d56d67b1ff51bb0e1d8806b81; final SetLocationActivity blob: 91efdac5d898d53064fb16b19522f1d1099c1d23.
+- Regression guard commit: 856cc881aabd6e54a477d031f55788349ea3ae10; final location contract blob: b36cb2204913be2a398fceaf6eecc41e17e48013. The contract now asserts the ScrollView import and width-only change guard.
+- Exact-head GitHub readback confirms import + contract guard. This is source readback only, not a compilation result.
+- Status remains IMPLEMENTED_NOT_VERIFIED; no build/CI/emulator/device validation is claimed.
