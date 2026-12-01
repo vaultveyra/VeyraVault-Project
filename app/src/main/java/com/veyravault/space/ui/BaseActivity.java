@@ -380,7 +380,7 @@ private void setImmediateLockSwitchChecked(boolean checked) {
 
         LinearLayout identity = new LinearLayout(this);
         identity.setOrientation(LinearLayout.VERTICAL);
-        identity.setPadding(lockActionDp(9), 0, lockActionDp(8), 0);
+        identity.setPaddingRelative(lockActionDp(9), 0, lockActionDp(8), 0);
         TextView brand = new TextView(this);
         brand.setText("VeyraVault");
         brand.setTextSize(17f);
