@@ -1,0 +1,60 @@
+VEY RAVA VAULT — VPN STATUS OBSERVATION CHIP VISUAL REFINEMENT
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+
+STATUS
+SPEC_RECORDED. Source change is presentation-only and preserves Android VPN observation semantics.
+
+1. USER INTENT
+Continue the primary destination redesign by making the Android system VPN observation immediately scannable, using the existing semantic Light/Dark palette and the same status-chip visual language as other VeyraVault detail surfaces.
+
+2. SOURCE FINDING
+- VpnStatusActivity already has a large status card with an icon, heading and explanatory text.
+- The current ACTIVE / INACTIVE / UNKNOWN observation is conveyed in the heading and paragraph only. A compact, explicit status chip will improve scanability without introducing a connect/disconnect action.
+- The existing renderVpnObservation() is the single source for the three observation states. Keep it as the only source of truth.
+
+3. BOUNDED FILE SCOPE
+- app/src/main/java/com/veyravault/space/ui/VpnStatusActivity.java
+- scripts/test_vpn_status_truthfulness_contract.py
+- docs/execution/VEYRAVAULT_VPN_STATUS_CHIP_VISUAL_REFINEMENT_2026-12-01.txt
+No other production files, resources, dependencies, permissions, manifest, connectivity APIs, network behavior or persistence files.
+
+4. EXACT VISUAL CHANGE
+- Add one non-interactive TextView status chip inside the existing status card, after the status heading and before the detail paragraph.
+- ACTIVE: “اندروید: انتقال VPN شناسایی شد” / “ANDROID VPN TRANSPORT DETECTED”; UiPalette.success() foreground + UiPalette.successSurface() background.
+- INACTIVE: “اندروید: انتقال VPN شناسایی نشد” / “ANDROID VPN TRANSPORT NOT DETECTED”; UiPalette.accent() foreground + UiPalette.accentSurface() background.
+- UNKNOWN: “وضعیت VPN اندروید نامشخص” / “ANDROID VPN STATUS UNKNOWN”; UiPalette.warning() foreground + UiPalette.warningSurface() background.
+- Use compact horizontal/vertical dp padding, rounded corners and a 1dp UiPalette.border() stroke. Wrap-content width. It is not clickable or focusable and must not resemble a button.
+- renderVpnObservation(fa) updates the chip using the exact same VpnObservation enum used by the title, icon and detail.
+- Keep existing title/detail text; they provide the longer explanation and limitations.
+
+5. TRUTHFULNESS / FUNCTIONAL NON-GOALS
+Do not add a connect/disconnect button, server picker, tunnel claim, VPN provider identity, fabricated connection state, background monitor, new listener or permission.
+Do not change readSystemVpnState(), Android ConnectivityManager/NetworkCapabilities calls, API<23 UNKNOWN behavior, tri-state fallback, exception handling, onResume refresh, five-tab navigation, language/lock actions or layout data flow.
+No change to host network, Engine, CloneStore, profiles, accounts, credentials, sessions, tokens, cookies, media, app-private data, permissions, VPN settings, manifest, dependencies or persistence.
+Do not imply that Android VPN transport proves a VeyraVault-owned VPN connection.
+
+6. REGRESSION CONTRACT
+Extend scripts/test_vpn_status_truthfulness_contract.py to assert:
+- A dedicated status chip is created and added between title and detail.
+- ACTIVE/INACTIVE/UNKNOWN each map to the exact localized label and matching UiPalette semantic foreground/surface pair.
+- The chip has rounded shape, 1dp semantic border and compact dp padding.
+- The chip is explicitly non-clickable and non-focusable.
+- renderVpnObservation() updates the chip based on the same VpnObservation.
+- Existing truthful limitation copy, readSystemVpnState() logic, API<23 UNKNOWN, exception->UNKNOWN, onResume refresh and shared navigation markers remain intact.
+Do not weaken or remove existing assertions.
+
+7. ACCEPTANCE
+- Status is scannable in both Light and Dark with correct semantic state colors.
+- Persian RTL and English LTR labels are complete and readable.
+- No fake VPN service or action is presented.
+- Existing system VPN observation semantics are unchanged.
+- Structural readback passes; test execution, exact-head CI/build and four-way screenshots remain separately required. Until evidence exists, mark IMPLEMENTED_NOT_VERIFIED at most.
+
+8. ROLLBACK
+Revert only the chip view, rendering assignments and focused visual assertions. Do not change VPN observation behavior.
+
+9. GOVERNANCE
+Work only on feat/veyra-vault-product-foundation. PR #4 remains OPEN + DRAFT + UNMERGED; base main. Do not modify main, merge, rebase, force-push or rewrite history.
