@@ -643,3 +643,16 @@ X.10 BUILD-TIME PROCESS-MAP CLEANUP HARDENING — SPECIFICATION APPROVED — 202
 [ ] Runtime prove process-death cleanup and restart behavior for nonzero user; separately investigate pre-death Binder race.
 Status: IMPLEMENTED_NOT_VERIFIED; fixture test and full build not yet executed.
 Safety: no upstream Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+X.11 WORKER LOCK-ORDER AND DEAD-BINDER REUSE FOLLOW-UP — SPECIFICATION — 2026-12-01
+[S] Stage 8.48 implementation readback confirms the cleanup helper computes the composite virtual UID, uses identity-guarded removal and synchronizes on mProcessMap.
+[S] Both cleanup call sites and CI wiring are present in source; this is source readback, not test execution.
+[~] New spec recorded in Stage 8.46 section 27: audit lock acquisition order, callback re-entry, Binder-death timing, cached Worker reuse and explicit-bpid restart before any further patch.
+[ ] Execute Stage 8.48 fixture and Stage 8.20 source-pin contract on exact HEAD.
+[ ] Complete exact pinned-source lock-order and dead-Binder liveness audit.
+[ ] Add narrowly scoped tests only after identifying deterministic regression seams.
+[ ] Run full exact-HEAD workflow, Android build and instrumentation.
+[ ] Runtime validate nonzero-user death/restart, concurrent start/death, same-slot reuse and correlated host/target traces.
+Status: SPECIFIED / IN_PROGRESS. No new Engine transformation or runtime behavior change authorized yet.
+Safety: no CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changed. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
