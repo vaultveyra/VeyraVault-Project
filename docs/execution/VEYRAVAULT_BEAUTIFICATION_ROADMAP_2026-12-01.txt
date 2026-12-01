@@ -736,3 +736,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_EDITOR_RESPONSIVE_FIELD_ACTIONS_2026-12-01.txt.
 - Evidence: spec commit f5904cb637d264e33754331ed4dd14acde98d6f8 / blob 8f83c769937ad432033b4f0062d732ba457232cc; source commit 00cd76e3b810e27719929e8640c567eb21cbd558 / blob d2e1afa0eae1d0eb38c518f42d80216617ece5df; contract commit c901dfb901e9aab46a46f10918bf0ceb54209793 / blob 81c59548558dd31fd483994ef29d8247fc9edf72; checklist commit e091e09f3140fcd36a696a139875a3f6b6d5899d.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/spec/test/checklist/roadmap readback completed at the recorded feature-branch HEAD; Python execution, CI/build, rendered screenshots and TalkBack/device validation are pending.
+
+
+67. PROFILE CARD VALUE / SOURCE READABILITY — 2026-12-01
+- Separate the resolved/effective value from its actual resolver source into two distinct card rows.
+- Preserve localized labels and source/value derivation; use 12sp value, 11sp source and semantic secondary text colors.
+- Keep configured layer, capability/apply status, historical runtime observation, stored state and controls intact.
+- Extend the existing Profile Document Editor source contract without weakening persistence, resolver or Clone safety assertions.
+- Specification: docs/execution/VEYRAVAULT_PROFILE_CARD_VALUE_SOURCE_READABILITY_2026-12-01.txt.
+- Evidence: spec commit 16fb96319b3ab77c63d54c84c72c96a6dfde988c / blob cf8297ebe29c6e15852af005e75e47d186ca0657; source commit 1b9987ade5b548cd9275ef52a644cf54b01d0d30 / blob 32508e044e8282fdcc6c94ca86019bbba6d3f8fb; contract commit a95ff6b51a420976a6321d85c471eb51e694b977 / blob 8142350d983e862171112a04203b102f3a032fee; checklist commit bc679d4bb467bcfd6e9a66f9f89a8a6468622a91.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/spec/test/checklist/roadmap readback, Python execution, CI/build, rendered screenshots and TalkBack/device validation must be reported independently.
