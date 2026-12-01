@@ -114,3 +114,12 @@ Next action after readback: inspect exact-head Dashboard/theme/test sources, the
 - Extend the Dashboard source-contract test to assert refresh is wired to onResume(), not onCreate(), and pending results are invalidated onPause().
 - Acceptance: initial Dashboard display receives a fresh system-network observation after onResume(); returning after leaving to system VPN settings refreshes the card; stale asynchronous results are ignored after onPause(); no network read occurs on the main thread; card wording remains limited to observed Android host state.
 - This is a source-level freshness correction only. Keep Dashboard and network summary IMPLEMENTED_NOT_VERIFIED until test execution, exact-head build, Day/Night x Persian/English screenshots and runtime behavior evidence are available.
+
+
+18. IMPLEMENTATION RESULT — HOST NETWORK / VPN SUMMARY FRESHNESS — 2026-12-01
+- DashboardActivity now retains the host network summary TextView as a field and starts its existing background system-network observation from onResume(), rather than only once in onCreate().
+- onPause() increments dashboardNetworkGeneration so any pending result from the inactive screen is rejected by the existing generation guard. Existing single-thread executor, weak references, Android NetworkCapabilities / legacy NetworkInfo checks, and truthful host-only VPN wording remain.
+- scripts/test_dashboard_clocks_device_info_contract.py now asserts that the summary refresh is wired to onResume(), absent from onCreate(), invalidated onPause(), and remains on the existing background executor.
+- GitHub readback verified DashboardActivity blob SHA 6f3b968dc5c3120c5f2c79a13e721fdd06b467f4 and test blob SHA edeae08d5e1801cbe8dd8c31767d69bc7ac8870e. Source/test commit HEAD before documentation: 7794ab7ad3273c2377f6437998efbd111bfd9ec5.
+- Targeted source readback assertions passed. The Python script has not been executed; no CI, Android build, screenshot matrix, runtime VPN toggle test or device evidence exists. Keep Dashboard IMPLEMENTED_NOT_VERIFIED.
+- No external IP lookup, VPN tunnel, traffic interception, new permission or per-Clone route claim was introduced. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
