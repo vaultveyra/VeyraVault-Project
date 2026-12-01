@@ -534,3 +534,17 @@ X.5 EXPLICIT CALLBACK REGISTRATION OUTCOME — 2026-12-01
 Status: SPECIFIED / IN_PROGRESS. No launch-gating behavior is authorized in this item.
 
 [ I ] Implemented explicit per-process registration result handling in VaultApp; source contract extended. Not executed or build-verified.
+
+
+X.6 PER-WORKER LIFECYCLE TRACE CORRELATION — SPEC FIRST — 2026-12-01
+[S] Exact-source audit found that registration traces identify the host :pN process, but callback lifecycle traces currently expose only the target processName; the host worker and target process cannot be correlated in one event.
+[S] Confirmed ProfileRuntimeStatusStore is keyed by Clone package/user and stores only one latest target-process snapshot; it is not a per-worker readiness registry and must not be used as one.
+[S] Spec-first requirements added to docs/STAGE_8_46_PROFILE_SETTINGS_UX_AND_SESSION_SOURCE_CONTRACT.md, section 19.
+[ ] Extend bounded local trace formatting with a separate hostProcess field while preserving process as the target process.
+[ ] Capture host process name once at callback entry and reuse it for worker boundary validation and all callback lifecycle trace milestones.
+[ ] Extend source contract for host/target process separation, same captured identity, and preserved worker gate/provider authorization/status-store schema.
+[ ] Read back exact source, test, spec and checklist from GitHub.
+[ ] Execute focused Python contract, broader source contracts, exact-head Android build/instrumentation, then collect registration + callback-entry traces for every active :pN worker.
+[ ] Verify target main/secondary process lifecycle ordering and runtime profile readback; do not infer liveness from historical status snapshots.
+Status: SPECIFIED / NOT IMPLEMENTED. No launch gate, retry, Engine callback-list mutation, new persistent readiness schema, CloneStore/session/account/data mutation or main-branch change is authorized.
+PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
