@@ -35,6 +35,23 @@ assert "for (Runnable task : dateRefreshTasks) dateRefreshHandler.removeCallback
 clock_card = source.split("private View clockCard(", 1)[1].split("private int dp(", 1)[0]
 assert "dateRefreshHandler.postDelayed(refreshTask, 60_000L);" not in clock_card
 
+# Dashboard statistics cards adapt to narrow windows and enlarged system text.
+stats_layout = source.split("LinearLayout stats = new LinearLayout(this);", 1)[1].split(
+    "root.addView(stats);", 1
+)[0]
+assert "boolean stackStatsCards = screenWidthDp <= 380f || fontScale >= 1.25f;" in stats_layout
+assert "stats.setOrientation(stackStatsCards" in stats_layout
+assert "? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL" in stats_layout
+assert "ViewGroup.LayoutParams.MATCH_PARENT" in stats_layout
+assert "spaceParams.topMargin = dp(8);" in stats_layout
+assert "spaceParams.setMarginStart(dp(10));" in stats_layout
+assert stats_layout.count("0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f") == 2
+assert stats_layout.index('fa ? "تعداد کلون‌ها" : "Clones"') < stats_layout.index(
+    'fa ? "تعداد فضاها" : "Spaces"'
+)
+assert "final TextView cloneCount = (TextView) cloneCard.getChildAt(0);" in stats_layout
+assert "final TextView spaceCount = (TextView) spaceCard.getChildAt(0);" in stats_layout
+
 # Host VPN/network status is refreshed when Dashboard returns to foreground.
 assert "private TextView hostNetworkSummary;" in source
 resume_block = source.split("@Override protected void onResume()", 1)[1].split(
