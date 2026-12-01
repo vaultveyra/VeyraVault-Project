@@ -976,3 +976,18 @@ I.4 PREMIUM DASHBOARD ASSERTION PLACEMENT CORRECTION — IMPLEMENTED_NOT_VERIFIE
 - Exact-head Actions query: zero runs; commit status pending with no statuses. Python tests, Android build, emulator, APK and screenshot matrix NOT RUN.
 - Dashboard remains IMPLEMENTED_NOT_VERIFIED. Next required gate: execute scripts/test_dashboard_clocks_device_info_contract.py and scripts/test_dashboard_premium_design_contract.py on a verified checkout, then exact-head CI/build and four-state Day/Night × Persian/English visual QA. Do not mark page complete.
 - No production/runtime or persisted user data changed.
+
+
+I.5 DASHBOARD CONTRACT ARCHITECTURE ALIGNMENT — SPEC-FIRST RECORD — 2026-12-01
+Status: SPEC_RECORDED.
+- Exact-head review found two stale test expectations, not a confirmed Dashboard runtime defect:
+  1. scripts/test_dashboard_clocks_device_info_contract.py searches obsolete inline Activity Intent strings in DashboardActivity.java, while the actual five-tab destinations are implemented in BaseActivity.createVeyraBottomNavigation()/addVeyraNavItem().
+  2. scripts/test_dashboard_premium_design_contract.py expects a stale local variable "final TextView networkSummary"; current Dashboard source declares the actual card field as hostNetworkSummary.
+- Authoritative requirements and safety scope recorded in docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 23.
+- Approved next change is limited to the two Python contract files: assert navigation targets in BaseActivity.java while preserving Dashboard's shared-nav integration assertion; update the premium hierarchy marker to hostNetworkSummary.
+- No application/runtime source, visual resource, workflow, Engine, network/VPN, persistence, CloneStore, reservation, profile, account/session/credential/token/cookie/media or user app data change is authorized.
+- Verification status: source readback mirror only; neither Python script was executed. Current exact HEAD has no matching CI run/check. Dashboard remains IMPLEMENTED_NOT_VERIFIED.
+- [ ] Commit and read back section 23 of the authoritative spec.
+- [ ] Apply minimal test-only corrections and read back both files.
+- [ ] Execute both Python contracts and inspect exact-head CI, build, instrumentation and APK audit.
+- [ ] Complete Day/Night × Persian RTL / English LTR visual review and runtime preservation checks before any VERIFIED status.
