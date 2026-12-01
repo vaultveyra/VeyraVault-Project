@@ -1099,3 +1099,25 @@ Status: IMPLEMENTED_NOT_VERIFIED; corrective fixture patch committed, exact-head
 - Current code-fix commit: d59db835483213c5c8f82e29c8b074bbe883f4c6. The documentation result commit above and this checklist update create newer branch heads; manual workflow dispatch must use the final current branch HEAD after this update.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase or force-push.
 - No production Engine file, prepare_workspace.py, workflow, Android application source, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media or persisted app data changed.
+X.19 STAGE 8.51 LOCK-ORDER MODEL FLAKE — ROOT CAUSE AND DETERMINISTIC FIX — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED; exact-head rerun pending.
+
+- [x] Inspect exact-head Actions run #46654457540 on commit f7cdd25870d0247df5e670d0ff423f80e248fe1a.
+- [x] Identify the first failed step as Stage 8.51 Package Manager lock-order source audit/model fixture; four of five tests passed.
+- [x] Capture exact failure: test_opposing_order_fixture_reaches_both_wait_points expected [False, False] but observed [True, False].
+- [x] Inspect run_opposing_order_fixture(): both workers hold opposing first locks, but the first timeout immediately releases its first lock, allowing the other thread's second acquisition to succeed before its timeout.
+- [x] Record doc-first root cause, bounded-fix requirements and safety scope in docs/execution/VEYRAVAULT_STAGE_8_51_LOCK_ORDER_FIX_2026-12-01.txt; spec commit 2d1e5aa1421792576b3e9bf777c6f57edc58e4a8; readback blob 0477d214919ae62b29acd38b110a93e3a245e5a0.
+- [x] Modify only scripts/test_stage_8_51_package_manager_lock_order.py: add a second bounded barrier so both reverse-order second-lock attempts finish before either worker releases its first lock in finally.
+- [x] Preserve error capture, bounded waits, finally lock release, the five tests and expected opposing/consistent outcomes [False, False] / [True, True].
+- [x] Fetch back the corrected test: implementation commit 096d13e552480ba0d03e70073c3b3e568c2021b0; readback blob 92d57757cd0ce79362d0ac1550016290ed7fd52c.
+- [x] Structural readback confirms outcome recording precedes the second barrier, barrier wait is bounded and occurs before finally; all five tests and both outcome assertions remain.
+- [x] Confirm commit metadata changes exactly one file: scripts/test_stage_8_51_package_manager_lock_order.py.
+- [x] Record the implementation result and unverified boundary in the dedicated Stage 8.51 spec; documentation commit e74a52a779bd3a55424ff4165dee63f9a95912c9; readback blob 8e11161d6ebf25933008ce7fcf2353a18d785587.
+- [ ] Run all five Stage 8.51 tests on the corrected final HEAD and require the opposing-order model to return [False, False] and the consistent-order model to return [True, True].
+- [ ] Continue to Stage 8.52 and require all six tests to pass, including the corrected fixture baseline and the untracked-writer negative case.
+- [ ] Inspect Stage 8.53 and every later source contract, Android instrumentation, API 21/API 27 smoke tests, source audit, Release APK build and APK audit.
+- [ ] Confirm signing and artifact only if unsigned build and isolated signing job both succeed.
+- [ ] Keep runtime deadlock/race claims separate; Stage 8.51 is a bounded synthetic model plus source audit, not a proof of global deadlock freedom.
+- Corrected Stage 8.51 source commit: 096d13e552480ba0d03e70073c3b3e568c2021b0. The documentation result commit and this checklist update create newer branch heads; manual workflow dispatch must target the final current HEAD.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase or force-push.
+- No prepare_workspace.py, Engine source, workflow YAML, Android application source, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media or persisted app data changed.
