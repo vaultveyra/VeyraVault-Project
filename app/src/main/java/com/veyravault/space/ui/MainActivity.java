@@ -657,7 +657,10 @@ public class MainActivity extends BaseActivity {
         final int uid = spaceNum - 1;
         final TextView gmsChip = makePillChip("GMS …", "#F3F4F6", "#6B7280");
         applyGmsChipAppearance(gmsChip, -1);
-        if (compactHeader) gmsChip.setPadding(dp(6), dp(4), dp(6), dp(4));
+        if (compactHeader) {
+            gmsChip.setTextSize(11f);
+            gmsChip.setPadding(dp(6), dp(4), dp(6), dp(4));
+        }
         gmsChip.setEnabled(false);
         EngineOperationQueue.submit(() -> Engine.isGmsInstalled(uid), (gmsOn, failure) -> {
             if (isFinishing() || isDestroyed()) return;
