@@ -204,11 +204,46 @@ for marker in (
     "Android state: Granted",
     "permissionExecutor.execute(() ->",
     "generation != permissionLoadGeneration",
-    "row.setEnabled(false)",
+    "LinearLayout row = new LinearLayout(this);",
+    "row.setOrientation(LinearLayout.VERTICAL);",
+    "row.setBackground(permissionSurface());",
+    "row.setMinimumHeight(dp(68));",
+    "row.setPadding(dp(12), dp(12), dp(12), dp(12));",
+    "row.setFocusable(true);",
+    "row.setClickable(false);",
+    "row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);",
+    "row.setContentDescription(item.contentDescription);",
+    'final String androidPermissionPrefix = "android.permission."; ',
+    "displayName.startsWith(androidPermissionPrefix)",
+    "displayName.substring(androidPermissionPrefix.length())",
+    "permissionName.setText(displayName);",
+    "state.setText(item.stateLabel);",
+    "stylePermissionStateChip(state, exactClone, item.checked);",
     "permissionExecutor.shutdownNow()",
     "createVeyraDetailHeader(fa, title, subtitle)",
 ):
     assert marker in permissions, f"Permissions context/read-only contract missing: {marker}"
+
+# Permission results are informational cards, never disabled checkbox controls.
+for marker in (
+    "private void stylePermissionStateChip(TextView chip, boolean exactClone, boolean granted)",
+    "exactClone ? UiPalette.accent(this)",
+    "granted ? UiPalette.success(this) : UiPalette.textSecondary(this)",
+    "exactClone ? UiPalette.accentSurface(this)",
+    "granted ? UiPalette.successSurface(this) : UiPalette.surfaceSecondary(this)",
+    "surface.setCornerRadius(dp(12));",
+    "rowParams.topMargin = dp(6);",
+):
+    assert marker in permissions, f"Permission card hierarchy/palette missing: {marker}"
+for forbidden_presentation in (
+    "CheckBox row = new CheckBox(this);",
+    "row.setEnabled(false);",
+    "row.setChecked(item.checked);",
+    "row.setButtonTintList(veyraSelectionTint());",
+):
+    assert forbidden_presentation not in permissions, (
+        f"Read-only permission item still looks like a disabled control: {forbidden_presentation}"
+    )
 
 for forbidden in (
     "requestPermissions(",
