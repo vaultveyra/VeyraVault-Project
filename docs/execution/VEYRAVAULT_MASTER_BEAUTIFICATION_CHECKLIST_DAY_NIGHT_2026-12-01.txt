@@ -1588,3 +1588,17 @@ AP. SETTINGS RTL/LTR RELATIVE SPACING — 2026-12-01
 - GitHub readback confirmed all five logical-padding sites and their contract assertions.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, Persian/English rendering screenshots, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, profile, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
+
+
+
+AQ. CROSS-SCREEN RTL/LTR RELATIVE SPACING — 2026-12-01
+[I] Source audit covered 19 Android UI Java files. Ten additional asymmetric directional padding sites were found outside Settings: MainActivity brand and Global Profile banner copy; AddAppActivity brand copy; BaseActivity shared detail-header identity; Dashboard statistics-card title and shortcut-card copy; AppIconNameActivity option labels; ProfileDocumentEditorActivity brand copy and field heading; VpnStatusActivity brand copy.
+[I] Converted only those ten horizontal copy/title containers to setPaddingRelative, retaining exact logical start/end values: 9/8dp; 12/8dp; 9/8dp; 9/8dp; 9/8dp; 12/8dp; 14/8dp; 12/8dp; 10/4dp; 10/8dp respectively.
+[I] Kept symmetric padding, root/card/header insets, icon padding, vertical spacing, view hierarchy, child order, width/weight, gravity, labels, dimensions, click listeners, destinations, selections, descriptions and navigation unchanged.
+[I] Extended scripts/test_settings_detail_visual_system_contract.py with ten cross-screen checks and preservation assertions for Global Profile route, Dashboard shortcut click, launcher non-clickable selection indicator, profile-field Help route and VPN three-state read-only page.
+[I] Prior Settings-only relative-spacing checks remain in the same suite.
+[I] Specification: docs/execution/VEYRAVAULT_CROSS_SCREEN_RTL_RELATIVE_SPACING_2026-12-01.txt.
+- Evidence: spec commit 24d67ed66cc68ed32444f5cefcd2f8ee6b2e32d9; MainActivity 17582f4c2711e027986715401075f6a9252fcf73; AddAppActivity 83d3ad048cd9911d1f04f2e508dcc3d935e0d8a7; BaseActivity d4337014d4a3f48f931c85a71e5661d18db631e3; DashboardActivity 787769851a15b07da1516da4079baf7fb9657e40; AppIconNameActivity 1d25284c1097226af29d8e5a3a47eb69bdba5a55; ProfileDocumentEditorActivity a81c8a5f6aaf12c0779bbee67f4811b57aaa4340; VpnStatusActivity b62a513e108166facc3dedd3884cdb36b7b4ddf2; source-contract c05640ef2b6f4a457895f0bb84ffa1c1188cd895; implementation record efbf7639886d848114e180e1df8ddcadac10e6e5.
+- GitHub readback confirmed all ten production call sites and contract assertions.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, Persian/English rendering screenshots, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, profile, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
