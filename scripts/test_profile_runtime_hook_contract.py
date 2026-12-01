@@ -121,6 +121,7 @@ assert "String hostProcessName = currentHostProcessName();" in callback
 assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())" in callback
 assert 'packageName, processName, userId, hostProcessName, "callback_entered"' in callback
 assert "hostProcessName, statusSummary(document)" in callback
+assert "CloneRuntimeTrace.record(event, hostPackage, null, -1, processName, outcome);" in engine
 assert "userId, currentHostProcessName(), \"entered\"" in callback
 assert "userId, currentHostProcessName(), \"returned\"" in callback
 assert "ProfileRuntimeStatusStore" not in callback
