@@ -864,3 +864,18 @@ X.20 PARTIAL EVIDENCE UPDATE — STAGE 8.53
 [ ] Complete exact caller method and callback/re-entry inspection, including Account Manager call sites and every Settings call path.
 [ ] Implement and execute Stage 8.53 fail-closed audit and fixture tests.
 Status remains SPECIFIED / IN PROGRESS; no production Process Manager behavior changed.
+
+
+X.20 SECOND-PASS FINDINGS — 2026-12-01
+[S] Reviewed BJobManagerService.schedule; lookup/start calls have no visible local Process Manager monitor.
+[S] Reviewed ActiveServices: peekService lookup occurs under userSpace.mActiveServices via BActivityManagerService.peekService; getRunningServiceInfo lookup has no visible same monitor in its caller.
+[S] Reviewed Activity Manager lifecycle, broadcast, provider and running-process callers; no visible local mProcessLock acquisition in those method bodies; several subsequently enter user-space stack/service monitors or make client Binder calls.
+[S] Confirmed BPackageManagerService.getPackagesForUid mPackages -> findProcessByPid path.
+[S] Confirmed Package Manager install/uninstall/clear/stop paths and Settings.scanPackage -> updatePackageLP -> killAllByPackageName lock contexts.
+[S] Reviewed notification paths: onProcessDie calls deletePackageNotification under mProcessLock; downstream platform NotificationManager work is an external boundary, but no callback cycle is proven.
+[S] Reviewed Account Manager getCallingPackageName call order; process lookup occurs before account operation lock in the examined methods; Binder DeathRecipient lifecycle exists in account sessions.
+[S] Identified ProviderCall, ActivityManager process enumeration, Binder getActivityThread/DeathRecipient, process kill, proc filesystem and NotificationManager operations under mProcessLock.
+[ ] Exhaustively fetch/parse pinned repository tree and prove exact all-caller inventory (GitHub code search is not sufficient for exhaustive certification).
+[ ] Implement fail-closed Stage 8.53 map-access/caller/external-boundary audit and fixtures.
+[ ] Run source fixtures, prior audit tests, exact-head CI/build and runtime scenarios.
+Status remains IN PROGRESS; no production Process Manager changes.
