@@ -181,3 +181,22 @@ No account/session migration, re-keying, copying, deletion, ID remapping, or tok
 ## 9. Explicit non-actions
 
 This document-only stage does not change Java/Kotlin runtime code, Android manifest, Gradle dependencies, profile values, CloneStore, clone IDs, pending reservations, Engine installation, Room state, account/session/token/cookie data, network routing, GPS, device identifiers, or the signed APK. Physical-device behavior remains unverified until tested on the user's device.
+
+
+## 10. UI clarity addendum — configured versus effective Clone values (2026-12-01)
+
+Source review found that each field card already displays the effective value/source/status and a Clone editor input may preview the inherited effective value. However, the local configured state is not labeled as a distinct layer, so a user can confuse an inherited preview with a persisted Clone override.
+
+Presentation-only acceptance:
+- In Clone mode, show a localized “This Clone setting” line for each field.
+- If a valid explicit Clone value is stored, identify it as “Clone override” and display that stored value.
+- If the field is marked INHERIT_GLOBAL or has no Clone override, identify it as “Inherits Global” / “بدون Override؛ پیروی از Global”.
+- If the field is marked SAFE_DEFAULT, identify it as “Clone Safe Default” / “پیش‌فرض امن اختصاصی کلون”.
+- Preserve the separate effective value/source/status line; the configured Clone state must never replace or masquerade as the effective result.
+- In Global mode, identify the displayed value as the configured Global value and show an explicit “Not configured” state where no Global value is stored.
+- Keep editor inputs as previews when no local value exists; saving remains the only operation that creates a Clone override.
+- Do not change resolver precedence, ProfileDocument states, repository writes, validation, runtime adapters/readback, fingerprints, Clone identity, profile persistence or legacy bridges.
+- Extend source-contract tests for all states, localized labels, no mutation and preservation of the effective-value/source line.
+- No VERIFIED claim without running the contract, Android build, visual matrix and runtime tests.
+
+Safety: no CloneStore/session/account/credential/token/cookie/app-data/Engine/ID/reservation changes. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
