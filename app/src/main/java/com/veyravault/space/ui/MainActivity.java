@@ -822,10 +822,10 @@ public class MainActivity extends BaseActivity {
         TextView spaceBadge = new TextView(this);
         spaceBadge.setText(String.valueOf(item.getSpaceNumber()));
         spaceBadge.setTextColor(UiPalette.onAccent(this));
-        spaceBadge.setTextSize(10f);
+        spaceBadge.setTextSize(11f);
         spaceBadge.setTypeface(Typeface.DEFAULT_BOLD);
         spaceBadge.setBackgroundResource(R.drawable.bg_pill_blue);
-        spaceBadge.setPadding(dp(8), dp(2), dp(8), dp(2));
+        spaceBadge.setPadding(dp(8), dp(3), dp(8), dp(3));
         FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
         iconFrame.addView(spaceBadge, badgeLp);
