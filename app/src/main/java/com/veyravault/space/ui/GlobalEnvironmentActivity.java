@@ -295,6 +295,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         input.setSingleLine(true);
         input.setTextSize(14f);
         input.setPadding(dp(14), dp(10), dp(14), dp(10));
+        input.setMinHeight(dp(48));
         input.setBackground(roundEnvironmentSurface(
                 UiPalette.surfaceSecondary(this), UiPalette.border(this)));
     }
