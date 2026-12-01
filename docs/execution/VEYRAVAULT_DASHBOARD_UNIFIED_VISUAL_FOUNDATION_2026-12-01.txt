@@ -202,3 +202,39 @@ Status: IMPLEMENTED_NOT_VERIFIED.
 - Workflow file includes pull_request and workflow_dispatch triggers, but the connected GitHub actions tools exposed in this session are read/write-content operations without workflow_dispatch; do not claim a run was started.
 - Next: run both Dashboard contract scripts in a verified checkout or trigger workflow_dispatch through the user's GitHub Actions UI; inspect all steps and first failure. Keep Dashboard visually/functional verification pending.
 - No production source, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, network, VPN, permissions or app data changed in this correction.
+
+
+23. EXACT-HEAD DASHBOARD CONTRACT ARCHITECTURE ALIGNMENT — SPEC-FIRST FOLLOW-UP — 2026-12-01
+Status: SPEC_RECORDED; implementation pending.
+
+Exact-head findings:
+- DashboardActivity delegates the shared five-destination navigation bar to BaseActivity.createVeyraBottomNavigation(fa, "dashboard").
+- BaseActivity.createVeyraBottomNavigation() constructs the actual destinations through addVeyraNavItem(...): DashboardActivity.class, MainActivity.class, AddAppActivity.class, VpnStatusActivity.class and SettingsHubActivity.class.
+- scripts/test_dashboard_clocks_device_info_contract.py still searches DashboardActivity.java for the legacy inline-Intent strings "DashboardActivity.this,MainActivity.class", "DashboardActivity.this,AddAppActivity.class", "DashboardActivity.this,VpnStatusActivity.class" and "DashboardActivity.this,SettingsHubActivity.class". Those strings are not the current navigation architecture; the test reads the wrong source file for these assertions. Keep its AsyncCloneRepository/count assertions on DashboardActivity.java, and read BaseActivity.java for the five concrete navigation target classes. Also assert DashboardActivity still calls createVeyraBottomNavigation(fa, "dashboard") so the Dashboard-to-shared-navigation integration is covered.
+- scripts/test_dashboard_premium_design_contract.py uses "final TextView networkSummary = addSummaryCard" in its ordered hierarchy tuple. The exact Dashboard source now declares the card field as hostNetworkSummary = addSummaryCard(...), not a final local variable named networkSummary. The actual hierarchy is clocks → deviceInfo → hostNetworkSummary → globalMetadataSummary → stats → platformSecuritySummary → Quick actions. Update only that stale ordered marker to the actual hostNetworkSummary declaration; retain the existing "System VPN & network status" marker and every other design/behavior assertion.
+- A JavaScript source-readback mirror of the two contracts passed the clock, theme, lifecycle, host-network, data-preservation and most visual checks, but flagged these two exact stale assertions. This mirror is not execution of either Python test and must not be recorded as such.
+
+Approved minimal implementation:
+1) In scripts/test_dashboard_clocks_device_info_contract.py, read BaseActivity.java from app/src/main/java/com/veyravault/space/ui/BaseActivity.java. Assert the five target classes are present in the shared navigation implementation and assert DashboardActivity.java still contains createVeyraBottomNavigation(fa, "dashboard"). Preserve the DashboardActivity-only checks for clocks, device facts, async clone counts and lifecycle.
+2) In scripts/test_dashboard_premium_design_contract.py, replace only the obsolete "final TextView networkSummary = addSummaryCard" ordered marker with "hostNetworkSummary = addSummaryCard". Do not change production code or weaken the ordering assertion.
+3) Fetch both updated scripts back from GitHub and inspect exact committed content.
+
+Safety / non-goals:
+- Test-only repair. No DashboardActivity.java, BaseActivity.java, UiPalette.java, theme resource, manifest, Gradle, workflow, runtime, Engine, network, VPN, permission, CloneStore, reservation, profile, account, credential, session, token, cookie, media or app-data changes are authorized by this slice.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. Never push to main, merge, force-push or rewrite history.
+- No persisted user data is read, logged, copied, reset or changed.
+- The current exact branch head has no matching Actions run/check recorded. The workflow file does include both Dashboard test scripts. The connected GitHub tool surface in this session does not expose a workflow-dispatch action; local GitHub checkout was also unavailable because the execution environment could not resolve github.com. Do not claim Python test execution, CI, Gradle build, emulator, APK or screenshot validation until actual evidence exists.
+
+Acceptance / evidence:
+- The clock/device contract checks the shared BaseActivity navigation targets and the Dashboard-to-nav integration at the correct architectural layer.
+- The premium design contract checks the real hostNetworkSummary card position without changing the order requirement.
+- Only the two named Python test files change in the implementation commit(s).
+- Exact GitHub readback confirms both patches and blob SHAs.
+- Both Python contracts execute successfully in CI or a verified checkout; then inspect all steps of exact-head Actions and require release build/APK audit/emulator instrumentation as configured.
+- Keep Dashboard IMPLEMENTED_NOT_VERIFIED until exact-head CI/build and four-way Day/Night × Persian RTL/English LTR screenshot evidence plus runtime review are available. A source-readback mirror is not a substitute.
+
+Rollback:
+- Revert only the two stale test assertions and the added BaseActivity test-source read/target checks in scripts/test_dashboard_clocks_device_info_contract.py. No production or persisted-data rollback is needed.
+
+Next action:
+- Apply the two minimal test-only corrections after this spec record is committed and fetched back; then update the Master Beautification Checklist with the implementation commit and readback evidence.
