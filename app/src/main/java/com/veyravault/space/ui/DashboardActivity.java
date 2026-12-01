@@ -645,9 +645,10 @@ public class DashboardActivity extends BaseActivity {
         card.addView(label);
 
         TextClock clock = new TextClock(this);
-        // Keep the live IANA-zone clock and a separate meridiem marker for readable time.
-        clock.setFormat24Hour("hh:mm:ss a");
-        clock.setFormat12Hour("hh:mm:ss a");
+        // Use distinct, correct clock patterns for the device's selected 24h/12h mode.
+        // 24-hour time must not append an AM/PM marker; 12-hour time keeps the marker.
+        clock.setFormat24Hour("HH:mm:ss");
+        clock.setFormat12Hour("h:mm:ss a");
         clock.setTimeZone(zoneId);
         clock.setTextSize(23f);
         clock.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
