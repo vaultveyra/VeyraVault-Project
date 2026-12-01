@@ -98,6 +98,41 @@ def _add_engine_file_import(source, label):
     return source.replace(import_line, "import java.io.File;\n" + import_line, 1)
 
 
+def harden_worker_aidl_provider_info_import(workspace):
+    """Add the missing framework ProviderInfo import to the pinned Worker AIDL copy."""
+    relative_path = "Bcore/src/main/aidl/top/niunaijun/blackbox/core/IBActivityThread.aidl"
+    path, source = _read_engine_source_file(workspace, relative_path)
+    marker = "VEYRAVAULT_AIDL_PROVIDER_INFO_IMPORT"
+    import_line = "import android.content.pm.ProviderInfo;"
+    method_signature = "IBinder acquireContentProviderClient(in ProviderInfo providerInfo);"
+
+    if marker in source:
+        if source.count(marker) != 1 or source.count(import_line) != 1 or method_signature not in source:
+            raise RuntimeError("Partially applied or unexpected Worker AIDL ProviderInfo import patch")
+        return
+
+    if source.count(import_line) > 1:
+        raise RuntimeError("Duplicate ProviderInfo import found in pinned Worker AIDL")
+    if method_signature not in source:
+        raise RuntimeError("Pinned Worker AIDL acquireContentProviderClient signature changed")
+    anchor = "import android.content.pm.ActivityInfo;\n"
+    if source.count(anchor) != 1:
+        raise RuntimeError("Pinned Worker AIDL import layout changed; refusing partial patch")
+    if import_line in source:
+        raise RuntimeError("ProviderInfo import exists without VeyraVault marker; refusing ambiguous source")
+
+    updated = source.replace(
+        anchor,
+        anchor + "// " + marker + "\n" + import_line + "\n",
+        1,
+    )
+    if updated.count(marker) != 1 or updated.count(import_line) != 1 or method_signature not in updated:
+        raise RuntimeError("Worker AIDL ProviderInfo import verification failed")
+    with open(path, "w", encoding="utf-8", newline="") as destination:
+        destination.write(updated)
+    print("[+] Added the missing ProviderInfo import to the prepared Worker AIDL copy.")
+
+
 def harden_worker_process_map_cleanup(workspace):
     """Use the composite virtual UID consistently when removing Worker process records."""
     relative_path = "Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java"
@@ -875,6 +910,7 @@ def main():
     verify_engine_source(WORKSPACE)
     harden_clone_cleanup_semantics(WORKSPACE)
     harden_worker_process_map_cleanup(WORKSPACE)
+    harden_worker_aidl_provider_info_import(WORKSPACE)
     harden_account_manager_token_user_scope(WORKSPACE)
     harden_account_manager_id_inventory(WORKSPACE)
     disable_remote_log_upload(WORKSPACE)
