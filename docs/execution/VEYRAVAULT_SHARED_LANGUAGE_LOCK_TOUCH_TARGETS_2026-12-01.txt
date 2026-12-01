@@ -1,6 +1,6 @@
 VEYRAVAULT SHARED LANGUAGE AND QUICK-LOCK TOUCH TARGETS
 Date: 2026-12-01
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 1. Finding
 BaseActivity is the shared source for language and immediate-lock controls used across multiple screens. createLanguageAction(boolean) currently sets minimum height to lockActionDp(40), and createImmediateLockSwitch(boolean) also sets minimum height to lockActionDp(40). This is below the project's 48dp minimum target for direct interactive controls.
@@ -27,3 +27,14 @@ BaseActivity is the shared source for language and immediate-lock controls used 
 
 5. Rollback
 If any interaction regression is found, revert only these two minimum-height values and the matching focused assertions.
+
+6. Implementation result — 2026-12-01
+- [x] Raised createLanguageAction minimum height from 40dp to 48dp.
+- [x] Raised createImmediateLockSwitch minimum height from 40dp to 48dp.
+- [x] Extended scripts/test_settings_detail_visual_system_contract.py to assert both target sizes, real language toggle/recreate behavior, lock state checks, fail-closed OFF behavior, PIN/Pattern prompt and SecurityManager.lockSession()/SecurityLockActivity route.
+- [x] Read back BaseActivity.java and the focused contract from GitHub; structural readback PASS.
+- Source commit: 5b4a6805f6179f2b4ec98d3f30600fbca62af9fe; source blob 555789ffb835c75ab514c5fbe3975a967fda5881.
+- Contract commit: 2ff4fab47f1881ea36519a734d3bc2635163323a; contract blob 8883686de3258033f72dd132378f4fc2724756a3.
+- Spec commit: 26258c8a5acbb34d452b76caf40344103e1425e9; initial spec readback blob a1e5af03eab4625d32581563d49dde88fa73051e.
+- Contract execution, exact-head CI/build, four-way screenshots and physical device validation remain NOT RUN / NOT VERIFIED.
+- No lock credentials, lockout, Device Admin, permissions, manifest, preferences, persisted data, CloneStore, profiles, Engine or network behavior changed.
