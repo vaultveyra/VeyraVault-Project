@@ -98,11 +98,25 @@ class ProcessManagerPidLockAuditTests(unittest.TestCase):
         self.assertEqual(before, self.path.read_bytes())
 
     def test_start_mutation_moved_outside_process_lock_fails_closed(self):
-        changed = FIXTURE.replace(
-            "        synchronized (mProcessLock) {\n            mPidsSelfLocked.add(app);",
-            "        mPidsSelfLocked.add(app);\n        synchronized (mProcessLock) {",
-            1,
-        )
+        original_start_block = """        synchronized (mProcessLock) {
+            app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName);
+            mPidsSelfLocked.add(app);
+            if (!initAppProcessL(app)) {
+                mPidsSelfLocked.remove(app);
+            }
+        }
+        return app;"""
+        moved_start_block = """        synchronized (mProcessLock) {
+            app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName);
+        }
+        mPidsSelfLocked.add(app);
+        if (!initAppProcessL(app)) {
+            mPidsSelfLocked.remove(app);
+        }
+        return app;"""
+        self.assertIn(original_start_block, FIXTURE)
+        changed = FIXTURE.replace(original_start_block, moved_start_block, 1)
+        self.assertNotEqual(changed, FIXTURE, "negative fixture mutation must change the source")
         self.path.write_text(changed, encoding="utf-8")
         with self.assertRaises(RuntimeError):
             self.audit()
