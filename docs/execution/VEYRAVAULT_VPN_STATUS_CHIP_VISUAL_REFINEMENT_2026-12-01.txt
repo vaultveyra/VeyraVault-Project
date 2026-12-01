@@ -58,3 +58,17 @@ Revert only the chip view, rendering assignments and focused visual assertions. 
 
 9. GOVERNANCE
 Work only on feat/veyra-vault-product-foundation. PR #4 remains OPEN + DRAFT + UNMERGED; base main. Do not modify main, merge, rebase, force-push or rewrite history.
+
+
+10. IMPLEMENTATION RESULT — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Added a compact non-interactive status chip inside the existing VPN status card, between the status heading and explanatory detail.
+- ACTIVE / INACTIVE / UNKNOWN use exact localized labels and UiPalette success/accent/warning foreground + paired surface roles. The chip has rounded 1dp semantic border and compact dp padding.
+- renderVpnObservation() passes the same read-only VpnObservation to renderStatusChip(); ConnectivityManager logic, API<23 UNKNOWN, exception->UNKNOWN, onResume refresh, explanatory truthfulness and no-connect/disconnect behavior remain unchanged.
+- Source commit: a2ebdcb13eab5975120bb0908f6f402950ba107d.
+- Contract commit: 7b17c32e41c675cb1bf2097627b0cda4b61e6f10.
+- GitHub readback blobs: VpnStatusActivity 44095bc3d91af16c994de40b81f1e524a19f1bc7; test_vpn_status_truthfulness_contract.py 8e7b205b0baf79997eb26bdbee9fba7803470d52.
+- Structural readback PASS: chip view and placement, all three bilingual labels, semantic color/surface mapping, rounded border, inert state, shared observation renderer, existing read-only VPN detection markers and truthful UNKNOWN behavior.
+- Python test execution, exact-head CI/build, Day/Night × RTL/LTR screenshots and physical-device validation are NOT performed. VPN page remains IMPLEMENTED_NOT_VERIFIED, not VERIFIED.
+- No network, VPN, permission, manifest, Engine, CloneStore, profile, account, credential, session, token, cookie, media, app-private data or preference state was changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
