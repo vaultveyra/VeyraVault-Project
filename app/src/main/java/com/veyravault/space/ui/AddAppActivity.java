@@ -79,7 +79,7 @@ public class AddAppActivity extends BaseActivity {
         shield.setImageResource(R.drawable.ic_veyra_shield_mark);
         shield.setScaleType(ImageView.ScaleType.FIT_CENTER);
         shield.setContentDescription(fa ? "نشان VeyraVault" : "VeyraVault shield");
-        brandHeader.addView(shield, new LinearLayout.LayoutParams(dp(38), dp(42)));
+        brandHeader.addView(shield, new LinearLayout.LayoutParams(dp(42), dp(46)));
 
         LinearLayout brandCopy = new LinearLayout(this);
         brandCopy.setOrientation(LinearLayout.VERTICAL);
@@ -98,16 +98,29 @@ public class AddAppActivity extends BaseActivity {
         brandHeader.addView(brandCopy, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView backBtn = new TextView(this);
-        backBtn.setText(fa ? "→" : "←");
-        backBtn.setTextSize(23f);
-        backBtn.setTextColor(UiPalette.textPrimary(this));
-        backBtn.setGravity(Gravity.CENTER);
-        backBtn.setMinimumWidth(dp(44));
-        backBtn.setMinimumHeight(dp(44));
-        backBtn.setContentDescription(fa ? "بازگشت" : "Back");
-        backBtn.setOnClickListener(v -> finish());
-        brandHeader.addView(backBtn);
+        FrameLayout backTarget = new FrameLayout(this);
+        backTarget.setMinimumWidth(dp(48));
+        backTarget.setMinimumHeight(dp(48));
+        backTarget.setFocusable(true);
+
+        android.graphics.drawable.GradientDrawable backSurface =
+                new android.graphics.drawable.GradientDrawable();
+        backSurface.setColor(UiPalette.accentSurface(this));
+        backSurface.setCornerRadius(dp(15));
+        backSurface.setStroke(dp(1), UiPalette.border(this));
+        backTarget.setBackground(backSurface);
+
+        ImageView backIcon = new ImageView(this);
+        backIcon.setImageResource(R.drawable.ic_vv_nav_chevron_right);
+        backIcon.setColorFilter(UiPalette.accent(this));
+        backIcon.setScaleType(ImageView.ScaleType.CENTER);
+        backIcon.setRotation(fa ? 0f : 180f);
+        backIcon.setContentDescription(null);
+        backTarget.addView(backIcon,
+                new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        backTarget.setContentDescription(fa ? "بازگشت" : "Back");
+        backTarget.setOnClickListener(v -> finish());
+        brandHeader.addView(backTarget, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(brandHeader);
 
         // These are the same locale and authenticated quick-lock actions used elsewhere.
