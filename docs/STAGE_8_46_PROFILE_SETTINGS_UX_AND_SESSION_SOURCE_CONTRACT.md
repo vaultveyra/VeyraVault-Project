@@ -555,7 +555,7 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - .github/workflows/build-and-audit.yml now includes the Stage 8.48 fixture regression script.
 
 ### Verification state
-- GitHub write operations succeeded for the listed source/test/workflow files; exact content readback and test execution are still required.
+- Exact GitHub readback passed for prepare_workspace.py, the new Stage 8.48 test file, the updated Stage 8.20 source-pin test, the workflow step, this implementation record and the master checklist. Python test execution remains pending.
 - Python fixture test has NOT been executed in this session. Android compile, full workflow, instrumentation and runtime Worker death/restart tests have NOT been run.
 - The change corrects map-key cleanup consistency only. It does not solve or prove the independent race where a caller may observe a dead Binder before its death callback is processed; that remains open.
 - No Engine/Bcore checkout source, manifest, Provider lifecycle, worker allocation, restart explicit-bpid path, callback timing, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch changed.
