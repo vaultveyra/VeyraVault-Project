@@ -203,7 +203,10 @@ private void setImmediateLockSwitchChecked(boolean checked) {
         label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         label.setTextColor(UiPalette.textPrimary(this));
         label.setPadding(lockActionDp(8), 0, lockActionDp(8), 0);
-        control.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // This header control is wrap-content; give the localized label its intrinsic width.
+        // A zero-width weighted child has no guaranteed extra width to receive here.
+        control.addView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         control.addView(createImmediateLockSwitch(fa));
         return control;
     }
