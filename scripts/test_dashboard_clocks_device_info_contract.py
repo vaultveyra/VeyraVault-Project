@@ -19,6 +19,19 @@ assert "for (Runnable task : dateRefreshTasks) dateRefreshHandler.removeCallback
 clock_card = source.split("private View clockCard(", 1)[1].split("private int dp(", 1)[0]
 assert "dateRefreshHandler.postDelayed(refreshTask, 60_000L);" not in clock_card
 
+# Host VPN/network status is refreshed when Dashboard returns to foreground.
+assert "private TextView hostNetworkSummary;" in source
+resume_block = source.split("@Override protected void onResume()", 1)[1].split(
+    "@Override protected void onPause()", 1)[0]
+pause_block = source.split("@Override protected void onPause()", 1)[1].split(
+    "private void hideReadOnlyPlatformStatus()", 1)[0]
+create_block = source.split("@Override protected void onCreate(Bundle state)", 1)[1].split(
+    "private android.graphics.drawable.GradientDrawable dashboardCardBackground()", 1)[0]
+assert "loadHostNetworkSummary(hostNetworkSummary, LocaleHelper.isPersian(this));" in resume_block
+assert "dashboardNetworkGeneration++;" in pause_block
+assert "loadHostNetworkSummary(" not in create_block
+assert "dashboardNetworkExecutor.execute(() ->" in source
+
 # Device details are sourced from Android Build fields.
 assert "Build.MANUFACTURER" in source
 assert "Build.MODEL" in source
@@ -33,5 +46,6 @@ assert "DashboardActivity.this,SettingsHubActivity.class" in source
 
 print("PASS: Dashboard city clocks use live platform TextClock with Tehran/New York time zones.")
 print("PASS: City-date refresh tasks are scheduled only while Dashboard is resumed.")
+print("PASS: Host VPN/network summary refreshes on resume and ignores stale inactive-screen results.")
 print("PASS: Device model/Android version are sourced from platform Build fields.")
 print("PASS: Registry-backed counts and existing dashboard navigation remain present.")
