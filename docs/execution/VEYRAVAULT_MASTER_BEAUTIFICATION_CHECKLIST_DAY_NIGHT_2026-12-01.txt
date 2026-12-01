@@ -1411,3 +1411,10 @@ AB. SECONDARY SCREEN SUPPORTING TEXT READABILITY — 2026-12-01
 - Test commit 7ace62df4115b97b0f992457a6f93be48510da26; blob a06a72e2666d16c2eb67048387b7d7f5ba1fd43b.
 - Exact GitHub readback of source, test and spec: PASS. Test execution, font-scale rendering, four-way screenshots, TalkBack, Android build/CI and physical-device validation remain pending.
 - Status: IMPLEMENTED_NOT_VERIFIED. No diagnostics, Engine, reservation, launcher, Clone/session/profile or persistence behavior changed.
+
+
+AC. PERSIAN / ENGLISH STRING RESOURCE KEY PARITY CONTRACT — 2026-12-01
+[I] Added spec-first contract: docs/execution/VEYRAVAULT_PERSIAN_ENGLISH_STRING_RESOURCE_PARITY_2026-12-01.txt.
+[I] Added scripts/test_bilingual_string_resource_parity_contract.py using Python standard-library XML parsing. It checks valid XML, duplicate keys and exact default/Persian/English key parity, with explicit missing/extra diagnostics.
+[I] Fetched the new test and updated specification back from GitHub after writes. Test blob 60182d6f270e02dc38a03a169f0dfbd407987f16; spec implementation-status blob 8d33233ce844de066b7fd3ce05a91512e64aa9c4.
+- Status: IMPLEMENTED_NOT_VERIFIED. The test has NOT been executed. No runtime language-switch, RTL/LTR screenshot, Android build/CI or device validation is implied.
