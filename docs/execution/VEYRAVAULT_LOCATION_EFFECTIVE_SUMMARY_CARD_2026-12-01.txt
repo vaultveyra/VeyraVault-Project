@@ -1,0 +1,60 @@
+VEYRA VAULT — LOCATION EFFECTIVE SUMMARY CARD VISUAL POLISH
+Date: 2026-12-01
+Checklist item: 82
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN, DRAFT, UNMERGED; base main.
+
+STATUS
+SPEC_RECORDED. No source implementation performed yet.
+
+AUDIT
+- ProfileDocumentResolver.resolveAll(cloneDocument, globalDocument) supplies effective field values and explicit source enum CLONE, GLOBAL, SAFE_DEFAULT or UNSET.
+- Location identity metadata (countryCode, regionCode, cityName, locationResolution) is read-only and tuple-managed.
+- locationEnabled and coordinates are separately configurable with pair validation.
+- Runtime readback and location Hook status have their own evidence cards; effective profile preview must not imply application or verification.
+- Existing profile summary counts all fields; location summary should remain a focused compact section.
+
+REQUIREMENTS
+1. Add a location effective-summary card directly after ProfileDocumentResolver.resolveAll() and before the profile field category list.
+2. Show localized bilingual heading and concise explanation that values are effective profile preview, not proof of Runtime application.
+3. Present locationEnabled, countryCode, regionCode, cityName, locationResolution, latitude and longitude as separate readable rows:
+   - Use effective FieldResult.value.
+   - Show each row's source as Clone, Global, Safe Default or Unset using localized labels.
+   - Show field status using existing displayStatus(FieldResult.status) only where helpful; do not infer applied/verified.
+   - For missing/null values show localized Unset/Unavailable text, not invented coordinates.
+   - Format numeric coordinates using locale-aware NumberFormat with at most six fractional digits, no grouping; preserve valid zero values.
+4. Status semantics:
+   - Clearly distinguish Enabled / Disabled from runtime hook/readback status.
+   - Explicitly state city/country/region are profile metadata, not GPS/IP/SIM/account geolocation.
+   - Do not label effective profile as stored override, applied or verified.
+5. Visual/accessibility:
+   - Semantic UiPalette surface/text colors, responsive MATCH_PARENT/WRAP_CONTENT, readable padding and line spacing, RTL-friendly.
+   - Add localized content descriptions to heading and each value/source row.
+   - No fixed height or hardcoded theme colors.
+6. Safety:
+   - No change to resolver, ProfileDocument, registry, validation, location tuple, coordinates, Clone/Global precedence, persistence, runtime, Hook, identity, security or navigation.
+   - Do not request device location permissions or read GPS/IP/SIM/account location.
+   - Preserve existing four-cards-per-16ms lazy field rendering.
+7. Contract:
+   - Extend scripts/test_profile_document_editor_contract.py with scoped assertions for summary insertion, all seven fields, source mapping, locale coordinate formatting, metadata caveat and no applied/verified claim.
+
+ACCEPTANCE
+- Effective location summary shows enabled/disabled, country, region, city, resolution and coordinate pair.
+- Each value includes its effective source label.
+- Missing values do not fabricate data; zero coordinates remain visible.
+- Card explicitly says profile preview is not runtime application/readback verification.
+- City metadata caveat is visible.
+- Existing Hook/readback cards remain independent and unchanged.
+- All existing profile behavior and lazy rendering remain unchanged.
+
+VERIFICATION
+- Commit and read back this spec before source changes.
+- Update production source, contract, this spec implementation record, master beautification checklist and roadmap.
+- Read back all five changed files at exact final HEAD and confirm PR #4 remains open/draft/unmerged.
+- Unless actually executed, report Python contract execution, CI, APK build, Day/Night × Persian/English screenshots, TalkBack and physical-device validation as pending.
+- Final status remains IMPLEMENTED_NOT_VERIFIED until evidence is available.
+
+GOVERNANCE
+- Never modify main directly.
+- Keep PR #4 OPEN, DRAFT and UNMERGED.
+- No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
