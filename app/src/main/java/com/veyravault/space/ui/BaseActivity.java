@@ -338,18 +338,19 @@ private void setImmediateLockSwitchChecked(boolean checked) {
         brandLine.addView(identity, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView back = new TextView(this);
-        back.setText(fa ? "→" : "←");
-        back.setTextSize(23f);
-        back.setTextColor(UiPalette.textPrimary(this));
-        back.setGravity(Gravity.CENTER);
-        back.setMinimumWidth(lockActionDp(44));
-        back.setMinimumHeight(lockActionDp(44));
+        ImageView back = new ImageView(this);
+        back.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_chevron_right);
+        back.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        back.setColorFilter(UiPalette.textPrimary(this));
+        back.setRotation(fa ? 0f : 180f);
+        back.setMinimumWidth(lockActionDp(48));
+        back.setMinimumHeight(lockActionDp(48));
         back.setContentDescription(fa ? "بازگشت به صفحه قبل" : "Back to previous screen");
         back.setClickable(true);
         back.setFocusable(true);
         back.setOnClickListener(v -> finish());
-        brandLine.addView(back);
+        brandLine.addView(back, new LinearLayout.LayoutParams(
+                lockActionDp(48), lockActionDp(48)));
         container.addView(brandLine);
 
         LinearLayout controls = new LinearLayout(this);
