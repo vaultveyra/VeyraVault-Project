@@ -1,0 +1,53 @@
+VEYRA VAULT — SETTINGS RTL/LTR RELATIVE SPACING CORRECTION
+Date: 2026-12-01
+Workstream: Phase 2 / Settings visual consistency and locale direction
+Status: SPEC_RECORDED
+
+## Source-backed findings
+
+SettingsHubActivity contains several horizontal LinearLayout children with directional spacing expressed through absolute left/right padding:
+- Brand text after the VeyraVault shield in the horizontal brand row.
+- Collapsible section title after its icon.
+- The small section-heading title after its leading accent marker.
+- Backup & Restore copy after its icon.
+- Settings navigation-row copy between the leading icon and trailing chevron.
+
+These rows are rendered in both Persian RTL and English LTR. Absolute left/right padding does not express the intended logical start/end spacing and can reverse the visual gap in RTL, making the horizontal card family inconsistent.
+
+## Intended implementation
+
+1. Replace only the directional padding on the five horizontal text/copy containers above with View.setPaddingRelative(start, top, end, bottom).
+2. Preserve each current logical spacing amount:
+   - Brand copy: start 12dp, end 8dp.
+   - Collapsible section title: start 11dp, end 0dp.
+   - Small section-heading title: start 10dp, end 0dp.
+   - Backup & Restore copy: start 12dp, end 0dp.
+   - Settings row copy: start 12dp, end 8dp.
+3. Keep symmetric/presentation padding on vertical containers, card shells, icons, chips and all-around glyph padding unchanged.
+4. Keep each row's icon/title/chevron hierarchy, dimensions, typography, wrapping, click listener, route, featured state and accessibility description unchanged.
+5. Keep the existing arrow rotation logic, section collapse/expand behavior and Persian/English locale switch unchanged. The chevron vector is not auto-mirrored; the explicit locale-aware rotation remains authoritative.
+6. Extend scripts/test_settings_detail_visual_system_contract.py to assert each of the five directional copy containers uses setPaddingRelative with the existing spacing values, while preserving the navigation row listeners and destinations.
+
+## Constraints / non-goals
+
+- No changes to VPN status semantics, system connectivity reads, Settings theme selection or profile screens.
+- No changes to language selection, quick lock, security settings, permissions, backup placeholder, five-tab navigation or routes.
+- No changes to CloneStore, registry identity, Clone IDs/reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine operations, permissions or VPN/network state.
+- Keep Android minSdk 21 compatibility; View.setPaddingRelative is supported on the project's minimum API.
+- Keep PR #4 open, Draft, unmerged and based on main. Do not modify main, merge/close PR, or run workflow_dispatch.
+
+## Acceptance criteria
+
+1. All five named horizontal copy/title containers use logical start/end padding.
+2. Their original dp values are preserved exactly.
+3. Symmetric padding and non-directional controls are untouched.
+4. Settings destinations, section toggles, action hierarchy and content descriptions remain unchanged.
+5. Source contract asserts relative spacing in both Persian/RTL and English/LTR-facing shared source.
+6. Fetch SettingsHubActivity, contract, this specification, master beautification checklist and roadmap back from GitHub after changes.
+7. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head Android build/CI, RTL/LTR screenshots, TalkBack and physical-device validation are actually performed.
+
+## Work tracking
+
+- SPEC_RECORDED: this specification is committed and fetched back before implementation.
+- NOT STARTED: Settings source and contract corrections.
+- NOT VERIFIED: contract execution, exact-head build/CI, locale screenshots, TalkBack and physical-device validation.
