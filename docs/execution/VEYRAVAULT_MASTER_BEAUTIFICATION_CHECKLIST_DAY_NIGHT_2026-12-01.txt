@@ -1559,3 +1559,18 @@ AN. SHARED RESPONSIVE HEADER ACTIONS AND SETTINGS SUPPORTING-TEXT READABILITY �
 - Evidence: BaseActivity helper commit ed18539b179ce443984712c637ff36f0e332adbb (blob d5c931957458ec3419c14d7575a39d1d28415e3a); MainActivity commit 7dd49894775fccac6ee2929cd964775af5b13573; AddAppActivity commit fc53b13dccca66e8d909cfa42d1887c9ab1914be; VpnStatusActivity commit 7d5425527896eaff2f5577952acbcd3d70303589; SettingsHubActivity commit b854aa3a939244f819b23fcb478d622904491dbc; contract commit 0fbf2cd998d07c51f76e7382deec1cb41e34ba13 (blob 38a9370cccd7a54644b5922dc92bdbd333d9afd3).
 - Status: IMPLEMENTED_NOT_VERIFIED. GitHub source/test readback completed; contract execution, exact-head CI/build, width/font-scale screenshots, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, profile, session/account data, Engine, permissions, VPN/network state or persisted-data behavior changed.
+
+
+
+AO. SETTINGS APPEARANCE SELECTOR RESPONSIVE LAYOUT + VPN HEADER CONTRACT ALIGNMENT — 2026-12-01
+[I] Source-backed finding: SettingsHubActivity used a permanently horizontal three-way System / Light / Dark RadioGroup. Narrow windows and enlarged text could compress the options.
+[I] Appearance card and RadioGroup now fill their available content width. The same three RadioButton instances, IDs and checked selection are retained while the group switches between equal-weight horizontal options and full-width vertical options.
+[I] Compact mode is selected at measured usable RadioGroup width <=300dp OR system fontScale >=1.25. Layout re-evaluates on measured width changes; each option retains a 48dp minimum height and wraps naturally.
+[I] Preserved AppearanceManager.getThemeMode/setThemeMode, selected-value mapping, semantic tint, save-failure Toast and the existing theme behavior.
+[I] Source audit also found stale assertions in scripts/test_vpn_status_truthfulness_contract.py expecting direct language/quick-lock creation inside VpnStatusActivity. Updated the contract to verify the shared populateResponsiveHeaderActions call and the canonical BaseActivity creators instead.
+[I] Extended scripts/test_settings_detail_visual_system_contract.py for measured width/fontScale thresholds, vertical/horizontal LayoutParams, stable RadioButton instances and retained theme persistence.
+[I] Specification: docs/execution/VEYRAVAULT_SETTINGS_APPEARANCE_CHOICES_RESPONSIVE_LAYOUT_2026-12-01.txt.
+- Evidence: spec commit 62f549e6dd199e19fda56e7887722d3bb4ca77ea; SettingsHubActivity commit 1beba95077216b652b9a2f900f020224049bf46e (blob 1a9e78156edd3c810a6647fc7b3d089803134ac4); Settings contract commit 5aea13b1378fb0c3c6dae62fde104f0db7a91416 (blob 23513ba96dcaec20dc83ea2df9e58df5d8ce84db); VPN contract commit 5c49aae16c3966a444b566f9f38ed8dfdc90975f (blob 085d36bd121af4bd4578711310a906b083b15581); final implementation record commit dda9392361517591ef23fca919b17ec53c925cf8.
+- GitHub readback confirmed source and tests match the specification.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, Persian/English × light/dark screenshots, narrow-width/enlarged-font rendering, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, profile, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
