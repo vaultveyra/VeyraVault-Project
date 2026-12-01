@@ -988,3 +988,18 @@ Acceptance criteria:
 - It checks exactly seven Process Manager calls and checks their distribution across the two `startProcessLocked` regions, `findProcessRecord`, `killAllByPackageName`, `killPackageAsUser`, `getPackageProcessAsUser` and the `getBUidByPidOrPackageName` fallback.
 - The Stage 8.53 test script now has a seventh negative fixture for an added `mPackages` monitor in `getAppId`. The existing Workflow test invocation automatically covers this additional case.
 - This remains source-level contract coverage only; the lock-free map read is a concurrency boundary to review, not proof of an observed data race. No Engine production lock change was made, and test execution remains pending.
+
+
+### Stage 8.53.4 — transitive process-kill / PID / filesystem / notification boundary inventory (2026-12-01)
+
+The direct Process Manager lock bodies invoke helper methods whose behavior contains additional process, Binder, ActivityManager, filesystem or platform-notification boundaries. The fail-closed audit must explicitly inspect:
+- `BProcessManagerService.getPid(Context, String)`: ActivityManager `getRunningAppProcesses()`, called from `startProcessLocked` while `mProcessLock` is held.
+- `BProcessManagerService.createProc(ProcessRecord)` and `removeProc(ProcessRecord)`: virtual proc-directory write/delete paths reached from `initAppProcessL` and `onProcessDie` under `mProcessLock`.
+- `ProcessRecord.kill()`: platform `Process.killProcess(pid)`, reached from `onProcessDie`, `killAllByPackageName` and `killPackageAsUser` while Process Manager monitors are held.
+- `BNotificationManagerService.deletePackageNotification(String, int)`: platform NotificationManager channel/group deletion and notification cancellation, plus notification-record removal, called by `onProcessDie` under `mProcessLock`.
+
+Acceptance criteria:
+- Extract and pin all four exact helper/method signatures and the source fragments proving the transitive boundary calls.
+- Guard the kill invocation in all three Process Manager methods, not only the death callback.
+- Fail closed if these helper bodies or the relevant calls change; do not infer runtime callback or platform-service re-entry behavior from source alone.
+- Keep this read-only. No production Engine lock modifications.
