@@ -1,0 +1,44 @@
+VEYRAVAULT GLOBAL ENVIRONMENT INPUT LOCALIZATION
+Date: 2026-12-01
+Status: SPEC_RECORDED
+
+1. Purpose
+Complete the bilingual visual polish of GlobalEnvironmentActivity by localizing the remaining English-only input hints for Persian UI. The page already uses the shared Veyra detail header, semantic UiPalette surfaces, dp-based card geometry and explicit explanations of metadata-only behavior. This task closes a narrow copy/accessibility consistency gap without redesigning the screen.
+
+2. Evidence / current source
+- app/src/main/java/com/veyravault/space/ui/GlobalEnvironmentActivity.java
+- The four legacy metadata EditText fields currently use English-only hints: Brand, Model, Country ISO, SIM MCC/MNC.
+- The Global Locale and Global Time Zone inputs also use English-only example hints.
+- The page description and action labels already switch between Persian and English.
+- Existing profile save/reset, resolver, master GPS, location and repository operations must remain untouched.
+
+3. Required implementation
+- Replace the six English-only hint assignments with bilingual fa ? Persian : English copy.
+- Preserve the exact data formats and examples:
+  brand: samsung
+  model: SM-S928B
+  country ISO: us, de, ae, tr, gb
+  SIM MCC/MNC: 310260
+  locale tags: en-US, fa-IR, de-DE
+  IANA time zones: America/New_York, Asia/Tehran, UTC
+- Keep the hints concise, readable, and descriptive; do not translate identifiers or example values.
+- Keep existing input styling, single-line behavior, keyboard/input types, field bindings, callbacks and persistence unchanged.
+- Extend scripts/test_secondary_detail_visual_system_contract.py with focused assertions for the six bilingual hint expressions and retained examples.
+
+4. Non-goals / safety constraints
+- Do not change Global/Clone profile precedence or ProfileResolver behavior.
+- Do not change GlobalEnvConfig, CloneStore, repository calls, location overrides, Master Mock GPS, Engine, hooks, permissions, VPN/network, manifest, app data or persisted settings.
+- Do not change field order, layout geometry, card styling, presets, validation, save/reset semantics or any runtime behavior.
+- Do not touch main, merge/rebase PR #4, or change its Draft/Open state.
+
+5. Acceptance criteria
+- All six hint expressions select Persian copy when fa is true and English copy otherwise.
+- All existing examples and machine-readable identifiers remain intact.
+- Existing semantic styling and dp layout assertions remain.
+- The focused contract is read back from GitHub and executed when a suitable runtime is available; absent execution must remain explicitly unverified.
+- Structural readback must confirm only the intended Java and test files changed.
+- Record implementation and evidence in this spec, the master beautification checklist and the ordered roadmap.
+
+6. Status tracking
+SPEC_RECORDED -> IN_PROGRESS -> IMPLEMENTED_NOT_VERIFIED -> VERIFIED.
+No VERIFIED status without executed tests and exact-head CI/device evidence appropriate to the claim.
