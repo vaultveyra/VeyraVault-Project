@@ -1,0 +1,60 @@
+VEYRA VAULT — PROFILE MUTATION FEEDBACK VISUAL POLISH
+Date: 2026-12-01
+Checklist item: 80
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN, DRAFT, UNMERGED; base main.
+
+STATUS
+SPEC_RECORDED. No source implementation performed yet.
+
+AUDIT
+- performMutation disables the selected card while a mutation is pending.
+- On ordinary failure it re-enables the card and displays only a Toast.
+- A typed profile commit can succeed while legacy Runtime synchronization fails; this is a distinct partial-success case and triggers reload.
+- Global location Hook synchronization has detailed existing Toast outcomes (unavailable, incomplete, unverified, applied counts).
+- Successful mutations reload documents; do not infer runtime application or verification from persistence.
+
+REQUIREMENTS
+1. Inline failure feedback:
+   - For ordinary mutation failure, append a compact semantic feedback panel to the affected card, with localized Persian/English text and accessible description.
+   - Preserve the existing Toast message and exact diagnostic detail.
+   - Use UiPalette semantic error/surface colors only; if no explicit error token exists, use UiPalette.accentSurface + textPrimary and a border from UiPalette.border rather than hardcoded colors.
+   - Panel must wrap content, full width, have readable padding/line spacing and not steal focus unexpectedly.
+2. Partial success:
+   - Preserve existing typedCommitSucceeded detection, exact Toast diagnostic, and reload behavior. Do not claim full success or runtime application.
+   - Do not attach transient inline feedback to a card that is immediately destroyed by reload.
+3. Global Hook feedback:
+   - Preserve showGlobalLocationHookSyncResult() branches, counts, diagnostics and Toast behavior exactly. No status aggregation changes.
+4. Pending/success semantics:
+   - Preserve existing card disable/re-enable timing and successful reload behavior.
+   - Do not add success claims or claim persisted values are applied/verified.
+   - Do not add duplicate Toasts or alter async callback sequencing.
+5. Accessibility and localization:
+   - Feedback panel has localized contentDescription and dynamic message text.
+   - Panel uses MATCH_PARENT / WRAP_CONTENT and semantic palette, supports RTL and text scaling.
+6. Safety/performance:
+   - No changes to repository mutations, validation, resolver, persistence, Clone/Global precedence, location tuple rules, Runtime/Hook behavior, identity, security or navigation.
+   - No changes to lazy field rendering or four-cards-per-16ms scheduling.
+   - Avoid duplicate feedback panels if callback/retry repeats for the same card.
+7. Contract:
+   - Extend scripts/test_profile_document_editor_contract.py with scoped assertions for feedback helper, ordinary failure branch, retained Toast, partial-success path and unchanged Hook result branches.
+
+ACCEPTANCE
+- Ordinary mutation failure is visible inline on the affected card and through the existing Toast.
+- Partial-success Runtime-sync failure remains a distinct Toast + reload, not mislabeled as full success.
+- Global Hook result messages and count logic remain unchanged.
+- Successful mutation still reloads without a new success claim.
+- Feedback panel is localized, accessible, semantic, responsive and not duplicated.
+- Existing async/card enable sequencing is preserved.
+
+VERIFICATION
+- Commit and read back this spec before source changes.
+- Update production source, contract, this spec implementation record, master beautification checklist and roadmap.
+- Read back all five changed files at exact final HEAD and confirm PR #4 remains open/draft/unmerged.
+- Unless actually executed, report Python contract execution, CI, APK build, Day/Night × Persian/English screenshots, TalkBack and physical-device validation as pending.
+- Final status remains IMPLEMENTED_NOT_VERIFIED until evidence is available.
+
+GOVERNANCE
+- Never modify main directly.
+- Keep PR #4 OPEN, DRAFT and UNMERGED.
+- No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
