@@ -371,3 +371,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec: docs/execution/VEYRAVAULT_CLONE_CONFIG_SHEET_RESPONSIVE_LAYOUT_2026-12-01.txt.
 - Evidence: source commit be2d09e36791e95d19fa27bb4ba64371c1141a35; contract commit 7542017fc660a219b96bf455c4692d05d756ea5.
 - Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, narrow-window and enlarged-font screenshots, TalkBack and device validation remain outstanding.
+
+
+29. SPACES CLONE TILE LABEL WIDTH AND WRAPPING — 2026-12-01
+- PHASE 2 / Spaces: constrained each Clone tile label row to the cell's available width. The 48dp overflow/settings target remains fixed; the app name uses the remaining width through a weighted TextView.
+- App names can show up to two lines with end ellipsis and START alignment for Persian RTL / English LTR. Label-row top gap reduced from 7dp to 4dp.
+- Preserved icon launch and settings listeners, Clone identity routing, accessibility identity, app icon loading, badge, adaptive grid (112dp minimum / up to five columns), rendering batches and Clone order.
+- Spec: docs/execution/VEYRAVAULT_SPACES_CLONE_TILE_LABEL_CONSTRAINT_2026-12-01.txt.
+- Evidence: source commit 73e5c7cbf51b3711de3eeba35b866a08c1eceea4; contract commit 7c1baadb179841416f54df2cbb2f819530f9aab0.
+- Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, responsive screenshots, large-font, TalkBack and device checks remain outstanding.
