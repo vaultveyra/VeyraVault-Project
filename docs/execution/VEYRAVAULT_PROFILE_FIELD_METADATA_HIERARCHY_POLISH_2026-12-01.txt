@@ -1,0 +1,37 @@
+VEY RAVAULT PROFILE FIELD METADATA HIERARCHY POLISH — 2026-12-01
+ITEM 72 — SPECIFICATION FIRST
+
+Initial status: NOT STARTED.
+
+Purpose
+Improve visual hierarchy within each Profile Document Editor field card so users can distinguish the effective value, its source, configured-layer explanation, capability and apply status without changing profile semantics.
+
+Audited baseline
+- buildFieldCard() already renders separate full-width rows for effective value, source, configured layer, capability/status, optional runtime observation, stored state and explanatory notes.
+- All these rows currently use UiPalette.textSecondary() and compact text sizes, so the effective value and operational capability/status can visually blend into explanatory metadata.
+- styleProfileMetadataText() already ensures MATCH_PARENT / WRAP_CONTENT and 2dp line spacing.
+
+Required implementation
+1. Give the effective/resolved value a clearer primary hierarchy: 12.5sp, UiPalette.textPrimary(), bold typeface, with modest 8dp top and 4dp bottom padding.
+2. Keep the source row secondary and distinct: 11.5sp, UiPalette.textSecondary(), 0dp top and 8dp bottom padding.
+3. Keep configured-layer explanation secondary and readable at 11.5sp, with 0dp top and 8dp bottom padding.
+4. Give capability/apply-status row a moderate emphasis: 11.5sp, UiPalette.textPrimary(), bold typeface, 4dp top and 6dp bottom padding.
+5. Preserve full-width wrapping through styleProfileMetadataText() for all affected rows.
+6. Do not recolor status according to assumed success/failure; keep its textual localized status source and existing capability logic.
+7. Preserve all row text, value formatting, source labels, configured-layer computation, runtime observation, stored-state text, inheritance hint, read-only explanation, field order, actions, callbacks and responsive layout.
+8. Extend scripts/test_profile_document_editor_contract.py with scoped assertions for effective/source/configured/capability typography, palette, spacing and continued use of full-width metadata helper.
+
+Safety constraints
+- No changes to ProfileDocumentResolver, Clone → Global → Safe Default precedence, ProfileDocument, ProfileStore, AsyncCloneRepository, CloneStore, Engine, runtime application, permissions, VPN/network, accounts, sessions, credentials, tokens, cookies or persisted data.
+- No changes to main. PR #4 must remain open, Draft, and unmerged.
+- Source assertions do not prove actual visual rendering.
+
+Acceptance criteria
+- Exact source readback confirms the four metadata rows have the specified hierarchy and continue using full-width wrapping.
+- Existing row text, source, configured layer, capability/status and all behavior remain intact.
+- Contract assertions cover styling without weakening prior assertions.
+- Exact-HEAD readback confirms source, contract, specification, checklist and roadmap.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, narrow-width/large-font review, TalkBack and physical-device validation.
+
+Implementation record
+NOT STARTED.
