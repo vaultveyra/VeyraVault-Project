@@ -159,6 +159,123 @@ def _require_worker_source_fragments(body, fragments, label):
         )
 
 
+
+def _extract_java_block_after(source, anchor, label):
+    """Extract one brace-balanced Java block immediately following a unique anchor."""
+    if source.count(anchor) != 1:
+        raise RuntimeError("Pinned package-manager lock source anchor missing or duplicated: " + label)
+    anchor_index = source.index(anchor)
+    opening = source.find("{", anchor_index + len(anchor))
+    if opening < 0:
+        raise RuntimeError("Pinned package-manager lock block is missing: " + label)
+    depth = 0
+    state = "code"
+    escaped = False
+    index = opening
+    while index < len(source):
+        char = source[index]
+        next_char = source[index + 1] if index + 1 < len(source) else ""
+        if state == "line_comment":
+            if char == "\n":
+                state = "code"
+        elif state == "block_comment":
+            if char == "*" and next_char == "/":
+                state = "code"
+                index += 1
+        elif state in ("string", "char"):
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif (state == "string" and char == '"') or (state == "char" and char == "'"):
+                state = "code"
+        else:
+            if char == "/" and next_char == "/":
+                state = "line_comment"
+                index += 1
+            elif char == "/" and next_char == "*":
+                state = "block_comment"
+                index += 1
+            elif char == '"':
+                state = "string"
+            elif char == "'":
+                state = "char"
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    return source[opening + 1:index]
+        index += 1
+    raise RuntimeError("Unbalanced package-manager lock block: " + label)
+
+
+def audit_package_manager_lock_order(workspace):
+    """Read-only fail-closed audit of the pinned Package Manager lock-order cycle."""
+    relative_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/"
+        "BPackageManagerService.java"
+    )
+    _, source = _read_engine_source_file(workspace, relative_path)
+
+    delete_user = _extract_unique_java_method(
+        source,
+        "public void deleteUser(int userId) throws RemoteException",
+        "BPackageManagerService.deleteUser",
+    )
+    delete_packages_block = _extract_java_block_after(
+        delete_user, "synchronized (mPackages)", "deleteUser.mPackages"
+    )
+    _require_worker_source_fragments(
+        delete_packages_block,
+        ("uninstallPackageAsUser(ps.pkg.packageName, userId);",),
+        "BPackageManagerService.deleteUser lock nesting",
+    )
+
+    uninstall = _extract_unique_java_method(
+        source,
+        "public void uninstallPackageAsUser(String packageName, int userId) throws RemoteException",
+        "BPackageManagerService.uninstallPackageAsUser",
+    )
+    uninstall_install_block = _extract_java_block_after(
+        uninstall, "synchronized (mInstallLock)", "uninstallPackageAsUser.mInstallLock"
+    )
+    uninstall_packages_block = _extract_java_block_after(
+        uninstall_install_block, "synchronized (mPackages)",
+        "uninstallPackageAsUser.nested mPackages"
+    )
+    _require_worker_source_fragments(
+        uninstall_packages_block,
+        ("BPackageSettings ps = mPackages.get(packageName);",),
+        "BPackageManagerService.uninstallPackageAsUser lock nesting",
+    )
+
+    install = _extract_unique_java_method(
+        source,
+        "public InstallResult installPackageAsUser(String file, InstallOption option, int userId)",
+        "BPackageManagerService.installPackageAsUser",
+    )
+    install_lock_block = _extract_java_block_after(
+        install, "synchronized (mInstallLock)", "installPackageAsUser.mInstallLock"
+    )
+    _require_worker_source_fragments(
+        install_lock_block,
+        ("return installPackageAsUserLocked(file, option, userId);",),
+        "BPackageManagerService.installPackageAsUser lock nesting",
+    )
+
+    install_locked = _extract_unique_java_method(
+        source,
+        "private InstallResult installPackageAsUserLocked(String file, InstallOption option, int userId)",
+        "BPackageManagerService.installPackageAsUserLocked",
+    )
+    _extract_java_block_after(
+        install_locked, "synchronized (mPackages)",
+        "installPackageAsUserLocked.mPackages"
+    )
+
+    print("[+] Audited pinned Package Manager lock-order cycle (read-only; no runtime claim).")
+
 def audit_worker_stale_record_call_sites(workspace):
     """Read-only regression audit of four pinned stale-ProcessRecord call paths."""
     base = "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
@@ -1071,6 +1188,7 @@ def main():
 
     verify_engine_source(WORKSPACE)
     audit_worker_stale_record_call_sites(WORKSPACE)
+    audit_package_manager_lock_order(WORKSPACE)
     harden_clone_cleanup_semantics(WORKSPACE)
     harden_worker_process_map_cleanup(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
