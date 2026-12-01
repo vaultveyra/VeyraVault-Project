@@ -6966,3 +6966,40 @@ Acceptance:
 - Existing contract is extended, not bypassed. Exact-head CI/build/emulator evidence is required before VERIFIED. Physical-device screenshot review is separate.
 - Rollback only timeout option styling/sizing and PIN/status presentation.
 
+
+
+54.0.69 IMPLEMENTATION RECORD — SECURITY CONTROLS VISUAL POLISH (2026-12-01)
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Commits:
+- Standalone DOC-FIRST spec: ef3a657a07fe64638c337c27c1ceeb5ba45e4d58.
+- Authoritative DOC-FIRST execution log: 411386635a8ceb05066795e9a3b13a5c2d8e4a35.
+- SecuritySettingsActivity timeout option presentation: 7e3f3c17d4af174638ff43e3533a4d3990916e43.
+- SecurityLockActivity PIN/status presentation: a9bdcd961c9a72cd932bfc85c7c4ccdfd60d0edd.
+- settings/detail visual contract extension: 256e42751cc25629500eb285778a4de77bd2b561.
+- Standalone specification implementation/status record: f14b75b240f1a9bddb2f21b5dac6988118c2c368.
+
+Implementation:
+- Existing automatic-lock RadioButtons remain native controls with the same four labels, generated IDs and AppLockPolicy timeout mapping.
+- Each timeout choice now uses MATCH_PARENT width, 52dp minimum height, 12dp horizontal / 6dp vertical padding and 6dp bottom separation.
+- Selected choice surface uses UiPalette.accentSurface + accent border; unselected uses surfaceSecondary + border. Both use a rounded RippleDrawable. The visual selection is refreshed on user selection and after persisted-value restoration, including the save-failure rollback path.
+- Existing SecurityLockActivity PIN EditText has 60dp minimum height; its numeric password InputType, hint, text size, semantic surface/border, accessibility description and worker submission remain.
+- operationStatus uses a rounded semantic accentSurface/accent card with 12dp horizontal / 8dp vertical padding. It remains hidden until the existing asynchronous operation starts and retains its polite accessibility live region.
+- PatternLockView was not changed.
+
+Source and contract readback:
+- SecuritySettingsActivity blob: 1421131916d2ababd60a12700e0c84c2ca36e899.
+- SecurityLockActivity blob: b5451424882c13fbeb6dbd5e69a4ff3444bd9d19.
+- scripts/test_settings_detail_visual_system_contract.py blob: fe2518c38fabefa81384160c54b25c709f6e7b2d.
+- app/build.gradle confirms minSdkVersion 21; RippleDrawable is compatible with the project's Android API baseline.
+- Existing .github/workflows/build-and-audit.yml already invokes scripts/test_settings_detail_visual_system_contract.py; no workflow changes.
+- Readback confirms the option sizing, MATCH_PARENT layout, semantic selected/unselected surfaces, ripple and refresh paths; PIN minHeight, existing input surface and status chip; credential executor, set/verify calls, lockout query, generation guard, and polite accessibility live region.
+- Existing TIMEOUT_* values, generated IDs, AppLockPolicy get/set, save failure toast/refresh and numeric password InputType remain. PatternLockView source was untouched.
+- The Python contract has not been executed in this session. No exact-head CI/build/emulator/screenshot/signing/physical-device validation is claimed.
+
+Safety:
+- No SecurityManager, SecurityCredentialHasher, PBKDF, credential schema/value, PIN/pattern data, lockout policy, authentication/session state, Device Admin state, stored timeout value/mapping, credential worker/callback/back behavior was changed.
+- No CloneStore, profiles, Engine, permissions, accounts, sessions, tokens, cookies, app data, startup or navigation changes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. main untouched.
+- Rollback only timeout option styling/sizing and PIN/status presentation.
+
