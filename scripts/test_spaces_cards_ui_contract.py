@@ -238,3 +238,34 @@ assert "gmlp.setMargins(" not in gms_margin_block
 assert "int gmsMargin = compactHeader ? dp(4) : dp(8);" in gms_margin_block
 assert "spaceTitleLp.setMarginStart(dp(compactHeader ? 6 : 8));" in source
 print("PASS: Space count/GMS chip margins are logical start/end with existing dimensions.")
+
+# Clone configuration sheet: scrollable shell, responsive action grid and accessible action tiles.
+sheet_start = source.index("    private void showCloneConfigBottomSheet(")
+sheet_end = source.index("    private View makeSheetActionBtn(", sheet_start)
+sheet_block = source[sheet_start:sheet_end]
+assert "BottomSheetDialog sheet = new BottomSheetDialog(this);" in sheet_block
+assert "ScrollView sheetScroll = new ScrollView(this);" in sheet_block
+assert "sheetScroll.setClipToPadding(false);" in sheet_block
+assert "root.setBackgroundResource(R.drawable.bg_card_rounded);" in sheet_block
+assert "root.setPadding(dp(16), dp(16), dp(16), dp(24));" in sheet_block
+assert "btnSetLoc.setMinHeight(dp(48));" in sheet_block
+assert "int minimumActionTileWidth = dp(112);" in sheet_block
+assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in sheet_block
+assert "actionGrid.setColumnCount(actionColumns);" in sheet_block
+assert "int btnW = Math.max(dp(1), availableActionWidth / actionColumns);" in sheet_block
+assert "sheetScroll.addView(root" in sheet_block
+assert "sheet.setContentView(sheetScroll);" in sheet_block
+
+action_start = source.index("    private View makeSheetActionBtn(CloneStore.CloneEntry item, int iconResource, String label,")
+action_end = source.index("\\n    private ", action_start + 20)
+action_block = source[action_start:action_end]
+assert "wrap.setMinimumHeight(dp(104));" in action_block
+assert "tileParams.width = Math.max(dp(1), width - dp(8));" in action_block
+assert "new LinearLayout.LayoutParams(dp(54), dp(54))" in action_block
+assert "tv.setMinHeight(dp(36));" in action_block
+assert "wrap.setContentDescription(label + \\" — \\" + cloneName" in action_block
+assert "wrap.setOnClickListener(listener);" in action_block
+assert "warning ? UiPalette.errorSurface(this) : UiPalette.surfaceElevated(this)" in action_block
+assert "warning ? UiPalette.error(this) : UiPalette.border(this)" in action_block
+assert "warning ? UiPalette.warningSurface(this) : UiPalette.accentSurface(this)" in action_block
+print("PASS: Clone configuration sheet preserves scrollability, responsive action sizing, accessible targets and warning semantics.")
