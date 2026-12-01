@@ -2,7 +2,7 @@ package com.veyravault.space.ui;
 
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.graphics.Typeface;
+import android.graphics.Typeface;\nimport android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -272,24 +272,62 @@ public class PermissionsActivity extends BaseActivity {
                 }
                 status.setVisibility(View.GONE);
                 for (PermissionRow item : completedRows) {
-                    CheckBox row = new CheckBox(this);
-                    row.setText(item.permission + "  •  " + item.stateLabel);
-                    row.setTextSize(12f);
-                    row.setTextColor(UiPalette.textPrimary(this));
-                    row.setButtonTintList(veyraSelectionTint());
-                    row.setChecked(item.checked);
-                    row.setEnabled(false);
-                    row.setAlpha(1f);
+                    LinearLayout row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.VERTICAL);
+                    row.setPadding(dp(12), dp(12), dp(12), dp(12));
+                    row.setBackground(permissionSurface());
+                    row.setMinimumHeight(dp(68));
+                    row.setFocusable(true);
+                    row.setClickable(false);
+                    row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
                     row.setContentDescription(item.contentDescription);
-                    row.setPadding(dp(10), dp(7), dp(10), dp(7));
+
+                    String displayName = item.permission;
+                    final String androidPermissionPrefix = "android.permission.";
+                    if (displayName.startsWith(androidPermissionPrefix)) {
+                        displayName = displayName.substring(androidPermissionPrefix.length());
+                    }
+
+                    TextView permissionName = new TextView(this);
+                    permissionName.setText(displayName);
+                    permissionName.setTextSize(13f);
+                    permissionName.setTypeface(Typeface.DEFAULT_BOLD);
+                    permissionName.setTextColor(UiPalette.textPrimary(this));
+                    row.addView(permissionName, new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                    TextView state = new TextView(this);
+                    state.setText(item.stateLabel);
+                    state.setTextSize(11f);
+                    state.setGravity(Gravity.CENTER_VERTICAL);
+                    stylePermissionStateChip(state, exactClone, item.checked);
+                    LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    stateParams.topMargin = dp(6);
+                    stateParams.gravity = Gravity.START;
+                    row.addView(state, stateParams);
+
                     LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    rowParams.topMargin = dp(4);
-                    row.setBackground(permissionSurface());
+                    rowParams.topMargin = dp(6);
                     rows.addView(row, rowParams);
                 }
             });
         });
+    }
+
+    private void stylePermissionStateChip(TextView chip, boolean exactClone, boolean granted) {
+        int textColor = exactClone ? UiPalette.accent(this)
+                : granted ? UiPalette.success(this) : UiPalette.textSecondary(this);
+        int backgroundColor = exactClone ? UiPalette.accentSurface(this)
+                : granted ? UiPalette.successSurface(this) : UiPalette.surfaceSecondary(this);
+        chip.setTextColor(textColor);
+        chip.setPadding(dp(10), dp(5), dp(10), dp(5));
+
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(backgroundColor);
+        surface.setCornerRadius(dp(12));
+        chip.setBackground(surface);
     }
 
     private android.graphics.drawable.GradientDrawable permissionSurface() {
