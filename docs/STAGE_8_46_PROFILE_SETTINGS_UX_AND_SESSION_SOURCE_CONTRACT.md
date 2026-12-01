@@ -516,7 +516,7 @@ Safety: this is a source audit and documentation amendment only. No Engine/Bcore
 
 ## 25. Build-time Worker process-map cleanup key hardening — implementation specification — 2026-12-01
 
-STATUS: SPECIFIED; implementation pending.
+STATUS: SPECIFIED; implementation recorded in section 26; verification pending.
 
 ### Exact scope
 - Add harden_worker_process_map_cleanup(workspace) to scripts/prepare_workspace.py.
@@ -540,3 +540,23 @@ STATUS: SPECIFIED; implementation pending.
 7. Exact-HEAD workflow/build and runtime tests are required before [V]. Source fixture tests alone are not runtime verification.
 
 Safety: only VeyraVault workspace-preparation scripts/tests/workflow and execution docs may change. Upstream Engine source and main remain untouched. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+## 26. Implementation record — Worker process-map composite-key cleanup hardening — 2026-12-01
+
+STATUS: IMPLEMENTED_NOT_VERIFIED.
+
+### Files changed
+- scripts/prepare_workspace.py: added harden_worker_process_map_cleanup(workspace), targeting only the pinned BProcessManagerService source in the disposable build workspace. The transformation runs after verify_engine_source(WORKSPACE) and after the existing Stage 8.25 cleanup transformation.
+- The generated helper computes BUserHandle.getUid(record.userId, record.buid), synchronizes mProcessMap, removes the inner processName entry only if it still references the exact same ProcessRecord instance, and removes the outer key only when the inner map is empty.
+- onProcessDie and killAllByPackageName now route map cleanup through that helper. killPackageAsUser is unchanged because it already computes the composite key.
+- ProcessRecord.buid and AppConfig.buid semantics are unchanged (appId only). No upstream Engine checkout source is edited or committed.
+- scripts/test_stage_8_48_worker_process_map_cleanup.py added with fixture cases for composite key behavior at user 0/nonzero user, identity guard, both cleanup call sites, idempotency, unexpected source rejection and partial-marker rejection.
+- scripts/test_stage_8_20_engine_source_pin.py now asserts that the new transformation is invoked after exact source verification and before workspace build transformations continue.
+- .github/workflows/build-and-audit.yml now includes the Stage 8.48 fixture regression script.
+
+### Verification state
+- GitHub write operations succeeded for the listed source/test/workflow files; exact content readback and test execution are still required.
+- Python fixture test has NOT been executed in this session. Android compile, full workflow, instrumentation and runtime Worker death/restart tests have NOT been run.
+- The change corrects map-key cleanup consistency only. It does not solve or prove the independent race where a caller may observe a dead Binder before its death callback is processed; that remains open.
+- No Engine/Bcore checkout source, manifest, Provider lifecycle, worker allocation, restart explicit-bpid path, callback timing, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
