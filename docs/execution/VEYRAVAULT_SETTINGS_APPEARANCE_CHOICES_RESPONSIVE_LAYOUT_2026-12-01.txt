@@ -1,0 +1,55 @@
+VEYRA VAULT — SETTINGS APPEARANCE CHOICES RESPONSIVE LAYOUT
+Date: 2026-12-01
+Workstream: Phase 2 / Settings visual consistency and contract maintenance
+Status: SPEC_RECORDED
+
+## Source-backed findings
+
+1. SettingsHubActivity.addAppearanceSection builds a fixed horizontal RadioGroup with three equally weighted options (System / Light / Dark). It does not adapt to a narrow app window or enlarged system font. The fixed three-column row can compress localized labels and radio controls.
+2. scripts/test_vpn_status_truthfulness_contract.py still asserts that VpnStatusActivity directly calls createLanguageAction(fa) and createQuickLockControl(fa), even though the Activity now correctly delegates to BaseActivity.populateResponsiveHeaderActions(actions, fa). This leaves a stale contract expectation that no longer describes the production source.
+
+## Intended implementation
+
+### A. Responsive Appearance selector
+
+1. Preserve the existing three RadioButton instances, generated IDs, selected value from AppearanceManager.getThemeMode, shared semantic tint, and AppearanceManager.setThemeMode persistence callback.
+2. Make the appearance card and its RadioGroup fill the available content width, so the adaptive decision uses the actual measured Settings section width.
+3. Preserve the equal-weight horizontal three-option layout when the measured usable RadioGroup width is greater than 300dp and system fontScale is below 1.25.
+4. Switch to a vertical stack at measured usable RadioGroup width <=300dp OR system fontScale >=1.25. Each option fills the available width.
+5. Reevaluate on measured RadioGroup bounds changes; ignore unmeasured zero width and reconfigure only when the desired orientation changes.
+6. Retain the same RadioButton instances and IDs while changing orientation/LayoutParams. Do not reset the checked item or recreate controls during resize.
+7. Keep each option at least 48dp high, preserve Persian/English labels, and allow text to wrap naturally.
+8. Keep the existing saved-theme read, write failure Toast, AppearanceManager behavior, theme application/recreation behavior and all other Settings row destinations unchanged.
+
+### B. VPN source-contract alignment
+
+1. Update scripts/test_vpn_status_truthfulness_contract.py to assert VpnStatusActivity calls populateResponsiveHeaderActions(actions, fa).
+2. Assert the canonical BaseActivity helper still creates the existing language action and authenticated quick-lock control.
+3. Keep the VPN ACTIVE/INACTIVE/UNKNOWN observation, read-only network behavior, explanatory copy, status chip, resume refresh and five-tab navigation unchanged.
+4. Do not add a VPN service, connection control, polling loop, network callback, route mutation or provider/server claim.
+
+## Constraints / non-goals
+
+- Do not change global/per-Clone profile precedence or persisted environment data.
+- Do not change theme values, default theme, language behavior, security/quick-lock behavior, permissions, navigation order or routes.
+- Do not change CloneStore, Clone registry, Clone identities/IDs, pending reservations, accounts, credentials, sessions, tokens, cookies, media, Engine operations, VPN/network state or other persisted application data.
+- Do not create a functional Backup & Restore entry. Its current passive future-only placeholder remains unchanged.
+- Preserve Android minSdk 21 compatibility using standard LinearLayout/RadioGroup APIs.
+- Keep PR #4 open, Draft, unmerged and based on main. Do not modify main, merge/close PR, or run workflow_dispatch.
+
+## Acceptance criteria
+
+1. Appearance controls use the actual measured RadioGroup width and switch to vertical at <=300dp or fontScale >=1.25.
+2. Roomy layouts retain the horizontal equal-weight three-option presentation.
+3. Narrow/large-font layouts use three full-width, naturally wrapping choices.
+4. Existing RadioButton identities, current selection, 48dp minimum height and AppearanceManager persistence/error handling remain intact.
+5. VpnStatusActivity contract checks match the shared header helper actually used by production source.
+6. Add/extend source-contract assertions for adaptive thresholds, reflow, stable RadioButton instances, theme persistence and VPN shared-header semantics.
+7. Fetch the changed Activity, contract scripts, this specification, master beautification checklist and roadmap back from GitHub after implementation.
+8. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head CI/build, Persian/English × light/dark screenshots, narrow-width/font-scale rendering, TalkBack and physical-device validation are actually performed.
+
+## Work tracking
+
+- SPEC_RECORDED: this specification is committed and fetched back before implementation.
+- NOT STARTED: production UI and contract-test changes.
+- NOT VERIFIED: contract execution, exact-head CI/build, rendered screenshots, TalkBack and physical-device validation.
