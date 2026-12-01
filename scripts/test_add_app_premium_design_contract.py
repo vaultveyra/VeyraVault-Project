@@ -101,3 +101,20 @@ assert 'backTarget.setContentDescription(fa ? "بازگشت" : "Back")' in on_cr
 assert "backTarget.setOnClickListener(v -> finish())" in on_create
 assert 'backBtn.setText(fa ? "→" : "←")' not in on_create
 print("PASS: Add page uses the canonical shield scale and an accessible RTL/LTR-aware vector back control.")
+
+
+# Search affordance uses a bundled vector in the semantic search shell, not a font glyph.
+assert 'searchIcon.setImageResource(R.drawable.ic_vv_action_search)' in on_create
+assert 'searchIcon.setColorFilter(UiPalette.muted(this))' in on_create
+assert 'searchIcon.setContentDescription(null)' in on_create
+assert 'searchContainer.setBackground(searchFieldBackground())' in on_create
+assert 'searchContainer.setMinimumHeight(dp(48))' in on_create
+assert 'searchContainer.addView(searchEt,' in on_create
+assert 'root.addView(searchContainer, searchParams)' in on_create
+assert 'searchEt.setHint(getString(R.string.search_apps))' in on_create
+assert 'searchEt.setSingleLine(true)' in on_create
+assert 'searchEt.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)' in on_create
+assert 'searchEt.setHint("⌕  " + getString(R.string.search_apps))' not in on_create
+assert 'searchEt.addTextChangedListener(new TextWatcher()' in on_create
+assert 'currentQuery = s.toString();' in on_create
+print("PASS: Add search field uses the local semantic vector while retaining the existing accessible EditText and query behavior.")
