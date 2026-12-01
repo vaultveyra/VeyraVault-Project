@@ -545,11 +545,19 @@ private TextView title() {
         searchEmpty = new TextView(this);
         searchEmpty.setText(fa ? "فیلدی با این عبارت پیدا نشد." : "No profile fields match this search.");
         searchEmpty.setTextSize(13f);
-        searchEmpty.setTextColor(UiPalette.textSecondary(this));
-        searchEmpty.setPadding(dp(12), dp(16), dp(12), dp(16));
+        searchEmpty.setTextColor(UiPalette.textPrimary(this));
+        searchEmpty.setPadding(dp(12), dp(14), dp(12), dp(14));
+        searchEmpty.setLineSpacing(dp(2), 1f);
+        searchEmpty.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+        searchEmpty.setContentDescription(fa
+                ? "وضعیت جست‌وجو: هیچ فیلدی با عبارت واردشده پیدا نشد"
+                : "Search status: no profile fields match the entered query");
         searchEmpty.setTag(SEARCH_EMPTY_TAG);
         searchEmpty.setVisibility(View.GONE);
-        root.addView(searchEmpty);
+        LinearLayout.LayoutParams searchEmptyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        searchEmptyParams.topMargin = dp(8);
+        root.addView(searchEmpty, searchEmptyParams);
 
         scroll.setTag(SCROLL_VIEW_TAG);
         scroll.setFillViewport(false);
@@ -976,15 +984,30 @@ private TextView title() {
         searchInput.setTag(SEARCH_INPUT_TAG);
         searchInput.setSingleLine(true);
         searchInput.setHint(fa ? "نام فیلد، دسته، قابلیت یا توضیح…" : "Field, category, capability or description…");
+        searchInput.setContentDescription(fa
+                ? "جست‌وجو در نام، دسته، قابلیت و توضیحات فیلدهای پروفایل"
+                : "Search profile field names, categories, capabilities and descriptions");
         styleProfileInput(searchInput);
-        root.addView(searchInput);
+        searchInput.setCompoundDrawablePadding(dp(10));
+        searchInput.setCompoundDrawablesRelative(
+                tintedDrawable(android.R.drawable.ic_menu_search, UiPalette.textSecondary(this), 20),
+                null, null, null);
+        root.addView(searchInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         searchCount = new TextView(this);
         searchCount.setTag(SEARCH_COUNT_TAG);
         searchCount.setTextSize(11f);
         searchCount.setTextColor(UiPalette.textSecondary(this));
-        searchCount.setPadding(0, dp(4), 0, dp(8));
-        root.addView(searchCount);
+        searchCount.setPadding(dp(8), dp(6), dp(8), dp(6));
+        searchCount.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+        searchCount.setContentDescription(fa
+                ? "تعداد فیلدهای منطبق با جست‌وجو"
+                : "Profile search result count");
+        LinearLayout.LayoutParams searchCountParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        searchCountParams.topMargin = dp(6);
+        root.addView(searchCount, searchCountParams);
         updateSearchCount(totalFields, totalFields);
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -1054,9 +1077,12 @@ private TextView title() {
     }
     private void updateSearchCount(int visible, int total) {
         if (searchCount == null) return;
-        searchCount.setText(fa
+        String countText = fa
                 ? "نمایش " + visible + " از " + total + " فیلد"
-                : "Showing " + visible + " of " + total + " fields");
+                : "Showing " + visible + " of " + total + " fields";
+        searchCount.setText(countText);
+        searchCount.setContentDescription((fa
+                ? "نتایج جست‌وجو: " : "Search results: ") + countText);
     }
 
     private Map<String, ProfileFieldRegistry.ApplyStatus> displayStatuses(
