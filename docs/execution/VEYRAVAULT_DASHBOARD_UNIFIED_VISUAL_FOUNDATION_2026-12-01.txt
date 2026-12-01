@@ -157,3 +157,16 @@ Execution plan:
 - Apply the minimal assertion-only patch and commit to the feature branch.
 - Fetch the committed test back and compare the changed markers.
 - Observe exact-head GitHub Actions; do not claim a test or build passed without its recorded result.
+
+
+20. IMPLEMENTATION RESULT — DASHBOARD CLOCK CONTRACT CONSISTENCY — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Updated only scripts/test_dashboard_premium_design_contract.py; no production Java source changed in this follow-up.
+- Replaced obsolete positive markers with clock.setFormat24Hour("HH:mm:ss") and clock.setFormat12Hour("h:mm:ss a").
+- Added a negative assertion rejecting the obsolete clock.setFormat24Hour("hh:mm:ss a") pattern.
+- GitHub implementation commit: 2f7718df200ff68c000923002e356c10b7ba0ac0.
+- GitHub readback blob: 3e6195f629269b9815510283aba0c6c126c3f947. Targeted readback confirmed both corrected patterns, the negative assertion, and absence of old positive assertions.
+- The focused Python tests have NOT been executed. fetch_commit_workflow_runs for the implementation commit returned an empty workflow_runs list; no exact-head CI/build/emulator/screenshot evidence is available from this query. Do not mark VERIFIED.
+- The preceding Dashboard clock/lifecycle/network source changes remain unchanged. No CloneStore, reservation, profile, account, credential, session, token, cookie, media, Engine, network, VPN, permission, manifest or app data was modified.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+- Next action: obtain a current exact-head Actions result or a verified local execution environment; run scripts/test_dashboard_clocks_device_info_contract.py and scripts/test_dashboard_premium_design_contract.py, then inspect full CI. Continue Dashboard Day/Night × RTL/LTR screenshot review only after executable validation is available.
