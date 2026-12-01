@@ -1,6 +1,6 @@
 VEYRAVAULT GLOBAL ENVIRONMENT INPUT LOCALIZATION
 Date: 2026-12-01
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 1. Purpose
 Complete the bilingual visual polish of GlobalEnvironmentActivity by localizing the remaining English-only input hints for Persian UI. The page already uses the shared Veyra detail header, semantic UiPalette surfaces, dp-based card geometry and explicit explanations of metadata-only behavior. This task closes a narrow copy/accessibility consistency gap without redesigning the screen.
@@ -23,7 +23,7 @@ Complete the bilingual visual polish of GlobalEnvironmentActivity by localizing 
   IANA time zones: America/New_York, Asia/Tehran, UTC
 - Keep the hints concise, readable, and descriptive; do not translate identifiers or example values.
 - Keep existing input styling, single-line behavior, keyboard/input types, field bindings, callbacks and persistence unchanged.
-- Extend scripts/test_secondary_detail_visual_system_contract.py with focused assertions for the six bilingual hint expressions and retained examples.
+- Extend scripts/test_secondary_detail_visual_system_contract.py with focused assertions for the eight bilingual hint expressions and retained examples.
 
 4. Non-goals / safety constraints
 - Do not change Global/Clone profile precedence or ProfileResolver behavior.
@@ -42,3 +42,15 @@ Complete the bilingual visual polish of GlobalEnvironmentActivity by localizing 
 6. Status tracking
 SPEC_RECORDED -> IN_PROGRESS -> IMPLEMENTED_NOT_VERIFIED -> VERIFIED.
 No VERIFIED status without executed tests and exact-head CI/device evidence appropriate to the claim.
+
+7. Implementation result — 2026-12-01
+- [x] Localized all eight EditText hints: Brand, Model, Country ISO, SIM MCC/MNC, Global latitude, Global longitude, Global Locale and Global Time Zone.
+- [x] Preserved canonical examples and numeric ranges; identifiers remain unchanged.
+- [x] Kept styling, field order, input modes, save/reset operations, repository interactions and profile precedence unchanged.
+- [x] Extended scripts/test_secondary_detail_visual_system_contract.py with assertions for all eight bilingual hint expressions.
+- [x] Fetched both changed files back from GitHub and inspected the exact hint and contract assertions.
+- Source commit: c68cfa5047e17f6a99e1bfdb9c3819ff311720cd; final source blob: 692d808a214b575f62ffde479523c2f134cc62be.
+- Contract commits: ca301022b5ef8269b135913c4ec2af8cad66cb18 and 9b01891172401b1a8acd3dc4e87288261699be82; final contract blob: 55715f97179afec214ca0f9b0b56f52f6da0b33b.
+- Spec correction commit: 1888e3af772251b72f3837389c04e91d921872e8.
+- Structural readback: PASS. Python contract execution, exact-head CI/build, Light/Dark × RTL/LTR screenshots, API 21/27 and physical device validation: NOT RUN / NOT VERIFIED.
+- No CloneStore, profile precedence, Engine, hooks, GPS behavior, permissions, VPN/network, manifest or persisted data changed.
