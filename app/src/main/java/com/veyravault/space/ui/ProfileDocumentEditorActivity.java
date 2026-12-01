@@ -1382,7 +1382,11 @@ private TextView title() {
             styleProfileInput(edit);
             input = edit;
         }
-        card.addView(input);
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        inputParams.topMargin = dp(6);
+        inputParams.bottomMargin = dp(8);
+        card.addView(input, inputParams);
 
         android.content.res.Configuration configuration = getResources().getConfiguration();
         boolean stackFieldActions = configuration.screenWidthDp <= 360
@@ -1419,7 +1423,10 @@ private TextView title() {
             actions.addView(reset, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
-        card.addView(actions);
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionsParams.topMargin = dp(8);
+        card.addView(actions, actionsParams);
 
         if (cloneMode && field.safeDefault != null) {
             Button safeDefault = new Button(this);
@@ -1428,7 +1435,10 @@ private TextView title() {
                     "Use Safe Default for this Clone");
             styleProfileAction(safeDefault, ProfileActionStyle.TERTIARY);
             safeDefault.setOnClickListener(v -> setCloneSafeDefault(field, card));
-            card.addView(safeDefault);
+            LinearLayout.LayoutParams safeDefaultParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            safeDefaultParams.topMargin = dp(6);
+            card.addView(safeDefault, safeDefaultParams);
         }
         return card;
     }
