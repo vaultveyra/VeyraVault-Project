@@ -1,0 +1,64 @@
+VEYRA VAULT — PROFILE CATEGORY AND FIELD CARD VISUAL POLISH
+Date: 2026-12-01
+Checklist item: 78
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN, DRAFT, UNMERGED; base main.
+
+STATUS
+SPEC_RECORDED. No implementation has been performed yet.
+
+AUDIT FINDINGS
+- Category headers already have 64dp minimum height, localized expanded/collapsed content descriptions, icons, chevrons, and UiPalette surfaces.
+- Field cards currently use a drawable resource for their outer surface, while their metadata uses semantic UiPalette colors.
+- Capability and ApplyStatus are combined in one plain metadata TextView; status distinctions are not visually separated.
+- Read-only explanations are plain metadata text.
+- Field-card construction is lazy and batched; this behavior must not change.
+
+REQUIREMENTS
+1. Category header polish:
+   - Preserve existing category icon mapping, title, field count, expand/collapse state, click callback, 64dp minimum height, margins and content descriptions.
+   - Improve header spacing and icon/chevron balance without changing order or category grouping.
+   - Continue semantic UiPalette/editorSurface theming and RTL-relative layout.
+2. Field card surface and heading:
+   - Replace only the outer card's generic drawable background with editorSurface(UiPalette.surface(this)).
+   - Preserve card padding, bottom margin, full width, wrap-content height, heading icon, label and help button.
+   - Add a localized dynamic content description to the heading row that names the field and its category without exposing raw sensitive values.
+3. Capability and ApplyStatus hierarchy:
+   - Keep capability as its own metadata row.
+   - When the current logic currently displays ApplyStatus (non-PROCESS_SCOPED fields), render the same displayStatus(displayStatus) value as a distinct compact semantic status chip.
+   - Use semantic UiPalette colors and localized content description including field label and exact status wording.
+   - PROCESS_SCOPED fields must continue omitting the ApplyStatus chip as today; their separate Clone-scoped Runtime readback card remains authoritative.
+   - Do not change displayStatuses(), status selection, or any status semantics.
+4. Read-only information:
+   - Render the existing read-only / curated location-selector explanation in a compact semantic secondary-surface note with localized content description.
+   - Preserve exact text and early-return behavior for read-only and location identity fields.
+5. Theme, localization, responsive layout:
+   - Use UiPalette and editorSurface; no hard-coded day/night colors.
+   - Use MATCH_PARENT / WRAP_CONTENT and allow wrapping; no fixed text heights.
+   - Provide Persian/English descriptions, preserve RTL and relative padding.
+6. Safety and performance:
+   - No changes to field registry, capability classification, status resolution, Clone/Global precedence, persistence, inputs, validation, callbacks, Runtime/Hook behavior or profile semantics.
+   - Do not change search, category expansion, viewport scheduling, lazy materialization, four-cards-per-16ms rendering or field ordering.
+   - Never imply that a stored value is applied or verified.
+
+ACCEPTANCE CRITERIA
+- Category header behavior, content and accessible expanded/collapsed announcement remain intact.
+- Outer field cards use semantic theme surfaces.
+- Heading row announces localized field and category identity.
+- Capability is displayed separately from the same existing ApplyStatus text.
+- ApplyStatus chip exists only under the existing non-PROCESS_SCOPED condition and preserves exact status wording.
+- Read-only and location identity explanations retain exact wording and receive semantic note styling/accessibility.
+- All card text wraps; no fixed-height text clipping.
+- Extend scripts/test_profile_document_editor_contract.py with scoped assertions for these visual changes and preserved invariants.
+
+VERIFICATION
+- Commit and read back this spec before source changes.
+- Update production source, extend contract, update this spec implementation record, master beautification checklist and roadmap.
+- Read back all five changed files at exact final HEAD and confirm PR #4 remains open/draft/unmerged.
+- Unless actually executed, report Python contract execution, CI, APK build, Day/Night × Persian/English screenshots, TalkBack and physical-device validation as pending.
+- Final status remains IMPLEMENTED_NOT_VERIFIED until evidence is available.
+
+GOVERNANCE
+- Never modify main directly.
+- Keep PR #4 OPEN, DRAFT and UNMERGED.
+- No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
