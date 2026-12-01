@@ -1204,3 +1204,9 @@ K. PENDING RESERVATIONS STATE-CHIP REFINEMENT — 2026-12-01
 - Structural source readback: PASS. Python contract execution, exact-head CI/build, Light/Dark × RTL/LTR screenshots, API 21/27 and physical device: NOT VERIFIED. Keep PendingReservationsActivity IMPLEMENTED_NOT_VERIFIED, not complete.
 - CI dispatch is deferred at user's request until website access returns.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+ROADMAP POINTER — 2026-12-01
+- The authoritative ordered execution route is now saved at docs/execution/VEYRAVAULT_BEAUTIFICATION_ROADMAP_2026-12-01.txt (roadmap blob 875cc828db3a1449f9b3d9e290141ef4f3158d4f at creation/readback).
+- Follow its six phases and 31 ordered tasks. The master checklist remains the evidence ledger; page-specific execution TXT files remain mandatory before each bounded implementation.
+- CI dispatch remains deferred until the user regains website access. Do not mark visual completion without Day/Night × RTL/LTR evidence.
