@@ -100,6 +100,14 @@ public class SetLocationActivity extends BaseActivity {
         headerParams.setMargins(dp(12), dp(8), dp(12), dp(8));
         root.addView(detailHeader, headerParams);
 
+        // Map and controls share a measured content region so neither can push
+        // the other outside a short window or an enlarged-font layout.
+        LinearLayout locationContent = new LinearLayout(this);
+        locationContent.setOrientation(LinearLayout.VERTICAL);
+        locationContent.setPadding(dp(8), 0, dp(8), dp(8));
+        root.addView(locationContent, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
         FrameLayout mapFrame = new FrameLayout(this);
         mapView = new MapView(this);
         mapView.setTileSource(TileSourceFactory.MAPNIK);
@@ -129,7 +137,11 @@ public class SetLocationActivity extends BaseActivity {
         });
         mapView.getOverlays().add(eventsOverlay);
         mapFrame.addView(mapView);
-        root.addView(mapFrame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        mapFrame.setMinimumHeight(dp(150));
+        LinearLayout.LayoutParams mapParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.10f);
+        mapParams.bottomMargin = dp(8);
+        locationContent.addView(mapFrame, mapParams);
 
         LinearLayout bottomCard = new LinearLayout(this);
         bottomCard.setOrientation(LinearLayout.VERTICAL);
@@ -179,7 +191,7 @@ public class SetLocationActivity extends BaseActivity {
         TextView targetTv = new TextView(this);
         targetTv.setTextSize(13f);
         targetTv.setTextColor(UiPalette.muted(getApplicationContext()));
-        targetTv.setText(cloneEntry.displayName + " (Space " + cloneEntry.getSpaceNumber() + ")");
+        targetTv.setText(cloneDisplayName + " (Space " + cloneEntry.getSpaceNumber() + ")");
         coordBox.addView(targetTv);
         bottomCard.addView(coordBox, cblp);
 
@@ -258,9 +270,66 @@ public class SetLocationActivity extends BaseActivity {
         });
         bottomCard.addView(resetButton);
 
-        root.addView(bottomCard);
+        ScrollView controlsScroll = new ScrollView(this);
+        controlsScroll.setFillViewport(false);
+        controlsScroll.setClipToPadding(false);
+        controlsScroll.setVerticalScrollBarEnabled(true);
+        controlsScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        controlsScroll.addView(bottomCard, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        locationContent.addView(controlsScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        locationContent.addOnLayoutChangeListener((view, left, top, right, bottom,
+                                                   oldLeft, oldTop, oldRight, oldBottom) -> {
+            int usableWidth = right - left
+                    - locationContent.getPaddingLeft() - locationContent.getPaddingRight();
+            if (usableWidth > 0) {
+                applyResponsiveLocationContentLayout(
+                        locationContent, mapFrame, controlsScroll, usableWidth);
+            }
+        });
+
         setContentView(root);
         loadLocationProfiles();
+    }
+
+    /**
+     * Reflows the existing map and controls using the Activity's measured content width.
+     * The same View instances are detached/re-attached so map state, listeners and form
+     * state survive window resizing. The map is never placed inside a ScrollView.
+     */
+    private void applyResponsiveLocationContentLayout(LinearLayout content,
+                                                       FrameLayout mapFrame,
+                                                       ScrollView controlsScroll,
+                                                       int usableWidth) {
+        boolean largeFont = getResources().getConfiguration().fontScale >= 1.25f;
+        int breakpoint = dp(largeFont ? 760 : 600);
+        boolean sideBySide = usableWidth >= breakpoint;
+        int targetOrientation = sideBySide
+                ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL;
+        if (content.getOrientation() == targetOrientation) return;
+
+        content.removeView(mapFrame);
+        content.removeView(controlsScroll);
+        content.setOrientation(targetOrientation);
+
+        if (sideBySide) {
+            mapFrame.setMinimumHeight(0);
+            LinearLayout.LayoutParams mapParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1.25f);
+            mapParams.setMarginEnd(dp(8));
+            content.addView(mapFrame, mapParams);
+            content.addView(controlsScroll, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        } else {
+            mapFrame.setMinimumHeight(dp(150));
+            LinearLayout.LayoutParams mapParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.10f);
+            mapParams.bottomMargin = dp(8);
+            content.addView(mapFrame, mapParams);
+            content.addView(controlsScroll, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
     }
 
     private android.graphics.drawable.GradientDrawable locationSurface() {
