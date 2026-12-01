@@ -762,3 +762,32 @@ Pinned source: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
 ### Status and safety
 Status: SOURCE_REVIEWED; deadlock risk source-confirmed, runtime reproduction NOT VERIFIED. No lock-order correction is authorized yet.
 No Engine source, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or main branch changed. PR #4 remains intended OPEN + DRAFT + UNMERGED with base main.
+
+
+### Stage 8.51 specification — Package-manager lock-order source contract and deterministic deadlock fixture — 2026-12-01
+
+#### Purpose and scope
+Convert the source-confirmed `mPackages -> mInstallLock` / `mInstallLock -> mPackages` inversion recorded in section 32 into a read-only, fail-closed source contract and a deterministic, bounded concurrency fixture. This stage is diagnostic only; it must not alter pinned Engine behavior or propose a lock correction.
+
+#### Required source contract
+- Verify the exact pinned Engine revision before inspecting source.
+- Extract the exact `BPackageManagerService.deleteUser`, `uninstallPackageAsUser`, and `installPackageAsUser` method bodies with a signature-anchored, brace-balanced parser that ignores comments and string/character literals.
+- Assert the reviewed nesting/order: `deleteUser` enters/holds `mPackages` before calling `uninstallPackageAsUser`; the uninstall path acquires `mInstallLock` and then `mPackages`; the install path acquires `mInstallLock` before the package-state path.
+- Fail closed on signature drift, ambiguous/multiple method matches, missing lock/call tokens, altered nesting, parser uncertainty, or unexpected synchronization constructs. Do not treat lexical presence alone as proof of runtime lock ownership.
+- Audit source text only; never rewrite or normalize the pinned Engine files.
+
+#### Deterministic fixture contract
+- Use isolated in-memory test doubles representing the two monitors and the reviewed call sequence; do not instantiate Android services or touch CloneStore/Engine data.
+- Use two worker threads, explicit latches/barriers and bounded waits. Thread A models deleteUser holding the package monitor before requesting the install monitor; Thread B models uninstall/install holding the install monitor before requesting the package monitor.
+- Assert both threads reach the opposing wait points within a bounded deadline, then release the fixture safely in `finally` so the test process cannot hang.
+- Include negative cases proving no false deadlock classification when the lock order is consistent, a nested call is absent, or a required synchronization point is not reached.
+- The fixture demonstrates the lock-order cycle under the modeled schedule only; it is not a full Android runtime reproduction and must be labelled accordingly.
+
+#### Acceptance gates
+- Add a dedicated source-contract script and isolated fixture test; wire both into the source/contract CI stage.
+- Run the new fixture and source-contract tests locally or in CI on the exact PR head; record exact command, commit SHA and result.
+- Complete a broader acquisition/callback/re-entry inventory for `mInstallLock`, `mPackages`, `mProcessLock`, `mPidsSelfLocked`, and `mProcessMap` before any corrective patch.
+- No lock-order correction, Engine lifecycle patch, retry, cleanup, process kill, package mutation or Clone data operation is authorized by this stage. Any correction requires a separate reviewed design and separate acceptance criteria.
+
+#### Safety boundary
+No Engine source, generated code, CloneStore namespace/records, Clone IDs or reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or `main` branch may be modified. PR #4 remains OPEN + DRAFT + UNMERGED with base `main`.
