@@ -1,0 +1,46 @@
+VEY RAVA VAULT — SPACES COLLAPSE/EXPAND-ALL TOUCH-TARGET REFINEMENT
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+
+STATUS
+SPEC_RECORDED. This is a bounded visual/accessibility refinement based on an exact source finding.
+
+1. USER INTENT
+Continue the approved Spaces redesign and bring its Collapse / Expand all control into alignment with the product-wide minimum 48dp interactive-target rule. Keep the existing visual style and persisted collapse behavior.
+
+2. SOURCE FINDING
+- MainActivity.buildDashboardUi() creates btnToggleAll with the shared theme-aware makePillChip() helper.
+- The control currently calls setMinHeight(dp(42)), which is below the 48dp baseline already used by Space headers, Clone overflow and shared controls.
+- The existing click listener calls toggleAllSpaces(); the underlying repository persists each Space's collapsed state. This behavior must not change.
+
+3. BOUNDED FILE SCOPE
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java
+- scripts/test_spaces_premium_design_contract.py
+- docs/execution/VEYRAVAULT_SPACES_TOGGLE_ALL_TOUCH_TARGET_2026-12-01.txt
+No other production files, resources, dependencies, Engine, repository, data, manifest or preference files are in scope.
+
+4. EXACT CHANGE
+- Change only btnToggleAll.setMinHeight(dp(42)) to dp(48).
+- Preserve its current localized label, semantic theme-aware chip colors, horizontal/vertical padding, content description, assignment to toggleAllButton, click listener and position.
+- Do not widen the control or change text size unless separately justified by a real layout defect.
+- Add a focused source-contract assertion for the 48dp minimum height and retained callback/description.
+
+5. FUNCTIONAL / SAFETY NON-GOALS
+Do not change toggleAllSpaces(), per-Space persisted collapse state, repository.setSpaceCollapsed(), loadCollapsedSpaces(), async generation guards, Space ordering, Clone grouping, Clone identity, Engine, GMS state, launch, provisioning, uninstall, profile, reservations, accounts, credentials, sessions, tokens, cookies, app data, permissions, VPN, network, location, manifest or preferences.
+No new work, listener, timer, animation, I/O, package scan or dependency.
+
+6. ACCEPTANCE
+- Toggle All target minimum height is 48dp.
+- Existing localized content description and click callback remain unchanged.
+- Existing responsive layout and semantic chip style remain unchanged.
+- Focused source contract asserts all three properties.
+- Fetch-back structural checks pass.
+- Python execution, exact-head CI/build and screenshots remain unverified until available; do not mark page VERIFIED.
+
+7. ROLLBACK
+Revert only the 48dp minimum-height line and its focused contract assertion. No data or behavior rollback is required.
+
+8. GOVERNANCE
+Work only on feat/veyra-vault-product-foundation. PR #4 remains OPEN + DRAFT + UNMERGED; base main. Do not modify main, merge, rebase, force-push or rewrite history.
