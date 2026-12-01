@@ -373,7 +373,7 @@ public class DashboardActivity extends BaseActivity {
         title.setTextSize(14f);
         title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         title.setTextColor(UiPalette.textPrimary(this));
-        title.setPadding(dp(9), 0, dp(4), 0);
+        title.setPaddingRelative(dp(9), 0, dp(4), 0);
         titleRow.addView(title, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(titleRow);
@@ -795,7 +795,7 @@ public class DashboardActivity extends BaseActivity {
 
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(12), 0, dp(8), 0);
+        copy.setPaddingRelative(dp(12), 0, dp(8), 0);
         TextView h = new TextView(this);
         h.setText(heading);
         h.setTextSize(14f);
