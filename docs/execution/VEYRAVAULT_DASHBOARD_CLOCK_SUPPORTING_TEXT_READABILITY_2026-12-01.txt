@@ -1,0 +1,47 @@
+VEY RAVA VAULT — DASHBOARD CLOCK SUPPORTING-TEXT READABILITY
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+
+STATUS
+SPEC_RECORDED. No source or test change is included in this specification commit.
+
+1. SOURCE FINDING
+File: app/src/main/java/com/veyravault/space/ui/DashboardActivity.java
+
+- The live TextClock is intentionally the dominant item inside each Tehran/New York clock card (23sp).
+- The city date label is currently 11sp and the IANA time-zone identifier is 10sp.
+- Other Dashboard supporting summary copy uses 12.5sp, and the shared supporting-text readability policy targets 12sp. The 10/11sp clock metadata is therefore inconsistent and harder to scan, especially for users who do not enlarge system fonts.
+- These two labels remain subordinate information; increasing both to 12sp retains the visual hierarchy under the 23sp live clock.
+
+2. APPROVED SCOPE
+Only:
+- app/src/main/java/com/veyravault/space/ui/DashboardActivity.java
+- scripts/test_dashboard_clocks_device_info_contract.py
+- This specification and the corresponding checklist/roadmap records.
+
+3. IMPLEMENTATION REQUIREMENTS
+- Increase the date TextView from 11sp to 12sp.
+- Increase the IANA time-zone TextView from 10sp to 12sp.
+- Keep existing labels (Jalali/Gregorian), formatter values, exact IANA identifiers, live TextClock, correct 12/24-hour format, date refresh cadence/lifecycle, card surface, padding, gravity and row responsiveness.
+- Preserve natural wrapping; do not single-line or ellipsize the date or zone identifier.
+- Add source-contract checks for both 12sp roles and preservation of TextClock, explicit zones, formats, and lifecycle scheduling.
+
+4. SAFETY / NON-GOALS
+- No time calculation, locale/calendar, clock format, time-zone application, profile behavior or system setting change.
+- No repository/CloneStore/Engine, network, VPN, permission, security, account/session/token/cookie/app-data or persisted data change.
+- No layout hierarchy, navigation, touch or lifecycle change.
+- No workflow_dispatch; do not modify main or alter PR #4 state.
+
+5. ACCEPTANCE
+- Date and IANA zone metadata each use 12sp in the same semantic secondary text color.
+- The 23sp live clock remains the dominant visual element.
+- Existing clock/timezone/date and lifecycle contract markers remain intact.
+- Exact-head GitHub readback is required after changes.
+- This remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head CI/build and screenshots across both themes/locales are available.
+
+6. ROLLBACK
+Revert only the two text-size values and their two focused test assertions. Preserve all clock/time-zone/date logic.
+
+PR #4 remains OPEN + DRAFT + UNMERGED; base main.
