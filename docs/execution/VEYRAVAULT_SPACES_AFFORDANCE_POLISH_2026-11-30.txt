@@ -1,0 +1,70 @@
+54.0.62 IMPLEMENTATION SPEC — SPACES SCREEN MICRO-INTERACTION ICON CONSISTENCY
+Date: 2026-11-30
+Status: SPEC_RECORDED. No source edits are authorized until this specification and the project priority/decision records are updated and read back.
+
+USER INTENT
+Continue the product-wide VeyraVault visual redesign so Spaces is a polished, consistent member of the same professional visual family as Dashboard, Add, VPN, Settings and detail screens. Keep its page-specific information architecture and every real feature fully operational.
+
+SOURCE FINDING
+- Spaces already uses the canonical shield, theme-aware semantic palette, shared language/quick-lock controls and five-destination navigation.
+- Space collapse/expand currently uses Unicode chevron characters in a TextView.
+- Each Clone action menu currently uses a Unicode vertical-ellipsis TextView as its overflow affordance.
+- The chevron and overflow affordances are not using the same bundled vector icon language as the rest of the app, and the overflow hit target is smaller than the 48dp accessibility baseline.
+
+BOUNDED SCOPE
+1. app/src/main/java/com/veyravault/space/ui/MainActivity.java
+2. app/src/main/res/drawable/ic_vv_nav_more_vertical.xml (new bundled vector resource)
+3. scripts/test_spaces_premium_design_contract.py
+4. scripts/test_spaces_cards_ui_contract.py only if needed for a narrowly scoped assertion.
+
+EXACT UI CHANGE
+A. Space expand/collapse affordance:
+- Replace the TextView containing Unicode up/down chevron glyphs with an ImageView using the existing ic_vv_nav_chevron_down vector.
+- Use UiPalette.muted(context) semantic tint and rotate the vector 180 degrees for expanded state; unrotated means collapsed.
+- Keep the existing persisted collapse click path and callback semantics exactly unchanged.
+- Give the affordance an accessible description that states Space number and the current action (expand/collapse), with localized Persian/English wording.
+- Ensure at least a 48dp accessible target for the clickable Space header; do not make GMS status chip clicks trigger collapse.
+
+B. Clone overflow affordance:
+- Add a small, bundled 24dp vector resource ic_vv_nav_more_vertical using a conventional vertical-overflow path.
+- Replace only the Unicode ⋮ TextView with an ImageView; use UiPalette.muted(context), 48dp minimum width/height and a localized content description including Clone name and canonical Space number.
+- Preserve the existing showCloneConfigBottomSheet(item) click action and exact (packageName, userId) capture.
+- Use layout direction aware start/end margins and alignment. Keep icon artwork direction-neutral.
+
+C. Consistency:
+- No emoji/Unicode glyphs as substitutes for these two navigation/action icons.
+- Preserve existing theme-aware card surfaces, badge colors, text hierarchy, responsive grid sizing, 48dp targets, and all page composition.
+- Do not introduce a generic header or force the detail-page layout onto Spaces.
+
+ARCHITECTURE / DATA FLOW
+- Presentation-only changes. No repository, Engine, provisioning, launch, uninstall, profile, reservation, lock, locale, preference, manifest, or persistence changes.
+- Space state continues to be loaded from strict AsyncCloneRepository reads; collapse state persists through repository.setSpaceCollapsed.
+- Clone menu continues to call showCloneConfigBottomSheet with the exact existing CloneEntry object.
+- No main-thread package enumeration, I/O, network, icon decoding, or new asynchronous work is added.
+
+SAFETY / LIMITATIONS
+- Keep work on feat/veyra-vault-product-foundation only; PR #4 remains OPEN + DRAFT + UNMERGED, base main. Do not modify main, merge, force-push, or rewrite history.
+- Do not mutate CloneStore records, Clone IDs, pending reservations, accounts, credentials, sessions, tokens, cookies, app data, Engine state or profile documents.
+- Do not claim pixel-perfect rendering or runtime success without executing tests/build and reviewing screenshots.
+- Use only bundled local vector resources; no remote assets, font downloads or dependencies.
+
+ACCEPTANCE CRITERIA
+1. MainActivity no longer contains the Unicode chevron used for Space collapse or Unicode vertical ellipsis used for Clone overflow.
+2. Space collapse uses ic_vv_nav_chevron_down with correct 0/180-degree state and accessible localized description.
+3. Clone overflow uses ic_vv_nav_more_vertical with 48dp target and localized description containing the exact Clone name and canonical Space number.
+4. Existing persisted collapse callback, Clone action sheet, exact packageName/userId identity, GMS chip, clone launch, provisioning and uninstall source contracts remain intact.
+5. Existing responsive grid and staged frame-batched rendering contracts remain intact.
+6. Source-contract tests pass; Android build/instrumentation, RTL/LTR + Light/Dark screenshot review, API 21/27 and current Android checks are separately recorded.
+7. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched; no user data modified.
+
+TEST PLAN
+- Extend test_spaces_premium_design_contract.py to assert vector affordances, rotation state, accessible descriptions, exact Clone identity and retained click handlers.
+- Run test_spaces_premium_design_contract.py, test_spaces_cards_ui_contract.py, test_spaces_bottom_navigation_ui_contract.py, test_main_activity_async_spaces_contract.py and test_main_activity_clone_mutations_async_contract.py.
+- Run all Python source-contract tests and exact-head Android instrumentation when the workflow runner is available.
+- Review Spaces in Persian RTL and English LTR, Light and Dark, narrow width and increased font scale. Confirm no clipped names, overlapping chips, or tap-target regression.
+
+ROLLBACK
+Revert only the MainActivity presentation substitutions and the new vector asset plus corresponding test assertions. Do not reset app data, CloneStore, reservations, sessions, accounts, preferences, or Engine state.
+
+NEXT ACTION
+After the project index and dated decision amendment are persisted and read back, implement this small visual slice and record commit/test/CI evidence.
