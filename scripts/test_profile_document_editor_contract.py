@@ -1014,3 +1014,43 @@ assert "observedRuntimeResultSummary(field.key)" in observed_card
 assert "runtimeStatus.statuses.get(fieldKey)" in observed_method
 assert "FIELD_CARDS_PER_BATCH = 4" in editor
 assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
+
+
+# Profile category and field-card visual hierarchy remains semantic, bilingual and behavior-preserving.
+category_header = editor.split("for (Map.Entry<String, List<FieldPresentation>> entry : fieldsByCategory.entrySet())", 1)[1].split(
+    "searchEmpty = new TextView(this);", 1
+)[0]
+assert "category.setMinHeight(dp(64));" in category_header
+assert "category.setBackground(editorSurface(UiPalette.surface(this)));" in category_header
+assert "category.setOnClickListener(v -> toggleCategory(categoryKey));" in category_header
+assert "categoryHeaders.put(categoryKey, category);" in category_header
+assert "categoryContents.put(categoryKey, section);" in category_header
+assert "categoryExpanded.put(categoryKey, Boolean.TRUE);" in category_header
+
+field_status_chip = editor.split("private View buildFieldStatusChip(", 1)[1].split(
+    "private View buildFieldCard(", 1
+)[0]
+assert "displayStatus(status)" in field_status_chip
+assert "chip.setBackground(editorSurface(UiPalette.accentSurface(this)));" in field_status_chip
+assert "chip.setContentDescription(fa" in field_status_chip
+assert "وضعیت اعمال فیلد " in field_status_chip
+assert "Apply status for " in field_status_chip
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in field_status_chip
+
+field_card = editor.split("private View buildFieldCard(", 1)[1].split(
+    "private " , 1
+)[0]
+assert "card.setBackground(editorSurface(UiPalette.surface(this)));" in field_card
+assert "headingRow.setContentDescription(fa" in field_card
+assert "displayFieldLabel(field)" in field_card
+assert "displayCategory(field.category)" in field_card
+assert "capability.setText(displayCapability(field.capability));" in field_card
+assert "if (field.capability != ProfileFieldRegistry.Capability.PROCESS_SCOPED)" in field_card
+assert "card.addView(buildFieldStatusChip(field, displayStatus));" in field_card
+assert "if (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED)" in field_card
+assert "readOnly.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));" in field_card
+assert "readOnly.setContentDescription(fa" in field_card
+assert "Managed by the curated city selector to keep the location tuple coherent." in field_card
+assert "Read-only — this field cannot be configured." in field_card
+assert "FIELD_CARDS_PER_BATCH = 4" in editor
+assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
