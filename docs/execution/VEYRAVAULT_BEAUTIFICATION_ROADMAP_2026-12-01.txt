@@ -421,3 +421,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: source commit 1beba95077216b652b9a2f900f020224049bf46e; Settings contract 5aea13b1378fb0c3c6dae62fde104f0db7a91416; VPN contract 5c49aae16c3966a444b566f9f38ed8dfdc90975f; checklist append commit 0b52250a9642d07d7a63b62b6b905aaf26ac87aa; implementation record dda9392361517591ef23fca919b17ec53c925cf8.
 - Status: IMPLEMENTED_NOT_VERIFIED. No Python contract execution, exact-head Android build/CI, theme/locale screenshots, narrow-width/large-font rendering, TalkBack or physical-device validation is claimed.
 - Runtime/theme persistence, language, lock, navigation, profiles, CloneStore, Engine, permissions, VPN/network and persisted app data remain unchanged.
+
+
+
+34. SETTINGS RTL/LTR RELATIVE SPACING — 2026-12-01
+- PHASE 2 / Settings: replace physical left/right padding with logical start/end padding on five horizontal copy containers: brand copy (12/8dp), collapsible section title (11/0dp), secondary section title (10/0dp), Backup & Restore copy (12/0dp), and navigation row copy (12/8dp).
+- Preserve symmetric card/root/header spacing, icon padding, dimensions, text, navigation order/routes, section collapse state, accessibility descriptions, chevrons and click behavior.
+- Confirm shared chevron vector is not auto-mirrored; keep its existing explicit Persian/English rotation.
+- Add source-contract assertions for all five logical-padding sites and preserved navigation route.
+- Specification: docs/execution/VEYRAVAULT_SETTINGS_RTL_RELATIVE_SPACING_2026-12-01.txt.
+- Evidence: source commit 787eafdafb3ab40623c407d4f0786a88508caf38; contract commit b7ac5e4c07f8e44e81a27591533d5b3b4a39dd52; checklist append commit fab23b263aca046afe389998fd3f08de7c7168bd; implementation record fdd35971ae1569e72dda5f69e6e607f012806235.
+- Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, RTL/LTR screenshots, TalkBack or physical-device validation is claimed.
+- No CloneStore, registry identity, profiles, accounts/sessions, credentials/tokens/cookies, Engine behavior, permissions, VPN/network state or persisted application data was modified.
