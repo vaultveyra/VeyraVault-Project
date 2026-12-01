@@ -1,5 +1,5 @@
 VEYRAVAULT APP ICON NAME SEARCH TARGET — 2026-12-01
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 1. Problem
 AppIconNameActivity exposes a live EditText search field for filtering the five real manifest-backed launcher aliases. The field has padding and styling but no explicit minimum touch height. Its final measured height therefore depends on font metrics/theme and may fall below the shared 48dp interaction baseline.
@@ -24,3 +24,10 @@ Set an explicit 48dp minimum height on the existing launcher-option search input
 
 5. Rollback boundary
 If any regression is observed, revert only this 48dp minimum-height line and its focused contract assertion in a separately documented commit. Do not alter launcher configuration or persisted selection.
+
+6. Implementation evidence — 2026-12-01
+- Source change: AppIconNameActivity searchInput now has setMinHeight(dp(48)) immediately after setSingleLine(true).
+- Source commit: 85b5a61d3bb4282ef46e7edccce556e493a5fcc8.
+- Focused contract change: scripts/test_secondary_detail_visual_system_contract.py now asserts the 48dp target while retaining the existing launcher alias/apply/filter assertions.
+- Contract commit: ff94fcb46532dbd6399e0ece47925a1cf4bb6bbb.
+- GitHub readback is required; this is not a test execution or visual/device verification claim.
