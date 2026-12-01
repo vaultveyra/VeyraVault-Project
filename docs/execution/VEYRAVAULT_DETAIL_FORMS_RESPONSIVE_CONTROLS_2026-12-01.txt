@@ -1,7 +1,7 @@
 VEYRA VAULT — DETAIL AND FORM RESPONSIVE CONTROLS
 Date: 2026-12-01
 Workstream: Phase 2 / Profile Editor, Global Environment and Security Lock
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 ## Source-backed findings
 
@@ -58,6 +58,20 @@ Status: SPEC_RECORDED
 
 ## Work tracking
 
-- SPEC_RECORDED: this specification is committed and fetched back before implementation.
-- NOT STARTED: three production UI changes and focused source-contract changes.
-- NOT VERIFIED: test execution, exact-head build/CI, responsive screenshots, TalkBack and physical-device validation.
+- SPEC_RECORDED: commit d87839af6fd133c89772e4e86dbca664c4db451f; fetched back before implementation.
+- IMPLEMENTED_NOT_VERIFIED: Profile Editor shared header, measured Security Pattern canvas, Global Locale/Time Zone action reflow and focused contract assertions are committed and fetched back.
+- NOT VERIFIED: Python contract execution, exact-head build/CI, split-screen/large-font screenshots, TalkBack and physical-device validation have not been performed.
+
+## Implementation record
+
+- ProfileDocumentEditorActivity shared-header commit: 4de67a502d5be19ab00eaaec4f4ea2b7da7b2b11; final blob: 9214e24e3626b07fbb01b1b99abbd0764ab75962.
+- SecurityLockActivity measured Pattern canvas commit: bddf759fbab274be409d7267b377858ad9bdc1b8; final blob: 6a86c0bd9d2a3d1312200c114faa50494d89c6c3.
+- GlobalEnvironmentActivity responsive Save/Reset row commit: c3ecb3b791bba3d6cfc38213a41660295e1e5def; final blob: 08050728def3fed819cdb4435f0547f4fcc8a33a.
+- Profile Editor contract commit: 913ec8510abbb2f18e64f89c503529e0b63df177; final blob: 3c686e7e56a83508e1ca85171cddda03fdfcca1f.
+- Settings/detail visual contract commit: c90d02f260872c8aaf8f8155f78d65dcd07b6b09; final blob: ede8989ee86e0dc3096584355731c98d5e444eb7.
+- Profile Editor now calls BaseActivity.populateResponsiveHeaderActions; the existing language/quick-lock views, 48dp touch targets, language recreation and authenticated PIN/Pattern route remain canonical.
+- SecurityLockActivity retains its old display-width calculation only as an initial fallback. After measurement, its security-card width minus card horizontal padding controls the same PatternLockView's square LayoutParams (max 320dp); only width changes trigger updates.
+- GlobalEnvironmentActivity now reuses the same Save and Reset buttons. At measured usable width <=360dp or fontScale >=1.25, the pair becomes full-width vertical (8dp gap); otherwise it remains equal-weight horizontal (8dp logical start gap). Existing callbacks and persistence/readback/error handling remain unchanged.
+- GitHub readback confirmed the three production changes and matching source-contract assertions.
+- Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head build/CI, rendered screenshots, TalkBack or physical-device validation is claimed.
+- No CloneStore, registry identity, Clone IDs/reservations, profile precedence, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security credential state or persisted application data was modified.
