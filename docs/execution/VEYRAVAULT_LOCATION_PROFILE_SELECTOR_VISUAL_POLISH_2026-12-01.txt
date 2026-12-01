@@ -1,0 +1,60 @@
+VEYRA VAULT — LOCATION PROFILE SELECTOR VISUAL POLISH
+Date: 2026-12-01
+Checklist item: 81
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN, DRAFT, UNMERGED; base main.
+
+STATUS
+SPEC_RECORDED. No source implementation performed yet.
+
+AUDIT FINDINGS
+- ProfileDocumentEditorActivity already exposes a curated-city selector and complete-location reset button.
+- City selection obtains LocationProfileCatalog.all(), preserves displayName order and persists the selected CityProfile.fields() as one tuple.
+- Coordinate editing resolves the complete latitude/longitude pair via LocationProfileCatalog.resolveCoordinates().
+- Country/region/city/locationResolution are read-only and direct edits are redirected to the curated selector.
+- Reset is tuple-scoped: Clone clears complete location overrides; Global restores safe defaults.
+- Current UI uses plain setItems dialog and action buttons without dedicated localized accessibility descriptions.
+
+REQUIREMENTS
+1. Location section hierarchy:
+   - Add a compact semantic section heading and explanatory note immediately before existing location actions.
+   - Explain that city selection updates the coherent location tuple and that complete reset operates on the whole tuple.
+   - Persian and English copy; UiPalette/editorSurface only; RTL-safe; wrap content.
+2. Curated city action:
+   - Preserve exact LocationProfileCatalog.all() source, list ordering, displayName labels, selected index behavior, fields() tuple and saveLocationFields() call.
+   - Add localized contentDescription and minimum 48dp touch target.
+   - Dialog title and explanatory message must be bilingual and accessible.
+   - After showing dialog, apply semantic dialog/list styling only (padding, divider, text size/colors using UiPalette); do not filter, sort, group or otherwise alter the catalog.
+3. Complete reset action:
+   - Preserve exact Clone/Global wording, callback, clearCloneLocationOverrides/resetGlobalLocationProfileToSafeDefaults and reconcileGlobalLocationHooks=true behavior.
+   - Add localized contentDescription and minimum 48dp touch target.
+4. Location integrity:
+   - No change to LocationProfileCatalog, country/region/city tuple, resolution state, coordinate validation, enabling/disabling location, resolver, persistence, Clone/Global precedence, Runtime or Hook behavior.
+   - Do not add a location-detection permission prompt or read device location.
+   - Do not claim selected or stored location is applied/verified.
+5. Layout/accessibility:
+   - Semantic UiPalette surfaces and text colors; no hardcoded theme colors.
+   - MATCH_PARENT / WRAP_CONTENT, readable line spacing, no fixed text heights.
+   - Preserve existing action order and all field-card lazy scheduling.
+6. Contract:
+   - Extend scripts/test_profile_document_editor_contract.py with scoped assertions for section hierarchy, dialog accessibility/styling, action descriptions/touch targets and tuple-preservation anchors.
+
+ACCEPTANCE
+- Location section has clear bilingual heading and explanatory semantic note.
+- City selector button and reset button have localized accessible descriptions and >=48dp targets.
+- Dialog retains exact curated catalog ordering and fields tuple behavior; only visual/accessibility styling changes.
+- Reset remains whole-tuple and retains Clone/Global behavior and Hook reconciliation.
+- Coordinate and location identity guards remain unchanged.
+- No location permissions or device-location reads introduced.
+
+VERIFICATION
+- Commit and read back this spec before source changes.
+- Update production source, contract, this spec implementation record, master beautification checklist and roadmap.
+- Read back all five changed files at exact final HEAD and confirm PR #4 remains open/draft/unmerged.
+- Unless actually executed, report Python contract execution, CI, APK build, Day/Night × Persian/English screenshots, TalkBack and physical-device validation as pending.
+- Final status remains IMPLEMENTED_NOT_VERIFIED until evidence is available.
+
+GOVERNANCE
+- Never modify main directly.
+- Keep PR #4 OPEN, DRAFT and UNMERGED.
+- No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
