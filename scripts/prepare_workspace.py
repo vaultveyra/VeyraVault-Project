@@ -407,6 +407,552 @@ def audit_process_manager_pid_list_lock_ownership(workspace):
         "(source inventory only; no runtime safety claim)."
     )
 
+
+def audit_process_manager_call_graph(workspace):
+    """Read-only fail-closed inventory of every prepared Bcore Java reference to Process Manager APIs."""
+    java_root = os.path.join(workspace, "Bcore", "src", "main", "java")
+    if not os.path.isdir(java_root):
+        raise RuntimeError("Stage 8.53 Java source root is missing: " + java_root)
+
+    sources = {}
+    for root, directories, filenames in os.walk(java_root):
+        directories.sort()
+        for filename in sorted(filenames):
+            if not filename.endswith(".java"):
+                continue
+            absolute = os.path.join(root, filename)
+            relative = os.path.relpath(absolute, workspace).replace(os.sep, "/")
+            try:
+                with open(absolute, "r", encoding="utf-8") as source_file:
+                    sources[relative] = source_file.read()
+            except (OSError, UnicodeError) as error:
+                raise RuntimeError(
+                    "Stage 8.53 cannot read Java source {}: {}".format(relative, error)
+                )
+    if not sources:
+        raise RuntimeError("Stage 8.53 found no Java source files below Bcore/src/main/java")
+
+    process_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/"
+        "BProcessManagerService.java"
+    )
+    package_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/"
+        "BPackageManagerService.java"
+    )
+    settings_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/Settings.java"
+    )
+    activity_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
+        "BActivityManagerService.java"
+    )
+    job_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
+        "BJobManagerService.java"
+    )
+    active_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActiveServices.java"
+    )
+    notification_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/"
+        "BNotificationManagerService.java"
+    )
+    account_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/"
+        "BAccountManagerService.java"
+    )
+    required_paths = (
+        process_path, package_path, settings_path, activity_path, job_path,
+        active_path, notification_path, account_path,
+    )
+    for relative in required_paths:
+        if relative not in sources:
+            raise RuntimeError("Stage 8.53 required pinned Java source is missing: " + relative)
+
+    process_source = sources[process_path]
+    for relative, source in sources.items():
+        if relative == process_path:
+            continue
+        if "mProcessMap" in source:
+            raise RuntimeError(
+                "Unexpected direct mProcessMap owner/access outside BProcessManagerService: "
+                + relative
+            )
+        if "mPidsSelfLocked" in source:
+            raise RuntimeError(
+                "Unexpected direct mPidsSelfLocked owner/access outside BProcessManagerService: "
+                + relative
+            )
+
+    map_reference_count = process_source.count("mProcessMap")
+    if map_reference_count != 14:
+        raise RuntimeError(
+            "Prepared Worker mProcessMap reference inventory changed: expected 14, found {}".format(
+                map_reference_count
+            )
+        )
+    expected_map_operations = {"get": 5, "put": 1, "remove": 2}
+    for operation, expected in expected_map_operations.items():
+        actual = len(re.findall(
+            r"\bmProcessMap\s*\.\s*" + operation + r"\s*\(", process_source
+        ))
+        if actual != expected:
+            raise RuntimeError(
+                "Prepared Worker mProcessMap.{} inventory changed: expected {}, found {}".format(
+                    operation, expected, actual
+                )
+            )
+
+    def method(signature, label):
+        return _extract_unique_java_method(process_source, signature, label)
+
+    methods = {
+        "start": method(
+            "public ProcessRecord startProcessLocked(String packageName, String processName, int userId, int bpid, int callingPid)",
+            "BProcessManagerService.startProcessLocked",
+        ),
+        "restart": method(
+            "public void restartAppProcess(String packageName, String processName, int userId)",
+            "BProcessManagerService.restartAppProcess",
+        ),
+        "death": method(
+            "public void onProcessDie(ProcessRecord record)",
+            "BProcessManagerService.onProcessDie",
+        ),
+        "helper": method(
+            "private void removeProcessRecordFromMapLocked(ProcessRecord record)",
+            "BProcessManagerService.removeProcessRecordFromMapLocked",
+        ),
+        "find_record": method(
+            "public ProcessRecord findProcessRecord(String packageName, String processName, int userId)",
+            "BProcessManagerService.findProcessRecord",
+        ),
+        "bulk": method(
+            "public void killAllByPackageName(String packageName)",
+            "BProcessManagerService.killAllByPackageName",
+        ),
+        "package": method(
+            "public void killPackageAsUser(String packageName, int userId)",
+            "BProcessManagerService.killPackageAsUser",
+        ),
+        "get_package": method(
+            "public List<ProcessRecord> getPackageProcessAsUser(String packageName, int userId)",
+            "BProcessManagerService.getPackageProcessAsUser",
+        ),
+        "find_pid": method(
+            "public ProcessRecord findProcessByPid(int pid)",
+            "BProcessManagerService.findProcessByPid",
+        ),
+        "pid_helper": method(
+            "public int getBUidByPidOrPackageName(int pid, String packageName)",
+            "BProcessManagerService.getBUidByPidOrPackageName",
+        ),
+        "user_helper": method(
+            "public int getUserIdByCallingPid(int callingPid)",
+            "BProcessManagerService.getUserIdByCallingPid",
+        ),
+        "using_pid": method(
+            "private int getUsingBPidL()",
+            "BProcessManagerService.getUsingBPidL",
+        ),
+        "init": method(
+            "private boolean initAppProcessL(ProcessRecord record)",
+            "BProcessManagerService.initAppProcessL",
+        ),
+        "attach": method(
+            "private void attachClientL(final ProcessRecord app, final IBinder appThread)",
+            "BProcessManagerService.attachClientL",
+        ),
+        "process_name": method(
+            "private static String getProcessName(Context context, int pid)",
+            "BProcessManagerService.getProcessName",
+        ),
+    }
+
+    start_lock = _extract_java_block_after(
+        methods["start"], "synchronized (mProcessLock)",
+        "startProcessLocked.mProcessLock",
+    )
+    _require_worker_source_fragments(
+        start_lock,
+        (
+            "mProcessMap.get(buid);",
+            "getUsingBPidL();",
+            "getBUidByPidOrPackageName(callingPid, packageName);",
+            "initAppProcessL(app)",
+            "mPidsSelfLocked.add(app);",
+            "mPidsSelfLocked.remove(app);",
+            "getPid(BlackBoxCore.getContext(), ProxyManifest.getProcessName(app.bpid))",
+        ),
+        "startProcessLocked process-lock and indirect PID/map access",
+    )
+    start_map_lock = _extract_java_block_after(
+        start_lock, "synchronized (mProcessMap)",
+        "startProcessLocked.mProcessMap",
+    )
+    _require_worker_source_fragments(
+        start_map_lock, ("mProcessMap.put(buid, bProcess);",),
+        "startProcessLocked map insertion monitor",
+    )
+    if "synchronized (mPidsSelfLocked)" in start_lock:
+        raise RuntimeError(
+            "Unexpected PID-list monitor added to startProcessLocked; re-review lock order"
+        )
+    for boundary in (
+        "ProviderCall.callSafely(", "linkToDeath(", "getActivityThread(",
+        "deletePackageNotification(", "removeProc(record)", "record.kill()",
+    ):
+        if boundary in start_lock:
+            raise RuntimeError(
+                "Unexpected external/Binder/process boundary moved directly into "
+                "startProcessLocked.mProcessLock: " + boundary
+            )
+
+    restart_lock = _extract_java_block_after(
+        methods["restart"], "synchronized (mProcessLock)",
+        "restartAppProcess.mProcessLock",
+    )
+    _require_worker_source_fragments(
+        restart_lock,
+        (
+            "findProcessByPid(callingPid);",
+            "getProcessName(BlackBoxCore.getContext(), callingPid)",
+            "startProcessLocked(packageName, processName, userId, bpid, callingPid);",
+        ),
+        "restartAppProcess indirect mProcessLock -> PID-list/start path",
+    )
+
+    death_lock = _extract_java_block_after(
+        methods["death"], "synchronized (mProcessLock)",
+        "onProcessDie.mProcessLock",
+    )
+    _require_worker_source_fragments(
+        death_lock,
+        (
+            "record.kill();",
+            "removeProcessRecordFromMapLocked(record);",
+            "mPidsSelfLocked.remove(record);",
+            "removeProc(record);",
+            "BNotificationManagerService.get().deletePackageNotification(record.getPackageName(), record.userId);",
+        ),
+        "onProcessDie process termination/map/PID/filesystem/notification boundary",
+    )
+    if "mProcessMap.get(record.buid)" in death_lock or "mProcessMap.remove(record.buid)" in death_lock:
+        raise RuntimeError("Legacy appId-only onProcessDie map removal remains after composite-key hardening")
+
+    helper_map_lock = _extract_java_block_after(
+        methods["helper"], "synchronized (mProcessMap)",
+        "removeProcessRecordFromMapLocked.mProcessMap",
+    )
+    _require_worker_source_fragments(
+        methods["helper"],
+        (
+            "BUserHandle.getUid(record.userId, record.buid)",
+            "process.get(record.processName) == record",
+            "process.remove(record.processName);",
+            "mProcessMap.remove(processMapKey);",
+        ),
+        "composite virtual-UID and ProcessRecord-identity guarded map removal",
+    )
+    _require_worker_source_fragments(
+        helper_map_lock, ("mProcessMap.get(processMapKey);",),
+        "composite-key map monitor",
+    )
+
+    bulk_process_lock = _extract_java_block_after(
+        methods["bulk"], "synchronized (mProcessLock)",
+        "killAllByPackageName.mProcessLock",
+    )
+    bulk_pid_lock = _extract_java_block_after(
+        bulk_process_lock, "synchronized (mPidsSelfLocked)",
+        "killAllByPackageName.mPidsSelfLocked",
+    )
+    _require_worker_source_fragments(
+        bulk_pid_lock,
+        ("removeProcessRecordFromMapLocked(processRecord);",),
+        "killAllByPackageName composite-key cleanup under PID-list monitor",
+    )
+    if "mProcessMap.remove(processRecord.buid)" in bulk_pid_lock:
+        raise RuntimeError("Legacy appId-only bulk process-map removal remains after hardening")
+
+    package_lock = _extract_java_block_after(
+        methods["package"], "synchronized (mProcessLock)",
+        "killPackageAsUser.mProcessLock",
+    )
+    _require_worker_source_fragments(
+        package_lock,
+        ("mProcessMap.get(buid);", "mPidsSelfLocked.remove(value);", "mProcessMap.remove(buid);"),
+        "killPackageAsUser process-lock/map/PID mutation inventory",
+    )
+    if "synchronized (mProcessMap)" in package_lock:
+        raise RuntimeError(
+            "killPackageAsUser map-monitor regime changed; re-review before accepting"
+        )
+
+    find_record_map_lock = _extract_java_block_after(
+        methods["find_record"], "synchronized (mProcessMap)",
+        "findProcessRecord.mProcessMap",
+    )
+    _require_worker_source_fragments(
+        find_record_map_lock, ("mProcessMap.get(buid);",),
+        "findProcessRecord map read monitor",
+    )
+    get_package_map_lock = _extract_java_block_after(
+        methods["get_package"], "synchronized (mProcessMap)",
+        "getPackageProcessAsUser.mProcessMap",
+    )
+    _require_worker_source_fragments(
+        get_package_map_lock, ("mProcessMap.get(buid);",),
+        "getPackageProcessAsUser map read monitor",
+    )
+    find_pid_lock = _extract_java_block_after(
+        methods["find_pid"], "synchronized (mPidsSelfLocked)",
+        "findProcessByPid.mPidsSelfLocked",
+    )
+    _require_worker_source_fragments(
+        find_pid_lock, ("for (ProcessRecord processRecord : mPidsSelfLocked)",),
+        "findProcessByPid PID-list read monitor",
+    )
+    _require_worker_source_fragments(
+        methods["pid_helper"], ("findProcessByPid(pid)",),
+        "getBUidByPidOrPackageName indirect PID lookup",
+    )
+    _require_worker_source_fragments(
+        methods["user_helper"], ("findProcessByPid(callingPid)",),
+        "getUserIdByCallingPid indirect PID lookup",
+    )
+    _require_worker_source_fragments(
+        methods["using_pid"], ("manager.getRunningAppProcesses()",),
+        "ActivityManager process enumeration reached under startProcessLocked",
+    )
+    _require_worker_source_fragments(
+        methods["init"],
+        ("ProviderCall.callSafely(", "appThread.isBinderAlive()", "attachClientL(record, appThread)", "createProc(record);"),
+        "ProviderCall/Binder/process-directory startup boundary",
+    )
+    _require_worker_source_fragments(
+        methods["attach"],
+        ("appThread.linkToDeath(", "activityThread.getActivityThread()"),
+        "Binder DeathRecipient and synchronous ActivityThread boundary",
+    )
+    _require_worker_source_fragments(
+        methods["process_name"], ("am.getRunningAppProcesses()",),
+        "ActivityManager process lookup reached from restartAppProcess",
+    )
+
+    # Exact repository-wide method-token inventory includes each Process Manager declaration.
+    expected_references = {
+        "killPackageAsUser": {
+            process_path: 1, package_path: 4,
+        },
+        "killAllByPackageName": {
+            process_path: 1, package_path: 1, settings_path: 2,
+        },
+        "findProcessByPid": {
+            process_path: 4, package_path: 1, activity_path: 4,
+            notification_path: 7, account_path: 1,
+        },
+        "findProcessRecord": {
+            process_path: 1, activity_path: 2, job_path: 1, active_path: 2,
+        },
+        "getPackageProcessAsUser": {
+            process_path: 1, activity_path: 1,
+        },
+    }
+    for api_name, expected_by_path in expected_references.items():
+        actual_by_path = {}
+        token = re.compile(r"\b" + re.escape(api_name) + r"\s*\(")
+        for relative, source in sources.items():
+            count = len(token.findall(source))
+            if count:
+                actual_by_path[relative] = count
+        if actual_by_path != expected_by_path:
+            raise RuntimeError(
+                "Pinned Process Manager caller inventory changed for {}: expected {}, found {}".format(
+                    api_name, expected_by_path, actual_by_path
+                )
+            )
+
+    def verify_caller(relative, signature, api_name, expected_count=1):
+        if relative not in sources:
+            raise RuntimeError("Stage 8.53 caller source is missing: " + relative)
+        body = _extract_unique_java_method(
+            sources[relative], signature, relative + "." + signature.split("(")[0].split()[-1]
+        )
+        call = "BProcessManagerService.get()." + api_name + "("
+        actual = body.count(call)
+        if actual != expected_count:
+            raise RuntimeError(
+                "Stage 8.53 caller method changed: {} expected {} call(s) to {}, found {}".format(
+                    relative, expected_count, api_name, actual
+                )
+            )
+        return body
+
+    pm_uninstall_user = verify_caller(
+        package_path,
+        "public void uninstallPackageAsUser(String packageName, int userId) throws RemoteException",
+        "killPackageAsUser",
+    )
+    pm_uninstall_user_install_lock = _extract_java_block_after(
+        pm_uninstall_user, "synchronized (mInstallLock)",
+        "BPackageManagerService.uninstallPackageAsUser.mInstallLock",
+    )
+    pm_uninstall_user_packages_lock = _extract_java_block_after(
+        pm_uninstall_user_install_lock, "synchronized (mPackages)",
+        "BPackageManagerService.uninstallPackageAsUser.mPackages",
+    )
+    _require_worker_source_fragments(
+        pm_uninstall_user_packages_lock, ("killPackageAsUser(packageName, userId);",),
+        "Package Manager install/package lock -> per-user process kill",
+    )
+
+    pm_uninstall = verify_caller(
+        package_path, "public void uninstallPackage(String packageName)", "killAllByPackageName"
+    )
+    pm_uninstall_install_lock = _extract_java_block_after(
+        pm_uninstall, "synchronized (mInstallLock)",
+        "BPackageManagerService.uninstallPackage.mInstallLock",
+    )
+    pm_uninstall_packages_lock = _extract_java_block_after(
+        pm_uninstall_install_lock, "synchronized (mPackages)",
+        "BPackageManagerService.uninstallPackage.mPackages",
+    )
+    _require_worker_source_fragments(
+        pm_uninstall_packages_lock, ("killAllByPackageName(packageName);",),
+        "Package Manager install/package lock -> bulk process kill",
+    )
+    verify_caller(
+        package_path, "public void clearPackage(String packageName, int userId)",
+        "killPackageAsUser",
+    )
+    verify_caller(
+        package_path, "public void stopPackage(String packageName, int userId)",
+        "killPackageAsUser",
+    )
+    pm_install = verify_caller(
+        package_path,
+        "private InstallResult installPackageAsUserLocked(String file, InstallOption option, int userId)",
+        "killPackageAsUser",
+    )
+    pm_install_entry = _extract_unique_java_method(
+        sources[package_path],
+        "public InstallResult installPackageAsUser(String file, InstallOption option, int userId)",
+        "BPackageManagerService.installPackageAsUser",
+    )
+    pm_install_lock = _extract_java_block_after(
+        pm_install_entry, "synchronized (mInstallLock)",
+        "BPackageManagerService.installPackageAsUser.mInstallLock",
+    )
+    _require_worker_source_fragments(
+        pm_install_lock, ("installPackageAsUserLocked(file, option, userId);",),
+        "Package Manager install lock -> process kill call path",
+    )
+    pm_uid = verify_caller(
+        package_path,
+        "public String[] getPackagesForUid(int uid, int userId) throws RemoteException",
+        "findProcessByPid",
+    )
+    pm_uid_lock = _extract_java_block_after(
+        pm_uid, "synchronized (mPackages)", "BPackageManagerService.getPackagesForUid.mPackages"
+    )
+    _require_worker_source_fragments(
+        pm_uid_lock, ("findProcessByPid(getCallingPid())",),
+        "Package Manager package monitor -> PID-list lookup edge",
+    )
+
+    settings_scan = _extract_unique_java_method(
+        sources[settings_path], "public void scanPackage(String packageName)",
+        "Settings.scanPackage",
+    )
+    settings_scan_lock = _extract_java_block_after(
+        settings_scan, "synchronized (mPackages)", "Settings.scanPackage.mPackages"
+    )
+    _require_worker_source_fragments(
+        settings_scan_lock, ("updatePackageLP(BEnvironment.getAppDir(packageName));",),
+        "Settings package monitor -> updatePackageLP",
+    )
+    verify_caller(
+        settings_path, "private void updatePackageLP(File app)",
+        "killAllByPackageName", 2,
+    )
+
+    verify_caller(
+        activity_path,
+        "public Intent sendBroadcast(Intent intent, String resolvedType, int userId) throws RemoteException",
+        "findProcessRecord",
+    )
+    verify_caller(
+        activity_path,
+        "public void scheduleBroadcastReceiver(Intent intent, PendingResultData pendingResultData, int userId) throws RemoteException",
+        "findProcessRecord",
+    )
+    for signature in (
+        "public void onActivityCreated(int taskId, IBinder token, IBinder activityRecord) throws RemoteException",
+        "public void onActivityResumed(IBinder token) throws RemoteException",
+        "public void onActivityDestroyed(IBinder token) throws RemoteException",
+        "public void onFinishActivity(IBinder token) throws RemoteException",
+    ):
+        verify_caller(activity_path, signature, "findProcessByPid")
+    verify_caller(
+        activity_path,
+        "public RunningAppProcessInfo getRunningAppProcesses(String callerPackage, int userId) throws RemoteException",
+        "getPackageProcessAsUser",
+    )
+    am_peek = _extract_unique_java_method(
+        sources[activity_path],
+        "public IBinder peekService(Intent intent, String resolvedType, int userId) throws RemoteException",
+        "BActivityManagerService.peekService",
+    )
+    am_peek_lock = _extract_java_block_after(
+        am_peek, "synchronized (userSpace.mActiveServices)",
+        "BActivityManagerService.peekService.mActiveServices",
+    )
+    _require_worker_source_fragments(
+        am_peek_lock, ("userSpace.mActiveServices.peekService(intent, resolvedType, userId);",),
+        "Activity Manager per-user ActiveServices monitor edge",
+    )
+    verify_caller(
+        job_path,
+        "public JobInfo schedule(JobInfo info, int userId) throws RemoteException",
+        "findProcessRecord",
+    )
+    verify_caller(
+        active_path,
+        "public RunningServiceInfo getRunningServiceInfo(String callerPackage, int userId)",
+        "findProcessRecord",
+    )
+    verify_caller(
+        active_path,
+        "public IBinder peekService(Intent intent, String resolvedType, int userId)",
+        "findProcessRecord",
+    )
+
+    notification_callers = (
+        ("public NotificationChannel getNotificationChannel(String channelId, int userId) throws RemoteException", "getNotificationChannel"),
+        ("public void createNotificationChannel(NotificationChannel notificationChannel, int userId)", "createNotificationChannel"),
+        ("public void deleteNotificationChannel(String channelId, int userId)", "deleteNotificationChannel"),
+        ("public void createNotificationChannelGroup(NotificationChannelGroup notificationChannelGroup, int userId)", "createNotificationChannelGroup"),
+        ("public void deleteNotificationChannelGroup(String groupId, int userId)", "deleteNotificationChannelGroup"),
+        ("public void enqueueNotificationWithTag(int id, String tag, Notification notification, int userId)", "enqueueNotificationWithTag"),
+        ("public void cancelNotificationWithTag(int id, String tag, int userId) throws RemoteException", "cancelNotificationWithTag"),
+    )
+    for signature, label in notification_callers:
+        verify_caller(notification_path, signature, "findProcessByPid")
+
+    verify_caller(
+        account_path, "private String getCallingPackageName()", "findProcessByPid"
+    )
+
+    print(
+        "[+] Audited {} prepared Bcore Java files: exclusive Worker map/PID ownership, "
+        "post-transform map operation counts, exact five-API caller inventory, "
+        "caller method signatures/monitor contexts and external-boundary paths "
+        "(source inventory only; no runtime safety claim).".format(len(sources))
+    )
+
+
 def audit_worker_stale_record_call_sites(workspace):
     """Read-only regression audit of four pinned stale-ProcessRecord call paths."""
     base = "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
@@ -1323,6 +1869,7 @@ def main():
     harden_clone_cleanup_semantics(WORKSPACE)
     harden_worker_process_map_cleanup(WORKSPACE)
     audit_process_manager_pid_list_lock_ownership(WORKSPACE)
+    audit_process_manager_call_graph(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
     harden_account_manager_token_user_scope(WORKSPACE)
     harden_account_manager_id_inventory(WORKSPACE)
