@@ -334,10 +334,6 @@ public class SettingsHubActivity extends BaseActivity {
         LinearLayout card = createCard();
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setBackground(rowSurface(featured));
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setMinimumHeight(dp(76));
         ImageView icon = new ImageView(this);
         icon.setImageResource(com.veyravault.space.R.drawable.ic_vv_settings_backup);
         icon.setColorFilter(UiPalette.accent(this));
@@ -372,6 +368,10 @@ public class SettingsHubActivity extends BaseActivity {
         LinearLayout card = createCard();
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setBackground(rowSurface(featured));
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setMinimumHeight(dp(76));
         ImageView glyph = new ImageView(this);
         glyph.setImageResource(iconResource);
         glyph.setColorFilter(UiPalette.accent(this));
