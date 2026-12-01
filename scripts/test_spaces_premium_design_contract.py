@@ -30,6 +30,19 @@ assert "private void loadGlobalProfileSummary()" in main
 assert "repository.loadGlobalProfileDocument(result ->" in main
 assert "ProfileDocumentResolver.resolveAll(new ProfileDocument(), global)" in main
 
+# Saved per-Clone device profile metadata is readable on the configuration sheet.
+device_meta_start = main.index("            TextView devSub = new TextView(this);")
+device_meta_end = main.index("            infoCol.addView(devSub);", device_meta_start)
+device_meta = main[device_meta_start:device_meta_end]
+for marker in (
+    "if (item.customDeviceEnabled && !item.deviceModel.isEmpty())",
+    "devSub.setTextSize(12f);",
+    "devSub.setTextColor(UiPalette.success(getApplicationContext()));",
+    "devSub.setLineSpacing(dp(2), 1f);",
+    '(fa ? "پروفایل ذخیره‌شده: " : "Saved profile: ") + item.deviceBrand + " " + item.deviceModel',
+):
+    assert marker in device_meta, f"Saved Clone device metadata contract missing: {marker}"
+
 # Collapse/expand remains a real persisted action with the existing all-Spaces sequence.
 assert "toggleAllButton = btnToggleAll" in screen
 assert "btnToggleAll.setOnClickListener(v -> toggleAllSpaces())" in screen
