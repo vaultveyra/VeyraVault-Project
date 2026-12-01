@@ -1331,16 +1331,17 @@ private TextView title() {
         TextView effectiveText = new TextView(this);
         effectiveText.setText((fa ? "مقدار حل‌شده: " : "Resolved: ")
                 + valueTextForField(field.key, effective.value));
-        effectiveText.setTextSize(12f);
-        effectiveText.setTextColor(UiPalette.textSecondary(this));
-        effectiveText.setPadding(0, dp(7), 0, dp(3));
+        effectiveText.setTextSize(12.5f);
+        effectiveText.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        effectiveText.setTextColor(UiPalette.textPrimary(this));
+        effectiveText.setPadding(0, dp(8), 0, dp(4));
         styleProfileMetadataText(effectiveText);
         card.addView(effectiveText);
 
         TextView sourceText = new TextView(this);
         sourceText.setText((fa ? "منبع مقدار: " : "Value source: ")
                 + displaySource(effective.source));
-        sourceText.setTextSize(11f);
+        sourceText.setTextSize(11.5f);
         sourceText.setTextColor(UiPalette.textSecondary(this));
         sourceText.setPadding(0, 0, 0, dp(8));
         styleProfileMetadataText(sourceText);
@@ -1348,9 +1349,9 @@ private TextView title() {
 
         TextView configuredLayer = new TextView(this);
         configuredLayer.setText(configuredLayerSummary(field, current, storedValue, state));
-        configuredLayer.setTextSize(11f);
+        configuredLayer.setTextSize(11.5f);
         configuredLayer.setTextColor(UiPalette.textSecondary(this));
-        configuredLayer.setPadding(0, 0, 0, dp(7));
+        configuredLayer.setPadding(0, 0, 0, dp(8));
         styleProfileMetadataText(configuredLayer);
         card.addView(configuredLayer);
 
@@ -1358,8 +1359,10 @@ private TextView title() {
         capability.setText(displayCapability(field.capability)
                 + (field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED
                         ? "" : "  ·  " + displayStatus(displayStatus)));
-        capability.setTextSize(10.5f);
-        capability.setTextColor(UiPalette.textSecondary(this));
+        capability.setTextSize(11.5f);
+        capability.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        capability.setTextColor(UiPalette.textPrimary(this));
+        capability.setPadding(0, dp(4), 0, dp(6));
         styleProfileMetadataText(capability);
         card.addView(capability);
 
