@@ -248,6 +248,19 @@ assert "icon.setBackground(iconSurface);" in action_sheet
 for emoji in ("🏠", "✏️", "⊞+", "📱", "🌐", "🛡️", "⏻", "🧹", "🗑️", "📦"):
     assert emoji not in action_sheet, f"Device-dependent emoji remains in Clone action sheet: {emoji}"
 
+
+# Global Environment input hints are bilingual while preserving canonical examples.
+for marker in (
+    'brandEt.setHint(fa ? "برند (مثلاً samsung)" : "Brand (e.g. samsung)");',
+    'modelEt.setHint(fa ? "مدل دستگاه (مثلاً SM-S928B)" : "Model (e.g. SM-S928B)");',
+    'countryEt.setHint(fa ? "کد کشور ISO (us, de, ae, tr, gb)" : "Country ISO (us, de, ae, tr, gb)");',
+    'simOpEt.setHint(fa ? "کد اپراتور سیم‌کارت MCC/MNC (مثلاً 310260)" : "SIM MCC/MNC (e.g. 310260 for US T-Mobile)");',
+    'fa ? "نمونه برچسب زبان: en-US، fa-IR، de-DE" : "e.g. en-US, fa-IR, de-DE"',
+    'fa ? "نمونه منطقه زمانی IANA: America/New_York، Asia/Tehran، UTC"',
+    '"e.g. America/New_York, Asia/Tehran, UTC"',
+):
+    assert marker in global_environment, f"Global Environment bilingual hint missing: {marker}"
+
 for source, markers in (
     (global_environment, (
         "presetTitle.setPadding(0, dp(24), 0, dp(12));",
