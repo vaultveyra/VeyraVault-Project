@@ -1910,3 +1910,12 @@ BR. CLONE CONFIGURATION SHEET UI CONTRACT COVERAGE — 2026-12-01
 [I] Specification: docs/execution/VEYRAVAULT_CLONE_CONFIG_SHEET_UI_CONTRACT_2026-12-01.txt.
 - Evidence: spec commit 653b56810e7e0f102d8943c094347acf6945f91d / blob b2d4e4351dc5eb470afdad67cd1fd40748b862e0; test commits 0a6beca629356a87c92dc3965dd8209ad9ee125b and 02e086c164580fbb0565d1d88be93f5ddeaf4e5e (final test blob c48386fcccaad501fd3850aedad26c00d6752b4a).
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation not performed.
+
+
+BS. DESTRUCTIVE CLONE ACTION CONFIRMATION UI CONTRACT — 2026-12-01
+[I] Added source-contract coverage for bilingual Clear Data and Uninstall warning titles/consequence copy, explicit Cancel controls, and distinct destructive confirmation labels.
+[I] Added batch-uninstall final-confirmation coverage for selected count, enumerated Clone/Space targets, irreversible/data-loss warning, Cancel and explicit confirmation.
+[I] Verified by source inspection that EngineOperationQueue dispatch and CloneStore removal callback paths remain part of the existing implementation; production source and callbacks were not modified.
+[I] Specification: docs/execution/VEYRAVAULT_DESTRUCTIVE_ACTION_CONFIRMATION_UI_CONTRACT_2026-12-01.txt.
+- Evidence: spec commit 85ed77c8ec4c396b930c0feb38727057042801bb / blob ed0236e3f039634e96a836b819c06b514a7de0eb; test commit 67c88373602fdf2d0450739cf14818a86ad34c97 / blob a96e15cf72e766fa5b75a1e812b3b8d984b3fb71.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation not performed.
