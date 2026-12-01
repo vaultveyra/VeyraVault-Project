@@ -86,3 +86,12 @@ Next action after readback: inspect exact-head Dashboard/theme/test sources, the
 - GitHub readback confirmed source blob SHA 766e4bf6750db2b1505ef132d7ffd8100a267f17 and test blob SHA f470ba023727e14bf608b86735a4532bb27f2484.
 - Exact branch HEAD after these changes: db0eb6fe3c2f44ca1f23e081e56cee1fa10a3393. Targeted source readback assertions passed. The Python contract itself has not yet been executed on GitHub Actions or a local checkout; no build or screenshot evidence exists for this HEAD.
 - Dashboard remains IMPLEMENTED_NOT_VERIFIED; do not check VERIFIED.
+
+
+15. EXACT-HEAD LIFECYCLE REVIEW — 2026-12-01
+- Re-read DashboardActivity at the current branch HEAD. clockCard() creates one minute-refresh Runnable for each city date and currently posts each Runnable every 60 seconds. onDestroy() removes callbacks, but onPause() does not. When Dashboard is covered by another Activity, these periodic main-thread callbacks continue updating an inactive screen until it is destroyed.
+- Bounded improvement: keep the immediate initial date rendering in clockCard(), but schedule periodic date refresh tasks only while Dashboard is resumed. In onResume(), schedule each registered task once (remove any stale callback first); in onPause(), remove each pending callback. Keep onDestroy() cleanup as a final safeguard.
+- Do not change date/time formats, IANA time zones, date formatter logic, language capture, Dashboard content, repository calls, security status, network observation, navigation or any persistence/runtime/Engine behavior.
+- Extend scripts/test_dashboard_clocks_device_info_contract.py to assert resume scheduling and pause cancellation are wired, while preserving all existing clock/data/navigation assertions.
+- Acceptance: initial date still renders during Activity creation; date refresh continues while resumed; no periodic refresh callback remains queued while paused; callbacks are removed on destroy; no duplicate queued refreshes after repeated resume/pause cycles.
+- This is a source-level lifecycle finding, not a visual screenshot finding. Do not mark Dashboard VERIFIED; current-head Python test, build, four-way screenshots and device behavior remain pending.
