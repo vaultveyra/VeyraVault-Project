@@ -1418,3 +1418,12 @@ AC. PERSIAN / ENGLISH STRING RESOURCE KEY PARITY CONTRACT — 2026-12-01
 [I] Added scripts/test_bilingual_string_resource_parity_contract.py using Python standard-library XML parsing. It checks valid XML, duplicate keys and exact default/Persian/English key parity, with explicit missing/extra diagnostics.
 [I] Fetched the new test and updated specification back from GitHub after writes. Test blob 60182d6f270e02dc38a03a169f0dfbd407987f16; spec implementation-status blob 8d33233ce844de066b7fd3ce05a91512e64aa9c4.
 - Status: IMPLEMENTED_NOT_VERIFIED. The test has NOT been executed. No runtime language-switch, RTL/LTR screenshot, Android build/CI or device validation is implied.
+
+
+AC. SECONDARY DESTINATION VISUAL SOURCE AUDIT — 2026-12-01
+[I] Source-audited About, App Compatibility Diagnostics, App Icon & Name, Clone Identity Diagnostics, Compatibility Report, Pending Reservations and Set Location.
+[I] Confirmed palette-backed card/header patterns, read-only diagnostic boundaries, clear empty/error states, shared action styling, 48dp key controls, Clone -> Global -> system profile precedence in Set Location, and explicit capability limitations.
+[I] Confirmed Pending Reservations only offers release after a fresh Engine ABSENT result and explicit confirmation; INSTALLED/UNKNOWN remain blocked.
+[I] No additional source-backed production defect justified speculative edits in this pass.
+- Audit: docs/execution/VEYRAVAULT_SECONDARY_DESTINATIONS_VISUAL_SOURCE_AUDIT_2026-12-01.txt; readback blob e1d5c2d2bf61d0b70f11421a4751f2d6cac7c883.
+- Status: SOURCE_AUDITED_NOT_VISUALLY_VERIFIED. No tests/build/CI/screenshots/TalkBack/physical device run. The four-way Day/Night x Persian RTL/English LTR screenshot matrix remains pending for all these pages.
