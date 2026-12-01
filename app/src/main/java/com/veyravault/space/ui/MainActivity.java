@@ -653,6 +653,7 @@ public class MainActivity extends BaseActivity {
 
         final int uid = spaceNum - 1;
         final TextView gmsChip = makePillChip("GMS …", "#F3F4F6", "#6B7280");
+        applyGmsChipAppearance(gmsChip, -1);
         if (compactHeader) gmsChip.setPadding(dp(6), dp(4), dp(6), dp(4));
         gmsChip.setEnabled(false);
         EngineOperationQueue.submit(() -> Engine.isGmsInstalled(uid), (gmsOn, failure) -> {
@@ -662,6 +663,7 @@ public class MainActivity extends BaseActivity {
                 return;
             }
             gmsChip.setText(gmsOn ? "GMS ✓" : "GMS +");
+            applyGmsChipAppearance(gmsChip, gmsOn ? 1 : 0);
             gmsChip.setEnabled(true);
         });
         gmsChip.setOnClickListener(v -> {
@@ -680,12 +682,14 @@ public class MainActivity extends BaseActivity {
                         if (isFinishing() || isDestroyed()) return;
                         if (queryFailure == null && actual != null) {
                             gmsChip.setText(actual ? "GMS ✓" : "GMS +");
+                            applyGmsChipAppearance(gmsChip, actual ? 1 : 0);
                             gmsChip.setEnabled(true);
                         }
                     });
                     return;
                 }
                 gmsChip.setText(result[1] ? "GMS ✓" : "GMS +");
+                applyGmsChipAppearance(gmsChip, result[1] ? 1 : 0);
                 gmsChip.setEnabled(true);
                 Toast.makeText(MainActivity.this,
                         fa ? ("وضعیت سرویس گوگل‌پلی برای فضای " + spaceNum + " به‌روزرسانی شد.")
@@ -765,6 +769,29 @@ public class MainActivity extends BaseActivity {
      * Resolve the actual app content-window width for responsive Space grids.
      * Display metrics are only a fallback before the ScrollView has been measured.
      */
+    /**
+     * Render GMS status with semantic palette roles: -1 unknown, 0 disabled, 1 enabled.
+     * Text labels remain present so status is never conveyed by color alone.
+     */
+    private void applyGmsChipAppearance(TextView chip, int state) {
+        android.graphics.drawable.GradientDrawable surface =
+                new android.graphics.drawable.GradientDrawable();
+        surface.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        surface.setCornerRadius(dp(12));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        if (state > 0) {
+            surface.setColor(UiPalette.successSurface(this));
+            chip.setTextColor(UiPalette.success(this));
+        } else if (state == 0) {
+            surface.setColor(UiPalette.surfaceSecondary(this));
+            chip.setTextColor(UiPalette.textSecondary(this));
+        } else {
+            surface.setColor(UiPalette.warningSurface(this));
+            chip.setTextColor(UiPalette.warning(this));
+        }
+        chip.setBackground(surface);
+    }
+
     private int getAvailableSpacesContentWidth(int horizontalInsetDp) {
         int windowWidth = spacesScrollView == null ? 0 : spacesScrollView.getWidth();
         if (windowWidth <= 0) {
