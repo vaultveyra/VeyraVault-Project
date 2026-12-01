@@ -1,0 +1,29 @@
+VEYRAVAULT — LIGHT-THEME TEXT CONTRAST CORRECTION
+Date: 2026-12-01
+Scope: shared semantic palette only
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN + DRAFT + UNMERGED; base main. Never modify main.
+
+1. FINDING / EVIDENCE
+A source-level contrast calculation using the current UiPalette semantic foreground/background pairs identified two light-theme text roles below the WCAG AA 4.5:1 normal-text target:
+- muted #6571A6 on page #F4F2FF = 4.25:1; on secondary surface #EDEBFF = 4.01:1.
+- success #16834D on success surface #DDF7E8 = 4.23:1.
+Other reviewed primary/secondary text, action foreground, warning and error pairs were at or above 4.5:1. This is a computed color-pair result, not a rendered screenshot or full accessibility audit.
+
+2. BOUNDED CHANGE
+- Adjust only the LIGHT semantic muted foreground from #6571A6 to #5D699D.
+- Adjust only the LIGHT semantic success foreground from #16834D to #147A47.
+- Keep UiPalette.java and values/colors.xml synchronized.
+- Leave every dark-theme color unchanged.
+- Do not change successSurface, any other palette role, typography, layout, status meaning, runtime behavior, app data, CloneStore, Engine, permissions, VPN, location, profiles, sessions, or dependencies.
+
+3. ACCEPTANCE CRITERIA
+- Calculated contrast for light muted against page #F4F2FF, secondary surface #EDEBFF and white #FFFFFF is >= 4.5:1.
+- Calculated contrast for light success against success surface #DDF7E8, page #F4F2FF and white #FFFFFF is >= 4.5:1.
+- Existing dark muted and dark success pairs remain unchanged and >= 4.5:1 on their corresponding dark surfaces.
+- Add a focused Python source-contract test that reads the actual Java semantic palette and Android day/night color resources, calculates WCAG relative luminance/contrast, and fails if the reviewed text pairs regress below 4.5:1 or Java/resource values drift.
+- Read back spec, source, resource and test from GitHub after writes. Do not claim Python test execution unless it actually runs.
+
+4. STATUS / LIMITATIONS
+Initial status: SPEC_RECORDED. Implementation may become IMPLEMENTED_NOT_VERIFIED only after exact source/test/resource readback. Test execution, exact-head CI/build, rendered Day/Night x RTL/LTR screenshots, TalkBack and physical-device validation remain separate pending gates.
+No speculative visual redesign. Keep PR #4 open/draft/unmerged and main untouched.
