@@ -274,3 +274,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Latest source changes and the master checklist/roadmap have been read back from GitHub. Manual workflow dispatch remains deferred at the user's request.
 - Continue safe spec-first/source review work, but do not claim tests/build/screenshots/device validation or whole-app visual completion without evidence.
 - Next gate: focused + full source contracts, Android instrumentation, Release APK/audit, per-page Day/Night x RTL/LTR screenshot matrix, narrow-width/font-scale and physical-device accessibility checks.
+
+
+20. BILINGUAL RESOURCE + SEMANTIC THEME SOURCE AUDIT — 2026-12-01
+- Enumerated 22 Java files in the main UI package and reviewed hardcoded-color write sites across the 19 screen/activity classes. No direct hardcoded hex color overrides were found in the reviewed screen source.
+- Read UiPalette.java, Android day/night color resources and AppTheme. Shared UI uses semantic palette helpers and the DayNight theme.
+- Compared default/Persian and English string resource keys; no key mismatch found in the bounded source comparison.
+- Recomputed contrast for semantic text/status roles after the light muted/success correction. The reviewed roles meet 4.5:1 on corresponding semantic surfaces. Accent on accentSurface is 4.41:1 light / 4.02:1 dark; suitable for non-text icon/UI use but not normal-size text.
+- Audit: docs/execution/VEYRAVAULT_BILINGUAL_RESOURCE_SEMANTIC_THEME_AUDIT_2026-12-01.txt.
+- Status: SOURCE_AUDIT_COMPLETE; no further source change justified. Automated locale-key parity, runtime locale tests, complete four-way screenshots, Android build/instrumentation, TalkBack and physical-device validation remain pending.
