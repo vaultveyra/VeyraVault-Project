@@ -154,3 +154,10 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: source commit 0100f2ded598489528f7ebb100e3279a8c0151db; test commit 23fa10f01b93506641d3e4ebddaf9a18945e53ed; page-specific spec docs/execution/VEYRAVAULT_SPACES_TOGGLE_ALL_TOUCH_TARGET_2026-12-01.txt.
 - Status remains IMPLEMENTED_NOT_VERIFIED until the focused contract executes, exact-head CI/build and four-way screenshots are available.
 - Next bounded route: continue PHASE 2 by auditing the Add (+) page for a source-backed visual/accessibility gap; do not skip Dashboard/Spaces visual QA or claim them complete.
+
+
+8. ROADMAP PROGRESS — 2026-12-01
+- PHASE 2 / Task 9 (VPN): [I] Added a compact semantic Android VPN observation chip for ACTIVE / INACTIVE / UNKNOWN, driven by the existing truthful read-only observation. No connect/disconnect controls or VPN/network behavior added.
+- Evidence: source commit a2ebdcb13eab5975120bb0908f6f402950ba107d; test commit 7b17c32e41c675cb1bf2097627b0cda4b61e6f10; page-specific spec docs/execution/VEYRAVAULT_VPN_STATUS_CHIP_VISUAL_REFINEMENT_2026-12-01.txt.
+- Structural GitHub readback PASS. Test execution, exact-head CI/build and four-way screenshots remain pending; VPN remains IMPLEMENTED_NOT_VERIFIED.
+- Next bounded route: audit SettingsHubActivity against the existing theme/language/instant-lock requirements; do not duplicate already implemented controls.
