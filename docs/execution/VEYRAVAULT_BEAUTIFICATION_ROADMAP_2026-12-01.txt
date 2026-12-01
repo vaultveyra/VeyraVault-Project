@@ -632,3 +632,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_GMS_CHIP_COMPACT_READABILITY_2026-12-01.txt.
 - Evidence: MainActivity blob 64f3b076500f18cc220c2464b9b81fa160c6e59e; contract blob aac6e07180a013b63cee8c1d850bdd36d8228bd2; checklist append commit f80755d6cead2d46ed78dfb441a0f780aadb1f47.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
+
+
+56. COMPACT SPACE NUMBER BADGE TYPOGRAPHY — 2026-12-01
+- Set compact Space number badge label to 11sp, matching adjacent compact GMS/count chip typography.
+- Preserve regular 12sp default, compact padding, accent/on-accent colors, title spacing and collapse/accessibility behavior.
+- Extend scripts/test_spaces_cards_ui_contract.py.
+- Specification: docs/execution/VEYRAVAULT_SPACES_NUMBER_BADGE_COMPACT_TYPOGRAPHY_2026-12-01.txt.
+- Evidence: MainActivity blob dcb468a34e3955cf542956b068a89f4c99044447; contract blob afa9cba6f6baa11839404e27c06495891f9b4d58; checklist append commit ff25e4c5b02f96635d63affa9409bfc6e921ee12.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
