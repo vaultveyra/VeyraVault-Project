@@ -57,3 +57,27 @@ The four contract test files are existing and must not be modified, weakened, de
 Remove only the four additive workflow steps and their local checklist/roadmap/spec implementation record if the runner has a demonstrated environment incompatibility. Do not remove or alter the underlying tests.
 
 PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+7. IMPLEMENTATION RECORD — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Implementation:
+- Added four named, direct Python invocation steps to .github/workflows/build-and-audit.yml:
+  * Shared five-destination bottom-navigation visual contract.
+  * Default/Persian/English string resource parity.
+  * Shared Light/Dark semantic palette text-contrast contract.
+  * Secondary-screen supporting-text readability.
+- The four test scripts were left byte-for-byte unchanged.
+- No workflow_dispatch trigger, manual dispatch, app source, resources, permissions, environment, signing configuration, build target, emulator setting or artifact rule was added/changed.
+
+Evidence:
+- Doc-first specification commit: c1a0441e134453e2fe1dae747dac1441eff4e371; spec blob a7bfa976080ac803f76b1f3aa778989f703ed9a3.
+- Workflow implementation commit: 6fda4f6d95ac96d01cd88ec0681145fd862fc1f7; final workflow blob to be recorded by exact-head readback.
+- Exact recursive-tree comparison after implementation: 88 test_*.py scripts; 88 direct python3 workflow invocations; zero missing scripts, zero duplicate references, zero workflow references to absent scripts. Each of the four newly integrated tests appears exactly once.
+- GitHub readback is required for final workflow/spec/checklist/roadmap below.
+
+Validation boundary:
+- This was a structural repository-tree/workflow-source comparison, not execution of the Python tests.
+- No CI run, Android build, emulator/instrumentation, APK audit/signing, screenshots, TalkBack or physical-device validation is claimed.
+- Status remains IMPLEMENTED_NOT_VERIFIED until an exact-final-head workflow run and required visual/runtime evidence exist.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main.
