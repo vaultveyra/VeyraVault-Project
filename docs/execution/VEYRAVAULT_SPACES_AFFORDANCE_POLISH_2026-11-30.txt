@@ -68,3 +68,64 @@ Revert only the MainActivity presentation substitutions and the new vector asset
 
 NEXT ACTION
 After the project index and dated decision amendment are persisted and read back, implement this small visual slice and record commit/test/CI evidence.
+
+IMPLEMENTATION RECORD — 2026-11-30
+Status: IMPLEMENTED_NOT_VERIFIED. All source edits were committed to the target branch and read back. Automated test execution and Android/runtime/screenshot verification remain outstanding.
+
+Commits:
+- Specification: 03fb1bd6696854a5332922978458e73423aeb31c
+- New vector asset: 0c38a2be56dfebb85c6dbff29db61571dd4c170b
+- MainActivity vector affordance replacement: d81b2ebbb558291ffc1fb22ffdffee7b058a27cc
+- Keyboard/accessibility focus follow-up: 64f905071252a59a5651a1c2f076d02a405a7509
+- Spaces premium design contract: 52d56562827e4cde949c028edd55aef6b5cc78d7
+- Contract focusability assertions: bd419d1566a2a6beb4f7bd79a88cdc4a05c2caa4
+
+Changed files:
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java
+- app/src/main/res/drawable/ic_vv_nav_more_vertical.xml (new)
+- scripts/test_spaces_premium_design_contract.py
+- docs/execution/VEYRAVAULT_SPACES_AFFORDANCE_POLISH_2026-11-30.txt
+
+Implementation:
+- Space collapse/expand uses existing ic_vv_nav_chevron_down, semantic muted tint and 0/180-degree rotation for collapsed/expanded.
+- Space header has a 48dp minimum height, explicit focusability and localized action description with canonical Space number.
+- Clone overflow uses a new local 24dp vector ic_vv_nav_more_vertical, inside a 48dp focusable target, with localized description containing the exact Clone display name and canonical Space number.
+- Existing collapse persistence callback remains repository.setSpaceCollapsed(spaceNum, !collapsed, ...).
+- Existing Clone action sheet remains showCloneConfigBottomSheet(item), retaining the exact CloneEntry identity and packageName/userId data.
+- No repository, Engine, profile, reservation, lock, locale, preferences, manifest or app data behavior was changed.
+
+Source readback:
+- PASS: exact current branch source includes both vector assignments and correct rotation.
+- PASS: old Unicode chevron and vertical-ellipsis source patterns are absent.
+- PASS: both controls have 48dp targets and explicit focusability.
+- PASS: collapse persistence and Clone action sheet callbacks remain present.
+- PASS: test source includes the vector/focusability assertions.
+- PASS: new vector resource is a bundled 24dp Android vector.
+- This is source readback only, not test execution or rendering evidence.
+
+Automated/CI limitations:
+- No new GitHub Actions run appeared for the current HEAD after the PR branch updates; fetch_commit_workflow_runs for bd419d1566a2a6beb4f7bd79a88cdc4a05c2caa4 returned no run.
+- Workflow YAML includes pull_request on base main, but the available GitHub connection does not expose a workflow-dispatch action; no new run is claimed.
+- Local git clone could not resolve github.com in the execution container, so repository tests could not be run locally here.
+- Run #1690 (148/148 emulator tests) predates the current changes; run #1691 failed before instrumentation due Gradle plugin marker resolution and is not current-head evidence.
+
+Checklist:
+[x] SPEC_RECORDED in repository and Library priority/decision files.
+[x] IMPLEMENTED: Space disclosure vector.
+[x] IMPLEMENTED: Clone overflow vector and 48dp accessible target.
+[x] IMPLEMENTED: source contract updated.
+[x] SOURCE_READBACK.
+[ ] Execute focused Spaces Python contracts.
+[ ] Execute all source-contract tests.
+[ ] Exact-current-head Android build/instrumentation.
+[ ] API 21 / API 27 compatibility.
+[ ] Light/Dark and Persian RTL / English LTR screenshot review.
+[ ] Narrow-screen and font-scale accessibility review.
+[ ] Release APK and signing audit.
+[ ] Physical device validation.
+
+Governance:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+- Branch HEAD at progress record: bd419d1566a2a6beb4f7bd79a88cdc4a05c2caa4.
+- main untouched.
+- No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state modified.
