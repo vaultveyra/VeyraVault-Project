@@ -960,3 +960,57 @@ assert "ProfileFieldRegistry.ApplyStatus.FAILED" in profile_summary
 assert "card.setMinimumHeight(dp(76));" in editor
 assert "FIELD_CARDS_PER_BATCH = 4" in editor
 assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
+
+
+# Runtime and location readback cards are accessible, theme-aware and remain Clone-scoped.
+runtime_card_style = editor.split("private void styleRuntimeStatusCard(", 1)[1].split(
+    "private TextView runtimeStatusSummary()", 1
+)[0]
+assert "view.setText(message);" in runtime_card_style
+assert "view.setTextSize(12f);" in runtime_card_style
+assert "view.setTextColor(UiPalette.textPrimary(this));" in runtime_card_style
+assert "view.setLineSpacing(dp(3), 1f);" in runtime_card_style
+assert "view.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));" in runtime_card_style
+assert "view.setFocusable(true);" in runtime_card_style
+assert "view.setFocusableInTouchMode(true);" in runtime_card_style
+assert "view.setContentDescription(accessibilityLabel + message);" in runtime_card_style
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in runtime_card_style
+
+runtime_summary = editor.split("private TextView runtimeStatusSummary()", 1)[1].split(
+    "private TextView locationRuntimeStatusSummary()", 1
+)[0]
+assert "runtimeStatusUnavailable" in runtime_summary
+assert "runtimeStatus == null || !runtimeStatus.exists" in runtime_summary
+assert "!runtimeStatus.current" in runtime_summary
+assert "Last verified readback:" in runtime_summary
+assert "این سابقه، زنده‌بودن فعلی پردازه را ثابت نمی‌کند." in runtime_summary
+assert "styleRuntimeStatusCard(info, message, 68" in runtime_summary
+assert "خلاصه وضعیت بازخوانی Runtime: " in runtime_summary
+
+location_summary = editor.split("private void updateLocationHookStatusView()", 1)[1].split(
+    "private void addSummary(", 1
+)[0]
+assert "!locationHookLoaded" in location_summary
+assert "locationHookUnavailable" in location_summary
+assert "!locationHookResult.belongsTo(packageName, userId)" in location_summary
+assert "VirtualHookManager.LocationStatus.APPLIED" in location_summary
+assert "VirtualHookManager.LocationStatus.DISABLED" in location_summary
+assert "VirtualHookManager.LocationStatus.UNSUPPORTED" in location_summary
+assert "locationHookResult.verifiedAt" in location_summary
+assert "locationHookResult.enabledSource" in location_summary
+assert "locationHookResult.latitudeSource" in location_summary
+assert "locationHookResult.longitudeSource" in location_summary
+assert "locationHookResult.detail" in location_summary
+assert "styleRuntimeStatusCard(locationHookStatusView, message, 76" in location_summary
+assert "وضعیت Hook موقعیت مکانی همین Clone: " in location_summary
+
+observed_card = editor.split(
+    "if (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED)", 1
+)[1].split("if (state != null)", 1)[0]
+assert "String observedMessage = observedRuntimeResultSummary(field.key);" in observed_card
+assert "styleRuntimeStatusCard(observedResult, observedMessage, 56" in observed_card
+assert "نتیجه بازخوانی Runtime برای همین Clone و همین فیلد: " in observed_card
+assert "observedRuntimeResultSummary(field.key)" in observed_card
+assert "runtimeStatus.statuses.get(fieldKey)" in observed_method
+assert "FIELD_CARDS_PER_BATCH = 4" in editor
+assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
