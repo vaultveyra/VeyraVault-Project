@@ -200,3 +200,17 @@ Presentation-only acceptance:
 - No VERIFIED claim without running the contract, Android build, visual matrix and runtime tests.
 
 Safety: no CloneStore/session/account/credential/token/cookie/app-data/Engine/ID/reservation changes. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+11. IMPLEMENTATION RECORD — CONFIGURED VS EFFECTIVE SOURCE CLARITY — 2026-12-01
+
+STATUS: IMPLEMENTED_NOT_VERIFIED.
+
+- Profile field cards now render a separate configured-layer line below the existing effective value/source/status line.
+- Clone mode distinguishes explicit Clone override (with its stored value), no override/INHERIT_GLOBAL (inherits Global or Safe Default), explicit Clone SAFE_DEFAULT, and invalid local data ignored with truthful fallback wording.
+- Global mode distinguishes configured Global value, explicit Global SAFE_DEFAULT, not configured (Safe Default used), and invalid Global data ignored.
+- Existing effective value, resolver source, capability/apply status, editor preview, Save Override, Use Global and explicit Clone Safe Default actions remain present.
+- Change is presentation-only; no resolver, persistence, repository, runtime adapter, fingerprint, Clone identity, Engine, legacy bridge or stored profile value changed.
+- scripts/test_profile_document_editor_contract.py now contains source-contract assertions for all localized configured states and preservation of the effective/source line and existing actions.
+- GitHub readback assertions will be recorded after exact-head retrieval. The Python contract has NOT been executed. No Android build, visual matrix, runtime instrumentation or device validation is claimed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
