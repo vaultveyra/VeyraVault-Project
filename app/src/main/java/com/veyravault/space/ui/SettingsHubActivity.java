@@ -290,17 +290,38 @@ public class SettingsHubActivity extends BaseActivity {
         card.addView(detail);
 
         RadioGroup choices = new RadioGroup(this);
-        choices.setOrientation(RadioGroup.HORIZONTAL);
+        choices.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         RadioButton system = makeRadio(fa ? "سیستم" : "System");
         RadioButton light = makeRadio(fa ? "روشن" : "Light");
         RadioButton dark = makeRadio(fa ? "تاریک" : "Dark");
-        choices.addView(system, new RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        choices.addView(light, new RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        choices.addView(dark, new RadioGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        RadioButton[] options = new RadioButton[] {system, light, dark};
+        choices.addView(system, new RadioGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        choices.addView(light, new RadioGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        choices.addView(dark, new RadioGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         String saved = AppearanceManager.getThemeMode(this);
         if (AppearanceManager.MODE_LIGHT.equals(saved)) choices.check(light.getId());
         else if (AppearanceManager.MODE_DARK.equals(saved)) choices.check(dark.getId());
         else choices.check(system.getId());
+
+        applyAppearanceChoiceLayout(choices, options,
+                getResources().getConfiguration().fontScale >= 1.25f);
+        choices.addOnLayoutChangeListener((view, left, top, right, bottom,
+                                           oldLeft, oldTop, oldRight, oldBottom) -> {
+            int availableWidth = right - left
+                    - choices.getPaddingLeft() - choices.getPaddingRight();
+            if (availableWidth <= 0) return;
+            boolean compact = availableWidth <= dp(300)
+                    || getResources().getConfiguration().fontScale >= 1.25f;
+            boolean currentlyCompact = choices.getOrientation() == RadioGroup.VERTICAL;
+            if (compact != currentlyCompact) {
+                applyAppearanceChoiceLayout(choices, options, compact);
+            }
+        });
+
         choices.setOnCheckedChangeListener((group, checkedId) -> {
             String mode = checkedId == light.getId() ? AppearanceManager.MODE_LIGHT
                     : checkedId == dark.getId() ? AppearanceManager.MODE_DARK
@@ -311,8 +332,24 @@ public class SettingsHubActivity extends BaseActivity {
                         Toast.LENGTH_LONG).show();
             }
         });
-        card.addView(choices);
-        root.addView(card);
+        card.addView(choices, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(card, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void applyAppearanceChoiceLayout(RadioGroup choices,
+                                             RadioButton[] options,
+                                             boolean compact) {
+        choices.setOrientation(compact ? RadioGroup.VERTICAL : RadioGroup.HORIZONTAL);
+        for (RadioButton option : options) {
+            option.setLayoutParams(compact
+                    ? new RadioGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT)
+                    : new RadioGroup.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
     }
 
     private RadioButton makeRadio(String text) {
