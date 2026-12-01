@@ -53,6 +53,7 @@ public class DashboardActivity extends BaseActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        scheduleDateRefreshTasks();
         if (com.veyravault.space.security.SecurityManager.isSessionUnlocked(this)) {
             refreshReadOnlyPlatformStatus();
         } else {
@@ -62,6 +63,7 @@ public class DashboardActivity extends BaseActivity {
 
     @Override protected void onPause() {
         dashboardStatusGeneration++;
+        for (Runnable task : dateRefreshTasks) dateRefreshHandler.removeCallbacks(task);
         hideReadOnlyPlatformStatus();
         super.onPause();
     }
@@ -284,6 +286,14 @@ public class DashboardActivity extends BaseActivity {
 
         shell.addView(createVeyraBottomNavigation(fa, "dashboard"));
         setContentView(shell);
+    }
+
+    // Keep periodic date refreshes active only while Dashboard is in the foreground.
+    private void scheduleDateRefreshTasks() {
+        for (Runnable task : dateRefreshTasks) {
+            dateRefreshHandler.removeCallbacks(task);
+            dateRefreshHandler.postDelayed(task, 60_000L);
+        }
     }
 
     private android.graphics.drawable.GradientDrawable dashboardCardBackground() {
@@ -680,7 +690,6 @@ public class DashboardActivity extends BaseActivity {
             }
         };
         dateRefreshTasks.add(refreshTask);
-        dateRefreshHandler.postDelayed(refreshTask, 60_000L);
         card.addView(date);
 
         TextView zone = new TextView(this);
