@@ -6885,3 +6885,40 @@ Acceptance and validation:
 - Source contract and exact-head CI/build/emulator evidence are required before VERIFIED; physical-device screenshot review is separate.
 - Rollback only row rendering and local status-chip presentation. Until validation evidence exists, implementation status must remain IMPLEMENTED_NOT_VERIFIED at most.
 
+
+
+54.0.66 IMPLEMENTATION RECORD — PERMISSIONS READ-ONLY ROW VISUAL REFINEMENT (2026-12-01)
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Commits:
+- Standalone DOC-FIRST specification: f2f974080c8e0caa3e5e60a07feb0c414115fbde.
+- Master execution log DOC-FIRST addition: 6ef1cd58fd57aa81a11b9a29d0cb1b2511e7c502.
+- PermissionsActivity implementation: b7bdaf95551d8479374a83c4c32f3471e9397c92.
+- PermissionsActivity import correction: c2662b63efc708928caa41b158fbd77a52dca6d1.
+- settings/detail visual contract extension: cb10bec97ca9a6b48d7b064f5e9eaa4300a814f5.
+- Contract exact-string correction: 97c97a43078af546a093c3e8fa9ceacb9a717d07.
+- Standalone specification status/implementation record: affa7a01ecf848ec711d37c1a8ea23dddc40a5d8.
+
+Implementation:
+- PermissionsActivity result items now use structured vertical information cards on the existing theme-aware permissionSurface().
+- The permission key is preserved for PackageManager lookup; the display-only label removes only the android.permission. prefix.
+- The unchanged stateLabel appears in a separate rounded chip.
+- Exact Clone rows are marked with semantic accent colors to indicate metadata-only evidence; actual host Android grants use success colors; not-granted host permissions use neutral secondary colors.
+- Each card uses 68dp minimum height, 12dp padding, 6dp spacing, keyboard/accessibility focus, explicit non-clickability, and the original item.contentDescription.
+- Disabled CheckBox construction/import removed. No action or permission mutation is attached to the row.
+- PermissionRow data, PackageManager reads, strict package + user Clone validation, AsyncCloneRepository snapshot use, background executor, generation guard, ordering, error/empty states and persisted data remain unchanged.
+
+Exact source readback:
+- PermissionsActivity blob: 2c2eefbfd5632a38dd05eb03e494032afae1dff2.
+- scripts/test_settings_detail_visual_system_contract.py blob: c92f33daf4dc6d10d45de28e2fd839124e62fc53.
+- Readback assertions confirmed the CheckBox import and disabled CheckBox row are absent; 68dp/12dp card sizing; focusable + non-clickable + accessible row; display-only prefix trimming; existing PackageManager key lookup; metadata/host palette selection; no permission mutation call; and new contract assertions replacing the old disabled-row assertion.
+- .github/workflows/build-and-audit.yml already invokes scripts/test_settings_detail_visual_system_contract.py; no workflow changes.
+- The Python contract has not been executed in this session. At the time of this record, fetch_commit_workflow_runs and combined-status for latest docs commit affa7a01ecf848ec711d37c1a8ea23dddc40a5d8 both returned empty results. No exact-head CI/build/emulator/screenshot/physical-device validation is claimed.
+
+Current validation boundary:
+- PR #4 was re-fetched after the source/test/spec updates: OPEN, DRAFT, UNMERGED; base main.
+- Branch feat/veyra-vault-product-foundation; current documentation head affa7a01ecf848ec711d37c1a8ea23dddc40a5d8.
+- main base SHA observed through PR metadata: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1; no direct main write or PR merge/close was performed.
+- This slice remains IMPLEMENTED_NOT_VERIFIED. It must not be described as fully validated until exact-head workflow, build and emulator results are available.
+- No CloneStore/clone identity/reservation, permission state, Engine, profile values, credentials, accounts, sessions, tokens, cookies or app data were changed.
+
