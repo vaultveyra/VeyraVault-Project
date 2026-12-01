@@ -1,0 +1,48 @@
+VEY RAVA VAULT — GLOBAL LOCALE / TIME-ZONE INPUT VISUAL ALIGNMENT
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+
+STATUS
+SPEC_RECORDED. This is a bounded presentation-only slice.
+
+1. LIVE SOURCE FINDING
+GlobalEnvironmentActivity.buildGlobalProfileField(boolean locale) creates its Locale and Time Zone EditText controls with a mostly default Android appearance. In the same screen, the four Device Metadata EditText controls already call styleEnvironmentInput(), which provides:
+- UiPalette primary text and muted hint colors,
+- a consistent single-line field,
+- shared 14sp typography,
+- density-aware 14dp horizontal / 10dp vertical padding,
+- UiPalette.surfaceSecondary background with UiPalette.border stroke and 14dp radius.
+
+The two Global Locale/Time Zone fields therefore look different from the other editable fields on the same page. This is a concrete visual inconsistency, not a reason to redesign the page hierarchy.
+
+2. EXACT SCOPE
+Files:
+- app/src/main/java/com/veyravault/space/ui/GlobalEnvironmentActivity.java
+- scripts/test_global_environment_persistence_ui_contract.py
+
+Change only the Locale/Time Zone EditText presentation by calling the existing styleEnvironmentInput(input) helper immediately after setting the field's current text and hint, before attaching the field to its card.
+
+Keep the per-field card background, category hierarchy and existing buttons unchanged.
+
+3. ACCEPTANCE
+- Both Global Locale and Global Time Zone inputs use the exact same visual helper as the four sibling Device Metadata inputs.
+- Light/Dark colors come from UiPalette, not hard-coded literals.
+- Inputs retain their exact hint text, current loaded value, field references, enabled/disabled gating, keyboard/default input semantics and layout position.
+- Existing async independent save/reset calls, validation, Global → Clone fallback semantics and all profile/Engine hooks remain unchanged.
+- The existing source-contract test asserts exactly two applications of styleEnvironmentInput(input) within buildGlobalProfileField() and confirms both fields remain registered and async field-level save/reset contracts remain present.
+- The same workflow already invokes scripts/test_global_environment_persistence_ui_contract.py; no workflow changes are needed.
+- Source/contract pass does not equal Android screenshot verification. Exact-head CI/build and Light/Dark + Persian/English rendering remain required before VERIFIED.
+
+4. SAFETY / NON-GOALS
+Presentation only. Do not alter:
+- ProfileStore or AsyncCloneRepository calls;
+- localeTag/timeZoneId fields, validity checks, normalization, default values or field presence;
+- Clone overrides, Global precedence, System fallback or resolver;
+- Master Mock GPS, coordinates, location hook synchronization, Device Metadata values, CloneStore, Engine, permissions, accounts, credentials, sessions, tokens, cookies or app data;
+- save/reset transaction ordering, callbacks, control gating, or Activity lifecycle.
+No new permissions, network requests, libraries, dependencies or resources.
+
+5. ROLLBACK
+Revert only the two calls to styleEnvironmentInput(input) if API 21/27 rendering, focus, keyboard, text contrast or layout regresses. Preserve all business behavior.
