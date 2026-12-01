@@ -326,3 +326,15 @@ P. DASHBOARD HOST NETWORK SUMMARY FRESHNESS IMPLEMENTED — 2026-12-01
 - [ ] Execute exact-head automated tests and Android build when Actions execution is available.
 - [ ] Capture four-way theme/language screenshots and verify return-from-system-VPN-settings behavior.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No VPN configuration, external IP lookup, traffic interception or per-Clone route claim added.
+
+
+Q. SPACES GLOBAL PROFILE BANNER VECTOR / RTL DIRECTION — 2026-12-01
+- [S] Exact-head MainActivity review found the Global App Settings banner still uses a Unicode ‹ / › TextView as its trailing navigation indicator. The existing bundled ic_vv_nav_chevron_right vector is available and avoids introducing another asset.
+- [S] Bounded specification addendum recorded and read back in docs/execution/VEYRAVAULT_SPACES_AFFORDANCE_POLISH_2026-11-30.txt: use the existing vector, semantic secondary-accent tint, 0-degree LTR / 180-degree Persian RTL.
+- [~] Implement only the trailing indicator substitution; preserve the banner click route, canonical Global profile summary, card geometry and all repository/profile/Clone behavior.
+- [ ] Add/extend source-contract assertions for vector, tint, locale rotation and absence of old glyph; preserve canonical editor route assertion.
+- [ ] Read back exact source and test changes from GitHub.
+- [ ] Execute focused Spaces Python contracts at exact HEAD; do not mark pass from source inspection alone.
+- [ ] Review Day/Night x Persian/English and narrow-width screenshots; no visual verification yet.
+- Spaces remains [I] IMPLEMENTED_NOT_VERIFIED overall; no whole-page visual completion claim.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state modified.
