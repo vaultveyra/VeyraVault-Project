@@ -229,3 +229,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: docs/execution/VEYRAVAULT_DASHBOARD_SETTINGS_GLOBAL_CROSS_SCREEN_AUDIT_2026-12-01.txt; checklist section U.
 - Source review is not visual verification. Tests, exact-head CI/build and four-way screenshots/device validation remain outstanding.
 - Next: continue secondary-page inventory and check each page against the unified theme, touch-target, accessibility and state requirements; then execute the verification matrix when workflow access is available.
+
+
+17. ROADMAP PROGRESS — 2026-12-01
+- PHASE 5 / AppIconNameActivity: identified and corrected the launcher-options search field's missing explicit touch-height floor by adding a 48dp minimum height.
+- The focused detail visual contract now protects this target and retains the existing five manifest-backed aliases, live filtering and real applyDisguise action.
+- Evidence: docs/execution/VEYRAVAULT_APP_ICON_NAME_SEARCH_TARGET_2026-12-01.txt; source commit 85b5a61d3bb4282ef46e7edccce556e493a5fcc8; contract commit ff94fcb46532dbd6399e0ece47925a1cf4bb6bbb; checklist section W.
+- This is IMPLEMENTED_NOT_VERIFIED. GitHub structural readback, test execution, exact-head CI/build and four-way screenshots/device validation remain separate gates.
+- Next: continue auditing any remaining interactive controls on secondary pages; avoid speculative restyling. Then run the focused and complete verification matrix when execution access is available.
