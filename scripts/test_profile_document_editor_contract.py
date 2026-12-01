@@ -761,3 +761,34 @@ assert "card.setContentDescription(accessibilityDescription);" in metric_card
 assert "saved does not mean applied or verified." in summary_metrics
 assert "ذخیره‌شدن به معنی اعمال یا تأیید نیست." in summary_metrics
 assert "این عدد تأیید Runtime نیست." in summary_metrics
+
+
+# Field-card metadata uses a clear hierarchy without changing its semantic content.
+effective_row = field_card.split("TextView effectiveText = new TextView(this);", 1)[1].split(
+    "card.addView(effectiveText);", 1
+)[0]
+source_row = field_card.split("TextView sourceText = new TextView(this);", 1)[1].split(
+    "card.addView(sourceText);", 1
+)[0]
+configured_row = field_card.split("TextView configuredLayer = new TextView(this);", 1)[1].split(
+    "card.addView(configuredLayer);", 1
+)[0]
+capability_row = field_card.split("TextView capability = new TextView(this);", 1)[1].split(
+    "card.addView(capability);", 1
+)[0]
+assert "effectiveText.setTextSize(12.5f);" in effective_row
+assert "effectiveText.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);" in effective_row
+assert "effectiveText.setTextColor(UiPalette.textPrimary(this));" in effective_row
+assert "effectiveText.setPadding(0, dp(8), 0, dp(4));" in effective_row
+assert "sourceText.setTextSize(11.5f);" in source_row
+assert "sourceText.setTextColor(UiPalette.textSecondary(this));" in source_row
+assert "sourceText.setPadding(0, 0, 0, dp(8));" in source_row
+assert "configuredLayer.setTextSize(11.5f);" in configured_row
+assert "configuredLayer.setTextColor(UiPalette.textSecondary(this));" in configured_row
+assert "configuredLayer.setPadding(0, 0, 0, dp(8));" in configured_row
+assert "capability.setTextSize(11.5f);" in capability_row
+assert "capability.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);" in capability_row
+assert "capability.setTextColor(UiPalette.textPrimary(this));" in capability_row
+assert "capability.setPadding(0, dp(4), 0, dp(6));" in capability_row
+for metadata_view in ("effectiveText", "sourceText", "configuredLayer", "capability"):
+    assert f"styleProfileMetadataText({metadata_view});" in field_card
