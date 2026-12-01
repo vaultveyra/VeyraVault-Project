@@ -853,3 +853,14 @@ X.20 STAGE 8.53 — PROCESS MANAGER CALL-SITE / PROCESS-MAP / CALLBACK INVENTORY
 [ ] Actual Android build, instrumentation, runtime concurrency and physical-device validation remain separate and unverified.
 Status: SPECIFIED / IN PROGRESS; source review partial; no production Process Manager behavior changed.
 Safety: read-only analysis only; no Engine, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+X.20 PARTIAL EVIDENCE UPDATE — STAGE 8.53
+[S] Enumerated six Process Manager methods with direct mProcessMap access and confirmed inconsistent monitor regimes across writer/read paths.
+[S] Confirmed restartAppProcess holds mProcessLock while calling findProcessByPid; it may call startProcessLocked before leaving that monitor.
+[S] Identified findProcessByPid callers in Activity Manager, Package Manager, Notification Manager and Account Manager; findProcessRecord callers in Job Manager, ActiveServices and Activity Manager; getPackageProcessAsUser caller in Activity Manager.
+[S] Confirmed BPackageManagerService.getPackagesForUid holds mPackages while calling findProcessByPid, creating mPackages -> mPidsSelfLocked in the reviewed source.
+[S] Confirmed Package Manager killPackageAsUser/killAllByPackageName call paths and existing mInstallLock/mPackages nesting; exact all-call-site method-body inventory remains open.
+[ ] Complete exact caller method and callback/re-entry inspection, including Account Manager call sites and every Settings call path.
+[ ] Implement and execute Stage 8.53 fail-closed audit and fixture tests.
+Status remains SPECIFIED / IN PROGRESS; no production Process Manager behavior changed.
