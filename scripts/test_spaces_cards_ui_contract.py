@@ -94,3 +94,22 @@ assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_c
 assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
 assert "launchRepository.launchClone(item.packageName, item.userId" in clone_cell
 print("PASS: Clone Space-number badge has readable typography and preserves theme-aware color, placement, icon and launch behavior.")
+
+
+# Compact collapsed-Space clone count remains legible without changing preview layout.
+space_card_start = source.index("    private View buildSpaceCard(")
+space_card_end = source.index("    private void applyGmsChipAppearance(", space_card_start)
+space_card = source[space_card_start:space_card_end]
+count_start = space_card.index("            TextView countPill = makePillChip(clones.size() + \"+\", \"#E5E7EB\", \"#4B5563\");")
+count_end = space_card.index("            LinearLayout.LayoutParams clp", count_start)
+count_block = space_card[count_start:count_end]
+assert "if (collapsed && !clones.isEmpty())" in space_card
+assert "countPill.setTextSize(11f);" in count_block
+assert "countPill.setPadding(dp(6), dp(4), dp(6), dp(4));" in count_block
+assert "int maxIcons = Math.min(3, clones.size());" in space_card
+assert "new LinearLayout.LayoutParams(dp(28), dp(28))" in space_card
+assert "mlp.setMargins(-dp(18), 0, 0, 0);" in space_card
+assert "header.addView(previewBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));" in space_card
+assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in space_card
+assert 'final TextView gmsChip = makePillChip("GMS …", "#F3F4F6", "#6B7280");' in space_card
+print("PASS: Compact collapsed-Space clone count uses 11sp while preview, margins, header weight and Space actions remain intact.")
