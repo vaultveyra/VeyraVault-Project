@@ -1,0 +1,20 @@
+VEYRAVAULT DAY/NIGHT SEMANTIC COLOR TOKEN AUDIT — 2026-12-01
+Status: SOURCE_REVIEWED_NOT_VISUALLY_VERIFIED
+
+Scope
+- app/src/main/java/com/veyravault/space/ui/UiPalette.java
+- app/src/main/res/values/colors.xml
+- app/src/main/res/values-night/colors.xml
+- Latest theme token commit: 31b7139bccf7d6dddc02706755d1fff9d46c3a8a
+
+Findings
+1. UiPalette provides paired Light/Dark values for page, base/elevated/secondary surfaces, primary/secondary text, muted text, accents, success/warning/error foregrounds and surfaces, borders and dividers.
+2. Light resource values align with the Light semantic palette: page #F4F2FF, card #FFFFFF, secondary surface #EDEBFF, primary text #111B5E, secondary text #35447C, muted text #5D699D, success #147A47.
+3. Night resource values align with the Dark semantic palette: page #080D2B, card #151D49, secondary surface #202957, primary text #F4F6FF, secondary text #D4DBFA, muted text #A3AEDB, success #62D69A.
+4. The latest theme-token commit added text_muted in the Light resource set and changed status_success to #147A47; the paired Night resource already defines text_muted #A3AEDB and status_success #62D69A. UiPalette values match both.
+5. No token mismatch or source-backed color mapping defect was found in this bounded audit. No speculative color changes were made.
+
+Verification boundary
+- This is a source/resource consistency audit, not a measured WCAG contrast result or screenshot review.
+- Light/Dark screenshots, Persian RTL/English LTR, large-font/narrow-width rendering, accessibility contrast scan, Android build and physical-device verification remain pending.
+- No runtime, theme preference persistence, manifest, navigation, CloneStore, Engine or app data behavior was changed.
