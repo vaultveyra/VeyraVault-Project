@@ -160,7 +160,7 @@ public class SettingsHubActivity extends BaseActivity {
 
         LinearLayout brandText = new LinearLayout(this);
         brandText.setOrientation(LinearLayout.VERTICAL);
-        brandText.setPadding(dp(12), 0, dp(8), 0);
+        brandText.setPaddingRelative(dp(12), 0, dp(8), 0);
         TextView name = new TextView(this);
         name.setText("VeyraVault");
         name.setTextSize(20f);
@@ -222,7 +222,7 @@ public class SettingsHubActivity extends BaseActivity {
         header.addView(glyph, new LinearLayout.LayoutParams(dp(42), dp(42)));
         TextView title = cardTitle(label);
         title.setTextSize(14f);
-        title.setPadding(dp(11), 0, 0, 0);
+        title.setPaddingRelative(dp(11), 0, 0, 0);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ImageView chevron = new ImageView(this);
         chevron.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_chevron_right);
@@ -274,7 +274,7 @@ public class SettingsHubActivity extends BaseActivity {
         title.setTextSize(15f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(UiPalette.textPrimary(this));
-        title.setPadding(dp(10), 0, 0, 0);
+        title.setPaddingRelative(dp(10), 0, 0, 0);
         line.addView(title);
         root.addView(line);
     }
@@ -376,7 +376,7 @@ public class SettingsHubActivity extends BaseActivity {
         card.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(12), 0, 0, 0);
+        copy.setPaddingRelative(dp(12), 0, 0, 0);
         copy.addView(cardTitle(fa ? "پشتیبان‌گیری و بازیابی داده‌ها" : "Backup & Restore"));
         copy.addView(bodyText(fa
                 ? "جایگاه این قابلیت برای نسخه آینده رزرو شده است. هنوز هیچ پشتیبان‌گیری یا بازیابی انجام نمی‌شود و داده‌ای تغییر نمی‌کند."
@@ -430,7 +430,7 @@ public class SettingsHubActivity extends BaseActivity {
 
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(12), 0, dp(8), 0);
+        copy.setPaddingRelative(dp(12), 0, dp(8), 0);
         TextView title = cardTitle(heading);
         title.setTextSize(14f);
         copy.addView(title);
