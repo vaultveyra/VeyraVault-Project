@@ -168,7 +168,7 @@ public class MainActivity extends BaseActivity {
 
         LinearLayout brandCopy = new LinearLayout(this);
         brandCopy.setOrientation(LinearLayout.VERTICAL);
-        brandCopy.setPadding(dp(9), 0, dp(8), 0);
+        brandCopy.setPaddingRelative(dp(9), 0, dp(8), 0);
         TextView brandTitle = new TextView(this);
         brandTitle.setText("VeyraVault");
         brandTitle.setTextSize(20f);
@@ -215,7 +215,7 @@ public class MainActivity extends BaseActivity {
 
         LinearLayout globalCopy = new LinearLayout(this);
         globalCopy.setOrientation(LinearLayout.VERTICAL);
-        globalCopy.setPadding(dp(12), 0, dp(8), 0);
+        globalCopy.setPaddingRelative(dp(12), 0, dp(8), 0);
         TextView globalTitle = new TextView(this);
         globalTitle.setText(fa ? "تنظیمات اصلی VeyraVault" : "Global App Settings");
         globalTitle.setTextSize(14f);
