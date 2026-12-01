@@ -75,8 +75,8 @@ assert "card.setOnClickListener(v -> startActivity(new Intent(SettingsHubActivit
 assert "private enum VpnObservation { ACTIVE, INACTIVE, UNKNOWN }" in vpn
 assert "NetworkCapabilities.TRANSPORT_VPN" in vpn
 assert "renderStatusChip(observation, fa);" in vpn
-assert "does not implement a dedicated VeyraVault VPN service" not in vpn
-assert "does not implement a dedicated VeyraVault VPN service" not in vpn  # wording remains bilingual in source text
+assert vpn.count("does not implement a dedicated VeyraVault VPN service") == 1
+assert "This page only reads Android's system VPN transport status" in vpn
 assert "does not change network settings" in vpn
 assert "This does not prove that VPN is inactive." in vpn
 
