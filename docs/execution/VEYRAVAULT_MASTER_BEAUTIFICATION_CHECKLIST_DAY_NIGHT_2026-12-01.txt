@@ -1218,3 +1218,11 @@ L. SPACES COLLAPSE/EXPAND-ALL TOUCH TARGET — 2026-12-01
 - Source commit: 0100f2ded598489528f7ebb100e3279a8c0151db; source blob 9e6cd5d090169794d5083bea9404313ca8f7b6a0.
 - Contract commit: 23fa10f01b93506641d3e4ebddaf9a18945e53ed; test blob 4c347e8121a94564426cbea1472db1d555c899f9.
 - Structural GitHub readback PASS. Python execution, exact-head CI/build, four-way screenshots, API 21/27 and device review remain pending. Do not mark Spaces visually complete.
+
+
+M. VPN STATUS CHIP VISUAL REFINEMENT — 2026-12-01
+[I] Added localized, non-interactive ACTIVE / INACTIVE / UNKNOWN observation chip between the VPN heading and detail, using paired semantic UiPalette roles for Light/Dark. Same VpnObservation drives icon, title, chip and detail; Android read-only state reader unchanged.
+[I] scripts/test_vpn_status_truthfulness_contract.py extended to check chip labels, state-color mapping, placement, rounded border and inert behavior.
+- Source commit: a2ebdcb13eab5975120bb0908f6f402950ba107d; blob 44095bc3d91af16c994de40b81f1e524a19f1bc7.
+- Contract commit: 7b17c32e41c675cb1bf2097627b0cda4b61e6f10; blob 8e7b205b0baf79997eb26bdbee9fba7803470d52.
+- Structural readback PASS. Python execution, exact-head CI/build, four-way screenshots and device validation remain pending.
