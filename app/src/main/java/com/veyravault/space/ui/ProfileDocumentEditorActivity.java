@@ -1286,11 +1286,19 @@ private TextView title() {
 
         TextView effectiveText = new TextView(this);
         effectiveText.setText((fa ? "مقدار حل‌شده: " : "Resolved: ")
-                + valueTextForField(field.key, effective.value) + "  |  " + (fa ? "منبع: " : "Source: ") + displaySource(effective.source));
+                + valueTextForField(field.key, effective.value));
         effectiveText.setTextSize(12f);
         effectiveText.setTextColor(UiPalette.textSecondary(this));
-        effectiveText.setPadding(0, dp(7), 0, dp(7));
+        effectiveText.setPadding(0, dp(7), 0, dp(3));
         card.addView(effectiveText);
+
+        TextView sourceText = new TextView(this);
+        sourceText.setText((fa ? "منبع مقدار: " : "Value source: ")
+                + displaySource(effective.source));
+        sourceText.setTextSize(11f);
+        sourceText.setTextColor(UiPalette.textSecondary(this));
+        sourceText.setPadding(0, 0, 0, dp(8));
+        card.addView(sourceText);
 
         TextView configuredLayer = new TextView(this);
         configuredLayer.setText(configuredLayerSummary(field, current, storedValue, state));
