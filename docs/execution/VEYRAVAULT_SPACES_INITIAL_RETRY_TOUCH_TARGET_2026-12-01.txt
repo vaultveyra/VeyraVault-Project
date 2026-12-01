@@ -1,0 +1,24 @@
+VEYRAVAULT SPACES INITIAL RETRY TOUCH TARGET
+Date: 2026-12-01
+Status: SPEC_RECORDED
+
+1. Finding
+In app/src/main/java/com/veyravault/space/ui/MainActivity.java, the initial Spaces loading/error retry TextView has setMinHeight(dp(44)). This is below the project's 48dp minimum interactive target standard. Other major Space/Clone controls already use 48dp.
+
+2. Scope
+- Change only the initial retry control minimum height from dp(44) to dp(48).
+- Extend scripts/test_spaces_premium_design_contract.py to assert the retry control is at least 48dp.
+- Preserve all existing retry label localization, contentDescription, visibility, enabled state, click callback, generation guard, repository refresh behavior and error handling.
+
+3. Non-goals
+No changes to CloneStore, Clone inventory, reservations, profiles, Engine, provisioning, launch/uninstall, collapse persistence, permissions, VPN/network, manifest, app data or navigation. Do not change main or PR #4 state.
+
+4. Acceptance criteria
+- Production source uses spacesInitialRetry.setMinHeight(dp(48)).
+- Existing retry callback and async refresh logic remain byte-for-byte unchanged around the control.
+- Focused contract asserts the 48dp minimum and retained retry callback.
+- Fetch source and test back from GitHub and inspect.
+- Keep IMPLEMENTED_NOT_VERIFIED until contract execution and exact-head CI/device evidence are available.
+
+5. Rollback
+If a regression is detected, revert only the 44dp -> 48dp line and the corresponding contract assertion; preserve unrelated commits and data.
