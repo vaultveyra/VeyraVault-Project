@@ -1693,3 +1693,17 @@ AX. DASHBOARD / ADD APP / SETTINGS / GLOBAL ENVIRONMENT RESPONSIVE SOURCE RECONC
 - Evidence: DashboardActivity blob 8eea19abcb8f4fa9c9e4a07e606dc66804d9a521; AddAppActivity blob e92ae48b86a55e1bc2dfae2a0db8ebca990f0242; SettingsHubActivity blob 24b18260abe4bfbc5240baa3bb9ba09603a0d12a; GlobalEnvironmentActivity blob 08050728def3fed819cdb4435f0547f4fcc8a33a.
 - Status: SOURCE_READBACK_ONLY. No contract execution, exact-head build, screenshot matrix, TalkBack or physical-device visual validation.
 - No app discovery, selection, provisioning, appearance persistence, profile, Master GPS, CloneStore, Engine, permissions, VPN/network or persisted app-data behavior was modified.
+
+
+AY. BUILD & AUDIT WIRES ALL EXISTING PRODUCT-WIDE UI CONTRACTS — 2026-12-01
+[I] Source-backed finding: four existing product UI contracts were not referenced by .github/workflows/build-and-audit.yml: default/Persian/English string resource parity; secondary supporting-text readability; shared five-tab bottom-navigation visual contract; and Light/Dark semantic palette text contrast.
+[I] Added one direct Python step per existing contract in the corresponding workflow sections. Test source files were not edited or weakened.
+[I] Verified recursive tree vs workflow references: 88 scripts/test_*.py files; 88 direct workflow test commands; zero missing, zero duplicates, zero stray references. Four newly added tests each occur exactly once.
+[I] Kept workflow_dispatch absent; no manual dispatch performed. No app/runtime/permission/persistence/signing/build-target change was made.
+[I] Specification: docs/execution/VEYRAVAULT_UI_CONTRACTS_BUILD_AUDIT_WIRING_2026-12-01.txt.
+- Evidence: spec commit c1a0441e134453e2fe1dae747dac1441eff4e371; workflow commit 6fda4f6d95ac96d01cd88ec0681145fd862fc1f7; workflow blob to be checked at final feature head.
+- Status: IMPLEMENTED_NOT_VERIFIED. Workflow source wiring and test-count integrity were checked, but no workflow run/test execution/build/emulator/screenshots/TalkBack/physical device run is claimed.
+- No main modification, PR merge, force-push, Engine/CloneStore/profile/account/session/permission/VPN/network or persisted app-data behavior change.
+
+
+
