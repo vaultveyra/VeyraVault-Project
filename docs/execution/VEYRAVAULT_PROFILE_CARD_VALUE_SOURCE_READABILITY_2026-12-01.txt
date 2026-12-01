@@ -1,7 +1,7 @@
 VEYRA VAULT — PROFILE CARD VALUE / SOURCE READABILITY
 Date: 2026-12-01
 Work item: Beautification checklist item 67
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 Repository: vaultveyra/VeyraVault-Project
 Branch: feat/veyra-vault-product-foundation
 PR #4: KEEP OPEN + DRAFT + UNMERGED; base main.
@@ -47,3 +47,12 @@ I. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, r
 - Static source readback at exact feature-branch HEAD.
 - Add contract assertions; do not claim passed unless executed.
 - Python contract execution, CI, APK build, Day/Night × Persian/English screenshots, narrow-width/large-font review, TalkBack and physical-device validation are independent evidence and must be reported separately.
+
+7. Implementation record
+- Production source commit: 1b9987ade5b548cd9275ef52a644cf54b01d0d30; blob 32508e044e8282fdcc6c94ca86019bbba6d3f8fb.
+- Contract commit: a95ff6b51a420976a6321d85c471eb51e694b977; blob 8142350d983e862171112a04203b102f3a032fee.
+- Source readback confirms separate effective-value and source TextViews; the value still comes from valueTextForField(field.key, effective.value), and the source still comes from displaySource(effective.source).
+- Readback confirms Persian/English labels, 12sp/11sp typography, semantic UiPalette.textSecondary colors and modest row spacing.
+- Contract readback confirms focused assertions were added while existing profile safety/callback assertions remain in the file. Python test execution has NOT been performed.
+- CI/workflow, APK build, Day/Night × Persian/English screenshots, narrow-width/large-font rendered review, TalkBack and physical-device validation have NOT been performed.
+- No resolver, precedence, field value, capability semantics, observed status, persistence, Clone identity/data, Engine, permissions, VPN/network, account/session, credential/token/cookie or security behavior changed.
