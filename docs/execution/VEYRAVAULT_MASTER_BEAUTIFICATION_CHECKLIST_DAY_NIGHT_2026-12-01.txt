@@ -1338,3 +1338,13 @@ W. APP ICON / LAUNCHER SEARCH TOUCH TARGET — 2026-12-01
 - Spec status-record commit: 708eba22d76f66662a05efee3fc97df4f4278ae9.
 - No launcher alias, manifest, icon, disguise persistence or selection behavior changed.
 - Structural readback pending; contract execution, exact-head CI/build and screenshots/device validation remain outstanding.
+
+
+X. DAY/NIGHT SEMANTIC COLOR TOKEN SOURCE AUDIT — 2026-12-01
+[I] Compared UiPalette semantic colors with values/colors.xml and values-night/colors.xml, including the latest light-theme semantic token update.
+[I] Light and Dark resource values align with the corresponding UiPalette roles for page/surfaces, primary/secondary/muted text, accents, status colors, borders and dividers.
+[I] No source-backed token mismatch was found; no speculative color edits were made.
+- Audit record: docs/execution/VEYRAVAULT_DAY_NIGHT_SEMANTIC_COLOR_TOKEN_AUDIT_2026-12-01.txt.
+- Latest theme token commit inspected: 31b7139bccf7d6dddc02706755d1fff9d46c3a8a.
+- Source/resource blobs inspected: UiPalette 2c478f93c8ca756f76f670cbc4fcc0891c1f6199; Light colors 7369e1880743691898c23d798bd94edfb37515b8; Night colors 555d3cfb040c46367d288545311733252222a562.
+- This is source consistency only; contrast measurements, screenshots, accessibility scan, build and physical-device verification remain pending.
