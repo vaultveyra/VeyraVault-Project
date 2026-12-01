@@ -2030,3 +2030,15 @@ CB. PROFILE FIELD ACTION ACCESSIBILITY POLISH — 2026-12-01
 - Evidence: spec-first commit be05266b36495961fa4a3f6e258b1c7f050db6da / blob ae45a2ab71f0a9e3b545421502f8c88d547f790f; source commit b64deee6a1b14b15a1e8bd977910c66dac7355e4; contract commit 053d1d8b1d6c7400613ece7337608470d069be71; implementation-record commit b152767889677e4bf376a38a0ca8f720160b9394.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
 - No resolver, precedence, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
+
+
+CC. PROFILE FIELD HELP DIALOG READABILITY — 2026-12-01
+[I] Preserved all diagnostic detail rows, localized labels, value formatting and Clone/Global scope.
+[I] Replaced the default message body with a bounded ScrollView and semantic secondary-surface TextView.
+[I] Applied 13sp primary text, 1.15 line spacing plus 3dp, 12dp padding and localized body accessibility description.
+[I] Added focusability to scroll/body and bounded height to 62% of screenHeightDp clamped to 240–520dp.
+[I] Preserved localized title and Close action; extended scripts/test_profile_document_editor_contract.py with scoped payload/presentation assertions.
+[I] Specification: docs/execution/VEYRAVAULT_PROFILE_FIELD_HELP_DIALOG_READABILITY_2026-12-01.txt.
+- Evidence: spec-first commit 3fb633569b0d65495a641deb179be435beccde96 / blob acc0db9f9be21d35e0cd573839e2e1e09a4ce5b2; source commit be8a1c0547363b9fe5a51edcc26a0ff88f00c717; contract commit 436cae53bab5c2cec7d435ec5a0709200c652890; implementation-record commit 09602ef07828901f4b8be509006226cb43763861.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python execution, CI/build, rendered Day/Night × Persian/English screenshots, scroll interaction, TalkBack and physical-device validation remain pending.
+- No field semantics, resolver, precedence, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
