@@ -1,0 +1,38 @@
+VEY RAVAULT PROFILE CARD METADATA READABILITY — 2026-12-01
+ITEM 69 — SPECIFICATION FIRST
+
+Initial status: NOT STARTED.
+
+Purpose
+Improve long explanatory and status text readability inside Profile Document Editor field cards, especially on narrow Android screens, Persian RTL, English LTR, and large system font scales.
+
+Audited baseline
+- buildFieldCard() creates multiple metadata TextViews: effective value, value source, configured layer, capability/status, optional observed runtime result, stored state, Clone inheritance hint, and read-only explanation.
+- These views are added to a vertical LinearLayout without consistently assigning MATCH_PARENT width explicitly.
+- Text content and localized wording can be long. Their layout should use the available card width and wrap naturally instead of relying on intrinsic WRAP_CONTENT sizing.
+- Existing text sizes, semantic colors, padding, card order, source labels and resolver behavior must remain intact.
+
+Required implementation
+1. Add a private presentation helper for profile metadata TextViews that sets MATCH_PARENT width and WRAP_CONTENT height through LinearLayout.LayoutParams.
+2. Apply the helper to each metadata TextView listed above, including the conditional observed result, state, inheritance hint and read-only explanation.
+3. Add a modest 2dp extra line spacing to those metadata TextViews for multi-line readability; do not change text size, text content, colors, existing padding or ordering.
+4. Keep heading row, help button, editable input, Save/Reset actions and Safe Default control layout unchanged.
+5. Extend scripts/test_profile_document_editor_contract.py with scoped assertions that the helper is applied to all relevant metadata rows and sets MATCH_PARENT/WRAP_CONTENT plus 2dp line spacing.
+6. Retain all existing source-contract assertions, including resolver/source, Clone identity, persistence, callbacks, touch targets and responsive action stacking.
+
+Safety constraints
+- No changes to ProfileDocumentResolver, Clone → Global → Safe Default precedence, ProfileDocument, ProfileStore, AsyncCloneRepository, CloneStore, Engine, runtime application, permissions, VPN/network, accounts, sessions, credentials, tokens, cookies, or persisted data.
+- Do not truncate, rewrite, summarize or remove any explanatory text or status evidence.
+- No changes to main. PR #4 must remain open, Draft, and unmerged.
+- Source readback is not rendered UI verification.
+
+Acceptance criteria
+- Exact source readback confirms all metadata TextViews use the helper.
+- Helper sets MATCH_PARENT width, WRAP_CONTENT height and 2dp line spacing.
+- Existing localized content, typography sizes, colors, padding, card order, resolver behavior and action controls remain present.
+- Contract assertions cover each relevant row without weakening prior checks.
+- Exact-HEAD readback confirms source, contract, specification, checklist and roadmap.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, narrow-width/large-font review, TalkBack and physical-device validation.
+
+Implementation record
+NOT STARTED.
