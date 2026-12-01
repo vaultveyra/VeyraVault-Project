@@ -255,6 +255,8 @@ for marker in (
     'modelEt.setHint(fa ? "مدل دستگاه (مثلاً SM-S928B)" : "Model (e.g. SM-S928B)");',
     'countryEt.setHint(fa ? "کد کشور ISO (us, de, ae, tr, gb)" : "Country ISO (us, de, ae, tr, gb)");',
     'simOpEt.setHint(fa ? "کد اپراتور سیم‌کارت MCC/MNC (مثلاً 310260)" : "SIM MCC/MNC (e.g. 310260 for US T-Mobile)");',
+    'globalLatitudeEt.setHint(fa ? "عرض جغرافیایی سراسری (از ‎-90 تا 90)" : "Global latitude (-90 to 90)");',
+    'globalLongitudeEt.setHint(fa ? "طول جغرافیایی سراسری (از ‎-180 تا 180)" : "Global longitude (-180 to 180)");',
     'fa ? "نمونه برچسب زبان: en-US، fa-IR، de-DE" : "e.g. en-US, fa-IR, de-DE"',
     'fa ? "نمونه منطقه زمانی IANA: America/New_York، Asia/Tehran، UTC"',
     '"e.g. America/New_York, Asia/Tehran, UTC"',
