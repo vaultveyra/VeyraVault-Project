@@ -449,7 +449,7 @@ class ProcessManagerCallGraphAuditTests(unittest.TestCase):
             "    public int getAppId(String packageName) {\n"
             "        BPackageSettings bPackageSettings = mPackages.get(packageName);",
             "    public int getAppId(String packageName) {\n"
-            "        synchronized (mPackages) {\\n"
+            "        synchronized (mPackages) {\n"
             "            BPackageSettings bPackageSettings = mPackages.get(packageName);",
             1,
         )
