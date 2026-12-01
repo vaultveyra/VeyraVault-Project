@@ -467,3 +467,18 @@ X. PROFILE EDITOR CONFIGURED VS EFFECTIVE SOURCE CLARITY — SPEC FIRST — 2026
 - [ ] Execute focused Python tests, Android build, four-state visual matrix and runtime preservation tests before VERIFIED.
 - No resolver precedence, profile data, persistence, runtime, CloneStore, session/account, Engine or ID/reservation changes.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+X.1 PROFILE EDITOR SOURCE CLARITY IMPLEMENTED — 2026-12-01
+- [I] Added a separate configured-layer label to each field card; the effective value/source/status line remains separate.
+- [I] Clone labels distinguish explicit Override, no override/INHERIT_GLOBAL, explicit SAFE_DEFAULT and invalid ignored values.
+- [I] Global labels distinguish configured value, explicit SAFE_DEFAULT, not configured and invalid ignored values.
+- [I] Existing editor preview, Save Override, Use Global and Clone Safe Default actions preserved.
+- [I] Extended scripts/test_profile_document_editor_contract.py for localized state labels and preservation assertions.
+- [I] Presentation-only source change; resolver, data, persistence, runtime, Engine, CloneStore and sessions unchanged.
+- [ ] Execute focused profile editor Python contract and resolver/runtime regression tests.
+- [ ] Exact-HEAD Android build and instrumentation.
+- [ ] Day/Night x Persian/English visual matrix, narrow width, font scale and accessibility review.
+- [ ] Runtime readback and final physical-device validation.
+- This item remains IMPLEMENTED_NOT_VERIFIED; no [V] assigned.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
