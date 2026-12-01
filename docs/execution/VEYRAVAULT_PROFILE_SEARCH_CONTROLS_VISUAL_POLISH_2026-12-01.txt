@@ -1,7 +1,7 @@
 VEY RAVAULT PROFILE SEARCH CONTROLS VISUAL POLISH — 2026-12-01
 ITEM 75 — SPECIFICATION FIRST
 
-Initial status: NOT STARTED.
+Status: IMPLEMENTED_NOT_VERIFIED. Specification was committed and read back before implementation.
 
 Purpose
 Polish the Profile Document Editor search field, result count and empty-result state, while preserving complete registry search and bounded lazy card materialization.
@@ -36,4 +36,10 @@ Acceptance criteria
 - Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, interactive search testing, TalkBack and physical-device validation.
 
 Implementation record
-NOT STARTED.
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java — commit 23f9f74658684f4bfc836298469423a5add68293.
+- Contract: scripts/test_profile_document_editor_contract.py — commit fff6d5b0483c4ff5011c1c91990f8272aa0c8f25.
+- Search input now has localized accessibility description, relative-start tinted search icon and 10dp icon gap; original hint, single-line behavior, colors, padding and 48dp minimum remain.
+- Result count now uses a full-width semantic secondary surface, compact padding and dynamic localized accessibility description; count wording is unchanged.
+- Empty state now uses a full-width semantic secondary surface, primary text, improved spacing and localized accessibility description; original Persian/English message and initially hidden state remain.
+- Search normalization/matching, complete registry index, category scheduling/cancellation, viewport scheduling and bounded four-card/16ms renderer are unchanged.
+- Contract execution, CI/build, rendered screenshots, interactive search, TalkBack and physical-device validation have not yet been performed.
