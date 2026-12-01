@@ -62,6 +62,15 @@ for marker in (
     "UiPalette.textSecondary(this)",
     "UiPalette.accent(this)",
     "Math.min(dp(320), availableWidth)",
+    "securityCard.addOnLayoutChangeListener(",
+    "if ((right - left) == (oldRight - oldLeft)) return;",
+    "int measuredAvailableWidth = securityCard.getWidth()",
+    "securityCard.getPaddingLeft() - securityCard.getPaddingRight()",
+    "Math.min(dp(320), measuredAvailableWidth)",
+    "ViewGroup.LayoutParams currentParams = patternView.getLayoutParams();",
+    "currentParams.width = desiredPatternSize;",
+    "currentParams.height = desiredPatternSize;",
+    "patternView.setLayoutParams(currentParams);",
     "SecurityManager.getLockMode(this)",
     "styleVeyraPrimaryAction(btn)",
     "SecurityManager.setLockCredential(",
@@ -250,6 +259,38 @@ assert "selected.setClickable(false);" in launcher_ui
 assert "help.setOnClickListener(v -> showFieldHelp(field, effective, displayStatus));" in profile_editor_ui
 assert "populateResponsiveHeaderActions(actions, fa);" in vpn_ui
 assert "private enum VpnObservation { ACTIVE, INACTIVE, UNKNOWN }" in vpn_ui
+
+# Global Locale and Time Zone Save/Reset pairs reflow without replacing their controls/listeners.
+global_profile_action_scope = global_env.split("private View buildGlobalProfileField(boolean locale)", 1)[1].split(
+    "private void setGlobalProfileControlsEnabled", 1
+)[0]
+for marker in (
+    "applyGlobalProfileActionLayout(actions, save, reset,",
+    "actions.addOnLayoutChangeListener(",
+    "if ((right - left) == (oldRight - oldLeft)) return;",
+    "int availableWidth = actions.getWidth()",
+    "availableWidth <= dp(360)",
+    "getResources().getConfiguration().fontScale >= 1.25f",
+    "actions.getOrientation() == LinearLayout.VERTICAL",
+    "save.setOnClickListener(v -> saveGlobalProfileField(locale));",
+    "reset.setOnClickListener(v -> resetGlobalProfileField(locale));",
+):
+    assert marker in global_profile_action_scope, f"Responsive Global profile action pair missing: {marker}"
+global_action_helper = global_env.split("private void applyGlobalProfileActionLayout(", 1)[1].split(
+    "private void setGlobalProfileControlsEnabled", 1
+)[0]
+for marker in (
+    "int wantedOrientation = compact ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL;",
+    "if (actions.getOrientation() == wantedOrientation && actions.getChildCount() == 2) return;",
+    "actions.removeAllViews();",
+    "actions.addView(save,",
+    "actions.addView(reset,",
+    "resetParams.topMargin = dp(8);",
+    "resetParams.setMarginStart(dp(8));",
+):
+    assert marker in global_action_helper, f"Global profile action reflow helper missing: {marker}"
+assert 'save.setText(fa ? "ذخیره پیش‌فرض" : "Save Global default");' in global_env
+assert 'reset.setText(fa ? "بازگشت به سیستم" : "Reset to Safe Default");' in global_env
 
 # Global Environment is visibly disclosed as a legacy/Master GPS surface, not the canonical profile editor.
 assert "createVeyraDetailHeader(fa," in global_env
