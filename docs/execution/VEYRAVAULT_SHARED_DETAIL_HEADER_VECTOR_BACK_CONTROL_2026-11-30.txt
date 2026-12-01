@@ -1,0 +1,70 @@
+VEY RAVA VAULT — EXECUTION SPECIFICATION
+Date: 2026-11-30
+Title: Shared detail-header vector back control and brand-frame alignment
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main
+State before source work: SPEC_RECORDED
+
+1. USER INTENT
+Continue the product-wide visual redesign so all app-owned screens share a polished, coherent VeyraVault identity while each screen retains its own task-specific composition and real functionality.
+
+2. SOURCE AUDIT / PROBLEM
+BaseActivity.createVeyraDetailHeader(...) is shared by the Settings detail destinations. It currently renders the back affordance as a Unicode text arrow (RTL: "→", LTR: "←") and uses a 38x42dp shield frame. This differs from the bundled vector controls and 42x46dp brand frame already adopted by the recent Add and VPN slices. The back control has only a 44dp minimum target and no rounded semantic icon surface.
+
+3. SCOPE
+Only the shared detail-header presentation in:
+- app/src/main/java/com/veyravault/space/ui/BaseActivity.java
+- Existing contract: scripts/test_secondary_detail_visual_system_contract.py
+No other screen layout, route, manifest, navigation destination, data model, persistence, runtime adapter, Engine API, or app behavior changes.
+
+4. REQUIRED UI BEHAVIOR
+- Replace the Unicode back arrow with the existing bundled vector drawable R.drawable.ic_vv_nav_chevron_right.
+- Place the 24dp vector inside a 48dp x 48dp focusable/clickable rounded target using the active UiPalette semantic surface, border and icon tint.
+- Direction mapping: Persian RTL uses the chevron orientation that points back toward the prior screen; English LTR uses the opposite orientation. Confirm the vector's intrinsic direction from the drawable source before selecting rotation.
+- Preserve the localized accessibility description ("بازگشت به صفحه قبل" / "Back to previous screen").
+- Preserve the exact existing action: finish().
+- Align the shield frame from 38x42dp to 42x46dp to match the canonical compact brand frame used by Add and VPN; do not change shield asset, tagline, title/subtitle hierarchy, language control, quick-lock control, or header container shape.
+- Keep the header theme-aware for Light/Dark/System and preserve RTL/LTR layout behavior.
+- Do not add a five-item bottom bar to detail pages; keep their existing navigation model.
+
+5. DESIGN / ACCESSIBILITY
+- Use bundled vector assets only; no Unicode glyph fallback for the back icon.
+- Minimum interactive target 48dp in both dimensions, focusable and clickable.
+- Provide localized contentDescription and ensure the icon itself is not redundantly announced.
+- Maintain semantic contrast in Light and Dark via UiPalette; no hard-coded theme colors.
+- Keep existing compact card geometry, spacing, and responsive width.
+
+6. SAFETY / NON-GOALS
+- Presentation-only change. No CloneStore, reservation journal, profile document, clone identity, account, credential, token, session, cookie, app data, network, location, VPN, Engine, Room, or manifest changes.
+- No changes to BaseActivity.onResume(), lock lifecycle, language switching, quick-lock behavior, nav destinations, or Activity finish semantics.
+- Do not claim a visual/runtime test passed solely from source readback.
+
+7. ACCEPTANCE CRITERIA
+A. BaseActivity uses ic_vv_nav_chevron_right, not a Unicode arrow, in createVeyraDetailHeader.
+B. The back surface is exactly 48dp minimum in both dimensions, clickable, focusable, rounded and theme-aware.
+C. Persian RTL and English LTR rotations are correct for the intrinsic vector direction.
+D. Localized content description remains present; click still invokes finish().
+E. Shield frame is 42x46dp.
+F. Existing language/quick-lock controls, header title/subtitle, detail-screen composition and all navigation destinations remain unchanged.
+G. Existing secondary detail visual contract asserts A–F and remains in the current workflow invocation.
+H. No persistence/runtime/Engine/data files are changed.
+
+8. TEST PLAN
+- Extend scripts/test_secondary_detail_visual_system_contract.py to assert the exact vector, frame dimensions, 48dp target, focusability, localized description, RTL/LTR rotation and finish() callback; assert the old Unicode arrows are absent from the shared header method.
+- Run the focused Python contract locally if execution is available.
+- Run the existing full source-contract suite and current-head GitHub Actions workflow; inspect exact job/step results.
+- Android build/instrumentation, API 21/27, RTL/LTR, Light/Dark, font scaling and screenshot checks remain separate evidence requirements.
+- Physical Huawei DUB-LX1 validation must remain separate from emulator CI.
+
+9. EXECUTION / ROLLBACK
+- Fetch the exact branch files and verify the existing vector drawable direction.
+- Update only BaseActivity.java and the existing secondary detail visual contract.
+- Commit additive changes to feat/veyra-vault-product-foundation only.
+- If the focused contract or build fails, revert only this slice's two-file source/test changes using a new revert commit; never rewrite history or force-push.
+- Do not change main or merge PR #4.
+
+10. TRACKING
+- Initial state: SPEC_RECORDED.
+- After source/test edits and exact GitHub readback: IMPLEMENTED_NOT_VERIFIED.
+- VERIFIED only after the focused contract and current-head CI evidence are successful; screenshot/device evidence is tracked separately.
