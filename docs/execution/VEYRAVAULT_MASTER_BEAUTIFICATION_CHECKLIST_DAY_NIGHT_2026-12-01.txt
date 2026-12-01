@@ -373,3 +373,18 @@ T. ADD SEARCH FIELD VECTOR IMPLEMENTED — 2026-12-01
 - [ ] Android build/instrumentation, API 21/27, Day/Night x Persian/English screenshots, narrow-width/font-scale, APK/signing and device verification remain pending.
 - Add remains [I] IMPLEMENTED_NOT_VERIFIED overall.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profiles or Engine state modified.
+
+
+U. ADD APP GRID CARD SELECTION / ACCESSIBILITY POLISH — SPEC FIRST — 2026-12-01
+- [S] Exact-source review found batch selection communicated mainly through card fill tint; no selected marker, no explicit selected-state accessibility flag/description, and app labels are forced to one line.
+- [S] Detailed bounded addendum recorded in docs/execution/VEYRAVAULT_ADD_PAGE_BRAND_BACK_CONTROL_2026-11-30.txt before implementation: semantic selected border/surface, local check vector, two-line labels, localized card accessibility state/action; no changes to discovery, adaptive grid, filtering, staged rendering or Clone flow.
+- [ ] Implement selected/unselected card semantic surface and border; add local selected-check vector shown only for selected cards in batch mode.
+- [ ] Improve app label wrapping to at most two lines with stable minimum label height.
+- [ ] Add localized card content descriptions, selected-state semantics and focusability; keep marker decorative.
+- [ ] Extend Add premium design and picker UI source-contract assertions.
+- [ ] Read back exact source, vector, tests and docs from GitHub.
+- [ ] Execute focused Add Python contracts and broader source-contract suite at exact HEAD; do not infer test pass from source readback.
+- [ ] Review Day/Night x Persian/English, narrow-width/font-scale, accessibility, API compatibility, Android build and device behavior.
+- Add remains [I] IMPLEMENTED_NOT_VERIFIED overall; no visual verification is claimed.
+- Preserve worker-only PackageManager discovery, grid sizing, query generation, chunked rendering, batchSelected source of truth, AsyncCloneProvisionRepository, reservation -> Engine install -> commit/rollback order.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profiles or Engine state modified.
