@@ -1,0 +1,38 @@
+VEYRAVAULT SPACES CONTRACT PYTHON SYNTAX AND STALE ASSERTION REPAIR — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Repair the Spaces UI source-contract test so the beautification checks can execute under Python 3 and accurately reflect the current RTL/LTR implementation.
+
+Observed defects at the reconciled feature-branch head
+- scripts/test_spaces_cards_ui_contract.py contains twelve JavaScript-style 'const' declarations in Python source, causing Python SyntaxError before any assertions execute.
+- An older preview-overlap assertion still requires the removed physical-left call mlp.setMargins(-dp(18), 0, 0, 0), while MainActivity.java correctly uses mlp.setMarginStart(-dp(18)) and mlp.setMarginEnd(0).
+- The same test later contains the correct logical-margin assertions, so the stale physical-margin assertion contradicts the current source contract.
+
+Scope
+- Modify only scripts/test_spaces_cards_ui_contract.py.
+- Replace JavaScript 'const' declarations with Python assignments.
+- Replace the stale physical-margin assertion with assertions for the current logical start/end margin calls and absence of the old physical-margin call.
+- Preserve all existing independent source-contract assertions and their intent.
+- Do not modify MainActivity.java or any production behavior in this repair.
+
+Safety constraints
+- Do not change CloneStore, Clone registry, Clone identity, pending reservations, clones, profiles, accounts, credentials, sessions, tokens, cookies, app data, Engine behavior, permissions, VPN/network or persisted state.
+- Do not modify main, merge PR #4, close PR #4, or change its Draft state.
+- Keep PR #4 open, Draft, unmerged, and based on main.
+- Do not dispatch GitHub Actions manually.
+
+Acceptance criteria
+1. The test file contains no JavaScript-style 'const' declarations.
+2. The preview-overlap contract asserts logical start/end margins and rejects the old physical margin.
+3. All GMS chip, Space number badge, clone-count pill, title spacing, grid spacing, clone-name and tile-action assertions remain present.
+4. Fetch the committed test file back from GitHub and inspect the exact resulting content.
+5. Execute the Python contract locally if a repository checkout/runtime is available; otherwise clearly state execution was not performed. Never infer test success from source readback.
+6. Update the master beautification checklist and roadmap with a uniquely numbered repair record and explicit evidence/status.
+7. Do not mark the repair VERIFIED until the Python script has actually executed successfully.
+
+Validation status vocabulary
+- SPEC_RECORDED
+- IMPLEMENTED_NOT_VERIFIED
+- VERIFIED only after actual execution evidence.
