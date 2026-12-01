@@ -819,3 +819,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_FIELD_HELP_DIALOG_READABILITY_2026-12-01.txt.
 - Evidence: spec-first commit 3fb633569b0d65495a641deb179be435beccde96 / blob acc0db9f9be21d35e0cd573839e2e1e09a4ce5b2; source commit be8a1c0547363b9fe5a51edcc26a0ff88f00c717; contract commit 436cae53bab5c2cec7d435ec5a0709200c652890; implementation-record commit 09602ef07828901f4b8be509006226cb43763861.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots, scroll and TalkBack/device validation remain outstanding.
+
+
+75. PROFILE SEARCH CONTROLS VISUAL POLISH — 2026-12-01
+- Add localized accessibility description and relative-start search icon; preserve 48dp input target and search hint.
+- Style full-width result count row with semantic secondary surface and dynamic accessibility description.
+- Style no-results card with semantic surface, primary text, spacing and localized accessibility description.
+- Preserve full registry search, matching semantics and bounded lazy materialization (four cards per 16ms batch).
+- Extend Profile Document Editor contract.
+- Specification: docs/execution/VEYRAVAULT_PROFILE_SEARCH_CONTROLS_VISUAL_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 59b240f8dac7b214b8725499f3f0666deaef7527 / blob 73d14c2f9373e78b101f63d7135aba34e33c47b8; source commit 23f9f74658684f4bfc836298469423a5add68293; contract commit fff6d5b0483c4ff5011c1c91990f8272aa0c8f25; implementation-record commit 2e8726404329bf094d79caa8ccf6b826610e8b50.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots, interactive search and TalkBack/device validation remain outstanding.
