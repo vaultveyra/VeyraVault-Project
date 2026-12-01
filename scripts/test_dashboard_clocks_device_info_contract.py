@@ -41,6 +41,10 @@ assert "private void scheduleDateRefreshTasks()" in source
 assert "dateRefreshHandler.postDelayed(task, 60_000L);" in source
 assert "for (Runnable task : dateRefreshTasks) dateRefreshHandler.removeCallbacks(task);" in source
 clock_card = source.split("private View clockCard(", 1)[1].split("private int dp(", 1)[0]
+assert "date.setTextSize(12f);" in clock_card
+assert "zone.setTextSize(12f);" in clock_card
+assert "date.setTextSize(11f);" not in clock_card
+assert "zone.setTextSize(10f);" not in clock_card
 assert "dateRefreshHandler.postDelayed(refreshTask, 60_000L);" not in clock_card
 
 # Clock and statistics rows move existing Views between compact and roomy layouts.
