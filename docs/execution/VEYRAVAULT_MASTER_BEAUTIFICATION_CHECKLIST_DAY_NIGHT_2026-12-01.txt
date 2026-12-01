@@ -1465,3 +1465,13 @@ AF. NARROW-WIDTH + LARGE-TEXT SOURCE AUDIT — 2026-12-01
 - Required but not yet performed: screenshot matrix at 320/360/393dp; Persian RTL + English LTR; light + dark; normal and enlarged font scale; split-screen where available; scroll-to-bottom and touch-target checks.
 - No Python contract, Android build, CI, screenshot, accessibility scanner, TalkBack or physical-device validation was run.
 - Status: SOURCE_AUDITED_NOT_VISUALLY_VERIFIED. No page promoted to VERIFIED.
+
+
+AG. DASHBOARD RESPONSIVE CLOCK CARDS — 2026-12-01
+[I] Source-backed risk addressed: fixed horizontal clock cards could constrain 12-hour strings on narrow widths or enlarged system text.
+[I] DashboardActivity now stacks Tehran and New York cards when width <= 380dp OR fontScale >= 1.25; each stacked card receives MATCH_PARENT width and 8dp separation. Original weighted horizontal pair remains on roomy screens at normal font scale.
+[I] Live TextClock, Asia/Tehran / America/New_York, 24h/12h formats, date formatting/refresh lifecycle and card order are preserved.
+[I] Focused source contract extended: scripts/test_dashboard_clocks_device_info_contract.py.
+[I] Specification and implementation record: docs/execution/VEYRAVAULT_DASHBOARD_RESPONSIVE_CLOCK_CARDS_2026-12-01.txt.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact GitHub readback required and then source-contract execution, Android build, screenshot matrix (narrow/wide × normal/large font × Persian/English × light/dark) and device checks.
+- No changes to Dashboard data, navigation, CloneStore, Engine, profiles, sessions, permissions, VPN or persisted data.
