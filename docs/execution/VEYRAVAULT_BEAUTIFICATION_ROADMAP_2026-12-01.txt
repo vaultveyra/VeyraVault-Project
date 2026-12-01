@@ -578,3 +578,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_NUMBER_BADGE_READABILITY_2026-12-01.txt.
 - Evidence: MainActivity blob 0ed78e6e9882ac25847ee8452f489345b4d081bd; Spaces card contract blob ed4b371b1463d8bc1b3f162150ef92025423de1d; master checklist append commit cd60dc41294bb35e57d5fcc64289bcd6d984aed1.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation pending.
+
+
+50. SPACES COLLAPSED CLONE COUNT READABILITY — 2026-12-01
+- PHASE 2 / Spaces: raise compact/collapsed clone-count pill typography from 10sp to 11sp; preserve 6dp horizontal and 4dp vertical padding.
+- Preserve count value and visibility condition, preview icons, overlap, margins, header weight, GMS chip and collapse/expand behavior.
+- Extend scripts/test_spaces_cards_ui_contract.py with scoped source assertions.
+- Specification: docs/execution/VEYRAVAULT_SPACES_COLLAPSED_CLONE_COUNT_READABILITY_2026-12-01.txt.
+- Evidence: MainActivity blob 78f8b568a7d169defbef0ae689b950797f3f955e; Spaces card contract blob cc8f89fcdd871c94c7e5fa8a41415b14e0c5b093; master checklist append commit 3b5ca05499b808c8235bf4169f72ca89c9c05d52.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; Python execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation pending.
