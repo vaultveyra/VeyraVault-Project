@@ -909,8 +909,8 @@ X.20 SECOND-PASS LOCK-FREE APP-ID LOOKUP — 2026-12-01
 [S] Pinned BPackageManagerService.getAppId reads mPackages.get(packageName) without synchronized(mPackages); mPackages is a regular Map reference to Settings.mPackages.
 [S] Counted seven BProcessManager getAppId call sites: two in startProcessLocked, one in findProcessRecord, one in killAllByPackageName, one in killPackageAsUser, one in getPackageProcessAsUser, and one in getBUidByPidOrPackageName fallback.
 [S] These call paths include mProcessLock, mPidsSelfLocked and mProcessMap contexts; the direct getter itself does not add a mPackages lock edge. Unsynchronized visibility/race risk is not proven to manifest at runtime.
-[ ] Extend Stage 8.53 audit to pin the getAppId signature/body, seven call sites and per-method lock context.
-[ ] Add negative fixture for unexpected mPackages synchronization and keep source byte-parity assertion.
+[I] Extended Stage 8.53 audit to pin the getAppId signature/body, seven call sites and per-method lock context.
+[I] Added negative fixture for unexpected mPackages synchronization and retained source byte-parity assertion.
 
 
 X.20 STAGE 8.53.3 IMPLEMENTATION RECORD — APP-ID LOOKUP — 2026-12-01
@@ -925,8 +925,8 @@ X.20 STAGE 8.53.4 — TRANSITIVE PROCESS / PLATFORM BOUNDARIES — 2026-12-01
 [S] Confirmed createProc/removeProc perform virtual proc-directory write/delete and are reached from process start/death under mProcessLock.
 [S] Confirmed ProcessRecord.kill() calls android.os.Process.killProcess(pid) and is called from death, bulk package kill and per-user package kill paths.
 [S] Confirmed deletePackageNotification() calls platform NotificationManager channel/group deletion and notification cancellation, then removes the notification record; onProcessDie invokes it under mProcessLock.
-[ ] Extend Stage 8.53 audit to pin all four transitive boundary methods and every Process Manager kill() call site.
-[ ] Add negative fixture proving an unreviewed kill/boundary call or signature drift is rejected.
+[I] Extended Stage 8.53 audit to pin all four transitive boundary methods and every Process Manager kill() call site.
+[I] Added negative fixtures proving an unreviewed kill call and ProcessRecord.kill signature drift are rejected.
 
 
 X.20 STAGE 8.53.4 IMPLEMENTATION RECORD — TRANSITIVE BOUNDARIES — 2026-12-01
