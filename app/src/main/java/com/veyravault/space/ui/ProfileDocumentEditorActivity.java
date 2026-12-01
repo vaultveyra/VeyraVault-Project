@@ -1376,15 +1376,24 @@ private TextView title() {
         }
         card.addView(input);
 
+        android.content.res.Configuration configuration = getResources().getConfiguration();
+        boolean stackFieldActions = configuration.screenWidthDp <= 360
+                || configuration.fontScale >= 1.25f;
         LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setOrientation(stackFieldActions
+                ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         Button save = new Button(this);
         save.setAllCaps(false);
         save.setText(fa ? "ذخیره Override" : "Save Override");
         styleProfileAction(save, ProfileActionStyle.PRIMARY);
         save.setOnClickListener(v -> saveField(field, input, card));
-        actions.addView(save, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (stackFieldActions) {
+            actions.addView(save, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            actions.addView(save, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
 
         Button reset = new Button(this);
         reset.setAllCaps(false);
@@ -1393,8 +1402,15 @@ private TextView title() {
                 : (fa ? "پیش‌فرض امن" : "Safe Default"));
         styleProfileAction(reset, ProfileActionStyle.SECONDARY);
         reset.setOnClickListener(v -> resetField(field, card));
-        actions.addView(reset, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (stackFieldActions) {
+            LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            resetParams.topMargin = dp(6);
+            actions.addView(reset, resetParams);
+        } else {
+            actions.addView(reset, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
         card.addView(actions);
 
         if (cloneMode && field.safeDefault != null) {
