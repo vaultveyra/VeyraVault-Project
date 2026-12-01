@@ -534,6 +534,29 @@ assert "ProfileRuntimeStatusStore.read(context, packageName, userId).exists" in 
 field_card = editor.split("private View buildFieldCard(", 1)[1].split(
     "private Button locationPresetButton()", 1
 )[0]
+configured_layer = editor.split("private String configuredLayerSummary(", 1)[1].split(
+    "private Button locationPresetButton()", 1
+)[0]
+for marker in (
+    "This Clone setting: Explicit Safe Default",
+    "This Clone setting: No override; inherits Global or Safe Default",
+    "This Clone setting: Clone override",
+    "Configured Global setting: Not configured; Safe Default is used.",
+    "Configured Global setting: Explicit Safe Default",
+    "Configured Global setting: ",
+    "current.isInvalid(field.key)",
+    "Invalid Clone value is ignored",
+    "Invalid Global value is ignored",
+):
+    assert marker in configured_layer, f"Configured-layer source label missing: {marker}"
+assert "configuredLayerSummary(field, current, storedValue, state)" in field_card
+assert "card.addView(configuredLayer)" in field_card
+assert "Effective: " in field_card and "Source: " in field_card, (
+    "The independently displayed effective value and source must remain visible."
+)
+assert "saveField(field, input, card)" in field_card, "Saving must remain the only Clone override mutation."
+assert "setCloneSafeDefault(field, card)" in field_card, "Explicit Clone Safe Default action must remain intact."
+
 for marker in (
     "private void styleProfileInput(EditText input)",
     "private void styleProfileCheckBox(CheckBox check)",
