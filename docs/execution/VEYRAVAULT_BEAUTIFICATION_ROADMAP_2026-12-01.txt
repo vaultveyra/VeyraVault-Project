@@ -717,3 +717,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_RENAME_DEVICE_PROFILE_FORM_POLISH_2026-12-01.txt.
 - Evidence: spec commit c7ce48d6f8d868f1e869213e60b4a85992ee73ef / blob e5e27cd841835906276790c471c65be1fb2c1c5d; source commit 30f3023f863bd29452fc9ead2486702372fd8352 / blob 86a399b730b79e38ac71f55c6f529cf62845ace9; test commit 8977a92b2d456dc0b67ebab32c49ff1cfebb546d / blob 449744928374e376854e4ed44c118fa482b13ab5.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation pending.
+
+
+65. GLOBAL ENVIRONMENT INPUT 48DP TOUCH TARGET — 2026-12-01
+- Add an explicit 48dp minimum height to the shared GlobalEnvironmentActivity input style, covering device metadata and Global Locale/Time Zone fields.
+- Preserve semantic colors, 14sp typography, existing padding, single-line policy, field ordering and all persistence/runtime behavior.
+- Extend scripts/test_global_environment_persistence_ui_contract.py with scoped assertions.
+- Specification: docs/execution/VEYRAVAULT_GLOBAL_ENVIRONMENT_INPUT_TOUCH_TARGET_2026-12-01.txt.
+- Evidence: spec commit 4e07c56e4b9229d67fc18419c97381845f203bc5; source commit 928adc702a8e157f22c5bbb2ee5c0f0b6155bc6c; contract commit 3fbda9aa0ba284cb2786eee0e07ced3a0c6e434a; checklist commit 7b94afee09c6dcb51062953f364b78d9f4dacac0.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD readback and contract execution, CI/build, rendered screenshots and TalkBack/device validation remain pending.
