@@ -104,25 +104,25 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         metadataCard.addView(enableGlobal);
 
         brandEt = new EditText(this);
-        brandEt.setHint("Brand (e.g. samsung)");
+        brandEt.setHint(fa ? "برند (مثلاً samsung)" : "Brand (e.g. samsung)");
         brandEt.setText(config.brand);
         styleEnvironmentInput(brandEt);
         metadataCard.addView(brandEt, environmentInputParams());
 
         modelEt = new EditText(this);
-        modelEt.setHint("Model (e.g. SM-S928B)");
+        modelEt.setHint(fa ? "مدل دستگاه (مثلاً SM-S928B)" : "Model (e.g. SM-S928B)");
         modelEt.setText(config.model);
         styleEnvironmentInput(modelEt);
         metadataCard.addView(modelEt, environmentInputParams());
 
         countryEt = new EditText(this);
-        countryEt.setHint("Country ISO (us, de, ae, tr, gb)");
+        countryEt.setHint(fa ? "کد کشور ISO (us, de, ae, tr, gb)" : "Country ISO (us, de, ae, tr, gb)");
         countryEt.setText(config.countryIso);
         styleEnvironmentInput(countryEt);
         metadataCard.addView(countryEt, environmentInputParams());
 
         simOpEt = new EditText(this);
-        simOpEt.setHint("SIM MCC/MNC (e.g. 310260 for US T-Mobile)");
+        simOpEt.setHint(fa ? "کد اپراتور سیم‌کارت MCC/MNC (مثلاً 310260)" : "SIM MCC/MNC (e.g. 310260 for US T-Mobile)");
         simOpEt.setText(config.simOperator);
         styleEnvironmentInput(simOpEt);
         metadataCard.addView(simOpEt, environmentInputParams());
@@ -369,8 +369,10 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         EditText input = new EditText(this);
         input.setSingleLine(true);
         input.setTextSize(15f);
-        input.setHint(locale ? "e.g. en-US, fa-IR, de-DE"
-                : "e.g. America/New_York, Asia/Tehran, UTC");
+        input.setHint(locale
+                ? (fa ? "نمونه برچسب زبان: en-US، fa-IR، de-DE" : "e.g. en-US, fa-IR, de-DE")
+                : (fa ? "نمونه منطقه زمانی IANA: America/New_York، Asia/Tehran، UTC"
+                      : "e.g. America/New_York, Asia/Tehran, UTC"));
         styleEnvironmentInput(input);
         card.addView(input);
         if (locale) globalLocaleEt = input;
