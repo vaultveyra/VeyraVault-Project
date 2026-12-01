@@ -1,0 +1,37 @@
+VEYRAVAULT ACCENT TEXT CONTRAST AND NAVIGATION LABEL LEGIBILITY — 2026-12-01
+
+Authority and scope
+- Target repository: vaultveyra/VeyraVault-Project
+- Target branch: feat/veyra-vault-product-foundation
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. Do not modify main.
+- This is a focused shared visual-system correction based on current source and a mathematical contrast audit.
+
+Observed defects
+1. UiPalette.accent() is #245CF7 in light mode and #6D91FF in dark mode; accentSurface() is #E4E9FF light and #25336E dark. Measured normal-text contrast is 4.41:1 light and 4.02:1 dark, below WCAG AA 4.5:1.
+2. Actual text call sites use accent foreground on accentSurface in ProfileDocumentEditorActivity scope label, VpnStatusActivity inactive-state chip, PermissionsActivity exact-clone chip, and SecurityLockActivity operation status. Therefore the contrast issue is not theoretical or icon-only.
+3. Shared five-tab bottom navigation labels are set to 10sp. The text is width-constrained and end-ellipsized, while the touch target is 60dp and accessible contentDescription carries the full label. Raise only the visible label to 11sp as a conservative legibility improvement without changing item width, order, routes, or target size.
+
+Planned implementation
+- Update UiPalette accent foregrounds to contrast-safe values:
+  - Light #1D4ED8, dark #9CB2FF.
+  - Keep accentSurface unchanged.
+- Synchronize values/colors.xml primary_blue and values-night/colors.xml primary_blue with those exact values.
+- Preserve onAccent, accentSurface, all semantic status colors, secondary/tertiary accents, page/surface/text tokens and all other palette roles.
+- Raise BaseActivity shared bottom-navigation label from 10sp to 11sp. Keep single-line, weighted width, END ellipsis, accessibility label, 60dp min height, selected state and click routing unchanged.
+- Extend scripts/test_ui_palette_text_contrast_contract.py to read the Java accent pair, require resource synchronization, and enforce >=4.5:1 accent-on-accentSurface for both themes. Preserve existing muted/success checks.
+- Extend scripts/test_shared_bottom_navigation_visual_contract.py to assert the visible label uses 11sp while retaining all existing invariants.
+
+Explicit non-goals / safety
+- No layout redesign, navigation order/destination change, icon recolor beyond the shared accent token, state/Engine/profile/security/permission/CloneStore/session/credential/VPN/network behavior change.
+- No persistence, manifest, dependency or Gradle changes.
+- No claim of visual verification from source edits alone.
+
+Acceptance criteria
+- Spec is committed and fetched back before implementation.
+- UiPalette and both Android color resource files agree exactly for light/dark accent.
+- Mathematical WCAG AA contrast of accent foreground on accentSurface is >=4.5:1 in both themes.
+- Shared navigation label is 11sp; 5 destinations, order, weighted layout, end ellipsis, contentDescription, 60dp touch target, selection and click behavior remain protected by source contract.
+- Update the two existing focused Python contracts; do not create duplicate contracts.
+- Fetch every changed source/test file back from GitHub after writes.
+- Append result and explicit validation boundary to the master beautification checklist and roadmap.
+- Status remains IMPLEMENTED_NOT_VERIFIED until tests execute and Android build/screenshots/device checks pass.
