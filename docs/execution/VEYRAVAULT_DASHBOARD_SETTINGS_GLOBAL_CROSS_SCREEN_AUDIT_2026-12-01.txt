@@ -1,0 +1,45 @@
+VEY RAVA VAULT DASHBOARD SETTINGS GLOBAL ENVIRONMENT CROSS-SCREEN AUDIT
+Date: 2026-12-01
+Status: SOURCE_AUDIT_COMPLETE_IMPLEMENTATION_NOT_REQUIRED
+
+Scope and source snapshots
+- SettingsHubActivity.java blob 60239fa5eba073ca14002c41f343d64a028788a5
+- DashboardActivity.java blob 6f3b968dc5c3120c5f2c79a13e721fdd06b467f4
+- GlobalEnvironmentActivity.java blob ce9f4df34d4896c1efbb47e118a7d2f2c8005bed
+
+Cross-screen design findings
+1. Shared visual tokens
+- All three screens use UiPalette for page, surface, border, accent, primary and muted text colors.
+- All three use BaseActivity dp sizing and shared Veyra action styles where applicable.
+- No hard-coded color divergence or separate theme palette was found in the inspected screen construction.
+
+2. Settings Hub
+- Root uses 20dp horizontal and 18dp top spacing.
+- Expand/collapse category headers are focusable/clickable and minimum 56dp high, with selected state, localized expand/collapse accessibility descriptions and descendant visibility updates.
+- Destination rows are focusable/clickable and minimum 76dp high; icon is 48dp; row description and directional chevron are localized.
+- Future Backup/Restore is clearly identified as disabled/future, not represented as a working feature.
+- No source-backed geometry/accessibility defect identified.
+
+3. Dashboard
+- ScrollView uses fillViewport and clipToPadding=false; content has consistent 16dp horizontal spacing.
+- Brand and title hierarchy is consistent; Tehran and New York clock cards lead the page.
+- Host device, actual VPN/network observation, Global metadata and effective Clone profile are separate labelled summaries.
+- Clone registry counts are loaded asynchronously; failures display unavailable state rather than invented zero.
+- Summary/action cards use shared semantic palette and sufficient internal padding; action rows contain 44dp icon targets plus 12dp vertical padding, giving a practical row target above 48dp, and remain focusable/clickable with descriptions.
+- No source-backed reason for speculative UI change identified.
+
+4. Global Environment
+- Uses same UiPalette and spacing language; sections are grouped into semantic cards.
+- Three interactive location switches now have explicit 48dp minimum height.
+- Coordinate fields are single-line and typed; reset action has 48dp minimum; save action uses shared Veyra primary style.
+- Clone override -> Global profile -> safe system default precedence is explicitly explained in UI copy.
+- No source-backed visual defect identified.
+
+Decision
+- No production code change from this audit. Preserve live clock, real host/VPN observation, asynchronous registry semantics, profile precedence and disabled future backup disclosure.
+- This is a source audit, not screenshot verification.
+
+Verification gaps
+- No test contract execution, Android build, CI, screenshot capture, accessibility scanner or physical-device validation performed.
+- All three pages remain IMPLEMENTED_NOT_VERIFIED until evidence is collected in Light/Dark x Persian/English.
+- Next: page inventory and source audit for remaining secondary pages; then run tests/build and visual matrix when GitHub workflow/site access is available.
