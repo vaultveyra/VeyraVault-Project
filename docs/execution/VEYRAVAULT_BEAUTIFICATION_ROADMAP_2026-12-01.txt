@@ -477,7 +477,7 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Use the validated display-name fallback in the lower target summary; preserve packageName/getSpaceNumber identity.
 - Preserve map gestures, city/manual coordinate selection, profile precedence, selection gating, async save/reset, hook synchronization and Engine outcome semantics.
 - Specification: docs/execution/VEYRAVAULT_LOCATION_RESPONSIVE_MAP_AND_CONTROLS_2026-12-01.txt.
-- Evidence: SetLocationActivity final 87bc3afa07302320dd7ce9260d3635543538ce51; location contract 5f8e2cb50a1d7d55ada2ba8783b568e087a6b612; spec implementation record 7b0963178e684b20b66359f7fb9336d7ac7b057e.
+- Evidence: SetLocationActivity final blob before import correction 87bc3afa07302320dd7ce9260d3635543538ce51; final ScrollView import source commit 5ba955abc8eb838d56d67b1ff51bb0e1d8806b81 / blob 91efdac5d898d53064fb16b19522f1d1099c1d23; final location contract commit 856cc881aabd6e54a477d031f55788349ea3ae10 / blob b36cb2204913be2a398fceaf6eecc41e17e48013; spec implementation record 7b0963178e684b20b66359f7fb9336d7ac7b057e.
 - Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, layout screenshots, TalkBack or physical-device validation claimed.
 
 
