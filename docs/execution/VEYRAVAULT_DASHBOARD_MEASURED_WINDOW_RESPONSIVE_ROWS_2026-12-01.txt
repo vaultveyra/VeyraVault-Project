@@ -1,0 +1,46 @@
+VEYRA VAULT — DASHBOARD MEASURED-WINDOW RESPONSIVE ROWS
+Date: 2026-12-01
+Workstream: Phase 2 / Dashboard split-screen and responsive composition
+Status: SPEC_RECORDED
+
+## Source-backed finding
+
+DashboardActivity currently decides whether Tehran/New York clock cards and Clone/Space statistics cards stack by reading DisplayMetrics.widthPixels during onCreate. This is the physical display width, not necessarily the Dashboard Activity's measured content width. In split-screen/freeform windows, the app may be narrower than the display while the two rows remain in the roomy horizontal layout. Neither row currently reflows when the window is resized after onCreate.
+
+## Intended implementation
+
+1. Preserve the existing 380dp compact threshold and fontScale >=1.25 rule, but evaluate width from the measured Dashboard content viewport:
+   root.getWidth() minus root.getPaddingLeft() and root.getPaddingRight().
+2. Use display width only as an initial pre-measurement fallback, not as the authoritative responsive width.
+3. Add a width-change-only OnLayoutChangeListener to the measured Dashboard root. Ignore height-only changes and unmeasured zero width.
+4. When usable content width <=380dp OR fontScale >=1.25, stack the existing Tehran and New York clock card View instances vertically, with the existing 8dp vertical gap and MATCH_PARENT widths.
+5. When usable content width >380dp AND fontScale <1.25, restore the existing equal-weight horizontal clock pair and 10dp logical start gap.
+6. Apply the same measured-window decision to the existing Clone and Space statistics cards; preserve their order, equal weights, 8dp vertical gap / 10dp horizontal start gap and existing layout behavior.
+7. Extract a helper that moves the same two View instances between vertical/horizontal LinearLayout arrangements. Do not recreate clock cards, TextClock widgets, registered date-refresh tasks, statistics cards or count TextViews.
+8. Trigger a single shared reflow for both rows when the Dashboard root width changes. Change orientation and child LayoutParams only when compact/roomy mode actually changes.
+9. Preserve the IANA time zones, live 12/24-hour TextClock formats, date-refresh lifecycle, asynchronous strict Clone registry count read, unavailable/error state, profile summary, card order and five-tab navigation.
+10. Extend scripts/test_dashboard_clocks_device_info_contract.py to assert measured usable content width, display-metrics fallback only, width-only listener behavior, both row helper call sites, view-instance reuse and preserved clocks/count data paths.
+
+## Constraints / non-goals
+
+- This is a layout-only change. Do not change Dashboard data collection, network lookup, Engine/status checks, security gating, profiles or persistence.
+- Do not change system VPN/network state, public IP disclosure, date/time-zone source, Clone registry, Clone IDs, sessions, accounts, credentials or other saved data.
+- Keep Android minSdk 21 compatibility with standard View.OnLayoutChangeListener and LinearLayout APIs.
+- Keep PR #4 open, Draft, unmerged and based on main. Do not modify main, merge/close PR, or run workflow_dispatch.
+
+## Acceptance criteria
+
+1. Both clock and statistics rows use the same measured usable Dashboard content width and 380dp/fontScale thresholds.
+2. displayMetrics.widthPixels is used only for initial pre-measurement fallback.
+3. The root listener reacts to width changes only; height-only layout changes do not reflow.
+4. Both rows reflow when entering/leaving split-screen width without recreating their child Views.
+5. Existing child order, horizontal weights, vertical spacing, live clocks, date refresh, async counts and unavailable states are retained.
+6. Add source-contract assertions for the new responsive decision and preserved data/behavior.
+7. Fetch DashboardActivity, its source contract, this specification, master beautification checklist and roadmap back from GitHub after changes.
+8. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head Android build/CI, split-screen screenshots, large-font screenshots, TalkBack and physical-device validation are actually performed.
+
+## Work tracking
+
+- SPEC_RECORDED: this specification is committed and fetched back before implementation.
+- NOT STARTED: Dashboard measured-width and resize reflow source/contract changes.
+- NOT VERIFIED: test execution, exact-head build/CI, split-screen screenshots, TalkBack and physical-device validation.
