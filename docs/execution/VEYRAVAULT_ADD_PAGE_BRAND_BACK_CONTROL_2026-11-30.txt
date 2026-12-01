@@ -237,3 +237,42 @@ TEST PLAN
 
 ROLLBACK
 Revert only this Add card presentation/accessibility change, the new local vector, and corresponding test assertions. Do not reset app data, CloneStore, reservations, accounts, sessions, preferences or Engine state.
+
+
+IMPLEMENTATION RECORD — ADD APP GRID CARD SELECTION / ACCESSIBILITY POLISH — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Changes:
+- Replaced tint-only card selection with appCardBackground(selected): semantic surface/accentSurface fill, 18dp corners, 1dp neutral border and 2dp accent selected border.
+- Added local ic_vv_state_selected vector and display it as an 18dp decorative marker at the logical top/end of the app icon frame only for selected cards in batch mode.
+- Preserved the app-provided 54dp icon frame and existing grid cell sizing/margins.
+- App labels now support up to two centered lines, 12sp, 32dp minimum label height and end ellipsis.
+- Cards are focusable and expose View selected state plus localized content descriptions for selected/unselected batch state or the single-app add action. Icon and selected marker are decorative; the card carries the spoken description.
+- batchSelected remains the selection source of truth. Toggle/re-render, cancel clearing, selected count, batch confirmation, single Clone action and AsyncCloneProvisionRepository flow remain unchanged.
+
+GitHub commits:
+- Specification addendum: d507006e2ceafe0ef42c781ccacbc428d3714399.
+- Master checklist spec-first record: f8fb751aa12bbf94e1245783d7424e5141e7743e.
+- AddAppActivity presentation patch: 6c59a0b2c1197f5a19088509b0269280e7006500.
+- Selected-state vector: 0ede965290afb1ce500c37b3cd90c566324ecf30.
+- Premium design contract: 4f5d06ceed666c9ed455306d94305cd2210d4ae7.
+- Picker UI contract: 932244ed3b1787979177c04040729908b18f6db8.
+
+Exact GitHub readback:
+- PASS: selected and unselected semantic card surfaces/borders are present.
+- PASS: local vector is referenced only when selected; logical END placement is used.
+- PASS: 54dp app icon frame is retained.
+- PASS: two-line label, 32dp minimum height and ellipsis are present.
+- PASS: localized card descriptions, focusability and selected state are present; decorative marker has no content description.
+- PASS: batchSelected toggle, re-render, clone coordinator call and previous picker/provisioning assertions remain present.
+- PASS: worker-only PackageManager discovery, adaptive 1–4 column grid, chunked 18-item rendering and reservation -> Engine install -> commit ordering remain in source.
+- These are GitHub source readback checks only. Python test execution, Android compilation, instrumentation, screenshots and device verification have NOT been performed.
+
+Verification outstanding:
+- [ ] Execute test_add_app_premium_design_contract.py and test_add_app_picker_ui_contract.py.
+- [ ] Execute Add async persistence contract and full source-contract suite at exact HEAD.
+- [ ] Exact-head CI, Android build/instrumentation, API 21/27 compatibility.
+- [ ] Day/Night x Persian/English screenshots, narrow width, increased font scale and accessibility review.
+- [ ] Release APK/signing audit and physical device validation.
+- Add remains IMPLEMENTED_NOT_VERIFIED, not VERIFIED.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profiles or Engine state modified.
