@@ -1,0 +1,38 @@
+VEYRAVAULT SPACES CLONE TILE LABEL HIERARCHY — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Improve the visual hierarchy and legibility of app names beneath Clone icons in the Spaces grid, especially where the available label width is narrow and names wrap to two lines.
+
+Observed source condition
+- MainActivity.buildCloneCell creates the Clone display-name TextView (nameTv).
+- The label is currently 12sp, uses UiPalette.textSecondary, permits two lines and ellipsizes overflow.
+- Clone display names are primary identification content, while the nearby overflow affordance is secondary.
+- The cell and its launch/configuration actions already have accessible descriptions and click handling.
+
+Requirement
+- Keep the Clone display-name label at 12sp.
+- Change only its text role from UiPalette.textSecondary to UiPalette.textPrimary so the app identity has appropriate visual priority in both Day and Night themes.
+- Add 2dp line spacing to improve readability when a name wraps.
+- Preserve the existing two-line maximum, END ellipsis, gravity, width weight, minimum-width behavior, label text and Clone identity.
+- Preserve the existing cell dimensions, icon loading, badge, launch click path, overflow target, configuration sheet action and accessibility descriptions.
+
+Constraints / non-goals
+- Do not change CloneStore, Clone identity, packageName, userId, Space number, profile values, Engine behavior, launch orchestration, persistence, accounts, credentials, sessions, tokens, cookies, media, permissions, VPN/network or security behavior.
+- Do not add package enumeration, network/remote assets, bitmap decoding, blocking work or new dependencies to Spaces rendering.
+- Do not alter global typography or other screens.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches, or dispatch workflows manually.
+- PR #4 must remain open, Draft and unmerged.
+
+Acceptance criteria
+1. MainActivity.buildCloneCell nameTv retains 12sp, maxLines(2), END ellipsis, existing layout weight and gravity.
+2. nameTv uses UiPalette.textPrimary(getApplicationContext()) and setLineSpacing(dp(2), 1f).
+3. Existing Clone launch, overflow/configuration, icon, badge and accessibility markers remain intact.
+4. Extend scripts/test_spaces_cards_ui_contract.py with scoped source assertions for the label styling and retained constraints.
+5. Update the master beautification checklist and roadmap with unique continuation identifiers BD and 48; preserve all historical entries.
+6. Read back the spec before implementation and read back all changed files at the final exact feature-branch HEAD.
+7. Status must remain IMPLEMENTED_NOT_VERIFIED until the Python contract, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are actually evidenced.
+
+Validation boundary
+This specification records a narrowly scoped UI-only improvement. Source readback is not a test execution or visual/device verification.
