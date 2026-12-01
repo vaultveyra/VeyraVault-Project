@@ -1,0 +1,62 @@
+VEYRAVAULT — STAGE 8.51 LOCK-ORDER MODEL FIX SPECIFICATION
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main. Do not modify main.
+
+1. FAILURE RECORD
+- Exact current-head Actions run: #46654457540.
+- Event: workflow_dispatch.
+- Tested commit: f7cdd25870d0247df5e670d0ff423f80e248fe1a.
+- Build job: Build and audit unsigned APK.
+- First failed step: step 11, "Test Stage 8.51 Package Manager lock-order source audit and bounded fixture".
+- Stage 8.51 ran five tests: four passed, one failed.
+- Exact assertion in scripts/test_stage_8_51_package_manager_lock_order.py line 165:
+  self.assertEqual(outcomes, [False, False])
+  Actual value: [True, False].
+- The previous Stage 8.52 fixture correction was present on this head, but Stage 8.52 occurs after Stage 8.51 and was skipped by fail-fast shell behavior. Therefore its correction has not yet been executed in CI.
+
+2. ROOT CAUSE — SYNTHETIC TWO-THREAD MODEL
+- File: scripts/test_stage_8_51_package_manager_lock_order.py, current blob feedc661165c0aae8bfcea0700ea894777c38ab2.
+- Function: run_opposing_order_fixture(timeout=0.35).
+- Both workers acquire opposite first locks, synchronize at rendezvous, and then attempt the other worker's lock with a timeout.
+- Current code immediately releases the second lock if acquired and then exits the try block; finally releases the first lock immediately after the timed acquisition returns.
+- This releases one worker's first lock as soon as its second-lock attempt times out. The opposite worker can then acquire that now-free lock before its own timed acquisition expires. Thus [True, False] is possible and is the observed result.
+- The test's intended invariant is to hold both first locks until both reverse-order second-lock attempts have completed. Only then should either worker release its first lock. A second barrier after recording each acquisition outcome is needed to enforce that invariant.
+- This is a deterministic synchronization flaw in the Python test harness; it does not prove or disprove an actual production deadlock by itself.
+
+3. SOURCE AUDIT CONTEXT
+- scripts/prepare_workspace.py audit_package_manager_lock_order(workspace) is a read-only source audit of the pinned Package Manager lock nesting.
+- Synthetic FIXTURE models installPackageAsUser -> mInstallLock -> installPackageAsUserLocked -> mPackages, uninstallPackageAsUser -> mInstallLock -> mPackages, and deleteUser -> mPackages -> uninstallPackageAsUser. The bounded two-thread model illustrates the opposing mPackages -> mInstallLock / mInstallLock -> mPackages order.
+- Do not change the pinned Engine source, production lock order, or audit assertions as part of this test-fixture fix.
+
+4. APPROVED MINIMAL IMPLEMENTATION
+Modify only scripts/test_stage_8_51_package_manager_lock_order.py:
+- In run_opposing_order_fixture(), create a second threading.Barrier(2), e.g. attempts_finished = threading.Barrier(2).
+- After each worker stores acquired_second[index] and releases second only if it unexpectedly acquired it, make each worker wait at attempts_finished before leaving the try block and entering finally.
+- This keeps the first lock held by each worker until both second-lock attempts have returned, preventing the first timed-out worker from releasing its first lock early and allowing the other acquisition to succeed.
+- Use a bounded timeout for the second barrier (e.g. timeout * 3) and preserve error capture and finally release behavior so fixture threads always terminate.
+- Keep requested events, initial rendezvous, time-bounded acquisitions and all five tests. Keep the expected result [False, False] and the consistent-order expectation [True, True].
+- Do not add sleeps, increase timeouts as a substitute for synchronization, suppress exceptions, weaken assertions, or mark the test as skipped.
+
+5. VERIFICATION / ACCEPTANCE
+- Fetch the edited test file back from GitHub and inspect the exact code and blob SHA.
+- Confirm only scripts/test_stage_8_51_package_manager_lock_order.py changes in the implementation commit.
+- Confirm structurally that both workers wait at the second barrier after writing acquired_second and before finally releases their first locks.
+- Run the exact five-test Stage 8.51 script on GitHub Actions. Require opposing order [False, False], consistent order [True, True], and all source-contract tests to pass.
+- Then allow the same workflow to continue to Stage 8.52; require all six Stage 8.52 tests to pass, including the baseline and untracked-writer negative fixture.
+- Inspect Stage 8.53 and all following contract tests, Android instrumentation, API 21/API 27 smoke tests, source audit, Release build and APK audit. Do not claim later stages passed just because Stage 8.51 passes.
+- Signing/artifact is separate and only exists if unsigned build and isolated signing job succeed.
+- Keep Stage 8.51/8.52 as IMPLEMENTED_NOT_VERIFIED until exact-head execution passes. Runtime deadlock/race claims remain separate and unverified.
+
+6. SAFETY / NON-GOALS
+- Test-fixture-only change to scripts/test_stage_8_51_package_manager_lock_order.py.
+- No changes to scripts/prepare_workspace.py, workflow YAML, pinned Engine source, Android application source, Engine runtime, CloneStore, reservation journal, profiles, accounts, credentials, sessions, tokens, cookies, media, VPN, network, permissions or app data.
+- No force-push, merge, rebase, cherry-pick or main write. PR #4 remains OPEN + DRAFT + UNMERGED.
+- This test correction improves determinism of a synthetic model; it does not establish global deadlock freedom or prove a production runtime defect.
+
+7. ROLLBACK
+Revert only the second barrier addition/wait in scripts/test_stage_8_51_package_manager_lock_order.py. No production or persisted-data rollback.
+
+8. STATUS
+SPEC_RECORDED. Implementation pending. Exact-head Actions re-run required after implementation and checklist record.
