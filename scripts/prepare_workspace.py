@@ -1869,10 +1869,10 @@ def main():
     harden_clone_cleanup_semantics(WORKSPACE)
     harden_worker_process_map_cleanup(WORKSPACE)
     audit_process_manager_pid_list_lock_ownership(WORKSPACE)
-    audit_process_manager_call_graph(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
     harden_account_manager_token_user_scope(WORKSPACE)
     harden_account_manager_id_inventory(WORKSPACE)
+    audit_process_manager_call_graph(WORKSPACE)
     disable_remote_log_upload(WORKSPACE)
 
     gradlew_path = os.path.join(WORKSPACE, "gradlew")
