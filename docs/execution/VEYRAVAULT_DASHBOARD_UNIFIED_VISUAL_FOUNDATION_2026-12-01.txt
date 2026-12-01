@@ -78,3 +78,11 @@ Next action after readback: inspect exact-head Dashboard/theme/test sources, the
 - Extend scripts/test_dashboard_clocks_device_info_contract.py to assert both exact correct patterns and reject the previous shared pattern.
 - Do not change data/repository/runtime/Engine/network/CloneStore/security behavior.
 - This is an identified source defect and planned patch; Dashboard remains IMPLEMENTED_NOT_VERIFIED until current-head CI/build and four-way screenshots are available.
+
+
+14. IMPLEMENTATION RESULT — 2026-12-01
+- Updated DashboardActivity.clockCard(): 24-hour format is now "HH:mm:ss"; 12-hour format is now "h:mm:ss a". Existing TextClock instance, explicit Asia/Tehran / America/New_York zones, city labels, date formatters and refresh lifecycle remain unchanged.
+- Updated scripts/test_dashboard_clocks_device_info_contract.py to assert both correct patterns and reject the previous incorrect 24-hour pattern.
+- GitHub readback confirmed source blob SHA 766e4bf6750db2b1505ef132d7ffd8100a267f17 and test blob SHA f470ba023727e14bf608b86735a4532bb27f2484.
+- Exact branch HEAD after these changes: db0eb6fe3c2f44ca1f23e081e56cee1fa10a3393. Targeted source readback assertions passed. The Python contract itself has not yet been executed on GitHub Actions or a local checkout; no build or screenshot evidence exists for this HEAD.
+- Dashboard remains IMPLEMENTED_NOT_VERIFIED; do not check VERIFIED.
