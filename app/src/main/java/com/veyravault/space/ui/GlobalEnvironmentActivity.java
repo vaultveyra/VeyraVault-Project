@@ -207,7 +207,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         globalLatitudeEt.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                 | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
-        globalLatitudeEt.setHint("Global latitude (-90 to 90)");
+        globalLatitudeEt.setHint(fa ? "عرض جغرافیایی سراسری (از ‎-90 تا 90)" : "Global latitude (-90 to 90)");
         styleEnvironmentInput(globalLatitudeEt);
         locationCard.addView(globalLatitudeEt, environmentInputParams());
 
@@ -216,7 +216,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         globalLongitudeEt.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                 | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
-        globalLongitudeEt.setHint("Global longitude (-180 to 180)");
+        globalLongitudeEt.setHint(fa ? "طول جغرافیایی سراسری (از ‎-180 تا 180)" : "Global longitude (-180 to 180)");
         styleEnvironmentInput(globalLongitudeEt);
         locationCard.addView(globalLongitudeEt, environmentInputParams());
 
