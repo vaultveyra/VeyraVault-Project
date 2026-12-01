@@ -22,6 +22,16 @@ status_instrumentation = Path(
 ).read_text(encoding="utf-8")
 
 assert "registerCloneProfileLifecycleCallback(this)" in vault
+assert "boolean lifecycleCallbackRegistered" in vault
+assert vault.index("Engine.doOnCreate(this)") < vault.index(
+    "Engine.registerCloneProfileLifecycleCallback(this)"
+)
+assert "Engine.getProfileLifecycleDiagnostic()" in vault
+assert "if (lifecycleCallbackRegistered)" in vault
+assert 'Log.i(TAG, "Clone lifecycle callback registered for host process "' in vault
+assert 'Log.e(TAG, "Clone lifecycle callback registration failed for host process "' in vault
+assert "safeHostProcessName()" in vault
+assert "ProcessUtils.currentProcessName(this)" in vault
 assert vault.index("ProfileStore.migrateLegacyLocationSettings(this)") < vault.index(
     "Engine.registerCloneProfileLifecycleCallback(this)"
 )
