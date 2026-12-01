@@ -669,3 +669,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACE_GMS_CHIP_TOUCH_TARGET_2026-12-01.txt.
 - Evidence: spec commit 3ed0ee33df5c0198fac4ef7b72ea098ebf9c6084 / blob 82523d2291b77552ea2e9c9155b1c6e2c04b352a; MainActivity blob b67aac900868225a3c903c88e7b14578c596bcee; Spaces contract commit 34e1d7171e8835091c5fa7c7a971e8ff80d84f2e / blob bb6fac407985c11f5a92c6ec7ea5c6901b18a128; master checklist append commit 125fd3ce533a627aa6eaa493c2de77a39aea856d.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-commit source readback confirms production code and contract assertions; Python execution, CI/build, rendered screenshots, TalkBack and physical-device validation pending.
+
+
+60. SPACES CONTRACT INDENTATION REPAIR AND CONTROL TARGET AUDIT — 2026-12-01
+- Remove accidental single-space indentation from twelve module-level assignments in the Spaces Python contract.
+- Preserve all source assertions; no production code changes.
+- Audit confirms Space header chevron has a 48dp target through its clickable/focusable localized parent; Clone overflow is 48dp and localized; Clone launch icon is 64dp and localized. No further size changes warranted without visual evidence.
+- Specification: docs/execution/VEYRAVAULT_SPACES_CONTRACT_INDENTATION_REPAIR_2026-12-01.txt.
+- Evidence: spec commit ccc4be32c29adbe26a007eba5a4bdeb227087f9e / blob 120b63ae355384ad13293d6a18923dd5b46480e9; test commit f00a673c24e3261780bb321de0b028ac53d05056 / blob 36da50321b8c1810a42d896a64ad2d872a103b0c; checklist append commit a09907e57a891d875c6f171d167ec72944cca32d.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation pending.
