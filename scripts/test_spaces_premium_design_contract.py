@@ -97,3 +97,20 @@ print("PASS: Spaces has the new brand header, Global Profile shortcut and shared
 print("PASS: real Space cards, canonical IDs, collapse persistence and strict async refresh are preserved.")
 print("PASS: GMS, launch, Clone settings, provisioning and uninstall flows remain routed through existing queues/repositories.")
 print("PASS: no package enumeration, network fetch, bitmap decode or blocking work was added to screen creation.")
+
+
+# Space disclosure and Clone overflow controls use the shared bundled vector icon language.
+assert 'chevron.setImageResource(R.drawable.ic_vv_nav_chevron_down)' in main
+assert 'chevron.setRotation(collapsed ? 0f : 180f)' in main
+assert 'header.setMinimumHeight(dp(48))' in main
+assert 'header.setContentDescription(fa' in main
+assert 'overflowIcon.setImageResource(R.drawable.ic_vv_nav_more_vertical)' in main
+assert 'new LinearLayout.LayoutParams(dp(48), dp(48))' in main
+assert 'showCloneConfigBottomSheet(item)' in main
+assert 'Options for ' in main and 'item.getSpaceNumber()' in main
+assert 'chevron.setText(collapsed ? "⌄" : "⌃")' not in main
+assert 'dots.setText("⋮")' not in main
+more_icon = (root / "drawable/ic_vv_nav_more_vertical.xml").read_text(encoding="utf-8")
+assert 'android:width="24dp"' in more_icon and 'android:height="24dp"' in more_icon
+assert 'android:pathData=' in more_icon
+print("PASS: Spaces disclosure and Clone overflow use accessible, theme-aware bundled vector controls.")
