@@ -1,0 +1,37 @@
+VEY RAVAULT PROFILE FIELD HELP DIALOG READABILITY — 2026-12-01
+ITEM 74 — SPECIFICATION FIRST
+
+Initial status: NOT STARTED.
+
+Purpose
+Improve the readability, scrolling behavior and accessibility of the Profile Field Help dialog while preserving every existing field explanation and diagnostic detail.
+
+Audited baseline
+- showFieldHelp() assembles a bilingual detail string containing field meaning, effective value, value source, status, capability, validation, field key, adapter, API support, privacy class, readback method, limitation, editability and current Clone/Global scope.
+- The dialog currently uses AlertDialog.Builder.setMessage(details.toString()), leaving body typography, line spacing, long-content scrolling and body accessibility presentation to the default message widget.
+- The dialog title and Close/متوجه شدم action are localized.
+
+Required implementation
+1. Preserve every detail row, its order, localized labels, value formatting and Clone/Global scope text exactly.
+2. Replace the default message presentation with an explicit ScrollView containing a TextView; retain AlertDialog title and localized positive Close button.
+3. Give the body TextView 13sp text, UiPalette.textPrimary(), 1.15f line spacing with 3dp extra spacing, and 12dp padding on all sides.
+4. Use a semantic editorSurface(UiPalette.surfaceSecondary(this)) background for the body container, preserving Day/Night palette behavior.
+5. Give the ScrollView a bounded height based on available screen height (62% of screenHeightDp, clamped to 240–520dp) and MATCH_PARENT width, so long diagnostic content scrolls without making the dialog exceed the usable viewport.
+6. Mark the body TextView and ScrollView focusable for keyboard/accessibility navigation; provide a localized content description for the body identifying it as detailed field help.
+7. Keep all dialog strings and controls Persian/English localized. Do not invent status colors or change the meaning of status/API/privacy/limitation text.
+8. Extend scripts/test_profile_document_editor_contract.py with scoped assertions for preserved detail rows, scroll container, body typography/palette/spacing, bounded height, focusability and localized description.
+
+Safety constraints
+- No changes to field resolver, effective value, source, status, capability, validation, API support, privacy classification, adapter, readback, limitation, Clone/global precedence, ProfileDocument, ProfileStore, repositories, CloneStore, Engine, runtime application, permissions, VPN/network, accounts, sessions, credentials, tokens, cookies or persisted data.
+- No changes to main. PR #4 must remain open, Draft, and unmerged.
+- Source assertions do not prove rendered dialog appearance, actual scroll interaction or TalkBack behavior.
+
+Acceptance criteria
+- Exact source readback confirms all existing detail rows and ordering remain.
+- Body is a bounded, scrollable, bilingual, accessible, Day/Night semantic surface.
+- Contract assertions cover the dialog presentation without weakening existing checks.
+- Exact-HEAD readback confirms source, contract, specification, checklist and roadmap.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, scroll interaction, TalkBack and physical-device validation.
+
+Implementation record
+NOT STARTED.
