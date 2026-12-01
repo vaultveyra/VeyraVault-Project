@@ -455,3 +455,15 @@ W.1 SETTINGS BACKUP PLACEHOLDER STATUS IMPLEMENTED — 2026-12-01
 - [ ] Release APK/signing audit and final physical-device validation.
 - Settings remains [I] IMPLEMENTED_NOT_VERIFIED; no [V] assigned.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No backup/restore or user-data operations added.
+
+
+X. PROFILE EDITOR CONFIGURED VS EFFECTIVE SOURCE CLARITY — SPEC FIRST — 2026-12-01
+- [S] Source review: editor shows effective value/source/status, but local Clone configured state is not separately labeled from an inherited preview.
+- [ ] Clone cards explicitly label a stored local Override, INHERIT_GLOBAL/no override, or explicit SAFE_DEFAULT state.
+- [ ] Global cards explicitly label the configured Global value or Not configured.
+- [ ] Keep effective value/source/status visible and independent from configured-layer text.
+- [ ] Extend source-contract assertions for all localized state branches and ensure presentation-only behavior.
+- [ ] Read back implementation/test/spec/checklist at exact PR HEAD.
+- [ ] Execute focused Python tests, Android build, four-state visual matrix and runtime preservation tests before VERIFIED.
+- No resolver precedence, profile data, persistence, runtime, CloneStore, session/account, Engine or ID/reservation changes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
