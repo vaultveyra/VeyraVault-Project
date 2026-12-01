@@ -469,3 +469,32 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: ProfileDocumentEditorActivity 4de67a502d5be19ab00eaaec4f4ea2b7da7b2b11; SecurityLockActivity bddf759fbab274be409d7267b377858ad9bdc1b8; GlobalEnvironmentActivity c3ecb3b791bba3d6cfc38213a41660295e1e5def; profile contract 913ec8510abbb2f18e64f89c503529e0b63df177; visual contract c90d02f260872c8aaf8f8155f78d65dcd07b6b09; checklist append 993a4bd1a15691b5703ec252d5bab6212708f691; implementation record c53510a49780843fb3c71cc0af41dad8f8c22240.
 - Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, responsive screenshots, TalkBack or physical-device validation is claimed.
 - Runtime persistence, CloneStore, Engine, permissions, VPN/network, credentials and app data remain unchanged.
+
+
+38. LOCATION MAP + CONTROL PANEL RESPONSIVE LAYOUT — 2026-12-01
+- PHASE 2 / Location detail: use a measured responsive content container below the existing Clone-aware detail header. Keep the existing MapView outside the controls ScrollView; stack in narrow/short layouts and place map/control panel side-by-side when measured width is sufficient.
+- Use measured usable width only; skip zero widths and height-only changes. Normal threshold 600dp; large-font threshold 760dp when fontScale >=1.25. Reuse the same map/control view instances; keep map dominant and make all controls vertically scrollable.
+- Use the validated display-name fallback in the lower target summary; preserve packageName/getSpaceNumber identity.
+- Preserve map gestures, city/manual coordinate selection, profile precedence, selection gating, async save/reset, hook synchronization and Engine outcome semantics.
+- Specification: docs/execution/VEYRAVAULT_LOCATION_RESPONSIVE_MAP_AND_CONTROLS_2026-12-01.txt.
+- Evidence: SetLocationActivity final 87bc3afa07302320dd7ce9260d3635543538ce51; location contract 5f8e2cb50a1d7d55ada2ba8783b568e087a6b612; spec implementation record 7b0963178e684b20b66359f7fb9336d7ac7b057e.
+- Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, layout screenshots, TalkBack or physical-device validation claimed.
+
+
+
+39. COMPATIBILITY REPORT STATUS-CARD HIERARCHY — 2026-12-01
+- PHASE 2 / Compatibility: replace flat text rows with separate key/status/detail cards. Preserve raw OK/INFO/WARNING statuses and CheckItem order; use success/accent/warning semantic palettes respectively.
+- Add a non-interactive status chip and one accessible, focusable/non-clickable card description; keep detail wrapping and 15dp surface family.
+- Preserve CompatibilityManager collection, EngineOperationQueue, error/loading state, Per-Clone navigation and the limitation footer.
+- Specification: docs/execution/VEYRAVAULT_COMPATIBILITY_REPORT_STATUS_CARD_HIERARCHY_2026-12-01.txt.
+- Evidence: CompatibilityReportActivity final blob 1e6ca0105027e27473acb389dc118402e88e142b; secondary-detail contract 0e3f877d8bc6406bb30b8e82c730382cd0f57cc5; spec implementation record 7383d504ae5f402c93d6526705be4089dfddd678.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, exact-head Android build/CI, locale/theme screenshots, TalkBack or physical-device validation claimed.
+
+
+
+40. PERMISSIONS + PER-CLONE COMPATIBILITY ADJACENT-PAGE AUDIT — 2026-12-01
+- PHASE 2 / Permissions and Clone diagnostics: exact-head source readback confirms Permissions remains read-only, distinguishes host Android grants from Clone metadata, uses non-clickable semantic information cards and preserves identity validation/async failure guards.
+- Per-Clone diagnostics keeps strict asynchronous registry read, EngineOperationQueue report generation and Share readiness guard.
+- No new source change was justified; retain the existing permission visual implementation.
+- Evidence: PermissionsActivity 2c2eefbfd5632a38dd05eb03e494032afae1dff2; AppCompatibilityDiagnosticsActivity 89d5cbca533b1e4be9478c8177b284a36edc9f69; Settings/detail contract ede8989ee86e0dc3096584355731c98d5e444eb7.
+- Status: EXISTING_IMPLEMENTATION_READBACK_ONLY. No test execution, device screenshot, TalkBack or permission-state runtime validation claimed.
