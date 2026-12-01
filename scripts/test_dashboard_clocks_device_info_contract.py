@@ -1,6 +1,8 @@
 from pathlib import Path
 
-source = Path("app/src/main/java/com/veyravault/space/ui/DashboardActivity.java").read_text(encoding="utf-8")
+ui = Path("app/src/main/java/com/veyravault/space/ui")
+source = (ui / "DashboardActivity.java").read_text(encoding="utf-8")
+base = (ui / "BaseActivity.java").read_text(encoding="utf-8")
 
 # Live clocks must use platform TextClock with explicit IANA zones, not hard-coded strings.
 assert "new TextClock(this)" in source
@@ -39,10 +41,18 @@ assert "Build.VERSION.RELEASE" in source
 
 # Preserve asynchronous registry-backed counts and all existing dashboard destinations.
 assert "AsyncCloneRepository.getInstance(getApplicationContext()).loadClones(" in source
-assert "DashboardActivity.this,MainActivity.class" in source
-assert "DashboardActivity.this,AddAppActivity.class" in source
-assert "DashboardActivity.this,VpnStatusActivity.class" in source
-assert "DashboardActivity.this,SettingsHubActivity.class" in source
+# Dashboard delegates the five destinations to BaseActivity's shared navigation.
+assert 'createVeyraBottomNavigation(fa, "dashboard")' in source
+navigation = base.split("protected View createVeyraBottomNavigation(", 1)[1].split(
+    "private void addVeyraNavItem(", 1)[0]
+for destination in (
+    "DashboardActivity.class",
+    "MainActivity.class",
+    "AddAppActivity.class",
+    "VpnStatusActivity.class",
+    "SettingsHubActivity.class",
+):
+    assert destination in navigation, f"Shared Dashboard navigation is missing {destination}"
 
 print("PASS: Dashboard city clocks use live platform TextClock with Tehran/New York time zones.")
 print("PASS: City-date refresh tasks are scheduled only while Dashboard is resumed.")
