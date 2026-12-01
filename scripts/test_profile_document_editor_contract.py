@@ -902,3 +902,61 @@ assert "updateSearchCount(matchedCount, fieldIndex.size())" in lazy_search
 assert "searchEmpty.setVisibility(searching && matchedCount == 0 ? View.VISIBLE : View.GONE)" in lazy_search
 assert "FIELD_CARDS_PER_BATCH = 4" in editor
 assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
+
+
+# Profile editor loading, scope header and summary panel remain truthful and theme-aware.
+loading_surface = editor.split("private void showLoading()", 1)[1].split(
+    "private void addEditorHeader()", 1
+)[0]
+assert "LinearLayout loadingPanel = new LinearLayout(this);" in loading_surface
+assert "loadingPanel.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));" in loading_surface
+assert "loadingPanel.setContentDescription(fa" in loading_surface
+assert "android.widget.ProgressBar loadingProgress = new android.widget.ProgressBar(this);" in loading_surface
+assert "loadingProgress.setIndeterminate(true);" in loading_surface
+assert "در حال خواندن و اعتبارسنجی تنظیمات…" in loading_surface
+assert "Loading and validating profile fields…" in loading_surface
+assert "loadingPanel.addView(loadingProgress" in loading_surface
+assert "loadingParams.topMargin = dp(8);" in loading_surface
+
+profile_header = editor.split("private void addEditorHeader()", 1)[1].split(
+    "private enum ProfileActionStyle", 1
+)[0]
+assert "VeyraVault" in profile_header
+assert "populateResponsiveHeaderActions(headerActions, fa);" in profile_header
+assert "scope.setContentDescription(cloneMode" in profile_header
+assert "تنظیمات اختصاصی Clone" in profile_header
+assert "VeyraVault Global Settings" in profile_header
+assert "TextView readyStatus = new TextView(this);" in profile_header
+assert "اطلاعات پروفایل آماده ویرایش است؛ اعمال Runtime جداگانه بررسی می‌شود." in profile_header
+assert "Profile data is ready to edit; Runtime application is verified separately." in profile_header
+assert "این وضعیت تأیید اعمال Runtime نیست." in profile_header
+assert "this does not verify Runtime application." in profile_header
+assert "locationHookLoaded" not in profile_header
+
+# The ready state is gated by the existing required asynchronous profile loads.
+load_gate = editor.split("private void finishLoadIfReady()", 1)[1].split(
+    "private void buildEditor()", 1
+)[0]
+assert "!cloneLoaded || !globalLoaded || !registryLoaded || !runtimeStatusLoaded" in load_gate
+
+profile_summary = editor.split("private void addSummary(", 1)[1].split(
+    "private View metricCard(", 1
+)[0]
+assert "LinearLayout summaryPanel = new LinearLayout(this);" in profile_summary
+assert "summaryPanel.setBackground(editorSurface(UiPalette.surface(this)));" in profile_summary
+assert 'fa ? "خلاصه تنظیمات پروفایل" : "Profile configuration summary"' in profile_summary
+assert "نمای کلی مقادیر ذخیره‌شده و فیلدهای قابل تنظیم؛ نه تأیید اعمال Runtime." in profile_summary
+assert "Overview of saved values and configurable fields; not Runtime verification." in profile_summary
+assert "summaryPanel.addView(summaryTitle);" in profile_summary
+assert "summaryPanel.addView(summarySubtitle);" in profile_summary
+assert "summaryPanel.addView(metrics);" in profile_summary
+assert "root.addView(summaryPanel, summaryParams);" in profile_summary
+assert "configuration.screenWidthDp <= 360" in profile_summary
+assert "configuration.fontScale >= 1.25f" in profile_summary
+assert "saved++" in profile_summary and "configurable++" in profile_summary and "review++" in profile_summary
+assert "ProfileFieldRegistry.ApplyStatus.NOT_TESTED" in profile_summary
+assert "ProfileFieldRegistry.ApplyStatus.UNSUPPORTED" in profile_summary
+assert "ProfileFieldRegistry.ApplyStatus.FAILED" in profile_summary
+assert "card.setMinimumHeight(dp(76));" in editor
+assert "FIELD_CARDS_PER_BATCH = 4" in editor
+assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
