@@ -706,3 +706,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_DESTRUCTIVE_ACTION_CONFIRMATION_UI_CONTRACT_2026-12-01.txt.
 - Evidence: spec commit 85ed77c8ec4c396b930c0feb38727057042801bb / blob ed0236e3f039634e96a836b819c06b514a7de0eb; test commit 67c88373602fdf2d0450739cf14818a86ad34c97 / blob a96e15cf72e766fa5b75a1e812b3b8d984b3fb71; checklist commit d3ebbd7d543b94e3c0c1b1e9d92169e0914d9a9f.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation pending.
+
+
+64. RENAME AND PER-CLONE DEVICE PROFILE FORM POLISH — 2026-12-01
+- Localize the Rename field hint and save action; enforce single-line entry and a 48dp minimum input height.
+- Reduce per-Clone device profile form padding for compact screens; set brand/model fields to single-line and 48dp minimum height.
+- Replace the premature "Saved Device Profile" title with neutral editable-profile wording.
+- Preserve all current values, presets, trimming/empty validation, rollback on persistence failure, repository upsert and refresh behavior.
+- Add source-contract assertions for visual requirements and persistence invariants.
+- Specification: docs/execution/VEYRAVAULT_RENAME_DEVICE_PROFILE_FORM_POLISH_2026-12-01.txt.
+- Evidence: spec commit c7ce48d6f8d868f1e869213e60b4a85992ee73ef / blob e5e27cd841835906276790c471c65be1fb2c1c5d; source commit 30f3023f863bd29452fc9ead2486702372fd8352 / blob 86a399b730b79e38ac71f55c6f529cf62845ace9; test commit 8977a92b2d456dc0b67ebab32c49ff1cfebb546d / blob 449744928374e376854e4ed44c118fa482b13ab5.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation pending.
