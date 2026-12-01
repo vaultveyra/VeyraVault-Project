@@ -1,0 +1,65 @@
+VEY RAVA VAULT — PENDING RESERVATIONS STATE-CHIP VISUAL REFINEMENT
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+
+STATUS
+SPEC_RECORDED. No application source changes are authorized until this specification is fetched back and read.
+
+1. USER INTENT
+Continue the product-wide VeyraVault redesign by giving Pending Clone ID Reservations a clearer, premium, consistent visual hierarchy. The screen must make the three Engine observations instantly distinguishable without changing reservation safety or implying that an ID is safe to release without a fresh check and explicit confirmation.
+
+2. EXACT BOUNDED SCOPE
+- app/src/main/java/com/veyravault/space/ui/PendingReservationsActivity.java
+- scripts/test_secondary_detail_visual_system_contract.py
+No other production files, workflow triggers, dependencies, resources, or persistence files are in scope.
+
+3. CURRENT SOURCE FINDING
+- The screen already uses the shared VeyraVault detail header, semantic elevated cards, localized explanatory text, a real asynchronous reservation read, and Engine-queued state inspection.
+- Each reservation card currently distinguishes ABSENT / INSTALLED / UNKNOWN mainly through paragraph color and explanatory copy. There is no compact, explicit state label, so the state is slower to scan in a list.
+- UiPalette already provides paired Light/Dark success, warning, and error foreground/surface roles. Reuse those; do not introduce literal colors.
+
+4. APPROVED VISUAL CHANGE
+- Add one non-interactive, localized state chip to each reservation card, placed after the exact packageName + virtual user ID identity and before the detailed explanation.
+- ABSENT: label “تأیید شد: نصب نیست” / “CONFIRMED ABSENT”; use UiPalette.success() and UiPalette.successSurface().
+- INSTALLED: label “نصب‌شده؛ رزرو حفظ می‌شود” / “INSTALLED — RESERVED”; use UiPalette.warning() and UiPalette.warningSurface().
+- UNKNOWN (including any unhandled enum state): label “نامشخص؛ رزرو مسدود است” / “UNKNOWN — BLOCKED”; use UiPalette.warning() and UiPalette.warningSurface().
+- Chip must be a plain TextView, not clickable, focusable only as appropriate for readable content, with compact horizontal/vertical padding, rounded background, 1dp semantic border, and wrap-content width. It must not look like a button or offer an action.
+- Keep the detailed explanation below it, with existing state semantics and localized copy.
+- Preserve the existing manual Release button only for ABSENT. It remains a warning/destructive-style action and must never appear for INSTALLED or UNKNOWN.
+- Keep the existing top-level loading/error/empty/final status and refresh action. Do not imply that the chip is a permanent guarantee; it represents the most recent read-only observation and release still rechecks Engine immediately before persistence.
+
+5. FUNCTIONAL / SAFETY NON-GOALS
+Do not change:
+- AsyncCloneRepository.loadPendingReservations(), EngineOperationQueue scheduling, Engine.getCloneInstallState(), generation guards, lifecycle handling, or error reporting.
+- ABSENT / INSTALLED / UNKNOWN state classification, release eligibility, confirmation dialog, fresh Engine recheck, or repository.releaseReservationAfterEngineAbsence(...).
+- CloneStore, reservation journal, packageName, virtual userId, Clone identity, Engine install/uninstall behavior, accounts, credentials, sessions, tokens, cookies, media, app-private data, profile data, permissions, VPN, network, location, manifest, preferences, or startup.
+- No automatic release, automatic repair, uninstall, registry mutation, or fabricated status.
+- No bottom navigation on this detail screen.
+- No remote assets, new libraries, expensive animation, or main-thread I/O.
+
+6. REGRESSION CONTRACT
+Extend only scripts/test_secondary_detail_visual_system_contract.py to assert:
+- A dedicated state-chip renderer exists and is used by addReservationRow().
+- Each of ABSENT / INSTALLED / UNKNOWN maps to the exact localized label and correct semantic foreground/surface pair.
+- The chip has rounded semantic border/background, compact dp padding, and no click listener or action callback.
+- The chip is placed between the package/user identity and detailed explanatory text.
+- The existing release button remains guarded by item.engineState == ABSENT.
+- Existing confirmation + fresh Engine recheck + release-after-absence markers remain unchanged.
+- Existing loading, read failure, empty state, async queue and generation guards remain unchanged.
+Do not weaken or remove any existing assertion.
+
+7. ACCEPTANCE
+- Each reservation row exposes a quickly scannable, bilingual state chip in both Light and Dark through UiPalette.
+- The exact package name and virtual user ID remain visible.
+- Explanatory copy remains and continues to clarify the observed state.
+- Only ABSENT displays the manual release action.
+- The release path still requires user confirmation and a fresh Engine ABSENT observation immediately before releasing.
+- Focused source contract is structurally updated and fetched back. Full test execution, exact-head CI/build, four-way screenshots and device evidence remain separately required; until then status is IMPLEMENTED_NOT_VERIFIED at most.
+
+8. ROLLBACK
+Revert only the state-chip helper/call-site and the associated focused contract assertions. Do not revert or alter reservation state, repository, Engine, confirmation, or persisted data behavior.
+
+9. GOVERNANCE
+Work only on feat/veyra-vault-product-foundation. Keep PR #4 OPEN + DRAFT + UNMERGED, base main. Do not modify main, merge, rebase, force-push, or rewrite history.
