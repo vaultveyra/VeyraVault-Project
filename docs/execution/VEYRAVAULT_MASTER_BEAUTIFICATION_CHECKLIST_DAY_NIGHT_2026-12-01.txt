@@ -601,7 +601,7 @@ X.7.2 READBACK RESULT — 2026-12-01
 X.8 WORKER ALLOCATION / REUSE / PROCESS-DEATH SOURCE AUDIT — 2026-12-01
 [S] Reviewed pinned Engine BProcessManagerService.startProcessLocked: active ProcessRecord lookup is scoped by package-derived virtual UID + target processName; normal path reuses the existing live record/Worker when available.
 [S] Reviewed getUsingBPidL: chooses the first currently unoccupied :pN slot from the running host process list; it does not intentionally steal a live Worker; pool exhaustion returns no slot.
-[S] Reviewed ProcessRecord client config and Binder-death cleanup: package/user/process identity is carried into Worker initialization; death removes active ProcessRecord mappings and proc cmdline metadata.
+[S] Reviewed ProcessRecord client config and Binder-death path: package/user/process identity is carried into Worker initialization; Binder death removes PID-list entry and proc cmdline metadata, BUT a composite-key mismatch may leave the outer process-map entry stale for nonzero virtual users (see X.9 / Stage 8.46 section 24).
 [S] Identified explicit-bpid restart path as a separate race/validation scenario; source review does not prove all Binder-death, stale process-list or OEM timing outcomes.
 [S] Confirmed each distinct target process can require its own Worker and each Worker owns its own process-local callback list; same live Worker reuse does not imply a fresh Application registration event on every relaunch.
 [S] Recorded evidence limits: registration success is not callback invocation; callback-entry is not current liveness; historical status-store is not worker readiness; no unique bind-attempt correlation ID exists in current trace.
@@ -611,4 +611,18 @@ X.8 WORKER ALLOCATION / REUSE / PROCESS-DEATH SOURCE AUDIT — 2026-12-01
 [ ] Runtime validate first launch, same-worker relaunch, secondary target process, Worker death/restart and distinct package/user identities with correlated registration/callback/readback traces.
 [ ] Verify same-slot reuse never leaks prior Clone locale/time-zone values; confirm actual target process readback.
 Status: SOURCE_REVIEWED. No runtime, test, build or device verification claim.
+Safety: no Engine/Bcore/manifest/Provider lifecycle, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+X.9 P0 PROCESS-MAP COMPOSITE UID CLEANUP MISMATCH — 2026-12-01
+[S] Pinned source confirms mProcessMap outer key = BUserHandle.getUid(userId, appId), while ProcessRecord.buid = appId only and userId is stored separately.
+[S] Pinned source confirms onProcessDie reads mProcessMap.get(record.buid), and killAllByPackageName removes mProcessMap.remove(processRecord.buid); for nonzero userId these keys do not match the composite outer map key.
+[S] killPackageAsUser computes the composite key correctly, confirming inconsistent key usage among cleanup paths.
+[S] Identified plausible stale ProcessRecord/dead Binder reuse risk: normal start reuse checks bActivityThread != null but does not check isBinderAlive() after the stale map lookup. Runtime manifestation NOT reproduced.
+[I] Detailed source evidence, risk boundaries, ownership/dependency checks and regression acceptance criteria recorded in Stage 8.46 section 24.
+[ ] Verify exact Engine dependency/revision actually used by VeyraVault and inspect all consumers of ProcessRecord.buid / AppConfig.buid before any implementation decision.
+[ ] Add/run focused regression tests for userId=0 and userId>0: start, lookup, Binder death, stale-map cleanup, restart/reuse, killAllByPackageName and killPackageAsUser.
+[ ] Runtime prove dead Worker records are absent from both PID list and composite-key map and restart creates a live Worker; check no cross-package/user collision.
+[ ] Decide safe upstream/vendor correction only after dependency ownership and all appId-vs-composite-UID consumers are audited. No vendor lifecycle changes in this audit.
+Status: SOURCE_REVIEWED; P0 INVESTIGATION OPEN; runtime impact NOT VERIFIED.
 Safety: no Engine/Bcore/manifest/Provider lifecycle, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
