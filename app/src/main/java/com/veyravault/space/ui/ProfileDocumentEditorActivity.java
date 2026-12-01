@@ -535,6 +535,7 @@ private TextView title() {
         explanation.setBackground(editorSurface(UiPalette.accentSurface(this)));
         root.addView(explanation);
         root.addView(buildIsolationBoundaryPanel());
+        root.addView(buildLocationProfileSectionIntro());
         root.addView(locationPresetButton());
         root.addView(locationResetButton());
         if (cloneMode) {
@@ -1727,23 +1728,84 @@ private TextView title() {
                 + valueTextForField(field.key, storedValue);
     }
 
+    private View buildLocationProfileSectionIntro() {
+        LinearLayout section = new LinearLayout(this);
+        section.setOrientation(LinearLayout.VERTICAL);
+        section.setPadding(dp(14), dp(12), dp(14), dp(12));
+        section.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+        TextView title = new TextView(this);
+        title.setText(fa ? "پروفایل موقعیت مکانی" : "Location Profile");
+        title.setTextSize(14f);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(UiPalette.textPrimary(this));
+        title.setContentDescription(fa ? "بخش پروفایل موقعیت مکانی" : "Location profile section");
+        section.addView(title, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView note = new TextView(this);
+        note.setText(fa
+                ? "انتخاب شهر، کشور، منطقه و مختصات را به‌صورت یک مجموعه هماهنگ به‌روزرسانی می‌کند. بازنشانی نیز کل مجموعه موقعیت را تغییر می‌دهد."
+                : "Choosing a city updates country, region and coordinates as one coherent profile. Reset also operates on the complete location tuple.");
+        note.setTextSize(12f);
+        note.setTextColor(UiPalette.textSecondary(this));
+        note.setLineSpacing(dp(2), 1f);
+        note.setPadding(0, dp(6), 0, 0);
+        note.setContentDescription(fa
+                ? "راهنمای یکپارچگی مجموعه موقعیت مکانی" : "Location tuple integrity guidance");
+        section.addView(note, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(12);
+        params.bottomMargin = dp(8);
+        section.setLayoutParams(params);
+        return section;
+    }
+
     private Button locationPresetButton() {
         Button button = new Button(this);
         button.setAllCaps(false);
         button.setText(fa ? "انتخاب شهر و همگام‌سازی پروفایل موقعیت" :
                 "Choose City & Sync Location Profile");
+        button.setContentDescription(fa
+                ? "انتخاب شهر از فهرست معتبر و ذخیره مجموعه کامل موقعیت"
+                : "Choose a curated city and save the complete location profile");
+        button.setMinHeight(dp(48));
         styleProfileAction(button, ProfileActionStyle.PRIMARY);
         button.setOnClickListener(v -> {
             List<LocationProfileCatalog.CityProfile> cities = LocationProfileCatalog.all();
             String[] labels = new String[cities.size()];
             for (int i = 0; i < cities.size(); i++) labels[i] = cities.get(i).displayName;
-            new AlertDialog.Builder(this)
+            android.widget.ArrayAdapter<String> adapter =
+                    new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {
+                @Override public View getView(int position, View convertView,
+                                               android.view.ViewGroup parent) {
+                    TextView row = (TextView) super.getView(position, convertView, parent);
+                    row.setTextSize(14f);
+                    row.setTextColor(UiPalette.textPrimary(ProfileDocumentEditorActivity.this));
+                    row.setPadding(dp(14), dp(10), dp(14), dp(10));
+                    row.setMinHeight(dp(48));
+                    row.setBackground(editorSurface(UiPalette.surfaceSecondary(ProfileDocumentEditorActivity.this)));
+                    row.setContentDescription(labels[position]);
+                    return row;
+                }
+            };
+            AlertDialog dialog = new AlertDialog.Builder(this)
                     .setTitle(fa ? "انتخاب شهر معتبر" : "Choose a Curated City")
-                    .setItems(labels, (dialog, which) -> {
+                    .setMessage(fa
+                            ? "یک شهر را انتخاب کنید؛ اطلاعات کشور، منطقه و مختصات با هم ذخیره می‌شوند."
+                            : "Choose a city. Country, region and coordinates are saved together.")
+                    .setAdapter(adapter, (whichDialog, which) -> {
                         if (which >= 0 && which < cities.size()) {
                             saveLocationFields(cities.get(which).fields(), button);
                         }
-                    }).show();
+                    }).create();
+            dialog.show();
+            android.widget.ListView cityList = dialog.getListView();
+            cityList.setDivider(new android.graphics.drawable.ColorDrawable(UiPalette.border(this)));
+            cityList.setDividerHeight(dp(1));
+            cityList.setPadding(dp(6), dp(4), dp(6), dp(4));
+            cityList.setBackground(editorSurface(UiPalette.surface(this)));
+            cityList.setContentDescription(fa ? "فهرست شهرهای معتبر" : "Curated city list");
         });
         return button;
     }
@@ -1754,6 +1816,12 @@ private TextView title() {
         button.setText(cloneMode
                 ? (fa ? "بازنشانی کامل موقعیت به پروفایل سراسری" : "Reset Complete Location to Global")
                 : (fa ? "بازنشانی کامل موقعیت به پیش‌فرض امن" : "Reset Complete Location to Safe Defaults"));
+        button.setContentDescription(cloneMode
+                ? (fa ? "حذف همه تنظیمات اختصاصی موقعیت و پیروی از پروفایل سراسری"
+                        : "Clear all Clone location overrides and inherit the Global profile")
+                : (fa ? "بازنشانی مجموعه کامل موقعیت سراسری به پیش‌فرض امن"
+                        : "Reset the complete Global location profile to safe defaults"));
+        button.setMinHeight(dp(48));
         styleProfileAction(button, ProfileActionStyle.SECONDARY);
         button.setOnClickListener(v -> performMutation(button, callback -> {
             if (cloneMode) repository.clearCloneLocationOverrides(packageName, userId, callback);
