@@ -857,6 +857,9 @@ public class MainActivity extends BaseActivity {
 
     private void showCloneConfigBottomSheet(final CloneStore.CloneEntry item) {
         final BottomSheetDialog sheet = new BottomSheetDialog(this);
+        ScrollView sheetScroll = new ScrollView(this);
+        sheetScroll.setFillViewport(false);
+        sheetScroll.setClipToPadding(false);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.bg_card_rounded);
@@ -872,7 +875,8 @@ public class MainActivity extends BaseActivity {
         btnSetLoc.setTextSize(14f);
         btnSetLoc.setTypeface(Typeface.DEFAULT_BOLD);
         btnSetLoc.setBackgroundResource(R.drawable.bg_pill_blue);
-        btnSetLoc.setPadding(dp(42), dp(22), dp(42), dp(22));
+        btnSetLoc.setPadding(dp(16), dp(12), dp(16), dp(12));
+        btnSetLoc.setMinHeight(dp(48));
         btnSetLoc.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -888,13 +892,15 @@ public class MainActivity extends BaseActivity {
         LinearLayout infoCol = new LinearLayout(this);
         infoCol.setOrientation(LinearLayout.VERTICAL);
         infoCol.setGravity(Gravity.END);
-        infoCol.setPadding(dp(24), 0, dp(24), 0);
+        infoCol.setPadding(dp(8), 0, dp(8), 0);
 
         TextView titleTv = new TextView(this);
         titleTv.setText(item.displayName);
         titleTv.setTextSize(17f);
         titleTv.setTypeface(Typeface.DEFAULT_BOLD);
         titleTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));
+        titleTv.setMaxLines(2);
+        titleTv.setEllipsize(TextUtils.TruncateAt.END);
         infoCol.addView(titleTv);
 
         TextView locSub = new TextView(this);
@@ -917,7 +923,7 @@ public class MainActivity extends BaseActivity {
 
         ImageView iconIv = new ImageView(this);
         AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);
-        topRow.addView(iconIv, new LinearLayout.LayoutParams(dp(88), dp(88)));
+        topRow.addView(iconIv, new LinearLayout.LayoutParams(dp(72), dp(72)));
         root.addView(topRow);
 
         TextView cfgHeader = new TextView(this);
@@ -1024,8 +1030,11 @@ public class MainActivity extends BaseActivity {
             }
         }, true));
 
-        root.addView(actionGrid);
-        sheet.setContentView(root);
+        root.addView(actionGrid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sheetScroll.addView(root, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sheet.setContentView(sheetScroll);
         sheet.show();
     }
 
