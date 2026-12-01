@@ -591,6 +591,24 @@ assert (("Resolved: " in field_card or "مقدار حل‌شده: " in field_car
         and ("Source: " in field_card or "منبع: " in field_card)), (
     "The independently displayed effective value and source must remain visible."
 )
+
+# Effective value and truthful resolver source are separate, readable rows.
+value_source_rows = field_card.split("TextView effectiveText =", 1)[1].split(
+    "TextView configuredLayer =", 1
+)[0]
+assert 'valueTextForField(field.key, effective.value)' in value_source_rows
+assert 'displaySource(effective.source)' in value_source_rows
+assert 'fa ? "مقدار حل‌شده: " : "Resolved: "' in value_source_rows
+assert 'fa ? "منبع مقدار: " : "Value source: "' in value_source_rows
+assert "TextView sourceText = new TextView(this);" in value_source_rows
+assert "effectiveText.setTextSize(12f);" in value_source_rows
+assert "sourceText.setTextSize(11f);" in value_source_rows
+assert "effectiveText.setTextColor(UiPalette.textSecondary(this));" in value_source_rows
+assert "sourceText.setTextColor(UiPalette.textSecondary(this));" in value_source_rows
+assert "effectiveText.setPadding(0, dp(7), 0, dp(3));" in value_source_rows
+assert "sourceText.setPadding(0, 0, 0, dp(8));" in value_source_rows
+assert "card.addView(effectiveText);" in value_source_rows
+assert "card.addView(sourceText);" in value_source_rows
 assert "saveField(field, input, card)" in field_card, "Saving must remain the only Clone override mutation."
 assert "setCloneSafeDefault(field, card)" in field_card, "Explicit Clone Safe Default action must remain intact."
 
