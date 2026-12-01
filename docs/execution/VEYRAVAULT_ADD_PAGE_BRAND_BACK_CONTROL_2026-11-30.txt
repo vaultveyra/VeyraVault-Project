@@ -1,0 +1,60 @@
+54.0.63 IMPLEMENTATION SPEC — ADD (+) PAGE BACK CONTROL AND BRAND SCALE CONSISTENCY
+Date: 2026-11-30
+Status: SPEC_RECORDED. Source changes are prohibited until this spec and the project index/decision records are updated and read back.
+
+USER INTENT
+Continue the product-wide visual redesign so the Add (+) destination shares the same premium brand geometry and vector-icon language as Dashboard and Spaces, while retaining the actual installed-app picker and clone provisioning behavior.
+
+SOURCE FINDING
+- AddAppActivity uses the canonical shield, shared language/quick-lock actions and five-item bottom navigation.
+- Its shield is currently 38x42dp while Dashboard and Spaces use 42x46dp.
+- Its back control is a Unicode text arrow (Persian right arrow / English left arrow), unlike the bundled vector icon language used elsewhere.
+- Existing bundled ic_vv_nav_chevron_right can represent back navigation by using 0-degree rotation in Persian RTL and 180-degree rotation in English LTR.
+
+BOUNDED SCOPE
+1. app/src/main/java/com/veyravault/space/ui/AddAppActivity.java
+2. scripts/test_add_app_premium_design_contract.py
+
+EXACT UI CHANGE
+A. Brand scale:
+- Change the Add page canonical shield ImageView frame from 38x42dp to 42x46dp to match Dashboard and Spaces brand headers.
+- Preserve image scale type, content description, placement, text, spacing and all following controls.
+
+B. Back control:
+- Replace only the Unicode TextView arrow with a FrameLayout 48x48dp touch target containing the existing ic_vv_nav_chevron_right vector at 24x24dp.
+- Tint the icon with UiPalette.accent(context); place it in a restrained rounded semantic surface using UiPalette.accentSurface(context) and UiPalette.border(context).
+- Rotation: Persian RTL uses 0 degrees (chevron points right); English LTR uses 180 degrees (chevron points left).
+- Set explicit focusability and localized content description ("بازگشت" / "Back").
+- Preserve the exact click action finish() and existing logical placement at the trailing edge of the brand header.
+
+C. Design family:
+- Do not impose a new generic page layout. Add remains an app-picker screen with its own hierarchy, search, multi-select and batch action.
+- Keep existing typography, card backgrounds, app icons, loading/retry/empty/error states, responsive grid and bottom navigation unchanged.
+
+ARCHITECTURE / DATA FLOW
+- Presentation-only. No PackageManager, worker, query, filter, selection, provisioning, reservation, Engine, profile, clone identity, uninstall, lock, locale, preference, manifest or persistence changes.
+- Preserve the initial Loading frame before package enumeration; PackageManager enumeration/icon resolution/sorting stay on the existing worker; incremental rendering remains bounded.
+- Preserve single/batch provisioning order: reserve ID -> Engine install -> token-bound registry commit.
+
+SAFETY
+- Work only on feat/veyra-vault-product-foundation. PR #4 remains OPEN + DRAFT + UNMERGED, base main. Do not modify main, merge, force-push or rewrite history.
+- No changes to CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state.
+- No remote assets, network fonts, runtime dependencies, heavy animations or main-thread package work.
+
+ACCEPTANCE
+1. Add brand shield frame is 42x46dp.
+2. Unicode back arrows are removed from AddAppActivity.
+3. Back vector uses ic_vv_nav_chevron_right, 24dp artwork, 48dp target, theme-aware semantic tint/surface/border, explicit focusability and localized content description.
+4. Persian rotation is 0f and English rotation is 180f; back action still calls finish().
+5. Existing Add premium design contract, app-picker contract and async persistence/provisioning contracts remain intact.
+6. Source-contract tests pass; Android build/instrumentation, RTL/LTR + Light/Dark screenshot review, API 21/27 and physical device checks are separately tracked.
+7. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched; no user data modified.
+
+TEST PLAN
+- Extend test_add_app_premium_design_contract.py for brand size, vector resource, rotation, 48dp size, focusability, localized content description and finish() callback.
+- Run test_add_app_premium_design_contract.py, test_add_app_picker_ui_contract.py and test_add_app_dashboard_async_persistence_contract.py.
+- Run all Python source-contract tests and exact-head Android instrumentation when available.
+- Review Add in Persian RTL / English LTR and Light / Dark; verify back arrow direction, header alignment, text scaling, search, selection, batch action and bottom nav.
+
+ROLLBACK
+Revert only the AddAppActivity brand-size/back-control presentation changes and related test assertions. Do not reset app data, CloneStore, reservations, accounts, sessions, preferences or Engine state.
