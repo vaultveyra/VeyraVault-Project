@@ -431,3 +431,13 @@ V.1 VPN STATUS LIFECYCLE REFRESH IMPLEMENTED — 2026-12-01
 - [ ] Release APK and signing audit.
 - VPN remains [I] IMPLEMENTED_NOT_VERIFIED; no [V] assigned.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. Read-only system VPN observation; no network or user data mutation.
+
+
+W. SETTINGS BACKUP PLACEHOLDER STATUS AFFORDANCE — SPEC FIRST — 2026-12-01
+- [S] Exact-source review confirms Backup & Restore is passive and truthfully described as future-only, but visually resembles a standard settings card without a concise status pill.
+- [ ] Add localized passive “Coming soon / به‌زودی” label using semantic secondary surface/text tokens; keep card non-clickable and non-focusable.
+- [ ] Extend Settings visual source-contract assertions for localization, semantic styling, passive behavior and preserved inactive explanatory copy.
+- [ ] Read back implementation/test/spec/checklist at exact PR head.
+- [ ] Execute focused Python contract, exact-head Android build, Day/Night x Persian/English screenshots, narrow-width/font-scale and accessibility review before VERIFIED.
+- No backup/restore implementation, data access, permissions, persistence or profile/runtime behavior changes are permitted.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
