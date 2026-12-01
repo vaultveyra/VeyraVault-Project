@@ -177,12 +177,8 @@ public class SettingsHubActivity extends BaseActivity {
         header.addView(brandLine);
 
         LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(0, dp(16), 0, 0);
-        actions.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        actions.addView(createQuickLockControl(fa), new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        populateResponsiveHeaderActions(actions, fa);
         header.addView(actions);
 
         TextView title = new TextView(this);
@@ -402,7 +398,8 @@ public class SettingsHubActivity extends BaseActivity {
         title.setTextSize(14f);
         copy.addView(title);
         TextView description = bodyText(detail);
-        description.setTextSize(11f);
+        description.setTextSize(12f);
+        description.setLineSpacing(dp(2), 1f);
         description.setPadding(0, dp(4), 0, 0);
         copy.addView(description);
         card.addView(copy, new LinearLayout.LayoutParams(
