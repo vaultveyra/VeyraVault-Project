@@ -136,7 +136,7 @@ public class AppIconNameActivity extends BaseActivity {
 
             LinearLayout labels = new LinearLayout(this);
             labels.setOrientation(LinearLayout.VERTICAL);
-            labels.setPadding(dp(14), 0, dp(8), 0);
+            labels.setPaddingRelative(dp(14), 0, dp(8), 0);
             labels.setGravity(android.view.Gravity.CENTER_VERTICAL);
             labels.addView(createOptionTitle(label));
             TextView note = new TextView(this);
