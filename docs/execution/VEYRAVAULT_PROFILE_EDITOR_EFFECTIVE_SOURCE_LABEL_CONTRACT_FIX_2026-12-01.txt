@@ -1,0 +1,48 @@
+VEYRAVAULT — PROFILE EDITOR EFFECTIVE/SOURCE LABEL CONTRACT FIX
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main. Never modify main.
+
+1. EXACT CI FAILURE
+- Workflow run #46668992709, run number 1697.
+- Event: workflow_dispatch.
+- Tested HEAD: 36aca1df4794ec0db98ace06333fd42ba41258c7.
+- First failed step: Test registry-driven Global and Clone profile editor.
+- Script: scripts/test_profile_document_editor_contract.py.
+- Exact assertion at line 583:
+  assert "Effective: " in field_card and "Source: " in field_card
+- Failure message: The independently displayed effective value and source must remain visible.
+
+2. SOURCE-VERIFIED ROOT CAUSE
+- Production ProfileDocumentEditorActivity.java buildFieldCard() creates a dedicated effectiveText TextView.
+- English label currently reads "Resolved: " followed by valueTextForField(field.key, effective.value), then "Source: " and displaySource(effective.source).
+- Persian label reads "مقدار حل‌شده: " and "منبع: ".
+- Therefore effective value and source are both independently rendered; the test's expected English prefix "Effective: " is stale and does not match the deliberate user-facing label "Resolved: ".
+- The failure is a stale contract expectation, not evidence that the field card omits effective value/source.
+- Do not change production copy merely to satisfy the stale assertion.
+
+3. APPROVED MINIMAL CORRECTION
+Modify only scripts/test_profile_document_editor_contract.py:
+- Update the field-card contract assertion to require the actual bilingual resolved/effective label and source label.
+- Accept the current English "Resolved: " and Persian "مقدار حل‌شده: " label, plus English "Source: " and Persian "منبع: ".
+- Keep the assertion scoped to buildFieldCard().
+- Preserve all configured-layer, invalid-value fallback, per-field capability, validation, status, adapter mapping, API support, privacy class, readback method, Clone historical readback, save/reset/Safe Default, UI styling and accessibility assertions.
+- Do not weaken or remove the independent value/source requirement.
+- Do not modify ProfileDocumentEditorActivity.java or Android instrumentation tests.
+
+4. REQUIRED VERIFICATION
+- Read this spec back from GitHub before implementation.
+- Fetch the edited test after implementation and verify the exact bilingual assertions and unchanged surrounding checks.
+- Verify implementation commit changes exactly scripts/test_profile_document_editor_contract.py.
+- Update the master beautification checklist with run #1697 diagnosis and correction status.
+- Run the workflow on the exact new HEAD; only then can this test be VERIFIED.
+- Inspect all subsequent profile/runtime/clone, UI, persistence, safety, instrumentation, API 21/API 27, source audit, Release APK build/package audit, artifact upload and isolated signing stages.
+- No full test/build success may be inferred from this contract alone.
+
+5. SAFETY / NON-GOALS
+- Test-only change. No production Java/Kotlin, Engine, workflow, runtime or persisted data change.
+- No CloneStore, clones, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media or app data mutation.
+- No force-push, rebase, merge, cherry-pick, branch deletion or main write.
+- PR #4 remains OPEN + DRAFT + UNMERGED.
+- Status until exact-head CI: IMPLEMENTED_NOT_VERIFIED.
