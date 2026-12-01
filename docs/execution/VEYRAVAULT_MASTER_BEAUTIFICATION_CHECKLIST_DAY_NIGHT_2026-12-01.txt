@@ -1439,3 +1439,18 @@ AD. BEAUTIFICATION CONTINUITY AND CHECKLIST INTEGRITY RECONCILIATION — 2026-12
 - Exact PR head SHA was not reliably exposed by the normalized PR response; do not claim exact-head validation or reuse a historical SHA.
 - Status: DOCUMENTATION_AUDIT_RECORDED; existing page statuses remain IMPLEMENTED_NOT_VERIFIED or SOURCE_AUDITED_NOT_VISUALLY_VERIFIED. No page or whole-app beautification is VERIFIED.
 - Next gate: resolve exact current branch head via a reliable GitHub ref/commit query, then execute focused and full contract suites and Android build/CI when available. Keep PR #4 open/draft/unmerged and main untouched.
+
+
+
+AE. ACCENT TEXT CONTRAST + SHARED NAVIGATION LABEL LEGIBILITY — 2026-12-01
+[I] Source audit found actual accent foreground text on accentSurface in ProfileDocumentEditorActivity, VpnStatusActivity, PermissionsActivity and SecurityLockActivity. Existing accent pair measured 4.41:1 light and 4.02:1 dark, below 4.5:1 normal-text AA.
+[I] Spec-first implementation changed only semantic accent foreground: light #1D4ED8, dark #9CB2FF; accentSurface unchanged. Synchronized values/colors.xml and values-night/colors.xml primary_blue resources.
+[I] Independent WCAG calculation: light accent on light accentSurface = 5.55:1; dark accent on dark accentSurface = 5.75:1.
+[I] Shared bottom navigation visible labels raised from 10sp to 11sp. Kept weighted item widths, single-line END ellipsis, full localized contentDescription, 60dp min height, selected state, click routes and five-destination order.
+[I] Extended existing scripts/test_ui_palette_text_contrast_contract.py for Java/resource accent parity and accent-on-accentSurface AA; extended scripts/test_shared_bottom_navigation_visual_contract.py for the 11sp label contract.
+- Spec: docs/execution/VEYRAVAULT_ACCENT_TEXT_CONTRAST_NAV_LABEL_LEGIBILITY_2026-12-01.txt; implementation-status blob 6392092d729864dece8fe7a897005193b77218a4.
+- Source commits: UiPalette eafdea6d6445c827c756df15d9cb7a811ba7a071; BaseActivity 4e2c3392ae9cbe4dfb8a76965076cd3c9e66a139; day colors 7641ff63a82684bf90d6272f6b4cae595502ac13; night colors bd3669762a70396b25f13bf39d5b7d55f159ec4a.
+- Test commits: palette contrast 62cd3044abc473f90481d4988afcc6de856c5420; navigation 11sp  e0cb94c270a753de4eaa8b6e19423cee065a4b60.
+- Exact GitHub readback and structural marker checks: PASS.
+- Python execution, Android build/CI, four-way screenshots, large-font/narrow-width, TalkBack and physical-device validation: NOT RUN.
+- Status: IMPLEMENTED_NOT_VERIFIED. No navigation routing, Engine, profile, security, permission, VPN, CloneStore, session or persisted data behavior changed.
