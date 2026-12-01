@@ -295,3 +295,14 @@ M. SHARED QUICK LOCK HEADER LABEL REVIEW — 2026-12-01
 - Shared control remains [I] IMPLEMENTED_NOT_VERIFIED until exact-head test/build/screenshots are available. No lock/authentication behavior is to be altered.
 - [ ] Execute scripts/test_appearance_preferences_quick_lock_contract.py at exact HEAD and verify build when Actions execution is available.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+N. SHARED QUICK LOCK LABEL WIDTH IMPLEMENTED — 2026-12-01
+- [I] BaseActivity.createQuickLockControl() now gives the Persian/English label WRAP_CONTENT width and height; the previous zero-width weighted child is removed.
+- [I] Existing scripts/test_appearance_preferences_quick_lock_contract.py now asserts intrinsic sizing and rejects the previous weighted width. All prior appearance, language, authentication and navigation assertions remain.
+- Source blob: 09c636136bb15dbb84b4d1de318d9e3a8710bcd0. Test blob: 1c4a2acf67c3376aa7dcc56fea6baa8ea9c806cf.
+- Source/test commit before documentation: d95bfa7aecc82f3b4502ce9bec552c85097d928b. Unified visual spec implementation record: 0d136dce2a7bf11ac8d158cf8cf2b74157bb7082.
+- Targeted source readback assertions passed; the Python test itself has not run. No Android build, screenshot matrix, narrow-width rendering or device verification exists. Keep [I], not [V].
+- [ ] Execute exact-head automated contract and build when Actions execution is available.
+- [ ] Verify Day/Night x Persian/English header row, especially narrow-width fit and no clipping/overlap.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. SecurityManager, PIN/Pattern, lock state and authentication flow unchanged.
