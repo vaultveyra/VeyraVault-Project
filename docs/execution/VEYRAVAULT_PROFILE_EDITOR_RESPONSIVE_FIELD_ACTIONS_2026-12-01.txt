@@ -1,0 +1,52 @@
+VEY RAVA VAULT — PROFILE DOCUMENT EDITOR RESPONSIVE FIELD ACTIONS
+Date: 2026-12-01
+Work item: Beautification checklist item 66
+Status: SPEC_RECORDED
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: KEEP OPEN + DRAFT + UNMERGED; base main.
+
+1. Finding and rationale
+ProfileDocumentEditorActivity.buildFieldCard creates a horizontal action row containing two equally weighted buttons:
+- Save Override / ذخیره Override
+- Use Global / Safe Default / استفاده از Global / پیش‌فرض امن
+Each button has a 48dp minimum height, but both are forced into a 50/50 horizontal split at every width and font scale. The Persian labels and increased system font scale can consume the available width and cause cramped or clipped labels on narrow phones. The screen currently has no responsive orientation rule for this action row.
+
+2. Requirement
+Make only the field-card primary Save and secondary Reset action row responsive:
+- Keep the existing horizontal weighted row for ordinary width and ordinary font scale.
+- Stack the two buttons vertically when screenWidthDp <= 360 OR fontScale >= 1.25.
+- In the stacked layout, each button must use MATCH_PARENT width, retain WRAP_CONTENT height, retain the shared 48dp minimum height, and have a clear 6dp vertical gap.
+- In the horizontal layout, preserve equal weights and existing button order/labels/styles/callbacks.
+- Derive the condition from current Resources Configuration; do not introduce new dependencies, listeners, timers or layout frameworks.
+
+3. Exact scope
+Only:
+- app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java
+- scripts/test_profile_document_editor_visual_contract.py (create only if no existing focused contract covers this layout; inspect repository first)
+- this specification, master beautification checklist and beautification roadmap.
+
+4. Constraints / non-goals
+- UI-only layout change. Do not change field values, validation, resolver precedence, Save Override, Use Global, Safe Default, reset, persistence, repository transactions, async work, location handling or runtime application.
+- Preserve exact Clone identity (packageName + userId), Clone -> Global -> Safe Default precedence, and all current source/capability/readback labels.
+- Do not change ProfileFieldRegistry, ProfileDocument, ProfileDocumentResolver, ProfileStore, CloneStore, Engine, permissions, sessions, accounts, credentials, tokens, cookies, VPN/network or security behavior.
+- Do not change palette colors, typography, button text, action ordering, callback routing, or the shared 48dp minimum target.
+- Do not modify main. Work only on feat/veyra-vault-product-foundation.
+- PR #4 must remain open, Draft, unmerged, based on main.
+- CI/workflow dispatch remains deferred until the user regains GitHub website access. Do not dispatch manually.
+
+5. Acceptance criteria
+A. At screenWidthDp <= 360 or fontScale >= 1.25, field action buttons stack vertically.
+B. Otherwise, field action buttons remain in the current horizontal equal-weight layout.
+C. Stacked buttons are MATCH_PARENT width, WRAP_CONTENT height, with 6dp separation.
+D. Both buttons retain their existing localized labels, styles, 48dp minimum height and exact callbacks.
+E. No other controls or actions change.
+F. Add source-contract assertions for the responsive branch, both layout parameter modes, preserved labels/styles/callbacks, and existing profile safety invariants. Do not weaken existing assertions.
+G. Fetch/read the committed specification before implementation.
+H. Read back source, test, checklist, roadmap and specification at the final exact feature-branch HEAD.
+I. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered screenshots and device evidence are separately available.
+
+6. Verification plan
+- Static source review at exact feature-branch HEAD.
+- Focused Python source-contract test; report as added, not passed, unless executed.
+- CI, APK build, screenshot/rendered UI in Day/Night and Persian/English, large-font/narrow-width, TalkBack and physical-device validation are independent evidence and must not be conflated.
