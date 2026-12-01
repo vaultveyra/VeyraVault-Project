@@ -929,8 +929,9 @@ public class MainActivity extends BaseActivity {
 
         if (item.customDeviceEnabled && !item.deviceModel.isEmpty()) {
             TextView devSub = new TextView(this);
-            devSub.setTextSize(11f);
+            devSub.setTextSize(12f);
             devSub.setTextColor(UiPalette.success(getApplicationContext()));
+            devSub.setLineSpacing(dp(2), 1f);
             devSub.setText((fa ? "پروفایل ذخیره‌شده: " : "Saved profile: ") + item.deviceBrand + " " + item.deviceModel);
             infoCol.addView(devSub);
         }
