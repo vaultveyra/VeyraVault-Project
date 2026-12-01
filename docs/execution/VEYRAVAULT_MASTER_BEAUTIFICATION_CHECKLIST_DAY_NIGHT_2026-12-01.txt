@@ -734,3 +734,17 @@ X.15 IMPLEMENTATION UPDATE — STAGE 8.50
 [ ] Actual Gradle AIDL compile, Android build, instrumentation and runtime Worker restart/race validation.
 Status: IMPLEMENTED_NOT_VERIFIED; no Worker/Binder runtime behavior changed.
 Safety: read-only audit; no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains intended OPEN + DRAFT + UNMERGED; base main.
+
+
+X.16 PACKAGE-MANAGER / WORKER LOCK-ORDER REVIEW — 2026-12-01
+[S] Pinned BPackageManagerService confirms install/uninstall lock order mInstallLock -> mPackages.
+[S] Pinned deleteUser holds mPackages while calling uninstallPackageAsUser, which attempts mInstallLock -> source-confirmed inverse order mPackages -> mInstallLock.
+[S] Source-level deadlock risk established for overlapping deleteUser and install/uninstall operations; no runtime reproduction claimed.
+[S] Related mPackages -> mProcessLock paths observed in uninstallPackageAsUser and Settings.scanPackage; bounded BProcessManagerService review found startProcessLocked performs package lookups before entering mProcessLock, but external callback/re-entry audit remains incomplete.
+[~] Stage 8.46 section 32 records lock evidence, scope, safety boundaries and acceptance criteria.
+[ ] Add read-only source-contract guard for deleteUser/uninstallPackageAsUser lock nesting.
+[ ] Build deterministic bounded two-thread deadlock fixture with latches/timeouts; no real CloneStore or Engine data.
+[ ] Complete cross-service audit of mInstallLock, mPackages, mProcessLock, mPidsSelfLocked, mProcessMap and callbacks.
+[ ] Design and review a safe lock-order correction before implementation; do not patch lifecycle or package-manager locking by guesswork.
+Status: SOURCE_REVIEWED; source risk confirmed, runtime NOT VERIFIED.
+Safety: no production lock/lifecycle change; no CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains intended OPEN + DRAFT + UNMERGED; base main.
