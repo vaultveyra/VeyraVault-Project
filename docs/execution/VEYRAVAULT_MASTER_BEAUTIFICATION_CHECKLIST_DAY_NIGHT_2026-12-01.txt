@@ -1154,3 +1154,22 @@ Status: IMPLEMENTED_NOT_VERIFIED.
 - [ ] Inspect each subsequent profile/runtime/clone, UI, persistence and safety contract; then Room instrumentation, API 21/API 27 tests, source audit, Release dependency audit, APK compilation/package audit and isolated signing.
 - [ ] Do not mark Profile Editor, complete app build, unsigned APK, signed APK or release VERIFIED until exact-head CI evidence passes.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase, force-push, cherry-pick or branch deletion.
+
+
+X.22 PROFILE EDITOR READBACK LABEL CONTRACT — OBSERVED FAILURE AND TEST-ONLY CORRECTION — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+- [x] Inspect exact-head run #46658660854, run #1696, on HEAD 724b575d28c01cd1685a3eeb5160c1ec02ad714c.
+- [x] Verify Stage 8.51 passed 5/5, Stage 8.52 passed 6/6, Stage 8.53 passed, Stage 8.37/8.38 passed, Stage 8.27–8.33 compatibility contracts passed, and typed Profile registry/resolver passed before the profile editor static contract failed.
+- [x] Confirm the previously failing lazy-materializer assertion at line 123 now passed; the first failure moved to line 291.
+- [x] Identify exact stale assertion: scripts/test_profile_document_editor_contract.py expected "Last readback:".
+- [x] Read back ProfileDocumentEditorActivity.java at the exact tested source and verify the actual successful state label is "Last verified readback:", followed by the warning that the record is historical evidence and does not prove the process is still alive.
+- [x] Record doc-first scope, evidence and acceptance in docs/execution/VEYRAVAULT_PROFILE_EDITOR_READBACK_LABEL_CONTRACT_FIX_2026-12-01.txt; spec commit 1907d8036da8233246c9fac9f75fcbcfefcd172c; readback blob 075c53ab8c93a3c4457154ee96f5a5645a0375fe.
+- [x] Remove only the obsolete "Last readback:" assertion from scripts/test_profile_document_editor_contract.py.
+- [x] Preserve "Last verified readback:", the historical-evidence warning, runtimeStatus.current and repository.loadCloneRuntimeStatus assertions.
+- [x] Verify implementation commit 5b76991a254f2441da919adeb276e810e8613220 changes exactly one test file, one deletion and no production code; fetched-back test blob f3eb1374ce5a9e4c87eaed14d72a76c0332435b0.
+- [x] Confirm production ProfileDocumentEditorActivity.java remains unchanged at blob 1277ce6e7a4ad1fd588589cc9466b67369e2c45e.
+- [ ] Run the complete profile editor static contract on the final exact HEAD and require it to pass.
+- [ ] Inspect each subsequent profile/runtime/clone, UI, persistence and safety contract; Room instrumentation; API 21/API 27; source audit; Release dependency audit; unsigned APK compilation/package audit; artifact upload and isolated signing.
+- [ ] Do not claim Profile Editor, complete app build, unsigned APK, signed APK or release VERIFIED until exact-head CI evidence passes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase, force-push, cherry-pick or branch deletion.
