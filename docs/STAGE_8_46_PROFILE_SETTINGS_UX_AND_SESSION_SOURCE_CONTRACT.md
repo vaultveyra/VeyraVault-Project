@@ -431,7 +431,17 @@ STATUS: SOURCE_REVIEWED; runtime proof remains pending.
 - No code changes to Engine/Bcore, Android manifest, Provider, startup timing, callback list, launch gating, retry, Clone identity or persistence are authorized by this audit.
 
 ### Acceptance / next evidence
-- Keep the local source contract asserting `VaultApp.attachBaseContext -> Engine.doAttachBaseContext`, and `VaultApp.onCreate: Engine.doOnCreate -> registerCloneProfileLifecycleCallback`.
+- `scripts/test_profile_runtime_hook_contract.py` now asserts `VaultApp.attachBaseContext -> Engine.doAttachBaseContext`, and `VaultApp.onCreate: Engine.doOnCreate -> registerCloneProfileLifecycleCallback`, while preserving the worker-boundary assertion.
 - Exact-head tests/build must run before runtime collection.
 - Runtime evidence must pair `ENGINE_LIFECYCLE_CALLBACK_REGISTERED` with `VIRTUAL_PROCESS_BEFORE_APP_CREATE` for the same host worker and target package/user/process, followed by resolve/readback and Application lifecycle events.
 - Validate at least two distinct worker slots and a target secondary process when supported; capture evidence from real process logs, not inferred from source.
+
+
+## 22. Implementation record — Worker startup order contract
+
+STATUS: IMPLEMENTED_NOT_VERIFIED.
+
+- Extended `scripts/test_profile_runtime_hook_contract.py` to assert that `VaultApp.attachBaseContext` precedes `onCreate`, Engine attach initialization is present in attachBaseContext, and `Engine.doOnCreate` precedes callback registration in onCreate.
+- Retained the assertion that callback profile mutation is guarded by the exact `:pN` host worker check.
+- This is a local-source regression contract. It does not vendor or dynamically execute upstream Bcore; pinned Engine ordering was separately source-reviewed in section 21.
+- Exact GitHub readback, Python execution, Android build, instrumentation, worker runtime traces and device validation remain pending.
