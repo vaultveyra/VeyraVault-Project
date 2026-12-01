@@ -1452,14 +1452,19 @@ private TextView title() {
         Button save = new Button(this);
         save.setAllCaps(false);
         save.setText(fa ? "ذخیره Override" : "Save Override");
+        save.setContentDescription(fa
+                ? "ذخیره مقدار به‌صورت Override برای فیلد " + displayFieldLabel(field)
+                : "Save an override for the " + displayFieldLabel(field) + " field");
         styleProfileAction(save, ProfileActionStyle.PRIMARY);
         save.setOnClickListener(v -> saveField(field, input, card));
         if (stackFieldActions) {
             actions.addView(save, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         } else {
-            actions.addView(save, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            saveParams.setMargins(dp(2), 0, dp(2), 0);
+            actions.addView(save, saveParams);
         }
 
         Button reset = new Button(this);
@@ -1467,6 +1472,12 @@ private TextView title() {
         reset.setText(cloneMode
                 ? (fa ? "استفاده از Global" : "Use Global")
                 : (fa ? "پیش‌فرض امن" : "Safe Default"));
+        reset.setContentDescription(cloneMode
+                ? (fa ? "حذف Override و پیروی از تنظیم Global برای فیلد " + displayFieldLabel(field)
+                        : "Remove the Clone override and use the Global setting for "
+                                + displayFieldLabel(field))
+                : (fa ? "بازنشانی فیلد " + displayFieldLabel(field) + " به Safe Default"
+                        : "Reset the " + displayFieldLabel(field) + " field to its Safe Default"));
         styleProfileAction(reset, ProfileActionStyle.SECONDARY);
         reset.setOnClickListener(v -> resetField(field, card));
         if (stackFieldActions) {
@@ -1475,8 +1486,10 @@ private TextView title() {
             resetParams.topMargin = dp(6);
             actions.addView(reset, resetParams);
         } else {
-            actions.addView(reset, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams resetRowParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            resetRowParams.setMargins(dp(2), 0, dp(2), 0);
+            actions.addView(reset, resetRowParams);
         }
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1488,6 +1501,9 @@ private TextView title() {
             safeDefault.setAllCaps(false);
             safeDefault.setText(fa ? "انتخاب Safe Default برای همین کلون" :
                     "Use Safe Default for this Clone");
+            safeDefault.setContentDescription(fa
+                    ? "تنظیم Safe Default اختصاصی همین کلون برای فیلد " + displayFieldLabel(field)
+                    : "Set the Clone-only Safe Default for the " + displayFieldLabel(field) + " field");
             styleProfileAction(safeDefault, ProfileActionStyle.TERTIARY);
             safeDefault.setOnClickListener(v -> setCloneSafeDefault(field, card));
             LinearLayout.LayoutParams safeDefaultParams = new LinearLayout.LayoutParams(
