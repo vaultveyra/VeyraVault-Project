@@ -1,7 +1,7 @@
 VEY RAVAULT PROFILE FIELD ACTIONS ACCESSIBILITY POLISH — 2026-12-01
 ITEM 73 — SPECIFICATION FIRST
 
-Initial status: NOT STARTED.
+Status: IMPLEMENTED_NOT_VERIFIED. Specification was committed and read back before implementation.
 
 Purpose
 Improve clarity and accessibility of the three profile-card actions (Save Override, Use Global / Safe Default, and Clone Safe Default) while preserving their existing semantics and responsive layout.
@@ -36,4 +36,10 @@ Acceptance criteria
 - Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, TalkBack and physical-device validation.
 
 Implementation record
-NOT STARTED.
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java — commit b64deee6a1b14b15a1e8bd977910c66dac7355e4.
+- Contract: scripts/test_profile_document_editor_contract.py — commit 053d1d8b1d6c7400613ece7337608470d069be71.
+- Added Persian/English field-aware accessibility descriptions for Save Override, reset-to-Global/Safe-Default, and Clone-only Safe Default.
+- Added symmetric 2dp margins to both horizontal equal-weight actions, yielding a 4dp inter-button gap.
+- Preserved existing visible labels, semantic styles, 48dp minimum target, responsive threshold, stacked full-width layout, 6dp stacked separation, 8dp action-row spacing and all callbacks.
+- No persistence, resolver, precedence or Clone/runtime behavior changed.
+- Contract execution, CI/build, rendered screenshots and TalkBack/physical-device validation have not yet been performed.
