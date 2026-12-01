@@ -1849,3 +1849,15 @@ BL. COMPACT SPACE NUMBER BADGE TYPOGRAPHY — 2026-12-01
 - Evidence: spec blob b0244d53673a4256cfa966c57de48792ef3fda42; MainActivity commit 7a43b20024309c5b9157655b76d946c54a002d33 / blob dcb468a34e3955cf542956b068a89f4c99044447; contract commit 37510098aec4c140cc57699643a97386a370cef6 / blob afa9cba6f6baa11839404e27c06495891f9b4d58.
 - Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered compact/regular RTL/LTR Day/Night screenshots or physical-device validation claimed.
 - No GMS/Engine state, Clone identity/data, profile, persistence, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
+
+
+BM. SPACE HEADER LOGICAL CHIP SPACING — 2026-12-01
+[I] Replaced physical left/right margins on the collapsed clone-count pill with logical start/end margins.
+[I] Replaced physical left/right margins on the GMS chip with logical start/end margins.
+[I] Preserved exact compact/regular dimensions (count 2/8dp; GMS 4/8dp), header child order, preview weighting, GMS state handling and title marginStart.
+[I] This is a direction-semantics cleanup; symmetric spacing values are unchanged and no pixel-level visual change is claimed.
+[I] Extended scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+[I] Specification: docs/execution/VEYRAVAULT_SPACES_HEADER_LOGICAL_CHIP_SPACING_2026-12-01.txt.
+- Evidence: spec blob 3dd02b5dc3903571357083993c44f0e1981dac36; MainActivity commit 6a3884c8870972a99ba8d932bb390c2083fb394f / blob e5eb16a5ddd01ee6f246dcb217a9d95422c08f6b; contract commit 5ce953339cea5633fc93761348ede065247f19f3 / blob 5d8f4684f9972232fd43e411c47825332faeefb3.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, CI/build, rendered RTL/LTR Day/Night screenshots or physical-device validation claimed.
+- No Engine/GMS state, Clone identity/data, profile, persistence, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
