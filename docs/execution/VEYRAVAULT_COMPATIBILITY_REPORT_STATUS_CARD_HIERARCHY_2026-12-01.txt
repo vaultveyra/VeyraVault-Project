@@ -1,0 +1,80 @@
+VEYRA VAULT — COMPATIBILITY REPORT STATUS CARD HIERARCHY
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+
+STATUS
+SPEC_RECORDED. No source or test changes are included in this specification commit.
+
+1. LIVE SOURCE FINDING
+File: app/src/main/java/com/veyravault/space/ui/CompatibilityReportActivity.java
+
+- The current report correctly collects a read-only CompatibilityManager snapshot on EngineOperationQueue and displays truthful host/runtime limitations.
+- Every CheckItem is currently rendered as one TextView containing the uppercased technical key, raw status enum and detail. All three are rendered at one text size/weight, so status and explanatory detail have no separate visual hierarchy.
+- CompatibilityManager.Status is exactly OK, INFO, WARNING. These are evidence labels, not a single Boolean pass/fail. INFO must remain neutral/informational; WARNING must not be presented as a fatal error or as proof of unsupported behavior.
+- Per-Clone diagnostics navigation and the existing explicit limitation footer must remain visible and operational inside the page ScrollView.
+
+2. APPROVED SCOPE
+Presentation-only restructuring of compatibility report rows:
+- app/src/main/java/com/veyravault/space/ui/CompatibilityReportActivity.java
+- scripts/test_secondary_detail_visual_system_contract.py
+
+3. IMPLEMENTATION REQUIREMENTS
+A. Structured report cards
+- Replace the one-TextView report row with a rounded semantic card containing a heading row and a separate natural-wrapping detail TextView.
+- Keep item.key (uppercased with Locale.ROOT) as the primary technical label.
+- Place item.status.name() in a separate compact, non-interactive status chip aligned to the logical end of the heading row; use logical start margin so Persian RTL and English LTR remain correct.
+- Keep item.detail text byte-for-byte/source-identically passed into the detail TextView; do not omit, summarize, soften or invent diagnostic claims.
+- Use theme-aware semantic surfaces, border and 15dp card radius.
+- Status chip semantics:
+  * OK → UiPalette.success() + UiPalette.successSurface().
+  * INFO → UiPalette.accent() + UiPalette.accentSurface().
+  * WARNING → UiPalette.warning() + UiPalette.warningSurface().
+  * The chip is informational and non-clickable/non-focusable; do not make a status imply an action.
+- Preserve readable text hierarchy: bold primary key, slightly smaller supporting detail with natural wrapping and modest line spacing; density-aware padding and consistent card separation.
+- Make the complete card one accessible keyboard/screen-reader item using a content description containing the exact key, status and detail; child labels/chip must not cause duplicate reading. The card is focusable but non-clickable.
+- Preserve ordering from CompatibilityManager.collect, status enum values, and all detail values.
+- Keep a visible loading/error state and current theme-aware page/card surfaces.
+
+B. Behavior preservation
+- Keep CompatibilityManager.collect(getApplicationContext()) and EngineOperationQueue.submit ordering/worker callback.
+- Keep failure message and no-change semantics.
+- Keep the Per-Clone App Diagnostics Button and its current destination.
+- Keep existing footer disclaimer that the report does not certify virtualized third-party app compatibility or session behavior.
+- No CompatibilityManager scan, Engine method, APK/ABI inspection, PackageManager access, permission, VPN/network route, Clone, account/session/token/cookie or app data behavior is changed.
+
+4. REGRESSION CONTRACT
+Extend scripts/test_secondary_detail_visual_system_contract.py (already invoked by build-and-audit workflow) to assert:
+- each successful CheckItem creates a vertical information card with separate heading, key TextView, status chip, and detail TextView;
+- OK/INFO/WARNING map to the exact semantic palette pairs above;
+- chip is non-clickable/non-focusable and uses 12dp rounded bordered surface;
+- logical start margin is used for chip separation;
+- card is focusable, non-clickable and exposes key + status + exact item.detail while child views do not duplicate accessibility;
+- detail uses natural wrapping and readable line spacing;
+- item.detail and item.status.name() remain the source values;
+- existing host snapshot, EngineOperationQueue, Per-Clone diagnostics destination and limitation footer markers remain;
+- the prior one-TextView rendering is removed.
+
+5. AUDIT OF ADJACENT PAGES
+- PermissionsActivity remains a read-only information inventory. Keep exact Clone identity validation, host PackageManager query, clone metadata-only wording, status labels, async worker/generation guard, failure/empty states, semantic card rows, accessible focus and non-clickable behavior.
+- AppCompatibilityDiagnosticsActivity remains a read-only exact-Clone selector/report flow; Clone registry read stays asynchronous, snapshot stays on EngineOperationQueue, and share button remains disabled until a report exists.
+- No source change is authorized for those adjacent pages unless a separately documented, source-backed presentation defect is found.
+
+6. SAFETY / NON-GOALS
+- Do not modify Status enum or CompatibilityManager, diagnostic content, check ordering, scopes, collection threading, Engine queue or failure behavior.
+- Do not imply that host diagnostics prove virtual app compatibility, Engine isolation, session success or permission enforcement.
+- Do not change permissions, network/VPN, CloneStore, Clone IDs, Clone/package/user identity, accounts, credentials, tokens, cookies, media, app-private data, security state or persisted application data.
+- No new library, permission, network call, or direct main-branch change.
+
+7. ACCEPTANCE
+- Light/Dark and Persian/English report rows share the VeyraVault semantic detail-card family.
+- Technical key, truthful evidence level and diagnostic detail are visually distinct and readable.
+- Screen reader receives one complete, non-actionable card per CheckItem.
+- The contract script and exact source readback pass; exact-head CI/build/emulator evidence is required before VERIFIED.
+- Until those results exist, status cannot exceed IMPLEMENTED_NOT_VERIFIED.
+
+8. ROLLBACK
+Rollback only report-row card construction and local status chip styling plus focused contract assertions. Never roll back or change diagnostic source data, queueing, scope, limitations, or Engine behavior.
+
+PR #4 remains OPEN + DRAFT + UNMERGED; base main.
