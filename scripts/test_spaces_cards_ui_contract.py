@@ -74,3 +74,23 @@ assert "showCloneConfigBottomSheet(item)" in clone_cell
 assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell
 assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell
 print("PASS: Clone tile names use primary semantic text and readable two-line spacing without changing tile actions or identity.")
+
+
+# Clone Space-number badge remains theme-aware and legible over the app icon.
+badge_start = clone_cell.index("        TextView spaceBadge = new TextView(this);")
+badge_end = clone_cell.index("        FrameLayout.LayoutParams badgeLp", badge_start)
+badge = clone_cell[badge_start:badge_end]
+for marker in (
+    "spaceBadge.setText(String.valueOf(item.getSpaceNumber()));",
+    "spaceBadge.setTextColor(UiPalette.onAccent(this));",
+    "spaceBadge.setTextSize(11f);",
+    "spaceBadge.setTypeface(Typeface.DEFAULT_BOLD);",
+    "spaceBadge.setBackgroundResource(R.drawable.bg_pill_blue);",
+    "spaceBadge.setPadding(dp(8), dp(3), dp(8), dp(3));",
+):
+    assert marker in badge, f"Clone Space-number badge contract missing: {marker}"
+assert "Gravity.TOP | Gravity.START" in clone_cell
+assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_cell
+assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
+assert "launchRepository.launchClone(item.packageName, item.userId" in clone_cell
+print("PASS: Clone Space-number badge has readable typography and preserves theme-aware color, placement, icon and launch behavior.")
