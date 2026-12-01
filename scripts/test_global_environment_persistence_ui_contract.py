@@ -100,3 +100,21 @@ assert "saveGlobalLocaleButton = save;" in global_field_builder
 assert "resetGlobalLocaleButton = reset;" in global_field_builder
 assert "saveGlobalTimeZoneButton = save;" in global_field_builder
 assert "resetGlobalTimeZoneButton = reset;" in global_field_builder
+
+
+# Global Environment inputs share the explicit 48dp touch/readability baseline.
+input_style_start = source.index("private void styleEnvironmentInput(EditText input)")
+input_style_end = source.index("private LinearLayout.LayoutParams environmentInputParams", input_style_start)
+input_style = source[input_style_start:input_style_end]
+assert input_style.count("input.setMinHeight(dp(48));") == 1, \
+    "All Global Environment inputs must receive one explicit 48dp minimum height"
+assert "input.setTextColor(UiPalette.textPrimary(this));" in input_style
+assert "input.setHintTextColor(UiPalette.muted(this));" in input_style
+assert "input.setTextSize(14f);" in input_style
+assert "input.setPadding(dp(14), dp(10), dp(14), dp(10));" in input_style
+assert "UiPalette.surfaceSecondary(this)" in input_style
+assert source.count("styleEnvironmentInput(brandEt);") == 1
+assert source.count("styleEnvironmentInput(modelEt);") == 1
+assert source.count("styleEnvironmentInput(countryEt);") == 1
+assert source.count("styleEnvironmentInput(simOpEt);") == 1
+assert source.count("styleEnvironmentInput(input);") == 1
