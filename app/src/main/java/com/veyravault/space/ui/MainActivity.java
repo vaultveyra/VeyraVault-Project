@@ -271,7 +271,7 @@ public class MainActivity extends BaseActivity {
         TextView btnToggleAll = makePillChip(
                 fa ? "جمع / باز کردن همه" : "Collapse / Expand all",
                 "#E4E9FF", "#111B5E");
-        btnToggleAll.setMinHeight(dp(42));
+        btnToggleAll.setMinHeight(dp(48));
         btnToggleAll.setPadding(dp(13), dp(9), dp(13), dp(9));
         btnToggleAll.setContentDescription(fa
                 ? "تغییر وضعیت باز یا بسته همه فضاها"
