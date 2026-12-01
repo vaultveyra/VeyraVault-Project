@@ -165,3 +165,16 @@ assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell_block
 assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell_block
 assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_cell_block
 print("PASS: Space Clone labels use 13sp with preserved two-line truncation and controls.");
+
+
+# Collapsed Space preview icon overlap must use logical margins for RTL/LTR parity.
+preview_start = source.index("        LinearLayout previewBox = new LinearLayout(this);")
+preview_end = source.index("        header.addView(previewBox,", preview_start)
+preview_block = source[preview_start:preview_end]
+assert "int maxIcons = Math.min(3, clones.size());" in preview_block
+assert "new LinearLayout.LayoutParams(dp(28), dp(28))" in preview_block
+assert "if (i > 0) {" in preview_block
+assert "mlp.setMarginStart(-dp(18));" in preview_block
+assert "mlp.setMarginEnd(0);" in preview_block
+assert "mlp.setMargins(-dp(18), 0, 0, 0)" not in preview_block
+print("PASS: Collapsed Space preview icon overlap uses RTL-aware logical margins.");
