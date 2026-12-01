@@ -67,6 +67,12 @@ FIXTURE = """class BProcessManagerService {
             return null;
         }
     }
+
+    public int getBUidByPidOrPackageName(int pid, String packageName) {
+        ProcessRecord callingProcess = findProcessByPid(pid);
+        if (callingProcess == null) return 0;
+        return callingProcess.buid;
+    }
 }
 """
 
