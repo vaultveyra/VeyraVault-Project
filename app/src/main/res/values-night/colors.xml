@@ -7,6 +7,7 @@
     <color name="primary_blue_light">#25336E</color>
     <color name="text_primary">#F4F6FF</color>
     <color name="text_secondary">#D4DBFA</color>
+    <color name="text_muted">#A3AEDB</color>
     <color name="brand_violet">#AD8BFF</color>
     <color name="brand_violet_surface">#352A68</color>
     <color name="brand_cyan">#65D4ED</color>
