@@ -6803,3 +6803,33 @@ Safety:
 - No new library, permission, remote asset, bitmap or network request.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
 - Rollback only new row background helper and explicit interaction flags.
+
+
+54.0.63 IMPLEMENTATION RECORD — SETTINGS HUB ROW FOCUS + RIPPLE FEEDBACK (2026-12-01)
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Commits:
+- Standalone specification: e644a99bc89351b2db1769cc15d585da9ef6a6f1.
+- Authoritative DOC-FIRST log: 95922f64d00c069910d6dc7f765b0ed0a82760ad.
+- SettingsHubActivity.java interaction implementation: c202a3b9791746b3e0f424eca437751924f45a30; follow-up targeting correction: b9c911c4393e1dd3c22280024cb8e5e03cadbb65.
+- scripts/test_settings_detail_visual_system_contract.py contract extension: eea543a4f51662cc09a309a9a0cb9ff4c49ff161.
+
+Implementation details:
+- Added rowSurface(boolean featured), which wraps a 18dp semantic Light/Dark row surface in RippleDrawable with UiPalette.accentSurface ripple tint and a rounded alpha mask. The white mask is used only for alpha; it is not drawn as visible card content.
+- Normal rows use UiPalette.surface + UiPalette.border. The featured Global Settings row uses UiPalette.accentSurface + UiPalette.accent.
+- addRow() assigns rowSurface(featured) once, explicitly sets clickable + focusable, and sets a 76dp minimum row height. Existing title/detail, icon, chevron, contentDescription and exact target Intent/click listener remain.
+- The previous late featured-only background override is removed; featured styling is selected at initial row construction.
+- The unrelated Backup & Restore placeholder card was restored to its original non-clickable card treatment; it remains a truthful future-only placeholder and contains no rowSurface(featured) reference.
+
+Source readback:
+- SettingsHubActivity source blob: cdffdfd7c731af5f46dbd5fb9de34e3e1d917282.
+- settings/detail visual contract source blob: 4b7e2e05194dbe9ff6a18570fee6369c030319ee.
+- Existing build-and-audit workflow still invokes scripts/test_settings_detail_visual_system_contract.py; no workflow changes.
+- Readback confirmed: RippleDrawable, semantic base/ripple colors, 76dp min height, explicit click/focus properties, original navigation target callback, and Backup placeholder remains independent/non-clickable.
+- The Python contract has NOT been executed. No exact-head CI, Gradle build, Android instrumentation, API 21/27 screenshot, Light/Dark or Persian/English rendering validation is claimed. Status remains IMPLEMENTED_NOT_VERIFIED, not VERIFIED.
+
+Safety:
+- Only Settings Hub row feedback/focus presentation was changed. No language/theme storage, quick-lock security, profile settings, Backup logic, navigation destinations/order, CloneStore, reservations, Engine, permissions, accounts, credentials, sessions, tokens, cookies, app data or lifecycle behavior changed.
+- No new library, permission, remote asset, bitmap or network call.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. main untouched.
+- Rollback only rowSurface helper and row background/focus/click properties. Backup placeholder remains unchanged.
