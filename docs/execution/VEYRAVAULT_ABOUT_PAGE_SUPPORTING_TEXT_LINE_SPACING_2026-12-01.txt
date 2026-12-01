@@ -1,4 +1,4 @@
-VEY RAVA VAULT — ABOUT PAGE SUPPORTING-TEXT LINE SPACING
+VEYRA VAULT — ABOUT PAGE SUPPORTING-TEXT LINE SPACING
 Date: 2026-12-01
 Scope: AboutActivity source-only visual readability refinement
 Target branch: feat/veyra-vault-product-foundation
