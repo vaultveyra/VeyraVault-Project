@@ -657,6 +657,9 @@ public class MainActivity extends BaseActivity {
 
         final int uid = spaceNum - 1;
         final TextView gmsChip = makePillChip("GMS …", "#F3F4F6", "#6B7280");
+        gmsChip.setMinWidth(dp(48));
+        gmsChip.setMinHeight(dp(48));
+        gmsChip.setGravity(Gravity.CENTER);
         applyGmsChipAppearance(gmsChip, -1);
         if (compactHeader) {
             gmsChip.setTextSize(11f);
