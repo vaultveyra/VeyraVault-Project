@@ -596,3 +596,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACE_HEADER_TITLE_SPACING_2026-12-01.txt.
 - Evidence: MainActivity blob d5c0140cdb4e220366eb631c0186b7579e824fdc; contract blob d893f8659560c8ddaeb5bb162372862bd236fd20; checklist append commit b68de3443c4d296d5bbfcf0270c38c048f6ea420.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
+
+
+52. SPACES CLONE GRID BOTTOM SPACING BALANCE — 2026-12-01
+- Remove redundant 6dp bottom padding from expanded Clone grid; retain card's 16dp bottom padding and grid's 16dp top padding.
+- Preserve 10dp Clone-cell vertical padding, responsive column calculation/width, order, icon and actions.
+- Extend scripts/test_spaces_cards_ui_contract.py.
+- Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_GRID_BOTTOM_SPACING_2026-12-01.txt.
+- Evidence: MainActivity blob 47cdab0ec95f0fa148e2b874766a2bc6f27fe5fb; contract blob 9f309104daa691567d676cbe370a59e0ffc3c436; checklist append commit 9cd3c802bba0db3de40445bfb25ad0d5b99df7cf.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
