@@ -213,7 +213,7 @@ for marker in (
     "row.setClickable(false);",
     "row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);",
     "row.setContentDescription(item.contentDescription);",
-    'final String androidPermissionPrefix = "android.permission."; ',
+    'final String androidPermissionPrefix = "android.permission.";',
     "displayName.startsWith(androidPermissionPrefix)",
     "displayName.substring(androidPermissionPrefix.length())",
     "permissionName.setText(displayName);",
