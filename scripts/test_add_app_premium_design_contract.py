@@ -118,3 +118,25 @@ assert 'searchEt.setHint("⌕  " + getString(R.string.search_apps))' not in on_c
 assert 'searchEt.addTextChangedListener(new TextWatcher()' in on_create
 assert 'currentQuery = s.toString();' in on_create
 print("PASS: Add search field uses the local semantic vector while retaining the existing accessible EditText and query behavior.")
+
+
+# Add app-grid selected state, card accessibility and two-line labels.
+for marker in (
+    "private android.graphics.drawable.GradientDrawable appCardBackground(boolean selected)",
+    "surface.setColor(selected ? UiPalette.accentSurface(this) : UiPalette.surface(this));",
+    "surface.setStroke(dp(selected ? 2 : 1)",
+    "card.setBackground(appCardBackground(selected));",
+    "card.setFocusable(true);",
+    "card.setSelected(selected);",
+    "selected ? \", selected\" : \", not selected\"",
+    "selected ? \"، انتخاب شده\" : \"، انتخاب نشده\"",
+    "R.drawable.ic_vv_state_selected",
+    "selectedMark.setContentDescription(null);",
+    "tv.setMaxLines(2);",
+    "tv.setMinHeight(dp(32));",
+    "tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);",
+):
+    assert marker in source, f"Add app-grid polish missing: {marker}"
+assert "card.getBackground().setTint(UiPalette.accentSurface" not in source
+assert "tv.setSingleLine(true);" not in source[source.index("private void renderGridBatch("):source.index("private interface CloneCallback")]
+print("PASS: Add app cards expose a semantic selected border/check marker, localized accessibility state and readable two-line labels.")
