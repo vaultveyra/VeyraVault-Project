@@ -22,6 +22,6 @@ The bounded source audit compared values/strings.xml, values-fa/strings.xml and 
 - Read back spec and test from GitHub after writes. Do not claim test execution unless it actually runs.
 
 4. STATUS / LIMITATIONS
-Initial status: SPEC_RECORDED. Implementation may become IMPLEMENTED_NOT_VERIFIED after exact GitHub readback.
+Status: IMPLEMENTED_NOT_VERIFIED. The focused test file was fetched back from GitHub after creation.
 Runtime language-switch validation, rendered Persian RTL/English LTR screenshots, Android build, CI and physical-device validation remain pending.
 No production UI behavior is changed. Keep PR #4 open/draft/unmerged and main untouched.
