@@ -1699,7 +1699,7 @@ AY. BUILD & AUDIT WIRES ALL EXISTING PRODUCT-WIDE UI CONTRACTS — 2026-12-01
 [I] Source-backed finding: four existing product UI contracts were not referenced by .github/workflows/build-and-audit.yml: default/Persian/English string resource parity; secondary supporting-text readability; shared five-tab bottom-navigation visual contract; and Light/Dark semantic palette text contrast.
 [I] Added one direct Python step per existing contract in the corresponding workflow sections. Test source files were not edited or weakened.
 [I] Verified recursive tree vs workflow references: 88 scripts/test_*.py files; 88 direct workflow test commands; zero missing, zero duplicates, zero stray references. Four newly added tests each occur exactly once.
-[I] Kept workflow_dispatch absent; no manual dispatch performed. No app/runtime/permission/persistence/signing/build-target change was made.
+[I] Preserved the pre-existing workflow_dispatch trigger block unchanged (before/after comparison matched exactly); no manual dispatch was performed. No app/runtime/permission/persistence/signing/build-target change was made.
 [I] Specification: docs/execution/VEYRAVAULT_UI_CONTRACTS_BUILD_AUDIT_WIRING_2026-12-01.txt.
 - Evidence: spec commit c1a0441e134453e2fe1dae747dac1441eff4e371; workflow commit 6fda4f6d95ac96d01cd88ec0681145fd862fc1f7; workflow blob to be checked at final feature head.
 - Status: IMPLEMENTED_NOT_VERIFIED. Workflow source wiring and test-count integrity were checked, but no workflow run/test execution/build/emulator/screenshots/TalkBack/physical device run is claimed.
