@@ -1,0 +1,27 @@
+VEYRAVAULT GLOBAL ENVIRONMENT VISUAL CONTRACT STALE SPACING EXPECTATIONS
+Date: 2026-12-01
+Status: SPEC_RECORDED
+
+1. Root cause
+A source audit compared scripts/test_secondary_detail_visual_system_contract.py with the exact current GlobalEnvironmentActivity.java readback. Four geometry markers in the contract do not exist in production source:
+- presetTitle expected dp(24)/dp(12), source uses dp(18)/dp(8).
+- masterGps expected dp(24)/dp(24), source uses dp(8)/dp(8).
+- locationTitle expected a standalone TextView variable and padding, but source intentionally uses the shared addEnvironmentCardHeading(locationCard, ...) helper.
+- resetGlobalLocationButton expected dp(12)/dp(18), source uses dp(10)/dp(8).
+These are stale test expectations, not observed runtime failures. Do not invent a new layout or change production spacing solely to satisfy stale assertions.
+
+2. Bounded correction
+- Modify only scripts/test_secondary_detail_visual_system_contract.py.
+- Assert the exact current source-backed dp values for presetTitle, masterGps and resetGlobalLocationButton.
+- Replace the nonexistent locationTitle padding marker with assertions that the location card uses addEnvironmentCardHeading(locationCard, ...) and that the helper creates localized title/subtitle text with semantic colors and dp spacing.
+- Preserve all unrelated page, accessibility, semantic color, persistence and safety assertions.
+- Do not weaken assertions by removing the Global Environment geometry coverage.
+
+3. Safety / non-goals
+No production Java, layouts, resources, themes, persisted settings, CloneStore, profile precedence, Engine, hooks, GPS, permissions, VPN/network, manifest or runtime behavior changes. Do not touch main or alter PR #4 state.
+
+4. Acceptance
+- The four stale assertions are replaced by exact source-backed checks.
+- Contract still covers density-independent geometry and localized location-card headings.
+- Fetch test back from GitHub and inspect exact changed lines.
+- Keep status IMPLEMENTED_NOT_VERIFIED until contract execution and exact-head CI evidence are available.
