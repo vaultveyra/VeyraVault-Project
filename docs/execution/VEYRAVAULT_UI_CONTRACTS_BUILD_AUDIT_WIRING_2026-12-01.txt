@@ -1,0 +1,59 @@
+VEYRA VAULT — BUILD & AUDIT UI CONTRACT COVERAGE RECONCILIATION
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+
+STATUS
+SPEC_RECORDED. No workflow/source changes are included in this specification commit.
+
+1. LIVE BRANCH FINDING
+- Current exact branch head observed before this spec: 1abb8cb29237750de26ac000f7b1316ce906a959.
+- The recursive repository tree contains 88 scripts/test_*.py test contracts.
+- .github/workflows/build-and-audit.yml references 84 of those files.
+- Four existing product-wide UI contracts are present but never invoked by Build & Audit:
+  1. scripts/test_bilingual_string_resource_parity_contract.py
+  2. scripts/test_secondary_screen_supporting_text_readability.py
+  3. scripts/test_shared_bottom_navigation_visual_contract.py
+  4. scripts/test_ui_palette_text_contrast_contract.py
+- These tests protect separate product-critical regressions: default/Persian/English string-key parity and XML validity; 12sp supporting copy across secondary destinations; shared five-tab navigation label constraints/accessibility/touch targets/order; and Java-vs-resource light/dark palette synchronization plus WCAG AA text contrast for reviewed semantic roles.
+- Because none is invoked, future regressions can enter a PR without the primary Build & Audit job checking these existing assertions.
+
+2. USER-APPROVED SCOPE
+Only:
+- .github/workflows/build-and-audit.yml
+- This specification and the relevant master beautification checklist/roadmap records.
+
+The four contract test files are existing and must not be modified, weakened, deleted, renamed, or duplicated in this task.
+
+3. IMPLEMENTATION REQUIREMENTS
+- Add one named workflow step for each existing test file, invoking the exact command `python3 scripts/<filename>`.
+- Place steps in the existing UI-contract section in logical groups:
+  A. palette text-contrast contract near Settings/detail and theme-related tests;
+  B. bilingual resource parity contract near locale/appearance tests;
+  C. shared bottom-navigation visual contract near Dashboard/Spaces navigation tests;
+  D. secondary-screen supporting-text readability contract near secondary detail/launcher/reservations tests.
+- Keep all existing tests, step order outside the additive insertions, build commands, permissions, environment, artifact generation, emulator jobs, release signing and audit behavior unchanged.
+- Do not add a workflow_dispatch trigger, do not launch any workflow manually, and do not claim a run has completed.
+- The workflow step names must be distinct and accurately describe the assertion being run.
+
+4. ACCEPTANCE CRITERIA
+- All four filenames are referenced exactly once by .github/workflows/build-and-audit.yml.
+- Their commands are direct Python invocations and fail the workflow naturally on assertion failure.
+- All existing 84 references remain present; resulting workflow references all 88 test scripts in the recursive tree as observed at baseline, unless unrelated concurrent branch commits add tests.
+- No existing test contents are changed.
+- Fetch the updated workflow, four tests, spec, checklist and roadmap from GitHub at the final branch head.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+- No claim of CI success unless a workflow run for the exact final commit is later observed.
+
+5. SAFETY / NON-GOALS
+- No app UI, Android runtime, theme resources, strings, Java behavior, accessibility label, navigation route or persistence behavior is changed.
+- No profile, CloneStore, Clone identity/registry, account/session/token/cookie/media, Engine, permissions, VPN/network, security, manifest or app data is changed.
+- Do not modify test assertions or lower thresholds.
+- Do not modify main, merge, rebase, force-push, or dispatch a workflow.
+- Preserve the PR's existing Draft state.
+
+6. ROLLBACK
+Remove only the four additive workflow steps and their local checklist/roadmap/spec implementation record if the runner has a demonstrated environment incompatibility. Do not remove or alter the underlying tests.
+
+PR #4 remains OPEN + DRAFT + UNMERGED; base main.
