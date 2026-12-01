@@ -173,6 +173,47 @@ for marker in (
 
 # Security presentation retains the existing credential, Device Admin and timeout actions.
 assert "createVeyraDetailHeader(fa," in security
+# Automatic-lock timing uses accessible full-width semantic choice cards with selected/ripple feedback.
+for marker in (
+    "option.setMinHeight(dp(52));",
+    "option.setPadding(dp(12), dp(6), dp(12), dp(6));",
+    "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT",
+    "optionParams.bottomMargin = dp(6);",
+    "private void styleTimeoutOptionBackgrounds()",
+    "private RippleDrawable timeoutOptionBackground(boolean selected)",
+    "selected ? UiPalette.accentSurface(this)",
+    "UiPalette.surfaceSecondary(this)",
+    "selected ? UiPalette.accent(this) : UiPalette.border(this)",
+    "ColorStateList.valueOf(UiPalette.accentSurface(this))",
+    "new RippleDrawable(",
+):
+    assert marker in security, f"Automatic-lock option presentation missing: {marker}"
+timeout_listener_start = security.index("backgroundTimeoutChoices.setOnCheckedChangeListener")
+timeout_listener_end = security.index("refreshBackgroundTimeoutChoices();", timeout_listener_start)
+timeout_listener = security[timeout_listener_start:timeout_listener_end]
+assert "styleTimeoutOptionBackgrounds();" in timeout_listener
+assert "AppLockPolicy.setBackgroundTimeoutSeconds(" in timeout_listener
+timeout_refresh_start = security.index("private void refreshBackgroundTimeoutChoices()")
+timeout_refresh_end = security.index("private void styleTimeoutOptionBackgrounds()", timeout_refresh_start)
+assert "backgroundTimeoutChoices.check(selectedId);" in security[timeout_refresh_start:timeout_refresh_end]
+assert "styleTimeoutOptionBackgrounds();" in security[timeout_refresh_start:timeout_refresh_end]
+
+# PIN entry and secure-operation feedback share the semantic rounded control system.
+for marker in (
+    "pinInput.setMinHeight(dp(60));",
+    "inputSurface.setColor(UiPalette.surfaceSecondary(this));",
+    "inputSurface.setCornerRadius(dp(16));",
+    "inputSurface.setStroke(dp(1), UiPalette.border(this));",
+    "operationStatus.setTextColor(UiPalette.accent(this));",
+    "statusSurface.setColor(UiPalette.accentSurface(this));",
+    "statusSurface.setCornerRadius(dp(12));",
+    "statusSurface.setStroke(dp(1), UiPalette.border(this));",
+    "operationStatus.setPadding(dp(12), dp(8), dp(12), dp(8));",
+    "operationStatus.setVisibility(TextView.GONE);",
+    "TextView.ACCESSIBILITY_LIVE_REGION_POLITE",
+):
+    assert marker in lock, f"PIN/status presentation contract missing: {marker}"
+
 for marker in (
     "SecurityManager.MODE_PATTERN",
     "SecurityManager.MODE_PIN",
