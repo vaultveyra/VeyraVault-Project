@@ -656,3 +656,17 @@ X.11 WORKER LOCK-ORDER AND DEAD-BINDER REUSE FOLLOW-UP — SPECIFICATION — 202
 [ ] Runtime validate nonzero-user death/restart, concurrent start/death, same-slot reuse and correlated host/target traces.
 Status: SPECIFIED / IN_PROGRESS. No new Engine transformation or runtime behavior change authorized yet.
 Safety: no CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changed. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+X.12 CACHED WORKER BINDER LIVENESS — PINNED SOURCE AUDIT — 2026-12-01
+[S] Pinned BProcessManagerService source readback confirms cached reuse returns a ProcessRecord when initLock is open and bActivityThread is non-null, without rechecking Binder liveness.
+[S] Initial Binder attach path checks isBinderAlive() and registers linkToDeath; this does not prove cached reuse is race-free before DeathRecipient cleanup.
+[S] Class-local lock-order review found mProcessLock -> mPidsSelfLocked -> mProcessMap and mProcessLock -> mProcessMap; no reverse acquisition found in inspected BProcessManagerService methods. Full repository-wide lock audit remains pending.
+[S] Stage 8.48 composite-key helper call sites are under mProcessLock; identity guard preserves a replacement ProcessRecord.
+[~] Audit record added to Stage 8.46 section 28. Candidate Binder check is not implemented; isBinderAlive() is not atomic against immediate subsequent death.
+[ ] Audit all external call sites and generated IBActivityThread AIDL contract.
+[ ] Build deterministic dead-Binder/callback/replacement race fixture.
+[ ] Run Stage 8.48 and Stage 8.20 tests.
+[ ] Exact-HEAD CI, Android build, instrumentation and runtime worker death/reuse validation.
+Status: SOURCE_REVIEWED; cached Binder liveness remains NOT VERIFIED and no runtime patch is authorized yet.
+Safety: no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changed. PR #4 remains OPEN + DRAFT + UNMERGED.
