@@ -245,3 +245,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: docs/execution/VEYRAVAULT_DAY_NIGHT_SEMANTIC_COLOR_TOKEN_AUDIT_2026-12-01.txt; checklist section X; inspected blobs UiPalette 2c478f93c8ca756f76f670cbc4fcc0891c1f6199, Light colors 7369e1880743691898c23d798bd94edfb37515b8, Night colors 555d3cfb040c46367d288545311733252222a562.
 - Source/resource consistency is not contrast measurement or visual verification. Screenshots, accessibility scan, build and device checks remain pending.
 - Next: continue per-screen visual/accessibility audit and keep every page's VERIFIED status gated on actual evidence.
+
+
+17. SHARED SEMANTIC PALETTE CONTRAST CORRECTION — 2026-12-01
+- A source-level WCAG contrast calculation identified two light-theme semantic text colors below 4.5:1: muted #6571A6 on the page/secondary surface, and success #16834D on its success surface.
+- Spec-first correction: docs/execution/VEYRAVAULT_LIGHT_THEME_TEXT_CONTRAST_CORRECTION_2026-12-01.txt.
+- Changed only light muted to #5D699D and light success to #147A47; retained all dark semantic values. Added paired text_muted values to Android day/night resources and synchronized success resource values.
+- Added scripts/test_ui_palette_text_contrast_contract.py to calculate contrast and protect Java/resource parity. Source, both resources, test and spec were fetched back from GitHub successfully.
+- Evidence: source commit 96f770e4dabec2e007f181dec738598468ed0c62; day resource commit 31b7139bccf7d6dddc02706755d1fff9d46c3a8a; night resource commit 9ada18c391646a16ad2d4be4719deebf01643a52; test commit 444837f34d5230740f6bbed8412ec09737535797.
+- Calculated light contrast after correction: muted 4.78:1 on page and 4.51:1 on secondary surface; success 4.75:1 on success surface and 4.59:1 on secondary surface.
+- Status: IMPLEMENTED_NOT_VERIFIED. The Python contract has not been executed; no exact-head CI/build, rendered theme/locale screenshots, TalkBack or device validation has occurred.
+- Next: verify current branch/PR state, read back updated master checklist and roadmap, then continue remaining page-specific audits. Do not mark any page or whole-app beautification complete without the four-way screenshot and functional evidence.
