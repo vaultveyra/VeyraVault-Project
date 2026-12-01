@@ -205,3 +205,23 @@ assert "badge.setTextColor(UiPalette.onAccent(this));" in space_badge_block
 assert "TextView badge = makePillChip(String.valueOf(spaceNum)" in space_badge_block
 assert "spaceTitleLp.setMarginStart(dp(compactHeader ? 6 : 8));" in source
 print("PASS: Compact Space number badge typography and existing title spacing contract are preserved.")
+
+
+# Space header chip margins use logical layout-direction edges.
+const count_pill_start = source.index("            int countMargin = compactHeader ? dp(2) : dp(8);")
+const count_pill_end = source.index("            previewBox.addView(countPill, clp);", count_pill_start)
+const count_pill_block = source[count_pill_start:count_pill_end]
+assert "clp.setMarginStart(countMargin);" in count_pill_block
+assert "clp.setMarginEnd(countMargin);" in count_pill_block
+assert "clp.setMargins(" not in count_pill_block
+assert "int countMargin = compactHeader ? dp(2) : dp(8);" in count_pill_block
+
+const gms_margin_start = source.index("        int gmsMargin = compactHeader ? dp(4) : dp(8);")
+const gms_margin_end = source.index("        header.addView(gmsChip, gmlp);", gms_margin_start)
+const gms_margin_block = source[gms_margin_start:gms_margin_end]
+assert "gmlp.setMarginStart(gmsMargin);" in gms_margin_block
+assert "gmlp.setMarginEnd(gmsMargin);" in gms_margin_block
+assert "gmlp.setMargins(" not in gms_margin_block
+assert "int gmsMargin = compactHeader ? dp(4) : dp(8);" in gms_margin_block
+assert "spaceTitleLp.setMarginStart(dp(compactHeader ? 6 : 8));" in source
+print("PASS: Space count/GMS chip margins are logical start/end with existing dimensions.")
