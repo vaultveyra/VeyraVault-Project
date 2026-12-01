@@ -1,0 +1,58 @@
+VEYRA VAULT — SHARED RESPONSIVE HEADER ACTIONS AND SETTINGS READABILITY
+Date: 2026-12-01
+Workstream: Phase 2 / VPN and Settings visual consistency
+Status: SPEC_RECORDED
+
+## Source-backed issues
+
+1. MainActivity, AddAppActivity, VpnStatusActivity, SettingsHubActivity and BaseActivity.createVeyraDetailHeader build the language and quick-lock controls with slightly different horizontal sizing. The header row has no shared response for a constrained app window or enlarged system font. This can compress the localized language action and quick-lock label/switch.
+2. SettingsHubActivity.addRow explicitly sets supporting descriptions to 11sp, smaller than the shared body text used elsewhere (12sp). These descriptions are important navigation context and should remain readable while still wrapping naturally.
+
+## Intended implementation
+
+### A. Shared responsive header action builder
+
+1. Add protected BaseActivity.populateResponsiveHeaderActions(LinearLayout actions, boolean fa).
+2. The helper creates exactly one existing language action and one existing authenticated quick-lock control, then arranges those same View instances. It must not recreate controls during resize.
+3. Set the action container width to MATCH_PARENT and height to WRAP_CONTENT so it can observe the real available header width.
+4. In roomy mode (measured width > 320dp and fontScale < 1.25), use the existing horizontal two-column visual pattern with language weight 1, quick-lock weight 1.15, and an 8dp start gap.
+5. In compact mode (measured width <= 320dp OR fontScale >= 1.25), stack language first and quick-lock second, both MATCH_PARENT width, with 8dp vertical separation. Center the quick-lock contents inside its full-width surface.
+6. Re-evaluate only when the action container's bounds change. Switch orientation and child LayoutParams only when the desired mode changes; ignore unmeasured zero width and do not recreate either control.
+7. Replace the duplicated language/quick-lock child construction in MainActivity, AddAppActivity, VpnStatusActivity, SettingsHubActivity and BaseActivity.createVeyraDetailHeader with this shared helper. Keep each page's existing action-container padding and placement.
+8. Keep DashboardActivity's centered intrinsic-size utility controls unchanged in this task; its existing layout is intentional and was not identified as the same weighted-row issue.
+
+### B. Settings supporting text readability
+
+1. In SettingsHubActivity.addRow, increase only the supporting description text from 11sp to 12sp.
+2. Add 2dp line spacing for the supporting description.
+3. Preserve card width/minimum height, title size, icon, chevron, click target, accessibility description, destination Activity and row order. Allow row height to grow naturally when the description wraps.
+
+## Safety and behavior boundaries
+
+- Language action still calls LocaleHelper.toggleLanguage and recreates the Activity.
+- Quick Lock retains the existing createImmediateLockSwitch state, authenticated PIN/Pattern requirement, SecurityManager lock-session path and SecurityLockActivity route. Do not invent a lock toggle or bypass.
+- No changes to VPN observation or system network state. The VPN page remains read-only and its ACTIVE/INACTIVE/UNKNOWN semantics are unchanged.
+- No changes to Settings destinations, AppearanceManager, theme persistence, backup placeholder status, Global/Clone profile precedence, security policy or permissions.
+- No changes to CloneStore, Clone registry identity, Clone IDs, sessions, accounts, credentials, tokens, cookies, media, Engine operations, VPN/network state, security data or persisted application data.
+- Keep Android API 21+ compatibility; use standard LinearLayout, View.OnLayoutChangeListener and existing controls.
+- Do not modify main, merge/close PR #4, or convert PR #4 out of Draft.
+- Do not run workflow_dispatch as part of this task.
+
+## Acceptance criteria
+
+1. One shared BaseActivity helper builds the language and quick-lock actions using the existing authoritative methods.
+2. Compact mode is triggered by measured width <= 320dp OR fontScale >= 1.25; roomy mode is preserved otherwise.
+3. Width/orientation changes rearrange the same view instances without resetting the quick-lock switch's state or listeners.
+4. MainActivity, AddAppActivity, VpnStatusActivity, SettingsHubActivity and shared detail headers use the helper.
+5. DashboardActivity's current centered intrinsic-size controls remain unchanged.
+6. Settings row descriptions are 12sp with 2dp line spacing.
+7. Language-toggle, quick-lock authentication, five-tab navigation, VPN read-only observation and Settings destinations remain unchanged.
+8. Add source-contract checks for helper thresholds, reflow behavior, all call sites, Settings readability, and preserved lock semantics.
+9. Fetch BaseActivity, all updated screens, test, specification, master checklist and roadmap back from GitHub after changes.
+10. Keep status IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head CI/build, responsive screenshots, large-font checks, TalkBack and physical-device validation are actually complete.
+
+## Work tracking
+
+- NOT STARTED: implementation, contract adjustment, checklist/roadmap update.
+- SPEC_RECORDED: this specification is committed before source changes.
+- Append exact commit/blob evidence and results after readback.
