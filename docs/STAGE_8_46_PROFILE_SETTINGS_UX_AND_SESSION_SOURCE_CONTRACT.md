@@ -291,3 +291,37 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - Source/test/spec/checklist writes are recorded below; no Python contract execution, Android compile, API 21/23/24+ emulator test, or runtime/device verification is claimed.
 - Applier commit: 7ee8c345e87f9e662688542a1e3a38f4ff000c5a. Instrumentation commit: 3580c438b43ae823c9b28195bf1c19ba03a7cf02. Source-contract commit: d0e1efc1f3944682f1c5a1a05dd21f832e099108.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+## 16. Clone lifecycle callback and actual runtime capability boundary audit — 2026-12-01
+
+STATUS: SOURCE_REVIEWED; no implementation or runtime verification is claimed.
+
+### Exact Engine lifecycle ordering
+- Audited the pinned upstream Engine revision recorded by Stage 8.10: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+- In that revision, BActivityThread.handleBindApplication creates the target package Context, invokes the registered AppLifecycleCallback.beforeCreateApplication callbacks, and only then calls LoadedApk.makeApplication.
+- After Application creation, the Engine installs target providers, invokes beforeApplicationOnCreate, calls Application.onCreate, and then invokes afterApplicationOnCreate.
+- VeyraVault's CloneProfileLifecycleCallback therefore runs at a valid pre-makeApplication boundary when it is registered in the current BlackBox worker process. This confirms ordering from source; it does not prove that every runtime worker registered successfully or that every target process reached the callback on a device.
+
+### Registration and process isolation
+- VaultApp.onCreate calls Engine.doOnCreate and then Engine.registerCloneProfileLifecycleCallback(this). The callback list belongs to the Engine singleton in that host process; Engine registration is not a single cross-process global registration.
+- ProcessUtils restricts profile mutation to the host package's numeric :pN BlackBox worker processes and rejects the default host process, unrelated subprocesses and unknown process names.
+- ProfileRuntimeProvider remains in the default host process. Virtual workers resolve the exact packageName + userId through same-UID IPC; the provider authenticates worker PID against the pinned Engine ProcessRecord package/user/process identity and rejects an unverified mapping.
+- Reliability gap requiring a separate design decision: VaultApp currently ignores the boolean result from Engine.registerCloneProfileLifecycleCallback. A registration failure is logged/traced, but source does not establish a per-worker readiness handshake that prevents an accepted launch from proceeding without the callback. Do not add a blanket launch gate until a safe, race-free worker-readiness protocol is specified; do not silently treat registration as guaranteed.
+- Multi-process coverage remains a runtime acceptance item: confirm the Engine creates/registers a worker for each target process and that each process records the matching packageName, userId and processName. Do not infer this from a single main-process trace.
+
+### What the current profile runtime really applies
+- ProfileRuntimeApplier applies and reads back the process-scoped localeTag and timeZoneId. Its RuntimeApplyResult and ProfileRuntimeClient promotion logic only mark those fields APPLIED / FAILED / NOT_TESTED from same-process readback.
+- Location enablement and coordinates use the separate package/user-scoped VirtualHookManager / Engine hook path and have their own status result; this is not the same as the pre-Application Locale/Time Zone callback.
+- Locale/formatting preferences such as country, region, city, currency, date/time format, measurement units, week start, calendar and number format are LOCAL_PREFERENCE_ONLY metadata unless a separately verified adapter is added.
+- Device label, manufacturer, device model, Android release, screen profile, WebView profile and other NOT_IMPLEMENTED fields have no verified runtime adapter in the current registry. Platform-restricted identifiers and service-owned account/phone/security data must not be spoofed or presented as configurable.
+- Consequently, an unchanged device/model/SIM/account value inside Eitaa or another target app is not evidence that the lifecycle callback failed when that field is metadata-only, NOT_IMPLEMENTED, platform-restricted or service-owned. The exact Eitaa symptom still requires a field-by-field comparison against capability, source, status, package/user/process identity and a real runtime trace before assigning a root cause.
+
+### Acceptance criteria before any runtime fix
+- Add a source contract proving VaultApp registration call ordering, Engine registration API binding, process-local callback semantics and the pinned Engine callback-before-makeApplication ordering.
+- Define and test a per-worker registration/readiness handshake before any change that claims every worker is registered; preserve fail-closed identity validation.
+- Exercise one target main process and each declared secondary process, recording only sanitized package/process/user and lifecycle milestones; verify callback entry precedes Application creation and onCreate.
+- Verify exact Clone -> Global -> Safe Default resolution and field capability status separately from the actual runtime observation. Do not expect LOCAL_PREFERENCE_ONLY or NOT_IMPLEMENTED fields to appear as OS/device identity changes.
+- Reproduce the reported Eitaa case only with the user's explicit runtime evidence when the code/CI stage is ready; do not inspect account content, messages, credentials, tokens, cookies or private app data.
+- No changes to CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data, host device settings, or Engine lifecycle behavior in this audit.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No VERIFIED status without executed tests/build and runtime evidence.
