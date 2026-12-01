@@ -869,3 +869,13 @@ Status: SOURCE_REVIEWED; no production code changed; runtime behavior NOT VERIFI
 - Tests have NOT been executed. No runtime race, deadlock, data-corruption result or lock correction is claimed.
 - The audit deliberately records the current mismatched monitor contexts; it does not certify them as safe and does not change pinned Engine behavior. A separate lock-ownership design and lifecycle/callback review are still required before correction.
 - No pinned Engine source, generated code, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or `main` branch was modified. PR #4 remains OPEN + DRAFT + UNMERGED with base `main`.
+
+
+#### Stage 8.52 follow-up — indirect lock acquisition and callout boundary
+- Additional call-chain inspection found `startProcessLocked` calls `getBUidByPidOrPackageName(callingPid, packageName)` while inside `mProcessLock`; that helper calls `findProcessByPid(pid)`, which enters `mPidsSelfLocked`. Therefore the reviewed lock graph includes an indirect `mProcessLock -> mPidsSelfLocked` edge in addition to the direct nested edge in `killAllByPackageName`.
+- The Stage 8.52 source audit and fixture were extended to require this exact helper chain under the extracted `mProcessLock` block.
+- `createProc` and `removeProc` are filesystem operations against the virtual proc directory; `ProcessRecord.kill` invokes `Process.killProcess`. These are external side-effect boundaries under `mProcessLock`, but no callback cycle is inferred from source alone.
+- `BPackageManagerService.uninstallPackageAsUser` and `uninstallPackage` hold `mInstallLock -> mPackages` while invoking Process Manager kill methods; `Settings.scanPackage` can hold `mPackages` while invoking bulk kill. The broader graph therefore includes `mInstallLock -> mPackages -> mProcessLock -> mPidsSelfLocked` and `mPackages -> mProcessLock -> mPidsSelfLocked` in reviewed paths. These are acquisition paths, not proof of deadlock absent a reverse edge or runtime schedule.
+- `killPackageAsUser` accesses `mProcessMap` under `mProcessLock` without the map monitor, while lookup APIs synchronize on `mProcessMap`. The Stage 8.48 transform synchronizes selected death/bulk cleanup paths only; this remaining accessor requires separate design review.
+
+Status: SOURCE_REVIEWED; indirect lock edge confirmed, runtime deadlock/race NOT VERIFIED.
