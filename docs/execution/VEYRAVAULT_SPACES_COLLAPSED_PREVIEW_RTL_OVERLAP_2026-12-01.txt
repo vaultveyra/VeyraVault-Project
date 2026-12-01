@@ -1,0 +1,37 @@
+VEYRAVAULT SPACES COLLAPSED PREVIEW RTL OVERLAP — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Make the overlapping app-icon preview in collapsed Space headers respect the active layout direction in both RTL and LTR locales.
+
+Observed source condition
+- In buildSpaceCard, subsequent preview icons use mlp.setMargins(-dp(18), 0, 0, 0).
+- This encodes a physical left overlap rather than a logical start-side overlap.
+- The UI supports Persian RTL and English LTR, so the stack can be inconsistent in RTL.
+
+Requirement
+- Replace only the subsequent-icon physical margin call with logical relative margins:
+  mlp.setMarginStart(-dp(18));
+  mlp.setMarginEnd(0);
+- Keep the first icon without overlap.
+- Preserve icon size 28dp, maximum preview icon count 3, icon loading/fallback, order, count pill and compact-header behavior.
+
+Constraints / non-goals
+- Do not change CloneStore, Clone identity/data, Clone ordering, packageName, userId, profiles, Engine, launch orchestration, persistence, accounts, credentials, sessions, tokens, cookies, media, permissions, VPN/network or security behavior.
+- Do not change preview icon count, size, spacing magnitude, header width weights, GMS chip, Space badge/title, collapse behavior or accessibility descriptions.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches or manually dispatch workflows.
+- PR #4 remains open, Draft and unmerged.
+
+Acceptance criteria
+1. For preview icons after the first, negative overlap is applied using setMarginStart(-dp(18)) and setMarginEnd(0), not physical left margin.
+2. First preview icon remains unoverlapped.
+3. Preview icon size remains 28dp and maximum count remains 3.
+4. Count pill, compact header behavior and all Engine/Clone interactions remain unchanged.
+5. Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+6. Update master beautification checklist item BJ and roadmap item 54, preserving all prior entries.
+7. Read back specification before implementation and all changed files at final exact branch HEAD.
+8. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered RTL/LTR Day/Night screenshots and physical-device validation are evidenced.
+
+Validation boundary
+Source readback is not test execution or visual/device verification.
