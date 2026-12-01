@@ -1,0 +1,26 @@
+VEYRAVAULT APP ICON NAME SEARCH TARGET — 2026-12-01
+Status: SPEC_RECORDED
+
+1. Problem
+AppIconNameActivity exposes a live EditText search field for filtering the five real manifest-backed launcher aliases. The field has padding and styling but no explicit minimum touch height. Its final measured height therefore depends on font metrics/theme and may fall below the shared 48dp interaction baseline.
+
+2. Requirement
+Set an explicit 48dp minimum height on the existing launcher-option search input. Keep its single-line behavior, localized hint, filtering TextWatcher, search semantics, styling, focus and keyboard behavior unchanged.
+
+3. Constraints
+- Feature branch only: feat/veyra-vault-product-foundation.
+- Keep PR #4 OPEN + DRAFT + UNMERGED; never modify main.
+- No changes to launcher aliases, manifest, icon assets, AppDisguiseManager, disguise persistence or selected-state behavior.
+- No changes to search normalization, matching, filtering, empty state, locale or activity lifecycle.
+- Do not change any other screen or shared style in this slice.
+
+4. Acceptance criteria
+- searchInput.setMinHeight(dp(48)) is present immediately after its existing single-line setup.
+- Existing localized hint, text colors/background/padding, TextWatcher and renderOptions filtering remain intact.
+- Existing real five-option manifest-backed selection and applyDisguise action remain intact.
+- Focused source contract asserts the 48dp target and existing search/apply behavior.
+- Read source, contract and spec back from GitHub after writes.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head CI/build and four-way screenshot/device checks are evidenced.
+
+5. Rollback boundary
+If any regression is observed, revert only this 48dp minimum-height line and its focused contract assertion in a separately documented commit. Do not alter launcher configuration or persisted selection.
