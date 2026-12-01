@@ -67,7 +67,7 @@ for marker in (
 ordered = (
     "root.addView(clocks)",
     "final TextView deviceInfo = addSummaryCard",
-    "final TextView networkSummary = addSummaryCard",
+    "hostNetworkSummary = addSummaryCard",
     "final TextView globalMetadataSummary = addSummaryCard",
     "root.addView(stats)",
     "platformSecuritySummary = addSummaryCard",
