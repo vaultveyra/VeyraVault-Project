@@ -1,0 +1,38 @@
+VEYRAVAULT RENAME AND PER-CLONE DEVICE PROFILE FORM POLISH — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Problem found by source audit
+- Rename EditText has no localized hint, explicit single-line configuration, or minimum touch height; its positive action is hard-coded as "OK" in both locales.
+- Per-Clone device profile form uses 48dp horizontal and 32dp top padding, consuming excessive width on compact screens.
+- Device brand/model fields do not declare a minimum touch height or single-line input behavior.
+- Device profile title says "Saved Device Profile" before the user has saved changes, which is misleading.
+
+Approved implementation
+1. Rename form:
+   - Add Persian/English contextual hint.
+   - Set single-line input and minimum height 48dp.
+   - Use localized explicit save action text (Save name / ذخیره نام).
+   - Preserve trimming, empty-value guard, previous-name rollback on repository failure, and refresh-on-success.
+2. Per-Clone device profile form:
+   - Reduce container padding to 20dp horizontal, 16dp top, 12dp bottom.
+   - Set brand and model fields single-line and minimum height 48dp.
+   - Change title to neutral, accurate Persian/English wording ("Device profile for..." / "پروفایل دستگاه برای...") rather than implying it is already saved.
+   - Preserve existing hints, presets, field values, customDeviceEnabled semantics, repository callback, rollback on failure, and refresh-on-success.
+3. Add source-contract assertions for the approved UI details and preservation of persistence callbacks.
+
+Constraints
+- No changes to Engine/device identity application behavior, profile precedence, CloneStore schema, Clone identity, clone data, accounts, credentials, sessions, tokens, cookies, permissions, VPN/network, or persisted data semantics.
+- Do not modify global profile behavior or app-specific/global fallback priority.
+- Do not change preset values or what selecting a preset writes into fields.
+- No destructive operations or actual profile writes during this work.
+- Keep PR #4 open, Draft, unmerged, base main. Do not modify main or dispatch workflows.
+
+Acceptance criteria
+- Rename hint, single-line field, 48dp minimum height and localized save label exist.
+- Device profile form uses compact padding and both fields have single-line and 48dp minimum height.
+- Title no longer claims the profile is already saved before save.
+- Existing trim/empty guard, rollback-on-failure and refresh-on-success paths remain.
+- Existing device profile preset and persistence behavior remains.
+- Contract, checklist and roadmap are updated and read back at exact PR head.
+- Status remains IMPLEMENTED_NOT_VERIFIED until tests execute and UI is rendered/tested.
