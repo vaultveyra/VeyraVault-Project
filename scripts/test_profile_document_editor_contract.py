@@ -97,7 +97,7 @@ lazy_builder = editor.split("private void buildEditor()", 1)[1].split(
     "private void prepareFieldPresentationIndex", 1
 )[0]
 lazy_materializer = editor.split("private void materializeCategory", 1)[1].split(
-    "private void toggleCategory", 1
+    "private void scheduleCategoryRenderBatch", 1
 )[0]
 lazy_search = editor.split("private void filterFields", 1)[1].split(
     "private void updateSearchCount", 1
