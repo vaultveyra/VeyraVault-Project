@@ -219,16 +219,30 @@ public class DashboardActivity extends BaseActivity {
 
         addSectionHeading(root, fa ? "آمار فضاهای شما" : "Your spaces");
         LinearLayout stats = new LinearLayout(this);
-        stats.setOrientation(LinearLayout.HORIZONTAL);
+        boolean stackStatsCards = screenWidthDp <= 380f || fontScale >= 1.25f;
+        stats.setOrientation(stackStatsCards
+                ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         final LinearLayout cloneCard = statCard(fa ? "تعداد کلون‌ها" : "Clones", "…");
         final TextView cloneCount = (TextView) cloneCard.getChildAt(0);
-        stats.addView(cloneCard, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (stackStatsCards) {
+            stats.addView(cloneCard, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            stats.addView(cloneCard, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
         final LinearLayout spaceCard = statCard(fa ? "تعداد فضاها" : "Spaces", "…");
         final TextView spaceCount = (TextView) spaceCard.getChildAt(0);
-        LinearLayout.LayoutParams spaceParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        spaceParams.setMarginStart(dp(10));
+        LinearLayout.LayoutParams spaceParams = stackStatsCards
+                ? new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                : new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (stackStatsCards) {
+            spaceParams.topMargin = dp(8);
+        } else {
+            spaceParams.setMarginStart(dp(10));
+        }
         stats.addView(spaceCard, spaceParams);
         root.addView(stats);
 
