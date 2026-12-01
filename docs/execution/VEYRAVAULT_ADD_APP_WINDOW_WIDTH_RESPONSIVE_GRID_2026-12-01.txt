@@ -1,7 +1,7 @@
 VEYRA VAULT — ADD APP GRID USES MEASURED APP WINDOW WIDTH
 Date: 2026-12-01
 Workstream: Phase 2 / Add App responsive layout
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 ## Source-backed issue
 
@@ -40,6 +40,19 @@ The grid column count is calculated during Activity creation/rendering; it does 
 
 ## Work tracking
 
-- NOT STARTED: implementation, contract adjustment, checklist/roadmap update.
-- SPEC_RECORDED: this specification is committed before source changes.
-- Append exact commit/blob evidence and results after readback.
+- SPEC_RECORDED: this specification was committed and fetched back before source changes.
+- IMPLEMENTED_NOT_VERIFIED: source and contract changes are committed and fetched back from GitHub.
+- NOT VERIFIED: contract execution, exact-head CI/build, responsive screenshots, large-font checks, TalkBack and physical-device validation.
+
+
+## Implementation record
+
+- Source implementation commit: `b262b00c281d97d8feb0292c1299f8c62df98f03`; source blob: `d19fc033eeb69058acae6a55c30a4267aeecc58c`.
+- Contract-test update commit: `bb9eb7267ab3a70d48dc428fe4969f5179155332`; test blob: `9c5020b51c6c2e51d42574020806c2477250045e`.
+- Added a retained reference to the Add App ScrollView and changed available grid width to use the measured viewport width minus the existing 28dp app-content horizontal padding. DisplayMetrics remains a fallback before the viewport is measured.
+- Added a ScrollView layout-change listener. Width changes trigger renderGrid(currentQuery) after the installed-app list is populated; height-only changes and initial layout before discovery do not trigger a redundant render.
+- Existing render generation continues to invalidate stale render batches when the query or viewport changes.
+- Preserved minimum tile width (112dp), four-column cap, 18-item batches, sorting, app discovery, search semantics, loading/error/empty states, batchSelected package identities, batch mode, single/batch provisioning and AsyncCloneProvisionRepository callbacks.
+- GitHub readback confirmed measured-width resolution, fallback, width-change-only re-render, four-column cap, 112dp minimum tile width and existing provisioning source markers.
+- Status: `IMPLEMENTED_NOT_VERIFIED`. The updated contract has not been executed; no exact-head CI/build, responsive screenshots, large-font validation, TalkBack or physical-device validation was performed for this change.
+- No CloneStore, registry identity, profile, account, credential, token, session, cookie, media, Engine behavior, permission, VPN/network, security, or persisted application data was modified.
