@@ -21,6 +21,7 @@ public class VpnStatusActivity extends BaseActivity {
 
     private ImageView statusIconView;
     private TextView statusTitleView;
+    private TextView statusChipView;
     private TextView statusDetailView;
 
     @Override protected void onCreate(Bundle state) {
@@ -79,6 +80,16 @@ public class VpnStatusActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleParams.topMargin = dp(12);
         statusCard.addView(statusTitleView, titleParams);
+        statusChipView = new TextView(this);
+        statusChipView.setTextSize(11f);
+        statusChipView.setTypeface(Typeface.DEFAULT_BOLD);
+        statusChipView.setPadding(dp(10), dp(6), dp(10), dp(6));
+        statusChipView.setClickable(false);
+        statusChipView.setFocusable(false);
+        LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chipParams.topMargin = dp(10);
+        statusCard.addView(statusChipView, chipParams);
         statusDetailView = body("");
         statusDetailView.setPadding(0, dp(8), 0, 0);
         statusCard.addView(statusDetailView);
@@ -133,6 +144,7 @@ public class VpnStatusActivity extends BaseActivity {
                 : observation == VpnObservation.INACTIVE
                     ? (fa ? "انتقال VPN فعال شناسایی نشد" : "No active VPN transport detected")
                     : (fa ? "وضعیت VPN در دسترس نیست" : "VPN status unavailable"));
+        renderStatusChip(observation, fa);
         statusDetailView.setText(observation == VpnObservation.ACTIVE
                 ? (fa ? "اندروید یک شبکه با نوع انتقال VPN را گزارش می‌کند. این وضعیت به‌تنهایی اتصال به سرویس اختصاصی VeyraVault را ثابت نمی‌کند."
                       : "Android reports a network with VPN transport. This alone does not prove a connection to a VeyraVault provider.")
@@ -141,6 +153,33 @@ public class VpnStatusActivity extends BaseActivity {
                           : "In the readable network snapshot, Android did not report a VPN transport.")
                     : (fa ? "اندروید اطلاعات کافی برای تشخیص وضعیت انتقال VPN ارائه نکرد. این وضعیت به معنی غیرفعال بودن VPN نیست."
                           : "Android did not provide a reliable VPN transport snapshot. This does not prove that VPN is inactive."));
+    }
+
+    private void renderStatusChip(VpnObservation observation, boolean fa) {
+        final String label;
+        final int foreground;
+        final int backgroundColor;
+        if (observation == VpnObservation.ACTIVE) {
+            label = fa ? "اندروید: انتقال VPN شناسایی شد" : "ANDROID VPN TRANSPORT DETECTED";
+            foreground = UiPalette.success(this);
+            backgroundColor = UiPalette.successSurface(this);
+        } else if (observation == VpnObservation.INACTIVE) {
+            label = fa ? "اندروید: انتقال VPN شناسایی نشد" : "ANDROID VPN TRANSPORT NOT DETECTED";
+            foreground = UiPalette.accent(this);
+            backgroundColor = UiPalette.accentSurface(this);
+        } else {
+            label = fa ? "وضعیت VPN اندروید نامشخص" : "ANDROID VPN STATUS UNKNOWN";
+            foreground = UiPalette.warning(this);
+            backgroundColor = UiPalette.warningSurface(this);
+        }
+        statusChipView.setText(label);
+        statusChipView.setTextColor(foreground);
+        statusChipView.setContentDescription(label);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(backgroundColor);
+        surface.setCornerRadius(dp(12));
+        surface.setStroke(dp(1), UiPalette.border(this));
+        statusChipView.setBackground(surface);
     }
 
     private LinearLayout card() {
