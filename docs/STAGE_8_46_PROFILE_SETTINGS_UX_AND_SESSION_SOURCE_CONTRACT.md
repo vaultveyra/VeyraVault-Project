@@ -351,3 +351,17 @@ STATUS: SPECIFIED; implementation is pending until the source and contract are u
 - No change to Engine registration API, callback list, Clone launch flow, process creation, profile resolution, CloneStore, IDs/reservations, sessions, accounts, credentials, tokens, cookies, app data or host settings.
 - No claim that every Worker is registered until runtime traces from each relevant :pN process demonstrate it.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. Tests/build/device verification remain separate evidence gates.
+
+
+## 18. Implementation record — explicit callback registration diagnostics
+
+STATUS: IMPLEMENTED_NOT_VERIFIED.
+
+- `VaultApp.onCreate` now captures the boolean result of `Engine.registerCloneProfileLifecycleCallback(this)` after `Engine.doOnCreate(this)`.
+- It logs an explicit INFO result when registration succeeds and an ERROR result when it fails, including the current host process name and `Engine.getProfileLifecycleDiagnostic()`.
+- Process-name lookup is diagnostic-only and falls back to the literal `unknown` if unavailable; it cannot prevent app startup.
+- The change deliberately does not retry, gate Clone launch, modify Engine registration semantics, synchronize or mutate the upstream callback list, or change lifecycle ordering.
+- `scripts/test_profile_runtime_hook_contract.py` now asserts the registration call order, captured boolean, diagnostic read, success/failure branches and safe process-name helper.
+- Source readback is pending. The Python contract has not been executed; Android compilation, instrumentation, worker-process runtime traces and device validation have not been performed.
+- No CloneStore, Clone ID/reservation, session, account, credential, token, cookie, app-data, host-setting or Engine behavior was changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
