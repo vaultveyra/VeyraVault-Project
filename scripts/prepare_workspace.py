@@ -98,6 +98,168 @@ def _add_engine_file_import(source, label):
     return source.replace(import_line, "import java.io.File;\n" + import_line, 1)
 
 
+def _extract_unique_java_method(source, signature, label):
+    """Return one brace-balanced Java method body anchored by its exact signature."""
+    if source.count(signature) != 1:
+        raise RuntimeError("Pinned Worker caller method signature missing or duplicated: " + label)
+    signature_start = source.index(signature)
+    opening = source.find("{", signature_start + len(signature))
+    if opening < 0:
+        raise RuntimeError("Pinned Worker caller method body is missing: " + label)
+
+    depth = 0
+    state = "code"
+    escaped = False
+    index = opening
+    while index < len(source):
+        char = source[index]
+        next_char = source[index + 1] if index + 1 < len(source) else ""
+        if state == "line_comment":
+            if char == "\n":
+                state = "code"
+        elif state == "block_comment":
+            if char == "*" and next_char == "/":
+                state = "code"
+                index += 1
+        elif state in ("string", "char"):
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif (state == "string" and char == '"') or (state == "char" and char == "'"):
+                state = "code"
+        else:
+            if char == "/" and next_char == "/":
+                state = "line_comment"
+                index += 1
+            elif char == "/" and next_char == "*":
+                state = "block_comment"
+                index += 1
+            elif char == '"':
+                state = "string"
+            elif char == "'":
+                state = "char"
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    return source[opening + 1:index]
+        index += 1
+    raise RuntimeError("Unbalanced Worker caller method body: " + label)
+
+
+def _require_worker_source_fragments(body, fragments, label):
+    missing = [fragment for fragment in fragments if fragment not in body]
+    if missing:
+        raise RuntimeError(
+            "Pinned Worker stale-record source contract changed in {}: missing {}".format(
+                label, repr(missing)
+            )
+        )
+
+
+def audit_worker_stale_record_call_sites(workspace):
+    """Read-only regression audit of four pinned stale-ProcessRecord call paths."""
+    base = "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
+    paths = {
+        "activity_manager": base + "BActivityManagerService.java",
+        "active_services": base + "ActiveServices.java",
+        "job_manager": base + "BJobManagerService.java",
+    }
+    sources = {}
+    for key, relative_path in paths.items():
+        _, sources[key] = _read_engine_source_file(workspace, relative_path)
+
+    send_broadcast = _extract_unique_java_method(
+        sources["activity_manager"],
+        "public Intent sendBroadcast(Intent intent, String resolvedType, int userId) throws RemoteException",
+        "BActivityManagerService.sendBroadcast",
+    )
+    _require_worker_source_fragments(
+        send_broadcast,
+        (
+            "findProcessRecord(resolve.activityInfo.packageName, resolve.activityInfo.processName, userId)",
+            "if (processRecord == null)",
+            "continue;",
+            "processRecord.bActivityThread.bindApplication();",
+            "catch (RemoteException e)",
+            "e.printStackTrace();",
+        ),
+        "BActivityManagerService.sendBroadcast",
+    )
+
+    schedule_receiver = _extract_unique_java_method(
+        sources["activity_manager"],
+        "public void scheduleBroadcastReceiver(Intent intent, PendingResultData pendingResultData, int userId) throws RemoteException",
+        "BActivityManagerService.scheduleBroadcastReceiver",
+    )
+    _require_worker_source_fragments(
+        schedule_receiver,
+        (
+            "findProcessRecord(resolve.activityInfo.packageName, resolve.activityInfo.processName, userId)",
+            "if (processRecord != null)",
+            "ReceiverData data = new ReceiverData();",
+            "data.intent = intent;",
+            "processRecord.bActivityThread.scheduleReceiver(data);",
+        ),
+        "BActivityManagerService.scheduleBroadcastReceiver",
+    )
+    if "catch (RemoteException" in schedule_receiver:
+        raise RuntimeError(
+            "Pinned Worker stale-record source contract changed in "
+            "BActivityManagerService.scheduleBroadcastReceiver: exception handling requires review"
+        )
+
+    peek_service = _extract_unique_java_method(
+        sources["active_services"],
+        "public IBinder peekService(Intent intent, String resolvedType, int userId)",
+        "ActiveServices.peekService",
+    )
+    _require_worker_source_fragments(
+        peek_service,
+        (
+            "findProcessRecord(resolveInfo.serviceInfo.packageName, resolveInfo.serviceInfo.processName, userId)",
+            "if (processRecord == null)",
+            "return null;",
+            "processRecord.bActivityThread.peekService(intent);",
+            "catch (RemoteException e)",
+            "e.printStackTrace();",
+        ),
+        "ActiveServices.peekService",
+    )
+
+    schedule_job = _extract_unique_java_method(
+        sources["job_manager"],
+        "public JobInfo schedule(JobInfo info, int userId) throws RemoteException",
+        "BJobManagerService.schedule",
+    )
+    _require_worker_source_fragments(
+        schedule_job,
+        (
+            "findProcessRecord(serviceInfo.packageName, serviceInfo.processName, userId)",
+            "if (processRecord == null)",
+            "startProcessLocked(serviceInfo.packageName, serviceInfo.processName, userId, -1, Binder.getCallingPid())",
+            "return scheduleJob(processRecord, info, serviceInfo);",
+        ),
+        "BJobManagerService.schedule",
+    )
+
+    for label, body in (
+        ("BActivityManagerService.sendBroadcast", send_broadcast),
+        ("BActivityManagerService.scheduleBroadcastReceiver", schedule_receiver),
+        ("ActiveServices.peekService", peek_service),
+        ("BJobManagerService.schedule", schedule_job),
+    ):
+        if any(token in body for token in ("isBinderAlive(", "pingBinder(", "linkToDeath(")):
+            raise RuntimeError(
+                "Pinned Worker stale-record source contract changed in {}: "
+                "Binder-liveness handling now exists; re-audit before updating this guard".format(label)
+            )
+
+    print("[+] Audited four pinned Worker stale-ProcessRecord caller contracts (read-only).")
+
+
 def harden_worker_aidl_provider_info_import(workspace):
     """Add the missing framework ProviderInfo import to the pinned Worker AIDL copy."""
     relative_path = "Bcore/src/main/aidl/top/niunaijun/blackbox/core/IBActivityThread.aidl"
@@ -908,6 +1070,7 @@ def main():
         run(f'git -C "{WORKSPACE}" checkout --detach FETCH_HEAD')
 
     verify_engine_source(WORKSPACE)
+    audit_worker_stale_record_call_sites(WORKSPACE)
     harden_clone_cleanup_semantics(WORKSPACE)
     harden_worker_process_map_cleanup(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
