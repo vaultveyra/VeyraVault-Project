@@ -929,9 +929,36 @@ private TextView title() {
         } else {
             details.append("\n").append(fa ? "دامنه: تنظیمات اصلی VeyraVault" : "Scope: VeyraVault Global Settings");
         }
+        ScrollView helpScroll = new ScrollView(this);
+        helpScroll.setFillViewport(true);
+        helpScroll.setFocusable(true);
+        helpScroll.setFocusableInTouchMode(true);
+        helpScroll.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+
+        TextView helpBody = new TextView(this);
+        helpBody.setText(details.toString());
+        helpBody.setTextSize(13f);
+        helpBody.setTextColor(UiPalette.textPrimary(this));
+        helpBody.setLineSpacing(dp(3), 1.15f);
+        helpBody.setPadding(dp(12), dp(12), dp(12), dp(12));
+        helpBody.setFocusable(true);
+        helpBody.setFocusableInTouchMode(true);
+        helpBody.setContentDescription(fa
+                ? "جزئیات و مشخصات راهنمای فیلد"
+                : "Detailed profile field help and diagnostics");
+        helpScroll.addView(helpBody, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int screenHeightDp = getResources().getConfiguration().screenHeightDp;
+        int helpHeightDp = Math.max(240, Math.min(520, Math.round(screenHeightDp * 0.62f)));
+        LinearLayout helpContainer = new LinearLayout(this);
+        helpContainer.setOrientation(LinearLayout.VERTICAL);
+        helpContainer.addView(helpScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(helpHeightDp)));
+
         new AlertDialog.Builder(this)
                 .setTitle(fa ? "راهنمای فیلد" : "Field help")
-                .setMessage(details.toString())
+                .setView(helpContainer)
                 .setPositiveButton(fa ? "متوجه شدم" : "Close", null)
                 .show();
     }
