@@ -1,7 +1,7 @@
 VEYRA VAULT — DASHBOARD MEASURED-WINDOW RESPONSIVE ROWS
 Date: 2026-12-01
 Workstream: Phase 2 / Dashboard split-screen and responsive composition
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 ## Source-backed finding
 
@@ -41,6 +41,18 @@ DashboardActivity currently decides whether Tehran/New York clock cards and Clon
 
 ## Work tracking
 
-- SPEC_RECORDED: this specification is committed and fetched back before implementation.
-- NOT STARTED: Dashboard measured-width and resize reflow source/contract changes.
-- NOT VERIFIED: test execution, exact-head build/CI, split-screen screenshots, TalkBack and physical-device validation.
+- SPEC_RECORDED: commit 8143b3dc391b4af7d79b7631071d31312178f5d1; fetched back before implementation.
+- IMPLEMENTED_NOT_VERIFIED: Dashboard clock and statistics rows now share a measured-width reflow helper and width-change listener; source-contract assertions are committed and fetched back.
+- NOT VERIFIED: Python contract execution, exact-head build/CI, split-screen screenshots, TalkBack and physical-device validation have not been performed.
+
+## Implementation record
+
+- DashboardActivity commit: 6ae787105b22447e560b0200929c7b4bf91c8c24; final blob: dcb00a1ed54ca01dea23f151c2fda37288ad9d26.
+- Dashboard source-contract commit: 88f5977fc171d38872769899d5b51852de08c7a7; final blob: 0824db89989a2cd783769ca8ca2ad9603e56fd58.
+- The 380dp threshold now uses measured Dashboard root width minus its left/right padding; fontScale >=1.25 remains a compact trigger.
+- Display width is retained only as an initial pre-measurement fallback. A root OnLayoutChangeListener updates both rows on actual width changes and ignores height-only changes.
+- The same clock card and statistics card View instances are moved between vertical full-width and horizontal equal-weight arrangements. Existing 8dp vertical and 10dp logical horizontal gaps are retained.
+- Existing Tehran/New York IANA time zones, live TextClock 12/24-hour formatting, date-refresh tasks, Clone/Space order, async strict registry read, unavailable state and five-tab navigation remain unchanged.
+- GitHub readback confirmed the measured-width listener, both helper call sites, view-reuse helper, compact/roomy parameters and updated source-contract assertions.
+- Status: IMPLEMENTED_NOT_VERIFIED. No source-contract execution, Android build/CI, split-screen screenshot, TalkBack or physical-device validation is claimed.
+- No CloneStore, registry identity, profiles, accounts/sessions, credentials/tokens/cookies, Engine behavior, permissions, VPN/network state, security data or persisted application data was modified.
