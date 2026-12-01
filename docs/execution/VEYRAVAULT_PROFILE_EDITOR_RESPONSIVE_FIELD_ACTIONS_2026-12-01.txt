@@ -1,7 +1,7 @@
 VEY RAVA VAULT — PROFILE DOCUMENT EDITOR RESPONSIVE FIELD ACTIONS
 Date: 2026-12-01
 Work item: Beautification checklist item 66
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 Repository: vaultveyra/VeyraVault-Project
 Branch: feat/veyra-vault-product-foundation
 PR #4: KEEP OPEN + DRAFT + UNMERGED; base main.
@@ -50,3 +50,11 @@ I. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, r
 - Static source review at exact feature-branch HEAD.
 - Focused Python source-contract test; report as added, not passed, unless executed.
 - CI, APK build, screenshot/rendered UI in Day/Night and Persian/English, large-font/narrow-width, TalkBack and physical-device validation are independent evidence and must not be conflated.
+
+7. Implementation record
+- Production source commit: 00cd76e3b810e27719929e8640c567eb21cbd558; blob d2e1afa0eae1d0eb38c518f42d80216617ece5df.
+- Contract commit: c901dfb901e9aab46a46f10918bf0ceb54209793; blob 81c59548558dd31fd483994ef29d8247fc9edf72.
+- Final exact-HEAD source readback confirmed the width/font-scale condition, vertical MATCH_PARENT parameters, 6dp gap, preserved horizontal equal weights, localized labels, styles and callbacks.
+- Final exact-HEAD contract readback confirmed the responsive layout assertions were added. The Python contract has NOT been executed.
+- CI/workflow, APK build, Day/Night × Persian/English screenshots, large-font rendered review, TalkBack and physical-device validation have NOT been performed.
+- No profile resolver, Clone identity/data, persistence, repository transaction, Engine, account/session, credential/token/cookie, permission, VPN/network or security behavior changed.
