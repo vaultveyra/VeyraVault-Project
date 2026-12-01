@@ -17,10 +17,12 @@ import android.widget.TextView;
 import com.veyravault.space.core.LocaleHelper;
 
 public class VpnStatusActivity extends BaseActivity {
+    private enum VpnObservation { ACTIVE, INACTIVE, UNKNOWN }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         boolean fa = LocaleHelper.isPersian(this);
-        boolean active = isSystemVpnActive();
+        VpnObservation observation = readSystemVpnState();
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
         shell.setBackgroundColor(UiPalette.page(this));
@@ -42,7 +44,7 @@ public class VpnStatusActivity extends BaseActivity {
         ImageView shield = new ImageView(this);
         shield.setImageResource(com.veyravault.space.R.drawable.ic_veyra_shield_mark);
         shield.setContentDescription(fa ? "نشان VeyraVault" : "VeyraVault shield");
-        brandLine.addView(shield, new LinearLayout.LayoutParams(dp(48), dp(50)));
+        brandLine.addView(shield, new LinearLayout.LayoutParams(dp(42), dp(46)));
         LinearLayout brandCopy = new LinearLayout(this);
         brandCopy.setOrientation(LinearLayout.VERTICAL);
         brandCopy.setPadding(dp(10), 0, dp(8), 0);
@@ -65,19 +67,24 @@ public class VpnStatusActivity extends BaseActivity {
         content.addView(header);
 
         LinearLayout statusCard = card();
-        statusCard.addView(statusIcon(active, fa), new LinearLayout.LayoutParams(dp(56), dp(56)));
-        TextView statusTitle = heading(active
+        statusCard.addView(statusIcon(observation, fa), new LinearLayout.LayoutParams(dp(56), dp(56)));
+        TextView statusTitle = heading(observation == VpnObservation.ACTIVE
                 ? (fa ? "انتقال VPN شناسایی شد" : "VPN transport detected")
-                : (fa ? "انتقال VPN فعال شناسایی نشد" : "No active VPN transport detected"), 18);
+                : observation == VpnObservation.INACTIVE
+                    ? (fa ? "انتقال VPN فعال شناسایی نشد" : "No active VPN transport detected")
+                    : (fa ? "وضعیت VPN در دسترس نیست" : "VPN status unavailable"), 18);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleParams.topMargin = dp(12);
         statusCard.addView(statusTitle, titleParams);
-        TextView statusDetail = body(active
+        TextView statusDetail = body(observation == VpnObservation.ACTIVE
                 ? (fa ? "اندروید یک شبکه با نوع انتقال VPN را گزارش می‌کند. این وضعیت به‌تنهایی اتصال به سرویس اختصاصی VeyraVault را ثابت نمی‌کند."
                       : "Android reports a network with VPN transport. This alone does not prove a connection to a VeyraVault provider.")
-                : (fa ? "در بررسی فعلی، شبکه‌ای با نوع انتقال VPN از Android گزارش نشد."
-                      : "Android did not report a network using VPN transport at the time of this check."));
+                : observation == VpnObservation.INACTIVE
+                    ? (fa ? "در snapshot قابل‌خواندن فعلی، Android شبکه‌ای با نوع انتقال VPN گزارش نکرد."
+                          : "In the readable network snapshot, Android did not report a VPN transport.")
+                    : (fa ? "اندروید اطلاعات کافی برای تشخیص وضعیت انتقال VPN ارائه نکرد. این وضعیت به معنی غیرفعال بودن VPN نیست."
+                          : "Android did not provide a reliable VPN transport snapshot. This does not prove that VPN is inactive."));
         statusDetail.setPadding(0, dp(8), 0, 0);
         statusCard.addView(statusDetail);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
@@ -87,7 +94,7 @@ public class VpnStatusActivity extends BaseActivity {
 
         LinearLayout infoCard = card();
         ImageView infoIcon = new ImageView(this);
-        infoIcon.setImageResource(android.R.drawable.ic_dialog_info);
+        infoIcon.setImageResource(com.veyravault.space.R.drawable.ic_vv_info);
         infoIcon.setColorFilter(UiPalette.accent(this));
         infoCard.addView(infoIcon, new LinearLayout.LayoutParams(dp(28), dp(28)));
         TextView infoTitle = heading(fa ? "شفافیت قابلیت‌ها" : "Capability transparency", 15);
@@ -104,11 +111,18 @@ public class VpnStatusActivity extends BaseActivity {
         setContentView(shell);
     }
 
-    private ImageView statusIcon(boolean active, boolean fa) {
+    private ImageView statusIcon(VpnObservation observation, boolean fa) {
         ImageView icon = new ImageView(this);
         icon.setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_vpn);
-        icon.setColorFilter(active ? UiPalette.success(this) : UiPalette.accent(this));
-        icon.setContentDescription(fa ? "نماد وضعیت VPN" : "VPN status icon");
+        int tint = observation == VpnObservation.ACTIVE ? UiPalette.success(this)
+                : observation == VpnObservation.UNKNOWN ? UiPalette.warning(this)
+                : UiPalette.accent(this);
+        icon.setColorFilter(tint);
+        icon.setContentDescription(observation == VpnObservation.ACTIVE
+                ? (fa ? "وضعیت انتقال VPN شناسایی شد" : "VPN transport detected")
+                : observation == VpnObservation.INACTIVE
+                    ? (fa ? "انتقال VPN شناسایی نشد" : "No VPN transport detected")
+                    : (fa ? "وضعیت VPN نامشخص" : "VPN status unknown"));
         return icon;
     }
 
@@ -145,19 +159,36 @@ public class VpnStatusActivity extends BaseActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private boolean isSystemVpnActive() {
-        if (Build.VERSION.SDK_INT < 23) return false;
+    private VpnObservation readSystemVpnState() {
+        if (Build.VERSION.SDK_INT < 23) return VpnObservation.UNKNOWN;
         try {
             ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (cm == null) return false;
-            for (Network network : cm.getAllNetworks()) {
+            if (cm == null) return VpnObservation.UNKNOWN;
+            Network[] networks = cm.getAllNetworks();
+            if (networks == null || networks.length == 0) return VpnObservation.UNKNOWN;
+
+            boolean sawCapabilities = false;
+            boolean unreadableNetwork = false;
+            for (Network network : networks) {
+                if (network == null) {
+                    unreadableNetwork = true;
+                    continue;
+                }
                 NetworkCapabilities capabilities = cm.getNetworkCapabilities(network);
-                if (capabilities != null
-                        && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true;
+                if (capabilities == null) {
+                    unreadableNetwork = true;
+                    continue;
+                }
+                sawCapabilities = true;
+                if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                    return VpnObservation.ACTIVE;
+                }
             }
-        } catch (SecurityException ignored) {
-            // Keep the read-only UI truthful when Android does not expose network state.
+            return sawCapabilities && !unreadableNetwork
+                    ? VpnObservation.INACTIVE : VpnObservation.UNKNOWN;
+        } catch (RuntimeException unavailable) {
+            // Missing permission/service or a changing network snapshot is not proof of inactivity.
+            return VpnObservation.UNKNOWN;
         }
-        return false;
     }
 }
