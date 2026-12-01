@@ -98,6 +98,80 @@ def _add_engine_file_import(source, label):
     return source.replace(import_line, "import java.io.File;\n" + import_line, 1)
 
 
+def harden_worker_process_map_cleanup(workspace):
+    """Use the composite virtual UID consistently when removing Worker process records."""
+    relative_path = "Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java"
+    path, source = _read_engine_source_file(workspace, relative_path)
+
+    helper_marker = "VEYRAVAULT_PROCESS_MAP_COMPOSITE_KEY_HELPER"
+    on_death_marker = "VEYRAVAULT_PROCESS_MAP_COMPOSITE_KEY_ON_DEATH"
+    bulk_marker = "VEYRAVAULT_PROCESS_MAP_COMPOSITE_KEY_BULK"
+    required = (
+        helper_marker,
+        on_death_marker,
+        bulk_marker,
+        "BUserHandle.getUid(record.userId, record.buid)",
+        "process.get(record.processName) == record",
+        "synchronized (mProcessMap)",
+    )
+    if helper_marker in source:
+        if any(fragment not in source for fragment in required):
+            raise RuntimeError("Partially applied or unexpected Worker process-map hardening")
+        if "mProcessMap.get(record.buid)" in source or "mProcessMap.remove(processRecord.buid)" in source:
+            raise RuntimeError("Legacy appId-only Worker process-map cleanup remains after hardening")
+        return
+
+    if source.count("import top.niunaijun.blackbox.core.system.user.BUserHandle;") != 1:
+        raise RuntimeError("Pinned Engine BUserHandle import layout changed")
+    death_fragment = """            Map<String, ProcessRecord> process = mProcessMap.get(record.buid);
+            if (process != null) {
+                process.remove(record.processName);
+                if (process.isEmpty()) {
+                    mProcessMap.remove(record.buid);
+                }
+            }"""
+    bulk_fragment = "                        mProcessMap.remove(processRecord.buid);"
+    if source.count(death_fragment) != 1 or source.count(bulk_fragment) != 1:
+        raise RuntimeError("Pinned Engine Worker process-map cleanup layout changed; refusing partial patch")
+    find_marker = "    public ProcessRecord findProcessRecord("
+    if source.count(find_marker) != 1:
+        raise RuntimeError("Pinned Engine ProcessRecord insertion point changed")
+
+    helper = """    // VEYRAVAULT_PROCESS_MAP_COMPOSITE_KEY_HELPER
+    // ProcessRecord.buid intentionally remains appId; the map key also includes virtual userId.
+    // Callers hold mProcessLock. Synchronize the map itself for readers using mProcessMap.
+    private void removeProcessRecordFromMapLocked(ProcessRecord record) {
+        if (record == null) {
+            return;
+        }
+        int processMapKey = BUserHandle.getUid(record.userId, record.buid);
+        synchronized (mProcessMap) {
+            Map<String, ProcessRecord> process = mProcessMap.get(processMapKey);
+            if (process == null) {
+                return;
+            }
+            if (process.get(record.processName) == record) {
+                process.remove(record.processName);
+            }
+            if (process.isEmpty()) {
+                mProcessMap.remove(processMapKey);
+            }
+        }
+    }
+
+"""
+    updated = source.replace(death_fragment, "            // " + on_death_marker + "\n            removeProcessRecordFromMapLocked(record);", 1)
+    updated = updated.replace(bulk_fragment, "                        // " + bulk_marker + "\n                        removeProcessRecordFromMapLocked(processRecord);", 1)
+    updated = updated.replace(find_marker, helper + find_marker, 1)
+    if any(fragment not in updated for fragment in required):
+        raise RuntimeError("Worker process-map hardening verification failed")
+    if "mProcessMap.get(record.buid)" in updated or "mProcessMap.remove(processRecord.buid)" in updated:
+        raise RuntimeError("Legacy appId-only Worker process-map cleanup remains")
+    with open(path, "w", encoding="utf-8", newline="") as destination:
+        destination.write(updated)
+    print("[+] Hardened pinned Worker process-map cleanup with composite virtual UID and identity guard.")
+
+
 def harden_clone_cleanup_semantics(workspace):
     """Fail closed on incomplete Clone cleanup in the verified, ephemeral Engine build workspace."""
     relative = {
@@ -800,6 +874,7 @@ def main():
 
     verify_engine_source(WORKSPACE)
     harden_clone_cleanup_semantics(WORKSPACE)
+    harden_worker_process_map_cleanup(WORKSPACE)
     harden_account_manager_token_user_scope(WORKSPACE)
     harden_account_manager_id_inventory(WORKSPACE)
     disable_remote_log_upload(WORKSPACE)
