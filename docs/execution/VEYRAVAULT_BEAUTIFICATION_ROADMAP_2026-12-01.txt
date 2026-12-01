@@ -530,3 +530,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_ABOUT_PAGE_SUPPORTING_TEXT_LINE_SPACING_2026-12-01.txt.
 - Evidence: AboutActivity source commit 632b47e8fb09ffec20715ddd47ee0a9d5120c8f5 / blob 6efa4e184d7ef3bd3f5f146a0b5cfabef8edba9d; readability contract commit ae5d33d796c9be14f87702cab0542f2e5271b623 / blob 43a4d4d3dffcfafc09adcf5a5321b7d39831a03f; master checklist append commit a13d05ea1c0a7ec689cd98286085ddf9446e6d4e.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test readback only; Python execution, exact-head CI/build, responsive screenshots, TalkBack and physical-device validation remain pending.
+
+
+
+45. DASHBOARD GLOBAL PROFILE SUMMARY READABILITY — 2026-12-01
+- PHASE 2 / Dashboard: make the dynamic Global App Settings configuration summary 12sp with 2dp added line spacing.
+- Preserve semantic secondary color, existing padding, text, field resolver/counts, async states, banner geometry and navigation.
+- Extend the existing secondary-detail visual contract with targeted summary assertions.
+- Specification: docs/execution/VEYRAVAULT_DASHBOARD_GLOBAL_PROFILE_SUMMARY_READABILITY_2026-12-01.txt.
+- Evidence: MainActivity blob 7d65b556406dd920e9314f5d962a73767df7d344; detail visual contract blob 110f35ecb24cb8e3fc1bad867ecb9e06126cfe26; checklist append commit 494c93962bc184858f6816683398ef7de62c4836.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/test readback only; Python execution, CI/build, screenshots, TalkBack and physical-device validation pending.
