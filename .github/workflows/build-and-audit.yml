@@ -51,6 +51,8 @@ jobs:
         run: python3 scripts/test_stage_8_49_worker_aidl_provider_info_import.py
       - name: Test Stage 8.50 Worker stale-record caller source audit
         run: python3 scripts/test_stage_8_50_worker_stale_record_callsite_audit.py
+      - name: Test Stage 8.51 Package Manager lock-order source audit and bounded fixture
+        run: python3 scripts/test_stage_8_51_package_manager_lock_order.py
 
       - name: Test Stage 8.37 AccountManager TokenCache virtual-user scope patch
         run: python3 scripts/test_stage_8_37_account_manager_token_user_scope.py
