@@ -45,3 +45,24 @@ Only:
 Revert only the two text-size values and their two focused test assertions. Preserve all clock/time-zone/date logic.
 
 PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+7. IMPLEMENTATION RECORD — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Implementation:
+- Raised city-date metadata from 11sp to 12sp.
+- Raised IANA time-zone metadata from 10sp to 12sp.
+- Kept the 23sp TextClock dominant and preserved all labels, format patterns, exact zones, card geometry, natural wrapping, date formatter and resume/pause scheduler.
+- Extended scripts/test_dashboard_clocks_device_info_contract.py to assert both 12sp values and reject the previous smaller values.
+
+Evidence:
+- Spec-first commit: fc49982cfd4cd2ec2482ef34ce151e34df4575dd; readback blob 1c963f38f128286a455f354eac387e18c18a0036.
+- Dashboard source commit: 04221848fc5f3a5e6b69d00cff82ffd15e8ea7da; final blob 8eea19abcb8f4fa9c9e4a07e606dc66804d9a521.
+- Clock source contract commit: 777c14a2efa20088c77ce48317f72acea3e7b664; final blob 703243cbfdcaff665234e277fd786f54ed28050a.
+- Exact-head GitHub readback confirms source and focused contract assertions.
+
+Validation boundary:
+- The Python contract has not been executed. No exact-head CI/build, emulator, four-way theme/locale screenshots, TalkBack or physical-device validation is claimed.
+- Status remains IMPLEMENTED_NOT_VERIFIED.
+- No time calculation, time zone, profile, repository, CloneStore, Engine, network, VPN, permission, security or persisted application data was changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main.
