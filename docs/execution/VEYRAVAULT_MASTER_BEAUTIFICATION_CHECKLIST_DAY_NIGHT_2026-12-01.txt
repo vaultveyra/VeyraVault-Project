@@ -620,9 +620,23 @@ X.9 P0 PROCESS-MAP COMPOSITE UID CLEANUP MISMATCH — 2026-12-01
 [S] killPackageAsUser computes the composite key correctly, confirming inconsistent key usage among cleanup paths.
 [S] Identified plausible stale ProcessRecord/dead Binder reuse risk: normal start reuse checks bActivityThread != null but does not check isBinderAlive() after the stale map lookup. Runtime manifestation NOT reproduced.
 [I] Detailed source evidence, risk boundaries, ownership/dependency checks and regression acceptance criteria recorded in Stage 8.46 section 24.
-[ ] Verify exact Engine dependency/revision actually used by VeyraVault and inspect all consumers of ProcessRecord.buid / AppConfig.buid before any implementation decision.
+[S] Verified scripts/prepare_workspace.py pins and verifies ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 before applying build-time transformations; no process-map cleanup patch currently exists.
+[S] Exact pinned-source search confirms ProcessRecord.buid map-key references are confined to BProcessManagerService; AppConfig.buid remains appId consumed by BActivityThread.getAppBUid(). Preserve this distinction.
 [ ] Add/run focused regression tests for userId=0 and userId>0: start, lookup, Binder death, stale-map cleanup, restart/reuse, killAllByPackageName and killPackageAsUser.
 [ ] Runtime prove dead Worker records are absent from both PID list and composite-key map and restart creates a live Worker; check no cross-package/user collision.
 [ ] Decide safe upstream/vendor correction only after dependency ownership and all appId-vs-composite-UID consumers are audited. No vendor lifecycle changes in this audit.
 Status: SOURCE_REVIEWED; P0 INVESTIGATION OPEN; runtime impact NOT VERIFIED.
 Safety: no Engine/Bcore/manifest/Provider lifecycle, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+X.10 BUILD-TIME PROCESS-MAP CLEANUP HARDENING — SPECIFICATION APPROVED — 2026-12-01
+[I] Stage 8.46 section 25 now specifies a narrow fail-closed transformation of the pinned Engine source in disposable build_workspace only.
+[I] Scope: one composite-key helper using BUserHandle.getUid(record.userId, record.buid), synchronized mProcessMap access and identity-guarded inner-entry removal; apply only to onProcessDie and killAllByPackageName.
+[I] Preserve ProcessRecord.buid / AppConfig.buid as appId; preserve killPackageAsUser; do not modify upstream checkout or process lifecycle semantics beyond cleanup map-key correctness.
+[ ] Implement transformation in scripts/prepare_workspace.py after exact Engine pin verification.
+[ ] Add fixture tests for user 0/nonzero user, multiple process names, identity guard, empty outer map, idempotency and fail-closed source drift.
+[ ] Add regression test to .github/workflows/build-and-audit.yml and source-pin ordering contract.
+[ ] Run Stage 8.48 regression test and full workflow/build on exact HEAD.
+[ ] Runtime prove process-death cleanup and restart behavior for nonzero user; separately investigate pre-death Binder race.
+Status: SPECIFIED; implementation and verification pending.
+Safety: no upstream Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
