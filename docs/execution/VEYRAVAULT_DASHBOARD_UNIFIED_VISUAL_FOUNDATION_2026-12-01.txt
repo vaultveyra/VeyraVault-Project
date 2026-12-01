@@ -95,3 +95,13 @@ Next action after readback: inspect exact-head Dashboard/theme/test sources, the
 - Extend scripts/test_dashboard_clocks_device_info_contract.py to assert resume scheduling and pause cancellation are wired, while preserving all existing clock/data/navigation assertions.
 - Acceptance: initial date still renders during Activity creation; date refresh continues while resumed; no periodic refresh callback remains queued while paused; callbacks are removed on destroy; no duplicate queued refreshes after repeated resume/pause cycles.
 - This is a source-level lifecycle finding, not a visual screenshot finding. Do not mark Dashboard VERIFIED; current-head Python test, build, four-way screenshots and device behavior remain pending.
+
+
+16. IMPLEMENTATION RESULT — DASHBOARD DATE-REFRESH LIFECYCLE — 2026-12-01
+- Updated DashboardActivity.onResume() to schedule the registered city-date refresh tasks, removing any stale callback before posting the next 60-second refresh.
+- Updated DashboardActivity.onPause() to cancel pending city-date refresh callbacks. onDestroy() retains its existing callback cleanup and executor shutdown. clockCard() still renders the initial date immediately but no longer starts a periodic callback while the Activity is being created.
+- Extended scripts/test_dashboard_clocks_device_info_contract.py with source-contract assertions for resume scheduling, pause cancellation, scheduler interval, and absence of direct recurring scheduling inside clockCard(); prior clock format, time-zone, device metadata, registry count and navigation assertions remain.
+- GitHub readback verified DashboardActivity blob SHA d0166d0ed9f6b5183ccac718a42f5d5ad3255682 and test blob SHA 44a48b3a62a4ff4027e0a5be26fac7fb5f57e472. Exact branch HEAD after these source/test commits: f75d3d535aeffbdbcd20164e631316c70dba639e.
+- Targeted JavaScript readback checks passed for the expected source structure and test markers. The Python script itself has NOT been executed; no CI run, Android build, emulator, screenshots or physical-device evidence exists for this HEAD. Keep Dashboard IMPLEMENTED_NOT_VERIFIED.
+- No changes were made to CloneStore, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine operations, network observation, VPN state, navigation destinations or persistence semantics.
+- PR #4 read back as OPEN + DRAFT + UNMERGED, base main, head f75d3d535aeffbdbcd20164e631316c70dba639e. main untouched.
