@@ -1100,7 +1100,7 @@ Status: IMPLEMENTED_NOT_VERIFIED; corrective fixture patch committed, exact-head
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase or force-push.
 - No production Engine file, prepare_workspace.py, workflow, Android application source, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media or persisted app data changed.
 X.19 STAGE 8.51 LOCK-ORDER MODEL FLAKE — ROOT CAUSE AND DETERMINISTIC FIX — 2026-12-01
-Status: IMPLEMENTED_NOT_VERIFIED; exact-head rerun pending.
+Status: VERIFIED — Stage 8.51 CI contract only; no global runtime deadlock/race proof is claimed.
 
 - [x] Inspect exact-head Actions run #46654457540 on commit f7cdd25870d0247df5e670d0ff423f80e248fe1a.
 - [x] Identify the first failed step as Stage 8.51 Package Manager lock-order source audit/model fixture; four of five tests passed.
@@ -1113,11 +1113,44 @@ Status: IMPLEMENTED_NOT_VERIFIED; exact-head rerun pending.
 - [x] Structural readback confirms outcome recording precedes the second barrier, barrier wait is bounded and occurs before finally; all five tests and both outcome assertions remain.
 - [x] Confirm commit metadata changes exactly one file: scripts/test_stage_8_51_package_manager_lock_order.py.
 - [x] Record the implementation result and unverified boundary in the dedicated Stage 8.51 spec; documentation commit e74a52a779bd3a55424ff4165dee63f9a95912c9; readback blob 8e11161d6ebf25933008ce7fcf2353a18d785587.
-- [ ] Run all five Stage 8.51 tests on the corrected final HEAD and require the opposing-order model to return [False, False] and the consistent-order model to return [True, True].
-- [ ] Continue to Stage 8.52 and require all six tests to pass, including the corrected fixture baseline and the untracked-writer negative case.
+- [x] Run all five Stage 8.51 tests on exact-head run #46657167861 (HEAD c2da24ff1c89fba57f797c852c8692b83c8efd03); both opposing-order and consistent-order model expectations passed.
+- [x] Stage 8.52 passed all six tests on exact-head run #46657167861, including the corrected fixture baseline and untracked-writer negative case; Stage 8.53 passed in the same run.
 - [ ] Inspect Stage 8.53 and every later source contract, Android instrumentation, API 21/API 27 smoke tests, source audit, Release APK build and APK audit.
 - [ ] Confirm signing and artifact only if unsigned build and isolated signing job both succeed.
 - [ ] Keep runtime deadlock/race claims separate; Stage 8.51 is a bounded synthetic model plus source audit, not a proof of global deadlock freedom.
 - Corrected Stage 8.51 source commit: 096d13e552480ba0d03e70073c3b3e568c2021b0. The documentation result commit and this checklist update create newer branch heads; manual workflow dispatch must target the final current HEAD.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase or force-push.
 - No prepare_workspace.py, Engine source, workflow YAML, Android application source, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media or persisted app data changed.
+
+X.20 STAGE 8.52 PID-LIST FIXTURE AND NEGATIVE-CASE CORRECTION — CI VERIFIED — 2026-12-01
+Status: VERIFIED (source-audit/fixture test contract only; no production runtime lock-safety claim).
+
+- [x] Inspect exact-head run #46655840035 on HEAD 9ef1040a95e774e588f4b84128bfe74a17d987c1; Stage 8.51 passed, but Stage 8.52's negative test failed because its old two-line FIXTURE.replace() pattern became a no-op after adding the indirect PID lookup line.
+- [x] Record root cause, scope and acceptance in docs/execution/VEYRAVAULT_STAGE_8_52_NEGATIVE_FIXTURE_CORRECTION_2026-12-01.txt; spec commit 230febbe04f9255a6fbeaae0c009819998e2967e; readback blob 8f907aa1eaf35ef471aa57ffb06ad071e9133d9e.
+- [x] Change only scripts/test_stage_8_52_process_manager_pid_lock_audit.py: use exact full-block replacement to move add/remove outside mProcessLock and explicitly assert the mutation changed the fixture.
+- [x] Verify implementation commit fd7811a269c2b252f245e50a6521f70e09638a52 changes exactly that one Python test file; readback blob 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857.
+- [x] Record implementation result in the negative-fixture spec and original Stage 8.52 spec; latest implementation notes were fetched back before the successful run.
+- [x] Verify exact-head workflow run #46657167861 on HEAD c2da24ff1c89fba57f797c852c8692b83c8efd03: Stage 8.51 passed 5/5, Stage 8.52 passed 6/6 and Stage 8.53 passed.
+- [x] Confirm Stage 8.37, Stage 8.38 and Stage 8.27–8.33 compatibility contracts also passed before the next first failure.
+- [x] Keep production Engine source, prepare_workspace.py, runtime locks, app Java/Kotlin, workflow, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media and persisted app data unchanged.
+- [ ] Do not claim the complete app build/release verified; downstream stages were skipped at the next first failure (profile editor contract).
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase or force-push.
+
+X.21 PROFILE DOCUMENT EDITOR LAZY-MATERIALIZER CONTRACT RANGE — TEST FIX IMPLEMENTED, CI PENDING — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+- [x] Inspect exact-head run #46657167861, run #1695, on HEAD c2da24ff1c89fba57f797c852c8692b83c8efd03.
+- [x] Confirm Stage 8.51 (5/5), Stage 8.52 (6/6), Stage 8.53, Stage 8.37, Stage 8.38, Stage 8.27–8.33 and typed profile registry/resolver tests passed.
+- [x] Identify the first failure at registry-driven Global and Clone profile editor step: scripts/test_profile_document_editor_contract.py line 123, assertion that "buildFieldCard(" must not appear in lazy_materializer.
+- [x] Verify the test's old slice ran from materializeCategory() through toggleCategory(), inadvertently including renderPendingCategoryBatch(), where card building is intentionally performed.
+- [x] Verify production ProfileDocumentEditorActivity.java keeps materializeCategory() as a queue/schedule request method and builds field cards only in renderPendingCategoryBatch(), with a four-card batch cap and 16ms delayed scheduling.
+- [x] Inspect unchanged ProfileDocumentEditorLazyMaterializationInstrumentationTest.java covering viewport materialization, search, category expansion/collapse, duplicate prevention and all 105 canonical fields.
+- [x] Record spec-first root cause, minimal test-only correction, acceptance criteria and safety constraints in docs/execution/VEYRAVAULT_PROFILE_EDITOR_CONTRACT_SCOPE_FIX_2026-12-01.txt; spec commit 6d8075ec2061f55e4836e8f3c6e649163b91266b; readback blob 9984f5c3c1e37668757d9a1e98e26f9d7b179b02.
+- [x] Modify only scripts/test_profile_document_editor_contract.py so lazy_materializer ends at private void scheduleCategoryRenderBatch, while preserving all queue/state assertions and separate renderer assertions.
+- [x] Verify implementation commit d580ce88527a57b5747456226c06322c31104788 changes exactly that one file (one insertion/one deletion); fetched-back blob 17b5059a359de4f3d5a1aa11c7e4e87b72d36cd6.
+- [x] Structural readback confirms buildFieldCard() is excluded from materializeCategory() but remains in renderPendingCategoryBatch(); batch-size, frame delay, round-robin and cancellation markers remain.
+- [x] Confirm production ProfileDocumentEditorActivity.java and the Android lazy-materialization instrumentation file are unchanged.
+- [ ] Run the complete profile editor Python contract on the final exact HEAD and require it to pass.
+- [ ] Inspect each subsequent profile/runtime/clone, UI, persistence and safety contract; then Room instrumentation, API 21/API 27 tests, source audit, Release dependency audit, APK compilation/package audit and isolated signing.
+- [ ] Do not mark Profile Editor, complete app build, unsigned APK, signed APK or release VERIFIED until exact-head CI evidence passes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase, force-push, cherry-pick or branch deletion.
