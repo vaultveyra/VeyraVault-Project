@@ -49,7 +49,7 @@ public final class UiPalette {
 
     /** Primary electric/royal blue action and active state. */
     public static int accent(Context context) {
-        return color(context, 0xFF245CF7, 0xFF6D91FF);
+        return color(context, 0xFF1D4ED8, 0xFF9CB2FF);
     }
 
     /** Secondary violet used sparingly for profile identity and secondary emphasis. */
@@ -130,7 +130,8 @@ public final class UiPalette {
             case "#9CA3AF":
             case "#6571A6": return muted(context);
             case "#2563EB":
-            case "#245CF7": return accent(context);
+            case "#245CF7":
+            case "#1D4ED8": return accent(context);
             case "#7C3AED":
             case "#7048D8": return accentSecondary(context);
             case "#065F46":
