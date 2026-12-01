@@ -275,3 +275,19 @@ Tests:
 - Preserve all Clone identity, profile resolver, safe defaults, runtime IPC, fingerprint and status-store contracts.
 
 No profile values, CloneStore, IDs, reservations, sessions, accounts, credentials, tokens, cookies, app data, Engine behavior or host device settings may be modified. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. Do not mark VERIFIED until contract execution and Android API matrix build/runtime evidence exist.
+
+
+## 15. IMPLEMENTATION RECORD — ANDROID API-COMPATIBLE LOCALE READBACK — 2026-12-01
+
+STATUS: IMPLEMENTED_NOT_VERIFIED.
+
+- ProfileRuntimeApplier now centralizes primary Configuration locale access in readPrimaryLocale(Configuration).
+- API 24+ uses Configuration.getLocales(), null/empty guarded, and reads only the primary entry (index 0).
+- API 21–23 use Configuration.locale only inside the guarded compatibility fallback; deprecation suppression is localized to that helper.
+- Both target package resource readback and Resources.getSystem() host baseline readback use the helper.
+- Existing Locale.getDefault(), TimeZone.getDefault(), safe-default application, package identity verification, resource updates, profile resolution, IPC, fingerprinting and status promotion remain unchanged.
+- Added instrumentation coverage for API-selected primary locale access, null Configuration handling, and preserved existing same-process Locale/Time Zone readback coverage.
+- Extended scripts/test_profile_runtime_hook_contract.py with API guard, primary LocaleList entry, legacy fallback, both call sites and minSdk 21 assertions.
+- Source/test/spec/checklist writes are recorded below; no Python contract execution, Android compile, API 21/23/24+ emulator test, or runtime/device verification is claimed.
+- Applier commit: 7ee8c345e87f9e662688542a1e3a38f4ff000c5a. Instrumentation commit: 3580c438b43ae823c9b28195bf1c19ba03a7cf02. Source-contract commit: d0e1efc1f3944682f1c5a1a05dd21f832e099108.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
