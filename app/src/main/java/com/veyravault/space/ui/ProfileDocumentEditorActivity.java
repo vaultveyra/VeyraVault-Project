@@ -1203,32 +1203,62 @@ private TextView title() {
         }
 
         LinearLayout metrics = new LinearLayout(this);
-        metrics.setOrientation(LinearLayout.HORIZONTAL);
+        android.content.res.Configuration configuration = getResources().getConfiguration();
+        boolean stackMetrics = configuration.screenWidthDp <= 360 || configuration.fontScale >= 1.25f;
+        metrics.setOrientation(stackMetrics ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         metrics.setGravity(android.view.Gravity.CENTER_VERTICAL);
         metrics.setPadding(0, dp(14), 0, dp(4));
-        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        first.setMargins(0, 0, dp(4), 0);
-        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        second.setMargins(dp(2), 0, dp(2), 0);
-        LinearLayout.LayoutParams third = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        third.setMargins(dp(4), 0, 0, 0);
-        metrics.addView(metricCard(saved, fa ? "ذخیره‌شده" : "Saved",
-                UiPalette.success(this), UiPalette.successSurface(this)), first);
-        metrics.addView(metricCard(configurable, fa ? "قابل تنظیم" : "Configurable",
-                UiPalette.accent(this), UiPalette.accentSurface(this)), second);
-        metrics.addView(metricCard(review, fa ? "نیازمند بررسی" : "Review",
-                UiPalette.warning(this), UiPalette.accentSurface(this)), third);
+
+        View savedMetric = metricCard(saved, fa ? "ذخیره‌شده" : "Saved",
+                UiPalette.success(this), UiPalette.successSurface(this),
+                fa ? "تعداد فیلدهایی که مقدار یا وضعیت ذخیره‌شده در سند فعلی دارند؛ ذخیره‌شدن به معنی اعمال یا تأیید نیست."
+                        : "Fields with a persisted value or state in the current document; saved does not mean applied or verified.");
+        View configurableMetric = metricCard(configurable, fa ? "قابل تنظیم" : "Configurable",
+                UiPalette.accent(this), UiPalette.accentSurface(this),
+                fa ? "فیلدهای قابل ویرایش در فهرست؛ فیلدهای هویتی مکان مستثنا هستند."
+                        : "Editable registry fields; location identity fields are excluded.");
+        View reviewMetric = metricCard(review, fa ? "نیازمند بررسی" : "Review",
+                UiPalette.warning(this), UiPalette.accentSurface(this),
+                fa ? "فیلدهای دارای وضعیت NOT_TESTED، UNSUPPORTED یا FAILED؛ این عدد تأیید Runtime نیست."
+                        : "Fields with NOT_TESTED, UNSUPPORTED or FAILED status; this is not a Runtime verification count.");
+
+        if (stackMetrics) {
+            LinearLayout.LayoutParams savedParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            savedParams.bottomMargin = dp(6);
+            metrics.addView(savedMetric, savedParams);
+            LinearLayout.LayoutParams configurableParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            configurableParams.bottomMargin = dp(6);
+            metrics.addView(configurableMetric, configurableParams);
+            metrics.addView(reviewMetric, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            first.setMargins(0, 0, dp(4), 0);
+            LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            second.setMargins(dp(2), 0, dp(2), 0);
+            LinearLayout.LayoutParams third = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            third.setMargins(dp(4), 0, 0, 0);
+            metrics.addView(savedMetric, first);
+            metrics.addView(configurableMetric, second);
+            metrics.addView(reviewMetric, third);
+        }
         root.addView(metrics);
     }
 
-    private View metricCard(int count, String label, int foreground, int background) {
+    private View metricCard(int count, String label, int foreground, int background,
+                            String accessibilityDescription) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(android.view.Gravity.CENTER);
-        card.setPadding(dp(7), dp(10), dp(7), dp(10));
+        card.setPadding(dp(8), dp(12), dp(8), dp(12));
+        card.setMinimumHeight(dp(76));
+        card.setFocusable(true);
+        card.setContentDescription(accessibilityDescription);
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
         surface.setColor(background);
         surface.setCornerRadius(dp(14));
@@ -1243,7 +1273,7 @@ private TextView title() {
         card.addView(number);
         TextView caption = new TextView(this);
         caption.setText(label);
-        caption.setTextSize(10f);
+        caption.setTextSize(11f);
         caption.setTextColor(UiPalette.textPrimary(this));
         caption.setGravity(android.view.Gravity.CENTER);
         card.addView(caption);
