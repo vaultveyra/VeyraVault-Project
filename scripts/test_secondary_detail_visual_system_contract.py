@@ -370,6 +370,26 @@ assert "getAvailableSpacesContentWidth(48)" in action_grid
 assert "int minimumActionTileWidth = dp(112);" in action_grid
 assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in action_grid
 
+# Space card headers compact decorative previews on narrow windows / enlarged system fonts.
+space_header_start = main.index("    private SpaceCardRender buildSpaceCard(")
+space_header_end = main.index("\n    private ", space_header_start + 30)
+space_header = main[space_header_start:space_header_end]
+assert "final boolean compactHeader = getAvailableSpacesContentWidth(68) <= dp(320)" in space_header
+assert "getResources().getConfiguration().fontScale >= 1.25f" in space_header
+assert "if (!compactHeader) {" in space_header
+assert "int maxIcons = Math.min(3, clones.size());" in space_header
+assert "TextView countPill = makePillChip(clones.size() + \"+\"," in space_header
+assert "if (compactHeader) {" in space_header
+assert "countPill.setTextSize(10f);" in space_header
+assert "countPill.setPadding(dp(6), dp(4), dp(6), dp(4));" in space_header
+assert "int gmsMargin = compactHeader ? dp(4) : dp(8);" in space_header
+assert "if (compactHeader) badge.setPadding(dp(6), dp(4), dp(6), dp(4));" in space_header
+assert "spaceTitle.setTextSize(compactHeader ? 15f : 17f);" in space_header
+assert "spaceTitle.setSingleLine(true);" in space_header
+assert "Engine.isGmsInstalled(uid)" in space_header
+assert "Engine.setGmsEnabled(uid, next)" in space_header
+assert "repository.setSpaceCollapsed(spaceNum, !collapsed, result ->" in space_header
+
 # Clone tile labels stay inside each responsive cell, including narrow 5-column grids.
 clone_cell_start = main.index("    private View buildCloneCell(")
 clone_cell_end = main.index("\n    private ", clone_cell_start + 30)
