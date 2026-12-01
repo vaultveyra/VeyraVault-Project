@@ -60,3 +60,20 @@ Revert only the second barrier addition/wait in scripts/test_stage_8_51_package_
 
 8. STATUS
 SPEC_RECORDED. Implementation pending. Exact-head Actions re-run required after implementation and checklist record.
+
+
+9. IMPLEMENTATION RESULT — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Spec-first record committed as 2d1e5aa1421792576b3e9bf777c6f57edc58e4a8; readback blob 0477d214919ae62b29acd38b110a93e3a245e5a0.
+- Modified only scripts/test_stage_8_51_package_manager_lock_order.py.
+- Added a second threading.Barrier(2), attempts_finished, after the initial rendezvous.
+- Each worker now records its second-lock acquisition outcome, releases the second lock only if unexpectedly acquired, and waits at attempts_finished with a bounded timeout before leaving try/finally. Thus neither worker releases its first lock until both reverse-order attempts have returned.
+- Preserved both first-lock releases in finally, error capture, requested events, initial rendezvous, all five tests, opposing-order expected [False, False], and consistent-order expected [True, True].
+- Implementation commit: 096d13e552480ba0d03e70073c3b3e568c2021b0.
+- GitHub readback blob: 92d57757cd0ce79362d0ac1550016290ed7fd52c.
+- Structural readback checks passed: second barrier exists; acquisition outcome is recorded before the barrier; barrier timeout is bounded; wait occurs before finally; both expected outcomes remain; five tests remain.
+- Commit metadata confirms exactly one changed file: scripts/test_stage_8_51_package_manager_lock_order.py. No prepare_workspace.py, Engine source, workflow or application code changed.
+- No local/CI Python execution is claimed. The previous run #46654457540 tested old head f7cdd25870d0247df5e670d0ff423f80e248fe1a and failed in Stage 8.51. Stage 8.52 did not run in that attempt. The corrected final head requires a new exact-head Actions run.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase or force-push.
+- No CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine runtime or persisted app data changed.
+- Next: trigger build-and-audit.yml workflow_dispatch on the latest feature-branch HEAD. Inspect Stage 8.51 and Stage 8.52, then all later contracts, instrumentation, compatibility smoke tests, Release build and APK audit. Do not mark Stage 8.51 VERIFIED until actual CI execution passes.
