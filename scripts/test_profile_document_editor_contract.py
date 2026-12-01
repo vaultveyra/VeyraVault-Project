@@ -632,3 +632,24 @@ assert "styleProfileAction(button, ProfileActionStyle.PRIMARY)" in location_pres
 assert "saveLocationFields(cities.get(which).fields(), button)" in location_preset
 assert "styleProfileAction(button, ProfileActionStyle.SECONDARY)" in location_reset
 assert "performMutation(button, callback ->" in location_reset
+
+
+# Field action buttons adapt to narrow screens and larger system font scales.
+field_action_row = field_card.split("android.content.res.Configuration configuration =", 1)[1].split(
+    "card.addView(actions);", 1
+)[0]
+assert "configuration.screenWidthDp <= 360" in field_action_row
+assert "configuration.fontScale >= 1.25f" in field_action_row
+assert "actions.setOrientation(stackFieldActions" in field_action_row
+assert "? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL" in field_action_row
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in field_action_row
+assert "resetParams.topMargin = dp(6);" in field_action_row
+assert "0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f" in field_action_row
+assert 'save.setText(fa ? "ذخیره Override" : "Save Override");' in field_action_row
+assert 'fa ? "استفاده از Global" : "Use Global"' in field_action_row
+assert 'fa ? "پیش‌فرض امن" : "Safe Default"' in field_action_row
+assert "save.setOnClickListener(v -> saveField(field, input, card));" in field_action_row
+assert "reset.setOnClickListener(v -> resetField(field, card));" in field_action_row
+assert "styleProfileAction(save, ProfileActionStyle.PRIMARY);" in field_action_row
+assert "styleProfileAction(reset, ProfileActionStyle.SECONDARY);" in field_action_row
+assert "button.setMinHeight(dp(48))" in editor
