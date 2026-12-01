@@ -1,0 +1,39 @@
+VEY RAVAULT PROFILE SUMMARY METRICS RESPONSIVE POLISH — 2026-12-01
+ITEM 71 — SPECIFICATION FIRST
+
+Initial status: NOT STARTED.
+
+Purpose
+Improve the summary metric cards at the top of Profile Document Editor so counts and their meanings remain readable on narrow phones and larger system font scales, while clearly distinguishing saved configuration from configurable fields and fields requiring review.
+
+Audited baseline
+- addSummary() computes saved, configurable and review counts from existing ProfileDocument / ProfileFieldRegistry / displayStatuses data.
+- Three metric cards are currently forced into one horizontal equal-weight row.
+- metricCard() uses compact 10sp captions and has no explicit minimum height or accessibility summary.
+- The review metric counts NOT_TESTED, UNSUPPORTED and FAILED. This definition must not be broadened or represented as a runtime success count.
+
+Required implementation
+1. Preserve all three existing counts and their exact computation/meaning: Saved, Configurable, Review.
+2. Keep a horizontal three-card row on comfortable layouts; stack cards vertically with full available width when screenWidthDp <= 360 or fontScale >= 1.25f.
+3. Preserve semantic colors, backgrounds, border and rounded shape; add explicit 76dp minimum card height and slightly improve internal spacing.
+4. Increase caption text from 10sp to 11sp; retain readable count emphasis.
+5. Add localized content descriptions to each metric card clarifying what the count represents. Saved means fields with a persisted value/state in the current document; Configurable means editable registry fields excluding location identity; Review means NOT_TESTED, UNSUPPORTED or FAILED statuses. Do not imply Saved means Applied or Verified.
+6. Ensure metric cards fill the width of their parent and wrap their content naturally. Keep all existing metric counts and labels.
+7. Extend scripts/test_profile_document_editor_contract.py with scoped assertions for responsive orientation, width/height, caption size, min height and localized accessibility descriptions.
+8. Do not add runtime queries, extra rendering loops, new dependencies or work to the lazy category renderer.
+
+Safety constraints
+- No changes to ProfileDocumentResolver, Clone → Global → Safe Default precedence, ProfileDocument, ProfileStore, AsyncCloneRepository, CloneStore, Engine, runtime application, permissions, VPN/network, accounts, sessions, credentials, tokens, cookies or persisted data.
+- Do not change metric count semantics, and do not call saved settings applied/verified.
+- No changes to main. PR #4 must remain open, Draft, and unmerged.
+
+Acceptance criteria
+- Exact source readback confirms all three counts and their computation remain intact.
+- Responsive layout stacks at width <= 360dp or fontScale >= 1.25f; otherwise horizontal.
+- Metric cards use minHeight 76dp, full-width/wrap-content layout, 11sp captions and localized descriptions with correct non-verified meaning.
+- Contract assertions cover the behavior without weakening existing checks.
+- Exact-HEAD readback confirms source, contract, specification, checklist and roadmap.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, narrow-width/large-font review and accessibility/physical-device validation.
+
+Implementation record
+NOT STARTED.
