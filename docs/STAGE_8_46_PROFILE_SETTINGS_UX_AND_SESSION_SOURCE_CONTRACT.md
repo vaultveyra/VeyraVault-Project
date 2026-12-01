@@ -626,3 +626,28 @@ Source identity: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820. 
 - Execute Stage 8.48 and Stage 8.20 tests, exact-HEAD CI/build/instrumentation, then runtime tests before marking any runtime behavior VERIFIED.
 
 Safety: no Engine source, worker lifecycle, Binder handling, manifest, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch changed by this audit. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+## 29. Worker external call-site and lock-order follow-up — pinned source review
+
+Pinned source: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+
+### Call-site review findings
+- Direct startProcessLocked call sites found by pinned-revision code search include ActivityStack.startActivityProcess, BActivityManagerService.acquireContentProviderClient, ActiveServices service startup, and BJobManagerService's findProcessRecord-then-startProcessLocked path.
+- These callers obtain or pass virtual userId from activity/provider/service context; the visible call patterns preserve the explicit userId argument. This is a call-site sample from code search, not an exhaustive AST-based repository inventory.
+- The AIDL/generated IBActivityThread declaration could not be located with the available pinned-revision file search. The source imports top.niunaijun.blackbox.core.IBActivityThread and calls Stub.asInterface, but its generated interface contract remains unverified.
+
+### Lock-order refinement
+- In BProcessManagerService, startProcessLocked and onProcessDie hold mProcessLock. The Stage 8.48 cleanup helper then synchronizes mProcessMap. killAllByPackageName holds mProcessLock, then mPidsSelfLocked, then invokes the helper which takes mProcessMap.
+- findProcessRecord and getPackageProcessAsUser hold mProcessMap only; findProcessByPid holds mPidsSelfLocked only. In the inspected service methods, no path was found that holds mProcessMap or mPidsSelfLocked and then acquires mProcessLock. This reduces the identified class-local inversion concern but does not prove cross-service or callback-level deadlock freedom.
+- The original pinned Engine onProcessDie removes using record.buid (appId), while the outer map key is BUserHandle.getUid(userId, appId). Stage 8.48 correctly derives the composite map key from record.userId and record.buid, then removes only if the stored ProcessRecord object is identical.
+- ProcessRecord.buid remains appId; it must not be reinterpreted as the composite virtual UID. User identity must be included only when addressing the outer process map.
+
+### Remaining gates
+- AIDL/generated source contract and exact Binder methods remain unresolved.
+- Repository-wide call-site inventory and cross-service lock-order review remain incomplete.
+- Cached Binder reuse race remains source-observed but not runtime reproduced.
+- No deterministic concurrency fixture, Android build, instrumentation, or runtime test has been executed in this review.
+- No additional Engine transformation is authorized until these gates are closed and the dead-Binder race has a deterministic test seam.
+
+Safety: no Engine source, worker lifecycle, Binder handling, manifest, CloneStore, IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch changed. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
