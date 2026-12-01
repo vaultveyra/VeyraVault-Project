@@ -1983,8 +1983,8 @@ def main():
     harden_worker_aidl_provider_info_import(WORKSPACE)
     harden_account_manager_token_user_scope(WORKSPACE)
     harden_account_manager_id_inventory(WORKSPACE)
-    audit_process_manager_call_graph(WORKSPACE)
     disable_remote_log_upload(WORKSPACE)
+    audit_process_manager_call_graph(WORKSPACE)
 
     gradlew_path = os.path.join(WORKSPACE, "gradlew")
     if os.path.exists(gradlew_path):
