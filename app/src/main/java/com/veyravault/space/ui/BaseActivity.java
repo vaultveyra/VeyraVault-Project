@@ -336,7 +336,8 @@ private void setImmediateLockSwitchChecked(boolean checked) {
         useHorizontalLayout.run();
         actions.addOnLayoutChangeListener((view, left, top, right, bottom,
                                            oldLeft, oldTop, oldRight, oldBottom) -> {
-            int availableWidth = right - left;
+            int availableWidth = right - left
+                    - actions.getPaddingLeft() - actions.getPaddingRight();
             if (availableWidth <= 0) return;
             boolean compact = availableWidth <= lockActionDp(320)
                     || getResources().getConfiguration().fontScale >= 1.25f;
