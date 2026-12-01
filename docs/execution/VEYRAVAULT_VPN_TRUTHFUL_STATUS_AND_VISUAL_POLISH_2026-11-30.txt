@@ -146,3 +146,41 @@ Governance:
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main.
 - main untouched.
 - No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state modified.
+
+
+54.0.64.2 LIFECYCLE REFRESH AMENDMENT — 2026-12-01
+Status: SPEC_RECORDED BEFORE SOURCE EDITS.
+
+SOURCE FINDING
+- VpnStatusActivity currently samples readSystemVpnState() once in onCreate and builds the status icon/title/detail from that snapshot.
+- If system VPN connectivity changes while the activity is stopped (for example, the user switches apps or returns from system UI), the displayed status can remain stale until the Activity is recreated.
+
+SCOPE
+- app/src/main/java/com/veyravault/space/ui/VpnStatusActivity.java
+- scripts/test_vpn_status_truthfulness_contract.py
+- This spec and master beautification checklist.
+
+REQUIRED CHANGE
+1. Retain references to the status ImageView, title TextView and detail TextView as Activity fields.
+2. Add one renderVpnObservation() helper that reads the current readSystemVpnState() and updates all three views consistently using existing localized ACTIVE / INACTIVE / UNKNOWN copy and semantic tints.
+3. Build the status card once in onCreate with stable initial placeholders, then call renderVpnObservation() after the views are initialized.
+4. Override onResume(), call super.onResume(), then refresh the status observation if the status views are initialized. This ensures a fresh read whenever the page becomes foreground again.
+5. Do not poll, create timers, register network callbacks, perform background network I/O, or change any network configuration. A lifecycle-triggered read-only snapshot is sufficient for this bounded correction.
+6. Keep UNKNOWN behavior fail-closed and honest: unavailable/unsupported snapshots are not evidence of inactivity. Preserve existing three-state decision logic and all localized explanatory copy.
+7. Extend source-contract assertions to require retained status views, centralized rendering, onResume refresh, and no timer/polling constructs. Preserve all prior assertions.
+
+SAFETY / NON-GOALS
+- Read-only ConnectivityManager observation only.
+- No connect/disconnect controls, no VpnService, no server list, no tunnel, no VPN settings launch, no network mutation, no permissions or manifest changes.
+- No changes to shared navigation, quick lock, language action, theme palette, app profiles, CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data or Engine.
+- Work only on feat/veyra-vault-product-foundation; PR #4 stays OPEN + DRAFT + UNMERGED; main untouched.
+
+ACCEPTANCE
+- Status is refreshed after each Activity resume, not only initial creation.
+- Icon, title, detail and accessibility description always represent the same newly observed state.
+- ACTIVE still requires TRANSPORT_VPN evidence; INACTIVE still requires readable capability evidence and no unreadable networks; UNKNOWN remains the fallback for unsupported/unavailable/incomplete snapshots.
+- Existing truthful VeyraVault capability disclaimer, theme semantics, Persian/English copy, brand frame and bottom navigation remain intact.
+- Source readback is not test execution; runtime verification remains pending until actual tests/build/device evidence exists.
+
+ROLLBACK
+Revert only lifecycle refresh fields/helper/onResume and corresponding source-contract assertions. Do not modify network configuration or user data.
