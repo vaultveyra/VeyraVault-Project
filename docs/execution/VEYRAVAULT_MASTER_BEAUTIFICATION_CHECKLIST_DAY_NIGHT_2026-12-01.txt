@@ -1951,3 +1951,15 @@ BU. PROFILE DOCUMENT EDITOR RESPONSIVE FIELD ACTIONS — 2026-12-01
 - Evidence: spec commit f5904cb637d264e33754331ed4dd14acde98d6f8 / blob 8f83c769937ad432033b4f0062d732ba457232cc; source commit 00cd76e3b810e27719929e8640c567eb21cbd558 / blob d2e1afa0eae1d0eb38c518f42d80216617ece5df; contract commit c901dfb901e9aab46a46f10918bf0ceb54209793 / blob 81c59548558dd31fd483994ef29d8247fc9edf72.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/test/spec readback completed. Python execution, CI/build, rendered Day/Night × Persian/English screenshots, large-font review, TalkBack and physical-device validation remain pending.
 - No profile resolver, Clone identity/data, persistence, repository transaction, Engine, accounts/sessions, credentials/tokens/cookies, permissions, VPN/network or security behavior changed.
+
+
+BV. PROFILE CARD VALUE / SOURCE READABILITY — 2026-12-01
+[I] Split the resolved/effective value and its actual resolver source into two distinct TextViews instead of a single combined line.
+[I] Kept Persian/English labels and the existing valueTextForField(field.key, effective.value) / displaySource(effective.source) derivation.
+[I] Set effective value to 12sp and source to 11sp, both using UiPalette.textSecondary; added modest spacing for clear scanning.
+[I] Preserved configured-layer summary, capability/apply status, historical runtime observation, stored state, field order and all editor controls/callbacks.
+[I] Extended scripts/test_profile_document_editor_contract.py with scoped presentation assertions; existing resolver, Clone identity and persistence safety assertions retained.
+[I] Specification: docs/execution/VEYRAVAULT_PROFILE_CARD_VALUE_SOURCE_READABILITY_2026-12-01.txt.
+- Evidence: spec commit 16fb96319b3ab77c63d54c84c72c96a6dfde988c / blob cf8297ebe29c6e15852af005e75e47d186ca0657; source commit 1b9987ade5b548cd9275ef52a644cf54b01d0d30 / blob 32508e044e8282fdcc6c94ca86019bbba6d3f8fb; contract commit a95ff6b51a420976a6321d85c471eb51e694b977 / blob 8142350d983e862171112a04203b102f3a032fee; implementation record commit c6ae024080a51594e1abdb32a5eecf434eed229f / blob e70431e27a235bcf48af2f84c81ed4264a1d55a5.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/spec/test/checklist/roadmap readback and contract execution, CI/build, rendered screenshots and TalkBack/device validation remain separate verification steps.
+- No resolver, precedence, field value, capability semantics, observed status, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
