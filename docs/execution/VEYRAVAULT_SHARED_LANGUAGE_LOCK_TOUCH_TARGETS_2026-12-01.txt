@@ -1,0 +1,29 @@
+VEYRAVAULT SHARED LANGUAGE AND QUICK-LOCK TOUCH TARGETS
+Date: 2026-12-01
+Status: SPEC_RECORDED
+
+1. Finding
+BaseActivity is the shared source for language and immediate-lock controls used across multiple screens. createLanguageAction(boolean) currently sets minimum height to lockActionDp(40), and createImmediateLockSwitch(boolean) also sets minimum height to lockActionDp(40). This is below the project's 48dp minimum target for direct interactive controls.
+
+2. Scope
+- Raise only the language TextView minimum height from 40dp to 48dp.
+- Raise only the immediate-lock SwitchCompat minimum height from 40dp to 48dp.
+- Extend scripts/test_settings_detail_visual_system_contract.py to assert both 48dp target heights and retain the real language toggle/recreate and authenticated lock-state listener behavior.
+- Do not change createQuickLockControl container geometry, labels, switch checked-state logic, authentication gates, colors, navigation, or control placement.
+
+3. Safety / non-goals
+- Turning OFF the lock switch must continue not to authenticate or bypass PIN/Pattern.
+- Preserve SecurityManager lockSession(), SecurityManager.isSessionUnlocked(), existing switch rollback behavior and all callbacks.
+- No changes to lock credentials, lockout, Device Admin, permissions, manifest, preferences, persisted app data, CloneStore, profiles, Engine, VPN/network or navigation.
+- Do not modify main or alter PR #4 Open/Draft/Unmerged state.
+
+4. Acceptance criteria
+- createLanguageAction uses lockActionDp(48).
+- createImmediateLockSwitch uses lockActionDp(48).
+- Existing localized content descriptions, language toggle/recreate callback, switch checked state and lock-state listener remain intact.
+- Focused contract asserts both target sizes and retained callback/safety markers.
+- Fetch source and contract back from GitHub and inspect.
+- Keep IMPLEMENTED_NOT_VERIFIED until contract execution and exact-head CI/device evidence are available.
+
+5. Rollback
+If any interaction regression is found, revert only these two minimum-height values and the matching focused assertions.
