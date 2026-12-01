@@ -306,3 +306,12 @@ N. SHARED QUICK LOCK LABEL WIDTH IMPLEMENTED — 2026-12-01
 - [ ] Execute exact-head automated contract and build when Actions execution is available.
 - [ ] Verify Day/Night x Persian/English header row, especially narrow-width fit and no clipping/overlap.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. SecurityManager, PIN/Pattern, lock state and authentication flow unchanged.
+
+
+O. DASHBOARD HOST NETWORK / VPN SUMMARY FRESHNESS — 2026-12-01
+- [S] Exact-head source review found the Dashboard host-network/VPN summary is read only once in onCreate(). If the system VPN or network changes while Dashboard is away, the card may display stale state after returning.
+- [~] Spec-first bounded correction recorded in docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 17.
+- [ ] Store the host-network summary view, refresh through the existing background read onResume(), and invalidate pending results onPause().
+- [ ] Extend the Dashboard source-contract test for lifecycle freshness, no main-thread network read and no stale UI callback.
+- [ ] Verify Dashboard Day/Night x Persian/English, plus return-from-system-VPN-settings behavior. Do not claim per-Clone routing.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No VPN configuration, network interception, external IP lookup or new permissions are approved.
