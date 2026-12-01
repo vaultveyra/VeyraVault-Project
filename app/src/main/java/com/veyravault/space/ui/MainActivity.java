@@ -754,7 +754,7 @@ public class MainActivity extends BaseActivity {
                 int minimumTileWidth = dp(112);
                 int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));
                 grid.setColumnCount(columnCount);
-                grid.setPadding(0, dp(16), 0, dp(6));
+                grid.setPadding(0, dp(16), 0, 0);
                 grid.setLayoutParams(new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 int cellWidth = Math.max(dp(1), availableWidth / columnCount);
