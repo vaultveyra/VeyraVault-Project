@@ -283,7 +283,7 @@ private void setImmediateLockSwitchChecked(boolean checked) {
         TextView text = new TextView(this);
         text.setText(label);
         text.setGravity(Gravity.CENTER);
-        text.setTextSize(10f);
+        text.setTextSize(11f);
         text.setSingleLine(true);
         text.setTypeface(selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         text.setTextColor(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
