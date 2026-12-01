@@ -317,3 +317,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Audit: docs/execution/VEYRAVAULT_BEAUTIFICATION_CONTINUITY_INTEGRITY_AUDIT_2026-12-01.txt.
 - No tests/build/CI/screenshots/TalkBack/physical-device validation was run. Exact branch-head SHA was not reliably available in the normalized PR response.
 - Status: DOCUMENTATION_AUDIT_RECORDED. Next gate is reliable exact-head resolution followed by focused/full contracts and Android build/CI. Do not mark visual or whole-app completion until evidence exists.
+
+
+
+23. ACCENT TEXT CONTRAST + SHARED NAVIGATION LABEL LEGIBILITY — 2026-12-01
+- Source audit identified accent-colored text on accentSurface in four real UI destinations. Existing light/dark accent contrast was below 4.5:1.
+- Spec-first fix: accent #1D4ED8 light / #9CB2FF dark; synchronized Android day/night primary_blue resources. Contrast now calculates to 5.55:1 light and 5.75:1 dark on accentSurface.
+- Shared five-tab visible labels increased from 10sp to 11sp while preserving weighted width, ellipsis, accessibility names, 60dp touch targets, selection, routes and order.
+- Extended existing palette contrast and bottom-navigation source contracts.
+- Source/resource/test files fetched back from GitHub; structural readback passed.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python test execution, Android build/CI, four-way screenshots, font scaling, narrow-width, TalkBack and physical-device verification remain pending.
+- Spec: docs/execution/VEYRAVAULT_ACCENT_TEXT_CONTRAST_NAV_LABEL_LEGIBILITY_2026-12-01.txt.
