@@ -399,3 +399,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec: docs/execution/VEYRAVAULT_ADD_APP_WINDOW_WIDTH_RESPONSIVE_GRID_2026-12-01.txt.
 - Evidence: source commit b262b00c281d97d8feb0292c1299f8c62df98f03; contract commit bb9eb7267ab3a70d48dc428fe4969f5179155332.
 - Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, resized/narrow-window screenshots, large-font, TalkBack and device checks remain outstanding.
+
+
+32. SHARED RESPONSIVE HEADER ACTIONS AND SETTINGS SUPPORTING-TEXT READABILITY — 2026-12-01
+- PHASE 2 / Shared shell, VPN and Settings: added one BaseActivity helper for language + authenticated quick-lock controls. The helper moves the same view instances between a weighted horizontal pair and a full-width vertical stack.
+- Compact mode uses measured usable inner width <=320dp (after horizontal padding) or system fontScale >=1.25. Wider/smaller-font layouts preserve the horizontal pair and 8dp start gap.
+- Main, Add App, VPN, Settings and shared detail headers now use the helper. Dashboard's intentionally centered intrinsic-size utility controls are unchanged.
+- Settings supporting descriptions are 12sp with 2dp line spacing; row destinations/order/click behavior preserved.
+- VPN remains read-only with ACTIVE/INACTIVE/UNKNOWN semantics. Authenticated lock, PIN/Pattern and language-change behavior remain unchanged.
+- Spec: docs/execution/VEYRAVAULT_SHARED_RESPONSIVE_HEADER_ACTIONS_AND_SETTINGS_READABILITY_2026-12-01.txt.
+- Evidence: BaseActivity helper/width correction ed18539b179ce443984712c637ff36f0e332adbb; MainActivity 7dd49894775fccac6ee2929cd964775af5b13573; AddAppActivity fc53b13dccca66e8d909cfa42d1887c9ab1914be; VpnStatusActivity 7d5425527896eaff2f5577952acbcd3d70303589; SettingsHubActivity b854aa3a939244f819b23fcb478d622904491dbc; contract 0fbf2cd998d07c51f76e7382deec1cb41e34ba13.
+- Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, responsive screenshots, enlarged-font, TalkBack and device checks remain outstanding.
