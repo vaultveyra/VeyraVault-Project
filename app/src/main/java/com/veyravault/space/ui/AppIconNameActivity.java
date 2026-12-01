@@ -143,7 +143,7 @@ public class AppIconNameActivity extends BaseActivity {
             note.setText(i == activeIndex
                     ? (fa ? "انتخاب‌شده" : "Currently selected")
                     : (fa ? "گزینهٔ آمادهٔ لانچر" : "Bundled launcher option"));
-            note.setTextSize(11f);
+            note.setTextSize(12f);
             note.setTextColor(i == activeIndex
                     ? UiPalette.success(this) : UiPalette.muted(this));
             labels.addView(note);
