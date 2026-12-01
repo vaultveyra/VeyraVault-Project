@@ -2093,3 +2093,17 @@ CG. PROFILE CATEGORY AND FIELD CARD VISUAL POLISH — 2026-12-01
 - Evidence: spec-first commit 074c0f7bd750fa6b0015bb1753eff3b549aba748 / blob a4aa1eaf8c7817cea8ae442e11b12bf3caf6c568; source commit 81e8a3c0bfdde838e42fc0c6661cab54885fa13d / blob 8cdafbae94dab38d2603acd78401a05d2a723261; contract commit 197df19310f920963047aa1b11086853e79a10aa / blob 2f7609b95be028f8d4513af6fa4c560a79724cfb; implementation-record commit 2d1eaa6ee097bf5739433d6fabf64bd63f003543.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
 - No registry, capability/status resolution, Clone/Global precedence, persistence, Runtime/Hook, input, validation, callback, identity, security or navigation behavior changed.
+
+
+CH. PROFILE INPUT CONTROLS VISUAL POLISH — 2026-12-01
+[I] Preserved semantic UiPalette text/hint colors, rounded secondary surface, 14sp text and 48dp minimum EditText target.
+[I] Added localized field-specific content descriptions for text and boolean controls without announcing entered values.
+[I] Added inline EditText errors for parse/empty and registry validation failures while retaining Toast feedback.
+[I] Clear stale inline EditText error on subsequent user edits.
+[I] Preserved checkbox toast behavior, numeric/text input types, focus/keyboard behavior, validation rules, coordinate/location tuple checks, save/reset callbacks, responsive action layout and Clone/Global precedence.
+[I] Preserved four-cards-per-16ms lazy profile rendering.
+[I] Extended scripts/test_profile_document_editor_contract.py with scoped input/accessibility/error/invariant assertions.
+[I] Specification: docs/execution/VEYRAVAULT_PROFILE_INPUT_CONTROLS_VISUAL_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 67cc93411cdca47a1d272112a2fa607ba4c3a65e / blob 3d32e4c3142f34f47c019a6ce79204ba53dd757f; final source commit 35840155ca114122f767569b25199f95a0977d65 / blob 1341a732a58af4866c2e933ffba8e96b36037173; contract commit 8dd39a354154c1926a6f5524b92fd1cfc1bebf77 / blob 0caa0b1424245c3b6d3826483faa361a2a54cde7; implementation-record commit 284cd5e45eff32fd40cbac455768daf6f72b3fc7.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
+- No validation rules, parser types, persistence, repository mutations, location tuple rules, Runtime/Hook or security behavior changed.
