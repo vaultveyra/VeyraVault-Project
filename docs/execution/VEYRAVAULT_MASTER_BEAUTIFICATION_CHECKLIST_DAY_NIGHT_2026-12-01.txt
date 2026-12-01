@@ -683,4 +683,19 @@ X.13 WORKER CALL-SITE AND LOCK-ORDER REVIEW — 2026-12-01
 [ ] Exact-HEAD CI, Android build, instrumentation and runtime worker restart validation.
 Status: SOURCE_REVIEWED (bounded class and caller sample); Binder contract and runtime safety NOT VERIFIED.
 Safety boundaries unchanged; PR #4 OPEN + DRAFT + UNMERGED; main untouched.
-\n\nX.14 IBActivityThread AIDL + STALE-RECORD AUDIT — 2026-12-01\n[S] Located pinned IBActivityThread.aidl and matched its declared methods to BActivityThread.Stub implementations.\n[S] Found ProviderInfo used by acquireContentProviderClient but missing android.content.pm.ProviderInfo import; official AIDL contract requires explicit import for non-built-in types. Build-preparation fix specified; actual AIDL compile still required.\n[S] Confirmed AIDL methods are synchronous (no oneway declarations); restartJobService implementation is empty in pinned source.\n[S] Identified stale non-null ProcessRecord call paths: BActivityManagerService.sendBroadcast/scheduleBroadcastReceiver, ActiveServices.peekService, and BJobManagerService.schedule.\n[S] Reviewed BActivityThread.initProcess guard: packageName mismatch only; userId/processName/buid/bpid are not compared in the inspected guard. Treat Worker single-app allocation as a testable invariant.\n[ ] Add fail-closed, idempotent AIDL ProviderInfo import transformation to build preparation.\n[ ] Add fixture tests for AIDL import, method contract, idempotency and fail-closed layout.\n[ ] Add stale-record source contract tests for all identified caller paths.\n[ ] Deterministic dead-Binder / stale-cache / old-DeathRecipient replacement fixture.\n[ ] Run Stage 8.48, Stage 8.20 and new AIDL tests on exact HEAD.\n[ ] Actual Gradle AIDL compile, Android build, instrumentation and runtime worker restart validation.\nStatus: SOURCE_REVIEWED; no production behavior changed. Build/runtime NOT VERIFIED.\nPR #4 remains OPEN + DRAFT + UNMERGED; main untouched.\n
+
+
+X.14 IBActivityThread AIDL + STALE-RECORD AUDIT — 2026-12-01
+[S] Located pinned IBActivityThread.aidl and matched its declared methods to BActivityThread.Stub implementations.
+[S] Found ProviderInfo used by acquireContentProviderClient but missing android.content.pm.ProviderInfo import; official AIDL contract requires explicit import for non-built-in types. Build-preparation fix specified; actual AIDL compile still required.
+[S] Confirmed AIDL methods are synchronous (no oneway declarations); restartJobService implementation is empty in pinned source.
+[S] Identified stale non-null ProcessRecord call paths: BActivityManagerService.sendBroadcast/scheduleBroadcastReceiver, ActiveServices.peekService, and BJobManagerService.schedule.
+[S] Reviewed BActivityThread.initProcess guard: packageName mismatch only; userId/processName/buid/bpid are not compared in the inspected guard. Treat Worker single-app allocation as a testable invariant.
+[ ] Add fail-closed, idempotent AIDL ProviderInfo import transformation to build preparation.
+[ ] Add fixture tests for AIDL import, method contract, idempotency and fail-closed layout.
+[ ] Add stale-record source contract tests for all identified caller paths.
+[ ] Deterministic dead-Binder / stale-cache / old-DeathRecipient replacement fixture.
+[ ] Run Stage 8.48, Stage 8.20 and new AIDL tests on exact HEAD.
+[ ] Actual Gradle AIDL compile, Android build, instrumentation and runtime worker restart validation.
+Status: SOURCE_REVIEWED; no production behavior changed. Build/runtime NOT VERIFIED.
+PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
