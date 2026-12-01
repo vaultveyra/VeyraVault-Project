@@ -50,7 +50,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         action.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         action.setTextColor(UiPalette.textPrimary(this));
         action.setGravity(Gravity.CENTER);
-        action.setMinimumHeight(lockActionDp(40));
+        action.setMinimumHeight(lockActionDp(48));
         action.setMinimumWidth(lockActionDp(112));
         action.setPadding(lockActionDp(14), lockActionDp(8), lockActionDp(14), lockActionDp(8));
         GradientDrawable surface = new GradientDrawable();
@@ -81,7 +81,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         toggle.setContentDescription(fa
                 ? "قفل فوری؛ روشن کردن برای قفل کردن برنامه"
                 : "Quick Lock; turn on to lock the app");
-        toggle.setMinimumHeight(lockActionDp(40));
+        toggle.setMinimumHeight(lockActionDp(48));
         toggle.setChecked(SecurityManager.isLockEnabled(this)
                 && !SecurityManager.isSessionUnlocked(this));
         toggle.setTrackTintList(new ColorStateList(
