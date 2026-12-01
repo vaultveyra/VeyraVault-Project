@@ -1,0 +1,26 @@
+VEYRAVAULT — BILINGUAL RESOURCE AND SEMANTIC THEME SOURCE AUDIT
+Date: 2026-12-01
+Scope: main Android UI source color usage, Persian/English resource parity, DayNight theme wiring
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN + DRAFT + UNMERGED; base main. Never modify main.
+
+1. REVIEWED EVIDENCE
+- Enumerated the complete main UI Java package from the feature branch tree (22 Java files including BaseActivity, all Activities, UiPalette and shared custom views).
+- Reviewed color-writing call sites across the 19 screen/activity classes in three batches. No direct hardcoded hex color passed to setTextColor(), setBackgroundColor(), setTint() or Color.parseColor() was found in the reviewed Activity source. Screens rely on semantic palette/shared UI helpers rather than per-screen hardcoded color overrides.
+- Read UiPalette.java and both Android day/night color resources. The palette exposes semantic page/surface/text/muted/accent/success/warning/error/border/divider roles; the Android theme uses Theme.AppCompat.DayNight.NoActionBar and references semantic resources.
+- Read values/strings.xml, values-fa/strings.xml and values-en/strings.xml. The default and Persian resource files are identical; English resource keys match the same set and provide corresponding English values. No key mismatch was found in this bounded comparison.
+- Independent WCAG contrast calculation across the semantic roles found primary, secondary, muted and status text roles at or above 4.5:1 on the reviewed corresponding surfaces after the light muted/success correction. Accent on accentSurface is 4.41:1 light and 4.02:1 dark; these values exceed the 3:1 non-text UI/icon threshold, but should not be used as normal-size text on that surface without a separate contrast-safe text token.
+
+2. CONCLUSION
+- No additional source-backed production defect was established in this bounded audit. No speculative UI source change is authorized by this audit.
+- This is a source/resource audit and mathematical color calculation only; it is not a rendered screenshot, visual QA, complete WCAG audit, locale runtime test or device test.
+
+3. ACCEPTANCE / FOLLOW-UP
+- Keep the existing semantic palette as the only shared color authority.
+- Preserve English/Persian resource key parity with a future automated contract if the current suite does not already enforce it.
+- Verify all screens under Day/Night x Persian RTL/English LTR, including larger font scale and narrow widths.
+- Execute focused and complete source contracts, Android build/instrumentation, TalkBack and physical-device review before any VERIFIED status.
+
+4. STATUS
+Status: SOURCE_AUDIT_COMPLETE; visual/runtime validation NOT VERIFIED.
+PR #4 remains OPEN + DRAFT + UNMERGED. Main untouched.
