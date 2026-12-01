@@ -500,12 +500,12 @@ Implementation record: source commit d733c628f662f31358d06b38189db86c47077a49; t
 
 
 X.3 ANDROID API-COMPATIBLE LOCALE READBACK — 2026-12-01
-[~] Spec-first scope and acceptance criteria added to docs/STAGE_8_46_PROFILE_SETTINGS_UX_AND_SESSION_SOURCE_CONTRACT.md, section 14.
-[ ] Add guarded API 24+ Configuration.getLocales().get(0) with null/empty handling.
-[ ] Preserve Configuration.locale only as API 21–23 compatibility fallback.
-[ ] Route both Clone resource locale readback and host system baseline readback through the helper.
-[ ] Extend source contract and instrumentation coverage; preserve minSdk 21 and all Runtime semantics.
-[ ] Read back exact source/test/spec/checklist and recheck PR #4 safeguards.
+[S] Spec-first scope and acceptance criteria added to docs/STAGE_8_46_PROFILE_SETTINGS_UX_AND_SESSION_SOURCE_CONTRACT.md, section 14.
+[I] Guarded API 24+ Configuration.getLocales().get(0) added with null/empty handling.
+[I] Configuration.locale retained only as API 21–23 compatibility fallback.
+[I] Clone resource readback and host system baseline readback now share the version-compatible helper.
+[I] Source-contract and instrumentation coverage added; minSdk 21 and Runtime semantics preserved by source review.
+[I] Exact source/test/spec/checklist readback and PR #4 safeguards rechecked.
 [ ] Execute Python contract and Android API 21/23/24+ instrumentation/build when runners are available; no VERIFIED claim before evidence.
 
-Status: IN_PROGRESS. No runtime source changed in this spec-first step.
+Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, Android compile and API-matrix runtime tests remain pending.
