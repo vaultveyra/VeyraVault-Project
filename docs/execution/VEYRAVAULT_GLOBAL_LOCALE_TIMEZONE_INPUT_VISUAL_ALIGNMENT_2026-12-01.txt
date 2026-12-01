@@ -5,7 +5,7 @@ Branch: feat/veyra-vault-product-foundation
 PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
 
 STATUS
-SPEC_RECORDED. This is a bounded presentation-only slice.
+IMPLEMENTED_NOT_VERIFIED. The bounded presentation-only change and source-contract assertions are committed and read back; exact-head CI/build and screenshots remain unverified.
 
 1. LIVE SOURCE FINDING
 GlobalEnvironmentActivity.buildGlobalProfileField(boolean locale) creates its Locale and Time Zone EditText controls with a mostly default Android appearance. In the same screen, the four Device Metadata EditText controls already call styleEnvironmentInput(), which provides:
