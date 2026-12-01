@@ -1,0 +1,31 @@
+VEYRAVAULT — SECONDARY SCREEN SUPPORTING TEXT READABILITY
+Date: 2026-12-01
+Scope: Clone identity diagnostics, launcher option metadata, pending reservation state chips
+Target branch: feat/veyra-vault-product-foundation
+PR #4 remains OPEN + DRAFT + UNMERGED; base main. Never modify main.
+
+1. SOURCE FINDING
+Read exact feature-branch source for:
+- CloneIdentityDiagnosticsActivity.java: compact explanatory/diagnostic TextViews use 11sp in four locations (registry failure reason, numeric identity scope note, ID-list explanation and collision explanation).
+- AppIconNameActivity.java: launcher option supporting note uses 11sp.
+- PendingReservationsActivity.java: semantic reservation state chip uses 11sp.
+These are meaningful secondary/status text, not decorative glyphs. The same screen families otherwise use 12sp+ supporting copy.
+
+2. BOUNDED CHANGE
+- Increase only the identified supporting/status text from 11sp to 12sp.
+- Preserve all text, semantic colors, chip backgrounds, padding, card structure, list ordering, click targets and responsive width behavior.
+- Do not change any diagnostic calculations, Clone identity, Engine calls, reservations, release guards, launcher selection behavior, profiles, sessions, permissions, VPN, network, persistence or dependencies.
+- No global typography scale change.
+
+3. ACCEPTANCE CRITERIA
+- Four targeted CloneIdentityDiagnosticsActivity text roles use 12sp.
+- AppIconNameActivity supporting option note uses 12sp.
+- PendingReservationsActivity state chip uses 12sp.
+- Existing text content, semantic colors, status states, and action/list behavior remain unchanged.
+- Add a focused source-contract test for the six targeted 12sp declarations and preserved behavior anchors.
+- Read back spec/source/test from GitHub after writes. Do not claim test execution unless it actually runs.
+
+4. STATUS / LIMITATIONS
+Initial status: SPEC_RECORDED. Implementation may become IMPLEMENTED_NOT_VERIFIED only after exact source/test/spec readback.
+Font rendering at large system scales, four-way theme/locale screenshots, TalkBack, Android build/CI and physical-device validation remain pending.
+No page or whole-app completion claim. Keep PR #4 open/draft/unmerged and main untouched.
