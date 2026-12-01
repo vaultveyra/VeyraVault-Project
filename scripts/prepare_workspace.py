@@ -276,6 +276,122 @@ def audit_package_manager_lock_order(workspace):
 
     print("[+] Audited pinned Package Manager lock-order cycle (read-only; no runtime claim).")
 
+
+def audit_process_manager_pid_list_lock_ownership(workspace):
+    """Read-only fail-closed inventory of every pinned Worker PID-list mutation."""
+    relative_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/"
+        "BProcessManagerService.java"
+    )
+    _, source = _read_engine_source_file(workspace, relative_path)
+
+    methods = {
+        "start": _extract_unique_java_method(
+            source,
+            "public ProcessRecord startProcessLocked(String packageName, String processName, int userId, int bpid, int callingPid)",
+            "BProcessManagerService.startProcessLocked",
+        ),
+        "death": _extract_unique_java_method(
+            source,
+            "public void onProcessDie(ProcessRecord record)",
+            "BProcessManagerService.onProcessDie",
+        ),
+        "bulk": _extract_unique_java_method(
+            source,
+            "public void killAllByPackageName(String packageName)",
+            "BProcessManagerService.killAllByPackageName",
+        ),
+        "package": _extract_unique_java_method(
+            source,
+            "public void killPackageAsUser(String packageName, int userId)",
+            "BProcessManagerService.killPackageAsUser",
+        ),
+        "find": _extract_unique_java_method(
+            source,
+            "public ProcessRecord findProcessByPid(int pid)",
+            "BProcessManagerService.findProcessByPid",
+        ),
+    }
+
+    start_lock = _extract_java_block_after(
+        methods["start"], "synchronized (mProcessLock)",
+        "startProcessLocked.mProcessLock"
+    )
+    _require_worker_source_fragments(
+        start_lock,
+        ("mPidsSelfLocked.add(app);", "mPidsSelfLocked.remove(app);"),
+        "startProcessLocked PID-list mutation",
+    )
+    if "synchronized (mPidsSelfLocked)" in start_lock:
+        raise RuntimeError("Unexpected PID-list monitor added to startProcessLocked; review lock policy")
+
+    death_lock = _extract_java_block_after(
+        methods["death"], "synchronized (mProcessLock)",
+        "onProcessDie.mProcessLock"
+    )
+    _require_worker_source_fragments(
+        death_lock, ("mPidsSelfLocked.remove(record);",),
+        "onProcessDie PID-list mutation"
+    )
+    if "synchronized (mPidsSelfLocked)" in death_lock:
+        raise RuntimeError("Unexpected PID-list monitor added to onProcessDie; review lock policy")
+
+    bulk_process_lock = _extract_java_block_after(
+        methods["bulk"], "synchronized (mProcessLock)",
+        "killAllByPackageName.mProcessLock"
+    )
+    bulk_pid_lock = _extract_java_block_after(
+        bulk_process_lock, "synchronized (mPidsSelfLocked)",
+        "killAllByPackageName.mPidsSelfLocked"
+    )
+    _require_worker_source_fragments(
+        bulk_pid_lock,
+        ("mPidsSelfLocked.clear();", "mPidsSelfLocked.addAll(tmp);"),
+        "killAllByPackageName PID-list mutation",
+    )
+
+    package_lock = _extract_java_block_after(
+        methods["package"], "synchronized (mProcessLock)",
+        "killPackageAsUser.mProcessLock"
+    )
+    _require_worker_source_fragments(
+        package_lock, ("mPidsSelfLocked.remove(value);",),
+        "killPackageAsUser PID-list mutation"
+    )
+    if "synchronized (mPidsSelfLocked)" in package_lock:
+        raise RuntimeError("Unexpected PID-list monitor added to killPackageAsUser; review lock policy")
+
+    find_pid_lock = _extract_java_block_after(
+        methods["find"], "synchronized (mPidsSelfLocked)",
+        "findProcessByPid.mPidsSelfLocked"
+    )
+    _require_worker_source_fragments(
+        find_pid_lock, ("for (ProcessRecord processRecord : mPidsSelfLocked)",),
+        "findProcessByPid PID-list read"
+    )
+
+    expected_writes = {
+        "add": 1,
+        "remove": 3,
+        "clear": 1,
+        "addAll": 1,
+    }
+    for operation, expected in expected_writes.items():
+        actual = len(re.findall(
+            r"mPidsSelfLocked\\." + operation + r"\\s*\\(", source
+        ))
+        if actual != expected:
+            raise RuntimeError(
+                "Pinned Worker PID-list write inventory changed: {} expected {}, found {}".format(
+                    operation, expected, actual
+                )
+            )
+
+    print(
+        "[+] Audited all pinned Worker PID-list mutation sites and monitor contexts "
+        "(source inventory only; no runtime safety claim)."
+    )
+
 def audit_worker_stale_record_call_sites(workspace):
     """Read-only regression audit of four pinned stale-ProcessRecord call paths."""
     base = "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
@@ -1191,6 +1307,7 @@ def main():
     audit_package_manager_lock_order(WORKSPACE)
     harden_clone_cleanup_semantics(WORKSPACE)
     harden_worker_process_map_cleanup(WORKSPACE)
+    audit_process_manager_pid_list_lock_ownership(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
     harden_account_manager_token_user_scope(WORKSPACE)
     harden_account_manager_id_inventory(WORKSPACE)
