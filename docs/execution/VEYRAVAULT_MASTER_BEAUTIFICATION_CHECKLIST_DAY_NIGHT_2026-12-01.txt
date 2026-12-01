@@ -1255,3 +1255,14 @@ P. SPACES INITIAL LOADING/ERROR RETRY TARGET — 2026-12-01
 - Contract commit: 3137a51e4244f77aeb649559dbc4590f22eb4804; blob 9362f65252566d111382e321aaa7dc8147dbd845.
 - Structural GitHub readback PASS. Contract execution, exact-head CI/build and screenshots remain pending.
 - Spaces page status: IMPLEMENTED_NOT_VERIFIED, not visually complete.
+
+
+Q. SHARED LANGUAGE + QUICK-LOCK INTERACTIVE TARGETS — 2026-12-01
+[I] Raised shared language selector minimum height from 40dp to 48dp.
+[I] Raised shared immediate-lock SwitchCompat minimum height from 40dp to 48dp.
+[I] Extended scripts/test_settings_detail_visual_system_contract.py to assert target dimensions and preserve language toggle/recreate, authenticated lock state, PIN/Pattern fail-closed OFF behavior and lockSession -> SecurityLockActivity flow.
+- Spec: docs/execution/VEYRAVAULT_SHARED_LANGUAGE_LOCK_TOUCH_TARGETS_2026-12-01.txt.
+- Source commit: 5b4a6805f6179f2b4ec98d3f30600fbca62af9fe; blob 555789ffb835c75ab514c5fbe3975a967fda5881.
+- Contract commit: 2ff4fab47f1881ea36519a734d3bc2635163323a; blob 8883686de3258033f72dd132378f4fc2724756a3.
+- Structural GitHub readback PASS. Contract execution, exact-head CI/build and screenshots remain pending.
+- Shared control status: IMPLEMENTED_NOT_VERIFIED.
