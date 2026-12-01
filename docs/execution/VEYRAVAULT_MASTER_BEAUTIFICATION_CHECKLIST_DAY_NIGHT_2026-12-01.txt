@@ -1707,3 +1707,14 @@ AY. BUILD & AUDIT WIRES ALL EXISTING PRODUCT-WIDE UI CONTRACTS — 2026-12-01
 
 
 
+
+
+
+AZ. ABOUT PAGE SUPPORTING-COPY LINE SPACING — 2026-12-01
+[I] Exact-head source audit found that AboutActivity card bodies used the shared 12sp secondary-text size but had no explicit added line spacing despite containing multi-line build, feature-transparency and declared-permission details.
+[I] Added body.setLineSpacing(dp(2), 1f) while retaining 12sp, UiPalette.textSecondary(this), existing 8dp top padding, content, card hierarchy and ScrollView.
+[I] Extended scripts/test_secondary_screen_supporting_text_readability.py to load AboutActivity and assert the 12sp body, semantic secondary color, 2dp line-spacing increment, existing padding, compatibility-report destination and Telegram/email URI destinations. All previous Clone identity, launcher and reservation assertions remain.
+[I] Specification: docs/execution/VEYRAVAULT_ABOUT_PAGE_SUPPORTING_TEXT_LINE_SPACING_2026-12-01.txt.
+- Evidence: specification final blob ad8dd82c9469f79305a7981083624d10aea37145; AboutActivity source commit 632b47e8fb09ffec20715ddd47ee0a9d5120c8f5 / blob 6efa4e184d7ef3bd3f5f146a0b5cfabef8edba9d; readability contract commit ae5d33d796c9be14f87702cab0542f2e5271b623 / blob 43a4d4d3dffcfafc09adcf5a5321b7d39831a03f.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact source/spec/test readback passed; Python contract execution, exact-head CI/build, rendered About screenshots, TalkBack and physical-device verification remain pending.
+- No CloneStore, registry, Clone identity, profile, account/session, credential/token/cookie, Engine, permission, VPN/network, security, persistence, package identity, signing or workflow-dispatch behavior was changed.
