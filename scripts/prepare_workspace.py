@@ -741,6 +741,54 @@ def audit_process_manager_call_graph(workspace):
         "ActivityManager process lookup reached from restartAppProcess",
     )
 
+    get_app_id = _extract_unique_java_method(
+        sources[package_path],
+        "public int getAppId(String packageName)",
+        "BPackageManagerService.getAppId",
+    )
+    _require_worker_source_fragments(
+        get_app_id,
+        (
+            "BPackageSettings bPackageSettings = mPackages.get(packageName);",
+            "return bPackageSettings.appId;",
+            "return -1;",
+        ),
+        "BPackageManagerService.getAppId lock-free direct map read",
+    )
+    if "synchronized (mPackages)" in get_app_id:
+        raise RuntimeError(
+            "BPackageManagerService.getAppId gained an mPackages monitor; re-review "
+            "Process Manager lock order before accepting"
+        )
+
+    app_id_call = "BPackageManagerService.get().getAppId("
+    if process_source.count(app_id_call) != 7:
+        raise RuntimeError(
+            "Process Manager getAppId caller inventory changed: expected 7, found {}".format(
+                process_source.count(app_id_call)
+            )
+        )
+    app_id_contexts = {
+        "startProcessLocked before mProcessLock": (
+            methods["start"].split("synchronized (mProcessLock)", 1)[0], 1
+        ),
+        "startProcessLocked inside mProcessLock": (start_lock, 1),
+        "findProcessRecord inside mProcessMap": (find_record_map_lock, 1),
+        "killAllByPackageName inside process/PID locks": (bulk_pid_lock, 1),
+        "killPackageAsUser inside mProcessLock": (package_lock, 1),
+        "getPackageProcessAsUser inside mProcessMap": (get_package_map_lock, 1),
+        "getBUidByPidOrPackageName fallback": (methods["pid_helper"], 1),
+    }
+    for context_label, (context_source, expected_count) in app_id_contexts.items():
+        actual_count = context_source.count(app_id_call)
+        if actual_count != expected_count:
+            raise RuntimeError(
+                "Process Manager getAppId lock-context inventory changed at {}: "
+                "expected {}, found {}".format(
+                    context_label, expected_count, actual_count
+                )
+            )
+
     # Exact repository-wide method-token inventory includes each Process Manager declaration.
     expected_references = {
         "killPackageAsUser": {
