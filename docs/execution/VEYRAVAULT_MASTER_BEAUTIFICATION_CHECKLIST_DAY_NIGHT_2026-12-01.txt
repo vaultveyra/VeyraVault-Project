@@ -1574,3 +1574,17 @@ AO. SETTINGS APPEARANCE SELECTOR RESPONSIVE LAYOUT + VPN HEADER CONTRACT ALIGNME
 - GitHub readback confirmed source and tests match the specification.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, Persian/English × light/dark screenshots, narrow-width/enlarged-font rendering, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, profile, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
+
+
+
+AP. SETTINGS RTL/LTR RELATIVE SPACING — 2026-12-01
+[I] Source-backed finding: five horizontal Settings copy/title containers used absolute physical left/right padding, so the intended gap did not follow logical reading direction consistently in Persian RTL versus English LTR.
+[I] Replaced only those directional paddings with setPaddingRelative while preserving the original spacing: Brand copy 12/8dp; collapsible section title 11/0dp; secondary section title 10/0dp; Backup & Restore copy 12/0dp; Settings row copy 12/8dp.
+[I] Symmetric root/card/header padding and icon padding remain unchanged. Kept icons, title/detail order, card dimensions, wrapping, chevron rotation, collapse/expand, click listeners, destinations, accessibility descriptions and row order.
+[I] Inspected the shared chevron vector: it is not auto-mirrored; existing locale-specific rotation was preserved.
+[I] Added source-contract assertions for all five relative-padding locations and preservation of the Settings navigation click route.
+[I] Specification: docs/execution/VEYRAVAULT_SETTINGS_RTL_RELATIVE_SPACING_2026-12-01.txt.
+- Evidence: spec commit 8a84851d0f6cfdbd18a36d125da87550a2580f1f; source commit 787eafdafb3ab40623c407d4f0786a88508caf38 (blob 24b18260abe4bfbc5240baa3bb9ba09603a0d12a); contract commit b7ac5e4c07f8e44e81a27591533d5b3b4a39dd52 (blob 8516c0c4944552103ce62c6f59cc7317da4538cc); implementation record fdd35971ae1569e72dda5f69e6e607f012806235.
+- GitHub readback confirmed all five logical-padding sites and their contract assertions.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, Persian/English rendering screenshots, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, profile, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
