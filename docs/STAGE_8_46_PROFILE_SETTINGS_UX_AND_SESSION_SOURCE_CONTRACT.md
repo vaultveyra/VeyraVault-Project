@@ -957,7 +957,7 @@ The implementation audit must run against the prepared, immutable Engine workspa
 ### Stage 8.53.2 — implementation evidence and current boundaries (2026-12-01)
 
 - The pinned Engine recursive tree was fetched with `truncated=false`: 1,021 entries total, including 501 Java files under `Bcore/src/main/java`. The pinned repository `main` ref resolved to the same immutable commit `89b59836c66f173756a4ae258cf379a957649820`.
-- Exact API token counts, including declarations in `BProcessManagerService`, were reconciled across the complete source tree. No reference was observed outside the eight expected Java source files listed in section 35.1.
+- GitHub indexed-code search and method-level reads identified the eight expected Java source files and expected API token counts listed in section 35.1. This is not yet a certified full-content scan; the newly implemented recursive audit is intended to enforce that inventory when executed in CI.
 - The prepared-source audit is implemented as `audit_process_manager_call_graph(workspace)` in `scripts/prepare_workspace.py`. It recursively scans every prepared Bcore Java file after process-map, AIDL and AccountManager hardening transforms; it checks exclusive map/PID-list ownership, map operation inventory, exact API call counts, required method signatures, source-visible monitor contexts, and expected external/Binder/process boundaries.
 - The fixture file is `scripts/test_stage_8_53_process_manager_call_graph_audit.py`; it defines six positive/negative source fixtures including byte-for-byte non-mutation.
 - CI wiring was added after the Stage 8.52 source test in `.github/workflows/build-and-audit.yml`.
