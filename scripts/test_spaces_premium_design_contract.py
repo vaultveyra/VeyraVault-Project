@@ -117,3 +117,13 @@ print("PASS: Spaces disclosure and Clone overflow use accessible, theme-aware bu
 
 assert 'header.setFocusable(true)' in main
 assert 'overflowTarget.setFocusable(true)' in main
+
+
+# The Global App Settings banner uses the bundled directional vector, not text glyphs.
+assert 'globalArrow.setImageResource(R.drawable.ic_vv_nav_chevron_right)' in main
+assert 'globalArrow.setColorFilter(UiPalette.accentSecondary(this))' in main
+assert 'globalArrow.setRotation(fa ? 180f : 0f)' in main
+assert 'globalArrow.setText(fa ? "‹" : "›");' not in main
+assert 'banner.setOnClickListener(v ->' in screen
+assert 'new Intent(MainActivity.this, ProfileDocumentEditorActivity.class)' in screen
+print("PASS: Global profile banner uses the bundled semantic-tinted chevron with RTL-aware direction and preserves its canonical route.")
