@@ -1054,3 +1054,42 @@ assert "Managed by the curated city selector to keep the location tuple coherent
 assert "Read-only — this field cannot be configured." in field_card
 assert "FIELD_CARDS_PER_BATCH = 4" in editor
 assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
+
+
+# Profile input controls retain semantic styling, field-specific accessibility and inline validation.
+input_style = editor.split("private void styleProfileInput(EditText input)", 1)[1].split(
+    "private void styleProfileCheckBox", 1
+)[0]
+assert "UiPalette.textPrimary(this)" in input_style
+assert "UiPalette.muted(this)" in input_style
+assert "input.setMinHeight(dp(48));" in input_style
+assert "editorSurface(UiPalette.surfaceSecondary(this))" in input_style
+checkbox_style = editor.split("private void styleProfileCheckBox(CheckBox check)", 1)[1].split(
+    "private void styleProfileAction", 1
+)[0]
+assert "check.setMinHeight(dp(48));" in checkbox_style
+assert "veyraSelectionTint()" in checkbox_style
+
+field_input_block = editor.split("if (field.type == ProfileFieldRegistry.ValueType.BOOLEAN)", 1)[1].split(
+    "LinearLayout.LayoutParams inputParams", 1
+)[0]
+assert "وضعیت روشن یا خاموش فیلد " in field_input_block
+assert "Enable or disable the " in field_input_block
+assert "ورودی فیلد " in field_input_block
+assert "Input for " in field_input_block
+assert "edit.addTextChangedListener(new android.text.TextWatcher()" in field_input_block
+assert "if (edit.getError() != null) edit.setError(null);" in field_input_block
+assert "TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED" in field_input_block
+assert "TYPE_NUMBER_FLAG_DECIMAL" in field_input_block
+
+save_validation = editor.split("private void saveField(ProfileFieldRegistry.Field field, View input, View card)", 1)[1].split(
+    "private void resetField(", 1
+)[0]
+assert 'if (input instanceof EditText) ((EditText) input).setError(message);' in save_validation
+assert "The entered value is invalid." in save_validation
+assert "Validation failed: " in save_validation
+assert "toast(message);" in save_validation
+assert "ProfileFieldRegistry.isValidValue(field, value)" in save_validation
+assert "Both effective coordinates are required before editing either coordinate." in save_validation
+assert "FIELD_CARDS_PER_BATCH = 4" in editor
+assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
