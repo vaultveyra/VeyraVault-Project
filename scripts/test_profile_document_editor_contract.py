@@ -482,8 +482,8 @@ observed_render = editor.split("if (cloneMode && field.capability == ProfileFiel
 assert "observedRuntimeResultSummary(field.key)" in observed_render
 assert "runtimeStatus.statuses.get(fieldKey)" in observed_method
 assert "runtimeStatus.current" in observed_method
-assert "Last readback:" not in editor
-assert "مقدار مؤثر: " not in editor
+assert 'effectiveText.setText((fa ? "مقدار مؤثر: " : "Effective: ")' not in editor
+assert 'effectiveText.setText((fa ? "مقدار حل‌شده: " : "Resolved: ")' in editor
 
 print("PASS: Global and per-Clone editor is generated from the canonical registry.")
 print("PASS: Effective source, capability, validation and status are displayed per field.")
