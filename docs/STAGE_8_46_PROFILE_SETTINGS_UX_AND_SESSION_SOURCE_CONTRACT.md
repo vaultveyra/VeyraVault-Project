@@ -683,3 +683,12 @@ IBActivityThread.aidl references ProviderInfo in acquireContentProviderClient(in
 5. Run exact-HEAD Python fixture tests and actual Gradle AIDL compilation before changing the status from implemented to verified.
 
 Safety: no production Worker lifecycle, Binder policy, CloneStore, IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data, or main branch changed in this audit.
+
+
+### Stage 8.49 implementation record — AIDL import preparation
+- Added harden_worker_aidl_provider_info_import(workspace) to scripts/prepare_workspace.py and wired it into the pinned Engine preparation sequence after source verification.
+- The transform changes only the prepared workspace copy of Bcore/src/main/aidl/top/niunaijun/blackbox/core/IBActivityThread.aidl; it adds one explicit android.content.pm.ProviderInfo import with a marker.
+- The transform is idempotent and fails closed for changed signature, unexpected import anchor, duplicate import, unmarked pre-existing import, or partial marker state.
+- Added scripts/test_stage_8_49_worker_aidl_provider_info_import.py with six fixture cases: insertion/contract preservation, idempotency, unexpected layout, changed method signature, partial marker, and pre-existing unmarked import.
+- GitHub readback confirms helper invocation, marker and six test cases on branch HEAD. The Python test file has NOT been executed; actual Gradle AIDL compilation and Android build remain NOT VERIFIED.
+- No upstream pinned source, generated AIDL Java, Worker runtime behavior, CloneStore, IDs, sessions, accounts, credentials or main branch changed.
