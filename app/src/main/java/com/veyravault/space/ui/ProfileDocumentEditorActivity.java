@@ -185,11 +185,30 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(18), dp(20), dp(28));
         root.setBackgroundColor(UiPalette.page(this));
+        LinearLayout loadingPanel = new LinearLayout(this);
+        loadingPanel.setOrientation(LinearLayout.HORIZONTAL);
+        loadingPanel.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        loadingPanel.setPadding(dp(14), dp(12), dp(14), dp(12));
+        loadingPanel.setMinimumHeight(dp(68));
+        loadingPanel.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+        loadingPanel.setContentDescription(fa
+                ? "وضعیت بارگذاری: در حال خواندن و اعتبارسنجی تنظیمات پروفایل"
+                : "Loading status: reading and validating profile settings");
+        android.widget.ProgressBar loadingProgress = new android.widget.ProgressBar(this);
+        loadingProgress.setIndeterminate(true);
+        loadingPanel.addView(loadingProgress, new LinearLayout.LayoutParams(dp(22), dp(22)));
         TextView loading = new TextView(this);
         loading.setText(fa ? "در حال خواندن و اعتبارسنجی تنظیمات…" : "Loading and validating profile fields…");
-        loading.setTextColor(UiPalette.textSecondary(this));
-        loading.setPadding(0, dp(16), 0, dp(16));
-        root.addView(loading);
+        loading.setTextColor(UiPalette.textPrimary(this));
+        loading.setTextSize(13f);
+        loading.setPaddingRelative(dp(12), dp(4), 0, dp(4));
+        loading.setLineSpacing(dp(2), 1f);
+        loadingPanel.addView(loading, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams loadingParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        loadingParams.topMargin = dp(8);
+        root.addView(loadingPanel, loadingParams);
         scroll.addView(root);
         setContentView(scroll);
     }
@@ -245,6 +264,9 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         scope.setTextColor(UiPalette.accent(this));
         scope.setPadding(dp(12), dp(7), dp(12), dp(7));
         scope.setBackground(editorSurface(UiPalette.accentSurface(this)));
+        scope.setContentDescription(cloneMode
+                ? (fa ? "محدوده تنظیمات: اختصاصی همین Clone" : "Settings scope: this Clone only")
+                : (fa ? "محدوده تنظیمات: تنظیمات اصلی و سراسری VeyraVault" : "Settings scope: VeyraVault Global Settings"));
         header.addView(scope);
 
         if (cloneMode) {
@@ -271,6 +293,23 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
             context.setPadding(0, dp(9), 0, 0);
             header.addView(context);
         }
+
+        TextView readyStatus = new TextView(this);
+        readyStatus.setText(fa
+                ? "اطلاعات پروفایل آماده ویرایش است؛ اعمال Runtime جداگانه بررسی می‌شود."
+                : "Profile data is ready to edit; Runtime application is verified separately.");
+        readyStatus.setTextSize(11.5f);
+        readyStatus.setTextColor(UiPalette.textSecondary(this));
+        readyStatus.setPadding(dp(12), dp(9), dp(12), dp(9));
+        readyStatus.setLineSpacing(dp(2), 1f);
+        readyStatus.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+        readyStatus.setContentDescription(fa
+                ? "وضعیت آماده‌سازی: اسناد پروفایل و فهرست تنظیمات بارگذاری شده‌اند؛ این وضعیت تأیید اعمال Runtime نیست."
+                : "Ready state: profile documents and settings registry are loaded; this does not verify Runtime application.");
+        LinearLayout.LayoutParams readyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        readyParams.topMargin = dp(10);
+        header.addView(readyStatus, readyParams);
 
         root.addView(header);
     }
@@ -1255,12 +1294,34 @@ private TextView title() {
                     || status == ProfileFieldRegistry.ApplyStatus.FAILED) review++;
         }
 
+        LinearLayout summaryPanel = new LinearLayout(this);
+        summaryPanel.setOrientation(LinearLayout.VERTICAL);
+        summaryPanel.setPadding(dp(12), dp(12), dp(12), dp(12));
+        summaryPanel.setBackground(editorSurface(UiPalette.surface(this)));
+
+        TextView summaryTitle = new TextView(this);
+        summaryTitle.setText(fa ? "خلاصه تنظیمات پروفایل" : "Profile configuration summary");
+        summaryTitle.setTextSize(14f);
+        summaryTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        summaryTitle.setTextColor(UiPalette.textPrimary(this));
+        summaryPanel.addView(summaryTitle);
+
+        TextView summarySubtitle = new TextView(this);
+        summarySubtitle.setText(fa
+                ? "نمای کلی مقادیر ذخیره‌شده و فیلدهای قابل تنظیم؛ نه تأیید اعمال Runtime."
+                : "Overview of saved values and configurable fields; not Runtime verification.");
+        summarySubtitle.setTextSize(11f);
+        summarySubtitle.setTextColor(UiPalette.textSecondary(this));
+        summarySubtitle.setPadding(0, dp(4), 0, 0);
+        summarySubtitle.setLineSpacing(dp(2), 1f);
+        summaryPanel.addView(summarySubtitle);
+
         LinearLayout metrics = new LinearLayout(this);
         android.content.res.Configuration configuration = getResources().getConfiguration();
         boolean stackMetrics = configuration.screenWidthDp <= 360 || configuration.fontScale >= 1.25f;
         metrics.setOrientation(stackMetrics ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         metrics.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        metrics.setPadding(0, dp(14), 0, dp(4));
+        metrics.setPadding(0, dp(10), 0, 0);
 
         View savedMetric = metricCard(saved, fa ? "ذخیره‌شده" : "Saved",
                 UiPalette.success(this), UiPalette.successSurface(this),
@@ -1300,7 +1361,11 @@ private TextView title() {
             metrics.addView(configurableMetric, second);
             metrics.addView(reviewMetric, third);
         }
-        root.addView(metrics);
+        summaryPanel.addView(metrics);
+        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        summaryParams.topMargin = dp(14);
+        root.addView(summaryPanel, summaryParams);
     }
 
     private View metricCard(int count, String label, int foreground, int background,
