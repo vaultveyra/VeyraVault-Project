@@ -641,3 +641,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_NUMBER_BADGE_COMPACT_TYPOGRAPHY_2026-12-01.txt.
 - Evidence: MainActivity blob dcb468a34e3955cf542956b068a89f4c99044447; contract blob afa9cba6f6baa11839404e27c06495891f9b4d58; checklist append commit ff25e4c5b02f96635d63affa9409bfc6e921ee12.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
+
+
+57. SPACE HEADER LOGICAL CHIP SPACING — 2026-12-01
+- Use setMarginStart/setMarginEnd for the collapsed clone-count pill and GMS chip.
+- Preserve existing dimensions, order, preview weighting, GMS logic and title spacing; this is semantic RTL/LTR cleanup, not a claimed pixel change.
+- Extend scripts/test_spaces_cards_ui_contract.py.
+- Specification: docs/execution/VEYRAVAULT_SPACES_HEADER_LOGICAL_CHIP_SPACING_2026-12-01.txt.
+- Evidence: MainActivity blob e5eb16a5ddd01ee6f246dcb217a9d95422c08f6b; contract blob 5d8f4684f9972232fd43e411c47825332faeefb3; checklist append commit f777d4c7cbfb8c3a1daa47f0d4fc99db6f11af21.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
