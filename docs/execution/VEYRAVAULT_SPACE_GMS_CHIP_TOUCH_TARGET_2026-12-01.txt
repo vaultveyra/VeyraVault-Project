@@ -1,0 +1,35 @@
+VEYRAVAULT SPACE GMS CHIP MINIMUM TOUCH TARGET — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Improve accessibility and visual alignment of the interactive GMS status chip in each Space header.
+
+Observed issue
+The GMS chip is clickable but makePillChip uses content padding only (12dp horizontal / 7dp vertical by default; compact mode 6dp / 4dp). The header minimum height of 48dp does not guarantee that the child chip itself has a 48dp touch target.
+
+Scope
+- Modify only the GMS TextView in MainActivity.buildSpaceCard.
+- Set minimum width and minimum height to 48dp.
+- Center the chip text/content within the expanded touch target.
+- Preserve existing compact/regular text sizes (11sp / shared 12sp), compact padding, text labels, semantic state colors, enabled/disabled states, margins, header order and EngineOperationQueue operations.
+- Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions for the minimum dimensions and centered gravity.
+
+Safety constraints
+- Do not change GMS detection/toggle behavior or Engine operations.
+- Do not modify CloneStore, Clone registry, Clone identity, pending reservations, clones, profiles, accounts, credentials, sessions, tokens, cookies, app data, permissions, VPN/network or persisted state.
+- Do not modify main, merge/close PR #4, or change its Draft state. Keep PR #4 open, Draft, unmerged, based on main.
+- Do not manually dispatch GitHub Actions.
+
+Acceptance criteria
+1. Only the GMS chip receives minWidth(48dp), minHeight(48dp), and centered content gravity.
+2. Existing compact/regular typography, padding, colors, text, logical margins and async state behavior remain intact.
+3. Contract assertions verify the scoped GMS block and preserve existing GMS behavior assertions.
+4. Commit this spec before implementation; fetch it back; implement code and contract; fetch all files back at final HEAD.
+5. Update the master beautification checklist and roadmap with unique entries.
+6. Status remains IMPLEMENTED_NOT_VERIFIED until actual Python/CI/build/render/device evidence exists.
+
+Validation status vocabulary
+- SPEC_RECORDED
+- IMPLEMENTED_NOT_VERIFIED
+- VERIFIED only after actual execution and appropriate visual/accessibility evidence.
