@@ -189,3 +189,16 @@ Approved minimal correction:
 Safety: test-only correction. No app/runtime source, CloneStore, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, network, VPN, permissions or app data changes. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
 
 Rollback: restore only the original tuple/assertion lines in this one test file; no production/data rollback.
+
+22. IMPLEMENTATION RESULT — ASSERTION PLACEMENT CORRECTION — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Corrective test-only commit: 4042088919e4c7b26dc87bf6b842711aec760675.
+- File: scripts/test_dashboard_premium_design_contract.py.
+- Removed the boolean negative condition from the generic marker tuple and placed it as a standalone negative assertion immediately after the marker loop.
+- The two positive clock markers remain HH:mm:ss and h:mm:ss a. The standalone assertion rejects the obsolete 24-hour hh:mm:ss a pattern.
+- GitHub readback blob: 34577ea0adb5b45a3e5a74ed6febc82515d822bd. Targeted structural readback confirms tuple has no boolean negative condition, the standalone negative assertion exists, and the positive markers remain.
+- Direct GitHub API readback confirms PR #4 is OPEN, DRAFT, UNMERGED, base main, head feat/veyra-vault-product-foundation, exact head 4042088919e4c7b26dc87bf6b842711aec760675. main unchanged.
+- Exact-head Actions query returned zero runs; commit status is pending with no statuses. No Python contract execution, Gradle build, emulator/instrumentation, APK, or screenshots are claimed.
+- Workflow file includes pull_request and workflow_dispatch triggers, but the connected GitHub actions tools exposed in this session are read/write-content operations without workflow_dispatch; do not claim a run was started.
+- Next: run both Dashboard contract scripts in a verified checkout or trigger workflow_dispatch through the user's GitHub Actions UI; inspect all steps and first failure. Keep Dashboard visually/functional verification pending.
+- No production source, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, network, VPN, permissions or app data changed in this correction.
