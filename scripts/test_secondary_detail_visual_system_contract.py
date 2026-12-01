@@ -64,6 +64,15 @@ assert "createLanguageAction(fa)" in dashboard
 assert "createQuickLockControl(fa)" in dashboard
 assert "populateResponsiveHeaderActions(" not in dashboard
 
+# Dashboard Global App Settings summary is meaningful supporting copy, not decorative branding.
+global_summary_start = main.index('bSub.setText(fa ? "در حال خواندن پروفایل سراسری…"', main.index("private void build") if "private void build" in main else 0)
+global_summary_end = main.index("globalProfileSummary = bSub;", global_summary_start)
+global_summary = main[global_summary_start:global_summary_end]
+assert "bSub.setTextSize(12f);" in global_summary
+assert "bSub.setTextColor(UiPalette.textSecondary(this));" in global_summary
+assert "bSub.setLineSpacing(dp(2), 1f);" in global_summary
+assert "bSub.setPadding(0, dp(4), 0, 0);" in global_summary
+
 # Settings supporting copy is readable and retains natural wrapping.
 settings_row_start = settings.index("    private void addRow(LinearLayout root, int iconResource, String heading, String detail,")
 settings_row_end = settings.index("    private LinearLayout createCard()", settings_row_start)
