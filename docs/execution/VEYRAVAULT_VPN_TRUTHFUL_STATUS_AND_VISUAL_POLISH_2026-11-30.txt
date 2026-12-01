@@ -79,3 +79,70 @@ Constraints:
 Acceptance:
 - Workflow readback contains the new dedicated test step and no unrelated workflow behavior changes.
 - Exact-head CI is still required before claiming test execution.
+
+
+IMPLEMENTATION RECORD — 2026-11-30
+Status: IMPLEMENTED_NOT_VERIFIED. Source, vector and CI contract invocation are committed and read back. No current-head CI or Android runtime evidence is available.
+
+Commits:
+- Main specification: 3ec30e529b0af46d294c950d1f19c65009a55792
+- CI test-integration amendment: 2bfee7f3649137117677cef0906af4dda4fa664f
+- Bundled info vector: 20b686165f57218ec04f76f5eaa5c44612f75de3
+- VPN Activity three-state behavior and UI: 79a417921c279b4aff266dbf7c3fe5af0cc384c2
+- VPN source-contract test: 73d9343d4b77b79d275f50adabdf2ecd9a9faa91
+- Workflow invocation: 444ed58995b736246cc59cac26579c0b10ee92b4
+
+Changed files:
+- app/src/main/java/com/veyravault/space/ui/VpnStatusActivity.java
+- app/src/main/res/drawable/ic_vv_info.xml (new)
+- scripts/test_vpn_status_truthfulness_contract.py (new)
+- .github/workflows/build-and-audit.yml
+- docs/execution/VEYRAVAULT_VPN_TRUTHFUL_STATUS_AND_VISUAL_POLISH_2026-11-30.txt
+
+Implementation:
+- Internal observation is now ACTIVE / INACTIVE / UNKNOWN.
+- API below 23, missing ConnectivityManager, empty/unreadable network snapshots and RuntimeException all resolve to UNKNOWN.
+- ACTIVE requires explicit Android NetworkCapabilities.TRANSPORT_VPN evidence.
+- INACTIVE requires at least one readable capability record and no unreadable network records, with no VPN transport observed.
+- UNKNOWN uses warning semantic color and Persian/English wording that explicitly says it does not prove VPN is inactive.
+- Capability card continues to state that this release does not implement a dedicated VeyraVault VPN service, server inventory or app-controlled connect/disconnect.
+- Header shield is now 42x46dp and the info glyph is a local 24dp ic_vv_info vector.
+- Workflow now includes a named step to execute scripts/test_vpn_status_truthfulness_contract.py. No workflow trigger, permission, signing, artifact, build or emulator setting was changed.
+- All system VPN observation remains read-only; no route, DNS, socket, proxy or network settings mutation was added.
+
+Source readback:
+- PASS: enum and readSystemVpnState() are present.
+- PASS: API<23 and missing service/snapshot return UNKNOWN.
+- PASS: ACTIVE checks TRANSPORT_VPN explicitly.
+- PASS: INACTIVE requires readable capabilities and no unreadable network.
+- PASS: localized UNKNOWN copy explains this is not proof of inactivity.
+- PASS: existing VeyraVault VPN service limitation copy remains.
+- PASS: brand shield size and bundled info vector reference are present.
+- PASS: dedicated source-contract file exists and workflow includes its invocation.
+- PASS: retrieved test source parses as Python AST; retrieved info vector XML parses as XML.
+- This is source readback and syntax parsing only; the contract itself has not been executed against a full checkout.
+
+Verification limits:
+- No current-head GitHub Actions run appeared after branch updates; exact-head workflow execution is not claimed.
+- Container could not resolve github.com, so a local checkout/build/test run was unavailable.
+- Full Python test execution, Android build/instrumentation, API 21/27, ACTIVE/INACTIVE/UNKNOWN screenshots, RTL/LTR + Light/Dark review, Release APK/signing and physical-device validation remain pending.
+- Prior CI #1690 and #1691 are older commits and do not verify this change.
+
+Checklist:
+[x] SPEC_RECORDED, including CI integration amendment.
+[x] IMPLEMENTED: truthful three-state VPN observation.
+[x] IMPLEMENTED: localized UNKNOWN status.
+[x] IMPLEMENTED: brand shield and bundled info vector alignment.
+[x] IMPLEMENTED: source-contract test and workflow invocation.
+[x] SOURCE_READBACK and Python/XML syntax parsing.
+[ ] Execute VPN source-contract test and full Python suite.
+[ ] Exact-head CI / Android build and instrumentation.
+[ ] API 21 / API 27 compatibility.
+[ ] Light/Dark + Persian RTL / English LTR screenshot matrix.
+[ ] Release APK and signing audit.
+[ ] Physical device validation.
+
+Governance:
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+- main untouched.
+- No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state modified.
