@@ -75,4 +75,4 @@ IMPLEMENTATION RECORD
 - Implemented: semantic outer field-card surface; bilingual field/category heading accessibility; capability separated from ApplyStatus; compact status chip only for non-PROCESS_SCOPED fields; semantic read-only/location note.
 - Preserved: category expansion, icons, field order, exact status wording and selection, PROCESS_SCOPED behavior, location identity read-only early return, resolver/persistence/inputs/validation/callbacks, and lazy four-cards-per-16ms rendering.
 - Status: IMPLEMENTED_NOT_VERIFIED. Contract has been extended but NOT executed. CI, APK build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation have NOT been performed.
-- Exact-HEAD source/contract/spec/checklist/roadmap readback and PR state verification must be completed after documentation updates.
+- Exact-HEAD readback of source, contract, specification, master checklist and roadmap succeeded at commit 537e66387e41a28f4c470865fe2c2cb00d359a3a. PR #4 was confirmed OPEN, DRAFT, UNMERGED with base main. No workflow runs or combined status checks were reported for this HEAD.
