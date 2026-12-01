@@ -177,6 +177,40 @@ radio_builder = hub[radio_start:radio_end]
 assert "button.setButtonTintList(veyraSelectionTint());" in radio_builder
 assert "button.setMinHeight(dp(48));" in radio_builder
 
+# Horizontal Settings copy uses logical start/end padding so Persian RTL and English LTR
+# retain the intended gap next to the leading icon/marker.
+brand_start = hub.index("private void addBrandHeader(LinearLayout root, boolean fa)")
+brand_end = hub.index("private interface SectionContentBuilder", brand_start)
+brand_builder = hub[brand_start:brand_end]
+assert "brandText.setPaddingRelative(dp(12), 0, dp(8), 0);" in brand_builder
+assert "brandText.setPadding(dp(12), 0, dp(8), 0);" not in brand_builder
+
+section_start = hub.index("private void addCollapsibleSection(")
+section_end = hub.index("private void addSectionTitle(", section_start)
+section_builder = hub[section_start:section_end]
+assert "title.setPaddingRelative(dp(11), 0, 0, 0);" in section_builder
+assert "title.setPadding(dp(11), 0, 0, 0);" not in section_builder
+
+small_heading_start = hub.index("private void addSectionTitle(")
+small_heading_end = hub.index("private void addAppearanceSection(", small_heading_start)
+small_heading_builder = hub[small_heading_start:small_heading_end]
+assert "title.setPaddingRelative(dp(10), 0, 0, 0);" in small_heading_builder
+assert "title.setPadding(dp(10), 0, 0, 0);" not in small_heading_builder
+
+backup_start = hub.index("private void addFutureBackupSection(LinearLayout root, boolean fa)")
+backup_end = hub.index("private void addRow(LinearLayout root, int iconResource, String heading, String detail,", backup_start)
+backup_builder = hub[backup_start:backup_end]
+assert "copy.setPaddingRelative(dp(12), 0, 0, 0);" in backup_builder
+assert "copy.setPadding(dp(12), 0, 0, 0);" not in backup_builder
+
+# Settings row layout remains navigable and directional spacing follows logical START/END.
+row_scope_start = hub.index("boolean featured)", hub.index("private void addRow("))
+row_scope_end = hub.index("private LinearLayout createCard()", row_scope_start)
+row_scope = hub[row_scope_start:row_scope_end]
+assert "copy.setPaddingRelative(dp(12), 0, dp(8), 0);" in row_scope
+assert "copy.setPadding(dp(12), 0, dp(8), 0);" not in row_scope
+assert "card.setOnClickListener(v -> startActivity(new Intent(SettingsHubActivity.this, target)));" in row_scope
+
 # Global Environment is visibly disclosed as a legacy/Master GPS surface, not the canonical profile editor.
 assert "createVeyraDetailHeader(fa," in global_env
 assert "Advanced Location & Legacy Metadata" in global_env
