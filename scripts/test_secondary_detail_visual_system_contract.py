@@ -329,6 +329,30 @@ for obsolete in ("LinearLayout brandBar =", "new LinearLayout.LayoutParams(dp(32
                  'back.setText(fa ? "→" : "←")', "LinearLayout utilityRow ="):
     assert obsolete not in location, f"Set Location still has bespoke header/duplicate controls: {obsolete}"
 
+# Spaces grids must use the measured app window width in multi-window mode.
+width_helper = main.split("private int getAvailableSpacesContentWidth(", 1)[1].split(
+    "private View buildCloneCell(", 1
+)[0]
+assert "spacesScrollView == null ? 0 : spacesScrollView.getWidth()" in width_helper
+assert "if (windowWidth <= 0)" in width_helper
+assert "getResources().getDisplayMetrics().widthPixels" in width_helper
+assert "windowWidth - dp(horizontalInsetDp)" in width_helper
+space_grid = main.split("GridLayout grid = new GridLayout(this);", 1)[1].split(
+    "return new SpaceCardRender(card, grid", 1
+)[0]
+assert "getAvailableSpacesContentWidth(68)" in space_grid
+assert "int minimumTileWidth = dp(112);" in space_grid
+assert "Math.min(5, availableWidth / minimumTileWidth)" in space_grid
+assert "ViewGroup.LayoutParams.MATCH_PARENT" in space_grid
+assert "CLONE_TILES_PER_BATCH = 8" in main
+assert "renderCloneTilesBatch(rendered, 0, request" in main
+action_grid = main.split("GridLayout actionGrid = new GridLayout(this);", 1)[1].split(
+    "root.addView(actionGrid);", 1
+)[0]
+assert "getAvailableSpacesContentWidth(48)" in action_grid
+assert "int minimumActionTileWidth = dp(112);" in action_grid
+assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in action_grid
+
 # Shared detail-header back affordance is a bundled vector in a 48dp accessible target.
 assert "ImageView back = new ImageView(this);" in base
 assert "R.drawable.ic_vv_nav_chevron_right" in base
