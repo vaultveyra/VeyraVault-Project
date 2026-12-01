@@ -1,0 +1,37 @@
+VEY RAVAULT PROFILE CATEGORY HEADER POLISH — 2026-12-01
+ITEM 70 — SPECIFICATION FIRST
+
+Initial status: NOT STARTED.
+
+Purpose
+Polish registry category headers in Profile Document Editor so each section is visually consistent, full-width, easy to activate, and its expanded/collapsed state and field count are clearly conveyed to accessibility services.
+
+Audited baseline
+- buildEditor() creates category TextViews with 15sp bold text, semantic colors, 58dp minimum height, 16dp horizontal / 10dp vertical padding, a category icon and expand/collapse chevron.
+- Headers are clickable and updateCategoryHeader() changes the chevron and text containing the category label and field count.
+- Existing content descriptions say expand/collapse but do not expose the current expanded/collapsed state or count.
+- Category rendering is lazy/batched and viewport-aware. This must not be changed.
+
+Required implementation
+1. Keep category title, field count, icon, chevron, typography, semantic colors and existing click behavior.
+2. Set category header minimum height to 64dp, preserving the existing padding and drawable dimensions.
+3. Add explicit MATCH_PARENT width / WRAP_CONTENT height layout parameters to category headers, preserving the 14dp top margin.
+4. In updateCategoryHeader(), update the content description every time the header state changes. Include category display name, field count, current expanded/collapsed state, and the action available (collapse when expanded; expand when collapsed), localized in Persian and English.
+5. Explicitly keep headers clickable and focusable with a 48dp minimum touch target; no change to toggleCategory() behavior.
+6. Extend scripts/test_profile_document_editor_contract.py with scoped assertions for 64dp minimum height, full-width layout params, preserved top margin, click/focus and dynamic localized accessibility description.
+7. Preserve category lazy materialization, batched rendering, search filtering, category expansion state, field values, profile resolution and all persistence behavior.
+
+Safety constraints
+- No changes to ProfileDocumentResolver, Clone → Global → Safe Default precedence, ProfileDocument, ProfileStore, AsyncCloneRepository, CloneStore, Engine, runtime application, permissions, VPN/network, accounts, sessions, credentials, tokens, cookies or persisted data.
+- No changes to main. PR #4 must remain open, Draft, and unmerged.
+- Source assertions do not prove actual TalkBack announcement or visual rendering.
+
+Acceptance criteria
+- Exact source readback confirms all category headers have 64dp minimum height, full-width layout, existing top margin, click/focus behavior and dynamic state-aware localized content descriptions.
+- Existing category title/count/icon/chevron, search and lazy/batched rendering logic remain intact.
+- Contract assertions cover the behavior without weakening existing checks.
+- Exact-HEAD readback confirms source, contract, specification, checklist and roadmap.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, narrow-width/large-font review, TalkBack and physical-device validation.
+
+Implementation record
+NOT STARTED.
