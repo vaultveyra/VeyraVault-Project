@@ -1,0 +1,35 @@
+VEYRAVAULT SPACE HEADER TITLE SPACING — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Make the visual gap between the Space number badge and title deterministic in compact and regular headers, independent of whitespace glyph rendering and locale.
+
+Observed source condition
+- buildSpaceCard currently prefixes the title with two literal spaces only in regular headers.
+- Compact headers use the bare localized title, placing it immediately after the number badge.
+- Text whitespace is font- and locale-dependent and is not a reliable layout spacing mechanism.
+
+Requirement
+- Remove the conditional literal two-space prefix; always set the localized Space title string directly.
+- Apply an explicit relative start margin to the title layout params: 6dp in compact headers and 8dp in regular headers.
+- Preserve title text size (15sp compact / 17sp regular), single-line ellipsize, bold typeface, semantic primary text color, insertion order, and all header children.
+- Preserve header min height, accessibility description, click behavior, collapse persistence and refresh behavior.
+
+Constraints / non-goals
+- Do not change Space card padding/elevation, badge styling, GMS chip, clone preview, count pill, clone grid, CloneStore, identities, profiles, Engine, launch, persistence, accounts, credentials, sessions, tokens, cookies, media, permissions, VPN/network or security behavior.
+- Do not change global typography or other screens.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches or manually dispatch workflows.
+- PR #4 remains open, Draft and unmerged.
+
+Acceptance criteria
+1. Title text is always getString(R.string.space_label), with no literal leading spaces.
+2. Title receives 6dp marginStart in compact header and 8dp in regular header.
+3. All existing title typography, accessibility and collapse/expand behavior remain unchanged.
+4. Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+5. Update master beautification checklist item BG and roadmap item 51, preserving all prior entries.
+6. Read back this specification before implementation and all changed files at final exact branch HEAD.
+7. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are evidenced.
+
+Validation boundary
+Source readback is not test execution or visual/device verification.
