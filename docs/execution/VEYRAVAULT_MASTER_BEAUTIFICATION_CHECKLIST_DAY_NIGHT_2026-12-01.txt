@@ -1191,3 +1191,15 @@ Status: IMPLEMENTED_NOT_VERIFIED.
 - [ ] Inspect all following profile/runtime/clone, UI, persistence and safety tests, instrumentation, API 21/API 27, source audit, Release dependency audit, unsigned APK build/package audit, artifact upload and isolated signing.
 - [ ] Do not mark Profile Editor, complete app build, unsigned APK, signed APK or release VERIFIED until exact-head CI evidence passes.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main. No main write, merge, rebase, force-push, cherry-pick or branch deletion.
+
+
+K. PENDING RESERVATIONS STATE-CHIP REFINEMENT — 2026-12-01
+- [I] Added localized ABSENT / INSTALLED / UNKNOWN non-interactive state chips to PendingReservationsActivity using paired semantic Light/Dark UiPalette foreground and surface roles.
+- [I] Exact Clone packageName + virtual userId identity remains first; state chip follows; existing explanatory copy remains after it.
+- [I] Release button remains available only for ABSENT; confirmation, fresh Engine recheck, and release-after-absence repository call are unchanged.
+- [I] Source-contract assertions added to scripts/test_secondary_detail_visual_system_contract.py for all labels, semantic colors, chip geometry/non-interactivity/order, and existing release guard.
+- Source commit: 4a4d0ee8d2bd04ed552c4d5fe420e1def34fca71. Test commit: 99b941aeedcf741879e43c275c4784bbe3886618.
+- Readback blobs: PendingReservationsActivity d58c75e5f6a5d945418db42176cb76dabecd5311; contract 98c76d5bdfbe3197987d3198086d827720d05315.
+- Structural source readback: PASS. Python contract execution, exact-head CI/build, Light/Dark × RTL/LTR screenshots, API 21/27 and physical device: NOT VERIFIED. Keep PendingReservationsActivity IMPLEMENTED_NOT_VERIFIED, not complete.
+- CI dispatch is deferred at user's request until website access returns.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
