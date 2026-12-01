@@ -70,3 +70,11 @@ PR #4 stays OPEN + DRAFT + UNMERGED; main is read-only. No merge, force-push, hi
 12. TASK TRACKING
 Current state: SPEC_RECORDED.
 Next action after readback: inspect exact-head Dashboard/theme/test sources, then implement only the smallest safe Dashboard visual slice. After each step record exact file paths, blob/commit SHAs, tests, CI evidence, artifact/signing status, physical-device status, data-preservation statement and next bounded task.
+
+
+13. EXACT-HEAD FOLLOW-UP FINDING — 2026-12-01
+- Re-inspected the current Dashboard clockCard() implementation. Defect confirmed: setFormat24Hour("hh:mm:ss a") uses a 12-hour hour symbol plus AM/PM in the 24-hour slot; setFormat12Hour uses the same pattern. This can display incorrect/duplicated meridiem semantics when the device selects 24-hour mode.
+- Approved minimal visual-only correction: setFormat24Hour("HH:mm:ss") and setFormat12Hour("h:mm:ss a"), preserving TextClock, IANA time zones, live clock behavior, date formatters and existing city/date labels.
+- Extend scripts/test_dashboard_clocks_device_info_contract.py to assert both exact correct patterns and reject the previous shared pattern.
+- Do not change data/repository/runtime/Engine/network/CloneStore/security behavior.
+- This is an identified source defect and planned patch; Dashboard remains IMPLEMENTED_NOT_VERIFIED until current-head CI/build and four-way screenshots are available.
