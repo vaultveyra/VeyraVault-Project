@@ -28,4 +28,4 @@ No claim of test execution, CI/build, screenshots, TalkBack or device validation
 5. EXECUTION
 Commit this specification before code/test changes, read it back, implement narrowly, fetch final source/test, append master checklist and roadmap, then read all changed files back at final head.
 
-Initial status: SPEC_RECORDED_PENDING_IMPLEMENTATION
+Status: IMPLEMENTED_NOT_VERIFIED — specification and exact-head source/test readback pending final reconciliation; execution/CI/build/runtime visual evidence not claimed.
