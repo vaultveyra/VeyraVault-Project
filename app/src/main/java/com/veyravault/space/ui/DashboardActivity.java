@@ -167,17 +167,35 @@ public class DashboardActivity extends BaseActivity {
         pageTitleRow.addView(rightRule, new LinearLayout.LayoutParams(0, dp(1), 1f));
         root.addView(pageTitleRow);
 
-        // The two live clocks lead the first viewport, as requested by the Dashboard reference.
+        // Keep both live clocks side-by-side on roomy screens, but stack them when
+        // narrow width or enlarged accessibility text could squeeze the 12-hour clock string.
         LinearLayout clocks = new LinearLayout(this);
-        clocks.setOrientation(LinearLayout.HORIZONTAL);
+        float screenWidthDp = getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density;
+        float fontScale = getResources().getConfiguration().fontScale;
+        boolean stackClockCards = screenWidthDp <= 380f || fontScale >= 1.25f;
+        clocks.setOrientation(stackClockCards
+                ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         clocks.setGravity(android.view.Gravity.CENTER_VERTICAL);
         clocks.setPadding(0, dp(6), 0, dp(4));
-        clocks.addView(clockCard(fa ? "تهران" : "Tehran", "Asia/Tehran", fa, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams nyLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        nyLp.setMarginStart(dp(10));
-        clocks.addView(clockCard(fa ? "نیویورک" : "New York", "America/New_York", fa, false), nyLp);
+        View tehranClock = clockCard(fa ? "تهران" : "Tehran", "Asia/Tehran", fa, true);
+        View newYorkClock = clockCard(fa ? "نیویورک" : "New York",
+                "America/New_York", fa, false);
+        if (stackClockCards) {
+            clocks.addView(tehranClock, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams nyStackedLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nyStackedLp.topMargin = dp(8);
+            clocks.addView(newYorkClock, nyStackedLp);
+        } else {
+            clocks.addView(tehranClock, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams nyLp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            nyLp.setMarginStart(dp(10));
+            clocks.addView(newYorkClock, nyLp);
+        }
         root.addView(clocks);
 
         // Host device facts and saved virtual metadata are kept separate and clearly labelled.
