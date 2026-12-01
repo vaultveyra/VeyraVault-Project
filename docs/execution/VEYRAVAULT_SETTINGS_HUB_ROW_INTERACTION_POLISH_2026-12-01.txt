@@ -79,3 +79,17 @@ No backup implementation, file export/import, storage access, permissions, persi
 
 ROLLBACK
 Remove only the status-pill view and its source-contract assertions if it causes clipping, theme contrast regression or unintended interaction. Keep the existing truthful inactive placeholder.
+
+
+7. SETTINGS PLACEHOLDER STATUS — IMPLEMENTATION RECORD — 2026-12-01
+
+STATUS: IMPLEMENTED_NOT_VERIFIED.
+
+- Added a localized passive status pill: “Coming soon” / “به‌زودی”.
+- The pill uses UiPalette.surfaceSecondary(this) and UiPalette.textSecondary(this), with compact rounded styling.
+- Explicitly kept the status view non-clickable and non-focusable; no listener, route, backup action, permission, storage access or data operation was added.
+- Preserved the existing future-only explanatory copy, card placement and accessibility description.
+- Extended scripts/test_settings_detail_visual_system_contract.py to assert localization, semantic tokens, passive behavior, no navigation and retained explanation.
+- GitHub readback assertions: PASS for all above markers, and spec/checklist content read back at the PR branch.
+- The Python contract has NOT been executed. No exact-head Actions run, Android build, screenshot, accessibility runtime or device verification is claimed. Keep this item [I], not [V].
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
