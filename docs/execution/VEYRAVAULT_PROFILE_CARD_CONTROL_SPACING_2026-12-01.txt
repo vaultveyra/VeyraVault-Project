@@ -1,7 +1,7 @@
 VEY RAVAULT PROFILE CARD CONTROL SPACING — 2026-12-01
 ITEM 68 — SPECIFICATION FIRST
 
-Status: SPEC_RECORDED after this document is committed and read back. Implementation is not yet started.
+Status: IMPLEMENTED_NOT_VERIFIED. Specification was committed and read back before implementation.
 
 Purpose
 Improve the vertical rhythm inside Profile Document Editor field cards so the editable control, primary/reset action row, and optional Clone Safe Default action do not visually collide with the descriptive metadata above or with one another. This is a presentation-only refinement for narrow screens, Persian/RTL and English/LTR layouts, and larger system fonts.
@@ -33,4 +33,8 @@ Acceptance criteria
 - Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, large-font/narrow-width review and device/accessibility checks have evidence.
 
 Implementation record
-NOT STARTED.
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java — commit 737737871b419650d303c0cbe260e681af5fa3da.
+- Contract: scripts/test_profile_document_editor_contract.py — commit a4bcd1395a7a2c7ea34574b6eab3a2785054f961.
+- Added 6dp/8dp margins around the editable control, 8dp before the action row, and 6dp before optional Clone Safe Default.
+- Existing 48dp minimum heights, responsive action layout, labels, styles and callbacks retained.
+- Source/contract execution, CI/build, rendered screenshots and device/accessibility validation are not yet performed.
