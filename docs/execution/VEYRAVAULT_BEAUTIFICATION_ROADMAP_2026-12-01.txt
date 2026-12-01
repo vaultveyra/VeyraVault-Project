@@ -512,3 +512,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Confirmed existing view reuse, width-change-only behavior and preserved screen-specific action/persistence routes at source level. No extra production changes justified in this pass.
 - Evidence: DashboardActivity 8eea19abcb8f4fa9c9e4a07e606dc66804d9a521; AddAppActivity e92ae48b86a55e1bc2dfae2a0db8ebca990f0242; SettingsHubActivity 24b18260abe4bfbc5240baa3bb9ba09603a0d12a; GlobalEnvironmentActivity 08050728def3fed819cdb4435f0547f4fcc8a33a.
 - Status: SOURCE_READBACK_ONLY. Runtime visuals, contract execution, exact-head CI/build, TalkBack and physical-device validation remain pending.
+
+
+43. BUILD & AUDIT WIRES ALL EXISTING PRODUCT-WIDE UI CONTRACTS — 2026-12-01
+- Add existing direct Python test steps to Build & Audit for: bilingual string resource parity; secondary supporting-text readability; shared five-destination bottom navigation visual contract; and semantic Light/Dark palette text contrast.
+- Preserve test contents and all existing workflow behavior; no workflow_dispatch.
+- Structural comparison: all 88 test_*.py files are referenced exactly once by the workflow (no missing/duplicate/stray references).
+- Specification: docs/execution/VEYRAVAULT_UI_CONTRACTS_BUILD_AUDIT_WIRING_2026-12-01.txt.
+- Evidence: workflow commit 6fda4f6d95ac96d01cd88ec0681145fd862fc1f7; exact-head workflow blob to be recorded after final readback.
+- Status: IMPLEMENTED_NOT_VERIFIED. This confirms wiring only, not a workflow run, test pass, build, APK or visual/device verification.
