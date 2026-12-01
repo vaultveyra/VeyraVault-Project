@@ -1,6 +1,7 @@
 from pathlib import Path
 
 source = Path("app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java").read_text(encoding="utf-8")
+assert "import android.widget.ScrollView;" in source
 assert "AsyncCloneRepository.getInstance(getApplicationContext())" in source
 assert "repository.saveCloneProfileFields(cloneEntry.packageName, cloneEntry.userId, fields" in source
 assert "LocationProfileCatalog.resolveCoordinates" in source
