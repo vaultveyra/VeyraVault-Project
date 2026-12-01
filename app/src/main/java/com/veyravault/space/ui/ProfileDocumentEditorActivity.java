@@ -1037,6 +1037,44 @@ private TextView title() {
         return statuses;
     }
 
+    /**
+     * Renders only the persisted readback outcome for this exact Clone and field.
+     * The status store intentionally does not retain raw observed Locale/Time Zone values,
+     * and its timestamp is historical evidence rather than a live-process heartbeat.
+     */
+    private String observedRuntimeResultSummary(String fieldKey) {
+        String label = fa ? "نتیجه بازخوانی: " : "Observed result: ";
+        if (runtimeStatusUnavailable) {
+            return label + (fa
+                    ? "در دسترس نیست؛ وضعیت APPLIED ادعا نمی‌شود."
+                    : "UNAVAILABLE; APPLIED is not claimed.");
+        }
+        if (runtimeStatus == null || !runtimeStatus.exists) {
+            return label + (fa
+                    ? "NOT_TESTED؛ هنوز بازخوانی معتبر از فرایند مقصد ثبت نشده است."
+                    : "NOT_TESTED; no verified target-process readback is recorded.");
+        }
+        if (!runtimeStatus.current) {
+            return label + (fa
+                    ? "STALE / NOT_TESTED؛ سابقه قبلی با پروفایل مؤثر فعلی تطابق ندارد."
+                    : "STALE / NOT_TESTED; prior evidence does not match the current effective profile.");
+        }
+        ProfileFieldRegistry.ApplyStatus status = runtimeStatus.statuses.get(fieldKey);
+        if (status == null) {
+            return label + (fa
+                    ? "NOT_TESTED؛ برای این فیلد بازخوانی ثبت نشده است."
+                    : "NOT_TESTED; this field has no recorded readback result.");
+        }
+        String when = DateFormat.getDateTimeInstance(
+                DateFormat.SHORT, DateFormat.MEDIUM).format(new Date(runtimeStatus.updatedAt));
+        return label + displayStatus(status)
+                + " · " + (fa ? "سابقه تاریخی: " : "Historical: ") + when
+                + " · " + (fa ? "پردازه: " : "Process: ") + runtimeStatus.processName
+                + (fa
+                        ? " · زنده‌بودن فعلی پردازه ثابت نیست؛ مقدار خام مشاهده‌شده ذخیره نشده است."
+                        : " · Current process liveness is not proven; raw observed values are not stored.");
+    }
+
     private TextView runtimeStatusSummary() {
         TextView info = new TextView(this);
         info.setTextSize(11f);
@@ -1252,11 +1290,8 @@ private TextView title() {
         card.addView(headingRow);
 
         TextView effectiveText = new TextView(this);
-        effectiveText.setText((fa ? "مقدار مؤثر: " : "Effective: ")
-                + valueTextForField(field.key, effective.value) + "  |  " + (fa ? "منبع: " : "Source: ") + displaySource(effective.source)
-                + "  |  " + (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED
-                        ? (fa ? "آخرین بازخوانی: " : "Last readback: ")
-                        : (fa ? "وضعیت: " : "Status: ")) + displayStatus(displayStatus));
+        effectiveText.setText((fa ? "مقدار حل‌شده: " : "Resolved: ")
+                + valueTextForField(field.key, effective.value) + "  |  " + (fa ? "منبع: " : "Source: ") + displaySource(effective.source));
         effectiveText.setTextSize(12f);
         effectiveText.setTextColor(UiPalette.textSecondary(this));
         effectiveText.setPadding(0, dp(7), 0, dp(7));
@@ -1270,10 +1305,21 @@ private TextView title() {
         card.addView(configuredLayer);
 
         TextView capability = new TextView(this);
-        capability.setText(displayCapability(field.capability) + "  ·  " + displayStatus(displayStatus));
+        capability.setText(displayCapability(field.capability)
+                + (field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED
+                        ? "" : "  ·  " + displayStatus(displayStatus)));
         capability.setTextSize(10.5f);
         capability.setTextColor(UiPalette.textSecondary(this));
         card.addView(capability);
+
+        if (cloneMode && field.capability == ProfileFieldRegistry.Capability.PROCESS_SCOPED) {
+            TextView observedResult = new TextView(this);
+            observedResult.setText(observedRuntimeResultSummary(field.key));
+            observedResult.setTextSize(11f);
+            observedResult.setTextColor(UiPalette.textSecondary(this));
+            observedResult.setPadding(0, 0, 0, dp(8));
+            card.addView(observedResult);
+        }
 
         if (state != null) {
             TextView stateText = new TextView(this);
