@@ -1729,3 +1729,14 @@ BA. DASHBOARD GLOBAL PROFILE SUMMARY READABILITY — 2026-12-01
 - Evidence: spec final blob a3c7786b33a3eac5eebcafcb724df3dca01d82ea; MainActivity commit 02d6cfd6d3c439880bc283f59079c6e78320d7c9 / blob 7d65b556406dd920e9314f5d962a73767df7d344; contract commit 13848901ce6d1f9f69af641ffe60b81699919baf / blob 110f35ecb24cb8e3fc1bad867ecb9e06126cfe26.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact source/test readback and docs update remain; no Python execution, CI/build, screenshots, TalkBack or device validation claimed.
 - No profile values/resolution/persistence, CloneStore, Engine, permissions, VPN/network, accounts/sessions/security or workflow behavior changed.
+
+
+
+BB. CLONE SAVED DEVICE PROFILE METADATA READABILITY — 2026-12-01
+[I] Clone configuration sheet's saved device brand/model metadata was 11sp while adjacent location metadata is 12sp.
+[I] Increased only the saved device metadata to 12sp and added 2dp line spacing; semantic success color, localized prefix/value, conditional display and layout remain unchanged.
+[I] Extended scripts/test_spaces_premium_design_contract.py with scoped checks for condition, size, color, spacing and exact localized brand/model composition.
+[I] Specification: docs/execution/VEYRAVAULT_CLONE_DEVICE_PROFILE_METADATA_READABILITY_2026-12-01.txt.
+- Evidence: spec update commit 1dd2140a2076f89e314133a77bc85b21290f5fe0; MainActivity source commit 3b0db9db5702cac67bf616cdcccbe1bbfbb59aae / blob 7378e789da273a113766c243d31463580f6950c2; contract commit ec29143ec4474aa647d7b15cf7858c53f193aca7 / blob 4446331f2bbeabdf8a3fcbaea32684f64b6937ef.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-head source/test/document readback pending; no test execution, CI/build, screenshots, TalkBack or device validation claimed.
+- No Clone identity, profile data, persistence, Engine, permissions, VPN/network, account/session/security or workflow behavior changed.
