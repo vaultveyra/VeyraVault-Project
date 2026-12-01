@@ -523,11 +523,11 @@ private TextView title() {
             category.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             category.setTextColor(UiPalette.textPrimary(this));
             category.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            category.setMinHeight(dp(58));
+            category.setMinHeight(dp(64));
             category.setPadding(dp(16), dp(10), dp(16), dp(10));
             category.setBackground(editorSurface(UiPalette.surface(this)));
-            category.setContentDescription(fa ? "باز و بسته کردن دسته " + displayCategory(categoryKey)
-                    : "Expand or collapse " + displayCategory(categoryKey));
+            category.setFocusable(true);
+            category.setClickable(true);
             category.setTag(CATEGORY_HEADER_TAG_PREFIX + categoryKey);
             categoryHeaders.put(categoryKey, category);
             categoryContents.put(categoryKey, section);
@@ -854,7 +854,15 @@ private TextView title() {
         if (!(view instanceof TextView)) return;
         TextView header = (TextView) view;
         boolean expanded = Boolean.TRUE.equals(categoryExpanded.get(categoryKey));
-        header.setText(displayCategory(categoryKey) + "  ·  " + categoryFieldCount(categoryKey));
+        int fieldCount = categoryFieldCount(categoryKey);
+        header.setText(displayCategory(categoryKey) + "  ·  " + fieldCount);
+        header.setContentDescription(fa
+                ? "دسته " + displayCategory(categoryKey) + "، شامل " + fieldCount + " فیلد؛ "
+                        + (expanded ? "باز است؛ برای بستن لمس کنید." : "بسته است؛ برای باز کردن لمس کنید.")
+                : "Category " + displayCategory(categoryKey) + ", " + fieldCount + " fields; "
+                        + (expanded ? "expanded; tap to collapse." : "collapsed; tap to expand."));
+        header.setFocusable(true);
+        header.setClickable(true);
         header.setCompoundDrawablePadding(dp(12));
         header.setCompoundDrawablesRelative(
                 tintedDrawable(categoryIconResource(categoryKey), UiPalette.accent(this), 20),
