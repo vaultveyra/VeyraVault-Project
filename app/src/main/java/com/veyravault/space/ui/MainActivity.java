@@ -225,8 +225,9 @@ public class MainActivity extends BaseActivity {
 
         TextView bSub = new TextView(this);
         bSub.setText(fa ? "در حال خواندن پروفایل سراسری…" : "Loading the canonical Global profile…");
-        bSub.setTextSize(11f);
+        bSub.setTextSize(12f);
         bSub.setTextColor(UiPalette.textSecondary(this));
+        bSub.setLineSpacing(dp(2), 1f);
         bSub.setPadding(0, dp(4), 0, 0);
         globalProfileSummary = bSub;
         globalCopy.addView(bSub);
