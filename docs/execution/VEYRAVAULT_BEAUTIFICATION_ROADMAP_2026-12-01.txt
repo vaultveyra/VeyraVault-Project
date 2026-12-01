@@ -726,3 +726,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_GLOBAL_ENVIRONMENT_INPUT_TOUCH_TARGET_2026-12-01.txt.
 - Evidence: spec commit 4e07c56e4b9229d67fc18419c97381845f203bc5; source commit 928adc702a8e157f22c5bbb2ee5c0f0b6155bc6c; contract commit 3fbda9aa0ba284cb2786eee0e07ced3a0c6e434a; checklist commit 7b94afee09c6dcb51062953f364b78d9f4dacac0.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD readback and contract execution, CI/build, rendered screenshots and TalkBack/device validation remain pending.
+
+
+66. PROFILE DOCUMENT EDITOR RESPONSIVE FIELD ACTIONS — 2026-12-01
+- Make the Save Override / Reset action pair responsive to compact width and large font scale.
+- Stack vertically at screenWidthDp <= 360 or fontScale >= 1.25, with full-width buttons and a 6dp gap; retain the existing horizontal equal-weight layout otherwise.
+- Preserve labels, 48dp minimum targets, styles, action order, callbacks, Clone identity and Clone → Global → Safe Default precedence.
+- Extend the existing scripts/test_profile_document_editor_contract.py; do not weaken existing assertions.
+- Specification: docs/execution/VEYRAVAULT_PROFILE_EDITOR_RESPONSIVE_FIELD_ACTIONS_2026-12-01.txt.
+- Evidence: spec commit f5904cb637d264e33754331ed4dd14acde98d6f8 / blob 8f83c769937ad432033b4f0062d732ba457232cc; source commit 00cd76e3b810e27719929e8640c567eb21cbd558 / blob d2e1afa0eae1d0eb38c518f42d80216617ece5df; contract commit c901dfb901e9aab46a46f10918bf0ceb54209793 / blob 81c59548558dd31fd483994ef29d8247fc9edf72; checklist commit e091e09f3140fcd36a696a139875a3f6b6d5899d.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/spec/test readback remains to be finalized; Python execution, CI/build, rendered screenshots and TalkBack/device validation are pending.
