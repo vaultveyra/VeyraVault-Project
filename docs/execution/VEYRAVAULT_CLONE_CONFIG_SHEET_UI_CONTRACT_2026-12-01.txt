@@ -1,0 +1,35 @@
+VEYRAVAULT CLONE CONFIGURATION SHEET UI CONTRACT COVERAGE — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Audit findings
+The Clone configuration BottomSheetDialog currently:
+- Wraps content in a ScrollView with clipToPadding disabled, allowing long content to scroll.
+- Uses a rounded card surface and 16dp horizontal / top padding with 24dp bottom padding.
+- Presents a location action with a minimum 48dp height.
+- Uses a responsive action grid with 112dp minimum tile width and 1–3 columns based on available width.
+- Uses action tiles with a 104dp minimum height, 54dp icon surface, and label minimum height of 36dp.
+- Uses localized clone/action content descriptions on the action tile.
+- Preserves explicit warning styling for stop, clear data, uninstall and batch uninstall actions.
+
+Work
+Add source-contract coverage for these existing UI guarantees in scripts/test_spaces_cards_ui_contract.py. Do not alter production UI unless a proven defect is found. The audit found no evidence justifying a production layout change in this pass.
+
+Scope
+- Modify only the Spaces contract test and the master beautification checklist and roadmap.
+- Assert the exact sheet structure and responsive action-grid sizing.
+- Assert minimum target dimensions, action-tile accessibility description and warning semantics.
+- Preserve all current production callbacks and operation routing.
+
+Safety
+- No production source changes.
+- No changes to CloneStore, Clone registry, Clone identity, clones, reservations, profiles, accounts, credentials, sessions, tokens, cookies, app data, Engine behavior, permissions, VPN/network or persisted state.
+- Keep PR #4 open, Draft, unmerged, base main. Do not modify main or dispatch workflows.
+
+Acceptance criteria
+1. The contract verifies ScrollView containment, rounded root, spacing, 48dp location target, responsive 1–3 action columns, 112dp minimum width, 104dp tile height, 54dp icon and 36dp label minimum.
+2. The contract verifies localized content description and warning style path.
+3. All original callbacks and action routing assertions remain unchanged.
+4. Production source remains unchanged.
+5. GitHub readback confirms all changed files.
+6. No execution/CI/build/device verification is claimed unless performed; status remains IMPLEMENTED_NOT_VERIFIED.
