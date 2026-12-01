@@ -1398,3 +1398,16 @@ AB. BILINGUAL RESOURCE + SEMANTIC THEME SOURCE AUDIT — 2026-12-01
 [ ] Add/confirm automated Persian/English resource-key parity contract.
 [ ] Complete Day/Night x Persian RTL/English LTR screenshot matrix, larger font scale and narrow-width review.
 [ ] Run source contracts, Android build/instrumentation, TalkBack and physical-device tests before VERIFIED.
+
+
+AB. SECONDARY SCREEN SUPPORTING TEXT READABILITY — 2026-12-01
+[I] Source audit found six targeted secondary/status text declarations at 11sp across Clone Identity Diagnostics, App Icon & Name, and Pending Reservations.
+[I] Raised four CloneIdentityDiagnosticsActivity supporting/diagnostic roles, the AppIconNameActivity option note, and the PendingReservationsActivity state chip to 12sp. No global type scale or layout change.
+[I] Added scripts/test_secondary_screen_supporting_text_readability.py to guard the new sizes and preserve identity audit, launcher selection, reservation states and release guard anchors.
+- Spec implementation record blob: 0c57da5bc58ebe8cbe5c7e68373f5932f12813de.
+- CloneIdentityDiagnosticsActivity source commit bffeea1c2ba05a67df10e0626d5c9358a2bfb87c; blob 5dec9d1dc32755f1c543a067170b3764c139d12e.
+- AppIconNameActivity source commit e5da5f349e1f7a861161ed2bce263b9d79118350; blob 731ee7ac9066849c954631ad619f82478b4d315d.
+- PendingReservationsActivity source commit fd160967a11fa194dc46d9e17a4800dd5602a5c0; blob 26eef307d0aace5891ead3a423184c6025a33f8e.
+- Test commit 7ace62df4115b97b0f992457a6f93be48510da26; blob a06a72e2666d16c2eb67048387b7d7f5ba1fd43b.
+- Exact GitHub readback of source, test and spec: PASS. Test execution, font-scale rendering, four-way screenshots, TalkBack, Android build/CI and physical-device validation remain pending.
+- Status: IMPLEMENTED_NOT_VERIFIED. No diagnostics, Engine, reservation, launcher, Clone/session/profile or persistence behavior changed.
