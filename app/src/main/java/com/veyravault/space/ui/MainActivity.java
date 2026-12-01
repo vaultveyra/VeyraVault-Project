@@ -614,12 +614,17 @@ public class MainActivity extends BaseActivity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView chevron = new TextView(this);
-        chevron.setText(collapsed ? "⌄" : "⌃");
-        chevron.setTextSize(20f);
-        chevron.setTextColor(UiPalette.muted(getApplicationContext()));
-        chevron.setPadding(dp(8), 0, dp(12), 0);
-        header.addView(chevron);
+        FrameLayout chevronTarget = new FrameLayout(this);
+        chevronTarget.setMinimumWidth(dp(48));
+        chevronTarget.setMinimumHeight(dp(48));
+        ImageView chevron = new ImageView(this);
+        chevron.setImageResource(R.drawable.ic_vv_nav_chevron_down);
+        chevron.setColorFilter(UiPalette.muted(getApplicationContext()));
+        chevron.setScaleType(ImageView.ScaleType.CENTER);
+        chevron.setRotation(collapsed ? 0f : 180f);
+        chevron.setContentDescription(null);
+        chevronTarget.addView(chevron, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        header.addView(chevronTarget, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         LinearLayout previewBox = new LinearLayout(this);
         previewBox.setOrientation(LinearLayout.HORIZONTAL);
@@ -697,6 +702,10 @@ public class MainActivity extends BaseActivity {
         spaceTitle.setTextColor(UiPalette.textPrimary(getApplicationContext()));
         header.addView(spaceTitle);
 
+        header.setMinimumHeight(dp(48));
+        header.setContentDescription(fa
+                ? ("فضای " + spaceNum + "؛ برای " + (collapsed ? "باز کردن" : "بستن") + " لمس کنید")
+                : ("Space " + spaceNum + "; tap to " + (collapsed ? "expand" : "collapse")));
         header.setOnClickListener(v -> {
             header.setEnabled(false);
             repository.setSpaceCollapsed(spaceNum, !collapsed, result -> {
@@ -796,19 +805,21 @@ public class MainActivity extends BaseActivity {
         labelRow.setGravity(Gravity.CENTER);
         labelRow.setPadding(0, dp(7), 0, 0);
 
-        TextView dots = new TextView(this);
-        dots.setText("⋮");
-        dots.setTextSize(17f);
-        dots.setTypeface(Typeface.DEFAULT_BOLD);
-        dots.setTextColor(UiPalette.muted(getApplicationContext()));
-        dots.setPadding(dp(8), 0, dp(8), 0);
-        dots.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showCloneConfigBottomSheet(item);
-            }
-        });
-        labelRow.addView(dots);
+        FrameLayout overflowTarget = new FrameLayout(this);
+        overflowTarget.setMinimumWidth(dp(48));
+        overflowTarget.setMinimumHeight(dp(48));
+        ImageView overflowIcon = new ImageView(this);
+        overflowIcon.setImageResource(R.drawable.ic_vv_nav_more_vertical);
+        overflowIcon.setColorFilter(UiPalette.muted(getApplicationContext()));
+        overflowIcon.setScaleType(ImageView.ScaleType.CENTER);
+        overflowIcon.setContentDescription(null);
+        overflowTarget.addView(overflowIcon,
+                new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        overflowTarget.setContentDescription(fa
+                ? ("تنظیمات " + item.displayName + "، فضای " + item.getSpaceNumber())
+                : ("Options for " + item.displayName + ", Space " + item.getSpaceNumber()));
+        overflowTarget.setOnClickListener(v -> showCloneConfigBottomSheet(item));
+        labelRow.addView(overflowTarget, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         TextView nameTv = new TextView(this);
         nameTv.setText(item.displayName);
