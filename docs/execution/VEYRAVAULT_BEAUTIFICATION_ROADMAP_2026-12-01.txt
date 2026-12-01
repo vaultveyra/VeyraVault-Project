@@ -390,3 +390,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec: docs/execution/VEYRAVAULT_SPACES_CARD_HEADER_COMPACT_MODE_2026-12-01.txt.
 - Evidence: source commit 068954545cbfe64741e01e2de3a2299fcfd67136; contract commit 8c4d12067eff93b72e3317ed1c53ea14c47cb36f.
 - Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, narrow-window and enlarged-font screenshots, TalkBack and device validation remain outstanding.
+
+
+31. ADD APP GRID USES MEASURED WINDOW WIDTH AND RE-FLOWS ON RESIZE — 2026-12-01
+- PHASE 2 / Add App: available grid width now comes from the measured Add App ScrollView viewport minus the existing 28dp horizontal app-content padding; displayMetrics is used only before measurement.
+- Added width-change re-render using currentQuery so split-screen/freeform resizing updates columns and cell widths. Height-only layout changes are ignored.
+- Preserved the 112dp minimum tile width, 4-column cap, 18-item batches, search, app sort/discovery, selected package set, single/batch Clone provisioning and callbacks.
+- Spec: docs/execution/VEYRAVAULT_ADD_APP_WINDOW_WIDTH_RESPONSIVE_GRID_2026-12-01.txt.
+- Evidence: source commit b262b00c281d97d8feb0292c1299f8c62df98f03; contract commit bb9eb7267ab3a70d48dc428fe4969f5179155332.
+- Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, resized/narrow-window screenshots, large-font, TalkBack and device checks remain outstanding.
