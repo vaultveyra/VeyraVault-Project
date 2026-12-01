@@ -560,3 +560,40 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - The change corrects map-key cleanup consistency only. It does not solve or prove the independent race where a caller may observe a dead Binder before its death callback is processed; that remains open.
 - No Engine/Bcore checkout source, manifest, Provider lifecycle, worker allocation, restart explicit-bpid path, callback timing, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+## 27. Worker process-map hardening follow-up — lock ordering and dead-Binder reuse audit — specification
+
+STATUS: SPECIFIED; source/runtime audit and any implementation are pending.
+
+### Why this follow-up is required
+- Stage 8.48 changes Worker process-map cleanup to derive the composite virtual UID and synchronizes on mProcessMap while callers already hold their existing process locks.
+- The new helper is invoked from both Binder-death cleanup and package-wide Worker cleanup. Its lock acquisition must be checked against every relevant mProcessMap reader/writer and the established mProcessLock / mPidsSelfLocked order.
+- Stage 8.48 does not validate a cached ProcessRecord Binder before the normal reuse path returns it. A caller may race with Binder death notification and observe a non-null but dead Binder.
+- These are separate concerns: lock-order safety and dead-Binder liveness/reuse. Do not combine them into a broad lifecycle rewrite.
+
+### Required source audit before code changes
+1. Re-open the exact pinned Engine revision and trace all reads/writes of mProcessMap, mProcessLock, mPidsSelfLocked, ProcessRecord.bActivityThread and Binder liveness.
+2. Build a lock-order graph for startProcessLocked, findProcessRecord, onProcessDie, killAllByPackageName, killPackageAsUser, PID-list operations and any Binder-death callback. Identify nested acquisition order and callback re-entry.
+3. Determine whether the new helper's mProcessMap synchronization can invert an existing lock order or block a Binder callback needed by a lock holder. A textual presence of synchronized(mProcessMap) is not sufficient evidence.
+4. Trace the explicit-bpid restart path and the ordinary cached-record reuse path. Identify the authoritative Binder interface and safe liveness check supported by the pinned Android/Engine code; do not assume a method exists without source verification.
+5. Distinguish stale outer-map entry, stale inner process entry, dead Binder before death callback, and PID-list/map disagreement. Record each separately.
+
+### Acceptance criteria for a future narrow patch
+- Exact pinned source identity is verified before any build-workspace transformation.
+- No lock inversion, callback deadlock, or unsafe nested-lock expansion is introduced; all affected paths are covered by a lock-order regression fixture or equivalent deterministic test.
+- A dead Binder is never returned as a reusable live Worker. If liveness is unknown or a remote call fails ambiguously, fail closed and use a safe cleanup/retry path only when its ordering is proven.
+- Identity-guarded removal must not remove a replacement ProcessRecord installed under the same composite key/processName.
+- Package/user composite identity and ProcessRecord.buid/AppConfig.buid appId semantics remain unchanged.
+- UserId 0 and nonzero users, multiple target process names, simultaneous start/death, repeated death callback, explicit-bpid restart, map/PID-list consistency and replacement-record races are covered.
+- No launch gate, persistent readiness store, CloneStore/ID changes, account/session/token/cookie/app-data mutation or main-branch change is authorized by this specification.
+
+### Verification required
+- Execute Stage 8.48 fixture and Stage 8.20 source-pin contract on the exact feature-branch HEAD.
+- Add and execute any narrowly scoped lock-order / dead-Binder fixture tests only after source audit determines a deterministic seam.
+- Run full exact-HEAD workflow, Android compile and instrumentation.
+- Runtime proof must cover nonzero user process death, restart, concurrent start/death and same-slot reuse, with correlated host worker + target package/user/process traces.
+- Until runtime evidence exists, keep Worker liveness and process-death/restart behavior NOT VERIFIED.
+
+### Safety boundary
+No upstream Engine checkout source, manifest, Provider lifecycle, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch may be changed as part of this source-audit specification. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
