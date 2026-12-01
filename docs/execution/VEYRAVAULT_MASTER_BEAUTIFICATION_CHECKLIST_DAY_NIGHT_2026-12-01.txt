@@ -596,3 +596,19 @@ X.7.2 READBACK RESULT — 2026-12-01
 [S] Exact GitHub readback passed for VaultApp, Engine, CloneProfileLifecycleCallback, CloneRuntimeTrace, ProcessUtils, test_profile_runtime_hook_contract.py, Stage 8.46 and the master checklist. All targeted source-order and host/target identity assertions were present in source.
 [ ] Python contract execution remains pending; source-text readback is not a test pass.
 [ ] Android build, instrumentation and worker runtime proof remain pending.
+
+
+X.8 WORKER ALLOCATION / REUSE / PROCESS-DEATH SOURCE AUDIT — 2026-12-01
+[S] Reviewed pinned Engine BProcessManagerService.startProcessLocked: active ProcessRecord lookup is scoped by package-derived virtual UID + target processName; normal path reuses the existing live record/Worker when available.
+[S] Reviewed getUsingBPidL: chooses the first currently unoccupied :pN slot from the running host process list; it does not intentionally steal a live Worker; pool exhaustion returns no slot.
+[S] Reviewed ProcessRecord client config and Binder-death cleanup: package/user/process identity is carried into Worker initialization; death removes active ProcessRecord mappings and proc cmdline metadata.
+[S] Identified explicit-bpid restart path as a separate race/validation scenario; source review does not prove all Binder-death, stale process-list or OEM timing outcomes.
+[S] Confirmed each distinct target process can require its own Worker and each Worker owns its own process-local callback list; same live Worker reuse does not imply a fresh Application registration event on every relaunch.
+[S] Recorded evidence limits: registration success is not callback invocation; callback-entry is not current liveness; historical status-store is not worker readiness; no unique bind-attempt correlation ID exists in current trace.
+[I] Full findings and runtime acceptance matrix recorded in Stage 8.46 section 23. No Engine/manifest/runtime behavior changed.
+[ ] Run focused profile runtime Python contract and broader source-contract suite at exact HEAD.
+[ ] Run exact-head Android build and instrumentation.
+[ ] Runtime validate first launch, same-worker relaunch, secondary target process, Worker death/restart and distinct package/user identities with correlated registration/callback/readback traces.
+[ ] Verify same-slot reuse never leaks prior Clone locale/time-zone values; confirm actual target process readback.
+Status: SOURCE_REVIEWED. No runtime, test, build or device verification claim.
+Safety: no Engine/Bcore/manifest/Provider lifecycle, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
