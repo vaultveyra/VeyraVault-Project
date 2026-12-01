@@ -1210,3 +1210,11 @@ ROADMAP POINTER — 2026-12-01
 - The authoritative ordered execution route is now saved at docs/execution/VEYRAVAULT_BEAUTIFICATION_ROADMAP_2026-12-01.txt (roadmap blob 875cc828db3a1449f9b3d9e290141ef4f3158d4f at creation/readback).
 - Follow its six phases and 31 ordered tasks. The master checklist remains the evidence ledger; page-specific execution TXT files remain mandatory before each bounded implementation.
 - CI dispatch remains deferred until the user regains website access. Do not mark visual completion without Day/Night × RTL/LTR evidence.
+
+
+L. SPACES COLLAPSE/EXPAND-ALL TOUCH TARGET — 2026-12-01
+[I] MainActivity Collapse / Expand all control minimum height increased from 42dp to 48dp to meet the product-wide touch-target baseline. Localized description, semantic chip appearance and persisted toggleAllSpaces() callback unchanged.
+[I] scripts/test_spaces_premium_design_contract.py asserts the 48dp minimum.
+- Source commit: 0100f2ded598489528f7ebb100e3279a8c0151db; source blob 9e6cd5d090169794d5083bea9404313ca8f7b6a0.
+- Contract commit: 23fa10f01b93506641d3e4ebddaf9a18945e53ed; test blob 4c347e8121a94564426cbea1472db1d555c899f9.
+- Structural GitHub readback PASS. Python execution, exact-head CI/build, four-way screenshots, API 21/27 and device review remain pending. Do not mark Spaces visually complete.
