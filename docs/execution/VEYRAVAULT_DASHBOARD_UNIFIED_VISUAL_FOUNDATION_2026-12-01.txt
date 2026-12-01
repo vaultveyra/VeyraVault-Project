@@ -238,3 +238,38 @@ Rollback:
 
 Next action:
 - Apply the two minimal test-only corrections after this spec record is committed and fetched back; then update the Master Beautification Checklist with the implementation commit and readback evidence.
+
+
+24. IMPLEMENTATION RESULT — DASHBOARD CONTRACT ARCHITECTURE ALIGNMENT — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Spec-first record committed and fetched back in section 23 before implementation.
+- Updated only scripts/test_dashboard_clocks_device_info_contract.py:
+  - Reads BaseActivity.java in addition to DashboardActivity.java.
+  - Retains Dashboard-specific clock, date, lifecycle, host-network, device and async CloneStore assertions.
+  - Verifies DashboardActivity still calls createVeyraBottomNavigation(fa, "dashboard").
+  - Verifies all five destination classes inside BaseActivity.createVeyraBottomNavigation(): DashboardActivity.class, MainActivity.class, AddAppActivity.class, VpnStatusActivity.class and SettingsHubActivity.class.
+  - Implementation commit: 31c7f6fd9af42218ffa9b5edec7e88c6f6177fb5.
+  - Readback blob: bdeb2171f0e568681c5fd022558a42715191093d.
+- Updated only scripts/test_dashboard_premium_design_contract.py:
+  - Replaced the stale ordered-card marker "final TextView networkSummary = addSummaryCard" with the actual source marker "hostNetworkSummary = addSummaryCard".
+  - Preserved the entire order assertion and all other assertions.
+  - Implementation commit: f4bf37471356746bca3d8e0c9abd6458a80c66b2.
+  - Readback blob: 1acd62e4ad0b301c038a868b4c1895d0f596ba6b.
+- Both implementation commits were fetched back. Commit metadata confirms each implementation commit changes exactly its one intended test file; no production source or workflow file changed.
+- A JavaScript source-readback mirror checked 12 key contract groups and all 12 passed. This is not execution of either Python test and does not establish Python syntax/runtime success.
+- Exact current branch/PR head: f4bf37471356746bca3d8e0c9abd6458a80c66b2. Direct GitHub readback confirms PR #4 remains OPEN + DRAFT + UNMERGED, base main. main is untouched.
+- Exact-head fetch_commit_workflow_runs returned an empty list; branch Actions history still shows only older runs on different SHAs. Commit status is pending with zero checks. The workflow file has explicit steps for both Dashboard scripts, but no current-head run exists.
+- The connected GitHub tool surface does not expose workflow_dispatch; direct local git checkout was unavailable because github.com DNS resolution failed in the execution environment. No Actions run was started or claimed.
+
+Verification still pending:
+- [ ] Execute scripts/test_dashboard_clocks_device_info_contract.py on a verified checkout.
+- [ ] Execute scripts/test_dashboard_premium_design_contract.py on a verified checkout.
+- [ ] Trigger and inspect exact-head Actions workflow, including all test steps, Gradle Release build, instrumentation, APK audit and signing outcome if configured.
+- [ ] Inspect Day/Night × Persian RTL / English LTR screenshots, narrow-width/font-scale behavior and functional preservation.
+- [ ] Physical-device review remains separate; no claim is made for VPN routing or any untested Engine/runtime behavior.
+
+Safety:
+- Only two Python test files changed in the implementation commits. No application source, workflow, layout resource, theme resource, manifest, Gradle file or persisted app data changed.
+- No CloneStore, reservation, profile, account, credential, session, token, cookie, media, Engine, network, VPN, permission, startup or Room behavior was modified.
+- Dashboard remains IMPLEMENTED_NOT_VERIFIED. Do not mark the page complete or advance to visual certification until the validation gate passes.
+- Next bounded action: run the existing Build and audit VeyraVault APK workflow against the exact PR head, then diagnose the first real failing step if any.
