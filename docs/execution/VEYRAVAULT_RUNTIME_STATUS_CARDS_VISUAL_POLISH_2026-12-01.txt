@@ -1,0 +1,57 @@
+VEYRA VAULT — RUNTIME STATUS AND CLONE ENVIRONMENT CARDS VISUAL POLISH
+Date: 2026-12-01
+Checklist item: 77
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN, DRAFT, UNMERGED; base main.
+
+STATUS
+SPEC_RECORDED. No implementation has been performed yet.
+
+AUDIT FINDINGS
+- Clone-only runtimeStatusSummary() already distinguishes unavailable, no recorded readback, stale evidence and current historical evidence.
+- locationRuntimeStatusSummary() and updateLocationHookStatusView() already distinguish pending, unavailable/mismatched Clone identity and concrete Engine Hook outcomes.
+- observedRuntimeResultSummary(fieldKey) already reports per-field readback state, timestamp/process when available, and explicitly avoids claiming live process status or storing raw observed values.
+- These status semantics and identity guards must not be reimplemented or weakened. The current views are mostly plain TextViews with generic rounded backgrounds and limited accessibility semantics.
+
+REQUIREMENTS
+1. Runtime readback summary:
+   - Preserve every existing localized message and branch condition.
+   - Render the summary as a full-width semantic secondary-surface card with consistent padding, line spacing, readable primary/secondary text hierarchy, minimum touch/readability height and focusability.
+   - Add localized content description that reflects the exact currently displayed status message.
+2. Location Hook summary:
+   - Preserve pending/unavailable/identity mismatch/APPLIED/DISABLED/UNSUPPORTED/failed branch semantics, source details, verified timestamp and optional detail.
+   - Use a full-width semantic secondary-surface card, consistent typography/spacing, focusability and localized dynamic content description.
+   - Update the content description whenever asynchronous Hook status updates the view.
+3. Per-field observed result:
+   - Preserve observedRuntimeResultSummary(field.key) output and exact Clone-scoped data lookup.
+   - Style the result as a distinct compact semantic secondary-surface card with readable line spacing, consistent inset and localized dynamic content description.
+   - Keep it limited to PROCESS_SCOPED fields in Clone mode as today.
+4. Theme, localization, responsive layout:
+   - Use UiPalette semantic colors and editorSurface; no hard-coded day/night colors.
+   - Use MATCH_PARENT / WRAP_CONTENT and allow multiline wrapping; no fixed text heights.
+   - Provide Persian/English accessibility descriptions and preserve RTL-safe relative spacing.
+5. Safety and behavior:
+   - Do not change runtimeStatus or locationHookResult data, status branch logic, timestamps, process names, detail/source values, asynchronous loading, or update timing.
+   - Do not alter Clone identity (packageName, virtualUserId), runtime status store, readback persistence, Engine, Hook behavior, ProfileDocumentResolver, Clone -> Global -> Safe Default precedence, profile persistence, accounts, credentials, sessions, tokens, cookies, permissions, VPN/network or security behavior.
+   - Never imply that historical evidence proves current process liveness.
+   - Never display a result from another Clone or claim a result is applied without existing verified evidence.
+
+ACCEPTANCE CRITERIA
+- Runtime summary retains all four existing branches and messages while gaining semantic surface, line spacing, minimum readable height, focusability and localized dynamic content description.
+- Location Hook summary retains all existing branches and detail/source/timestamp data; dynamic content description is refreshed with each update.
+- Per-field result remains Clone-only and PROCESS_SCOPED-only; text and lookup semantics unchanged; gains distinct semantic card and accessibility description.
+- Day/Night colors come only from UiPalette/editorSurface.
+- No fixed-height text clipping; all cards wrap to content width.
+- Extend scripts/test_profile_document_editor_contract.py with scoped assertions for styling and preserved status/identity invariants.
+
+VERIFICATION
+- Commit and read back this spec before source changes.
+- Update production source, extend contract, update this spec implementation record, master beautification checklist and roadmap.
+- Read back all five changed files at exact final HEAD and confirm PR #4 remains open/draft/unmerged.
+- Unless actually executed, report Python contract execution, CI, APK build, Day/Night × Persian/English screenshots, TalkBack and physical-device validation as pending.
+- Final status remains IMPLEMENTED_NOT_VERIFIED until evidence is available.
+
+GOVERNANCE
+- Never modify main directly.
+- Keep PR #4 OPEN, DRAFT and UNMERGED.
+- No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
