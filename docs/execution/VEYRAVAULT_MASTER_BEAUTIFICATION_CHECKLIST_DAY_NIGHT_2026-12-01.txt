@@ -1973,3 +1973,14 @@ BW. PROFILE CARD CONTROL SPACING — 2026-12-01
 - Evidence: spec-first commit 2913a9baa81659ea0344bd5827e7dad2e3f0a1d3 / blob 8580b44aca30d983d4857c7b98853ef3a7a55bf2; source commit 737737871b419650d303c0cbe260e681af5fa3da; contract commit a4bcd1395a7a2c7ea34574b6eab3a2785054f961; implementation-record commit a30a60b3df3d5fde310b8c4d346342d7a397eb9f.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python execution, CI/build, rendered Day/Night × Persian/English screenshots, large-font/narrow-width review, TalkBack and physical-device validation remain pending.
 - No profile resolution, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
+
+
+BX. PROFILE CARD METADATA READABILITY — 2026-12-01
+[I] Added a shared metadata TextView style that fills the card width (MATCH_PARENT), wraps content naturally (WRAP_CONTENT), and adds 2dp line spacing.
+[I] Applied it to effective value, value source, configured layer, capability/status, optional observed runtime result, stored state, Clone inheritance hint and read-only explanation.
+[I] Preserved all wording, localization, text sizes, colors, padding, card order, controls, callbacks and profile behavior.
+[I] Extended scripts/test_profile_document_editor_contract.py with scoped coverage for helper dimensions, line spacing and all eight metadata rows.
+[I] Specification: docs/execution/VEYRAVAULT_PROFILE_CARD_METADATA_READABILITY_2026-12-01.txt.
+- Evidence: spec-first commit 1342fea5a49bf00eaed004f30607c5c0d98ea474 / blob 0666872865043a37788214bdc3e92bccb3ab285c; source commit 829017f21f5bfde720ff99e3e79abceafda2b9ab; contract commit c9f1b6b0446155601305dd74faca5b27b777e4eb; implementation-record commit 878fcfabe52aae8a384a15f3f7174d1e604034cc.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font review, TalkBack and physical-device validation remain pending.
+- No resolver, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
