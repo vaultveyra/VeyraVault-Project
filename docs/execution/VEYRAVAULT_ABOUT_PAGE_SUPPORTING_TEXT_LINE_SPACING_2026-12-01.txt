@@ -1,0 +1,36 @@
+VEY RAVA VAULT — ABOUT PAGE SUPPORTING-TEXT LINE SPACING
+Date: 2026-12-01
+Scope: AboutActivity source-only visual readability refinement
+Target branch: feat/veyra-vault-product-foundation
+Governance: PR #4 remains open, Draft, unmerged, and based on main.
+
+1. REQUIREMENT
+Improve the readability of multi-line supporting copy in the About page information cards by adding a restrained 2dp line-spacing increment to each card body TextView.
+
+2. CURRENT SOURCE FINDING
+At the feature-branch HEAD reviewed for this task, AboutActivity.addSection creates a body TextView with 12sp text and UiPalette.textSecondary(this), but does not set additional line spacing. About page card bodies contain multi-line build, feature-status and Android permission information. The page is inside a ScrollView. Other secondary surfaces already use readable 12sp copy, and Settings supporting descriptions use 2dp line spacing.
+
+3. IMPLEMENTATION
+- Keep the About card body font at exactly 12sp.
+- Keep UiPalette.textSecondary(this), existing text, ordering, card surface, padding and card geometry.
+- Add body.setLineSpacing(dp(2), 1f) to the body TextView in addSection.
+- Extend scripts/test_secondary_screen_supporting_text_readability.py with assertions that AboutActivity keeps the 12sp secondary body text and uses the 2dp line-spacing increment.
+- Preserve the existing checks for Clone identity diagnostics, launcher option labels, and reservation states.
+
+4. ACCEPTANCE CRITERIA
+- AboutActivity's card body keeps 12sp.
+- AboutActivity's card body applies dp(2) additional line spacing with multiplier 1f.
+- AboutActivity's card body keeps the semantic secondary text color and existing content.
+- Existing build/version, feature-transparency and permission information remain unchanged.
+- Compatibility-report navigation, Telegram link, email action and their listeners remain unchanged.
+- Test source contains the new About assertions and all previous assertions remain present.
+
+5. EXPLICIT NON-GOALS / SAFETY
+- No modifications to CloneStore, Clone registry, Clone identity, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine behavior, permissions, VPN/network state, security, app persistence, package identity, signing, build targets or workflow dispatch.
+- No changes to text size, localization strings, screen navigation, buttons, contacts, or the About page layout hierarchy.
+- No claim of rendered screenshot, TalkBack, device, Python test execution, Android build, APK or CI verification unless separately evidenced.
+
+6. EXECUTION / STATUS RULE
+This document is committed before source or test changes. Then read it back from the target branch, implement the narrowly scoped change, fetch the exact final source/test content, and update the master beautification checklist and roadmap. Record source/readback status separately from test execution and runtime visual validation.
+
+Initial status: SPEC_RECORDED_PENDING_IMPLEMENTATION_AND_READBACK
