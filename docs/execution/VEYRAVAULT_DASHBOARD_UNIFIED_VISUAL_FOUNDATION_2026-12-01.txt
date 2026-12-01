@@ -1,0 +1,72 @@
+VEYRAVAULT — DOC-FIRST ENGINEERING SPECIFICATION
+Date: 2026-12-01
+Title: Shared semantic visual foundation + Dashboard page composition
+Status: SPEC_RECORDED — no application source edits authorized until this file is read back and source baseline is inspected.
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline PR head observed: f7e785c5f6f1a6ff0f7bf237d390123db121a3eb.
+main base observed: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+
+1. USER INTENT
+Continue the product-wide visual redesign so every VeyraVault screen has one polished, coherent professional identity, while each Activity retains a composition appropriate to its purpose and all real application behavior remains intact. The user wants the complete redesigned app delivered as one integrated new-look release after the individual screen slices are assembled and validated; do not deliver disconnected mockups or claim the entire app is redesigned when only one screen is changed.
+
+2. THIS SLICE — BOUNDED SCOPE
+A. Inspect the current feature-branch source and existing visual components before editing.
+B. Establish or refine a shared semantic Light/Dark palette and reusable visual tokens only where absent or inconsistent; reuse existing UiPalette/theme abstractions rather than introducing a competing design system.
+C. Apply the first product-wide composition slice to DashboardActivity only, preserving the existing Dashboard data sources, asynchronous repository calls, loading/error semantics, navigation contracts and action callbacks.
+D. Record follow-on page slices in the visual roadmap; do not redesign unrelated screens in this slice.
+
+3. VISUAL DIRECTION
+Light theme: pale lavender / near-white canvas; white or subtle light-glass surfaces; navy primary text; royal-blue primary actions; restrained violet secondary emphasis.
+Dark theme: deep navy / indigo canvas and surfaces; bright electric-blue primary actions; violet secondary emphasis; limited cyan highlights.
+Across both themes use the same semantic roles, spacing scale, typography hierarchy, corner radii, icon family, divider treatment, card elevation and interaction states. Avoid excessive gradients, shadows, animation, decorative clutter and oversized empty regions. Maintain a premium, calm, modern Android appearance.
+Dashboard should have its own meaningful hierarchy: branded top identity/header; concise date/time or environment summary only from existing truthful data; clear status/stat cards using existing values; well-spaced sections and shortcuts that preserve existing actions; five-item bottom navigation with Add (+) visually prominent. Do not invent dashboard data or add fake IP/GPS/VPN/security/device states.
+
+4. RESPONSIVE / PERFORMANCE REQUIREMENTS
+“Lightweight” means responsive runtime behavior, not reducing APK size or removing features. Preserve first useful frame, immediate touch response, smooth scrolling, no blocking main-thread work, bounded asynchronous tasks, lifecycle-safe callbacks, incremental rendering for large content and explicit loading/empty/error/retry states. Do not add remote images, network requests, new libraries, permissions or bitmap-heavy decorations. Avoid expensive blur and continuous animation. Keep layouts usable on narrow screens, API 21 baseline and larger font scales.
+
+5. FUNCTIONAL / DATA CONTRACTS
+Do not change Dashboard repository/query semantics, CloneStore, reservation journal, profile documents, Clone identity, Engine calls, active-launch marker, app discovery, accounts, credentials, sessions, tokens, cookies, app-private data, permissions, VPN transport observation, location state, manifest exports/permissions, startup behavior or Room activation.
+Keep Dashboard as the initial landing destination after launch/login.
+Keep the five primary destinations and order: Dashboard / Spaces / Add (+) / VPN / Settings.
+Every visible control must retain its real existing callback or be clearly marked Planned/Unsupported; no decorative inert controls.
+All displayed status must remain evidence-based. A stored/resolved profile value is not APPLIED without supported adapter and target-Clone readback. Do not fabricate public IP, GPS, VPN, network, identity or security values.
+
+6. ARCHITECTURE / IMPLEMENTATION RULES
+- Inspect exact current HEAD and source before editing; do not rely on stale screenshots or earlier branch snapshots.
+- Reuse the existing theme and semantic UiPalette components; no parallel hard-coded color system.
+- Keep Dashboard-specific layout in DashboardActivity / its existing layout helpers; do not force every Activity into a generic card template.
+- Keep visual-only changes isolated from data, worker, lifecycle, persistence and Engine code.
+- Add or extend focused source-contract tests in the existing test structure and CI workflow only if needed; do not weaken existing assertions.
+- Make small additive commits for rollback. Never force-push or rewrite history.
+- If source inspection shows a required behavior cannot be preserved safely, stop and document the blocker rather than approximating it.
+
+7. ACCEPTANCE CRITERIA
+- Light and Dark themes share semantic roles and consistent spacing/type/icon behavior.
+- Dashboard has a distinct, polished composition matching the approved VeyraVault design family.
+- Dashboard remains the first landing page and all existing data, actions, navigation and async states remain wired.
+- No fake or hard-coded live status is introduced.
+- No main-thread network/Engine/repository work is introduced.
+- Narrow layout and font scaling do not clip important text or controls.
+- Persian RTL and English LTR are structurally correct, including icon direction and alignment.
+- Touch targets meet at least 48dp where interactive; TalkBack labels and focus order remain meaningful.
+- Existing tests continue to pass; new focused contracts cover the changed visual structure and preserved functional markers.
+
+8. VALIDATION PLAN
+Before implementation: inspect DashboardActivity, theme/palette resources, navigation component, existing visual contract tests, build workflow and all registered primary/detail Activities.
+After implementation: run focused Python source contracts; run the exact-head GitHub Actions workflow and inspect every job/step; require Android Release build, instrumentation on supported emulator API levels including API 21/API 27 where configured, APK audit, RTL/LTR + Light/Dark screenshots, narrow-width/font-scale checks and physical-device review.
+A green source contract or CI job alone does not prove physical-device behavior. Keep the slice IMPLEMENTED_NOT_VERIFIED until evidence is available. If no workflow is available, state that explicitly; do not infer success from older commits.
+
+9. ROLLBACK / RECOVERY
+Rollback only the shared visual token additions/adjustments and Dashboard presentation resources/code introduced by this slice. Preserve all existing data and behavior. No storage rollback, Clone cleanup, reservation release, ID changes, Engine rollback, account/session/token/cookie/app-data mutation or migration is permitted or needed.
+
+10. OUT OF SCOPE / FOLLOW-ON ROADMAP
+This slice does not claim the entire app is redesigned. Follow-on page-specific slices, each with its own user-approved design/spec and verification: Spaces, Add (+), VPN, Settings Hub, Global Profile, Clone Profile, Global Environment, per-Clone Location, Security/Lock, Permissions, Pending Clone ID reservations, Diagnostics, Compatibility, App icon/name and About. Previously implemented presentation slices remain IMPLEMENTED_NOT_VERIFIED until exact-head CI and visual/runtime evidence are recorded. P0 Clone/Global profile precedence, host/session isolation and AccountManager/token isolation remain higher priority and are not considered solved by visual work.
+
+11. SAFETY / GOVERNANCE
+PR #4 stays OPEN + DRAFT + UNMERGED; main is read-only. No merge, force-push, history rewrite, destructive data operation or unapproved Engine change. No account/session/credential/token/cookie/app data is to be read, logged, copied, reset or modified for visual verification. Never claim GitHub connection permanence or physical-device validation without current evidence.
+
+12. TASK TRACKING
+Current state: SPEC_RECORDED.
+Next action after readback: inspect exact-head Dashboard/theme/test sources, then implement only the smallest safe Dashboard visual slice. After each step record exact file paths, blob/commit SHAs, tests, CI evidence, artifact/signing status, physical-device status, data-preservation statement and next bounded task.
