@@ -361,3 +361,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec: docs/execution/VEYRAVAULT_SPACES_GRID_WINDOW_WIDTH_2026-12-01.txt.
 - Evidence: source commit c99af218d2687b56efcfb0578cdaa63fed7c9004; contract commit 5446477d4354cbe9af5f3fa6ff3ce292486f4c2e.
 - Status: IMPLEMENTED_NOT_VERIFIED; source/test readback, test execution, Android build/CI, split-screen and accessibility/device evidence remain pending.
+
+
+28. CLONE CONFIGURATION SHEET RESPONSIVE AND SCROLLABLE LAYOUT — 2026-12-01
+- PHASE 2 / Spaces: wrapped the existing Clone configuration bottom-sheet content in a vertical ScrollView so all ten existing options remain reachable on short viewports and enlarged text.
+- Preserved action labels/order, warning styles, exact Clone identity routing and existing listeners. The action grid remains adaptive, uses the measured app-window width helper, retains its 48dp inset, 112dp minimum tile width and three-column maximum.
+- Tightened the header geometry: Set Location action 16dp horizontal / 12dp vertical padding and 48dp minimum height; identity column 8dp horizontal padding; app icon container 72dp; Clone title two lines maximum with end ellipsis.
+- Corrected the stale source-contract expectation for the measured action-grid width.
+- Spec: docs/execution/VEYRAVAULT_CLONE_CONFIG_SHEET_RESPONSIVE_LAYOUT_2026-12-01.txt.
+- Evidence: source commit be2d09e36791e95d19fa27bb4ba64371c1141a35; contract commit 7542017fc660a219b96bf455c4692d05d756ea5.
+- Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, narrow-window and enlarged-font screenshots, TalkBack and device validation remain outstanding.
