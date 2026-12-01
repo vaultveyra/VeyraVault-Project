@@ -403,3 +403,17 @@ U.1 ADD APP GRID CARD SELECTION / ACCESSIBILITY IMPLEMENTED — 2026-12-01
 - [ ] Release APK/signing audit and physical-device validation.
 - Add remains [I] IMPLEMENTED_NOT_VERIFIED overall; do not mark [V] until real evidence exists.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profiles or Engine state modified.
+
+
+V. VPN STATUS LIFECYCLE REFRESH — SPEC FIRST — 2026-12-01
+- [S] Exact-source review found VPN state sampled only once in onCreate; the screen can show stale data after the Activity resumes from background.
+- [S] Spec amendment recorded in docs/execution/VEYRAVAULT_VPN_TRUTHFUL_STATUS_AND_VISUAL_POLISH_2026-11-30.txt before code changes: centralize status rendering and refresh read-only system VPN snapshot in onResume; no polling, timers, network callbacks or network mutation.
+- [ ] Retain status icon/title/detail views and implement one consistent three-state renderer.
+- [ ] Refresh status on Activity resume while preserving ACTIVE/INACTIVE/UNKNOWN evidence rules and localized explanatory copy.
+- [ ] Extend VPN truthfulness source-contract test for lifecycle refresh and no polling.
+- [ ] Read back source/test/spec/checklist from GitHub.
+- [ ] Execute focused VPN Python contract and full source-contract suite at exact HEAD.
+- [ ] Android build, API 21/23/27 compatibility, four-way theme/language screenshots and physical-device behavior remain pending.
+- VPN remains [I] IMPLEMENTED_NOT_VERIFIED overall; do not claim test or visual verification from source readback.
+- Preserve read-only system observation, existing capability disclaimer, shared navigation/language/quick-lock and all profile/clone/user data.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
