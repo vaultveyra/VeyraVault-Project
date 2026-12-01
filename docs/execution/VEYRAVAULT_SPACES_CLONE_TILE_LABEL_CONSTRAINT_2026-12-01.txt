@@ -1,0 +1,44 @@
+VEYRA VAULT — SPACES CLONE TILE LABEL WIDTH AND WRAPPING
+Date: 2026-12-01
+Workstream: Phase 2 / Spaces Clone card visual consistency
+Status: SPEC_RECORDED
+
+## Source-backed issue
+
+MainActivity.buildCloneCell currently creates a horizontal labelRow containing a fixed 48dp overflow/settings target followed by a TextView whose width is wrap-content by default. labelRow itself is added to the cell without an explicit MATCH_PARENT width. The Clone name TextView is single-line and has no width constraint. Long app-provided display names can therefore size the row beyond the cell's available content width, defeating the responsive grid's fixed per-cell width and risking overlap/clipping in 4- and 5-column layouts.
+
+## Intended implementation
+
+1. Set labelRow gravity to CENTER_VERTICAL and give the row MATCH_PARENT width with WRAP_CONTENT height inside the existing padded Clone cell.
+2. Keep the existing overflow/settings target exactly 48dp × 48dp and preserve its localized accessibility description, exact Clone identity capture, and showCloneConfigBottomSheet(item) click action.
+3. Give the Clone name TextView width 0 with weight 1 so it receives only the remaining row width after the 48dp settings target.
+4. Set the name TextView minimum width to 0, allow at most two lines, and ellipsize at the end. Use CENTER_VERTICAL | START gravity so text aligns naturally in both LTR and RTL.
+5. Keep the label row's existing click action that opens the same Clone configuration sheet; the overflow child remains a direct settings action.
+6. Keep the icon frame and its launch listener, app icon loading/fallback, Space badge, Clone display-name data source, cell padding/width, grid column calculation, rendering batches and ordering unchanged.
+7. Do not change global/per-clone profile precedence, Clone configuration actions, registry reads, Engine operations or any runtime data.
+
+## Safety and compatibility boundaries
+
+- No changes to CloneStore, Clone registry identity, Clone IDs, app-private data, accounts, credentials, sessions, tokens, cookies, media, Engine behavior, permissions, VPN/network, security state, or persisted application data.
+- No changes to Clone launch or settings click behavior.
+- Keep Android API 21+ compatibility; use standard TextView and LinearLayout APIs.
+- Do not modify main, merge/close PR #4, or convert PR #4 out of Draft.
+- Do not run workflow_dispatch as part of this task.
+
+## Acceptance criteria
+
+1. labelRow is MATCH_PARENT width within the Clone cell.
+2. overflow/settings target remains a 48dp × 48dp action with unchanged identity description and listener.
+3. Clone name uses width 0 / weight 1 and receives only remaining row width.
+4. Clone name supports up to two lines, end ellipsis, minWidth 0, and START-aligned text.
+5. The label row still opens the configuration sheet and the icon still launches the captured packageName/userId identity.
+6. Grid minimum tile width (112dp), column cap (5), clone render batching (8), order and cell widths remain unchanged.
+7. Add source-contract assertions for the constrained label row and preserved actions.
+8. Fetch the source, test, specification, master checklist and roadmap back from GitHub after all updates.
+9. Keep status IMPLEMENTED_NOT_VERIFIED until contract execution, exact-head CI/build, responsive screenshots, large-font checks, TalkBack and physical-device validation are actually complete.
+
+## Work tracking
+
+- NOT STARTED: implementation, contract adjustment, checklist/roadmap update.
+- SPEC_RECORDED: this specification is committed before source changes.
+- Append exact commit/blob evidence and implementation results after readback.
