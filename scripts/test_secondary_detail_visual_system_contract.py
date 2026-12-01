@@ -131,6 +131,7 @@ assert "Compatibility diagnostics could not be read" in compat
 
 # Launcher identity selector uses only the five real manifest-backed aliases.
 assert "createVeyraDetailHeader(fa," in launcher
+assert "searchInput.setMinHeight(dp(48));" in launcher
 assert "private static final int[] ICONS" in launcher
 assert "R.drawable.ic_launcher_vault" in launcher
 assert "R.drawable.ic_disguise_calc" in launcher
