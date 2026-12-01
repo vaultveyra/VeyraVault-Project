@@ -378,7 +378,7 @@ def audit_process_manager_pid_list_lock_ownership(workspace):
     }
     for operation, expected in expected_writes.items():
         actual = len(re.findall(
-            r"mPidsSelfLocked\\." + operation + r"\\s*\\(", source
+            r"mPidsSelfLocked\." + operation + r"\s*\(", source
         ))
         if actual != expected:
             raise RuntimeError(
