@@ -311,6 +311,11 @@ def audit_process_manager_pid_list_lock_ownership(workspace):
             "public ProcessRecord findProcessByPid(int pid)",
             "BProcessManagerService.findProcessByPid",
         ),
+        "pid_helper": _extract_unique_java_method(
+            source,
+            "public int getBUidByPidOrPackageName(int pid, String packageName)",
+            "BProcessManagerService.getBUidByPidOrPackageName",
+        ),
     }
 
     start_lock = _extract_java_block_after(
@@ -364,6 +369,16 @@ def audit_process_manager_pid_list_lock_ownership(workspace):
     find_pid_lock = _extract_java_block_after(
         methods["find"], "synchronized (mPidsSelfLocked)",
         "findProcessByPid.mPidsSelfLocked"
+    )
+    _require_worker_source_fragments(
+        methods["start"],
+        ("getBUidByPidOrPackageName(callingPid, packageName);",),
+        "startProcessLocked indirect PID lookup",
+    )
+    _require_worker_source_fragments(
+        methods["pid_helper"],
+        ("findProcessByPid(pid)",),
+        "getBUidByPidOrPackageName indirect PID lookup",
     )
     _require_worker_source_fragments(
         find_pid_lock, ("for (ProcessRecord processRecord : mPidsSelfLocked)",),
