@@ -329,6 +329,7 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         input.setPadding(dp(14), dp(10), dp(14), dp(10));
         input.setMinHeight(dp(48));
         input.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+        input.setSelectAllOnFocus(false);
     }
 
     private void styleProfileCheckBox(CheckBox check) {
@@ -1582,6 +1583,9 @@ private TextView title() {
             CheckBox check = new CheckBox(this);
             check.setText(fa ? "فعال / true" : "Enabled / true");
             check.setChecked(Boolean.TRUE.equals(editorValue));
+            check.setContentDescription(fa
+                    ? "وضعیت روشن یا خاموش فیلد " + displayFieldLabel(field)
+                    : "Enable or disable the " + displayFieldLabel(field) + " field");
             styleProfileCheckBox(check);
             input = check;
         } else {
@@ -1597,6 +1601,16 @@ private TextView title() {
                 edit.setInputType(InputType.TYPE_CLASS_TEXT);
             }
             edit.setText(editorValue == null ? "" : String.valueOf(editorValue));
+            edit.setContentDescription(fa
+                    ? "ورودی فیلد " + displayFieldLabel(field) + "؛ راهنمای مقدار: " + displayValidation(field)
+                    : "Input for " + displayFieldLabel(field) + "; value guidance: " + displayValidation(field));
+            edit.addTextChangedListener(new android.text.TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    if (edit.getError() != null) edit.setError(null);
+                }
+                @Override public void afterTextChanged(android.text.Editable editable) { }
+            });
             styleProfileInput(edit);
             input = edit;
         }
@@ -1777,11 +1791,16 @@ private TextView title() {
                 }
             }
         } catch (RuntimeException invalid) {
-            toast(fa ? "مقدار واردشده معتبر نیست." : "The entered value is invalid.");
+            String message = fa ? "مقدار واردشده معتبر نیست." : "The entered value is invalid.";
+            if (input instanceof EditText) ((EditText) input).setError(message);
+            toast(message);
             return;
         }
         if (!ProfileFieldRegistry.isValidValue(field, value)) {
-            toast((fa ? "اعتبارسنجی ناموفق: " : "Validation failed: ") + displayValidation(field));
+            String message = (fa ? "اعتبارسنجی ناموفق: " : "Validation failed: ")
+                    + displayValidation(field);
+            if (input instanceof EditText) ((EditText) input).setError(message);
+            toast(message);
             return;
         }
         if (isLocationIdentityField(field.key)) {
