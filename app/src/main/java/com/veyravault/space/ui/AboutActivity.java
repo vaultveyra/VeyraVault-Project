@@ -176,6 +176,7 @@ public class AboutActivity extends BaseActivity {
         body.setText(detail);
         body.setTextSize(12f);
         body.setTextColor(UiPalette.textSecondary(this));
+        body.setLineSpacing(dp(2), 1f);
         body.setPadding(0, dp(8), 0, 0);
         card.addView(body);
         root.addView(card, params);
