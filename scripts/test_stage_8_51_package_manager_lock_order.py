@@ -60,6 +60,7 @@ def run_opposing_order_fixture(timeout=0.35):
     package_lock = threading.Lock()
     install_lock = threading.Lock()
     rendezvous = threading.Barrier(2)
+    attempts_finished = threading.Barrier(2)
     requested = [threading.Event(), threading.Event()]
     acquired_second = [None, None]
     errors = []
@@ -73,6 +74,9 @@ def run_opposing_order_fixture(timeout=0.35):
             acquired_second[index] = got_second
             if got_second:
                 second.release()
+            # Keep each first lock held until both reverse-order attempts have returned.
+            # Otherwise the first timeout releases its lock early and lets the peer succeed.
+            attempts_finished.wait(timeout=timeout * 3)
         except BaseException as exc:
             errors.append(exc)
         finally:
