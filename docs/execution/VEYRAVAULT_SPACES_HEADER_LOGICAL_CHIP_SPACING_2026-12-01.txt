@@ -1,0 +1,37 @@
+VEYRAVAULT SPACES HEADER LOGICAL CHIP SPACING — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Express the collapsed Space header's chip spacing in Android logical start/end terms so spacing remains direction-aware and consistent with the RTL/LTR title spacing and preview-icon overlap rules.
+
+Observed source condition
+- The collapsed clone-count pill and GMS chip currently use symmetric physical left/right margins through LayoutParams.setMargins().
+- Space title spacing already uses setMarginStart().
+- Symmetric physical margins render similarly today, but encode physical edges rather than layout-direction semantics and are inconsistent with the other direction-aware header spacing.
+
+Requirement
+- Replace count-pill clp.setMargins(countMargin, 0, countMargin, 0) with setMarginStart(countMargin), setMarginEnd(countMargin).
+- Replace GMS gmlp.setMargins(gmsMargin, 0, gmsMargin, 0) with setMarginStart(gmsMargin), setMarginEnd(gmsMargin).
+- Keep all numeric margins identical in compact and regular headers.
+- Preserve header child order, preview weighted width, clone icon overlap, GMS chip typography/state/async behavior, badge/title spacing and all sizing.
+
+Constraints / non-goals
+- This is a layout-direction semantics cleanup; do not claim a visual pixel change where symmetric values are unchanged.
+- Do not change Engine/GMS behavior, CloneStore, Clone registry/identity/data, profiles, persistence, accounts, credentials, sessions, tokens, cookies, media, permissions, VPN/network or security.
+- Do not alter compact threshold, header height, chip text/padding/colors, preview count, title or chevron.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches or manually dispatch workflows.
+- PR #4 remains open, Draft and unmerged.
+
+Acceptance criteria
+1. Count pill uses logical start/end margins with the existing countMargin value.
+2. GMS chip uses logical start/end margins with the existing gmsMargin value.
+3. No physical setMargins() calls remain for these two header chips.
+4. Existing compact/regular margin values, header order, preview weighting, GMS state logic and title marginStart remain unchanged.
+5. Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+6. Update master beautification checklist item BM and roadmap item 57.
+7. Read back this specification before implementation and all changed files at final exact branch HEAD.
+8. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered compact/regular RTL/LTR Day/Night screenshots and physical-device validation are evidenced.
+
+Validation boundary
+Source readback confirms source structure only; it is not test execution or visual/device verification.
