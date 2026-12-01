@@ -936,3 +936,14 @@ X.20 STAGE 8.53.4 IMPLEMENTATION RECORD — TRANSITIVE BOUNDARIES — 2026-12-01
 [I] Added two negative cases: unexpected fifth kill invocation and ProcessRecord.kill signature drift.
 [I] Stage 8.53 test script now contains nine fixture cases; existing CI step already invokes it.
 [ ] Execute all nine Stage 8.53 tests on exact PR HEAD and repair any failures before marking verified.
+
+
+I.1 DASHBOARD CLOCK CONTRACT CONSISTENCY — 2026-12-01
+Status: SPEC_RECORDED / IN_PROGRESS; not VERIFIED.
+- Production Dashboard clock source and focused clock contract use 24-hour HH:mm:ss and 12-hour h:mm:ss a.
+- Reinspection found scripts/test_dashboard_premium_design_contract.py still asserts the obsolete incorrect hh:mm:ss a pattern for both modes. This conflicts with the focused contract and would reject the corrected source.
+- DOC-FIRST specification recorded and fetched back in docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 19; spec commit e3775ee9d2a1311cd2e4170ef11924d0e6225b25.
+- Next bounded change: update only the two stale clock-format markers in the premium Dashboard contract and add a negative assertion for the obsolete 24-hour pattern. Preserve all other assertions and production behavior.
+- Required evidence: fetch-back source review; execute focused clock + premium Dashboard contracts; exact-head CI/build/instrumentation; four-way Day/Night × Persian RTL/English LTR screenshot review. No such test/build/screenshot evidence is claimed yet.
+- Dashboard remains IMPLEMENTED_NOT_VERIFIED. No page is visually complete until Day/Night, RTL/LTR, responsive and functional-preservation checks are all evidenced.
+- No CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, network, VPN, permission or app data was modified. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
