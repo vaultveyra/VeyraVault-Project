@@ -1,0 +1,73 @@
+VEYRA VAULT — SECURITY CONTROLS VISUAL POLISH
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base=main.
+Specification baseline observed: 5453f3b2559fa0f9846eb94cc4148d051a089d1c.
+
+STATUS
+SPEC_RECORDED. This doc-first specification authorizes a bounded presentation-only refinement of the Security Settings and Security Lock screens.
+
+1. LIVE SOURCE FINDINGS
+SecuritySettingsActivity.java:
+- The automatic-lock RadioButtons currently use 44dp minimum height, below the 48dp target used by other VeyraVault setting controls.
+- The four options have no persistent selected-surface treatment or rounded pressed ripple, so the selected timing choice is less visually legible than other selected controls.
+- Existing text, IDs, backgroundTimeoutValues, listener, AppLockPolicy save/read and refresh behavior are authoritative and must remain unchanged.
+- Device Admin and PIN/Pattern action controls already use the app's semantic tint/action helpers and should be preserved.
+
+SecurityLockActivity.java:
+- The PIN EditText already uses semantic text/hint/surface/border colors and a custom rounded shape, but has no explicit minimum touch/visual height.
+- The asynchronous operationStatus message is currently plain muted text with no distinct semantic container, despite representing an active secure save/verification operation.
+- PatternLockView already uses UiPalette border/accent/accentSecondary, density-aware geometry, a responsive size, and a larger hit radius than its drawn dots. It is not part of this visual slice and must not be changed.
+
+2. USER-APPROVED DESIGN DIRECTION
+Continue the VeyraVault shared visual language:
+- semantic Light/Dark colors from UiPalette;
+- rounded surfaces with subtle borders;
+- clear selected/active state;
+- comfortable touch dimensions;
+- preserve RTL/LTR text and Android-native controls.
+Each screen keeps its own hierarchy. The authenticated lock gate must remain standalone and must not gain the shared detail header, language action, quick-lock shortcut or bottom navigation.
+
+3. IMPLEMENTATION SCOPE
+A. SecuritySettingsActivity — automatic lock choices:
+- Add a local timeoutOptionBackground(boolean selected) helper. Use a rounded 13dp GradientDrawable content surface: selected uses UiPalette.accentSurface + UiPalette.accent border; unselected uses UiPalette.surfaceSecondary + UiPalette.border.
+- Wrap that content surface in an Android RippleDrawable with UiPalette.accentSurface ripple color and rounded alpha mask. This is compatible with the project's minSdk/API 21 baseline and follows the existing Settings Hub ripple implementation.
+- Give each RadioButton MATCH_PARENT width, at least 52dp min height, and 12dp horizontal / 6dp vertical internal padding. Preserve veyraSelectionTint().
+- Apply its background from current checked state. Refresh visual states after the checked callback and after refreshBackgroundTimeoutChoices() restores the stored selection, including save-failure rollback.
+- Preserve exact labels, generated IDs, accessibility-visible radio semantics, selected timing mapping, callback suppression, persistence calls and failure toast behavior.
+- Do not convert RadioButtons into custom clickable rows or add a second click handler.
+
+B. SecurityLockActivity — PIN and operation status:
+- Give the existing PIN input an explicit 60dp minimum height. Preserve its InputType, hint, text size, gravity, text/hint colors, existing rounded surface/border, content description, field reference and worker submission logic.
+- Give operationStatus a rounded 12dp status surface using UiPalette.accentSurface and UiPalette.accent text, with comfortable 12dp horizontal / 8dp vertical padding. It remains GONE until the existing operation begins and retains its live accessibility region.
+- Do not add a status animation, timer, progress claim or new state. Existing status text/visibility timing remains unchanged.
+- Keep the standalone lock-gate hierarchy and existing pattern drawing component unchanged.
+
+C. Regression contract:
+- Extend scripts/test_settings_detail_visual_system_contract.py (already invoked by build-and-audit workflow) to assert:
+  * timeout RadioButtons use 52dp, MATCH_PARENT layout, consistent padding, semantic selected/unselected backgrounds and RippleDrawable;
+  * visual states are refreshed both after user choice and after persisted-value restoration;
+  * PIN minHeight 60dp and existing semantic field surface remain;
+  * operation status uses semantic accent chip styling and keeps the existing polite accessibility live region;
+  * PatternLockView remains unchanged and responsive with UiPalette colors and existing hit-radius logic;
+  * all existing credential-worker, verification, lockout, lifecycle, Back and persistence contracts remain.
+- The existing workflow already invokes this contract. Do not modify workflow triggers, jobs, permissions, signing, emulator or artifact handling.
+
+4. SAFETY / NON-GOALS
+- Presentation-only. Do not change SecurityManager, SecurityCredentialHasher, PBKDF parameters, credential schema, PIN/pattern values, lockout attempts/deadlines, lock enabled state, authenticated/unlocked session state, Device Admin state, AppLockPolicy stored values or timeout mapping.
+- Do not move credential operations between threads, alter worker queue, callbacks, generation token, lockout messages, submit gating or back behavior.
+- Do not change PatternLockView touch processing, hit testing, selected pattern serialization, dot geometry or credential submission.
+- Do not change CloneStore, profiles, Engine, permissions, accounts, sessions, tokens, cookies, app data, startup lifecycle or navigation.
+- No new library, permission, remote asset, network request, bitmap or fixed palette color. No fake progress or success state.
+- Preserve PR #4 OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+5. ACCEPTANCE CRITERIA
+- Automatic-lock selection is immediately and clearly visible in both Light and Dark themes, with accessible 52dp minimum target and pressed feedback.
+- PIN input and operation-in-progress message use the same semantic rounded control language as other VeyraVault screens.
+- Persian RTL and English LTR text remains intact; no layout or authentication semantics change.
+- Contract assertions pass and exact-head CI/build/emulator evidence is required before VERIFIED. Physical-device screenshot review remains separate.
+- Rollback only timeout option surfaces/sizing and PIN/status presentation.
+
+6. STATUS
+Before implementation: SPEC_RECORDED. After source/test readback without exact-head workflow evidence: IMPLEMENTED_NOT_VERIFIED at most.
