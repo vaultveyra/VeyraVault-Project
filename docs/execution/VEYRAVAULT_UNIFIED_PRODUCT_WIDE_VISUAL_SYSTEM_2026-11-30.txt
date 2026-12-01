@@ -129,3 +129,16 @@ Rollback only the specific presentation commit and its narrowly scoped regressio
 - NOT_STARTED: consolidated page-by-page audit and any additional visual corrections after the current source inventory.
 - IMPLEMENTED_NOT_VERIFIED: previously recorded screen-level changes as listed above.
 - NOT_VERIFIED: exact current-head CI, API 21/API 27, release APK, signed APK, screenshot matrix, physical-device validation.
+
+
+### 2026-12-01 — Mandatory Day/Night whole-product checklist governance
+
+The running page-by-page execution checklist is now maintained at:
+`docs/execution/VEYRAVAULT_MASTER_BEAUTIFICATION_CHECKLIST_DAY_NIGHT_2026-12-01.txt`.
+This checklist is the operational tracker for every Activity, page, shared component and transient UI surface. It extends (does not replace) this specification and all existing page-specific execution records.
+
+Mandatory acceptance rule: every page must be reviewed independently in Day and Night themes and in Persian RTL and English LTR. A page is not visually complete until the four-way screenshot matrix, responsive/font-scale checks and functional-preservation checks are recorded. Source presence or an earlier code edit is not proof of final visual completion.
+
+The approved Day look remains soft lavender/near-white surfaces, white cards, deep indigo text, royal blue and restrained violet. The approved Night look remains deep navy/indigo surfaces, readable near-white text, electric blue and restrained violet/cyan accents. Both modes must use the same semantic roles, spacing, typography, geometry, iconography and interaction-state rules. The user's previously supplied Day/Night reference images remain the governing visual reference; do not invent a competing style.
+
+When a page or component is changed, update the master checklist immediately with the exact page, Day status, Night status, RTL/LTR status, functional checks, evidence and commit/file references. Use [S] only for source review, [I] for implementation awaiting verification, and [V] only with named evidence. Do not mark the entire product complete until every page and shared surface has passed its matrix.
