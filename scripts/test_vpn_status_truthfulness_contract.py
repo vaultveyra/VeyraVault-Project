@@ -38,3 +38,23 @@ for forbidden in ("VpnService", "setDefaultNetwork", "bindProcessToNetwork",
     assert forbidden not in source
 print("PASS: VPN status distinguishes ACTIVE, INACTIVE and UNKNOWN without false negatives.")
 print("PASS: VPN page uses the shared brand scale and bundled info vector while remaining read-only.")
+
+
+# VPN status must refresh from a fresh read-only snapshot whenever the Activity resumes.
+assert "private ImageView statusIconView;" in source
+assert "private TextView statusTitleView;" in source
+assert "private TextView statusDetailView;" in source
+assert "@Override protected void onResume()" in source
+resume_body = source.split("@Override protected void onResume()", 1)[1].split("private void renderVpnObservation", 1)[0]
+assert "super.onResume();" in resume_body
+assert "renderVpnObservation(LocaleHelper.isPersian(this));" in resume_body
+assert "private void renderVpnObservation(boolean fa)" in source
+renderer = source.split("private void renderVpnObservation(boolean fa)", 1)[1].split("private LinearLayout card()", 1)[0]
+assert "readSystemVpnState()" in renderer
+assert "statusIconView.setColorFilter" in renderer
+assert "statusTitleView.setText" in renderer
+assert "statusDetailView.setText" in renderer
+assert "setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_vpn)" in renderer
+for forbidden in ("postDelayed(", "scheduleAtFixedRate(", "scheduleWithFixedDelay(", "registerDefaultNetworkCallback(", "registerNetworkCallback("):
+    assert forbidden not in source, f"Unexpected polling/callback behavior: {forbidden}"
+print("PASS: VPN status refreshes on Activity resume using one read-only three-state renderer without polling or network callbacks.")
