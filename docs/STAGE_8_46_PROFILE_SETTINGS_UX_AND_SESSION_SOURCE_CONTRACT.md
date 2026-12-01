@@ -724,3 +724,14 @@ Add a build-preparation source audit for the four concrete stale-ProcessRecord c
 
 ### Safety
 No upstream Engine file, generated AIDL, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or main branch may be modified. PR #4 remains OPEN + DRAFT + UNMERGED with base main.
+
+
+### Stage 8.50 implementation record — read-only stale-record caller audit
+- Added `audit_worker_stale_record_call_sites(workspace)` to `scripts/prepare_workspace.py`; it is invoked immediately after exact immutable Engine source verification and before any workspace transformation.
+- The audit reads the pinned `BActivityManagerService.java`, `ActiveServices.java`, and `BJobManagerService.java` files only. It extracts each method body using a signature-anchored, brace-balanced scanner that ignores Java comments and string/character literals.
+- The audit guards the four reviewed call-site shapes: `sendBroadcast`, `scheduleBroadcastReceiver`, `peekService`, and `BJobManagerService.schedule`. It fails closed when signatures, lookup/null-guard/call/error-handling fragments change, or if Binder liveness calls appear inside those methods and require re-review.
+- Added `scripts/test_stage_8_50_worker_stale_record_callsite_audit.py` with five fixture tests: positive read-only audit, missing lookup, missing null guard, changed receiver call target, and altered exception handling. Fixtures are snapshotted to prove the audit does not write source files.
+- Added Stage 8.49 and Stage 8.50 test commands to `.github/workflows/build-and-audit.yml`; Stage 8.49 had previously been present as a script but was not wired into this workflow.
+- GitHub readback confirms the helper, invocation order, fixture file and workflow steps. These tests have NOT been executed yet; no passing CI, actual AIDL compile, Android build or runtime Worker validation is claimed.
+- This stage intentionally preserves the currently observed behavior; it does not add Binder liveness checks, retry, invalidation, recovery, restart or lifecycle changes.
+- No upstream Engine source, generated AIDL, CloneStore, IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch changed.
