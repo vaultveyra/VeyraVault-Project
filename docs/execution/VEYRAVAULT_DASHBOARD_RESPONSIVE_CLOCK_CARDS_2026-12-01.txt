@@ -1,0 +1,29 @@
+VEYRAVAULT DASHBOARD RESPONSIVE CLOCK CARDS — 2026-12-01
+
+Status: SPEC_RECORDED
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN + DRAFT + UNMERGED; base main. Never modify main.
+
+Problem
+Dashboard currently places Tehran and New York live clock cards in one permanently horizontal weighted row. Each card has internal horizontal padding, and the live TextClock uses 23sp with a 12-hour format that includes seconds and an AM/PM marker. On narrow logical widths or enlarged system font scales, the two weighted columns may leave insufficient width for the clock string. This is a source-backed responsive-layout risk, not a claim that a screenshot has already demonstrated clipping.
+
+Approved change
+- Preserve the two clock cards, their order, labels, IANA time zones, live TextClock behavior, date formatters, refresh lifecycle, and semantic colors.
+- Keep the existing horizontal two-column presentation on sufficiently wide screens at normal font scale.
+- Stack the two cards vertically when the available screen width is narrow (initial conservative threshold: <= 380dp) OR system font scale is enlarged (>= 1.25).
+- Keep both cards full width when stacked, with a modest vertical separation.
+- Use platform display metrics and configuration fontScale only; do not introduce dependencies, remote assets, bitmap work, or background tasks.
+- Do not change clock text size, clock format, time-zone IDs, date labels, refresh cadence, Dashboard data, navigation, or any app/runtime/CloneStore/profile/session behavior.
+- Add a focused source contract protecting both responsive branches and the unchanged live-clock invariants.
+
+Acceptance criteria
+1. At width <= 380dp, or fontScale >= 1.25, the clock container uses vertical orientation and both cards receive match-parent width.
+2. Otherwise, the current weighted horizontal two-card layout remains.
+3. Tehran remains first and New York second.
+4. Explicit Asia/Tehran and America/New_York IDs, platform TextClock, HH:mm:ss and h:mm:ss a patterns, and existing lifecycle-safe date refresh remain unchanged.
+5. Existing Dashboard registry, host status and five-tab navigation behavior remain unchanged.
+6. Exact GitHub readback of source, test, spec, checklist and roadmap is required.
+7. Status must remain IMPLEMENTED_NOT_VERIFIED until source contracts, Android build, screenshot matrix (narrow/wide, normal/enlarged font, Persian/English, light/dark) and device checks have evidence.
+
+Safety boundaries
+No changes to main, PR lifecycle, clone provisioning/launch, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, permissions, VPN or persisted data.
