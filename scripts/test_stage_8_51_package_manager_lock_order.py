@@ -157,7 +157,7 @@ class PackageManagerLockOrderTests(unittest.TestCase):
             "synchronized (mPackages) {\n                BPackageSettings",
             "if (true) {\n                BPackageSettings"
         ), encoding="utf-8")
-        with self.assertRaisesRegex(RuntimeError, "block is missing"):
+        with self.assertRaisesRegex(RuntimeError, "anchor missing or duplicated"):
             self.run_audit()
 
     def test_opposing_order_fixture_reaches_both_wait_points(self):
