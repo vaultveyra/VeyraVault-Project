@@ -1,0 +1,36 @@
+VEYRAVAULT SPACES CLONE GRID BOTTOM SPACING — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Remove redundant bottom inset from the expanded Space Clone grid so the card's existing bottom padding provides balanced visual breathing room.
+
+Observed source condition
+- Space card has 16dp bottom padding.
+- Expanded Clone grid adds 16dp top and 6dp bottom padding.
+- The additional 6dp grid bottom inset is stacked on the card's own 16dp bottom inset, while the top has only the grid's 16dp inset after the header.
+- Clone cells already provide 10dp vertical padding.
+
+Requirement
+- Change only grid.setPadding(0, dp(16), 0, dp(6)) to grid.setPadding(0, dp(16), 0, 0).
+- Preserve grid top padding 16dp and all card padding.
+- Preserve column calculation, minimum tile width, cell width, grid column count, Clone ordering, cell dimensions, icon/name/overflow controls and all actions.
+
+Constraints / non-goals
+- Do not change CloneStore, Clone identity/data, clone count, packageName, userId, profiles, Engine, launch orchestration, persistence, accounts, credentials, sessions, tokens, cookies, media, permissions, VPN/network or security behavior.
+- Do not change card padding/elevation, row/column spacing, cell padding, icon size or typography.
+- Do not change global layout or other screens.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches or manually dispatch workflows.
+- PR #4 remains open, Draft and unmerged.
+
+Acceptance criteria
+1. Expanded non-empty Space grid retains 16dp top padding and uses 0dp grid bottom padding.
+2. Card retains 16dp bottom padding and Clone cell retains 10dp vertical padding.
+3. Responsive column calculation, widths, clone order, icon and label/action controls remain unchanged.
+4. Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+5. Update master beautification checklist item BH and roadmap item 52, preserving prior entries.
+6. Read back this specification before implementation and all changed files at final exact branch HEAD.
+7. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night screenshots and physical-device validation are evidenced.
+
+Validation boundary
+Source readback is not test execution or visual/device verification.
