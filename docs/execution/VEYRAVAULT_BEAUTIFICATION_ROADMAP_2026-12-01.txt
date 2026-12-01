@@ -1,0 +1,149 @@
+VEY RAVA VAULT — AUTHORITATIVE BEAUTIFICATION ROADMAP
+Created: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Purpose: Persistent execution route for completing the VeyraVault whole-app visual redesign. This file is the route map; the MASTER_BEAUTIFICATION_CHECKLIST remains the per-page evidence ledger; each bounded change must also have its own implementation specification when it changes code.
+
+============================================================
+0. GOVERNANCE AND NON-NEGOTIABLE RULES
+============================================================
+1. Never modify main directly. Work only on feat/veyra-vault-product-foundation.
+2. Keep PR #4 OPEN + DRAFT + UNMERGED. No merge, rebase, force-push, history rewrite, or branch deletion.
+3. Before every new implementation/change:
+   a. inspect current branch HEAD and target files;
+   b. record the complete requirement, rationale, exact file scope, behavior constraints, acceptance criteria, regression tests and rollback in an execution TXT;
+   c. commit the spec first;
+   d. fetch/read the committed spec back from GitHub;
+   e. only then implement.
+4. After implementation, fetch/read changed files back from GitHub, perform structural checks, update the execution TXT with actual commit/blob evidence, and update the master checklist.
+5. Status meanings:
+   NOT_STARTED / SPEC_RECORDED / IN_PROGRESS / IMPLEMENTED_NOT_VERIFIED / VERIFIED.
+   Do not use VERIFIED without evidence. Source readback alone is not full visual verification.
+6. CI/workflow dispatch is DEFERRED until the user regains website access. Do not repeatedly ask the user to access GitHub. Continue bounded safe code/spec work meanwhile. Do not rerun an older SHA as a substitute for exact-head validation.
+7. Do not claim a whole page or the whole app is complete while any required theme/locale/responsive/functional check remains open.
+8. Explain progress in Persian, with a clear distinction between implemented, structurally checked, CI/build verified, screenshot reviewed, and physical-device verified.
+
+============================================================
+1. WHOLE-PRODUCT DESIGN DIRECTION
+============================================================
+- Continue the existing VeyraVault visual system; do not create a competing design system or restart the redesign.
+- Premium, coherent, modern, polished and readable; page-specific compositions are encouraged, repetitive identical cards are not.
+- Light theme: soft lavender / clean white elevated surfaces / royal-blue primary actions / restrained violet accents.
+- Dark theme: midnight-indigo canvas / deep indigo surfaces / readable near-white text / electric-blue primary actions / restrained violet accents.
+- Use semantic UiPalette roles and existing bundled vector assets. Avoid literal one-off colors when semantic roles exist.
+- Consistent spacing rhythm, typography hierarchy, corner radius, 1dp semantic borders, restrained elevation, icon stroke/size, button/field geometry and state feedback.
+- Preserve the five-item bottom navigation exactly: Dashboard, Spaces, Add (+), VPN, Settings.
+- Preserve shared branded detail header where appropriate; security gates and focused detail pages must not gain an inappropriate bottom navigation.
+- Persian uses RTL; American English uses LTR. Long strings and narrow widths must remain readable.
+- Keep 48dp minimum interactive targets, accessible labels/focus order, font scaling and responsive layouts.
+- No remote fonts/images, large bitmap backgrounds, heavy blur, expensive animations or new decorative dependencies.
+- No emoji as primary action icons.
+
+============================================================
+2. REQUIRED PAGE COMPLETION STANDARD
+============================================================
+A page is not visually complete until all are satisfied:
+A. Day theme + Persian RTL reviewed.
+B. Day theme + English LTR reviewed.
+C. Night theme + Persian RTL reviewed.
+D. Night theme + English LTR reviewed.
+E. Narrow screen, larger font scale and long translated strings reviewed.
+F. Loading, empty, error, disabled, selected, expanded and success states reviewed where applicable.
+G. Dialogs, popups, keyboard, scrolling, status/navigation bars and focus behavior reviewed where applicable.
+H. Real data and actions still work; no inert control or fabricated status.
+I. Focused source-contract tests pass; no weakened/deleted pre-existing assertions.
+J. Exact-head CI/build and relevant instrumentation/device evidence recorded when access returns.
+K. Screenshots/evidence and exact commit/blob references recorded in the master checklist.
+Only then mark the page VERIFIED / VISUALLY_COMPLETE.
+
+============================================================
+3. EXECUTION ROUTE — DO NOT REORDER WITHOUT RECORDING WHY
+============================================================
+PHASE 1 — Shared visual foundation
+1. Inspect and stabilize the existing UiPalette semantic map; only change tokens when a concrete contrast/rendering gap is found.
+2. Verify AppCompat DayNight / persisted System-Light-Dark preference and immediate screen application.
+3. Review shared BaseActivity detail header, five-tab navigation, language selector and instant-lock control.
+4. Review common buttons, fields, switches, chips, dialogs, popups, loading/empty/error/retry states, system bars and keyboard.
+5. Record shared-component evidence before propagating corrections across screens.
+
+PHASE 2 — Primary destinations (the user's first viewport)
+6. DashboardActivity — clocks, device/region, host network/VPN truth, global/profile summaries, Clone/Space counts, shortcuts and premium hierarchy.
+7. MainActivity / Spaces — Global profile card, Space sections, Clone tiles, exact Clone identity, expand/collapse, overflow actions, empty/loading/error states and bounded rendering.
+8. AddAppActivity / Add (+) — search, app grid, scan/loading, selection, single/batch actions, empty/error/retry states.
+9. VpnStatusActivity — truthful Android system VPN state; never imply an unsupported VeyraVault tunnel.
+10. SettingsHubActivity — language, System/Light/Dark, instant lock, expandable categories, routes and truthful future Backup & Restore placeholder.
+Finish the five primary pages as one consistent visual family before moving to secondary pages.
+
+PHASE 3 — Environment, profile and location
+11. GlobalEnvironmentActivity — clear metadata-only/read-only presentation; do not claim values are applied to a runtime when unsupported.
+12. ProfileDocumentEditorActivity — Global scope — category/search/field hierarchy, effective value, source, save/reset/inherit/default states.
+13. ProfileDocumentEditorActivity — exact Clone scope — exact packageName + userId, Clone -> Global -> System fallback; never mix Clone and Global identities.
+14. CloneEnvironmentProfileActivity — delegation and identity validation only; keep one canonical editor, no competing duplicate.
+15. SetLocationActivity — map, pin, coordinate/preset controls, save/reset and correctly scoped location behavior.
+
+PHASE 4 — Security and permissions
+16. SecuritySettingsActivity — PIN/Pattern, lockout, Device Admin, anti-uninstall, timeout and instant-lock routes.
+17. SecurityLockActivity — focused secure gate, keyboard, errors, focus, authentication and lockout; no bypass.
+18. PermissionsActivity — truthful read-only permission inventory and exact Clone context.
+
+PHASE 5 — Reservations, diagnostics and information
+19. PendingReservationsActivity — ABSENT / INSTALLED / UNKNOWN visual clarity; only ABSENT may expose manual release; confirmation and fresh Engine recheck stay mandatory.
+20. AppCompatibilityDiagnosticsActivity — evidence-based capability states.
+21. CompatibilityReportActivity — clear report hierarchy and truthful compatibility claims.
+22. CloneIdentityDiagnosticsActivity — privacy-safe exact Clone identity and diagnostic details.
+23. AboutActivity — brand, version and legal text.
+24. AppIconNameActivity — real launcher icon/name action and confirmation behavior.
+
+PHASE 6 — Integrated QA and release evidence
+25. Review all shared transient surfaces in both themes and locales.
+26. Complete the four-way screenshot matrix for every page, plus narrow-screen/font-scale review.
+27. Run all source-contract tests at exact current HEAD; record executed/passed/failed/skipped counts.
+28. Run instrumentation, API 21/API 27 compatibility gates, security/source audit and release build.
+29. Audit APK manifest/permissions/dependencies and verify v2/v3 signature when configured.
+30. Validate on a real device separately from CI evidence. The user's Huawei DUB-LX1 is a target compatibility device when available.
+31. Present the integrated whole-app result only after the above evidence exists.
+
+============================================================
+4. PAGE STATUS SNAPSHOT AT ROADMAP CREATION
+============================================================
+The following are SOURCE_REVIEWED or IMPLEMENTED_NOT_VERIFIED, not visually complete:
+- DashboardActivity: branded hierarchy, live Tehran/New York clocks, semantic summary cards, host status and shortcuts; exact-head screenshot/build verification remains open.
+- MainActivity / Spaces: prior affordance/card/icon work and bounded rendering exist; four-way visual review remains open.
+- AddAppActivity: responsive grid and background scanning/loading work recorded; four-way review remains open.
+- VpnStatusActivity: truthful system VPN state and visual work recorded; verification remains open.
+- SettingsHubActivity: language/theme/quick-lock/group/backup-placeholder structure and visual refinements exist; verification remains open.
+- SecuritySettingsActivity: visual refinements recorded; verification remains open.
+- SecurityLockActivity: source reviewed; visual work/review remains open.
+- PermissionsActivity: read-only row refinements recorded; verification remains open.
+- PendingReservationsActivity: state chips for ABSENT/INSTALLED/UNKNOWN implemented and structurally read back; contract execution/CI/screenshots remain open.
+- GlobalEnvironmentActivity: source reviewed; visual refinement/review remains open.
+- ProfileDocumentEditorActivity Global + Clone scopes: branded editor and runtime-safe behavior exist; visual verification remains open.
+- CloneEnvironmentProfileActivity: delegation route reviewed; visual route verification remains open.
+- SetLocationActivity: header alignment refinement recorded; map and theme review remain open.
+- AppCompatibilityDiagnosticsActivity, CompatibilityReportActivity, CloneIdentityDiagnosticsActivity, AboutActivity, AppIconNameActivity: source/header reviewed; page-specific visual review remains open.
+- No page has a complete verified Day/Night × RTL/LTR screenshot matrix at this snapshot.
+
+============================================================
+5. FUNCTIONAL PRESERVATION — HARD GATES
+============================================================
+No beautification work may change:
+- CloneStore, Clone inventory/identity, pending ID reservations, reservation journal or app-private data.
+- Accounts, credentials, sessions, tokens, cookies, media or persisted user data.
+- Engine install/launch/uninstall order, repository transaction semantics or runtime profile application.
+- Profile precedence: exact Clone field override -> Global fallback -> System/default.
+- Metadata-only values must not be labeled APPLIED without a supported adapter and target-Clone readback.
+- Permissions, authentication, lockout, Device Admin and fail-closed behavior.
+- VPN state truthfulness, host network behavior, location scope, package visibility or security policies.
+- Manifest, permissions, startup behavior, dependencies or persistence unless separately specified and explicitly authorized.
+- Main-thread I/O, package scans, network operations, Engine work or database operations.
+No auto-release, auto-repair, uninstall, fake live data, or silent conversion of read errors into empty states.
+
+============================================================
+6. CHECKPOINT / NEXT ACTION
+============================================================
+- Last confirmed branch HEAD before this roadmap write: 8018e3f1cd55d8ea4fd5e2460483fce8d7fc272d.
+- PR #4 was last confirmed OPEN + DRAFT + UNMERGED, base main. Preserve these safeguards.
+- CI dispatch is deferred by the user until website access returns.
+- Next implementation slice after this roadmap is committed and read back: continue the primary-screen sequence, starting with a bounded Dashboard/Spaces visual review and only implement a concrete source-backed gap. Do not make speculative cosmetic changes.
+- Every next slice must use a separate doc-first execution TXT, focused regression contract, GitHub readback, master-checklist update and this roadmap status update.
