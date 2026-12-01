@@ -721,3 +721,16 @@ X.15 WORKER STALE-RECORD CALLER SOURCE-CONTRACT AUDIT — SPECIFICATION — 2026
 [ ] Build deterministic dead-Binder / stale-cache / old-DeathRecipient replacement-race fixture; no lifecycle patch until proven.
 Status: SPECIFIED / IN PROGRESS; no production Worker/Binder behavior changed.
 Safety: read-only audit only; no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+X.15 IMPLEMENTATION UPDATE — STAGE 8.50
+[I] Added read-only `audit_worker_stale_record_call_sites(workspace)` to `scripts/prepare_workspace.py`, immediately after exact Engine pin verification and before any transformations.
+[I] Added signature-anchored brace-balanced method extraction for the four caller methods; scanner skips Java comments and string/character literals.
+[I] Added `scripts/test_stage_8_50_worker_stale_record_callsite_audit.py` with five fixture cases, including drift/fail-closed checks and byte-for-byte non-mutation assertions.
+[I] Added Stage 8.49 AIDL import fixture and Stage 8.50 caller audit fixture to `.github/workflows/build-and-audit.yml`.
+[S] Exact GitHub readback confirms helper, pipeline invocation, test fixture, workflow wiring and both specification/checklist updates.
+[ ] Execute Stage 8.49, Stage 8.50, Stage 8.48 and Stage 8.20 tests on exact HEAD.
+[ ] Verify a PR workflow run on the updated HEAD; no run/status is currently visible.
+[ ] Actual Gradle AIDL compile, Android build, instrumentation and runtime Worker restart/race validation.
+Status: IMPLEMENTED_NOT_VERIFIED; no Worker/Binder runtime behavior changed.
+Safety: read-only audit; no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains intended OPEN + DRAFT + UNMERGED; base main.
