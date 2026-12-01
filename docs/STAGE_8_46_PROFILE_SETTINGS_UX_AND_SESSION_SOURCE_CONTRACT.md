@@ -393,3 +393,18 @@ STATUS: SPECIFIED; implementation is pending.
 - Existing provider PID -> ProcessRecord identity authorization, Clone package/user identity, status-store schema, callback timing, Clone launch and safe fallback remain unchanged.
 - Source readback alone is not runtime proof. Runtime proof requires registration and callback-entry traces from each active host `:pN` worker, followed by target process and profile readback milestones.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No VERIFIED status without executed tests/build and runtime evidence.
+
+
+## 20. Implementation record — per-worker lifecycle trace correlation
+
+STATUS: IMPLEMENTED_NOT_VERIFIED.
+
+- `CloneRuntimeTrace` now retains the existing Engine-supplied target `process` field and adds a distinct optional `hostProcess` field. Existing five-argument callers remain source-compatible and emit no host-process field.
+- `CloneProfileLifecycleCallback` captures the current host process name once at `beforeCreateApplication` entry, uses that same captured value for the existing `:pN` worker boundary decision, and includes it in callback-entry, rejection, resolution, readback, apply-returned and fallback traces.
+- Target Application before/after onCreate milestones also include the current host process name while preserving the Engine-supplied target process name.
+- Host process metadata is sanitized by the existing bounded Logcat append helper. It is diagnostic-only and is not used for Provider authorization.
+- `ProfileRuntimeProvider` PID -> Engine ProcessRecord authorization, Clone package/user identity checks, `ProfileRuntimeStatusStore` schema/key/semantics, callback timing, safe defaults, resolver, Clone launch and Engine callback-list behavior are unchanged.
+- `scripts/test_profile_runtime_hook_contract.py` now asserts separate target/host process fields, callback worker-gate reuse, and lifecycle trace correlation.
+- Exact GitHub source/test/spec/checklist readback is pending. The Python contract has not been executed; Android compilation, instrumentation, active :pN worker traces, secondary-process lifecycle and physical-device validation have not been performed.
+- No worker readiness persistence, PID logging, launch gate, retry, CloneStore/ID/reservation, account/session, credential/token/cookie or app-private data operation was added.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
