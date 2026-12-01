@@ -1,7 +1,7 @@
 VEY RAVAULT PROFILE SUMMARY METRICS RESPONSIVE POLISH — 2026-12-01
 ITEM 71 — SPECIFICATION FIRST
 
-Initial status: NOT STARTED.
+Status: IMPLEMENTED_NOT_VERIFIED. Specification was committed and read back before implementation.
 
 Purpose
 Improve the summary metric cards at the top of Profile Document Editor so counts and their meanings remain readable on narrow phones and larger system font scales, while clearly distinguishing saved configuration from configurable fields and fields requiring review.
@@ -36,4 +36,10 @@ Acceptance criteria
 - Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, narrow-width/large-font review and accessibility/physical-device validation.
 
 Implementation record
-NOT STARTED.
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java — commit 0a6982fe04b098b0d58390cd86d83cad5075f174.
+- Contract: scripts/test_profile_document_editor_contract.py — commit f7d69b9cce35dd66d5e256c9183570881851c549.
+- Preserved the saved/configurable/review counters and their original calculation rules.
+- Metric cards now stack at screenWidthDp <= 360 or fontScale >= 1.25f; otherwise they remain a horizontal three-card row.
+- Cards now have 76dp minimum height, full-width layout in stacked mode, 11sp captions and localized accessibility descriptions.
+- Saved is explicitly described as persisted, not applied/verified; Review remains NOT_TESTED / UNSUPPORTED / FAILED.
+- Contract execution, CI/build, rendered screenshots and accessibility/physical-device validation have not yet been performed.
