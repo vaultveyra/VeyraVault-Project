@@ -1,0 +1,31 @@
+VEYRA VAULT — GLOBAL PROFILE SUMMARY READABILITY
+Date: 2026-12-01
+Scope: MainActivity Global App Settings summary supporting text only
+Target branch: feat/veyra-vault-product-foundation
+Governance: PR #4 remains open, Draft, unmerged, based on main.
+
+1. FINDING
+MainActivity's Global App Settings banner renders a dynamically populated summary of configured profile fields and counts for Stored only, Unsupported and Not tested. Its initial loading label and final summary are currently 11sp, below the established 12sp supporting-copy target. This is meaningful configuration information, not decorative branding.
+
+2. REQUIREMENT / IMPLEMENTATION
+- Raise only globalProfileSummary (bSub) from 11sp to 12sp.
+- Add 2dp extra line spacing using bSub.setLineSpacing(dp(2), 1f).
+- Preserve UiPalette.textSecondary(this), existing padding, banner geometry, content strings, loading/error states, field resolver, count calculation and async callback guards.
+- Extend scripts/test_secondary_detail_visual_system_contract.py to assert 12sp, 2dp line spacing, semantic secondary color, existing padding and summary assignment.
+- Do not change the brand tagline (decorative 11sp) or per-Clone metadata labels.
+
+3. ACCEPTANCE
+- The dynamic Global Profile summary is 12sp with 2dp added line spacing.
+- Initial loading and final/error summary updates still target the same TextView.
+- All profile field resolution and status counts remain unchanged.
+- Existing responsive header/banner and navigation behavior remain unchanged.
+- The existing detail visual contract retains every previous assertion.
+
+4. SAFETY / NON-GOALS
+No changes to profile values, resolver precedence, persistence, CloneStore, Clone registry, Clone identity, Engine, permissions, VPN/network, accounts, credentials, sessions, tokens, cookies, media, security, app behavior, package identity, signing, build targets or workflow dispatch.
+No claim of test execution, CI/build, screenshots, TalkBack or device validation without evidence.
+
+5. EXECUTION
+Commit this specification before code/test changes, read it back, implement narrowly, fetch final source/test, append master checklist and roadmap, then read all changed files back at final head.
+
+Initial status: SPEC_RECORDED_PENDING_IMPLEMENTATION
