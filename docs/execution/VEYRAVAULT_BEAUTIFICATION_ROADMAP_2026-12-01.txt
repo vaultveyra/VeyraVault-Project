@@ -168,3 +168,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: source commit c68cfa5047e17f6a99e1bfdb9c3819ff311720cd; contract commits ca301022b5ef8269b135913c4ec2af8cad66cb18 and 9b01891172401b1a8acd3dc4e87288261699be82; execution spec docs/execution/VEYRAVAULT_GLOBAL_ENVIRONMENT_INPUT_LOCALIZATION_2026-12-01.txt.
 - Structural GitHub readback PASS. Contract execution, exact-head CI/build and four-way screenshots remain pending; Global Environment remains IMPLEMENTED_NOT_VERIFIED.
 - Next bounded route: audit AddAppActivity and Dashboard/Spaces visual QA evidence, then continue remaining phase 3/4/5 pages without speculative edits.
+
+
+10. ROADMAP PROGRESS — 2026-12-01
+- PHASE 3 / Global Environment: [I] Corrected stale source-contract spacing expectations after exact readback showed the contract referenced obsolete padding values and a nonexistent locationTitle variable. Test-only correction now asserts current dp geometry and the real shared localized heading helper.
+- Evidence: spec docs/execution/VEYRAVAULT_GLOBAL_ENVIRONMENT_VISUAL_CONTRACT_SPACING_FIX_2026-12-01.txt; contract commit 1f43967bd551dd270955d692d38f29cba0fc176e.
+- Structural readback PASS; test execution and exact-head CI pending.
+- AddAppActivity was audited in this pass: existing branded header/back target, locale/quick-lock actions, 48dp multi-select and search targets, loading/error/empty states, responsive 112dp-minimum app grid, semantic selection cards, accessibility descriptions and asynchronous package discovery were source-reviewed. No concrete source-backed defect was found, so no speculative UI changes were made.
+- Next: continue Dashboard/Spaces visual QA evidence and then audit remaining phase 3/4/5 destinations. Do not equate source review with visual verification.
