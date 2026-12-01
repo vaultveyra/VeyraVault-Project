@@ -98,6 +98,7 @@ PermissionsActivity:
 
 PendingReservationsActivity:
 [S] Shared detail header/source inventory reviewed.
+[I] Localized semantic state chips for ABSENT / INSTALLED / UNKNOWN implemented and read back; release remains ABSENT-only with fresh Engine recheck.
 [ ] DAY visual review.
 [ ] NIGHT visual review.
 [ ] RTL + LTR; INSTALLED/ABSENT/UNKNOWN states and explicit safe release rules preserved.
