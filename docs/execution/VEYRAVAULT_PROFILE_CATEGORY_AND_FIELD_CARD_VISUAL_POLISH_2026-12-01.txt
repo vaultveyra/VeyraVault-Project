@@ -62,3 +62,17 @@ GOVERNANCE
 - Never modify main directly.
 - Keep PR #4 OPEN, DRAFT and UNMERGED.
 - No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
+
+IMPLEMENTATION RECORD
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java
+  - Commit: 81e8a3c0bfdde838e42fc0c6661cab54885fa13d
+  - Blob: 8cdafbae94dab38d2603acd78401a05d2a723261
+- Contract: scripts/test_profile_document_editor_contract.py
+  - Commit: 197df19310f920963047aa1b11086853e79a10aa
+  - Blob: 2f7609b95be028f8d4513af6fa4c560a79724cfb
+- Specification first commit: 074c0f7bd750fa6b0015bb1753eff3b549aba748
+- Specification first blob: a4aa1eaf8c7817cea8ae442e11b12bf3caf6c568
+- Implemented: semantic outer field-card surface; bilingual field/category heading accessibility; capability separated from ApplyStatus; compact status chip only for non-PROCESS_SCOPED fields; semantic read-only/location note.
+- Preserved: category expansion, icons, field order, exact status wording and selection, PROCESS_SCOPED behavior, location identity read-only early return, resolver/persistence/inputs/validation/callbacks, and lazy four-cards-per-16ms rendering.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract has been extended but NOT executed. CI, APK build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation have NOT been performed.
+- Exact-HEAD source/contract/spec/checklist/roadmap readback and PR state verification must be completed after documentation updates.
