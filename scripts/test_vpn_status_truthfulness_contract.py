@@ -55,6 +55,31 @@ assert "statusIconView.setColorFilter" in renderer
 assert "statusTitleView.setText" in renderer
 assert "statusDetailView.setText" in renderer
 assert "setImageResource(com.veyravault.space.R.drawable.ic_vv_nav_vpn)" in renderer
+
+# The current Android VPN observation is also shown as a compact, non-interactive semantic chip.
+assert "private TextView statusChipView;" in source
+assert "statusCard.addView(statusTitleView, titleParams);" in source
+assert "statusCard.addView(statusChipView, chipParams);" in source
+assert "statusCard.addView(statusDetailView);" in source
+assert source.index("statusCard.addView(statusTitleView, titleParams);") < source.index("statusCard.addView(statusChipView, chipParams);") < source.index("statusCard.addView(statusDetailView);")
+chip_renderer = source.split("private void renderStatusChip(VpnObservation observation, boolean fa)", 1)[1].split("private LinearLayout card()", 1)[0]
+for marker in (
+    'label = fa ? "اندروید: انتقال VPN شناسایی شد" : "ANDROID VPN TRANSPORT DETECTED";',
+    "foreground = UiPalette.success(this);",
+    "backgroundColor = UiPalette.successSurface(this);",
+    'label = fa ? "اندروید: انتقال VPN شناسایی نشد" : "ANDROID VPN TRANSPORT NOT DETECTED";',
+    "foreground = UiPalette.accent(this);",
+    "backgroundColor = UiPalette.accentSurface(this);",
+    'label = fa ? "وضعیت VPN اندروید نامشخص" : "ANDROID VPN STATUS UNKNOWN";',
+    "foreground = UiPalette.warning(this);",
+    "backgroundColor = UiPalette.warningSurface(this);",
+    "surface.setCornerRadius(dp(12));",
+    "surface.setStroke(dp(1), UiPalette.border(this));",
+    "statusChipView.setClickable(false);",
+    "statusChipView.setFocusable(false);",
+):
+    assert marker in chip_renderer or marker in source, f"VPN status chip contract missing: {marker}"
+assert "renderStatusChip(observation, fa);" in renderer
 for forbidden in ("postDelayed(", "scheduleAtFixedRate(", "scheduleWithFixedDelay(", "registerDefaultNetworkCallback(", "registerNetworkCallback("):
     assert forbidden not in source, f"Unexpected polling/callback behavior: {forbidden}"
 print("PASS: VPN status refreshes on Activity resume using one read-only three-state renderer without polling or network callbacks.")
