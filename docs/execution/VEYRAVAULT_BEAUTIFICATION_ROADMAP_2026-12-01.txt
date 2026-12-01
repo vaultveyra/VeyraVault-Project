@@ -353,3 +353,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec: docs/execution/VEYRAVAULT_DASHBOARD_RESPONSIVE_STATS_CARDS_2026-12-01.txt.
 - Evidence: source commit b7ec921df09029b52bfd8824b0e918c7576ca258; contract commit 81e0b220edf7678bb015aecb642cc2cd4f524be7; source/test readback passed.
 - Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, exact-head CI/build, theme/locale screenshots, enlarged-font/narrow-window rendering, TalkBack and device validation remain pending.
+
+
+27. SPACES GRID USES ACTUAL APP WINDOW WIDTH — 2026-12-01
+- PHASE 2 / Spaces: corrected the clone grid and Clone configuration action grid to calculate available width from the measured app content window, not the full physical display, in split-screen/freeform mode.
+- Preserved existing 68dp clone-grid and 48dp action-grid insets, 112dp minimum tile width, 5/3 column caps, tile batching, ordering, actions and accessibility descriptions. Display metrics remain only as a fallback before the ScrollView is measured.
+- Spec: docs/execution/VEYRAVAULT_SPACES_GRID_WINDOW_WIDTH_2026-12-01.txt.
+- Evidence: source commit c99af218d2687b56efcfb0578cdaa63fed7c9004; contract commit 5446477d4354cbe9af5f3fa6ff3ce292486f4c2e.
+- Status: IMPLEMENTED_NOT_VERIFIED; source/test readback, test execution, Android build/CI, split-screen and accessibility/device evidence remain pending.
