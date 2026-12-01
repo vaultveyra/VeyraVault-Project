@@ -605,3 +605,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_GRID_BOTTOM_SPACING_2026-12-01.txt.
 - Evidence: MainActivity blob 47cdab0ec95f0fa148e2b874766a2bc6f27fe5fb; contract blob 9f309104daa691567d676cbe370a59e0ffc3c436; checklist append commit 9cd3c802bba0db3de40445bfb25ad0d5b99df7cf.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
+
+
+53. SPACES CLONE NAME READABILITY — 2026-12-01
+- Increase primary Clone name labels from 12sp to 13sp.
+- Preserve two-line END ellipsis, 2dp line spacing, primary semantic color, weighted width, 48dp overflow target and 64dp icon.
+- Preserve all grid geometry and Clone actions.
+- Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_NAME_READABILITY_2026-12-01.txt.
+- Evidence: MainActivity blob 5e1af6464a84173e1588db8d9b0af0feccf85304; contract blob cda54fd45716cf1dfe46cb498cdfb74642dde207; checklist append commit 921d0fb4495b89379a96706fd56223ac90cb0762.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
