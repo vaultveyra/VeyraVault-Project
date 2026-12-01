@@ -123,3 +123,37 @@ Next action after readback: inspect exact-head Dashboard/theme/test sources, the
 - GitHub readback verified DashboardActivity blob SHA 6f3b968dc5c3120c5f2c79a13e721fdd06b467f4 and test blob SHA edeae08d5e1801cbe8dd8c31767d69bc7ac8870e. Source/test commit HEAD before documentation: 7794ab7ad3273c2377f6437998efbd111bfd9ec5.
 - Targeted source readback assertions passed. The Python script has not been executed; no CI, Android build, screenshot matrix, runtime VPN toggle test or device evidence exists. Keep Dashboard IMPLEMENTED_NOT_VERIFIED.
 - No external IP lookup, VPN tunnel, traffic interception, new permission or per-Clone route claim was introduced. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+19. DOC-FIRST FOLLOW-UP — DASHBOARD CLOCK CONTRACT CONSISTENCY — 2026-12-01
+Status: SPEC_RECORDED. This is a test-only correction; no production source change is authorized or required.
+
+Finding:
+- DashboardActivity and scripts/test_dashboard_clocks_device_info_contract.py now require the correct platform TextClock patterns: 24-hour HH:mm:ss and 12-hour h:mm:ss a.
+- scripts/test_dashboard_premium_design_contract.py still asserts the superseded incorrect pair hh:mm:ss a / hh:mm:ss a. The two independent contracts therefore disagree, and the premium-design contract would reject the corrected production source.
+
+Approved bounded change:
+1) Update only the clock-format markers in scripts/test_dashboard_premium_design_contract.py to HH:mm:ss and h:mm:ss a.
+2) Add an explicit negative assertion rejecting the old 24-hour pattern hh:mm:ss a.
+3) Preserve every other Dashboard design, date/time-zone, navigation, data, async, security, host-network and lifecycle assertion unchanged.
+4) Do not change DashboardActivity or any runtime/application behavior in this follow-up.
+
+Safety / non-goals:
+- Test-only change; no CloneStore, reservation, profile, account, credential, session, token, cookie, media, Engine, network, VPN, permission, manifest, startup, Room or app-data changes.
+- Do not weaken or remove existing premium-design or functional-preservation assertions.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No force-push or history rewrite.
+
+Acceptance:
+- Premium Dashboard contract expects exactly the same 24-hour/12-hour patterns as the focused clock contract and production source.
+- It explicitly rejects the obsolete 24-hour pattern.
+- Exact changed test file is fetched back from GitHub and inspected.
+- Run the focused clock and premium-design contracts, then exact-head PR CI; inspect every job/step. Until execution evidence exists, keep the slice IMPLEMENTED_NOT_VERIFIED.
+
+Rollback:
+- Revert only the changed assertions in scripts/test_dashboard_premium_design_contract.py. No production or persisted data rollback is required.
+
+Execution plan:
+- Fetch the existing test file on feat/veyra-vault-product-foundation.
+- Apply the minimal assertion-only patch and commit to the feature branch.
+- Fetch the committed test back and compare the changed markers.
+- Observe exact-head GitHub Actions; do not claim a test or build passed without its recorded result.
