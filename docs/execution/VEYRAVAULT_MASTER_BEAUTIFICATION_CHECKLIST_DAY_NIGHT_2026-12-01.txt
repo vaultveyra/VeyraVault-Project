@@ -1617,3 +1617,18 @@ AR. DASHBOARD CLOCK + STATISTICS ROWS USE MEASURED WINDOW WIDTH — 2026-12-01
 - GitHub readback confirmed the source and contract align on measured-window behavior.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, split-screen and large-font screenshots, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, profile, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
+
+
+
+AS. PROFILE EDITOR / SECURITY LOCK / GLOBAL PROFILE FORM RESPONSIVENESS — 2026-12-01
+[I] Source-backed review found three constrained-layout issues: Profile Editor manually assembled a fixed horizontal language/quick-lock pair; SecurityLockActivity sized PatternLockView from physical display width; Global Locale/Time Zone Save and Reset buttons remained permanently horizontal.
+[I] Profile Editor now uses BaseActivity.populateResponsiveHeaderActions, preserving the existing language and authenticated lock controls and their listeners.
+[I] Security Pattern canvas now keeps the original display-width size only as a pre-measurement fallback. After layout, the same PatternLockView is resized to min(320dp, measured security-card content width); width-only changes trigger updates and height-only changes are ignored.
+[I] Global Profile Locale/Time Zone Save and Reset buttons now reflow the same Button instances: <=360dp usable row width or fontScale >=1.25 stacks them full-width with 8dp gap; roomy mode keeps equal-weight horizontal buttons and an 8dp logical start gap.
+[I] Preserved profile field/lazy rendering, Clone identity, profile read/write callbacks, Appearance/Locale state, PIN/Pattern credential worker, authentication gates, pattern sequence, lockout, timeout and Device Admin behavior.
+[I] Extended scripts/test_profile_document_editor_contract.py and scripts/test_settings_detail_visual_system_contract.py for shared header, measured Pattern width and responsive Global action pair semantics.
+[I] Specification: docs/execution/VEYRAVAULT_DETAIL_FORMS_RESPONSIVE_CONTROLS_2026-12-01.txt.
+- Evidence: spec commit d87839af6fd133c89772e4e86dbca664c4db451f; ProfileDocumentEditorActivity commit 4de67a502d5be19ab00eaaec4f4ea2b7da7b2b11; SecurityLockActivity commit bddf759fbab274be409d7267b377858ad9bdc1b8; GlobalEnvironmentActivity commit c3ecb3b791bba3d6cfc38213a41660295e1e5def; profile contract commit 913ec8510abbb2f18e64f89c503529e0b63df177; visual contract commit c90d02f260872c8aaf8f8155f78d65dcd07b6b09; implementation record c53510a49780843fb3c71cc0af41dad8f8c22240.
+- GitHub readback confirmed production source and contracts.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, exact-head Android build/CI, split-screen/large-font screenshots, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, Clone IDs/reservations, profile precedence, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security credential state or persisted application data was modified.
