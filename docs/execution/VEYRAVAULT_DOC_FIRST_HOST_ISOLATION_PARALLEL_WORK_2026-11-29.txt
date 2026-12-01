@@ -6694,3 +6694,33 @@ Approved implementation scope:
 Safety/non-goals: presentation-only. No CloneStore/CloneEntry identity/Space mapping/ProfileStore/profile precedence/location values/coordinates/map persistence/Engine/EngineOperationQueue/AsyncLocationHookRepository/permissions/account/session/token/cookie/app-data/startup changes. No new permission, network call, library or bitmap. No five-item bottom navigation added to the full-screen map editor. The product-wide visual approval supersedes older checklist wording that limited visual work to Settings/Profile pages; each page retains its own functional hierarchy.
 
 Acceptance: shared visual shell across detail screens; exact validated app/package/Space context at top; correct RTL/LTR vector back affordance; map remains dominant; no behavioral change. Source contract and exact-head CI/build/emulator evidence required before VERIFIED. Physical-device screenshot validation remains separate. Rollback only header presentation changes. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+54.0.58 IMPLEMENTATION RECORD — SET LOCATION SHARED DETAIL HEADER (2026-12-01)
+Status: IMPLEMENTED_NOT_VERIFIED. The bounded presentation changes and existing CI source-contract test are committed and read back.
+
+Implementation:
+- BaseActivity.java: prior blob 0454176b6714cdf9c0119b27095aa6351b4c9d23; new commit 868896ff79e62d99c0763db052ad3415376b9aa6.
+  - Shared detail-header back affordance now uses existing ic_vv_nav_chevron_right VectorDrawable (24dp) in a 48dp × 48dp ImageView target.
+  - RTL rotation 0°, LTR rotation 180°; semantic UiPalette.textPrimary tint; localized content description; clickable/focusable; existing finish() callback retained.
+  - Brand, language, authenticated Quick Lock, title/subtitle and theme surface unchanged.
+- SetLocationActivity.java: prior blob d18f9550b2ba8519fbf2ed5b10c455eaf3c05eb8; new commit 769a7f77a470423f3cf91cbab5fa3354c18d47ba.
+  - Replaced the bespoke 32×36dp brand bar and duplicate language/Quick Lock row with createVeyraDetailHeader().
+  - Header shows validated Clone displayName (packageName fallback only when blank), exact packageName and CloneEntry.getSpaceNumber().
+  - Map remains the weighted dominant content; coordinate panel, city/manual coordinate picker, save/reset, async profile reads/writes, hook sync and Engine result reporting remain in place.
+  - No five-destination navigation was added to the full-screen map editor.
+- scripts/test_secondary_detail_visual_system_contract.py: prior blob db841e03062e080a983b4f3a7e0646de57fe815f; new commit 7026dc1aa33a388b6fa91d74c57b66f09c09df51.
+  - Added assertions for shared vector resource, 24dp artwork, 48dp accessible target, RTL/LTR rotation, localized accessibility and finish callback.
+  - Added assertions for exact Clone display/package/Space context, map dominance, preserved profile save/reset and hook operations, and removal of the bespoke header/duplicate controls.
+  - The test is already wired in .github/workflows/build-and-audit.yml; no workflow change was needed.
+
+Source readback:
+- Exact branch source for BaseActivity, SetLocationActivity and the contract test was fetched after commits.
+- Existing vector resource ic_vv_nav_chevron_right.xml was fetched; it is 24dp × 24dp with vector path data.
+- The previous commit SHA 7026dc1aa33a388b6fa91d74c57b66f09c09df51 had no PR-triggered workflow run returned by fetch_commit_workflow_runs at the time of this record.
+- The contract test was NOT executed in this environment. No Gradle build, Android instrumentation, API 21/27, RTL/LTR screenshot matrix, Light/Dark screenshot review, signing or physical-device validation is claimed.
+- Therefore this slice remains IMPLEMENTED_NOT_VERIFIED, not VERIFIED.
+
+Safety readback:
+- No CloneStore/CloneEntry/Space mapping, ProfileStore/profile values/precedence, location coordinates, map persistence, Engine, EngineOperationQueue, AsyncLocationHookRepository, permissions, accounts, credentials, sessions, tokens, cookies, app data or startup behavior was intentionally changed.
+- PR #4 must remain OPEN + DRAFT + UNMERGED; base main. main untouched.
