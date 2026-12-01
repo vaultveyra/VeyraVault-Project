@@ -1,0 +1,36 @@
+# VeyraVault Spaces Grid Uses Actual App Window Width — 2026-12-01
+
+## Status
+SPEC_RECORDED — implementation not started; verification pending.
+
+## Source-backed finding
+MainActivity.buildSpaceCard() computes the clone grid's available width from DisplayMetrics.widthPixels minus a fixed 68dp. DisplayMetrics.widthPixels describes the display, not necessarily the app's current content window. In split-screen/freeform or other constrained window modes, this can exceed the actual Spaces content width. The resulting cell widths can be too large for the card and may cause clipping/overflow. The Spaces card and staged container have known horizontal padding: 18dp per card side and 16dp per staged-container side, totaling 68dp.
+
+The same display-width assumption is used by the Clone configuration action grid. This task will correct both grids consistently using the measured Spaces ScrollView width, while retaining a safe display-width fallback only before layout measurement is available.
+
+## Approved scope
+- Only adjust width calculation and layout sizing for the Spaces clone grid and Clone configuration action grid in MainActivity.
+- Derive available content width from spacesScrollView.getWidth() when measured (> 0), subtracting the known 68dp combined horizontal insets.
+- If the ScrollView has not yet been measured, retain the current display-width-based fallback to avoid zero/invalid geometry during initial construction.
+- Explicitly make the clone GridLayout fill its card content width (MATCH_PARENT).
+- Preserve current minimum tile widths (112dp), max columns (5 clone grid / 3 action grid), tile sizes, icon sizes, labels, accessibility descriptions, batching, async registry reads, launch/configuration actions, and all route semantics.
+- Do not change any profile, Clone identity, Engine, permissions, VPN, network, account, session or persisted-data behavior.
+
+## Safety boundaries
+- No changes to CloneStore, registry identity, clone creation/launch, profile precedence, sessions, Engine, permissions, VPN/network behavior, account/security state, persisted data, or external services.
+- Do not modify main, merge PR #4, close PR #4, or convert PR #4 out of Draft.
+- Do not run workflow dispatch as part of this task.
+
+## Acceptance criteria
+1. Both grids use the measured Spaces ScrollView width when available, rather than full display width.
+2. The 68dp total horizontal inset remains accounted for (16dp outer container + 18dp card on each side).
+3. The display-width fallback is retained only for an unmeasured ScrollView.
+4. The clone GridLayout is MATCH_PARENT width.
+5. Existing 112dp minimum tile width and 5/3 column caps remain unchanged.
+6. Existing tile rendering batch cadence, Clone order, labels, accessibility and actions remain unchanged.
+7. A focused source-contract test covers the measured-window calculation and preservation requirements.
+8. Implementation and test changes are fetched back from GitHub and recorded here.
+9. Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, Android build, screenshot matrix, and device/accessibility checks have actually run.
+
+## Implementation record
+Pending.
