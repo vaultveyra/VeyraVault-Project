@@ -963,3 +963,20 @@ The implementation audit must run against the prepared, immutable Engine workspa
 - CI wiring was added after the Stage 8.52 source test in `.github/workflows/build-and-audit.yml`.
 - Implementation is present in the feature branch but is not yet verified by an executed test run. No Android build, instrumentation, runtime concurrency result, or physical-device outcome is claimed.
 - This remains a read-only audit of prepared Engine sources. It does not alter production Process Manager locking or establish global deadlock freedom.
+
+
+### Stage 8.53.3 — Package Manager app-ID lookup boundary (2026-12-01)
+
+A second-pass immutable-source inspection found that `BPackageManagerService.getAppId(String packageName)` directly reads `mPackages.get(packageName)` and returns the stored appId without acquiring `synchronized (mPackages)`. The pinned `BProcessManagerService` invokes this API seven times:
+- twice in `startProcessLocked` (once before and once inside `mProcessLock`);
+- once in `findProcessRecord` while holding `mProcessMap`;
+- once in `killAllByPackageName` while holding `mProcessLock -> mPidsSelfLocked`;
+- once in `killPackageAsUser` while holding `mProcessLock`;
+- once in `getPackageProcessAsUser` while holding `mProcessMap`;
+- once in the fallback path of `getBUidByPidOrPackageName`.
+
+Acceptance criteria:
+- The Stage 8.53 audit must extract the exact `getAppId` method and fail closed if its signature/body changes or it starts acquiring `mPackages` without a separately reviewed lock-order update.
+- The seven Process Manager call sites must remain an exact inventory, with the lock-context distribution above checked independently.
+- Record this as a lock-free map-read boundary, not as a proven race or deadlock. No concurrent mutation failure has been demonstrated. The audit must not add a production lock or alter the Engine behavior.
+- Add an isolated negative fixture proving that adding `synchronized (mPackages)` to `getAppId` is caught, while retaining byte-for-byte non-mutation checks.
