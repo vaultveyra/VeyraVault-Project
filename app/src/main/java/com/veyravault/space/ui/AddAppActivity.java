@@ -85,7 +85,7 @@ public class AddAppActivity extends BaseActivity {
 
         LinearLayout brandCopy = new LinearLayout(this);
         brandCopy.setOrientation(LinearLayout.VERTICAL);
-        brandCopy.setPadding(dp(9), 0, dp(8), 0);
+        brandCopy.setPaddingRelative(dp(9), 0, dp(8), 0);
         TextView brandName = new TextView(this);
         brandName.setText("VeyraVault");
         brandName.setTextSize(18f);
