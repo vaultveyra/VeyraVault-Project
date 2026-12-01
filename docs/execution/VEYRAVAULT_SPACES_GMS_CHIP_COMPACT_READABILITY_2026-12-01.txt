@@ -1,0 +1,36 @@
+VEYRAVAULT SPACES GMS CHIP COMPACT READABILITY — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Keep the GMS status chip visually balanced and legible in compact Space headers without increasing header pressure on narrow screens.
+
+Observed source condition
+- makePillChip applies a default 12sp bold label.
+- Compact Space headers reduce GMS chip padding to 6dp horizontal / 4dp vertical, but leave the default 12sp label size.
+- The compact Clone count pill already uses 11sp with the same compact padding.
+
+Requirement
+- In buildSpaceCard, when compactHeader is true, set gmsChip text size to 11sp alongside its existing 6dp horizontal / 4dp vertical padding.
+- Keep the regular header at the makePillChip default 12sp and existing 12dp horizontal / 7dp vertical padding.
+- Preserve GMS text values, semantic state colors, enabled/disabled transitions, asynchronous EngineOperationQueue reads/writes, failure recovery and click behavior.
+- Do not change GMS chip margins or header child order.
+
+Constraints / non-goals
+- Do not change Engine, GMS state, CloneStore, Clone identity/data, profiles, persistence, accounts, credentials, sessions, tokens, cookies, media, permissions, VPN/network or security behavior.
+- Do not change status wording, colors, pill drawable, header geometry, responsive threshold, count pill, Space badge/title, collapse behavior or accessibility descriptions.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches or manually dispatch workflows.
+- PR #4 remains open, Draft and unmerged.
+
+Acceptance criteria
+1. Compact GMS chip uses 11sp with existing 6dp/4dp padding.
+2. Regular GMS chip remains at the 12sp makePillChip default.
+3. GMS status labels, palette mapping, state transitions, async operation queue, error recovery and click listener remain unchanged.
+4. Existing margins and header child order remain unchanged.
+5. Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+6. Update master beautification checklist item BK and roadmap item 55, preserving all prior entries.
+7. Read back specification before implementation and all changed files at final exact branch HEAD.
+8. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered compact/regular RTL/LTR Day/Night screenshots and physical-device validation are evidenced.
+
+Validation boundary
+Source readback is not test execution or visual/device verification.
