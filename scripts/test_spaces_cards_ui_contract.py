@@ -149,3 +149,19 @@ assert "new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)" in grid_block
 assert "cell.setPadding(dp(6), dp(10), dp(6), dp(10));" in source
 print("PASS: Expanded Space grid uses balanced bottom spacing while preserving card inset, responsive columns and Clone cell padding.")
+
+
+# Clone names are primary tile labels; keep them legible while preserving compact two-line truncation.
+clone_cell_start = source.index("    private View buildCloneCell(")
+clone_cell_end = source.index("    private void showCloneConfigBottomSheet(", clone_cell_start)
+clone_cell_block = source[clone_cell_start:clone_cell_end]
+assert "nameTv.setTextSize(13f);" in clone_cell_block
+assert "nameTv.setTextSize(12f);" not in clone_cell_block
+assert "nameTv.setMaxLines(2);" in clone_cell_block
+assert "nameTv.setEllipsize(TextUtils.TruncateAt.END);" in clone_cell_block
+assert "nameTv.setLineSpacing(dp(2), 1f);" in clone_cell_block
+assert "nameTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));" in clone_cell_block
+assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell_block
+assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell_block
+assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_cell_block
+print("PASS: Space Clone labels use 13sp with preserved two-line truncation and controls.");
