@@ -548,3 +548,19 @@ X.6 PER-WORKER LIFECYCLE TRACE CORRELATION — SPEC FIRST — 2026-12-01
 [ ] Verify target main/secondary process lifecycle ordering and runtime profile readback; do not infer liveness from historical status snapshots.
 Status: SPECIFIED / NOT IMPLEMENTED. No launch gate, retry, Engine callback-list mutation, new persistent readiness schema, CloneStore/session/account/data mutation or main-branch change is authorized.
 PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+X.6.1 PER-WORKER LIFECYCLE TRACE CORRELATION IMPLEMENTED — 2026-12-01
+[I] CloneRuntimeTrace now emits distinct target process and optional hostProcess fields; existing trace callers remain compatible.
+[I] CloneProfileLifecycleCallback captures the host process once at pre-Application callback entry and reuses it for the :pN worker boundary check and all pre-create milestones.
+[I] Target Application before/after onCreate traces also include hostProcess while preserving target process identity.
+[I] Existing sanitization/bounded Logcat behavior, Provider PID -> ProcessRecord authorization, Clone package/user identity, ProfileRuntimeStatusStore schema and Engine callback behavior are unchanged by source review.
+[I] Focused Python source-contract assertions added for host/target process separation and trace correlation.
+[I] GitHub source readback confirms source and test markers; this is not Python execution, Android build, emulator/device runtime proof or worker registration validation.
+[ ] Execute focused profile-runtime contract and broader source-contract suite at exact HEAD.
+[ ] Exact-head Android build/instrumentation and supported API-level validation.
+[ ] Capture matching ENGINE_LIFECYCLE_CALLBACK_REGISTERED + VIRTUAL_PROCESS_BEFORE_APP_CREATE traces for every active :pN worker; verify target-process milestones and profile readback.
+[ ] Validate target main and secondary processes and physical-device behavior; do not infer worker liveness from stored historical status.
+Status: IMPLEMENTED_NOT_VERIFIED. No [V] assigned.
+No persistent readiness schema, launch gate, retry, Engine lifecycle mutation, CloneStore/session/account/data mutation or main-branch change.
+PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
