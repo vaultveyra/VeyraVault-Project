@@ -214,3 +214,27 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - scripts/test_profile_document_editor_contract.py now contains source-contract assertions for all localized configured states and preservation of the effective/source line and existing actions.
 - GitHub readback assertions will be recorded after exact-head retrieval. The Python contract has NOT been executed. No Android build, visual matrix, runtime instrumentation or device validation is claimed.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+## 12. UI evidence-layer clarity addendum — configured / resolved / observed result (2026-12-01)
+
+Exact-head review confirms the Clone editor already separates the configured Clone layer from the effective resolved value, and it loads the per-Clone runtime readback snapshot. The current row combines effective value/source with a “Last readback” status, while a separate summary labels the record as historical. Improve this presentation without changing the underlying runtime or persistence contracts.
+
+Presentation-only acceptance:
+- Label the resolver output explicitly as “Resolved” / “مقدار حل‌شده” and retain its exact effective value and source.
+- Keep the existing “Configured” layer separate and unchanged, including Clone override, inherit, explicit Safe Default, Global configured and not-configured semantics.
+- For PROCESS_SCOPED fields in Clone mode, add a separate “Observed result / نتیجه بازخوانی” line driven only by the exact Clone's ProfileRuntimeStatusStore snapshot.
+- The observed-result line must show only the field's persisted readback outcome (APPLIED / FAILED / NOT_TESTED), evidence timestamp and process name where available; it must not fabricate or imply a raw observed value because the store persists statuses and a fingerprint, not raw locale/time-zone values.
+- If the snapshot is missing, unavailable, stale, lacks the field status, or does not match the current effective fingerprint, display NOT_TESTED / unavailable / stale truthfully. Never promote a stale result to APPLIED.
+- Always label persisted evidence as historical and explicitly state that it does not prove the target process is currently alive.
+- Preserve the existing status-store freshness checks, profile fingerprint, packageName + userId scope, runtime applier, Engine adapters, location hook panel, resolver precedence, save/reset operations and editor performance/lazy materialization.
+- No new live-process probing, polling, broadcasts, session/account inspection, credential/token/cookie access, persistence schema changes, or runtime behavior changes.
+
+Focused source-contract acceptance:
+- Assert distinct Configured, Resolved and Observed-result labels in both Persian and English.
+- Assert Observed-result is rendered only for Clone PROCESS_SCOPED fields and is sourced from runtimeStatus / exact Clone status snapshot.
+- Assert missing, stale, unavailable and missing-field cases never display APPLIED.
+- Assert timestamp/process metadata is explicitly historical and raw observed values are not invented.
+- Preserve existing resolver/effective value, configured state, Save Override, Use Global, Safe Default, location hook and lazy-render contracts.
+
+Safety: presentation-only; do not modify CloneStore, Clone identity/IDs/reservations, Engine, runtime lifecycle, account/session/token/cookie/app data, status-store schema or profile persistence. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No VERIFIED status without actual test/build/UI/runtime evidence.
