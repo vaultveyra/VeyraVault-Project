@@ -188,20 +188,37 @@ public class AddAppActivity extends BaseActivity {
         titleRow.addView(batchBtn);
         root.addView(titleRow);
 
+        LinearLayout searchContainer = new LinearLayout(this);
+        searchContainer.setOrientation(LinearLayout.HORIZONTAL);
+        searchContainer.setGravity(Gravity.CENTER_VERTICAL);
+        searchContainer.setBackground(searchFieldBackground());
+        searchContainer.setPadding(dp(14), 0, dp(14), 0);
+        searchContainer.setMinimumHeight(dp(48));
+
+        ImageView searchIcon = new ImageView(this);
+        searchIcon.setImageResource(R.drawable.ic_vv_action_search);
+        searchIcon.setColorFilter(UiPalette.muted(this));
+        searchIcon.setContentDescription(null);
+        LinearLayout.LayoutParams searchIconParams = new LinearLayout.LayoutParams(dp(20), dp(20));
+        searchIconParams.setMarginEnd(dp(10));
+        searchContainer.addView(searchIcon, searchIconParams);
+
         EditText searchEt = new EditText(this);
-        searchEt.setHint("⌕  " + getString(R.string.search_apps));
+        searchEt.setHint(getString(R.string.search_apps));
         searchEt.setHintTextColor(UiPalette.muted(this));
         searchEt.setTextColor(UiPalette.textPrimary(this));
-        searchEt.setBackground(searchFieldBackground());
+        searchEt.setBackgroundColor(Color.TRANSPARENT);
         searchEt.setSingleLine(true);
         searchEt.setTextSize(14f);
-        searchEt.setPadding(dp(16), dp(12), dp(16), dp(12));
+        searchEt.setPadding(0, dp(12), 0, dp(12));
         searchEt.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         searchEt.setContentDescription(fa ? "جست‌وجوی برنامه‌ها" : "Search installed apps");
+        searchContainer.addView(searchEt, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         searchParams.setMargins(dp(16), dp(5), dp(16), dp(12));
-        root.addView(searchEt, searchParams);
+        root.addView(searchContainer, searchParams);
 
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(false);
