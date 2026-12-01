@@ -1,0 +1,60 @@
+VEYRA VAULT — PROFILE EDITOR HEADER AND SUMMARY POLISH
+Date: 2026-12-01
+Checklist item: 76
+Target branch: feat/veyra-vault-product-foundation
+PR: #4 (must remain OPEN, DRAFT, UNMERGED; base main)
+
+STATUS
+SPEC_RECORDED. Implementation is not yet performed.
+
+AUDIT FINDINGS
+- ProfileDocumentEditorActivity already renders VeyraVault brand, page title, Clone/Global scope, and Clone identity or Global explanation.
+- The initial loading surface currently presents only a text message.
+- The Saved / Configurable / Review metrics are rendered directly as a row/column without a titled semantic summary panel.
+- Existing metric calculations, responsive layout, semantic palette, and accessibility descriptions must be retained.
+
+REQUIREMENTS
+1. Loading presentation:
+   - Add a small indeterminate progress indicator beside the existing localized loading message.
+   - Present the loading content in a rounded semantic secondary-surface panel with accessible localized description.
+   - Preserve the existing loading message, async load sequencing, generation checks, failure handling and retry behavior.
+2. Header hierarchy and scope:
+   - Preserve brand, page title, responsive header actions, scope label and all Clone/Global identity text.
+   - Add localized accessibility description to the scope label that clearly identifies Clone-specific versus Global Settings scope.
+   - Add a concise localized ready-to-edit status in the editor header after required profile documents, registry and runtime-status loading gates have completed. Explicitly state that readiness is not proof of Runtime application or verification.
+   - Do not claim that optional location-hook synchronization has completed; it remains independently asynchronous.
+   - Do not duplicate existing Clone identity or Global explanation rows.
+3. Summary panel:
+   - Wrap existing Saved / Configurable / Review metric cards in a titled, rounded semantic surface using UiPalette.
+   - Add localized title and concise subtitle clarifying that these are configuration summary metrics, not Runtime verification.
+   - Preserve all three existing metric calculations, labels, accessibility descriptions, colors, 76dp minimum card heights, and horizontal/stacked responsive thresholds.
+   - Retain existing inter-card spacing and avoid fixed heights.
+4. Theme and localization:
+   - Use UiPalette semantic colors and editorSurface; do not hard-code day/night colors.
+   - Provide Persian and English text and content descriptions.
+   - Preserve RTL-safe layout and existing relative padding conventions.
+5. Safety and behavior:
+   - No changes to ProfileDocumentResolver, Clone -> Global -> Safe Default precedence, ProfileDocument persistence, CloneStore, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies, or security behavior.
+   - Do not change search, category lazy materialization, four-cards-per-16ms rendering, callbacks, or bottom navigation.
+   - Do not imply that saved/configured/loaded means applied or verified.
+
+ACCEPTANCE CRITERIA
+- Loading panel contains the original localized message, indeterminate progress indicator, semantic surface, and localized accessibility description.
+- Header retains all existing brand/title/actions/scope/context content and adds truthful Clone/Global scope accessibility plus a ready-to-edit statement that disclaims Runtime verification.
+- Existing Clone and Global identity/context text is not duplicated.
+- Saved / Configurable / Review metrics are children of a titled semantic summary panel with bilingual title/subtitle.
+- Existing metric arithmetic, responsive layout, card sizing, palette use and accessibility descriptions remain unchanged.
+- Existing loading, async callbacks, failure paths, resolver, persistence and Clone safety behavior remain unchanged.
+- Extend scripts/test_profile_document_editor_contract.py with scoped assertions for these UI requirements and preserved invariants.
+
+VERIFICATION
+- Spec must be committed and read back before implementation.
+- Then update production source and contract, append this item to the master beautification checklist and roadmap, and update this spec with implementation evidence/status.
+- Read back all changed files at exact final HEAD.
+- Unless actually executed, report Python contract execution, CI, APK build, rendered Day/Night x Persian/English screenshots, TalkBack and physical-device validation as pending.
+- Final implementation status must remain IMPLEMENTED_NOT_VERIFIED until verification evidence exists.
+
+GOVERNANCE
+- Never modify main directly.
+- Keep PR #4 open, Draft, and unmerged.
+- No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation, or manual workflow dispatch.
