@@ -1026,3 +1026,28 @@ Status: OBSERVED_ON_OLDER_SHA; current HEAD not run.
 - Current exact HEAD when recorded: 4e28e74141beb04df115ee6725058f7a9dc80870. No Actions run/check exists for it.
 - Dashboard remains IMPLEMENTED_NOT_VERIFIED. No production source, signing condition, secrets, CloneStore, profiles, sessions, or persisted app data changed.
 - Full historical diagnosis and evidence boundary: docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 25.
+
+
+I.8 LIVE PR / MAIN DIVERGENCE AND PROFILE-EDITOR ADD/ADD CONFLICT — 2026-12-01
+Status: OBSERVED; documentation audit only. No application implementation or integration resolution is claimed.
+
+- [x] Re-read PR #4 from GitHub: OPEN + DRAFT + UNMERGED; base ref main; feature head at audit start af0155798310a67d12c6ac94f16cd398647e72fe.
+- [x] Re-read current main branch ref: 6b80cb09415c65147e274c14336e1b2fe7878b9c. PR metadata still reports base SHA 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- [x] Compare main against the PR-reported base: main is ahead by one commit; the intervening commit is 6b80cb09415c65147e274c14336e1b2fe7878b9c, "ui: brand Global and Clone profile editor header".
+- [x] Inspect that main commit: it adds app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java (1,869 lines).
+- [x] Inspect PR changed-file pages: the feature branch independently adds the same path (2,147 lines). This is a confirmed same-path add/add integration conflict risk; PR currently reports mergeable=false and mergeable_state=dirty.
+- [x] Compare the two file snapshots: main blob c56d8fd71872ab04d7836dbc8c561fe67bdbc2a0; feature blob 1277ce6e7a4ad1fd588589cc9466b67369e2c45e. Content differs materially; no semantic merge was attempted.
+- [x] Record GitHub compare metadata: feature branch is 1 commit behind current main and 1,866 commits ahead. This is diagnostic only, not authorization to rebase or merge.
+- [x] Recheck Actions history and exact SHA: no run or commit check exists for the audited feature head af0155798310a67d12c6ac94f16cd398647e72fe. Latest listed manual run #46522317531 failed on older SHA b7f69aecee51aca2a995d0d3108a27b2826a975e; preceding successful run #46500222518 used older SHA d49af89db4c23e9e9b814ad5511be1c5cf3e14ff.
+- [x] Confirm build-and-audit.yml contains workflow_dispatch. No workflow-dispatch action is exposed by the currently connected GitHub tool surface; no dispatch was started.
+- [x] Record the complete live divergence, conflict, CI evidence boundary and safe next steps in docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 26; spec commit 5b01ff0099e2511e4c7bac6a48dd8dc9770197d5; readback blob 09ff1af18da97972867b380ad92ea1525defd2d3.
+- [ ] After this checklist update, trigger workflow_dispatch on the resulting exact feature-branch HEAD and inspect every job/step, including focused Dashboard tests, Android instrumentation, Release build, APK audit and signing outcome.
+- [ ] Prepare a separate spec-first, line-level reconciliation plan for the two ProfileDocumentEditorActivity implementations before any branch integration. Preserve Global/Clone profile precedence, settings schema, async repository behavior, lifecycle, localization, and security contracts. Do not select or overwrite either implementation without reviewed evidence.
+- [ ] Keep PR #4 OPEN + DRAFT + UNMERGED; do not merge, rebase, cherry-pick or resolve the conflict automatically. Do not write to main.
+- [ ] Keep Dashboard IMPLEMENTED_NOT_VERIFIED until exact-head contracts/CI/build/instrumentation, Day/Night × Persian RTL/English LTR screenshots, narrow-screen/font-scale and runtime-preservation evidence exist.
+
+Audit boundary:
+- This I.8 entry and its spec record are documentation-only. No application source, workflow, Gradle, theme, manifest or runtime file was changed.
+- No CloneStore, reservation journal, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, permissions, VPN/network state or persisted application data was read or modified for this audit.
+- The main commit 6b80cb0 is observed GitHub state; it was not created by this audit. No write operation targeted main.
+- The feature-branch spec audit commit is 5b01ff0099e2511e4c7bac6a48dd8dc9770197d5. The checklist update below becomes the next feature-branch commit; dispatch must target the final HEAD after that commit.
