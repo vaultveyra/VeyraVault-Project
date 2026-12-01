@@ -133,3 +133,19 @@ assert "spaceTitle.setTextColor(UiPalette.textPrimary(getApplicationContext()));
 assert "header.setContentDescription(" in space_header
 assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in space_header
 print("PASS: Space title uses explicit compact/regular start spacing and preserves typography, accessibility and collapse action.")
+
+
+# Expanded Space grid relies on the card's existing bottom inset; avoid a redundant grid bottom gap.
+grid_start = source.index("                GridLayout grid = new GridLayout(this);")
+grid_end = source.index("                card.addView(grid);", grid_start)
+grid_block = source[grid_start:grid_end]
+assert "card.setPadding(dp(18), dp(16), dp(18), dp(16));" in source
+assert "grid.setPadding(0, dp(16), 0, 0);" in grid_block
+assert "grid.setPadding(0, dp(16), 0, dp(6));" not in grid_block
+assert "int minimumTileWidth = dp(112);" in grid_block
+assert "int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));" in grid_block
+assert "int cellWidth = Math.max(dp(1), availableWidth / columnCount);" in grid_block
+assert "new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)" in grid_block
+assert "cell.setPadding(dp(6), dp(10), dp(6), dp(10));" in source
+print("PASS: Expanded Space grid uses balanced bottom spacing while preserving card inset, responsive columns and Clone cell padding.")
