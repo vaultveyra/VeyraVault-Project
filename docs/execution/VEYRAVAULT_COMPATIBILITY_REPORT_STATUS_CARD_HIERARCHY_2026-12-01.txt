@@ -78,3 +78,29 @@ Extend scripts/test_secondary_detail_visual_system_contract.py (already invoked 
 Rollback only report-row card construction and local status chip styling plus focused contract assertions. Never roll back or change diagnostic source data, queueing, scope, limitations, or Engine behavior.
 
 PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+9. IMPLEMENTATION RECORD — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Implementation:
+- Replaced the flat one-TextView CheckItem presentation with a rounded vertical information card.
+- The technical key remains uppercased using Locale.ROOT and is displayed as bold primary text.
+- The raw status enum remains item.status.name() and is displayed as a separate compact chip: OK uses success/successSurface; INFO uses accent/accentSurface; WARNING uses warning/warningSurface.
+- Status chips use a 12dp corner radius, semantic border, logical start margin, and are explicitly non-clickable/non-focusable.
+- item.detail is passed unchanged to a separate supporting TextView with 13sp text, natural wrapping and 2dp line spacing.
+- Each card is focusable but non-clickable, exposes key + exact status + exact item.detail through one content description, and hides child labels from duplicate accessibility focus.
+- Existing collection order, compatibility snapshot source, EngineOperationQueue, error state, Per-Clone diagnostics destination and limitation footer remain unchanged.
+- Adjacent page audit: PermissionsActivity retains semantic read-only permission cards and exact Clone/host evidence distinction; AppCompatibilityDiagnosticsActivity retains asynchronous Clone registry read, EngineOperationQueue snapshot and share-button readiness gate. No adjacent-page source changes were needed.
+
+Evidence:
+- Doc-first specification commit: 8c8bfc209239386492f21823627771c2566d0a0e; spec blob 4b762b80154aa1f6cd8c3e638caaef8ba092b084.
+- Initial CompatibilityReportActivity implementation: df916afd67603c26a7d2a738f271713369598752.
+- Final chip typography refinement and source commit: 872e4c93d1b588d3f3343c08bc7de82a3ae54210; final source blob 1e6ca0105027e27473acb389dc118402e88e142b.
+- Regression contract update: 49511574f0fb7db253e5fba19e14454f3ad71568; final test blob 0e3f877d8bc6406bb30b8e82c730382cd0f57cc5.
+- Exact-head GitHub readback confirmed the structured cards, all three semantic status mappings, non-interactive chip, logical spacing, single-card accessibility description, and preserved report/diagnostic flow.
+
+Validation boundary:
+- The Python source-contract script has not been executed in this session. No Android build, exact-head CI success, emulator test, theme/locale screenshots, TalkBack or physical-device validation is claimed.
+- Status remains IMPLEMENTED_NOT_VERIFIED.
+- CompatibilityManager collection and facts, Engine behavior, permission state, Clone/Account/Session data, network/VPN routes and persisted application data were not changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main.
