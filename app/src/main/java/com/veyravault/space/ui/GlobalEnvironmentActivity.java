@@ -169,6 +169,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
                 : "Enable Master Mock GPS");
         masterGps.setTextColor(UiPalette.textPrimary(this));
         masterGps.setButtonTintList(veyraSelectionTint());
+        masterGps.setMinHeight(dp(48));
         masterGps.setPadding(0, dp(8), 0, dp(8));
         masterCard.addView(masterGps);
         root.addView(masterCard);
@@ -185,6 +186,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
                 : "Inherit Safe Isolated Default (no Global override)");
         globalLocationInherit.setTextColor(UiPalette.textPrimary(this));
         globalLocationInherit.setButtonTintList(veyraSelectionTint());
+        globalLocationInherit.setMinHeight(dp(48));
         globalLocationInherit.setOnCheckedChangeListener(
                 (button, checked) -> updateGlobalLocationControls());
         locationCard.addView(globalLocationInherit);
@@ -195,6 +197,7 @@ public class GlobalEnvironmentActivity extends BaseActivity {
                 : "Enable location by default for clones without an override");
         globalLocationEnabled.setTextColor(UiPalette.textPrimary(this));
         globalLocationEnabled.setButtonTintList(veyraSelectionTint());
+        globalLocationEnabled.setMinHeight(dp(48));
         globalLocationEnabled.setOnCheckedChangeListener((button, checked) -> {
             if (checked && globalLocationInherit.isChecked()) {
                 globalLocationInherit.setChecked(false);
