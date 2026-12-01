@@ -35,3 +35,17 @@ Acceptance criteria
 - Fetch every changed source/test file back from GitHub after writes.
 - Append result and explicit validation boundary to the master beautification checklist and roadmap.
 - Status remains IMPLEMENTED_NOT_VERIFIED until tests execute and Android build/screenshots/device checks pass.
+
+
+IMPLEMENTATION RECORD — 2026-12-01
+- Spec-first gate satisfied: the original spec was created and fetched back before source changes (initial spec blob b70d3854bd7e0b369e36f36475187d798b106af5).
+- UiPalette.java accent: light #1D4ED8, dark #9CB2FF; commit eafdea6d6445c827c756df15d9cb7a811ba7a071; blob bae58a8af521ee5b9244f3b08a5b6ba5bcbf3dfa.
+- BaseActivity shared navigation label: 10sp -> 11sp; commit 4e2c3392ae9cbe4dfb8a76965076cd3c9e66a139; blob 88dccfb2f6bb1d9827722ee62c1a5410d08965a5.
+- Android day resource primary_blue: #1D4ED8; commit 7641ff63a82684bf90d6272f6b4cae595502ac13; blob 552bfeac3e790e403acbb239b98cf567024485cd.
+- Android night resource primary_blue: #9CB2FF; commit bd3669762a70396b25f13bf39d5b7d55f159ec4a; blob 46ec05b380112481c6369a11ee0f0380eef44d70.
+- Extended existing palette contrast contract to enforce Java/resource accent parity and >=4.5:1 on accentSurface in both themes; commit 62cd3044abc473f90481d4988afcc6de856c5420; blob 88ac1b3d3ada8a1b1a95612ceb802f6e57d0e2d4.
+- Extended existing shared navigation contract to require 11sp labels; commit e0cb94c270a753de4eaa8b6e19423cee065a4b60; blob 1dfd9bb2e753aee3f851a9310759510c26cd7646.
+- Independent WCAG calculation: light accent #1D4ED8 on #E4E9FF = 5.55:1; dark accent #9CB2FF on #25336E = 5.75:1.
+- Exact GitHub readback of all six changed source/resource/test files succeeded. Structural marker checks on the returned content passed.
+- Python contracts have NOT been executed. Android build/CI, rendered screenshots, larger font/narrow-width, TalkBack and physical-device validation have NOT been performed.
+- Status: IMPLEMENTED_NOT_VERIFIED. No navigation destinations/order, click behavior, accessibility labels, touch target size, status semantics, Engine, profile, security, permission, CloneStore, session or persisted data behavior changed.
