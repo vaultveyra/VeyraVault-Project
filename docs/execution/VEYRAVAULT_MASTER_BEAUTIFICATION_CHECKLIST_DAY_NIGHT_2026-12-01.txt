@@ -1672,3 +1672,24 @@ AV. PERMISSIONS + PER-CLONE COMPATIBILITY ADJACENT-PAGE AUDIT — 2026-12-01
 - Permission visual specification: docs/execution/VEYRAVAULT_PERMISSIONS_READONLY_ROW_VISUAL_REFINEMENT_2026-12-01.txt.
 - Status: EXISTING_IMPLEMENTATION_READBACK_ONLY; no permission source mutation in this audit. Visual runtime and accessibility verification remains pending.
 - No OS permission, Clone permission metadata, PackageManager state, Engine permission enforcement or persisted app data was changed.
+
+AW. DASHBOARD CLOCK DATE + TIME-ZONE SUPPORTING-TEXT READABILITY — 2026-12-01
+[I] Source-backed finding: clock date metadata was 11sp and the IANA zone label 10sp, below the product's 12sp secondary-text target used by adjacent Dashboard/supporting surfaces.
+[I] Raised both date and zone labels to 12sp; retained the 23sp live clock as dominant hierarchy and preserved labels, time patterns, IANA zones, date formatters and resumed-only refresh lifecycle.
+[I] Added source-contract assertions for the two 12sp metadata roles and rejected the older values.
+[I] Specification: docs/execution/VEYRAVAULT_DASHBOARD_CLOCK_SUPPORTING_TEXT_READABILITY_2026-12-01.txt.
+- Evidence: source commit 04221848fc5f3a5e6b69d00cff82ffd15e8ea7da (blob 8eea19abcb8f4fa9c9e4a07e606dc66804d9a521); contract commit 777c14a2efa20088c77ce48317f72acea3e7b664 (blob 703243cbfdcaff665234e277fd786f54ed28050a); spec record follows the source/test commits.
+- Exact-head GitHub readback confirmed both 12sp values and regression assertions.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python execution, exact-head CI/build, visual screenshot matrix, TalkBack or device validation claimed.
+- No clock calculation, locale, time-zone, runtime, Clone/profile, Engine, permission, network/VPN or persisted behavior changed.
+
+
+AX. DASHBOARD / ADD APP / SETTINGS / GLOBAL ENVIRONMENT RESPONSIVE SOURCE RECONCILIATION — 2026-12-01
+[I] Exact feature-head source readback reconfirmed Dashboard clock and statistics rows use measured root width, reflow the existing card views on width changes only, and use the 380dp/fontScale 1.25 compact threshold.
+[I] AddAppActivity uses measured ScrollView viewport width for the app grid, retains display width only as an unmeasured fallback, and re-renders the current query after width changes without changing batch-selection/provisioning flow.
+[I] SettingsHub appearance choices reflow from measured RadioGroup width and large-font mode; the three existing RadioButtons and selected AppearanceManager mode are preserved.
+[I] GlobalEnvironmentActivity Save/Reset pairs reflow existing buttons from measured available width/fontScale, while profile/GPS async commits and hook ordering remain as specified.
+[I] No additional production source change was justified in these four areas during this reconciliation.
+- Evidence: DashboardActivity blob 8eea19abcb8f4fa9c9e4a07e606dc66804d9a521; AddAppActivity blob e92ae48b86a55e1bc2dfae2a0db8ebca990f0242; SettingsHubActivity blob 24b18260abe4bfbc5240baa3bb9ba09603a0d12a; GlobalEnvironmentActivity blob 08050728def3fed819cdb4435f0547f4fcc8a33a.
+- Status: SOURCE_READBACK_ONLY. No contract execution, exact-head build, screenshot matrix, TalkBack or physical-device visual validation.
+- No app discovery, selection, provisioning, appearance persistence, profile, Master GPS, CloneStore, Engine, permissions, VPN/network or persisted app-data behavior was modified.
