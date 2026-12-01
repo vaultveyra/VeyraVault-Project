@@ -623,3 +623,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_COLLAPSED_PREVIEW_RTL_OVERLAP_2026-12-01.txt.
 - Evidence: MainActivity blob 030caa3c97e3f227462f35120c7b0b066e19a3f6; contract blob b731a53f8f1e216cde844d20a67beee6a18e4b17; checklist append commit d2ece79016fa260f368f7339e766aa3f2c60ce95.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered RTL/LTR/device validation pending.
+
+
+55. COMPACT SPACE GMS CHIP TYPOGRAPHY — 2026-12-01
+- Set compact Space GMS chip label to 11sp, matching compact count-pill scale.
+- Preserve regular pill default 12sp, compact padding, GMS state colors/logic, async operations, margins and header order.
+- Extend scripts/test_spaces_cards_ui_contract.py.
+- Specification: docs/execution/VEYRAVAULT_SPACES_GMS_CHIP_COMPACT_READABILITY_2026-12-01.txt.
+- Evidence: MainActivity blob 64f3b076500f18cc220c2464b9b81fa160c6e59e; contract blob aac6e07180a013b63cee8c1d850bdd36d8228bd2; checklist append commit f80755d6cead2d46ed78dfb441a0f780aadb1f47.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
