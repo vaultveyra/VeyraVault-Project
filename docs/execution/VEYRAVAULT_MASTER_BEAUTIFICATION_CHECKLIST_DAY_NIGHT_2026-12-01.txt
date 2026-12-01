@@ -1718,3 +1718,14 @@ AZ. ABOUT PAGE SUPPORTING-COPY LINE SPACING — 2026-12-01
 - Evidence: specification final blob ad8dd82c9469f79305a7981083624d10aea37145; AboutActivity source commit 632b47e8fb09ffec20715ddd47ee0a9d5120c8f5 / blob 6efa4e184d7ef3bd3f5f146a0b5cfabef8edba9d; readability contract commit ae5d33d796c9be14f87702cab0542f2e5271b623 / blob 43a4d4d3dffcfafc09adcf5a5321b7d39831a03f.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact source/spec/test readback passed; Python contract execution, exact-head CI/build, rendered About screenshots, TalkBack and physical-device verification remain pending.
 - No CloneStore, registry, Clone identity, profile, account/session, credential/token/cookie, Engine, permission, VPN/network, security, persistence, package identity, signing or workflow-dispatch behavior was changed.
+
+
+
+BA. DASHBOARD GLOBAL PROFILE SUMMARY READABILITY — 2026-12-01
+[I] Source audit found the dynamic Global App Settings summary was 11sp despite carrying meaningful configured/stored-only/unsupported/not-tested field counts.
+[I] Raised only the summary TextView to 12sp and added 2dp line spacing; retained semantic secondary color, existing padding, strings, async loading/error states, ProfileDocumentResolver and count calculation.
+[I] Extended scripts/test_secondary_detail_visual_system_contract.py with scoped assertions for summary size, line spacing, color and padding; existing detail visual contract assertions remain.
+[I] Specification: docs/execution/VEYRAVAULT_DASHBOARD_GLOBAL_PROFILE_SUMMARY_READABILITY_2026-12-01.txt.
+- Evidence: spec final blob a3c7786b33a3eac5eebcafcb724df3dca01d82ea; MainActivity commit 02d6cfd6d3c439880bc283f59079c6e78320d7c9 / blob 7d65b556406dd920e9314f5d962a73767df7d344; contract commit 13848901ce6d1f9f69af641ffe60b81699919baf / blob 110f35ecb24cb8e3fc1bad867ecb9e06126cfe26.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact source/test readback and docs update remain; no Python execution, CI/build, screenshots, TalkBack or device validation claimed.
+- No profile values/resolution/persistence, CloneStore, Engine, permissions, VPN/network, accounts/sessions/security or workflow behavior changed.
