@@ -1,7 +1,7 @@
 VEYRA VAULT — CROSS-SCREEN RTL/LTR RELATIVE SPACING
 Date: 2026-12-01
 Workstream: Phase 2 / Shared visual system, directional copy spacing
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 ## Source-backed findings
 
@@ -52,6 +52,23 @@ The prior Settings-specific RTL task has already converted five additional Setti
 
 ## Work tracking
 
-- SPEC_RECORDED: this specification is committed and fetched back before implementation.
-- NOT STARTED: ten cross-screen production-source and contract changes.
-- NOT VERIFIED: test execution, exact-head build/CI, RTL/LTR screenshots, TalkBack and physical-device validation.
+- SPEC_RECORDED: commit 24d67ed66cc68ed32444f5cefcd2f8ee6b2e32d9; fetched back before implementation.
+- IMPLEMENTED_NOT_VERIFIED: ten cross-screen production call sites now use relative padding; extended source-contract assertions are committed and fetched back.
+- NOT VERIFIED: Python contract execution, exact-head build/CI, RTL/LTR screenshots, TalkBack and physical-device validation have not been performed.
+
+## Implementation record
+
+- MainActivity commit: 17582f4c2711e027986715401075f6a9252fcf73; final blob: dc0d0a2b75dd18f7d4c574c323677d9abf670c22.
+- AddAppActivity commit: 83d3ad048cd9911d1f04f2e508dcc3d935e0d8a7; final blob: e92ae48b86a55e1bc2dfae2a0db8ebca990f0242.
+- BaseActivity commit: d4337014d4a3f48f931c85a71e5661d18db631e3; final blob: 63992f16f92241c9a59e22e57b7d0efa9cf1000e.
+- DashboardActivity commit: 787769851a15b07da1516da4079baf7fb9657e40; final blob: 3169b7be7e85883ad79867bea67202b71e231fc7.
+- AppIconNameActivity commit: 1d25284c1097226af29d8e5a3a47eb69bdba5a55; final blob: 2c6e894f73b8fb5ba43a0b9496417f19b40245f6.
+- ProfileDocumentEditorActivity commit: a81c8a5f6aaf12c0779bbee67f4811b57aaa4340; final blob: f79be73b0ac12e1fea0debe2178109e54645b976.
+- VpnStatusActivity commit: b62a513e108166facc3dedd3884cdb36b7b4ddf2; final blob: d676d3d75a783314a530de232cd5812856675b5a.
+- Extended source-contract commit: c05640ef2b6f4a457895f0bb84ffa1c1188cd895; final test blob: 4dd274588299faba9814ed7f373ed50da66feeaf.
+- Added ten relative-padding locations with original logical dp amounts preserved; symmetric padding and vertical spacing remain unchanged.
+- Added assertions for all ten production locations and adjacent banner, shortcut, launcher, profile help and VPN semantics/actions.
+- Existing five Settings relative-padding assertions remain in the same contract suite.
+- GitHub readback confirmed all production source edits and contract assertions.
+- Status: IMPLEMENTED_NOT_VERIFIED; no test execution, Android build/CI, RTL/LTR screenshots, TalkBack or physical-device validation is claimed.
+- No CloneStore, registry identity, profile, account/session data, credentials, tokens, cookies, media, Engine behavior, permission, VPN/network state, security data or persisted application data was modified.
