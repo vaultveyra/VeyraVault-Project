@@ -1486,3 +1486,14 @@ AH. DASHBOARD RESPONSIVE STATISTICS CARDS — 2026-12-01
 - Evidence: source commit b7ec921df09029b52bfd8824b0e918c7576ca258 (blob fa8bca2f46e38177371757a65ff8f6a281e98dec); contract commit 81e0b220edf7678bb015aecb642cc2cd4f524be7 (blob 1ea8cd82d201e15ce29efa2537019132eb090237).
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/test readback completed; Python contract execution, exact-head CI/build, Day/Night x RTL/LTR screenshots, narrow-width/font-scale rendering, TalkBack and physical-device validation remain pending.
 - No CloneStore, registry identity, profile, session, Engine, permission, VPN/network, or persisted-data behavior changed.
+
+
+AI. SPACES GRID USES ACTUAL APP WINDOW WIDTH — 2026-12-01
+[I] Source-backed issue: MainActivity used display widthPixels for the Spaces clone grid and Clone configuration action grid. In split-screen/freeform windows, display width can exceed the app content window and produce oversized grid cells.
+[I] Added a shared width resolver that uses the measured Spaces ScrollView width, with display metrics only as a pre-measurement fallback. Preserved the clone grid's 68dp inset and action grid's 48dp inset.
+[I] Clone GridLayout explicitly fills its card content width. Existing 112dp minimum tile widths, 5/3 column caps, clone batching, ordering, launch/configuration actions, labels and accessibility descriptions remain unchanged.
+[I] Focused assertions added to scripts/test_secondary_detail_visual_system_contract.py.
+[I] Spec: docs/execution/VEYRAVAULT_SPACES_GRID_WINDOW_WIDTH_2026-12-01.txt.
+- Evidence: source commit c99af218d2687b56efcfb0578cdaa63fed7c9004 (blob b7210c22441426790c0b01f251dd1897efa321f3); contract commit 5446477d4354cbe9af5f3fa6ff3ce292486f4c2e (blob e6020b226e468c67921738a9cb0d2df70129adc5).
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact readback, test execution, Android build/CI, split-screen screenshots, locale/theme/font-scale matrix, TalkBack and physical-device validation remain pending.
+- No CloneStore, registry identity, profile, session, Engine, permission, VPN/network or persisted-data behavior changed.
