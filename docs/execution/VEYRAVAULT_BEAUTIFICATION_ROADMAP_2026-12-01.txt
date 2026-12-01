@@ -456,3 +456,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Evidence: source commit 6ae787105b22447e560b0200929c7b4bf91c8c24; contract commit 88f5977fc171d38872769899d5b51852de08c7a7; checklist append commit a8e9b017f9ff3154b687c978aa2f5e69207c6a7d; implementation record effbe2a6d70aeff2913d6702634504ec8b7e3dac.
 - Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, split-screen screenshots, TalkBack or physical-device validation is claimed.
 - Dashboard data, CloneStore, profiles, Engine, permissions, VPN/network state and persisted application data remain unchanged.
+
+
+
+37. PROFILE EDITOR / SECURITY LOCK / GLOBAL PROFILE FORM RESPONSIVENESS — 2026-12-01
+- PHASE 2 / Detail forms: ProfileDocumentEditorActivity now uses BaseActivity.populateResponsiveHeaderActions for its language/quick-lock pair, replacing the fixed horizontal manual construction.
+- SecurityLockActivity PatternLockView keeps the old screen-width value only as an initial fallback and then sizes the same square view from measured security-card content width, max 320dp, on width changes only.
+- GlobalEnvironmentActivity Save Global default / Reset to Safe Default buttons preserve their existing instances and listeners; stack full-width at measured usable width <=360dp or fontScale >=1.25, otherwise retain equal-weight horizontal layout.
+- Extend Profile Editor and Settings/detail visual source contracts for helper use, measured Pattern size, and Global action-row reflow.
+- Preserve profile/credential behavior, Clone identity, lazy field materialization, authentication, PIN/Pattern worker and lockout, timeout and Device Admin.
+- Specification: docs/execution/VEYRAVAULT_DETAIL_FORMS_RESPONSIVE_CONTROLS_2026-12-01.txt.
+- Evidence: ProfileDocumentEditorActivity 4de67a502d5be19ab00eaaec4f4ea2b7da7b2b11; SecurityLockActivity bddf759fbab274be409d7267b377858ad9bdc1b8; GlobalEnvironmentActivity c3ecb3b791bba3d6cfc38213a41660295e1e5def; profile contract 913ec8510abbb2f18e64f89c503529e0b63df177; visual contract c90d02f260872c8aaf8f8155f78d65dcd07b6b09; checklist append 993a4bd1a15691b5703ec252d5bab6212708f691; implementation record c53510a49780843fb3c71cc0af41dad8f8c22240.
+- Status: IMPLEMENTED_NOT_VERIFIED. No test execution, exact-head Android build/CI, responsive screenshots, TalkBack or physical-device validation is claimed.
+- Runtime persistence, CloneStore, Engine, permissions, VPN/network, credentials and app data remain unchanged.
