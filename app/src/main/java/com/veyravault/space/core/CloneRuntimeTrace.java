@@ -40,11 +40,21 @@ public final class CloneRuntimeTrace {
 
     public static void record(Event event, String packageName, String processName,
                               int virtualUserId, String outcome) {
+        record(event, packageName, processName, virtualUserId, null, outcome);
+    }
+
+    /**
+     * Records target-process identity separately from the host :pN worker identity.
+     * The optional host field is diagnostic only and is never used for authorization.
+     */
+    public static void record(Event event, String packageName, String processName,
+                              int virtualUserId, String hostProcessName, String outcome) {
         if (event == null) return;
-        StringBuilder line = new StringBuilder(160);
+        StringBuilder line = new StringBuilder(192);
         line.append("event=").append(event.name());
         append(line, "package", packageName);
         append(line, "process", processName);
+        append(line, "hostProcess", hostProcessName);
         if (virtualUserId >= 0) {
             line.append(" userId=").append(virtualUserId);
         }
