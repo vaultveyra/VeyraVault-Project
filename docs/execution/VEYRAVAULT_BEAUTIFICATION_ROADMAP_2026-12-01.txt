@@ -687,3 +687,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_RESPONSIVE_GRID_CONTRACT_ALIGNMENT_2026-12-01.txt.
 - Evidence: spec commit e759ab7dd896cac9b71092a46100c402a1f2978a / blob 70394c56f42bb740773826b3631b7d7fe5e4b008; test commit d29afe6f8bdd49b336e6fe7dae616158232650b8 / blob 9756ffaa3903ff928fb3a874bdc850c6851984af; checklist commit d022e6c4f433a28ca69a5b1f4c4b3f0d803fe8e7.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation pending.
+
+
+62. CLONE CONFIGURATION SHEET UI CONTRACT COVERAGE — 2026-12-01
+- Add contract assertions for the scrollable, rounded Clone configuration BottomSheetDialog and its spacing.
+- Verify 48dp location action target; responsive 1–3 columns based on 112dp minimum tile width; 104dp minimum action tile; 54dp icon surface; 36dp label minimum; localized content description and warning semantics.
+- Production source and Clone operation callbacks remain unchanged.
+- Specification: docs/execution/VEYRAVAULT_CLONE_CONFIG_SHEET_UI_CONTRACT_2026-12-01.txt.
+- Evidence: spec commit 653b56810e7e0f102d8943c094347acf6945f91d / blob b2d4e4351dc5eb470afdad67cd1fd40748b862e0; final test blob c48386fcccaad501fd3850aedad26c00d6752b4a; checklist commit 8ce2558e20636f70ae4417cd23875fd052d46459.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation pending.
