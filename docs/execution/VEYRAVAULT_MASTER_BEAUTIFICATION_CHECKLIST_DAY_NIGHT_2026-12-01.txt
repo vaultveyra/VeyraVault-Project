@@ -785,7 +785,7 @@ Safety: no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens
 X.18 PROCESS-MANAGER LOCK OWNERSHIP / CALLBACK BOUNDARY — SOURCE REVIEW — 2026-12-01
 [S] startProcessLocked reads ApplicationInfo before mProcessLock; inspected getAppId reads mPackages without acquiring its monitor.
 [S] findProcessRecord/getPackageProcessAsUser hold mProcessMap while calling unsynchronized getAppId; no reverse lock acquisition is established by this alone.
-[S] mPidsSelfLocked mutations occur under mProcessLock in start/death/kill paths, while findProcessByPid separately synchronizes mPidsSelfLocked; consistent monitor ownership is not established.
+[S] Corrected inventory: killAllByPackageName nests mProcessLock -> mPidsSelfLocked; startProcessLocked add/failed-init remove, onProcessDie remove and killPackageAsUser remove use mProcessLock without mPidsSelfLocked; findProcessByPid uses mPidsSelfLocked alone.
 [S] onProcessDie calls NotificationManager-backed deletePackageNotification while mProcessLock is held; callback/re-entry cycle is unproven.
 [S] Settings.scanPackage -> updatePackageLP -> killAllByPackageName gives another mPackages -> mProcessLock call path.
 [~] Stage 8.46 section 33 records the source evidence, unknowns, and safety boundaries.
@@ -796,3 +796,17 @@ X.18 PROCESS-MANAGER LOCK OWNERSHIP / CALLBACK BOUNDARY — SOURCE REVIEW — 20
 [ ] Keep package-manager lock correction separate; no lifecycle/lock patch until a reviewed design and tests exist.
 Status: SOURCE_REVIEWED; runtime race/deadlock NOT VERIFIED.
 Safety: no production lock/lifecycle changes; no Engine source, CloneStore, IDs/reservations, sessions/accounts/tokens/cookies/app data or main changes. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+
+X.19 STAGE 8.52 EXACT PID-LIST / PROCESS-MAP MONITOR INVENTORY
+[S] Corrected X.18 wording: killAllByPackageName explicitly nests mProcessLock -> mPidsSelfLocked; startProcessLocked add/remove, onProcessDie remove and killPackageAsUser remove do not take mPidsSelfLocked; findProcessByPid does.
+[S] startProcessLocked holds mProcessLock across ProviderCall.callSafely, Binder getActivityThread, DeathRecipient registration and createProc.
+[S] onProcessDie holds mProcessLock across ProcessRecord.kill, removeProc and NotificationManager-backed notification cleanup.
+[S] Pinned mProcessMap access uses inconsistent monitor regimes; Stage 8.48 transform synchronizes selected death/bulk cleanup through composite-key identity-guard helper, not all accessors.
+[S] Settings.scanPackage -> updatePackageLP -> killAllByPackageName establishes observed mPackages -> mProcessLock -> mPidsSelfLocked order.
+[ ] Add fail-closed read-only inventory audit for every PID-list mutator and prepared-workspace transformation.
+[ ] Add bounded synthetic concurrent add/remove/find tests with cleanup.
+[ ] Audit every mProcessLock external/Binder/platform callout and all process-map accessors/callers.
+[ ] Define and review one lock ownership/order contract before any production correction.
+Status: SOURCE_REVIEWED; runtime race/deadlock NOT VERIFIED; no production lock changes.
