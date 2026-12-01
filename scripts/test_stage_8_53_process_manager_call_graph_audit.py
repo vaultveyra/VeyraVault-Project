@@ -44,6 +44,9 @@ ACCOUNT_PATH = Path(
     "Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/"
     "BAccountManagerService.java"
 )
+PROCESS_RECORD_PATH = Path(
+    "Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java"
+)
 
 PROCESS_FIXTURE = """class BProcessManagerService {
     private final Map<Integer, Map<String, ProcessRecord>> mProcessMap = new HashMap<>();
@@ -110,6 +113,10 @@ PROCESS_FIXTURE = """class BProcessManagerService {
 
     private void attachClientL(final ProcessRecord app, final IBinder appThread) {
         IBActivityThread activityThread = IBActivityThread.Stub.asInterface(appThread);
+        if (activityThread == null) {
+            app.kill();
+            return;
+        }
         appThread.linkToDeath(new IBinder.DeathRecipient() {
             public void binderDied() { onProcessDie(app); }
         }, 0);
@@ -165,6 +172,7 @@ PROCESS_FIXTURE = """class BProcessManagerService {
                 int appId = BPackageManagerService.get().getAppId(packageName);
                 for (ProcessRecord processRecord : mPidsSelfLocked) {
                     removeProcessRecordFromMapLocked(processRecord);
+                    processRecord.kill();
                 }
             }
         }
@@ -201,9 +209,17 @@ PROCESS_FIXTURE = """class BProcessManagerService {
         return null;
     }
 
-    private void createProc(ProcessRecord record) {}
-    private void removeProc(ProcessRecord record) {}
-    private int getPid(Context context, String processName) { return 1; }
+    private static void createProc(ProcessRecord record) {
+        File cmdline = new File(BEnvironment.getProcDir(record.bpid), "cmdline");
+        FileUtils.writeToFile(record.processName.getBytes(), cmdline);
+    }
+    private static void removeProc(ProcessRecord record) {
+        FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));
+    }
+    public static int getPid(Context context, String processName) {
+        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        return manager.getRunningAppProcesses().size();
+    }
 }
 """
 
@@ -322,6 +338,13 @@ ACTIVE_FIXTURE = """class ActiveServices {
 """
 
 NOTIFICATION_FIXTURE = """class BNotificationManagerService {
+    public void deletePackageNotification(String packageName, int userId) {
+        NotificationRecord notificationRecord = getNotificationRecord(packageName, userId);
+        mRealNotificationManager.deleteNotificationChannelGroup(blackGroupId);
+        mRealNotificationManager.deleteNotificationChannel(blackChannelId);
+        mRealNotificationManager.cancel(id);
+        removeNotificationRecord(packageName, userId);
+    }
     public NotificationChannel getNotificationChannel(String channelId, int userId) throws RemoteException {
         return BProcessManagerService.get().findProcessByPid(getCallingPid()).channel;
     }
@@ -346,6 +369,19 @@ NOTIFICATION_FIXTURE = """class BNotificationManagerService {
 }
 """
 
+PROCESS_RECORD_FIXTURE = """class ProcessRecord {
+    int pid;
+    public void kill() {
+        if (pid > 0) {
+            try {
+                Process.killProcess(pid);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+}
+"""
+
 ACCOUNT_FIXTURE = """class BAccountManagerService {
     private String getCallingPackageName() {
         ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
@@ -363,6 +399,7 @@ FIXTURES = {
     ACTIVE_PATH: ACTIVE_FIXTURE,
     NOTIFICATION_PATH: NOTIFICATION_FIXTURE,
     ACCOUNT_PATH: ACCOUNT_FIXTURE,
+    PROCESS_RECORD_PATH: PROCESS_RECORD_FIXTURE,
 }
 
 
@@ -455,6 +492,28 @@ class ProcessManagerCallGraphAuditTests(unittest.TestCase):
         )
         self.write(PACKAGE_PATH, changed)
         with self.assertRaisesRegex(RuntimeError, "getAppId gained an mPackages monitor"):
+            self.audit()
+
+
+    def test_unreviewed_additional_process_kill_call_fails_closed(self):
+        changed = self.read(PROCESS_PATH).replace(
+            "            int appId = BPackageManagerService.get().getAppId(packageName);",
+            "            int appId = BPackageManagerService.get().getAppId(packageName);\\n"
+            "            record.kill();",
+            1,
+        )
+        self.write(PROCESS_PATH, changed)
+        with self.assertRaisesRegex(RuntimeError, "ProcessRecord.kill call inventory changed"):
+            self.audit()
+
+    def test_process_record_kill_boundary_signature_drift_fails_closed(self):
+        changed = self.read(PROCESS_RECORD_PATH).replace(
+            "public void kill()",
+            "public void stop()",
+            1,
+        )
+        self.write(PROCESS_RECORD_PATH, changed)
+        with self.assertRaisesRegex(RuntimeError, "signature missing or duplicated"):
             self.audit()
 
     def test_unreviewed_provider_boundary_inside_process_lock_fails_closed(self):
