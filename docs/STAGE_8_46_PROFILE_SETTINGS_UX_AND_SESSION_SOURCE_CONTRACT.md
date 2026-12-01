@@ -857,3 +857,15 @@ Pinned upstream: `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820`
 - Next: add a fail-closed read-only source audit over every exact list mutator and the prepared-workspace transform; add bounded synthetic tests for concurrent add/remove/find; then review all `mProcessLock` callouts and process-map accessors.
 
 Status: SOURCE_REVIEWED; no production code changed; runtime behavior NOT VERIFIED.
+
+
+### Stage 8.52 implementation record — PID-list source inventory guard
+
+- Corrected the earlier section 33 wording: pinned `killAllByPackageName` does explicitly nest `mPidsSelfLocked` inside `mProcessLock`; the unsynchronized list writes are specifically in `startProcessLocked` add/failed-init remove, `onProcessDie` remove, and `killPackageAsUser` remove. `findProcessByPid` synchronizes on the list monitor.
+- Added `audit_process_manager_pid_list_lock_ownership(workspace)` to `scripts/prepare_workspace.py`, invoked after the ephemeral Stage 8.48 process-map cleanup transform. It extracts the five exact methods, verifies the observed lock contexts, and counts every direct list mutator to fail closed on new/unreviewed write sites.
+- Added `scripts/test_stage_8_52_process_manager_pid_lock_audit.py` with six positive/negative source fixtures: read-only pass, moved mutation, missing nested list monitor, missing reader monitor, unexpected new writer, and signature drift.
+- Added the test to `.github/workflows/build-and-audit.yml`.
+- Re-read the modified preparation script, test file and workflow from GitHub; verified the audit invocation, six test cases and CI step are present. This is GitHub source readback only.
+- Tests have NOT been executed. No runtime race, deadlock, data-corruption result or lock correction is claimed.
+- The audit deliberately records the current mismatched monitor contexts; it does not certify them as safe and does not change pinned Engine behavior. A separate lock-ownership design and lifecycle/callback review are still required before correction.
+- No pinned Engine source, generated code, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data, APK state or `main` branch was modified. PR #4 remains OPEN + DRAFT + UNMERGED with base `main`.
