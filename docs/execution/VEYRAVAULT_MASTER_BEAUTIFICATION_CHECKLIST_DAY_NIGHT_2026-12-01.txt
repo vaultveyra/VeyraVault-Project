@@ -636,6 +636,7 @@ X.10 BUILD-TIME PROCESS-MAP CLEANUP HARDENING — SPECIFICATION APPROVED — 202
 [I] ProcessRecord.buid / AppConfig.buid remain appId; killPackageAsUser remains unchanged; upstream checkout and lifecycle behavior are untouched.
 [I] Added scripts/test_stage_8_48_worker_process_map_cleanup.py with user 0/nonzero key, identity guard, cleanup call-site, idempotency and fail-closed fixture assertions.
 [I] Added Stage 8.48 test to .github/workflows/build-and-audit.yml and source-pin ordering assertion to scripts/test_stage_8_20_engine_source_pin.py.
+[S] Exact GitHub readback passed for workspace patch, both test scripts, workflow wiring, Stage 8.46 implementation record and this checklist.
 [ ] Execute Stage 8.48 regression test and Stage 8.20 source-pin contract.
 [ ] Run full workflow/build on exact HEAD and inspect all results.
 [ ] Runtime prove process-death cleanup and restart behavior for nonzero user; separately investigate pre-death Binder race.
