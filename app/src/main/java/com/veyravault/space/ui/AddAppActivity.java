@@ -127,15 +127,8 @@ public class AddAppActivity extends BaseActivity {
 
         // These are the same locale and authenticated quick-lock actions used elsewhere.
         LinearLayout utilityRow = new LinearLayout(this);
-        utilityRow.setOrientation(LinearLayout.HORIZONTAL);
-        utilityRow.setGravity(Gravity.CENTER_VERTICAL);
         utilityRow.setPadding(dp(16), dp(6), dp(16), dp(12));
-        utilityRow.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams lockControlParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
-        lockControlParams.setMarginStart(dp(8));
-        utilityRow.addView(createQuickLockControl(fa), lockControlParams);
+        populateResponsiveHeaderActions(utilityRow, fa);
         root.addView(utilityRow);
 
         LinearLayout titleRow = new LinearLayout(this);
