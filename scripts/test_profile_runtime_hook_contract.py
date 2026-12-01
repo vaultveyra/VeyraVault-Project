@@ -100,7 +100,20 @@ assert "fallback.longitude = Double.valueOf(-74.0060d)" in applier
 assert "safeFallbackNeverUsesHostLocaleOrTimeZone" in instrumentation
 assert "nextCloneBindStartsFromSafeDefaultsWithoutHostOrPreviousCloneLeakage" in instrumentation
 assert "packageName.equals(appContext.getPackageName())" in callback
-assert "Resources.getSystem().getConfiguration().locale" in applier
+# Locale readback is API-aware: API 24+ uses LocaleList primary entry,
+# while API 21-23 retain the deprecated field only inside a guarded fallback.
+assert "static Locale readPrimaryLocale(Configuration configuration)" in applier
+assert "if (Build.VERSION.SDK_INT >= 24)" in applier
+assert "configuration.getLocales()" in applier
+assert "locales == null || locales.isEmpty() ? null : locales.get(0)" in applier
+assert "return configuration.locale;" in applier
+assert "readPrimaryLocale(configuration)" in applier
+assert "readPrimaryLocale(Resources.getSystem().getConfiguration())" in applier
+assert "Resources.getSystem().getConfiguration().locale" not in applier
+assert "primaryLocaleReadbackUsesVersionCompatibleConfigurationAccessor" in instrumentation
+assert "Build.VERSION.SDK_INT >= 24" in instrumentation
+assert "ProfileRuntimeApplier.readPrimaryLocale(configuration)" in instrumentation
+assert "minSdkVersion 21" in Path("app/build.gradle").read_text(encoding="utf-8")
 assert "ContentResolver().call" in client
 assert "Locale.setDefault(locale)" in applier
 assert "TimeZone.setDefault(TimeZone.getTimeZone(profile.timeZoneId))" in applier
@@ -123,3 +136,4 @@ print("Runtime Provider authenticates virtual callers by Engine PID, package, us
 print("Readback status is fingerprinted against effective Typed+Legacy Locale/Time Zone: PASS")
 print("Per-Clone runtime readback freshness follows effective Locale/Time Zone values: PASS")
 print("Process-scoped locale/time-zone application contract: PASS")
+print("API 21–23 legacy locale fallback and API 24+ LocaleList readback contract: PASS")
