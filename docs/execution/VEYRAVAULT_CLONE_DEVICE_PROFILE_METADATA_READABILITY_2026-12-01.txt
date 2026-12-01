@@ -1,0 +1,30 @@
+VEYRA VAULT — CLONE DEVICE PROFILE METADATA READABILITY
+Date: 2026-12-01
+Scope: MainActivity Clone configuration sheet's saved device-profile metadata TextView only.
+Target branch: feat/veyra-vault-product-foundation
+Governance: PR #4 remains open, Draft, unmerged, based on main.
+
+1. FINDING
+In showCloneConfigBottomSheet, when a Clone has customDeviceEnabled and a non-empty deviceModel, devSub displays the saved device brand/model as meaningful configuration metadata. It currently uses 11sp. The adjacent location metadata uses 12sp. The saved profile label is important for understanding the effective per-Clone configuration.
+
+2. REQUIREMENT
+- Increase only devSub from 11sp to 12sp.
+- Keep its existing semantic success color and exact localized text/value composition.
+- Add 2dp extra line spacing via devSub.setLineSpacing(dp(2), 1f) to support wrapping on narrow screens.
+- Preserve conditional visibility, brand/model values, infoCol placement, Clone identity and all sheet actions.
+- Extend scripts/test_spaces_premium_design_contract.py with scoped assertions for the device metadata size, color, line spacing, text and condition.
+- Keep decorative/secondary 11sp brand tagline unchanged.
+
+3. ACCEPTANCE
+- Saved device metadata is 12sp and has 2dp added line spacing.
+- Existing condition customDeviceEnabled && !item.deviceModel.isEmpty() is unchanged.
+- Text remains localized prefix plus item.deviceBrand and item.deviceModel.
+- Semantic success color and existing layout/parent remain unchanged.
+- Existing Spaces premium design contract assertions all remain.
+
+4. SAFETY
+No changes to CloneStore, Clone registry, Clone identity, profile values, resolver precedence, accounts, credentials, sessions, tokens, cookies, media, Engine, permissions, VPN/network, persistence, app package, signing or workflow dispatch. No runtime/device/CI/test success claims absent evidence.
+
+5. EXECUTION
+Spec-first; fetch this specification back before implementation; update source and test; update master checklist and roadmap; fetch final exact-head files.
+Status: SPEC_RECORDED_PENDING_IMPLEMENTATION
