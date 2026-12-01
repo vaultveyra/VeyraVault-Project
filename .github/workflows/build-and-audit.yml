@@ -131,6 +131,9 @@ jobs:
 
       - name: Test VeyraVault premium Spaces design contract
         run: python3 scripts/test_spaces_premium_design_contract.py
+
+      - name: Test truthful VPN status observation contract
+        run: python3 scripts/test_vpn_status_truthfulness_contract.py
       - name: Test Spaces cards UI contract
         run: python3 scripts/test_spaces_cards_ui_contract.py
       - name: Test Dashboard clocks and device info contract
