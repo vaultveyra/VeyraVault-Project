@@ -269,3 +269,41 @@ assert "warning ? UiPalette.errorSurface(this) : UiPalette.surfaceElevated(this)
 assert "warning ? UiPalette.error(this) : UiPalette.border(this)" in action_block
 assert "warning ? UiPalette.warningSurface(this) : UiPalette.accentSurface(this)" in action_block
 print("PASS: Clone configuration sheet preserves scrollability, responsive action sizing, accessible targets and warning semantics.")
+
+# Destructive Clone actions: bilingual consequence warnings and explicit cancel/confirm controls.
+clear_start = source.index("    private void confirmClearCloneData(")
+clear_end = source.index("    private void confirmUninstallClone(", clear_start)
+clear_dialog = source[clear_start:clear_end]
+assert '.setTitle(fa ? "پاک‌سازی دائمی داده‌های Clone؟" : "Permanently clear Clone data?")' in clear_dialog
+assert "این عملیات قابل بازگشت نیست." in clear_dialog
+assert "This action cannot be undone." in clear_dialog
+assert '.setNegativeButton(fa ? "انصراف" : "Cancel", null)' in clear_dialog
+assert '.setPositiveButton(fa ? "پاک‌سازی داده‌ها" : "Clear Clone data"' in clear_dialog
+assert "Engine.clearCloneData(item.packageName, item.userId)" in clear_dialog
+assert "EngineOperationQueue.submit(" in clear_dialog
+
+uninstall_start = source.index("    private void confirmUninstallClone(")
+uninstall_end = source.index("    private void confirmBatchUninstall(", uninstall_start)
+uninstall_dialog = source[uninstall_start:uninstall_end]
+assert '.setTitle(fa ? "حذف دائمی Clone؟" : "Permanently uninstall this Clone?")' in uninstall_dialog
+assert "این عملیات قابل بازگشت نیست؛" in uninstall_dialog
+assert "This cannot be undone;" in uninstall_dialog
+assert '.setNegativeButton(fa ? "انصراف" : "Cancel", null)' in uninstall_dialog
+assert '.setPositiveButton(fa ? "حذف Clone" : "Uninstall Clone"' in uninstall_dialog
+assert "Engine.uninstallClone(item.packageName, item.userId)" in uninstall_dialog
+assert "repository.removeClone(item.packageName, item.userId" in uninstall_dialog
+
+batch_start = source.index("    private void confirmBatchUninstall(")
+batch_end = source.index("    private TextView makePillChip(", batch_start)
+batch_dialog = source[batch_start:batch_end]
+assert "final int selectedCount" in batch_dialog
+assert "if (!checked[i]) continue;" in batch_dialog
+assert '.append(fa ? "فضای " : "Space ")' in batch_dialog
+assert '"تأیید نهایی حذف گروهی"' in batch_dialog
+assert '"Final confirmation for batch uninstall"' in batch_dialog
+assert "این عملیات قابل بازگشت نیست." in batch_dialog
+assert "This action cannot be undone." in batch_dialog
+assert '.setNegativeButton(fa ? "انصراف" : "Cancel", null)' in batch_dialog
+assert '.setPositiveButton(fa ? "تأیید حذف همه" : "Confirm uninstall"' in batch_dialog
+assert "runBatchUninstall(all, checked, 0, new int[]{0, 0, 0});" in batch_dialog
+print("PASS: Destructive Clone dialogs preserve bilingual warnings, explicit cancel/confirm controls and existing Engine/registry callbacks.")
