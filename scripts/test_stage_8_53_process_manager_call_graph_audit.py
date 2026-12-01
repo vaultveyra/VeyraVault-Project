@@ -498,7 +498,7 @@ class ProcessManagerCallGraphAuditTests(unittest.TestCase):
     def test_unreviewed_additional_process_kill_call_fails_closed(self):
         changed = self.read(PROCESS_PATH).replace(
             "            int appId = BPackageManagerService.get().getAppId(packageName);",
-            "            int appId = BPackageManagerService.get().getAppId(packageName);\\n"
+            "            int appId = BPackageManagerService.get().getAppId(packageName);\n"
             "            record.kill();",
             1,
         )
