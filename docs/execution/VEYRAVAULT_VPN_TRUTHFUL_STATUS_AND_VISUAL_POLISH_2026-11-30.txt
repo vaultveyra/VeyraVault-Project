@@ -1,0 +1,68 @@
+54.0.64 IMPLEMENTATION SPEC — VPN PAGE TRUTHFUL THREE-STATE STATUS + VISUAL FAMILY
+Date: 2026-11-30
+Status: SPEC_RECORDED. No source edits until this specification and project index/decision/checklist are updated and read back.
+
+USER INTENT
+Continue the product-wide visual redesign with a VPN page that belongs to the VeyraVault visual family while displaying only evidence Android actually provides. A premium design must never imply that VeyraVault owns or operates a VPN tunnel when it does not.
+
+SOURCE FINDINGS
+- VpnStatusActivity already uses the canonical shield, theme-aware semantic palette, shared language/quick-lock actions and five-item bottom navigation.
+- Header shield is 48x50dp, unlike the 42x46dp brand frame used by Dashboard, Spaces and the newly aligned Add page.
+- Capability info uses android.R.drawable.ic_dialog_info rather than a VeyraVault bundled vector.
+- readSystemVpnActive currently returns false on API below 23, when ConnectivityManager is null, or after SecurityException. These cases are not evidence of an inactive VPN and must not be presented as a verified negative.
+- There is no dedicated VPN truthfulness source-contract test in scripts.
+
+BOUNDED SCOPE
+1. app/src/main/java/com/veyravault/space/ui/VpnStatusActivity.java
+2. app/src/main/res/drawable/ic_vv_info.xml (new local vector)
+3. scripts/test_vpn_status_truthfulness_contract.py (new source-contract test)
+
+EXACT UI / BEHAVIOR
+A. Three-state truthful status:
+- Introduce an explicit internal state: ACTIVE, INACTIVE, UNKNOWN.
+- API below the currently supported VPN-observation threshold (23) returns UNKNOWN, not INACTIVE.
+- Missing ConnectivityManager, missing network snapshot, no readable capability snapshots, or SecurityException returns UNKNOWN.
+- Return ACTIVE only when Android exposes at least one NetworkCapabilities with TRANSPORT_VPN.
+- Return INACTIVE only after a readable snapshot with at least one capabilities record and no VPN transport is observed.
+- No connect/disconnect button, no fake provider/server list, no VeyraVault-owned tunnel claim and no network settings mutation.
+
+B. State presentation:
+- ACTIVE: success semantic tint, clear Android-observed VPN transport wording.
+- INACTIVE: restrained accent semantic tint, clear no-active-system-VPN wording.
+- UNKNOWN: warning semantic tint, explicit unavailable/unsupported wording and explanation that this is not proof of inactivity.
+- Localized Persian/English titles and descriptions.
+- Preserve the explanatory capability card that says the app does not currently implement a dedicated VeyraVault VPN service/server inventory/connect-disconnect flow.
+
+C. Visual family:
+- Align canonical brand shield frame to 42x46dp.
+- Replace Android system info drawable with new bundled 24dp ic_vv_info vector, tinted using UiPalette.accent.
+- Keep existing wave header, semantic card surface, typography, spacing and five-item bottom navigation.
+- Ensure all text remains readable in Light/Dark and Persian RTL/English LTR.
+
+ARCHITECTURE / SAFETY
+- Only ConnectivityManager read-only observation is used; no settings, route, DNS, proxy, firewall, socket or tunnel mutation.
+- No profile, clone, Engine, reservation, account, credential, session, token, cookie, app-data, preference or manifest changes.
+- Keep all work on feat/veyra-vault-product-foundation. PR #4 stays OPEN + DRAFT + UNMERGED, base main. main untouched.
+- No network images, fonts, dependencies, expensive animations or main-thread I/O.
+- Do not claim all VPN states can be observed on all Android versions; UNKNOWN is a valid honest result.
+
+ACCEPTANCE
+1. No path reports INACTIVE solely because API is below 23 or service/snapshot/capabilities are unavailable.
+2. ACTIVE requires explicit TRANSPORT_VPN evidence.
+3. INACTIVE requires at least one readable capabilities snapshot and no VPN transport.
+4. UNKNOWN is rendered with warning semantics and localized explanation.
+5. The screen still truthfully states VeyraVault does not own/offer an implemented VPN service.
+6. Header shield is 42x46dp; info icon uses bundled ic_vv_info vector; shared quick-lock/language and five-item nav remain.
+7. New source-contract test checks all three states, API gate, fail-unknown behavior, evidence requirements, truthful copy, brand size and bundled info vector.
+8. Android build/instrumentation, API 21/27, Light/Dark + RTL/LTR screenshot review and physical device checks are separately tracked.
+9. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched; no user data modified.
+
+TEST PLAN
+- Add scripts/test_vpn_status_truthfulness_contract.py.
+- Run the new VPN contract and all existing Python source contracts.
+- Run exact-head Android build/instrumentation and API 21/27 when CI is available.
+- Review ACTIVE/INACTIVE/UNKNOWN rendering in Persian RTL / English LTR and Light/Dark.
+- Confirm API 21/22 yields UNKNOWN rather than false INACTIVE.
+
+ROLLBACK
+Revert only VpnStatusActivity state presentation, info vector asset and the new source-contract test. Do not change network settings, user data, profiles, clones or Engine state.
