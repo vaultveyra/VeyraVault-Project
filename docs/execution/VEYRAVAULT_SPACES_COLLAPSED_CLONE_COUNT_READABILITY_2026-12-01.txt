@@ -1,0 +1,37 @@
+VEYRAVAULT SPACES COLLAPSED CLONE COUNT READABILITY — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Improve legibility of the clone-count pill in compact/collapsed Space headers while preserving the responsive header layout and all Space behavior.
+
+Observed source condition
+- MainActivity.buildSpaceCard creates countPill only when the Space is collapsed and has Clone entries.
+- In compactHeader mode the count pill is reduced to 10sp with 6dp horizontal and 4dp vertical padding.
+- Expanded/wide rendering uses the shared makePillChip default 12sp.
+- Preview icons, count value and header interactions are independent of this typography setting.
+
+Requirement
+- Change only compact countPill text size from 10sp to 11sp.
+- Preserve 6dp horizontal and 4dp vertical compact padding.
+- Preserve shared default 12sp in non-compact rendering.
+- Preserve clones.size() + "+" text, visibility condition, margins, preview icon count/size/overlap, header weight, GMS chip, Space number/title and collapse state.
+
+Constraints / non-goals
+- Do not change CloneStore, Clone identity, clone counts, packageName, userId, profile values, Engine behavior, launch orchestration, persistence, accounts, credentials, sessions, tokens, cookies, media, permissions, VPN/network or security behavior.
+- Do not alter Space card padding/elevation, header spacing, icon preview or GMS appearance.
+- Do not change global typography or other screens.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches, or dispatch workflows manually.
+- PR #4 must remain open, Draft and unmerged.
+
+Acceptance criteria
+1. buildSpaceCard compact countPill uses 11sp and retains 6dp horizontal / 4dp vertical padding.
+2. Count expression, collapsed/non-empty guard, preview icons, margins and parent weight remain unchanged.
+3. Space header collapse/expand, GMS chip and title behavior remain unchanged.
+4. Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+5. Update the master beautification checklist and roadmap with unique identifiers BF and 50; preserve historical entries.
+6. Read back the spec before implementation and all changed files at the final exact feature-branch HEAD.
+7. Keep status IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are evidenced.
+
+Validation boundary
+Source readback does not constitute a test execution or visual/device verification.
