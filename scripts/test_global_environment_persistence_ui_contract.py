@@ -79,3 +79,24 @@ assert "if (settings.localeTag != null) out.put" in profile_store, \
     "Partial Global profile saves must preserve unspecified sibling fields"
 
 print("PASS: Global metadata/location persistence remains safe; independent Global Locale/Time Zone defaults use validated async field-level save/reset and preserve clone overrides.")
+
+
+# Global Locale and Time Zone fields share the page's theme-aware input treatment.
+field_builder_start = source.index("private View buildGlobalProfileField(boolean locale)")
+field_builder_end = source.index("private void setGlobalProfileControlsEnabled", field_builder_start)
+global_field_builder = source[field_builder_start:field_builder_end]
+assert global_field_builder.count("styleEnvironmentInput(input);") == 1, \
+    "Locale and Time Zone must share one input-style call site in their common builder"
+assert "buildGlobalProfileField(true)" in source
+assert "buildGlobalProfileField(false)" in source
+assert global_field_builder.index("input.setHint(locale ?") < global_field_builder.index("styleEnvironmentInput(input);")
+assert global_field_builder.index("styleEnvironmentInput(input);") < global_field_builder.index("card.addView(input);")
+assert "private void styleEnvironmentInput(EditText input)" in source
+assert "UiPalette.textPrimary(this)" in source[source.index("private void styleEnvironmentInput(EditText input)"):source.index("private LinearLayout.LayoutParams environmentInputParams")]
+assert "UiPalette.surfaceSecondary(this)" in source[source.index("private void styleEnvironmentInput(EditText input)"):source.index("private LinearLayout.LayoutParams environmentInputParams")]
+assert "globalLocaleEt = input;" in global_field_builder
+assert "globalTimeZoneEt = input;" in global_field_builder
+assert "saveGlobalLocaleButton = save;" in global_field_builder
+assert "resetGlobalLocaleButton = reset;" in global_field_builder
+assert "saveGlobalTimeZoneButton = save;" in global_field_builder
+assert "resetGlobalTimeZoneButton = reset;" in global_field_builder
