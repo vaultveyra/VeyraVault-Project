@@ -1,7 +1,7 @@
 VEY RAVAULT PROFILE FIELD HELP DIALOG READABILITY — 2026-12-01
 ITEM 74 — SPECIFICATION FIRST
 
-Initial status: NOT STARTED.
+Status: IMPLEMENTED_NOT_VERIFIED. Specification was committed and read back before implementation.
 
 Purpose
 Improve the readability, scrolling behavior and accessibility of the Profile Field Help dialog while preserving every existing field explanation and diagnostic detail.
@@ -34,4 +34,11 @@ Acceptance criteria
 - Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, scroll interaction, TalkBack and physical-device validation.
 
 Implementation record
-NOT STARTED.
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java — commit be8a1c0547363b9fe5a51edcc26a0ff88f00c717.
+- Contract: scripts/test_profile_document_editor_contract.py — commit 436cae53bab5c2cec7d435ec5a0709200c652890 (includes final cleanup of a redundant assertion).
+- Preserved every existing diagnostic detail row and ordering, including effective value/source/status/capability/validation/key/adapter/API/privacy/readback/limitation/editability and Clone/Global scope.
+- Replaced default message body with a bounded ScrollView and semantic secondary-surface TextView body.
+- Body uses 13sp primary text, 1.15 line spacing plus 3dp, 12dp padding and localized accessibility description; ScrollView and body are focusable.
+- Height is clamped to 240–520dp at 62% of screenHeightDp; title and localized Close button preserved.
+- No profile semantics, persistence, Clone/global precedence or runtime behavior changed.
+- Contract execution, CI/build, rendered screenshots, scroll interaction and TalkBack/physical-device validation have not yet been performed.
