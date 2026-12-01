@@ -286,3 +286,27 @@ Status: OBSERVED_ON_OLDER_SHA; current HEAD remains NOT RUN.
 - Do not downgrade/change AGP version, alter Gradle repositories, bypass Room instrumentation, skip tests, or alter signing logic based only on the historical log. First rerun current head. If the same plugin-resolution failure recurs, capture fresh logs and then investigate runner/network/plugin repository resolution with a separate spec-first change.
 - Safety remains unchanged: PR #4 OPEN + DRAFT + UNMERGED, base main; no main changes; no production/runtime or persisted data changes.
 - Next action: trigger workflow_dispatch on exact current branch, then inspect failed/successful jobs and logs. Dashboard remains IMPLEMENTED_NOT_VERIFIED until current-head CI and visual/runtime evidence are available.
+
+
+26. LIVE BRANCH / PR DIVERGENCE AND EXACT-HEAD ACTIONS RECHECK — 2026-12-01
+Status: OBSERVED; documentation-only audit. No application or workflow change authorized.
+
+Exact GitHub readback:
+- PR #4 is OPEN, DRAFT, UNMERGED; head branch feat/veyra-vault-product-foundation; head SHA af0155798310a67d12c6ac94f16cd398647e72fe. The PR base ref is main and the PR payload reports base SHA 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- The current main branch ref is 6b80cb09415c65147e274c14336e1b2fe7878b9c. Compared with the PR's reported base SHA, main is ahead by one commit and not behind. The intervening main commit is 6b80cb09415c65147e274c14336e1b2fe7878b9c, "ui: brand Global and Clone profile editor header", which adds app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java (1,869 lines).
+- The PR file list independently reports the same path app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java as ADDED on the feature branch (2,147 lines). Both sides therefore add the same path independently after the common base: a concrete add/add merge-conflict risk. PR metadata currently reports mergeable=false and mergeable_state=dirty. No merge, rebase, cherry-pick, branch update or conflict resolution is authorized in this audit.
+- Feature head is 1 commit behind current main and 1,866 commits ahead according to GitHub compare; this is branch-divergence metadata, not a recommendation to merge or rebase. Keep PR #4 OPEN + DRAFT + UNMERGED and preserve main.
+- A fresh repository Actions run-list read found no run for exact feature HEAD af0155798310a67d12c6ac94f16cd398647e72fe. Combined commit status has zero checks. The latest listed manual dispatch run remains #46522317531 on old SHA b7f69aecee51aca2a995d0d3108a27b2826a975e (failure); the preceding successful manual run #46500222518 used old SHA d49af89db4c23e9e9b814ad5511be1c5cf3e14ff. Neither is exact-head validation.
+- build-and-audit.yml includes workflow_dispatch, but the currently connected GitHub tool surface exposes no dispatch action. Do not claim a dispatch was started. Do not rerun or alter an old run as a substitute for exact-head validation.
+- The feature-branch ProfileDocumentEditorActivity.java (blob 1277ce6e7a4ad1fd588589cc9466b67369e2c45e) and main-branch copy (blob c56d8fd71872ab04d7836dbc8c561fe67bdbc2a0) differ substantially. This audit did not attempt a semantic merge or decide which content should win; the conflict must be reviewed as a separately approved integration task before the PR can become mergeable.
+
+Approved next steps / acceptance:
+1) Keep the current PR open/draft/unmerged. Do not change main and do not resolve the add/add conflict automatically.
+2) The user must run workflow_dispatch from the exact feature branch to produce exact-head CI evidence. After a run exists, inspect every job/step, first failing log, Release build, instrumentation, APK audit and signing outcome.
+3) Before any merge-readiness work, prepare a document-first, line-level comparison/reconciliation plan for the two ProfileDocumentEditorActivity implementations. Preserve all profile schema, clone/global precedence, async repository, lifecycle, localization, and security contracts; no data migration or reset.
+4) Continue to keep Dashboard IMPLEMENTED_NOT_VERIFIED until exact-head Python contract execution, current-head CI/build/instrumentation, Day/Night × Persian RTL/English LTR screenshot evidence, responsive checks and runtime preservation evidence are recorded.
+5) After this audit, update the Master Beautification Checklist with the exact current branch, main SHA, add/add conflict and no-current-head-CI evidence. This record itself is documentation-only.
+
+Safety:
+- This audit made no write to main, no merge/rebase/cherry-pick, no workflow dispatch, no source modification and no changes to CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, permissions, VPN, network or app data.
+- Any future reconciliation must be a new spec-first task.
