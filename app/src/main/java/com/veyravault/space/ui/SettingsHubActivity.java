@@ -348,6 +348,20 @@ public class SettingsHubActivity extends BaseActivity {
         copy.addView(bodyText(fa
                 ? "جایگاه این قابلیت برای نسخه آینده رزرو شده است. هنوز هیچ پشتیبان‌گیری یا بازیابی انجام نمی‌شود و داده‌ای تغییر نمی‌کند."
                 : "Reserved for a future release. Backup and restore are not active yet; no data is read, written, exported or restored."));
+        TextView futureStatus = new TextView(this);
+        futureStatus.setText(fa ? "به‌زودی" : "Coming soon");
+        futureStatus.setTextSize(10f);
+        futureStatus.setTypeface(Typeface.DEFAULT_BOLD);
+        futureStatus.setTextColor(UiPalette.textSecondary(this));
+        futureStatus.setGravity(Gravity.CENTER);
+        futureStatus.setPadding(dp(9), dp(4), dp(9), dp(4));
+        futureStatus.setBackground(roundFill(UiPalette.surfaceSecondary(this), dp(10)));
+        futureStatus.setClickable(false);
+        futureStatus.setFocusable(false);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusParams.topMargin = dp(8);
+        copy.addView(futureStatus, statusParams);
         card.addView(copy, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.setContentDescription(fa ? "پشتیبان‌گیری و بازیابی؛ قابلیت آینده و غیرفعال"
