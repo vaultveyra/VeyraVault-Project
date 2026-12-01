@@ -70,3 +70,28 @@ Extend scripts/test_location_persistence_ui_contract.py (already invoked by buil
 Rollback only the responsive container/reflow and display-name fallback presentation changes plus their focused test assertions. Do not revert profile, location, Clone identity, Engine, map selection or persistence behavior.
 
 PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+8. IMPLEMENTATION RECORD — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Implementation:
+- Added a measured content container below the existing shared Clone detail header.
+- Kept the existing MapView and control-card instance. The map is always outside the controls ScrollView.
+- Added a vertically scrollable control panel. Compact layout splits the available content region between the map and scrollable controls; roomy layout places the same map/control views side-by-side with the map weighted 1.25 and controls weighted 1.0.
+- Responsive reflow uses measured usable content width. The listener compares the current and previous usable widths, ignores unmeasured/zero widths and height-only changes, and applies the larger 760dp breakpoint when fontScale >= 1.25 (otherwise 600dp).
+- Existing MapView, markers, listeners, city action, coordinate/source labels, Save Button and Reset TextView are reused when reflowing; no control is recreated.
+- The lower Clone context now uses the same validated display-name fallback as the shared header, while packageName and getSpaceNumber() remain authoritative.
+- Existing New York initial map center, Clone → Global → System resolver, coordinate validation, selection gating, async save/reset, hook synchronization and Engine outcome handling were preserved.
+
+Evidence:
+- Doc-first specification commit: 22bd44faaea978bd49dc23723947f310a60e4197; spec blob da770f77c1987e4ae077cae6c3f988f24ace592c.
+- Initial responsive source implementation: 8a0dbd34c17a0cb01a91a7fda132a0ad849fada2.
+- Width-only reflow correction and final source commit: c5b417114200557d8fae6f60cf73737d80908dd4; final SetLocationActivity blob 87bc3afa07302320dd7ce9260d3635543538ce51.
+- Focused Location contract commit: 8db9fbac8c282b8e30c5a913951b0f9f0d89b8c7; final test blob 5f8e2cb50a1d7d55ada2ba8783b568e087a6b612.
+- Exact-head GitHub readback at feature head 872e4c93d1b588d3f3343c08bc7de82a3ae54210 confirmed all required source markers and the width-only regression assertions.
+
+Validation boundary:
+- The Python contract has not been executed in this session. No Android build, exact-head CI success, emulator test, screenshot matrix, TalkBack review or physical-device validation is claimed.
+- Status therefore remains IMPLEMENTED_NOT_VERIFIED.
+- No CloneStore identity/registry, location profile precedence, coordinate, GPS, permissions, Engine API/hook semantics or persisted data behavior was intentionally changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main.
