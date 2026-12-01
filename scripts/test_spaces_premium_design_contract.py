@@ -114,3 +114,6 @@ more_icon = (root / "drawable/ic_vv_nav_more_vertical.xml").read_text(encoding="
 assert 'android:width="24dp"' in more_icon and 'android:height="24dp"' in more_icon
 assert 'android:pathData=' in more_icon
 print("PASS: Spaces disclosure and Clone overflow use accessible, theme-aware bundled vector controls.")
+
+assert 'header.setFocusable(true)' in main
+assert 'overflowTarget.setFocusable(true)' in main
