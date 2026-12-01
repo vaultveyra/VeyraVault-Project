@@ -238,3 +238,19 @@ Focused source-contract acceptance:
 - Preserve existing resolver/effective value, configured state, Save Override, Use Global, Safe Default, location hook and lazy-render contracts.
 
 Safety: presentation-only; do not modify CloneStore, Clone identity/IDs/reservations, Engine, runtime lifecycle, account/session/token/cookie/app data, status-store schema or profile persistence. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No VERIFIED status without actual test/build/UI/runtime evidence.
+
+
+## 13. IMPLEMENTATION RECORD — CONFIGURED / RESOLVED / OBSERVED-RESULT LAYERS — 2026-12-01
+
+STATUS: IMPLEMENTED_NOT_VERIFIED.
+
+- Clone field cards now label the effective resolver output as Resolved / مقدار حل‌شده and keep its source visible.
+- Existing configured-layer details remain separate and unchanged.
+- Clone PROCESS_SCOPED fields now show an independent Observed result line sourced from the exact Clone runtime-status snapshot.
+- The observed-result line distinguishes unavailable, no evidence, stale fingerprint, missing field status, and recorded APPLIED / FAILED / NOT_TESTED outcomes.
+- Timestamp and process name are labeled as historical; the UI explicitly states that current process liveness is not proven and raw observed values are not stored.
+- Process-scoped apply status is no longer duplicated into the capability label; non-process-scoped capability/status presentation remains intact.
+- No ProfileRuntimeStatusStore schema, resolver, runtime applier, Engine hook, profile persistence, Clone identity, CloneStore, session/account/token/cookie/app-data behavior was changed.
+- Focused assertions were added to scripts/test_profile_document_editor_contract.py. Source and test changes were read back from GitHub after writes. The Python contract has NOT been executed; no Android build, visual matrix, runtime instrumentation or device validation is claimed.
+- Source commit: d733c628f662f31358d06b38189db86c47077a49. Test commit: 61c88b8a6c1f3c9606b3e0b3b6a41350c625cea8.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
