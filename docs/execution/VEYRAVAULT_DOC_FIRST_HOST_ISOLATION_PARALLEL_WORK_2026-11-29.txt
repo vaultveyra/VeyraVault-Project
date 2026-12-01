@@ -6749,3 +6749,7 @@ Safety:
 - Presentation only. No ProfileStore, repository, persisted fields, profile precedence, CloneStore, Engine, GPS, permissions, account/session/token/cookie/app-data or lifecycle changes.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
 - Rollback only the two calls to styleEnvironmentInput(input).
+
+
+54.0.60 SPEC CLARIFICATION — GLOBAL PROFILE INPUT STYLE CALL SITE (2026-12-01)
+Clarifies section 54.0.59 before its source-contract update: buildGlobalProfileField(boolean locale) is invoked twice, once for Locale and once for Time Zone. The correct implementation is one shared styleEnvironmentInput(input) call site inside the builder; it applies to both EditText instances. The contract must assert exactly one call site in the builder and both builder invocations remain present. Do not duplicate the helper line. Rollback reverts only this shared call site. No source behavior or scope changed.
