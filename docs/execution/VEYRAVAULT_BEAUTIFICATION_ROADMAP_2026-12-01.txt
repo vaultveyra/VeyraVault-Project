@@ -696,3 +696,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_CLONE_CONFIG_SHEET_UI_CONTRACT_2026-12-01.txt.
 - Evidence: spec commit 653b56810e7e0f102d8943c094347acf6945f91d / blob b2d4e4351dc5eb470afdad67cd1fd40748b862e0; final test blob c48386fcccaad501fd3850aedad26c00d6752b4a; checklist commit 8ce2558e20636f70ae4417cd23875fd052d46459.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation pending.
+
+
+63. DESTRUCTIVE CLONE ACTION CONFIRMATION UI CONTRACT — 2026-12-01
+- Add contract assertions for bilingual irreversible/data-loss warnings in Clear Data and Uninstall dialogs.
+- Verify explicit Cancel and distinct destructive confirmation labels, preserving EngineOperationQueue and CloneStore callback routing.
+- Verify batch confirmation selected count, Clone/Space target enumeration, irreversible warning, Cancel and final confirmation.
+- Production source and operation behavior intentionally unchanged.
+- Specification: docs/execution/VEYRAVAULT_DESTRUCTIVE_ACTION_CONFIRMATION_UI_CONTRACT_2026-12-01.txt.
+- Evidence: spec commit 85ed77c8ec4c396b930c0feb38727057042801bb / blob ed0236e3f039634e96a836b819c06b514a7de0eb; test commit 67c88373602fdf2d0450739cf14818a86ad34c97 / blob a96e15cf72e766fa5b75a1e812b3b8d984b3fb71; checklist commit d3ebbd7d543b94e3c0c1b1e9d92169e0914d9a9f.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python execution, CI/build, rendered screenshots and TalkBack/device validation pending.
