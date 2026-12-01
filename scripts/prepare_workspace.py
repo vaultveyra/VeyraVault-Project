@@ -796,7 +796,7 @@ def audit_process_manager_call_graph(workspace):
         "platform NotificationManager and record-removal boundary reached under onProcessDie",
     )
 
-    process_kill_calls = len(re.findall(r"\\b(?:app|record|processRecord|value)\\.kill\\s*\\(\\s*\\)", process_source))
+    process_kill_calls = len(re.findall(r"\b(?:app|record|processRecord|value)\.kill\s*\(\s*\)", process_source))
     if process_kill_calls != 4:
         raise RuntimeError(
             "Prepared Worker ProcessRecord.kill call inventory changed: expected 4, found {}".format(
