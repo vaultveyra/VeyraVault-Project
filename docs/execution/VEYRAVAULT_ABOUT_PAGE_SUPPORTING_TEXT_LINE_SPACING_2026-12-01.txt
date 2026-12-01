@@ -33,4 +33,4 @@ At the feature-branch HEAD reviewed for this task, AboutActivity.addSection crea
 6. EXECUTION / STATUS RULE
 This document is committed before source or test changes. Then read it back from the target branch, implement the narrowly scoped change, fetch the exact final source/test content, and update the master beautification checklist and roadmap. Record source/readback status separately from test execution and runtime visual validation.
 
-Status: SPEC_RECORDED_READBACK_CONFIRMED_PENDING_IMPLEMENTATION
+Status: IMPLEMENTED_NOT_VERIFIED — specification and exact-head source/test readback confirmed; Python execution, CI/build, rendered visuals, TalkBack and physical-device validation remain pending.
