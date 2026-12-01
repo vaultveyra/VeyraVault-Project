@@ -959,3 +959,11 @@ Status: IMPLEMENTED_NOT_VERIFIED.
 - Dashboard remains IMPLEMENTED_NOT_VERIFIED; Day/Night × RTL/LTR screenshot checks remain unchecked. Do not mark Dashboard visually complete.
 - No production source, data, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, network, VPN, permissions or app data changed in this test-only slice. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
 - Next: execute the two focused Dashboard contracts and obtain exact-head CI/build evidence before advancing to the next page slice.
+
+I.3 PREMIUM DASHBOARD ASSERTION PLACEMENT CORRECTION — 2026-12-01
+Status: SPEC_RECORDED; corrective implementation pending.
+- Fresh readback found the obsolete-clock negative condition was inserted as a boolean item in the generic marker tuple. The loop then applies marker-in-dashboard, which can raise TypeError. Prior text-only readback did not detect this runtime-shape defect.
+- Authoritative correction recorded in docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, section 21; spec commit e37e055a033ac8b4c2c87341cdd7b695449b4a8d.
+- Next: move the negative condition to a standalone assert-not-in-dashboard immediately after the marker loop. Keep the two correct positive clock-format markers and all other assertions unchanged.
+- Test execution and exact-head CI remain pending. Dashboard is not VERIFIED; do not mark complete.
+- No production/runtime or persisted user data changed. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
