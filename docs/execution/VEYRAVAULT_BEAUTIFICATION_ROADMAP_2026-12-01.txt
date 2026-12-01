@@ -878,3 +878,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_PROFILE_INPUT_CONTROLS_VISUAL_POLISH_2026-12-01.txt.
 - Evidence: spec-first commit 67cc93411cdca47a1d272112a2fa607ba4c3a65e / blob 3d32e4c3142f34f47c019a6ce79204ba53dd757f; final source commit 35840155ca114122f767569b25199f95a0977d65 / blob 1341a732a58af4866c2e933ffba8e96b36037173; contract commit 8dd39a354154c1926a6f5524b92fd1cfc1bebf77 / blob 0caa0b1424245c3b6d3826483faa361a2a54cde7; implementation-record commit 284cd5e45eff32fd40cbac455768daf6f72b3fc7.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
+
+
+80. PROFILE MUTATION FEEDBACK VISUAL POLISH — 2026-12-01
+- Add localized inline semantic feedback panel to the affected profile card for ordinary mutation failures; preserve original Toast diagnostic and card enable sequencing.
+- Update an existing panel rather than stacking duplicates.
+- Preserve typed-profile-commit / legacy Runtime-sync partial-success detection, exact diagnostic Toast and reload.
+- Preserve Global location Hook synchronization result branches, counts and Toast messages.
+- Successful mutations reload without unverified success claims.
+- Extend Profile Document Editor source contract.
+- Specification: docs/execution/VEYRAVAULT_PROFILE_MUTATION_FEEDBACK_VISUAL_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 2b5951d724d4b71314751a529649bc20862c118f / blob 9c3dbc96ce9f66863ed0ee3b19a5bf0ac8387470; source commit 358e1931e11db8e9a76f7ad8c3da7209d6fe7c2c / blob 4c2f4f121447cec8de9e517f9dfd94f2929403c4; contract commit 932bfd4474be08ef128a2f9295b761ce9f771afd / blob ede6766583d86d06a0a2ba43b82685fa65949497; implementation-record commit b8b097f24d73caa1907375247422a7fafbd94a53.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
