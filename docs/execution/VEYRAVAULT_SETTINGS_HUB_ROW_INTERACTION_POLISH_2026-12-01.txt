@@ -46,3 +46,36 @@ B. In addRow():
 
 5. ROLLBACK
 Revert only the row background helper and explicit row interaction properties if API 21 ripple/focus behavior, touch interaction or row navigation regresses. Keep all existing settings destinations and actions.
+
+
+6. SETTINGS PLACEHOLDER AFFORDANCE — SPEC-FIRST ADDENDUM — 2026-12-01
+
+SOURCE FINDING
+The Backup & Restore placeholder is intentionally non-functional and has truthful explanatory copy, but its card currently uses the same standard card surface and heading treatment as active settings content. It has no concise, visually distinct inactive/future status label. This can make a reserved future feature look like an ordinary active settings destination at a glance.
+
+BOUNDED CHANGE
+Files:
+- app/src/main/java/com/veyravault/space/ui/SettingsHubActivity.java
+- scripts/test_settings_detail_visual_system_contract.py
+
+Add a small localized, non-interactive status pill inside the existing Backup & Restore card:
+- English: “Coming soon”
+- Persian: “به‌زودی”
+- Use existing semantic UiPalette.surfaceSecondary / UiPalette.textSecondary tokens, rounded shape, compact padding and readable text size.
+- Keep the existing explanatory text, icon, card placement and accessibility description.
+- Keep the placeholder non-clickable and non-focusable; do not attach a listener or route.
+- Do not imply that backup/restore is implemented or active.
+
+ACCEPTANCE
+- The inactive future status is visually distinct from active Settings rows in both Day and Night through semantic theme tokens.
+- The label is localized for Persian and English and remains a passive status, not a control.
+- Existing Backup & Restore explanation and placement remain intact.
+- All active Settings destinations, collapse/expand behavior, appearance persistence, language action, quick lock, five-item navigation and profile entry points remain unchanged.
+- Extend the focused Settings visual source-contract test to assert the localized status, semantic surface/text tokens, passive/non-clickable behavior and preserved explanatory copy.
+- Read back source/test/spec/checklist from the exact PR branch. Python execution, Android build, screenshot and device verification remain separate and must not be claimed without evidence.
+
+SAFETY / NON-GOALS
+No backup implementation, file export/import, storage access, permissions, persistence changes, CloneStore or user-data operations. No changes to Global/Clone profile precedence, ProfileDocument, runtime adapters, Engine, reservations, accounts, credentials, sessions, tokens or cookies. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+ROLLBACK
+Remove only the status-pill view and its source-contract assertions if it causes clipping, theme contrast regression or unintended interaction. Keep the existing truthful inactive placeholder.
