@@ -42,32 +42,41 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
                 && !packageName.equals(appContext.getPackageName()) && userId >= 0;
     }
 
+    private String currentHostProcessName() {
+        try {
+            String processName = ProcessUtils.currentProcessName(appContext);
+            return processName == null || processName.trim().isEmpty()
+                    ? "unknown" : processName;
+        } catch (RuntimeException unavailable) {
+            return "unknown";
+        }
+    }
+
     @Override
     public void beforeCreateApplication(String packageName, String processName,
                                         Context packageContext, int userId) {
         if (!isTargetProcess(packageName, userId) || packageContext == null) return;
 
+        // Capture the host worker identity once; keep the Engine-supplied target process
+        // name separate so traces can correlate registration with actual callback entry.
+        String hostProcessName = currentHostProcessName();
         CloneRuntimeTrace.record(CloneRuntimeTrace.Event.VIRTUAL_PROCESS_BEFORE_APP_CREATE,
-                packageName, processName, userId, "callback_entered");
+                packageName, processName, userId, hostProcessName, "callback_entered");
 
         // Locale.setDefault and TimeZone.setDefault are process-global. Never execute them
         // in VeyraVault's main host process; only a pinned BlackBox host:pN worker may bind
         // a virtual package/user and receive these process-scoped settings.
-        String hostProcessName = null;
-        try {
-            hostProcessName = ProcessUtils.currentProcessName(appContext);
-        } catch (RuntimeException ignored) { }
         if (!ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())) {
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.PROFILE_PROCESS_BOUNDARY_REJECTED,
-                    packageName, processName, userId,
-                    hostProcessName == null ? "host_process_unknown" : "not_blackbox_worker");
+                    packageName, processName, userId, hostProcessName,
+                    "unknown".equals(hostProcessName) ? "host_process_unknown" : "not_blackbox_worker");
             Log.w(TAG, "Clone profile application rejected outside a BlackBox host worker for "
                     + packageName + "#" + userId);
             return;
         }
         if (!packageName.equals(packageContext.getPackageName())) {
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.PROFILE_PROCESS_BOUNDARY_REJECTED,
-                    packageName, processName, userId, "target_context_mismatch");
+                    packageName, processName, userId, hostProcessName, "target_context_mismatch");
             Log.w(TAG, "Clone profile application rejected because target Context identity mismatched for "
                     + packageName + "#" + userId);
             return;
@@ -88,16 +97,16 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
                     document.runtimeFingerprint, processName, verification);
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.PROFILE_DOCUMENT_RESOLVED,
                     packageName, processName, userId,
-                    statusSummary(document) + "_status_persisted_" + statusPersisted);
+                    hostProcessName, statusSummary(document) + "_status_persisted_" + statusPersisted);
             String verificationOutcome = "locale_" + verification.localeStatus.name()
                     + "_timezone_" + verification.timeZoneStatus.name()
                     + "_context_" + (verification.targetIdentityMatches ? "MATCH" : "MISMATCH");
             CloneRuntimeTrace.record(verification.isFullyVerified()
                             ? CloneRuntimeTrace.Event.PROFILE_READBACK_VERIFIED
                             : CloneRuntimeTrace.Event.PROFILE_READBACK_FAILED,
-                    packageName, processName, userId, verificationOutcome);
+                    packageName, processName, userId, hostProcessName, verificationOutcome);
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.PROFILE_APPLY_RETURNED,
-                    packageName, processName, userId,
+                    packageName, processName, userId, hostProcessName,
                     verification.isFullyVerified() ? "readback_verified" : "readback_incomplete");
             if (verification.isFullyVerified()) {
                 Log.i(TAG, "Clone locale/time-zone readback verified before Application creation: "
@@ -112,7 +121,7 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
             // A malformed profile must not crash the target app or expose host/previous Clone
             // values. Keep the deterministic isolated defaults already applied above.
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.PROFILE_FALLBACK,
-                    packageName, processName, userId, error.getClass().getSimpleName());
+                    packageName, processName, userId, hostProcessName, error.getClass().getSimpleName());
             ProfileRuntimeApplier.applySafeDefaults(packageContext);
             Log.w(TAG, "Clone profile could not be resolved; deterministic isolated defaults applied for "
                     + packageName + "#" + userId + " (" + error.getClass().getSimpleName() + ")");
@@ -124,7 +133,7 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
                                           android.app.Application application, int userId) {
         if (!isTargetProcess(packageName, userId)) return;
         CloneRuntimeTrace.record(CloneRuntimeTrace.Event.TARGET_APPLICATION_ONCREATE_BEGIN,
-                packageName, processName, userId, "entered");
+                packageName, processName, userId, currentHostProcessName(), "entered");
     }
 
     @Override
@@ -132,6 +141,6 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
                                          android.app.Application application, int userId) {
         if (!isTargetProcess(packageName, userId)) return;
         CloneRuntimeTrace.record(CloneRuntimeTrace.Event.TARGET_APPLICATION_ONCREATE_COMPLETE,
-                packageName, processName, userId, "returned");
+                packageName, processName, userId, currentHostProcessName(), "returned");
     }
 }
