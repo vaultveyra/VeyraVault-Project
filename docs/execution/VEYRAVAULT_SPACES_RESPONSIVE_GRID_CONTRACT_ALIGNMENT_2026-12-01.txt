@@ -1,0 +1,32 @@
+VEYRAVAULT SPACES RESPONSIVE GRID CONTRACT ALIGNMENT — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Finding
+The current MainActivity implementation uses a responsive Space Clone grid:
+- availableWidth = getAvailableSpacesContentWidth(68)
+- minimumTileWidth = dp(112)
+- columnCount = max(1, min(5, availableWidth / minimumTileWidth))
+- grid.setColumnCount(columnCount)
+- cellWidth = max(dp(1), availableWidth / columnCount)
+
+The Spaces Python contract still contains two obsolete module-level assertions requiring grid.setColumnCount(3) and the old fixed display-width divided-by-three formula. These contradict the responsive implementation and the later responsive-grid assertions in the same test.
+
+Scope
+- Modify only scripts/test_spaces_cards_ui_contract.py and the master beautification checklist and roadmap.
+- Replace the two obsolete fixed-grid assertions with source-scoped assertions for the current responsive algorithm.
+- Preserve all unrelated assertions and production source.
+- Record a visual-layout audit: 112dp minimum tile width and 1–5 responsive columns; do not alter the algorithm.
+
+Safety
+- No production source changes.
+- No changes to CloneStore, Clone registry, Clone identity, clones, reservations, profiles, accounts, credentials, sessions, tokens, cookies, app data, Engine behavior, permissions, VPN/network or persisted state.
+- Keep PR #4 open, Draft, unmerged, base main. Do not modify main or dispatch workflows.
+
+Acceptance criteria
+1. The contract no longer expects a fixed three-column grid or legacy width formula.
+2. The contract asserts the exact responsive width calculation and 1–5 column clamp.
+3. All unrelated contract assertions remain unchanged.
+4. GitHub readback confirms the updated test and documentation.
+5. No Python execution, CI, APK, screenshot or device test is claimed unless actually performed.
+6. Status remains IMPLEMENTED_NOT_VERIFIED until runtime evidence is available.
