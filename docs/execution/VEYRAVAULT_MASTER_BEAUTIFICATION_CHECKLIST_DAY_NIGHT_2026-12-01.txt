@@ -2007,3 +2007,15 @@ BZ. PROFILE SUMMARY METRICS RESPONSIVE POLISH — 2026-12-01
 - Evidence: spec-first commit 81719714bb2d3a40be378a10ff136607864387c0 / blob 34b76ae6d417dea2f5d16b0acf7ff42e8e63f1bc; source commit 0a6982fe04b098b0d58390cd86d83cad5075f174; contract commit f7d69b9cce35dd66d5e256c9183570881851c549; implementation-record commit 24daff6f588eee123875338d0e28c3cd3f7f45a2.
 - Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font review, accessibility and physical-device validation remain pending.
 - No resolver, precedence, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
+
+
+CA. PROFILE FIELD METADATA HIERARCHY POLISH — 2026-12-01
+[I] Emphasized the effective/resolved value using 12.5sp bold primary text.
+[I] Kept source and configured-layer explanations secondary at 11.5sp with consistent spacing.
+[I] Emphasized capability/apply-status row at 11.5sp bold primary text without recoloring or changing status meaning.
+[I] Preserved full-width wrapping for all four rows and all text, calculations, runtime observations, stored-state details, actions and persistence.
+[I] Extended scripts/test_profile_document_editor_contract.py with scoped typography, palette, spacing and helper-use assertions.
+[I] Specification: docs/execution/VEYRAVAULT_PROFILE_FIELD_METADATA_HIERARCHY_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 22b8c3b68f6447e31b23aeb2d1d27b0ef724e513 / blob 211dd1cb2f5c35ea3fe68fe503ba9abe130d335e; source commit b56d9391b49b1dd94079f63846455064d1102a27; contract commit c983e97059723d86aa70a4e43c53da8373cd7f4d; implementation-record commit e1e34f0a7e381f443439ee288414bd427b807ec6.
+- Status: IMPLEMENTED_NOT_VERIFIED. Exact-HEAD source/contract/spec/checklist/roadmap readback, Python execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font review, TalkBack and physical-device validation remain pending.
+- No resolver, precedence, persistence, Clone identity/data, Engine, permissions, VPN/network, accounts/sessions, credentials/tokens/cookies or security behavior changed.
