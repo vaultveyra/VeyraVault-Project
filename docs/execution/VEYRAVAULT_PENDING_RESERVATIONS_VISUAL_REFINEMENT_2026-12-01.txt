@@ -63,3 +63,21 @@ Revert only the state-chip helper/call-site and the associated focused contract 
 
 9. GOVERNANCE
 Work only on feat/veyra-vault-product-foundation. Keep PR #4 OPEN + DRAFT + UNMERGED, base main. Do not modify main, merge, rebase, force-push, or rewrite history.
+
+
+10. IMPLEMENTATION RESULT — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Added a localized non-interactive state chip to each reservation card, positioned between the exact packageName/virtual userId identity and explanatory state copy.
+- ABSENT uses UiPalette.success() + successSurface(); INSTALLED and UNKNOWN use UiPalette.warning() + warningSurface(). All use a rounded 1dp semantic border, compact dp padding, and are explicitly non-clickable/non-focusable.
+- Existing explanatory copy and the ABSENT-only manual Release button remain.
+- Existing repository load, EngineOperationQueue observation, tri-state classification, generation guard, confirmation dialog, fresh Engine recheck and release-after-absence call were not changed.
+- Implementation commits:
+  - PendingReservationsActivity: 4a4d0ee8d2bd04ed552c4d5fe420e1def34fca71.
+  - Focused source contract: 99b941aeedcf741879e43c275c4784bbe3886618.
+- GitHub readback blobs:
+  - PendingReservationsActivity: d58c75e5f6a5d945418db42176cb76dabecd5311.
+  - scripts/test_secondary_detail_visual_system_contract.py: 98c76d5bdfbe3197987d3198086d827720d05315.
+- Structural readback checks: PASS for all three labels, semantic foreground/surface mapping, rounded border, non-interactive state chip, identity→chip→detail order, ABSENT-only release guard and retained fresh-recheck safety markers.
+- The Python contract has NOT been executed. No exact-head Actions run, Android build, emulator, four-way screenshots or physical-device evidence is claimed. Keep this page IMPLEMENTED_NOT_VERIFIED.
+- No reservation, CloneStore, Engine, profile, account, credential, session, token, cookie, media, app-private data, manifest, permission, VPN, network, location or preference state was changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. main untouched.
