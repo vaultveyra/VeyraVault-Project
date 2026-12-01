@@ -345,3 +345,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Added responsive layout assertions to scripts/test_dashboard_clocks_device_info_contract.py.
 - Specification: docs/execution/VEYRAVAULT_DASHBOARD_RESPONSIVE_CLOCK_CARDS_2026-12-01.txt.
 - Status: IMPLEMENTED_NOT_VERIFIED; no test execution, Android build, CI, screenshot or device evidence yet.
+
+
+26. DASHBOARD RESPONSIVE STATISTICS CARDS — 2026-12-01
+- PHASE 2 / Dashboard: implemented a responsive two-card statistics row. At <= 380dp or system fontScale >= 1.25, Clone and Space counts stack vertically at MATCH_PARENT width with 8dp separation; otherwise the original equal-weight horizontal layout and 10dp gap remain.
+- Preserved asynchronous strict registry-backed counts, unavailable/error semantics, card order and five-tab routing.
+- Spec: docs/execution/VEYRAVAULT_DASHBOARD_RESPONSIVE_STATS_CARDS_2026-12-01.txt.
+- Evidence: source commit b7ec921df09029b52bfd8824b0e918c7576ca258; contract commit 81e0b220edf7678bb015aecb642cc2cd4f524be7; source/test readback passed.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, exact-head CI/build, theme/locale screenshots, enlarged-font/narrow-window rendering, TalkBack and device validation remain pending.
