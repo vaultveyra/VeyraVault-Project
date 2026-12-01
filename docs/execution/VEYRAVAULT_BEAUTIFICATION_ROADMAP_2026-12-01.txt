@@ -410,3 +410,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec: docs/execution/VEYRAVAULT_SHARED_RESPONSIVE_HEADER_ACTIONS_AND_SETTINGS_READABILITY_2026-12-01.txt.
 - Evidence: BaseActivity helper/width correction ed18539b179ce443984712c637ff36f0e332adbb; MainActivity 7dd49894775fccac6ee2929cd964775af5b13573; AddAppActivity fc53b13dccca66e8d909cfa42d1887c9ab1914be; VpnStatusActivity 7d5425527896eaff2f5577952acbcd3d70303589; SettingsHubActivity b854aa3a939244f819b23fcb478d622904491dbc; contract 0fbf2cd998d07c51f76e7382deec1cb41e34ba13.
 - Status: IMPLEMENTED_NOT_VERIFIED; source/test readback passed. Contract execution, exact-head CI/build, responsive screenshots, enlarged-font, TalkBack and device checks remain outstanding.
+
+
+
+33. SETTINGS APPEARANCE SELECTOR RESPONSIVE LAYOUT + VPN HEADER CONTRACT ALIGNMENT — 2026-12-01
+- PHASE 2 / Settings: preserve the existing System / Light / Dark choices while making the selector adapt to the measured usable RadioGroup width. Use equal-weight horizontal choices when width >300dp and fontScale <1.25; stack full-width choices when width <=300dp or fontScale >=1.25.
+- Preserve the same RadioButton instances/IDs, selected AppearanceManager mode, semantic tint, 48dp minimum target and persistence/error behavior.
+- Correct the VPN truthfulness contract to assert the shared BaseActivity language/quick-lock header helper now used by VpnStatusActivity; remove obsolete expectations for direct child construction.
+- Specification: docs/execution/VEYRAVAULT_SETTINGS_APPEARANCE_CHOICES_RESPONSIVE_LAYOUT_2026-12-01.txt.
+- Evidence: source commit 1beba95077216b652b9a2f900f020224049bf46e; Settings contract 5aea13b1378fb0c3c6dae62fde104f0db7a91416; VPN contract 5c49aae16c3966a444b566f9f38ed8dfdc90975f; checklist append commit 0b52250a9642d07d7a63b62b6b905aaf26ac87aa; implementation record dda9392361517591ef23fca919b17ec53c925cf8.
+- Status: IMPLEMENTED_NOT_VERIFIED. No Python contract execution, exact-head Android build/CI, theme/locale screenshots, narrow-width/large-font rendering, TalkBack or physical-device validation is claimed.
+- Runtime/theme persistence, language, lock, navigation, profiles, CloneStore, Engine, permissions, VPN/network and persisted app data remain unchanged.
