@@ -361,3 +361,15 @@ S. ADD SEARCH FIELD ICON CONSISTENCY — 2026-12-01
 - [ ] Verify Day/Night x Persian/English, narrow width and increased font scale screenshots.
 - Add page remains [I] IMPLEMENTED_NOT_VERIFIED overall. Clone provisioning and app data paths are out of scope and must remain unchanged.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profiles or Engine state modified.
+
+
+T. ADD SEARCH FIELD VECTOR IMPLEMENTED — 2026-12-01
+- [I] Added local 24dp ic_vv_action_search vector and replaced the Unicode ⌕ prefix with a decorative ImageView using UiPalette.muted(this).
+- [I] Existing EditText is retained inside a semantic search container with 48dp minimum height; localized R.string.search_apps hint, accessibility description, single-line input, IME search action and TextWatcher/currentQuery behavior are preserved.
+- [I] Focused Add premium design contract extended for vector, tint, container, minimum height, no old glyph and preserved search semantics.
+- GitHub commits: spec addendum 1a3c1f5f498255b0ed77d531b1f10fde7fe2c4fc; vector d8c0186d3f5a8dfd51d42d708930e6e6f62a2128; source 06d0e20225ff2ec28f50a6538c05592ba582eb41; test 644053920d41164d009ed581c043c051fa8e8d35; implementation record 010f55cb715b01dec39b0735f29d351f61b62693.
+- Exact GitHub readback checks: PASS for vector, tint, semantic surface, 48dp minimum height, EditText/hint/IME/TextWatcher preservation, old glyph absence and existing picker contract markers. Python tests were not executed.
+- [ ] Execute focused Add tests and full source-contract suite at exact HEAD.
+- [ ] Android build/instrumentation, API 21/27, Day/Night x Persian/English screenshots, narrow-width/font-scale, APK/signing and device verification remain pending.
+- Add remains [I] IMPLEMENTED_NOT_VERIFIED overall.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profiles or Engine state modified.
