@@ -329,7 +329,7 @@ public class MainActivity extends BaseActivity {
         spacesInitialRetry.setTextSize(13f);
         spacesInitialRetry.setTypeface(Typeface.DEFAULT_BOLD);
         spacesInitialRetry.setGravity(Gravity.CENTER);
-        spacesInitialRetry.setMinHeight(dp(44));
+        spacesInitialRetry.setMinHeight(dp(48));
         spacesInitialRetry.setPadding(dp(18), dp(8), dp(18), dp(8));
         android.graphics.drawable.GradientDrawable retrySurface =
                 new android.graphics.drawable.GradientDrawable();
