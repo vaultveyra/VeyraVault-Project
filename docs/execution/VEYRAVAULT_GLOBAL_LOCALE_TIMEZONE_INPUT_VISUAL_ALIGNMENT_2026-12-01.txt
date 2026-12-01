@@ -31,7 +31,7 @@ Keep the per-field card background, category hierarchy and existing buttons unch
 - Light/Dark colors come from UiPalette, not hard-coded literals.
 - Inputs retain their exact hint text, current loaded value, field references, enabled/disabled gating, keyboard/default input semantics and layout position.
 - Existing async independent save/reset calls, validation, Global → Clone fallback semantics and all profile/Engine hooks remain unchanged.
-- The existing source-contract test asserts exactly two applications of styleEnvironmentInput(input) within buildGlobalProfileField() and confirms both fields remain registered and async field-level save/reset contracts remain present.
+- The existing source-contract test asserts exactly one shared call site of styleEnvironmentInput(input) within buildGlobalProfileField(), exercised once for each builder invocation (Locale and Time Zone) and confirms both fields remain registered and async field-level save/reset contracts remain present.
 - The same workflow already invokes scripts/test_global_environment_persistence_ui_contract.py; no workflow changes are needed.
 - Source/contract pass does not equal Android screenshot verification. Exact-head CI/build and Light/Dark + Persian/English rendering remain required before VERIFIED.
 
@@ -45,4 +45,4 @@ Presentation only. Do not alter:
 No new permissions, network requests, libraries, dependencies or resources.
 
 5. ROLLBACK
-Revert only the two calls to styleEnvironmentInput(input) if API 21/27 rendering, focus, keyboard, text contrast or layout regresses. Preserve all business behavior.
+Revert only the shared styleEnvironmentInput(input) call site if API 21/27 rendering, focus, keyboard, text contrast or layout regresses. Preserve all business behavior.
