@@ -175,11 +175,12 @@ print("PASS: About shows installed build information and honest capability/suppo
 # All remaining Clone/detail-sheet geometry uses density-independent spacing.
 for marker in (
     "root.setPadding(dp(16), dp(16), dp(16), dp(24));",
-    "btnSetLoc.setPadding(dp(42), dp(22), dp(42), dp(22));",
-    "infoCol.setPadding(dp(24), 0, dp(24), 0);",
-    "new LinearLayout.LayoutParams(dp(88), dp(88))",
+    "btnSetLoc.setPadding(dp(16), dp(12), dp(16), dp(12));",
+    "btnSetLoc.setMinHeight(dp(48));",
+    "infoCol.setPadding(dp(8), 0, dp(8), 0);",
+    "new LinearLayout.LayoutParams(dp(72), dp(72))",
     "cfgHeader.setPadding(0, dp(36), 0, dp(24));",
-    "int availableActionWidth = Math.max(dp(1), getResources().getDisplayMetrics().widthPixels - dp(48));",
+    "int availableActionWidth = getAvailableSpacesContentWidth(48);",
     "wrap.setPadding(dp(6), dp(8), dp(6), dp(8));",
     "new LinearLayout.LayoutParams(dp(54), dp(54))",
     "tv.setPadding(dp(3), dp(6), dp(3), 0);",
@@ -195,6 +196,22 @@ for old in (
     "box.setPadding(48, 32, 48, 16)",
 ):
     assert old not in main, f"Raw pixel-like Clone sheet dimension remains: {old}"
+
+# Clone configuration sheet remains reachable on short windows and constrains header geometry.
+clone_sheet_start = main.index("    private void showCloneConfigBottomSheet")
+clone_sheet_end = main.index("    private void duplicateCloneWithPreflight", clone_sheet_start)
+clone_sheet = main[clone_sheet_start:clone_sheet_end]
+assert "ScrollView sheetScroll = new ScrollView(this);" in clone_sheet
+assert "sheetScroll.setFillViewport(false);" in clone_sheet
+assert "sheetScroll.setClipToPadding(false);" in clone_sheet
+assert "sheetScroll.addView(root, new ScrollView.LayoutParams(" in clone_sheet
+assert "sheet.setContentView(sheetScroll);" in clone_sheet
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in clone_sheet
+assert "titleTv.setMaxLines(2);" in clone_sheet
+assert "titleTv.setEllipsize(TextUtils.TruncateAt.END);" in clone_sheet
+assert "btnSetLoc.setMinHeight(dp(48));" in clone_sheet
+assert "int availableActionWidth = getAvailableSpacesContentWidth(48);" in clone_sheet
+assert "root.addView(actionGrid, new LinearLayout.LayoutParams(" in clone_sheet
 
 # Responsive Clone action sheet: adaptive columns, semantic warning tiles, and exact Clone identity.
 assert "int minimumActionTileWidth = dp(112);" in main
