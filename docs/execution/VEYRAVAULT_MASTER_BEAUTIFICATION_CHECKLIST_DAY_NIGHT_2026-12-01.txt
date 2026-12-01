@@ -1348,3 +1348,18 @@ X. DAY/NIGHT SEMANTIC COLOR TOKEN SOURCE AUDIT — 2026-12-01
 - Latest theme token commit inspected: 31b7139bccf7d6dddc02706755d1fff9d46c3a8a.
 - Source/resource blobs inspected: UiPalette 2c478f93c8ca756f76f670cbc4fcc0891c1f6199; Light colors 7369e1880743691898c23d798bd94edfb37515b8; Night colors 555d3cfb040c46367d288545311733252222a562.
 - This is source consistency only; contrast measurements, screenshots, accessibility scan, build and physical-device verification remain pending.
+
+
+Y. SHARED LIGHT/DARK SEMANTIC TEXT CONTRAST CORRECTION — 2026-12-01
+[I] Computed source-level WCAG contrast for shared UiPalette foreground/background roles. Found light muted text #6571A6 at 4.25:1 on page and 4.01:1 on secondary surface; light success #16834D at 4.23:1 on success surface.
+[I] Corrected light muted to #5D699D and light success to #147A47. Dark muted #A3AEDB and dark success #62D69A remain unchanged.
+[I] Added paired text_muted resources to values/values-night and synchronized status_success values with UiPalette.
+[I] Added scripts/test_ui_palette_text_contrast_contract.py to calculate contrast from the actual source/resource values and guard day/night parity and >=4.5:1 on reviewed semantic surfaces.
+- Spec: docs/execution/VEYRAVAULT_LIGHT_THEME_TEXT_CONTRAST_CORRECTION_2026-12-01.txt; implementation/readback record blob 7ac197a1ce568158d2e10a47563352eb664674ce.
+- Source commit 96f770e4dabec2e007f181dec738598468ed0c62; blob 2c478f93c8ca756f76f670cbc4fcc0891c1f6199.
+- Day resource commit 31b7139bccf7d6dddc02706755d1fff9d46c3a8a; blob 7369e1880743691898c23d798bd94edfb37515b8.
+- Night resource commit 9ada18c391646a16ad2d4be4719deebf01643a52; blob 555d3cfb040c46367d288545311733252222a562.
+- Test commit 444837f34d5230740f6bbed8412ec09737535797; blob 3d81282c7117526b0cb70e85f21bce2dec1ddad0.
+- Independent calculations: new light muted = 4.78:1 page / 4.51:1 secondary surface / 5.29:1 white; new light success = 4.75:1 success surface / 4.86:1 page / 4.59:1 secondary surface / 5.38:1 white.
+- Exact GitHub readback of source, day/night resources, test and spec: PASS. The Python test itself has NOT been executed. No exact-head CI/build, rendered screenshots, TalkBack or physical-device evidence exists.
+- Status: IMPLEMENTED_NOT_VERIFIED. This correction improves shared palette contrast but does not mark any page or the whole app visually complete.
