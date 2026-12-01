@@ -131,7 +131,46 @@ assert "content.setImportantForAccessibility" in hub
 for category in ("Personalization", "Environment Profiles", "Security & Privacy", "Tools & Diagnostics"):
     assert category in hub
 
-# Appearance choice radios use the shared semantic selection tint and minimum target.
+# Appearance choice radios keep their saved state and reflow for narrow windows / large fonts.
+appearance_start = hub.index("private void addAppearanceSection(LinearLayout root, boolean fa)")
+appearance_end = hub.index("private void addFutureBackupSection", appearance_start)
+appearance_builder = hub[appearance_start:appearance_end]
+for marker in (
+    "RadioButton[] options = new RadioButton[] {system, light, dark};",
+    "choices.setLayoutParams(new LinearLayout.LayoutParams(",
+    "choices.addOnLayoutChangeListener(",
+    "right - left",
+    "choices.getPaddingLeft()",
+    "choices.getPaddingRight()",
+    "availableWidth <= dp(300)",
+    "getResources().getConfiguration().fontScale >= 1.25f",
+    "choices.getOrientation() == RadioGroup.VERTICAL",
+    "applyAppearanceChoiceLayout(choices, options, compact);",
+    "AppearanceManager.getThemeMode(this)",
+    "choices.check(light.getId())",
+    "choices.check(dark.getId())",
+    "choices.check(system.getId())",
+    "AppearanceManager.setThemeMode(SettingsHubActivity.this, mode)",
+):
+    assert marker in appearance_builder, f"Responsive Appearance selector contract missing: {marker}"
+assert "card.addView(choices, new LinearLayout.LayoutParams(" in appearance_builder
+assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in appearance_builder
+
+layout_start = hub.index("private void applyAppearanceChoiceLayout(")
+layout_end = hub.index("private RadioButton makeRadio(String text)", layout_start)
+layout_builder = hub[layout_start:layout_end]
+for marker in (
+    "choices.setOrientation(compact ? RadioGroup.VERTICAL : RadioGroup.HORIZONTAL);",
+    "for (RadioButton option : options)",
+    "new RadioGroup.LayoutParams(",
+    "ViewGroup.LayoutParams.MATCH_PARENT",
+    "0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f",
+):
+    assert marker in layout_builder, f"Appearance selector layout helper missing: {marker}"
+assert "new RadioButton(" not in layout_builder
+assert "choices.check(" not in layout_builder
+assert "choices.removeAllViews()" not in layout_builder
+
 radio_start = hub.index("private RadioButton makeRadio(String text)")
 radio_end = hub.index("private void addFutureBackupSection", radio_start)
 radio_builder = hub[radio_start:radio_end]
