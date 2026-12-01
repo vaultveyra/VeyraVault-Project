@@ -133,6 +133,22 @@ public class SecurityLockActivity extends BaseActivity {
                     patternSize, patternSize);
             patternParams.gravity = Gravity.CENTER_HORIZONTAL;
             securityCard.addView(patternView, patternParams);
+            securityCard.addOnLayoutChangeListener((view, left, top, right, bottom,
+                                                    oldLeft, oldTop, oldRight, oldBottom) -> {
+                if ((right - left) == (oldRight - oldLeft)) return;
+                int measuredAvailableWidth = securityCard.getWidth()
+                        - securityCard.getPaddingLeft() - securityCard.getPaddingRight();
+                if (measuredAvailableWidth <= 0) return;
+                int desiredPatternSize = Math.max(dp(1),
+                        Math.min(dp(320), measuredAvailableWidth));
+                ViewGroup.LayoutParams currentParams = patternView.getLayoutParams();
+                if (currentParams == null
+                        || (currentParams.width == desiredPatternSize
+                        && currentParams.height == desiredPatternSize)) return;
+                currentParams.width = desiredPatternSize;
+                currentParams.height = desiredPatternSize;
+                patternView.setLayoutParams(currentParams);
+            });
             patternView.setOnPatternListener(new PatternLockView.OnPatternListener() {
                 @Override
                 public void onPatternComplete(String patternString) {
