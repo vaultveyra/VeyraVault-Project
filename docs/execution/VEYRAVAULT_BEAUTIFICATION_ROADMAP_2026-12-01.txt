@@ -614,3 +614,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SPACES_CLONE_NAME_READABILITY_2026-12-01.txt.
 - Evidence: MainActivity blob 5e1af6464a84173e1588db8d9b0af0feccf85304; contract blob cda54fd45716cf1dfe46cb498cdfb74642dde207; checklist append commit 921d0fb4495b89379a96706fd56223ac90cb0762.
 - Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered/device validation pending.
+
+
+54. COLLAPSED SPACE PREVIEW RTL/LTR OVERLAP — 2026-12-01
+- Use logical start/end margins for subsequent overlapping preview icons, replacing physical left margin.
+- Preserve 28dp icon size, 3-icon maximum, 18dp overlap, order and count pill.
+- Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions.
+- Specification: docs/execution/VEYRAVAULT_SPACES_COLLAPSED_PREVIEW_RTL_OVERLAP_2026-12-01.txt.
+- Evidence: MainActivity blob 030caa3c97e3f227462f35120c7b0b066e19a3f6; contract blob b731a53f8f1e216cde844d20a67beee6a18e4b17; checklist append commit d2ece79016fa260f368f7339e766aa3f2c60ce95.
+- Status: IMPLEMENTED_NOT_VERIFIED. Source/spec/test/document readback only; execution, CI/build and rendered RTL/LTR/device validation pending.
