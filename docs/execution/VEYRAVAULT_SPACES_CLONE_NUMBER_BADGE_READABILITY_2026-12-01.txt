@@ -1,0 +1,37 @@
+VEYRAVAULT SPACES CLONE NUMBER BADGE READABILITY — 2026-12-01
+
+Status: SPEC_RECORDED
+
+Purpose
+Improve legibility of the small Space-number badge over each Clone app icon without changing its placement, identity meaning, theme behavior or launch interaction.
+
+Observed source condition
+- MainActivity.buildCloneCell creates spaceBadge as a TextView over the app icon.
+- It currently uses 10sp bold text and 2dp vertical / 8dp horizontal padding.
+- Its background is R.drawable.bg_pill_blue and its foreground uses UiPalette.onAccent(this).
+- The background resource resolves primary_blue through values and values-night, so its color is theme-aware.
+
+Requirement
+- Increase only the badge text size from 10sp to 11sp.
+- Increase only vertical padding from 2dp to 3dp; retain 8dp horizontal padding.
+- Preserve bold typeface, displayed Space number, onAccent foreground, bg_pill_blue resource, top/start placement, wrap-content sizing and Clone identity.
+- Preserve icon size, icon loader, icon click/launch path, cell layout and all neighboring labels/actions.
+
+Constraints / non-goals
+- Do not change CloneStore, Clone identity, packageName, userId, Space number, profile values, Engine behavior, launch orchestration, persistence, accounts, credentials, sessions, tokens, cookies, media, permissions, VPN/network or security behavior.
+- Do not replace theme-aware badge colors or modify Day/Night palette resources.
+- Do not change global typography or other screens.
+- Do not modify main, merge/rebase/cherry-pick, force-push, delete branches, or dispatch workflows manually.
+- PR #4 must remain open, Draft and unmerged.
+
+Acceptance criteria
+1. buildCloneCell badge uses 11sp, bold, UiPalette.onAccent(this), R.drawable.bg_pill_blue and 8dp horizontal / 3dp vertical padding.
+2. Badge still displays item.getSpaceNumber() and remains at Gravity.TOP | Gravity.START.
+3. Clone icon dimensions, AppIconLoader, launch click path and name/options controls remain intact.
+4. Extend scripts/test_spaces_cards_ui_contract.py with scoped assertions for badge properties and retained placement/actions.
+5. Update the master beautification checklist and roadmap with unique identifiers BE and 49; preserve historical entries.
+6. Read back the spec before implementation and all changed files at the final exact feature-branch HEAD.
+7. Keep status IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night screenshots, TalkBack and physical-device validation are evidenced.
+
+Validation boundary
+Source and resource readback do not constitute a test execution or visual/device verification.
