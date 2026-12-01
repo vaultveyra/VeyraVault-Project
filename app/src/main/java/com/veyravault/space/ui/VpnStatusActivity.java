@@ -51,7 +51,7 @@ public class VpnStatusActivity extends BaseActivity {
         brandLine.addView(shield, new LinearLayout.LayoutParams(dp(42), dp(46)));
         LinearLayout brandCopy = new LinearLayout(this);
         brandCopy.setOrientation(LinearLayout.VERTICAL);
-        brandCopy.setPadding(dp(10), 0, dp(8), 0);
+        brandCopy.setPaddingRelative(dp(10), 0, dp(8), 0);
         brandCopy.addView(heading("VeyraVault", 19));
         brandCopy.addView(body(fa ? "اتصال امن و شفاف" : "Secure and transparent connection status"));
         brandLine.addView(brandCopy, new LinearLayout.LayoutParams(0,
