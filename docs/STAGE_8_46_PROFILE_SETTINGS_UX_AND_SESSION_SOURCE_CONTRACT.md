@@ -254,3 +254,24 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - Focused assertions were added to scripts/test_profile_document_editor_contract.py. Source and test changes were read back from GitHub after writes. The Python contract has NOT been executed; no Android build, visual matrix, runtime instrumentation or device validation is claimed.
 - Source commit: d733c628f662f31358d06b38189db86c47077a49. Test commit: dca0ea4f7b4c41813a6c6a4655a610f9fb91a4f6.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+## 14. Android API-compatible Locale readback — 2026-12-01
+
+Exact source review found two direct reads of Configuration.locale in ProfileRuntimeApplier: target package Resources readback and host system baseline readback. The app minSdkVersion is 21. Configuration.locale is deprecated from API 24; Android documents Configuration.getLocales() as the preferred primary/multi-locale accessor from API 24 onward.
+
+Implementation scope:
+- Introduce one null-safe primary-locale helper taking a Configuration.
+- API 24+ reads Configuration.getLocales().get(0), after checking the LocaleList is non-null and non-empty.
+- API 21–23 retain Configuration.locale as the compatibility fallback; suppress deprecation only at that compatibility boundary.
+- Use the helper in both target-resource readback and Resources.getSystem() host baseline readback.
+- Keep Locale.getDefault() and TimeZone.getDefault() readback paths, apply order, resource updates, timezone behavior, status promotion and process identity checks unchanged.
+- If no primary locale can be read, return null so existing verification fails closed; never mark APPLIED from an absent locale.
+
+Tests:
+- Source-contract asserts the API 24 guard, getLocales primary entry, pre-24 fallback and both call sites.
+- Instrumentation test asserts primary locale can be read from a Configuration and system baseline remains a valid locale when available.
+- Keep minSdk 21; no new dependencies or APIs below the guarded boundary.
+- Preserve all Clone identity, profile resolver, safe defaults, runtime IPC, fingerprint and status-store contracts.
+
+No profile values, CloneStore, IDs, reservations, sessions, accounts, credentials, tokens, cookies, app data, Engine behavior or host device settings may be modified. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. Do not mark VERIFIED until contract execution and Android API matrix build/runtime evidence exist.
