@@ -947,3 +947,15 @@ Status: SPEC_RECORDED / IN_PROGRESS; not VERIFIED.
 - Required evidence: fetch-back source review; execute focused clock + premium Dashboard contracts; exact-head CI/build/instrumentation; four-way Day/Night × Persian RTL/English LTR screenshot review. No such test/build/screenshot evidence is claimed yet.
 - Dashboard remains IMPLEMENTED_NOT_VERIFIED. No page is visually complete until Day/Night, RTL/LTR, responsive and functional-preservation checks are all evidenced.
 - No CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, network, VPN, permission or app data was modified. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+I.2 DASHBOARD CLOCK CONTRACT CONSISTENCY — IMPLEMENTATION RECORD — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+- Test-only patch committed: 2f7718df200ff68c000923002e356c10b7ba0ac0.
+- Updated scripts/test_dashboard_premium_design_contract.py to expect 24-hour HH:mm:ss and 12-hour h:mm:ss a, and reject the obsolete 24-hour hh:mm:ss a pattern.
+- GitHub readback blob: 3e6195f629269b9815510283aba0c6c126c3f947; targeted readback assertions passed.
+- DOC-FIRST specification and implementation record: docs/execution/VEYRAVAULT_DASHBOARD_UNIFIED_VISUAL_FOUNDATION_2026-12-01.txt, sections 19–20.
+- The Python contracts were not executed; exact-head Actions query returned no PR-triggered workflow runs for the implementation commit. No build, emulator, screenshot or physical-device evidence is claimed.
+- Dashboard remains IMPLEMENTED_NOT_VERIFIED; Day/Night × RTL/LTR screenshot checks remain unchecked. Do not mark Dashboard visually complete.
+- No production source, data, CloneStore, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine, network, VPN, permissions or app data changed in this test-only slice. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+- Next: execute the two focused Dashboard contracts and obtain exact-head CI/build evidence before advancing to the next page slice.
