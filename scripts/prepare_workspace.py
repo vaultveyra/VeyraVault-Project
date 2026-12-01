@@ -371,9 +371,9 @@ def audit_process_manager_pid_list_lock_ownership(workspace):
         "findProcessByPid.mPidsSelfLocked"
     )
     _require_worker_source_fragments(
-        methods["start"],
+        start_lock,
         ("getBUidByPidOrPackageName(callingPid, packageName);",),
-        "startProcessLocked indirect PID lookup",
+        "startProcessLocked indirect PID lookup under mProcessLock",
     )
     _require_worker_source_fragments(
         methods["pid_helper"],
