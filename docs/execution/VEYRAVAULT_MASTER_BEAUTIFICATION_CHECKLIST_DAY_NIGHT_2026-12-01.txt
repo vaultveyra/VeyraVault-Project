@@ -565,3 +565,20 @@ X.6.1 PER-WORKER LIFECYCLE TRACE CORRELATION IMPLEMENTED — 2026-12-01
 Status: IMPLEMENTED_NOT_VERIFIED. No [V] assigned.
 No persistent readiness schema, launch gate, retry, Engine lifecycle mutation, CloneStore/session/account/data mutation or main-branch change.
 PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+X.7 WORKER STARTUP ORDERING AUDIT — 2026-12-01
+[S] Confirmed merged app manifest declares .VaultApp; pinned Bcore manifest declares ProxyActivity/ProxyContentProvider in host :p0..:p49 processes.
+[S] Confirmed each Worker Application attachBaseContext calls Engine.doAttachBaseContext before onCreate; VaultApp.onCreate calls Engine.doOnCreate before callback registration.
+[S] Pinned ProxyContentProvider.onCreate is inert; its call(_init_process_) only invokes BActivityThread.initProcess(appConfig), which records process config and Binder death handling, not target Application binding.
+[S] Pinned BProcessManagerService.initAppProcessL performs ProviderCall, attaches client Binder and writes proc cmdline; the reviewed method does not call target bindApplication.
+[S] Pinned BActivityThread.bindApplication posts handleBindApplication to the BlackBoxCore main Handler and blocks when called off-main; on main it runs directly. handleBindApplication dispatches beforeCreateApplication before makeApplication.
+[S] Callback dispatcher iterates the process-local BlackBoxCore callback list. Source ordering supports registration-before-target-bind because VaultApp.onCreate and the posted bind task serialize on the Worker main Looper.
+[S] Full rationale and limitations recorded in Stage 8.46 section 21. This is pinned-source review only, not runtime proof across devices/OEMs/slots.
+[ ] Extend local source contract to guard VaultApp attachBaseContext and onCreate registration order.
+[ ] Execute focused Python source contract and broader contracts at exact HEAD.
+[ ] Exact-head Android build/instrumentation.
+[ ] Pair registration and callback-entry traces for at least two distinct :pN workers, target package/user/process, readback and target Application lifecycle.
+[ ] Validate secondary target process and worker reuse/next-bind behavior where supported.
+Status: SOURCE_REVIEWED. Runtime callback invocation and real profile readback remain NOT VERIFIED.
+No Bcore/Engine/manifest/Provider lifecycle changes, launch gate, retry or persistent readiness registry. PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
