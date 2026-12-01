@@ -52,6 +52,10 @@ assert "LocaleHelper.toggleLanguage(BaseActivity.this)" in language
 # Quick Lock is a styled real switch backed by the existing authenticated lock state.
 assert "protected View createQuickLockControl(boolean fa)" in base
 assert "createImmediateLockSwitch(fa)" in base
+quick_lock_control = base.split("protected View createQuickLockControl(boolean fa)", 1)[1].split(
+    "protected View createVeyraBottomNavigation", 1)[0]
+assert "ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT" in quick_lock_control
+assert "new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)" not in quick_lock_control
 assert 'fa ? "قفل فوری" : "Instant Lock"' in base
 assert "setShowText(false)" in base and "setTrackTintList" in base and "setThumbTintList" in base
 assert "new int[] { UiPalette.onAccent(this), UiPalette.surface(this) }" in base
@@ -108,4 +112,4 @@ for icon in ("ic_vv_nav_dashboard.xml","ic_vv_nav_spaces.xml","ic_vv_nav_add.xml
     xml=(root/"res/drawable"/icon).read_text(encoding="utf-8")
     assert "<vector " in xml and 'android:width="24dp"' in xml and "android:pathData=" in xml
 assert "scripts/test_appearance_preferences_quick_lock_contract.py" in workflow
-print("PASS: persisted themes, language contrast, secure quick lock, collapsible Settings and shared five-destination navigation.")
+print("PASS: persisted themes, language contrast, secure quick lock with intrinsic localized label sizing, collapsible Settings and shared five-destination navigation.")
