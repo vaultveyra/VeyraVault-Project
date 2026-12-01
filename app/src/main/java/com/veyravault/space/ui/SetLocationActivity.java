@@ -283,7 +283,9 @@ public class SetLocationActivity extends BaseActivity {
                                                    oldLeft, oldTop, oldRight, oldBottom) -> {
             int usableWidth = right - left
                     - locationContent.getPaddingLeft() - locationContent.getPaddingRight();
-            if (usableWidth > 0) {
+            int oldUsableWidth = oldRight - oldLeft
+                    - locationContent.getPaddingLeft() - locationContent.getPaddingRight();
+            if (usableWidth > 0 && usableWidth != oldUsableWidth) {
                 applyResponsiveLocationContentLayout(
                         locationContent, mapFrame, controlsScroll, usableWidth);
             }
