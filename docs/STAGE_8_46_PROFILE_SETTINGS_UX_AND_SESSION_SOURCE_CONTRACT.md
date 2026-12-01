@@ -597,3 +597,32 @@ STATUS: SPECIFIED; source/runtime audit and any implementation are pending.
 
 ### Safety boundary
 No upstream Engine checkout source, manifest, Provider lifecycle, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch may be changed as part of this source-audit specification. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+## 28. Worker lock-order and cached Binder liveness — pinned-source audit record
+
+Source identity: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820. Audited file: Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java (GitHub blob b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c) and ProcessRecord.java (blob 4b5bbd271a3977525ac89e894cf9201e3e095300).
+
+### Findings — source review only
+1. startProcessLocked enters mProcessLock, reads mProcessMap using the composite virtual UID, and for bpid == -1 returns a cached ProcessRecord when initLock has completed and bActivityThread is non-null. That reuse branch does not re-check bActivityThread.asBinder().isBinderAlive().
+2. initAppProcessL checks the newly returned appThread Binder with isBinderAlive() before attachClientL, and attachClientL registers linkToDeath before assigning bActivityThread and opening initLock. This protects initial attachment but does not close the cached-record reuse window before DeathRecipient cleanup runs.
+3. onProcessDie is serialized by mProcessLock and removes the ProcessRecord from mPidsSelfLocked. The Stage 8.48 helper is called while mProcessLock is held; killAllByPackageName calls it while holding mProcessLock and mPidsSelfLocked.
+4. In the audited class, relevant nested order is mProcessLock -> mPidsSelfLocked -> mProcessMap (bulk cleanup), and mProcessLock -> mProcessMap (death cleanup). findProcessRecord and getPackageProcessAsUser acquire mProcessMap only; findProcessByPid acquires mPidsSelfLocked only. No reverse mProcessMap -> mProcessLock or mPidsSelfLocked -> mProcessLock acquisition was found within this file. This is a bounded class-local audit, not a proof about all external callers or runtime scheduling.
+5. startProcessLocked reads mProcessMap while holding mProcessLock; mutation paths in this class are also serialized by mProcessLock, with insertion additionally synchronized on mProcessMap. The read-only map methods hold mProcessMap and do not call back into mProcessLock in the inspected methods.
+6. ProcessRecord.buid remains appId while the outer process map is keyed by BUserHandle.getUid(userId, appId); Stage 8.48's composite-key cleanup is consistent with that model. The identity guard avoids removing a replacement record under the same processName.
+7. Cached Binder liveness is a concrete gap to test. A candidate check is bActivityThread.asBinder().isBinderAlive(), but no patch is authorized until the exact generated AIDL contract, lock scope, dead-object handling, replacement semantics, and restart behavior are tested. Do not treat isBinderAlive() as an atomic guarantee against death immediately after the check.
+
+### Remaining unknowns
+- Full repository-wide callers and cross-service lock order are not exhaustively audited.
+- The precise race between Binder death and DeathRecipient callback delivery is not runtime reproduced.
+- The ordinary cached reuse path, explicit-bpid restart path, multi-process target cases, and nonzero-user cases have no runtime evidence.
+- Stage 8.48 fixture and Stage 8.20 source-pin tests remain unexecuted in this record.
+
+### Next acceptance steps
+- Audit every call site of startProcessLocked, findProcessRecord, getPackageProcessAsUser, onProcessDie, killAllByPackageName, killPackageAsUser, and findProcessByPid across the pinned source tree.
+- Confirm generated IBActivityThread interface and supported asBinder/isBinderAlive behavior at the pinned revision.
+- Design a deterministic fixture for cached dead Binder reuse and death-callback/replacement ordering. Include a death occurring immediately after a positive liveness check; ensure subsequent remote failure cannot be mistaken for a live worker.
+- Only then specify a narrow fail-closed change, update Stage 8.46 and the master checklist first, and add tests before implementation.
+- Execute Stage 8.48 and Stage 8.20 tests, exact-HEAD CI/build/instrumentation, then runtime tests before marking any runtime behavior VERIFIED.
+
+Safety: no Engine source, worker lifecycle, Binder handling, manifest, CloneStore, Clone IDs/reservations, sessions, accounts, credentials, tokens, cookies, app-private data or main branch changed by this audit. PR #4 remains OPEN + DRAFT + UNMERGED; base main.
