@@ -21,7 +21,6 @@ RELATIVE = Path(
 
 FIXTURE = """class BProcessManagerService {
     final Object mProcessLock = new Object();
-    final Object mPidsSelfLocked = new Object();
     final java.util.List<ProcessRecord> mPidsSelfLocked = new java.util.ArrayList<>();
 
     public ProcessRecord startProcessLocked(String packageName, String processName, int userId, int bpid, int callingPid) {
@@ -93,8 +92,8 @@ class ProcessManagerPidLockAuditTests(unittest.TestCase):
 
     def test_start_mutation_moved_outside_process_lock_fails_closed(self):
         changed = FIXTURE.replace(
-            "            mPidsSelfLocked.add(app);",
-            "        }\n        mPidsSelfLocked.add(app);\n        synchronized (mProcessLock) {",
+            "        synchronized (mProcessLock) {\n            mPidsSelfLocked.add(app);",
+            "        mPidsSelfLocked.add(app);\n        synchronized (mProcessLock) {",
             1,
         )
         self.path.write_text(changed, encoding="utf-8")
