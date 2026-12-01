@@ -231,3 +231,18 @@ G. CURRENT CHECKPOINT — 2026-12-01
 
 NEXT ACTION
 Continue from the current branch and existing page work. First inspect the current exact HEAD and the existing shared theme implementation. Do not start a parallel competing redesign system. Implement/verify the Day/Night design tokens and finish the next bounded page slice; update this checklist after each slice with evidence and exact commit/file references.
+
+
+H. EXACT-HEAD RE-INSPECTION — 2026-12-01 (CONTINUATION)
+- Re-read PR #4 from GitHub: state OPEN, draft=true, merged=false, base=main; head branch is feat/veyra-vault-product-foundation; exact head SHA at inspection: ac3810ddd7d8d0b5b6f48bbb1bfbaac9cc899f9b. Keep these PR safeguards unchanged.
+- Repository permission response confirms pull=true and push=true for the connected account. The feature branch exists.
+- Exact-head status query returned no commit status entries; the PR-triggered workflow-run query for this exact SHA returned no runs. Therefore this documentation checkpoint has no new CI/build evidence. Do not infer green CI from older commits.
+- Re-read app/src/main/java/com/veyravault/space/ui/UiPalette.java (blob 68bc5310abdf7469e82b93758da8ab25a4f51103): existing semantic methods cover page, surface, secondary/elevated surface, primary/secondary/muted text, primary/violet/cyan accents, accent surfaces, on-accent, success/warning/error, border and divider, with explicit light/dark values. This confirms source structure only; contrast and rendered screenshots remain unverified.
+- Re-read app/src/main/java/com/veyravault/space/core/AppearanceManager.java (blob 97b15cf68d5e7433d3dfa6216f297affb8abe927): persisted app-wide System/Light/Dark preference; commit-confirmed save; AppCompatDelegate mode application.
+- Re-read VaultApp.java (blob 65128ba8f99772739c4557d306543015f5d57030) and BaseActivity.java (blob dc652b0f87f2e4b3043b1193bf4d2c4098c891a2): appearance is applied at application startup and again before each Activity creation; BaseActivity applies Persian RTL / English LTR direction and provides shared lock/language/nav/action styling.
+- Re-read SettingsHubActivity.java (blob cdffdfd7c731af5f46dbd5fb9de34e3e1d917282): System/Light/Dark controls already exist, persist through AppearanceManager, and show an error on failed save; expandable settings groups and truthful future-only Backup & Restore placeholder exist. Do not replace these with duplicate controls.
+- Re-read app/src/main/res/values/styles.xml (blob feda55550b1297d00879c89a82658b298fcb0023), values/colors.xml (blob ee0f156209236fe85acbaea03ae0fd44d904a989), and values-night/colors.xml: AppCompat DayNight theme and paired day/night resource palettes exist.
+- Re-read DashboardActivity.java (blob d3836f28145c97510bc506359be172d6aeee53b8): it uses semantic UiPalette roles for main canvas, typography, cards and accent actions; existing real dashboard data paths remain in place. Visual quality still needs screenshot review in all four locale/theme combinations.
+- SettingsHubActivity source uses a horizontal 3-option appearance RadioGroup; narrow-width wrapping and Persian/English rendering have not been screenshot-verified. This is a QA item, not yet a confirmed defect.
+- No application source code was modified during this inspection. This section records source review only; it does not upgrade any page to VERIFIED.
+- Next bounded implementation/verification slice: perform the exact-head source-contract and build validation for the existing shared appearance layer; then finish Dashboard visual QA and update this checklist with actual test/build/screenshot evidence. Do not expand or replace the palette until concrete gaps are demonstrated.
