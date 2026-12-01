@@ -184,3 +184,39 @@ ACCEPTANCE
 
 ROLLBACK
 Revert only lifecycle refresh fields/helper/onResume and corresponding source-contract assertions. Do not modify network configuration or user data.
+
+
+IMPLEMENTATION RECORD — VPN STATUS LIFECYCLE REFRESH — 2026-12-01
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Changes:
+- Retained status ImageView, title TextView and detail TextView as Activity fields.
+- Added renderVpnObservation(boolean fa) to take one fresh readSystemVpnState() snapshot and update icon tint/accessibility description, localized title and localized detail together.
+- Initial onCreate render initializes the visible status; onResume calls super then refreshes the same renderer whenever the Activity returns to foreground.
+- No polling, timer, scheduled task, network callback, connect/disconnect action or network mutation was added.
+- Existing ACTIVE evidence requirement, INACTIVE readable-snapshot requirement, UNKNOWN fallback and truthful VeyraVault capability disclaimer remain unchanged.
+
+GitHub commits:
+- Spec-first lifecycle amendment: a1efdcaaa6ae80b87d103ec17178251da52f415f.
+- Checklist spec-first record: 7b3cf2f0e59eaeeff96af8c58fd9ccb019857722.
+- VpnStatusActivity lifecycle refresh: 9b238b02d5ef3cddcd421831f2e0248fcb6160d4.
+- VPN truthfulness contract extension: e669f4045442e1e9acd13be41db3201af1bcf9ff.
+
+GitHub source readback checks:
+- PASS: all three status views are retained.
+- PASS: onResume calls super and refreshes the renderer.
+- PASS: renderer reads a fresh three-state snapshot and updates icon, title and detail consistently.
+- PASS: API<23, explicit TRANSPORT_VPN evidence, readable-capability INACTIVE condition and UNKNOWN copy remain present.
+- PASS: VeyraVault capability disclaimer, shared navigation, language and quick-lock actions remain.
+- PASS: no polling, timer or network callback was introduced.
+- PASS: focused source-contract test includes lifecycle refresh assertions.
+- Source readback checks are not execution of the Python contract, Android compilation, runtime behavior or visual verification.
+
+Pending verification:
+- [ ] Execute scripts/test_vpn_status_truthfulness_contract.py and complete source-contract suite at exact HEAD.
+- [ ] Exact-head CI and Android build/instrumentation.
+- [ ] API 21/23/27 behavior; API<23 must remain UNKNOWN.
+- [ ] Day/Night x Persian/English screenshots and accessibility review.
+- [ ] Physical-device resume/state-change validation and release APK audit.
+- VPN remains IMPLEMENTED_NOT_VERIFIED, not VERIFIED.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. Network remains read-only; no user/clone/profile data changed.
