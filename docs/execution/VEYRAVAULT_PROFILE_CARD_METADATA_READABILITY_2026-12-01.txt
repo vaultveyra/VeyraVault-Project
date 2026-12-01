@@ -1,7 +1,7 @@
 VEY RAVAULT PROFILE CARD METADATA READABILITY — 2026-12-01
 ITEM 69 — SPECIFICATION FIRST
 
-Initial status: NOT STARTED.
+Status: IMPLEMENTED_NOT_VERIFIED. Specification was committed and read back before implementation.
 
 Purpose
 Improve long explanatory and status text readability inside Profile Document Editor field cards, especially on narrow Android screens, Persian RTL, English LTR, and large system font scales.
@@ -35,4 +35,8 @@ Acceptance criteria
 - Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, narrow-width/large-font review, TalkBack and physical-device validation.
 
 Implementation record
-NOT STARTED.
+- Source: app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java — commit 829017f21f5bfde720ff99e3e79abceafda2b9ab.
+- Contract: scripts/test_profile_document_editor_contract.py — commit c9f1b6b0446155601305dd74faca5b27b777e4eb.
+- Added a shared metadata TextView helper applying MATCH_PARENT width, WRAP_CONTENT height and 2dp line spacing to all eight metadata row types.
+- Existing text content, localization, text sizes, colors, padding, row order, actions and profile behavior are preserved.
+- Contract execution, CI/build, rendered screenshots and device/accessibility validation have not yet been performed.
