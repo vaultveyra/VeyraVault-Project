@@ -810,3 +810,17 @@ X.19 STAGE 8.52 EXACT PID-LIST / PROCESS-MAP MONITOR INVENTORY
 [ ] Audit every mProcessLock external/Binder/platform callout and all process-map accessors/callers.
 [ ] Define and review one lock ownership/order contract before any production correction.
 Status: SOURCE_REVIEWED; runtime race/deadlock NOT VERIFIED; no production lock changes.
+
+
+\nX.19 IMPLEMENTATION UPDATE — STAGE 8.52 PID-LIST SOURCE AUDIT
+[I] Added audit_process_manager_pid_list_lock_ownership(workspace) to prepare_workspace.py; invoked after the Stage 8.48 process-map transform.
+[I] Audit extracts exact startProcessLocked, onProcessDie, killAllByPackageName, killPackageAsUser and findProcessByPid bodies; verifies current monitor contexts and enumerates all direct list mutators.
+[I] Added scripts/test_stage_8_52_process_manager_pid_lock_audit.py with six positive/negative source fixture tests.
+[I] Added Stage 8.52 test invocation to build-and-audit.yml.
+[S] Corrected Stage 8.18/8.19 source description: bulk kill explicitly nests mProcessLock -> mPidsSelfLocked; several other writers use mProcessLock without the list monitor, while PID lookup uses the list monitor.
+[ ] Execute Stage 8.52 test on exact PR HEAD.
+[ ] Execute Stage 8.51, 8.50, 8.49, 8.48 and 8.20 test suite on exact PR HEAD.
+[ ] Complete Binder/provider/notification callback and process-map accessor review.
+[ ] Define and approve a unified monitor ownership/order design before production lock changes.
+[ ] Prove runtime behavior on Android; source fixtures alone are not runtime verification.
+Status: IMPLEMENTED_NOT_VERIFIED; source-only audit, no runtime safety claim.
