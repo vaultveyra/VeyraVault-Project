@@ -288,7 +288,9 @@ private void setImmediateLockSwitchChecked(boolean checked) {
         text.setTypeface(selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         text.setTextColor(selected ? UiPalette.accent(this) : UiPalette.textSecondary(this));
         text.setPadding(0, lockActionDp(3), 0, 0);
-        item.addView(text);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        item.addView(text, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         nav.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (!selected) item.setOnClickListener(v -> startActivity(new Intent(BaseActivity.this, target)));
     }
