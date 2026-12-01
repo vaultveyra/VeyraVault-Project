@@ -1386,3 +1386,15 @@ AA. EXACT CURRENT-HEAD / PR SAFETY / VALIDATION SNAPSHOT — 2026-12-01
 [ ] Complete the full per-page Day/Night x Persian RTL/English LTR screenshot matrix, narrow-width/font-scale review, TalkBack and physical-device validation.
 - No page or whole-app beautification is VERIFIED by this checkpoint.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+AB. BILINGUAL RESOURCE + SEMANTIC THEME SOURCE AUDIT — 2026-12-01
+[I] Enumerated 22 Java files in the main UI package and reviewed hardcoded-color write sites across the 19 screen/activity classes. No direct hardcoded hex passed to setTextColor/setBackgroundColor/setTint/Color.parseColor was found in the reviewed screen sources.
+[I] Read UiPalette.java, day/night color resources and AppTheme. Shared screens use semantic palette helpers; Theme.AppCompat.DayNight.NoActionBar is wired to semantic resources.
+[I] Compared default/Persian and English string resource key sets. Default and Persian files match; English contains the corresponding key set. No key mismatch found in this bounded source comparison.
+[I] Recomputed semantic color contrast. Reviewed text/status roles meet >=4.5:1 on corresponding semantic surfaces after the light muted/success correction. Accent on accentSurface is 4.41:1 light and 4.02:1 dark, suitable for non-text icon/UI use (>3:1) but not recommended as normal text there.
+- Audit: docs/execution/VEYRAVAULT_BILINGUAL_RESOURCE_SEMANTIC_THEME_AUDIT_2026-12-01.txt; readback blob 1e985d1e0f8bed4a620008b03be9a4c2db02f01b.
+- Status: SOURCE_AUDIT_COMPLETE; no additional production change justified. This is not a screenshot, complete WCAG, locale runtime or device validation.
+[ ] Add/confirm automated Persian/English resource-key parity contract.
+[ ] Complete Day/Night x Persian RTL/English LTR screenshot matrix, larger font scale and narrow-width review.
+[ ] Run source contracts, Android build/instrumentation, TalkBack and physical-device tests before VERIFIED.
