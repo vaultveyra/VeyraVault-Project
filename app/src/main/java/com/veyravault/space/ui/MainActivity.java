@@ -185,15 +185,8 @@ public class MainActivity extends BaseActivity {
         header.addView(brandLine);
 
         LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(0, dp(12), 0, 0);
-        actions.addView(createLanguageAction(fa), new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
-        lockParams.setMarginStart(dp(8));
-        actions.addView(createQuickLockControl(fa), lockParams);
+        populateResponsiveHeaderActions(actions, fa);
         header.addView(actions);
         root.addView(header);
 
