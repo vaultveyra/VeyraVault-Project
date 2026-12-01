@@ -1,0 +1,36 @@
+VEY RAVAULT PROFILE CARD CONTROL SPACING — 2026-12-01
+ITEM 68 — SPECIFICATION FIRST
+
+Status: SPEC_RECORDED after this document is committed and read back. Implementation is not yet started.
+
+Purpose
+Improve the vertical rhythm inside Profile Document Editor field cards so the editable control, primary/reset action row, and optional Clone Safe Default action do not visually collide with the descriptive metadata above or with one another. This is a presentation-only refinement for narrow screens, Persian/RTL and English/LTR layouts, and larger system fonts.
+
+Audited baseline
+- ProfileDocumentEditorActivity.buildFieldCard() currently adds the editor input directly after the explanatory/read-only content, then adds the action row immediately after the input.
+- The shared profile input, checkbox and action styles already enforce 48dp minimum heights. This requirement must remain unchanged.
+- The action pair already stacks vertically when screenWidthDp <= 360 or fontScale >= 1.25f.
+- Existing card padding, semantic UiPalette colors, localized labels, input types, and callbacks are established behavior and must be preserved.
+
+Required implementation
+1. Add explicit vertical separation around the editable field control using layout margins: 6dp above and 8dp below. Apply to both EditText and CheckBox controls through their parent layout parameters; do not alter their content, type, value, validation, or style.
+2. Add 8dp top separation before the Save Override / Reset action container. Preserve its responsive orientation, existing 6dp gap between stacked actions, equal-weight horizontal layout in regular configurations, labels, styles, minimum heights, order and callbacks.
+3. When the optional Clone Safe Default action is present, add 6dp top separation before it. Preserve its visibility condition, label, style and callback.
+4. Keep all existing card content order and metadata spacing intact. Do not change text sizes, colors, card dimensions, screen navigation, or any profile semantics.
+5. Update scripts/test_profile_document_editor_contract.py with scoped source assertions for the new margins and retain every existing resolver, Clone identity, persistence, callback and responsive-layout assertion.
+
+Safety constraints
+- No changes to ProfileDocumentResolver, Clone → Global → Safe Default precedence, ProfileDocument, ProfileStore, AsyncCloneRepository, CloneStore, Engine, runtime application, permissions, VPN/network, accounts, sessions, credentials, tokens, cookies, or persisted data.
+- Do not change input values, input types, validation, or action callbacks.
+- No changes to main. PR #4 must remain open, Draft, and unmerged.
+- Do not claim visual/device verification based on source inspection alone.
+
+Acceptance criteria
+- Exact source readback shows 6dp/8dp control margins, 8dp action-container top margin, and 6dp optional Safe Default top margin.
+- Existing 48dp control/action minimum heights and narrow/large-font responsive action stacking remain present.
+- Contract assertions cover the new layout margins without weakening prior safety assertions.
+- Exact-HEAD readback confirms source, contract, specification, checklist and roadmap records.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English review, large-font/narrow-width review and device/accessibility checks have evidence.
+
+Implementation record
+NOT STARTED.
