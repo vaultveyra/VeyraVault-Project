@@ -1454,3 +1454,14 @@ AE. ACCENT TEXT CONTRAST + SHARED NAVIGATION LABEL LEGIBILITY — 2026-12-01
 - Exact GitHub readback and structural marker checks: PASS.
 - Python execution, Android build/CI, four-way screenshots, large-font/narrow-width, TalkBack and physical-device validation: NOT RUN.
 - Status: IMPLEMENTED_NOT_VERIFIED. No navigation routing, Engine, profile, security, permission, VPN, CloneStore, session or persisted data behavior changed.
+
+
+
+AF. NARROW-WIDTH + LARGE-TEXT SOURCE AUDIT — 2026-12-01
+[I] Source-read Dashboard, Spaces, Settings Hub, Add App, Global Environment, VPN Status, Set Location and BaseActivity responsive structure.
+[I] Dashboard uses a weighted two-clock row; Spaces and Add App use adaptive grid columns with 112dp minimum tile widths; Settings Hub uses weighted text columns and 76dp minimum rows; Global Environment and detail pages are scrollable; shared navigation retains five equal weighted destinations, 11sp single-line labels and 60dp minimum item targets.
+[I] No additional source-only production edit was justified. In particular, changing clock font sizes or width calculations without rendered window measurements risks introducing regressions.
+[I] Audit file created and fetched back: docs/execution/VEYRAVAULT_NARROW_WIDTH_LARGE_TEXT_SOURCE_AUDIT_2026-12-01.txt; readback blob 71f68b39777d7ffa5abdfdc26a52d246b920b205.
+- Required but not yet performed: screenshot matrix at 320/360/393dp; Persian RTL + English LTR; light + dark; normal and enlarged font scale; split-screen where available; scroll-to-bottom and touch-target checks.
+- No Python contract, Android build, CI, screenshot, accessibility scanner, TalkBack or physical-device validation was run.
+- Status: SOURCE_AUDITED_NOT_VISUALLY_VERIFIED. No page promoted to VERIFIED.
