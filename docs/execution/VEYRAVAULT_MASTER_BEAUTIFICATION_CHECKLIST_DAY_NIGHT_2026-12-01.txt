@@ -338,3 +338,14 @@ Q. SPACES GLOBAL PROFILE BANNER VECTOR / RTL DIRECTION — 2026-12-01
 - [ ] Review Day/Night x Persian/English and narrow-width screenshots; no visual verification yet.
 - Spaces remains [I] IMPLEMENTED_NOT_VERIFIED overall; no whole-page visual completion claim.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state modified.
+
+
+R. SPACES GLOBAL PROFILE BANNER VECTOR IMPLEMENTED — 2026-12-01
+- [I] MainActivity now renders the Global App Settings trailing indicator with the existing ic_vv_nav_chevron_right vector, UiPalette.accentSecondary tint, 0-degree LTR / 180-degree Persian RTL. The old Unicode arrow TextView is removed.
+- [I] scripts/test_spaces_premium_design_contract.py now asserts vector, tint, locale rotation, old-glyph absence and preservation of the canonical ProfileDocumentEditorActivity route.
+- GitHub source commit: 94a1a8ae9f4d872bd72ea14b143b875845bca362. Test commit: 3f2c8fbd5a7cfa26bd7ba90efba010dc5747c1ca. Specification implementation record: d1d0979862d849cb4fa4fde455c4f95ae9ddb565.
+- Exact GitHub source/test readback checks: PASS for vector assignment, semantic tint, locale rotation, old glyph absence and preserved editor route. This is source readback, not Python test execution.
+- [ ] Execute focused Spaces Python contracts at exact current HEAD; no test-run pass claimed.
+- [ ] Build/instrumentation, Day/Night x Persian/English screenshots, narrow-width/font-scale and device verification remain pending.
+- Spaces overall remains [I] IMPLEMENTED_NOT_VERIFIED; no visual completion claim.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched. No CloneStore, reservations, accounts, credentials, sessions, tokens, cookies, app data, profile documents or Engine state modified.
