@@ -365,3 +365,31 @@ STATUS: IMPLEMENTED_NOT_VERIFIED.
 - Source readback is pending. The Python contract has not been executed; Android compilation, instrumentation, worker-process runtime traces and device validation have not been performed.
 - No CloneStore, Clone ID/reservation, session, account, credential, token, cookie, app-data, host-setting or Engine behavior was changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched.
+
+
+## 19. Per-worker lifecycle trace correlation — 2026-12-01
+
+STATUS: SPECIFIED; implementation is pending.
+
+### Exact-source findings
+- The pinned Engine revision is `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820`.
+- `BlackBoxCore` owns an instance-local mutable `ArrayList<AppLifecycleCallback>`; `addAppLifecycleCallback` appends to that list and `BActivityThread` iterates the list at the three target Application lifecycle boundaries. No cross-process shared callback registration state exists in this API.
+- VeyraVault's `Engine.profileLifecycleCallbackRegistered` is a process-local static flag. The success log emitted by `VaultApp` identifies the host process at registration time.
+- `CloneProfileLifecycleCallback` currently records the Engine-supplied target `processName` in lifecycle trace entries. It separately reads the current host process name for the worker-boundary check, but does not include that host process name in the trace. Therefore a callback-entry trace cannot currently be correlated unambiguously to the host `:pN` worker that registered it.
+- `ProfileRuntimeStatusStore` is keyed by package/user Clone identity and stores one latest target process name and status snapshot. It is not a worker-readiness registry and may be overwritten by a later target process callback. It must not be reinterpreted as per-worker liveness or registration proof.
+- `ProfileRuntimeProvider` authenticates worker Binder PID against Engine ProcessRecord package/user/target-process identity. That authorization remains unchanged and is stronger than trusting a caller-supplied worker label.
+
+### Approved bounded change
+- Extend local Logcat lifecycle trace formatting with a distinct optional `hostProcess` field while preserving the existing `process` field for the Engine-supplied target process name.
+- Capture the current host process name once at callback entry, use that same value for the existing `:pN` boundary decision, and include it in callback-entry, boundary-rejection, resolve, readback, apply-returned, fallback, and target Application lifecycle trace entries.
+- Keep registration diagnostics emitted by `Engine` as the per-host-process registration outcome. The pair of registration and callback-entry traces can then distinguish registered/no callback observed from callback entered for the same host worker.
+- Keep the trace local, bounded, sanitized and metadata-only. Do not persist worker readiness, add a new SharedPreferences/Room schema, store PIDs, or change ProfileRuntimeStatusStore semantics.
+- Do not gate Clone launch, retry registration, mutate Engine callback lists, add upstream synchronization, change process naming, or change lifecycle ordering.
+- If host process identity is unavailable, retain the existing safe boundary rejection; trace `hostProcess=unknown` only as diagnostic metadata and never treat it as a valid worker.
+
+### Acceptance criteria
+- A source contract verifies that target `process` and host `hostProcess` are separate trace fields, and that the same captured host process name is used for worker validation and trace correlation.
+- All callback lifecycle milestones include host-worker correlation without logging profile values, credentials, accounts, sessions, tokens, cookies, PIDs or app-private data.
+- Existing provider PID -> ProcessRecord identity authorization, Clone package/user identity, status-store schema, callback timing, Clone launch and safe fallback remain unchanged.
+- Source readback alone is not runtime proof. Runtime proof requires registration and callback-entry traces from each active host `:pN` worker, followed by target process and profile readback milestones.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main; main untouched. No VERIFIED status without executed tests/build and runtime evidence.
