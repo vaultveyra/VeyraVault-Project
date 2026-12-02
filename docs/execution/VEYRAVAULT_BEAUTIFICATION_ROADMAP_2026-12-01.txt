@@ -1190,3 +1190,8 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Exact implementation/readback record: execution spec section 15, commit dfd76d6e5f79f4d30133f02fb880e34bd9f29a3c.
 - Readback-only structural inspection passed 12 checks; no Python or Android tests executed. CI/build/APK/device validation not confirmed.
 - Global monotonic allocator NOT_IMPLEMENTED. Stage 8.38 disposable Engine inventory patch is source-reviewed but not executed/runtime-verified; this remains the next evidence gate.
+
+
+108. CLONESTORE SAFETY TEST REFINEMENT — 2026-12-02
+- Added existing-row invalid-coordinate rejection coverage and positive exact-identity-set saveAll metadata-update coverage; generic insertion/deletion remain rejected. Source commits: 1574d9995f94d1a4d18614f9d7fb1abbaca00e7c, 786023e8f37ac0d0f17fbccd2af603b44ec8e120; contract marker commit 369496874c5be65520e7b2c2ba7eed48986dec6c.
+- Tests not run; source readback only.
