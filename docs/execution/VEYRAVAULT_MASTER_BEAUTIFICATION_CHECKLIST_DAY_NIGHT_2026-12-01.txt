@@ -2368,3 +2368,7 @@ CZ-4 — Clone Options Bottom Sheet visual/accessibility specification (2026-12-
 [S] Recorded specification: docs/execution/VEYRAVAULT_CLONE_OPTIONS_BOTTOM_SHEET_VISUAL_SPEC_2026-12-02.txt.
 [S] Spec-first commit: 3cdbf0a40446de9d53c32c8d0e0cb0b7a7fc1f56; exact readback blob: 54a7eccb3e794eb998197e21b73d031a2aad4d6c.
 - Status: SPEC_RECORDED_AND_READ_BACK; source implementation NOT_STARTED; contract test NOT_STARTED; CI/build/APK/device validation NOT_RUN.
+
+[ I ] Implemented visual-only Clone Options sheet refinement in MainActivity; source readback confirmed the new identity header, prominent Set Location action, three semantic groups, responsive 1–3 column helper, and preserved action callbacks. Source commit: 453f8f838eea0c836f600695582c6ee1576b4ca4.
+[ I ] Added bilingual section headings (values/values-fa/values-en) and source contract test `scripts/test_clone_options_bottom_sheet_visual_contract.py`; test commit 70a5cf25cd21622845a6aaf108ea0342fb36958b. Workflow wiring commit 592f264251fc7e2cfd3960631abf658a28b11ad2.
+- Status: IMPLEMENTED_NOT_VERIFIED; source readback complete; contract test NOT_RUN; CI/build/APK/device visual validation NOT_CONFIRMED. No behavior, persistence, CloneStore, Engine, profile, account or session changes intended.
