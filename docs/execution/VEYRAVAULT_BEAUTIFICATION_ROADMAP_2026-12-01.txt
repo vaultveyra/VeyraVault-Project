@@ -1261,3 +1261,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Existing cross-package collisions remain read-only diagnostics; existing Clone IDs/data must never be renumbered, cleared or uninstalled.
 - Implementation is blocked until every production identity writer/direct Engine install path and the default-process-only locking assumption are fully audited.
 - Status: DESIGN_CONTRACT_RECORDED; NOT_IMPLEMENTED; NO_TEST_OR_CI_EXECUTION.
+
+
+117. EXTENDED CLONE ID PROCESS-TOPOLOGY AUDIT — 2026-12-02
+- Production manifest/process review: inspected production components use the default host process unless the Engine dynamically creates proxy workers; separate-process services found in the debug manifest are test-only.
+- CloneStore mutations are guarded to the default process. EngineOperationQueue serializes only within one process, so it is not an inter-process lock.
+- Add App and Duplicate Clone use the same safe reservation/install/token-commit coordinator. MainActivity upserts are metadata-only for existing identities. Existing Clone launch uses a strict registry lookup.
+- Room persistence provider/importer are opt-in legacy migration components, not normal startup or CloneStore runtime paths; Room clone inserts are a separate migration destination.
+- Full evidence and limits recorded in allocator execution spec section 31 (commit e432474e64aaa3c0dbf1f806720a7ce87c58741b; blob de41cf5de4e3f652721f2fb02ca32da3d7233677; readback verified).
+- Still partial: exact pinned Engine proxy worker process topology and exhaustive reflective/external/test callsites not proven. No production runtime code changed; no test/build/CI/APK/device execution; no workflow dispatch.
+- Status: PROCESS_TOPOLOGY_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; EXHAUSTIVE_CALLSITE_AUDIT_PENDING.
