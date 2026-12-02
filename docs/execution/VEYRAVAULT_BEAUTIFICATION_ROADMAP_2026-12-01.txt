@@ -1085,7 +1085,7 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 97. NOTIFICATION LIFECYCLE AND SAME-PACKAGE MULTI-CLONE ISOLATION TEST DESIGN — 2026-12-02
 - Audited enqueue, replacement, cancel, cleanup, process death, explicit kill paths and concurrency in the pinned Engine source.
 - Confirmed delimiter-free ID ambiguity: same package with userId=1/id=23 and userId=12/id=3 produces the same concatenated input; tag is omitted and 32-bit hash collisions remain possible.
-- Confirmed onProcessDie clears package/user notifications for each process death, while inspected killPackageAsUser and killAllByPackageName paths do not call equivalent cleanup. A single process death may clear notifications while sibling processes remain alive.
+- Confirmed onProcessDie clears package/user notifications for each process death. Explicit kill methods rely on Process.killProcess plus the linked Binder death recipient to invoke onProcessDie asynchronously; callback timing/completeness must be tested. A single process death may clear notifications while sibling processes remain alive.
 - Cleanup iterates mutable maps/set without matching collection locks; enqueue/cancel/cleanup race and detached-record risks remain. Failure windows can leave stale or incomplete tracking.
 - Designed future Engine test matrix T01–T20, including same-package multi-Clone identity, tags, hash collision, multi-process lifecycle, kill-path consistency, concurrency, restart, spoofing and content non-disclosure.
 - Test plan: docs/execution/VEYRAVAULT_NOTIFICATION_LIFECYCLE_AND_MULTI_CLONE_ISOLATION_TEST_PLAN_2026-12-02.txt; spec-first commit a077c39a9104e0fb48e3d899f551a75ddc070d84; readback blob bce496ce7307151ff8403eb68e5350cc9f313abc.
