@@ -999,8 +999,7 @@ public class MainActivity extends BaseActivity {
         titleTv.setTextSize(17f);
         titleTv.setTypeface(Typeface.DEFAULT_BOLD);
         titleTv.setTextColor(UiPalette.textPrimary(this));
-        titleTv.setMaxLines(2);
-        titleTv.setEllipsize(TextUtils.TruncateAt.END);
+        titleTv.setLineSpacing(dp(1), 1f);
         titleTv.setGravity(fa ? Gravity.RIGHT : Gravity.LEFT);
         infoCol.addView(titleTv);
 
@@ -1015,11 +1014,11 @@ public class MainActivity extends BaseActivity {
         locSub.setTextSize(12f);
         locSub.setTextColor(item.mockGpsEnabled
                 ? UiPalette.accent(this) : UiPalette.muted(this));
-        locSub.setText(item.mockGpsEnabled
+        String savedLocationValue = item.mockGpsEnabled
                 ? String.format(java.util.Locale.US, "%.4f, %.4f", item.latitude, item.longitude)
-                : getString(R.string.no_location_set));
-        locSub.setMaxLines(2);
-        locSub.setEllipsize(TextUtils.TruncateAt.END);
+                : getString(R.string.no_location_set);
+        locSub.setText(getString(R.string.clone_saved_location, savedLocationValue));
+        locSub.setLineSpacing(dp(2), 1f);
         locSub.setPadding(0, dp(3), 0, 0);
         infoCol.addView(locSub);
 
@@ -1028,10 +1027,9 @@ public class MainActivity extends BaseActivity {
             devSub.setTextSize(12f);
             devSub.setTextColor(UiPalette.success(this));
             devSub.setLineSpacing(dp(2), 1f);
-            devSub.setText(getString(R.string.device_identity) + ": "
-                    + item.deviceBrand + " " + item.deviceModel);
-            devSub.setMaxLines(2);
-            devSub.setEllipsize(TextUtils.TruncateAt.END);
+            devSub.setText(getString(R.string.clone_saved_device_identity,
+                    item.deviceBrand + " " + item.deviceModel));
+            devSub.setLineSpacing(dp(2), 1f);
             devSub.setPadding(0, dp(3), 0, 0);
             infoCol.addView(devSub);
         }
