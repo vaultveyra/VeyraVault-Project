@@ -120,9 +120,9 @@ for name in ("clone_options_management", "clone_options_profile_access", "clone_
             "English string missing: " + name)
 
 for name in ("clone_saved_location", "clone_saved_device_identity"):
-    require(re.search(r'<string name="' + name + r'">[^<]*%1\\$s[^<]*</string>', STRINGS_FA) is not None,
+    require(re.search(r'<string name="' + name + r'">[^<]*%1\$s[^<]*</string>', STRINGS_FA) is not None,
             "Persian saved-metadata string must expose the formatted value: " + name)
-    require(re.search(r'<string name="' + name + r'">[^<]*%1\\$s[^<]*</string>', STRINGS_EN) is not None,
+    require(re.search(r'<string name="' + name + r'">[^<]*%1\$s[^<]*</string>', STRINGS_EN) is not None,
             "English saved-metadata string must expose the formatted value: " + name)
 
 require("test_clone_options_bottom_sheet_visual_contract.py" in WORKFLOW,
