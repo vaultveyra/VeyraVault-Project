@@ -2327,3 +2327,12 @@ CX. PINNED ENGINE PER-CLONE NOTIFICATION SOURCE AUDIT — 2026-12-02
 - Status: INVESTIGATED; exact unread count BLOCKED. No Engine source, AIDL, manifest permission, notification content, or app data changed.
 
 [UPDATE 2026-12-02] Expanded pinned-source audit final blob: 251f9d3fa5e9f23cf0b30c1f5176cf214fd901d5. Additional limitations: notification tag is omitted from host notification ID; userId argument is not explicitly checked against ProcessRecord.userId; mIds is unique IDs rather than messages; records are memory-only. Exact unread remains blocked. Contract assertion wording corrected in commit 43f83ca4104818f694eb015facb7be9a026db14b.
+
+
+CY. PER-CLONE NOTIFICATION READ-ONLY ENGINE API DESIGN — 2026-12-02
+[S] Completed a source-level architecture/security design for a future read-only notification snapshot API, keyed strictly by packageName + virtual userId.
+[S] Required boundary: virtual callers derive identity from authenticated ProcessRecord; host UI uses a dedicated trusted Engine-to-host facade and strict Clone registry validation. Return only immutable metadata/count kind/status; never read or expose notification payload or message content.
+[S] Current mIds is not safe to display as a count: tag omitted from ID, set semantics collapse replacement notifications, and in-memory records are lost on Engine restart. Exact unread remains BLOCKED; no approximate active-notification badge is approved.
+[S] Design: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; readback blob a947901b616371b52a82c69f8c6cda47123ffea9.
+[S] Audit update commit 7e803eaed6e1f92b153dcb5b34e1d33caa3ea927; three-indicator contract update commit 70fa150f775264e8aa1d345d08a355d9ea811d29.
+- Status: DESIGN_AUDIT_COMPLETE; IMPLEMENTATION_NOT_STARTED; NOT_VERIFIED. No Engine/AIDL/UI/manifest changes; no tests, CI, APK or device validation claimed.
