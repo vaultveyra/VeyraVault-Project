@@ -53,9 +53,9 @@ Files inspected:
 - deletePackageNotification obtains/creates a record, iterates its channel/group maps and mIds, cancels host IDs, then removes the record from mNotificationRecords.
 - Those iterations are not synchronized on the channel/group maps or mIds, unlike enqueue/cancel mutations. Concurrent enqueue/cancel and cleanup can race; HashMap/HashSet iteration may be unsafe.
 - A race is possible where another thread has obtained the old NotificationRecord, cleanup cancels current IDs and removes the map entry, then enqueue adds/posts using the detached old record. That notification may be absent from the newly mapped record and cannot be accounted for by a future query.
-- BProcessManagerService.killAllByPackageName kills matching processes and removes process bookkeeping, but the inspected method does not call deletePackageNotification.
-- BProcessManagerService.killPackageAsUser kills/removes that package/user process map, but the inspected method does not call deletePackageNotification.
-- Therefore process-death cleanup and explicit kill paths are asymmetric. The audit does not assume other lifecycle callers do not exist; the above statements are limited to these inspected methods.
+- BProcessManagerService.killAllByPackageName and killPackageAsUser call ProcessRecord.kill() and remove process bookkeeping, but neither method directly calls deletePackageNotification.
+- ProcessRecord.kill() calls Process.killProcess(pid). attachClientL links the remote appThread Binder to a death recipient, which calls onProcessDie(record); onProcessDie then calls deletePackageNotification. Thus explicit kill paths appear to rely on an asynchronous Binder-death callback for notification cleanup rather than performing it directly.
+- The timing/completeness of that callback relative to process-map removal, concurrent enqueue/cancel and Clone removal is not proven by source inspection and must be tested. Do not claim that explicit kill paths never clean notifications; the confirmed issue is indirect/asynchronous cleanup and the lack of a directly coordinated lifecycle transaction. The above statements are limited to inspected methods.
 - deletePackageNotification uses getNotificationRecord, which creates an empty record if none exists, then removes it; absence cannot be interpreted as evidence that no notification was ever posted.
 
 2.6 Host ID construction and collision
