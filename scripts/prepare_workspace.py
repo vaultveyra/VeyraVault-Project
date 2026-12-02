@@ -1366,7 +1366,7 @@ def harden_clone_cleanup_semantics(workspace):
     remove_app = _patch_engine_fragment(
         remove_app,
         "VEYRAVAULT_CHECK_CLONE_APP_REMOVAL",
-        r"        FileUtils\\.deleteDir\\(BEnvironment\\.getAppDir\\(ps\\.pkg\\.packageName\\)\\);\\n        return 0;",
+        r"        FileUtils\.deleteDir\(BEnvironment\.getAppDir\(ps\.pkg\.packageName\)\);\n        return 0;\n    \}",
         """        // VEYRAVAULT_CHECK_CLONE_APP_REMOVAL
         File root = BEnvironment.getVirtualRoot();
         File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);
