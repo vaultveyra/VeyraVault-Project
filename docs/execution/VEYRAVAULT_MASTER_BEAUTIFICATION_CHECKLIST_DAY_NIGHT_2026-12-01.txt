@@ -2506,3 +2506,14 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 - Existing cross-package collisions remain read-only diagnostics; existing Clone IDs/data must never be renumbered, cleared or uninstalled.
 - Implementation is blocked until every production identity writer/direct Engine install path and the default-process-only locking assumption are fully audited.
 - Status: DESIGN_CONTRACT_RECORDED; NOT_IMPLEMENTED; NO_TEST_OR_CI_EXECUTION.
+
+
+117. EXTENDED CLONE ID PROCESS-TOPOLOGY AUDIT — 2026-12-02
+- Read back the production AndroidManifest, debug manifest, VaultApp, ProcessUtils, Engine, EngineOperationQueue, CloneStore, AsyncCloneProvisionRepository, AsyncCloneRepository, AsyncCloneLaunchRepository, AddAppActivity and MainActivity.
+- Production host components inspected do not declare a separate android:process. The debug-only secondary-process services are test harness components.
+- VaultApp attempts Engine initialization in each host process, but CloneStore identity mutations enforce the default host process; EngineOperationQueue is only a per-process serial executor, not a cross-process lock.
+- Add App and Duplicate Clone converge on the reservation -> Engine install -> exact-token registry commit coordinator. MainActivity metadata upserts are restricted to existing identities. Existing Clone launch reads the strict registry identity first.
+- Room importer/provider are opt-in migration components and are not wired into startup, CloneStore or normal UI Clone creation. Their Room inserts are not a second live CloneStore identity writer.
+- Audit and caveats are documented first in allocator execution spec section 31 (commit e432474e64aaa3c0dbf1f806720a7ce87c58741b; spec blob de41cf5de4e3f652721f2fb02ca32da3d7233677; readback verified).
+- This remains a partial source audit: connector code-search produced no usable symbol matches, and exact Engine proxy worker topology plus exhaustive reflective/external/test callsites remain unverified. No source runtime code, user data, CI, tests, APK or device state changed; no workflow dispatched.
+- Status: PROCESS_TOPOLOGY_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; EXHAUSTIVE_CALLSITE_AUDIT_PENDING.
