@@ -1026,3 +1026,5 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Contract test commit 2c101002c1b2a457c31585101311c948d045d1c8; workflow wiring commit 0b2950a417f749d383605217c56b4d9620468b5d.
 - Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, rendered screenshots, large-font/narrow-width, TalkBack and physical-device checks remain pending.
 - No credential, lockout, timeout, Device Admin, persistence, lifecycle, clone/session/account, Engine, VPN/network or main-branch changes.
+
+- Contract assertion correction: commit ddf58d61bfb603083fb09025e6374ee647291f0f; corrected the test to match the existing verifyCredential(Context, String) API. No application source change.
