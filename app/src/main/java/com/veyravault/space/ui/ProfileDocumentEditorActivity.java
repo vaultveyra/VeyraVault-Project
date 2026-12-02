@@ -1051,6 +1051,8 @@ private TextView title() {
         clearSearchButton.setAllCaps(false);
         clearSearchButton.setText(fa ? "پاک‌کردن" : "Clear");
         clearSearchButton.setTextSize(11f);
+        clearSearchButton.setTextColor(UiPalette.textPrimary(this));
+        clearSearchButton.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
         clearSearchButton.setMinHeight(dp(48));
         clearSearchButton.setContentDescription(fa
                 ? "پاک‌کردن عبارت جست‌وجو بدون تغییر فیلتر دسته‌بندی"
