@@ -291,6 +291,27 @@ public class CloneStoreSafetyInstrumentationTest {
         assertNotNull(CloneStore.getClone(context, target.packageName, target.userId));
     }
 
+    @Test public void cleanupJournalRejectsNonUuidOperationIdsWithoutOverwritingBytes() throws Exception {
+        CloneStore.CloneEntry target = new CloneStore.CloneEntry();
+        target.packageName = "com.example.baduuid";
+        target.userId = 3;
+        target.displayName = "Target";
+        TestCloneStoreFixtures.seedClone(context, target);
+        String invalid = "{\"schemaVersion\":1,\"operations\":[{"
+                + "\"operationId\":\"not-a-uuid\","
+                + "\"pkg\":\"com.example.baduuid\","
+                + "\"uid\":3,\"stage\":\"REQUESTED\",\"updatedAt\":1}]}";
+        assertTrue(prefs.edit().putString("clone_cleanup_journal_v1", invalid).commit());
+        try {
+            CloneStore.beginCloneCleanup(context, target.packageName, target.userId);
+            fail("Non-UUID operation IDs must be rejected");
+        } catch (IllegalStateException expected) {
+            assertNotNull(expected);
+        }
+        assertEquals(invalid, prefs.getString("clone_cleanup_journal_v1", null));
+        assertNotNull(CloneStore.getClone(context, target.packageName, target.userId));
+    }
+
     @Test public void cleanupJournalRejectsSkippedOrBackwardStageTransitions() throws Exception {
         CloneStore.CloneEntry target = new CloneStore.CloneEntry();
         target.packageName = "com.example.stages";
