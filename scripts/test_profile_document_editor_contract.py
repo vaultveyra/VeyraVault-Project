@@ -1267,3 +1267,6 @@ assert "Clear the query or select All" in editor
 assert "عبارت را پاک کنید یا «همه» را انتخاب کنید" in editor
 assert "FIELD_CARDS_PER_BATCH = 4" in editor
 assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
+
+assert "clearSearchButton.setTextColor(UiPalette.textPrimary(this));" in search_controls
+assert "clearSearchButton.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));" in search_controls
