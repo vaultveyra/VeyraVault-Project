@@ -1541,7 +1541,7 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Pinned FileUtils.deleteDir performs recursive traversal; its internal symlink check is best-effort and treats exceptions as link=false. It does not independently establish canonical containment of all parent path components.
 - Updated prepare_workspace.py transformation to reject symlinked root, target and ancestors, require canonical containment/readable root before deleting the package APK directory, and verify target absence after deletion.
 - Guard is retry-tolerant for an already-absent target leaf; it is path-based and does not claim race-free dirfd deletion.
-- Extended scripts/test_stage_8_25_engine_cleanup_failure_semantics.py fixture assertions for pre-delete validation, canonical containment, symlink rejection and validation-before-delete ordering. Existing workflow already invokes this fixture suite.
+- Extended scripts/test_stage_8_25_engine_cleanup_failure_semantics.py fixture assertions for pre-delete validation, canonical containment, symlink rejection and validation-before-delete ordering; added a RemoveAppExecutor source-drift test proving mismatch fails before any fixture file is written. Existing workflow already invokes this fixture suite.
 - Added docs/STAGE_8_71_SHARED_APK_CLEANUP_PATH_SAFETY_AUDIT.md.
 - Tests/CI/Build/device execution not performed or claimed; no actual symlink fixture was run; no user app/clone data accessed or deleted.
 - Status: SHARED_APK_PREDELETE_CONTAINMENT_GAP_IDENTIFIED_IN_SOURCE; PREDELETE_CANONICAL_AND_SYMLINK_GUARD_ADDED_TO_PREPARATION; FIXTURE_ASSERTIONS_EXTENDED_NOT_RUN; NO_RUNTIME_REPRODUCTION_CLAIMED. PR #4 remains open + Draft + unmerged; main untouched.
