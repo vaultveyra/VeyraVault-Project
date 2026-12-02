@@ -1692,6 +1692,7 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Integrated AsyncCloneRepository.removeClone with journal stages around the exact typed profile, legacy profile and runtime readback cleanup steps.
 - Retry reuses the same operation ID; final callback-loss retry reports success only when the exact registry row is absent and exact tombstone is present.
 - Added instrumentation cases for exact identity isolation, corruption, stage ordering and completed repository retry; added and wired scripts/test_stage_8_83_clone_cleanup_journal.py.
+- Final atomic retirement also removes the active-launch marker only if its packageName+userId exactly match the retiring Clone; tests cover preserving a different Clone's marker.
 - Added docs/STAGE_8_83_EXACT_CLONE_CLEANUP_JOURNAL_IMPLEMENTATION.md.
 - Tests/build/CI/APK/emulator/device execution not performed. Recovery currently resumes on a subsequent uninstall retry; automatic startup recovery is not implemented.
 - No user Clone/profile/account/session/credential/shortcut data accessed or deleted; no main change or PR merge.
