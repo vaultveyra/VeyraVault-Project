@@ -1112,8 +1112,17 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec: docs/execution/VEYRAVAULT_CLONE_OPTIONS_BOTTOM_SHEET_VISUAL_SPEC_2026-12-02.txt.
 - Spec-first commit 3cdbf0a40446de9d53c32c8d0e0cb0b7a7fc1f56; readback blob 54a7eccb3e794eb998197e21b73d031a2aad4d6c.
 - Scope: semantic grouping of routine/profile/access/caution actions, adaptive header and tile grid, RTL/LTR, day/night, large-font, 48dp touch targets, scroll and callback preservation.
-- Status: SPEC_RECORDED_AND_READ_BACK; implementation and contract test NOT_STARTED; CI/build/APK/physical-device validation NOT_RUN.
+- Status correction: IMPLEMENTED_NOT_VERIFIED. Later implementation records supersede this pre-implementation line; source readback complete, contract test NOT_RUN, CI/build/APK/device validation NOT_CONFIRMED.
 
 - Implementation: visual-only update in MainActivity commit 453f8f838eea0c836f600695582c6ee1576b4ca4; bilingual headings in resource commits dc9467382293cf564e324bd07841306db1f09251, 7076807d71f713f05afe70deea265f391caaa8eb, and 9ef78430027dd0a457fdd2fd8d0d60f42b92d463.
 - Contract test: scripts/test_clone_options_bottom_sheet_visual_contract.py (commit 70a5cf25cd21622845a6aaf108ea0342fb36958b); workflow wiring commit 592f264251fc7e2cfd3960631abf658a28b11ad2.
 - Source readback completed. Status: IMPLEMENTED_NOT_VERIFIED; test execution, CI, APK and physical-device review are not yet confirmed.
+
+
+99. SET LOCATION MANUAL COORDINATE DIALOG POLISH — 2026-12-02
+- Preserve the single comma-separated `latitude, longitude` input format and existing geographic validation/pending-save flow.
+- Improve Persian/English guidance, LTR coordinate entry, signed decimal keyboard request, scrollability, and 48dp dialog action targets.
+- Spec-first commit 94b979abb35419b6ae10f7da4e1047688bbec235; readback blob 78284e2e6ac87dbe3605ec817df87a3146038651.
+- Implementation: SetLocationActivity commit dc2a0eca4aae78268294559e1108e650d660fdc1; readback blob 7554040c074a3aa6365d671261f8c538fab32987.
+- Contract test commit 02b0113fae88ab72bc9331e9ace0e8efadd918fa; workflow wiring commit 3d3c0fd8b05c66c35c8c7023d415c20292ac1820.
+- Status: IMPLEMENTED_NOT_VERIFIED; tests, CI/build, APK and physical-device review not confirmed.
