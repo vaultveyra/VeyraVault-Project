@@ -149,52 +149,29 @@ UPDATED STATUS:
 - No production source or existing Clone/account/session data changed.
 
 
-13. CRITICAL PINNED-ENGINE ACCOUNTMANAGER INVENTORY CONTRACT BLOCKER — 2026-12-02
+13. PINNED-ENGINE ACCOUNTMANAGER INVENTORY — DISPOSABLE WORKSPACE PATCH VERIFIED BY SOURCE REVIEW
 
-Exact pinned dependency:
-- Repository: ALEX5402/NewBlackbox
-- Commit: 89b59836c66f173756a4ae258cf379a957649820
-- AIDL file: Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/accounts/IBAccountManagerService.aidl
-- AIDL blob: f2f577ac173965afb822cbe622d56606e13f4f5d
-- Service file: Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/BAccountManagerService.java
-- Service blob: ed08606ac8405f2a4ae3f6c842c4fe17bf88bafb
+The exact raw upstream commit is ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820. Its committed AIDL and BAccountManagerService source do not contain getKnownAccountUserIds(). However, the VeyraVault build pipeline already applies a deterministic, fail-closed patch to the disposable build_workspace after verifying the exact clean pinned Engine checkout.
 
-Verified facts:
-- The pinned IBAccountManagerService.aidl has no getKnownAccountUserIds() declaration.
-- The pinned BAccountManagerService.java has no getKnownAccountUserIds() implementation.
-- The private BAccountManagerService.mUserAccountsMap is keyed by Integer userId and is loaded from persisted AccountManager state. Its keys are the appropriate ID-only inventory source, including account buckets that may not have a current BUserManager entry.
-- VeyraVault Engine.getKnownAccountUserIds() reflectively calls IBAccountManagerService.getMethod("getKnownAccountUserIds"). Since the pinned interface does not declare this method, the call will fail with a reflective NoSuchMethodException and must be treated as an unavailable inventory, not as an empty list.
-- The pinned IBUserManagerService.aidl DOES declare getUsers(), and VeyraVault Engine.getKnownVirtualUserIds() validates null entries, integer IDs, negative values and duplicates.
-- No account names, passwords, user data, visibility, tokens or account payloads are needed or permitted for the proposed API. Only int[] of keys from mUserAccountsMap is required.
+Verified build-pipeline facts:
+- scripts/prepare_workspace.py verifies the exact Engine commit, origin URL, clean worktree and Bcore directory before any patch.
+- main() invokes harden_account_manager_token_user_scope(WORKSPACE) followed by harden_account_manager_id_inventory(WORKSPACE), before Gradle configuration/build.
+- harden_account_manager_id_inventory adds int[] getKnownAccountUserIds() to IBAccountManagerService.aidl and a BAccountManagerService implementation.
+- The service method returns only sorted numeric keys from mUserAccountsMap under synchronization; it does not expose Account objects, names, credentials, userData, visibility or auth tokens.
+- The patch tracks mAccountsLoadSucceeded; a missing initial accounts.conf is an explicit empty store, but unreadable/corrupt/malformed data leaves inventory unavailable and causes RemoteException. It validates the complete map before replacing in-memory state.
+- The patch is applied only in disposable build_workspace. It does not modify the upstream Git checkout, create a fork, or change the VeyraVault dependency pin.
+- scripts/test_stage_8_38_account_manager_id_inventory.py contains isolated fixture tests for AIDL/service patch shape, fail-closed loading, ID-only results, no account-data mutation, idempotence and source-drift rejection.
+- scripts/test_stage_8_35_session_data_isolation_audit.py verifies the prepared workspace contains the patched API and that the wrapper calls it.
 
-Required unblock:
-1. Create a project-controlled fork of ALEX5402/NewBlackbox at the exact pinned commit (or an explicitly approved downstream source patch with equivalent provenance).
-2. Add an ID-only int[] getKnownAccountUserIds() Binder contract to IBAccountManagerService.aidl and implement it in BAccountManagerService by returning a defensive snapshot of mUserAccountsMap key IDs under synchronization; do not expose BUserAccounts or Account objects.
-3. Add a focused Engine test proving that orphan AccountManager bucket IDs are returned even when absent from BUserManager, and that no account payload is exposed.
-4. Update VeyraVault's pinned dependency only after source review, license/build compatibility checks and explicit project-controlled write access are established.
-5. Re-run the exact reflective caller contract test against the patched pinned Engine. Any missing method, binder failure, malformed array, negative or duplicate ID must fail closed before Engine installation.
-
-Access:
-- GitHub metadata for ALEX5402/NewBlackbox reports pull=true, push=false, admin=false, maintain=false for the current connection.
-- No fork/create-repository action is exposed by the available GitHub connection. The VeyraVault repository itself is writable, but that does not grant write access to the upstream Engine repository.
-- Therefore the Engine contract patch cannot be committed by this connection. Do not claim a fork exists or modify the upstream repository.
+Access and provenance:
+- The current GitHub connection to ALEX5402/NewBlackbox remains pull=true, push=false, admin=false, maintain=false; no fork/create-repository action is exposed.
+- That restriction blocks upstream fork maintenance or a permanent upstream push, but it does NOT block the existing deterministic local build-workspace patch.
+- Do not claim the patch has been executed or runtime Binder-tested merely because its source and test fixture exist. A real prepare_workspace run, Stage 8.38 test execution, Gradle build and disposable runtime inventory test remain evidence gates.
 
 SAFETY DECISION:
-- Do not activate global ID allocation using registry + pending + virtual-user inventories while AccountManager-only orphan IDs cannot be enumerated.
-- Do not silently substitute an empty AccountManager list, infer account IDs from BUserManager, or inspect account payloads.
-- Do not make a local VeyraVault patch that pretends the missing Binder method exists.
-- Keep production allocator behavior unchanged until the pinned Engine contract is patched and verified. Do not break existing clone creation by enabling a known-failing reflection path.
-- Generic upsert/save insertion guards and process guards may be implemented as separately scoped safety work only after a new spec amendment and test-fixture migration, but they do not complete or activate the global allocator.
-
-CURRENT STATUS OVERRIDE:
-- Base-main call-site audit: COMPLETE.
-- PR changed-file call-site audit: COMPLETE.
-- ProcessUtils default-host check: VERIFIED; false when process name cannot be established.
-- Engine virtual-user inventory contract: VERIFIED.
-- AccountManager ID-only inventory contract: BLOCKED — method absent from exact pinned Engine AIDL and service.
-- Global allocator implementation/activation: BLOCKED pending project-controlled Engine fork/patch.
-- No production source, Clone ID, reservation, Engine user, AccountManager record, profile, account, session or user data changed.
-
+- AccountManager ID-only inventory is implemented in the deterministic prepared build source, but execution/runtime verification remains NOT_CONFIRMED.
+- The global allocator may proceed to implementation only after the prepared-workspace patch contract test is actually run and the exact patched Engine source is read back; before production activation, runtime Binder inventory tests must prove orphan bucket inclusion and fail-closed behavior.
+- Do not treat raw upstream AIDL absence as proof the build lacks the API; do not treat the existence of the patch script as proof it ran.
 
 14. SEPARATELY AUTHORIZED SAFETY HARDENING WHILE ENGINE API IS BLOCKED
 
@@ -204,7 +181,7 @@ Scope:
 - Add a fail-closed ProcessUtils.isMainProcess(context) check to CloneStore registry/reservation mutation entry points: reserveNextUserId, commitReservedClone, releaseReservationAfterEngineAbsence, saveAll, upsertClone and removeClone. A null/unavailable process name must reject the mutation.
 - CloneStore.upsertClone and AsyncCloneRepository.upsertClone may update an exact existing (packageName,userId) row only. They must return failure for an absent identity, regardless of whether a matching reservation exists. New identities remain exclusive to commitReservedClone with exact token ownership.
 - AsyncCloneRepository.saveClones / CloneStore.saveAll may update metadata for the complete existing identity set only; they must reject insertion, deletion, or identity replacement. Keep the existing confirmed-absence removal path in AsyncCloneRepository.removeClone; implement its internal registry subset removal without exposing a generic save API that can delete rows.
-- Keep package-scoped nextFreeUserIdForPackage / allocateNextUserId as deprecated, read-only compatibility candidates only; they must not be used by any production provisioning path. Do not claim global uniqueness until the Engine AccountManager API blocker is resolved.
+- Keep package-scoped nextFreeUserIdForPackage / allocateNextUserId as deprecated, read-only compatibility candidates only; they must not be used by any production provisioning path. Do not claim global uniqueness until the prepared-workspace AccountManager inventory patch has been executed and runtime-verified.
 - Add an androidTest-only TestCloneStoreFixtures helper that writes synthetic registry JSON directly into test SharedPreferences. Do not add a production seed/test bypass.
 - Migrate only fixture-seeding test calls to TestCloneStoreFixtures. Keep tests that explicitly attempt a generic insert or attempt to steal a pending reservation, and assert they fail.
 - Update CloneStoreSafetyInstrumentationTest to prove existing-row metadata updates still work, generic insertion/deletion through saveAll is rejected, and confirmed repository removal still works.
@@ -220,4 +197,4 @@ Acceptance:
 7. Test fixtures use androidTest-only raw preference seeding; no production bypass helper exists.
 8. No change to global allocator, high-water mark, Engine inventory calls, existing IDs, profiles, accounts, sessions, notifications or permissions.
 
-This bounded hardening may proceed while global allocation remains blocked. The global allocator remains BLOCKED until a project-controlled pinned Engine patch adds and verifies the ID-only AccountManager bucket inventory.
+This bounded hardening may proceed independently. The global allocator remains gated on execution and runtime verification of the existing pinned-Engine disposable-workspace inventory patch.
