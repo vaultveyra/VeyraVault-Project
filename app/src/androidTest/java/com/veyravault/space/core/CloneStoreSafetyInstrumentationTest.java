@@ -65,6 +65,65 @@ public class CloneStoreSafetyInstrumentationTest {
         assertEquals(duplicate, prefs.getString(KEY_CLONES, null));
     }
 
+    @Test public void retiredIdentityBlocksOnlySamePackageAndUserIdFromReuse() throws Exception {
+        CloneStore.CloneEntry[] entries = new CloneStore.CloneEntry[16];
+        int index = 0;
+        for (int userId = 0; userId <= 8; userId++) {
+            CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
+            entry.packageName = "com.example.packagea";
+            entry.userId = userId;
+            entry.displayName = "Package A " + userId;
+            entries[index++] = entry;
+        }
+        for (int userId = 0; userId <= 6; userId++) {
+            CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
+            entry.packageName = "com.example.packageb";
+            entry.userId = userId;
+            entry.displayName = "Package B " + userId;
+            entries[index++] = entry;
+        }
+        TestCloneStoreFixtures.seedClones(context, entries);
+
+        assertTrue("Exact target removal should commit its tombstone with registry removal",
+                CloneStore.removeClone(context, "com.example.packagea", 7));
+
+        assertNull(CloneStore.getClone(context, "com.example.packagea", 7));
+        assertNotNull("Same-package sibling must remain", CloneStore.getClone(context, "com.example.packagea", 8));
+        assertNotNull("Other-package records must remain", CloneStore.getClone(context, "com.example.packageb", 6));
+        assertEquals("Retired packageA#7 must not be reallocated", 9,
+                CloneStore.nextFreeUserIdForPackage(context, "com.example.packagea"));
+        assertEquals("packageA#7 tombstone must not block packageB#7", 7,
+                CloneStore.nextFreeUserIdForPackage(context, "com.example.packageb"));
+
+        CloneStore.CloneReservation reservation =
+                CloneStore.reserveNextUserId(context, "com.example.packageb");
+        assertEquals("Another package may still reserve its own userId 7", 7, reservation.getUserId());
+        assertEquals("Reservation must belong to packageB", "com.example.packageb", reservation.getPackageName());
+
+        CloneStore.CloneEntry resurrected = new CloneStore.CloneEntry();
+        resurrected.packageName = "com.example.packagea";
+        resurrected.userId = 7;
+        resurrected.displayName = "Must not resurrect";
+        assertFalse("Generic upsert must not resurrect a retired exact identity",
+                CloneStore.upsertClone(context, resurrected));
+        assertNull(CloneStore.getClone(context, "com.example.packagea", 7));
+    }
+
+    @Test public void malformedRetiredIdentityJournalBlocksAllocationWithoutChangingBytes() {
+        String malformed = "{not-json";
+        assertTrue(prefs.edit().putString("retired_clone_identities_json", malformed).commit());
+        assertEquals("Unknown/corrupt tombstone data must fail closed",
+                -1, CloneStore.nextFreeUserIdForPackage(context, "com.example.safe"));
+        try {
+            CloneStore.reserveNextUserId(context, "com.example.safe");
+            fail("Corrupt retired identity journal must block new reservations");
+        } catch (Exception expected) {
+            assertNotNull(expected);
+        }
+        assertEquals("Corrupt journal bytes must be preserved for recovery",
+                malformed, prefs.getString("retired_clone_identities_json", null));
+    }
+
     @Test public void invalidEnabledCoordinatesCannotOverwriteAnExistingClone() throws Exception {
         CloneStore.CloneEntry existing = new CloneStore.CloneEntry();
         existing.packageName = "com.example.invalidgps";
