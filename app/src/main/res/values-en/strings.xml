@@ -34,4 +34,6 @@
     <string name="clone_options_management">Clone Management</string>
     <string name="clone_options_profile_access">Profile &amp; Access</string>
     <string name="clone_options_caution">Sensitive Actions</string>
+    <string name="clone_saved_location">Saved location: %1$s</string>
+    <string name="clone_saved_device_identity">Saved device identity: %1$s</string>
 </resources>
