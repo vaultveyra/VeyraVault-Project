@@ -334,9 +334,11 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         text.setTextColor(UiPalette.textPrimary(this));
         text.setPadding(dp(12), dp(10), dp(12), dp(10));
         text.setLineSpacing(dp(2), 1f);
+        text.setHorizontallyScrolling(false);
+        text.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
+        text.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         text.setBackground(editorSurface(emphasized
                 ? UiPalette.accentSurface(this) : UiPalette.surfaceSecondary(this)));
-        text.setContentDescription(text.getText());
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) text.getLayoutParams();
         params.topMargin = dp(4);
         params.bottomMargin = dp(6);
