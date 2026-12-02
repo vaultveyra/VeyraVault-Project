@@ -1,0 +1,102 @@
+# Stage 8.70 — VeyraVault Uninstall Postcondition and AIDL Compatibility Audit
+
+Date: 2026-12-02
+
+## 1. Scope and source identity
+
+Audited VeyraVault branch `feat/veyra-vault-product-foundation` at commit `f06926d34f81c4f1ca5d3fffced68b9f13460fcf` and the immutable Engine source `ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820`.
+
+The VeyraVault repository does not track the Engine's `Bcore` source or its AIDL file as ordinary app source. `scripts/prepare_workspace.py` pins and checks out the Engine at the immutable commit, applies verified transformations to an ephemeral build workspace, then builds the app with that Engine library. Therefore AIDL/Engine source changes belong in the build-preparation integration and must not be confused with ordinary app-module source changes.
+
+## 2. Important correction to Stage 8.69
+
+The upstream Engine repository contains its own sample UI class `app/.../AppsRepository.kt`. That sample method calls the void uninstall API and then unconditionally updates its sort list and posts success.
+
+VeyraVault does **not** use that upstream sample UI path. Its actual app flow is:
+- `MainActivity.confirmUninstallClone`
+- `EngineOperationQueue.submit`
+- `Engine.uninstallClone(packageName, userId)`
+- `AsyncCloneRepository.removeClone(..., engineAbsenceConfirmed=true)`
+
+The Stage 8.69 finding about the upstream sample UI is valid only for that sample app. It is not evidence that VeyraVault itself currently displays false uninstall success. Stage 8.69 was amended to withdraw that overbroad implication.
+
+## 3. VeyraVault's actual postcondition guard
+
+`Engine.uninstallClone` invokes the per-user Engine API by reflection, but does not equate a normal reflection return with success. It requires both:
+
+1. `queryInstalledAsUser(packageName, userId)` to return the explicit Boolean `false`; null, exception, missing service or any indeterminate result is not accepted.
+2. `areCloneDataDirectoriesAbsent(packageName, userId)` to confirm all managed per-user roots absent:
+   - internal data directory;
+   - Device-Encrypted data directory;
+   - external Android/data directory;
+   - external Android/obb directory.
+
+The directory check requires readable expected roots, canonical containment, and rejects symlinked roots, target directories and ancestors. Filesystem inspection failures remain UNKNOWN, not ABSENT. The shared APK directory is intentionally excluded from the per-user absence check because another Clone user for the same package may still use the shared binary.
+
+Thus the prepared Engine's silent early return on cleanup failure leaves package metadata installed and/or leaves one or more managed data directories present; the VeyraVault wrapper then returns false. If the Engine state or filesystem cannot be verified, it also returns false.
+
+## 4. Single and batch UI behavior
+
+### Single uninstall
+
+`MainActivity.confirmUninstallClone`:
+- runs through the serialized `EngineOperationQueue`;
+- accepts an already-confirmed ABSENT state or requires `Engine.uninstallClone` to return true;
+- on exception, false, or unknown result, displays an Engine-unconfirmed failure and returns before calling `repository.removeClone`;
+- therefore preserves the Clone registry row on Engine failure/unknown state.
+
+Only after Engine absence is confirmed does the repository clean profile/readback data and release the Clone registry identity.
+
+### Batch uninstall
+
+`runBatchUninstall` processes selected Clone entries sequentially through the same Engine queue. A false/unknown result increments the Engine failure count and continues to the next selected Clone; it does not call `repository.removeClone` for that failed entry. Successful Engine absence is required before each registry cleanup transaction.
+
+The batch summary distinguishes Engine failures from profile/registry cleanup failures. It does not report failed entries as removed.
+
+### Registry cleanup
+
+`AsyncCloneRepository.removeClone` rejects invalid identity or an unconfirmed Engine absence. Under the CloneStore class monitor it:
+1. verifies the exact registry identity exists;
+2. strictly reads pending reservations;
+3. removes the typed Clone profile;
+4. removes the legacy Clone override;
+5. removes runtime readback status;
+6. removes the CloneStore identity last.
+
+If a profile/readback step fails, the registry identity is retained so the numeric user identity cannot be reused prematurely. Existing instrumentation source includes successful isolation and retry-after-partial-profile-cleanup scenarios; those tests were inspected, not executed in this stage.
+
+## 5. AIDL decision
+
+The pinned Engine AIDL declares both `uninstallPackageAsUser(String, int)` and `uninstallPackage(String)` as `void`. The fake-framework wrapper and `BlackBoxCore` forwarding methods are also void. This is ambiguous for generic Engine consumers, but VeyraVault's actual per-user app flow obtains a verified postcondition independently.
+
+**Decision: do not change AIDL or Engine method signatures in Stage 8.70.** The current VeyraVault uninstall path already prevents a void early return from being treated as success, and no VeyraVault UI use of the Engine's full-package `uninstallPackage(String)` method was found. Batch UI deletion is implemented as sequential per-user operations, not the Engine full-package loop.
+
+Changing a shared AIDL contract now would add compatibility risk without improving the currently audited VeyraVault path. In particular:
+- changing an existing void method's return type changes the generated Binder contract and requires synchronized service, proxy, wrapper and caller updates;
+- if a future typed API is needed, prefer additive, explicitly named result methods (for example `uninstallPackageAsUserWithResult`) appended after existing AIDL methods, retaining the old signatures for compatibility;
+- migrate every internal caller in one coordinated change and test generated AIDL proxy/stub transport, service restart/unavailable cases, partial multi-user progress, and UI state;
+- do not assume an unchecked exception is a substitute for an explicit result.
+
+The additive-method idea is a future design option, not an implemented interface change or a claim of binary compatibility without tests.
+
+## 6. Regression protection added
+
+Added `scripts/test_stage_8_70_uninstall_outcome_contract.py` to assert:
+- the Engine reflection call requires explicit Engine absence and all managed data roots absent;
+- query/inspection errors remain fail-closed;
+- single and batch UI flows reject false/unknown Engine outcomes before registry cleanup;
+- repository cleanup requires confirmed absence and releases the registry last;
+- Engine operations remain serialized.
+
+Wired the contract test into `.github/workflows/build-and-audit.yml` after the existing Engine install/launch contract step.
+
+## 7. Validation boundary
+
+- Inspected VeyraVault `Engine.java`, `MainActivity.java`, `AsyncCloneRepository.java`, `EngineOperationQueue.java`, relevant instrumentation tests and existing cleanup contract tests.
+- Inspected pinned Engine AIDL, service, fake-framework wrapper, `BlackBoxCore`, upstream sample `AppsRepository.kt`, and `prepare_workspace.py` pin/patch flow.
+- Added a static contract test and wired it into CI; the new test has not yet been executed.
+- No AIDL, Engine, runtime, APK, device, clone data, profile data, account, credential, token or session was changed or accessed.
+- No Build, CI run, APK, emulator or physical-device execution is claimed.
+- PR #4 remains open and Draft; `main` remains unchanged.
+
+Status: `VEYRA_VAULT_FALSE_SUCCESS_CLAIM_WITHDRAWN`; `PER_USER_UNINSTALL_POSTCONDITION_VERIFIED_IN_SOURCE`; `REGISTRY_RELEASE_GATED_ON_CONFIRMED_ENGINE_ABSENCE`; `AIDL_CHANGE_DEFERRED_AS_UNNECESSARY_FOR_CURRENT_VEYRA_FLOW`; `STATIC_REGRESSION_TEST_ADDED_NOT_RUN`.
