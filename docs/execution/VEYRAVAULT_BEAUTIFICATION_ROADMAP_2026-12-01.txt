@@ -1162,3 +1162,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Feature branch has already migrated all three user-facing creation routes (AddApp single/batch and MainActivity duplicate) to durable reservation -> Engine install -> exact token-bound commit.
 - Generic CloneStore/AsyncCloneRepository upsert/save APIs remain insertion-capable and require guards. Spec updated in commit 4cb00f2598e60e1cbc9e1ef6b05e072c9683940a (blob 6378d98a477ebb305c38cf124ab84db058b7e366). Phase 2 audit completion report commit e4d9c71d9476c96eb527d529c5eeb40cb39f5fa6.
 - Status: source/call-site audit complete; inspect strict Engine inventory methods, ProcessUtils and test fixture setup before implementation. Implementation NOT STARTED; tests not run; CI/build/APK/device validation not confirmed.
+
+
+104. GLOBAL CLONE ID ALLOCATOR — PINNED ENGINE ACCOUNT INVENTORY BLOCKER — 2026-12-02
+- Exact pinned NewBlackbox commit 89b59836c66f173756a4ae258cf379a957649820 verified. IBUserManagerService has getUsers(), but pinned IBAccountManagerService.aidl and BAccountManagerService.java do not declare/implement getKnownAccountUserIds(). VeyraVault's reflective call therefore fails and cannot safely enumerate orphan AccountManager ID buckets.
+- Safe unblock requires a project-controlled Engine fork/patch adding an ID-only int[] Binder method returning a defensive synchronized snapshot of mUserAccountsMap keys; no account data may be exposed. Then update pin and verify binder tests.
+- Current upstream connection is pull-only; no fork/create-repo tool is available. No upstream or local dependency patch was made.
+- Corrected execution spec commit 32a0c0d6af0fa9dae1678266578b24a21ecf0bfa; audit report commit c1973e34c381580e9ef8f5f464541d13ef29f18f.
+- Status: source/call-site audit complete; global allocator implementation/activation BLOCKED. No production source changed; tests not run; CI/build/APK/device validation not confirmed.
