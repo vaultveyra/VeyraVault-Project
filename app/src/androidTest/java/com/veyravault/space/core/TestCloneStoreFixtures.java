@@ -16,7 +16,7 @@ final class TestCloneStoreFixtures {
 
     private TestCloneStoreFixtures() { }
 
-    static void seedClones(Context context, CloneStore.CloneEntry... entries) throws Exception {
+    static boolean seedClones(Context context, CloneStore.CloneEntry... entries) throws Exception {
         if (context == null || entries == null) throw new IllegalArgumentException("Fixture inputs are required");
         JSONArray array = new JSONArray();
         for (CloneStore.CloneEntry entry : entries) {
@@ -46,9 +46,10 @@ final class TestCloneStoreFixtures {
         if (!preferences.edit().putString(KEY_CLONES, array.toString()).commit()) {
             throw new IllegalStateException("Synthetic Clone registry fixture could not be committed");
         }
+        return true;
     }
 
-    static void seedClone(Context context, CloneStore.CloneEntry entry) throws Exception {
-        seedClones(context, entry);
+    static boolean seedClone(Context context, CloneStore.CloneEntry entry) throws Exception {
+        return seedClones(context, entry);
     }
 }
