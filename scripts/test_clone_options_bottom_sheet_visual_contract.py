@@ -35,10 +35,34 @@ routes = [
     "SetLocationActivity.class",
 ]
 for route in routes:
-    require(route in method, "missing existing Clone action route: " + route)
+    require(method.count(route) == 1,
+            "existing Clone action route must appear exactly once: " + route)
 
-require(method.count("makeSheetActionBtn(") >= 10,
-        "existing action tiles must remain represented")
+require(method.count("makeSheetActionBtn(") == 10,
+        "the ten established action tiles must remain represented exactly once")
+
+management_start = method.index("addSheetActionSection(root, R.string.clone_options_management")
+profile_start = method.index("addSheetActionSection(root, R.string.clone_options_profile_access")
+caution_start = method.index("addSheetActionSection(root, R.string.clone_options_caution")
+sheet_end = method.index("sheetScroll.addView(root", caution_start)
+management_group = method[management_start:profile_start]
+profile_group = method[profile_start:caution_start]
+caution_group = method[caution_start:sheet_end]
+for route in routes[:3]:
+    require(route in management_group, "routine action moved out of management group: " + route)
+for route in routes[3:6]:
+    require(route in profile_group, "profile/access action moved out of its group: " + route)
+for route in routes[6:10]:
+    require(route in caution_group, "caution action moved out of its group: " + route)
+
+location_action = method[method.index("btnSetLoc.setOnClickListener"):management_start]
+require("SetLocationActivity.class" in location_action
+        and 'putExtra("pkg", item.packageName)' in location_action
+        and 'putExtra("uid", item.userId)' in location_action,
+        "Set Location must preserve its exact Activity destination and pkg/uid extras")
+require("process termination is not verified" in method
+        and "پایان فرایند قابل تأیید نیست" in method,
+        "Stop App must retain truthful non-termination-confirmation feedback")
 require("addSheetActionSection" in method,
         "actions must be split into semantic sections")
 require("clone_options_management" in method,
@@ -54,6 +78,26 @@ require("setFillViewport(true)" in method,
 require("dp(48)" in method,
         "primary Set Location action must retain a 48dp minimum target")
 
+# Saved profile metadata must never be presented as live device/GPS observation.
+require("getString(R.string.clone_saved_location," in method,
+        "saved coordinates/status must carry an explicit saved-location label")
+require("getString(R.string.clone_saved_device_identity," in method,
+        "saved device model must carry an explicit saved-metadata label")
+for marker in ("getLastKnownLocation(", "getCurrentLocation(", "requestLocationUpdates(",
+               "FusedLocationProviderClient"):
+    require(marker not in method, "bottom sheet must not query live location: " + marker)
+
+title_row = method.split("TextView titleTv =", 1)[1].split("infoCol.addView(titleTv)", 1)[0]
+location_row = method.split("TextView locSub =", 1)[1].split("infoCol.addView(locSub)", 1)[0]
+require("setMaxLines(" not in title_row and "setEllipsize(" not in title_row,
+        "Clone display name must wrap naturally without line truncation")
+require("setMaxLines(" not in location_row and "setEllipsize(" not in location_row,
+        "saved location summary must wrap naturally without line truncation")
+if "TextView devSub =" in method:
+    device_row = method.split("TextView devSub =", 1)[1].split("infoCol.addView(devSub)", 1)[0]
+    require("setMaxLines(" not in device_row and "setEllipsize(" not in device_row,
+            "saved device summary must wrap naturally without line truncation")
+
 helper_start = MAIN.index("private void addSheetActionSection")
 helper_end = MAIN.index("private View makeSheetActionBtn", helper_start)
 helper = MAIN[helper_start:helper_end]
@@ -68,11 +112,18 @@ require("wrap.setMinimumHeight(dp(112))" in MAIN[MAIN.index("private View makeSh
 require("wrap.setMinimumWidth(dp(48))" in MAIN[MAIN.index("private View makeSheetActionBtn"):],
         "every action tile must retain at least a 48dp minimum width")
 
-for name in ("clone_options_management", "clone_options_profile_access", "clone_options_caution"):
+for name in ("clone_options_management", "clone_options_profile_access", "clone_options_caution",
+             "clone_saved_location", "clone_saved_device_identity"):
     require(re.search(r'<string name="' + name + r'">[^<]+</string>', STRINGS_FA) is not None,
             "Persian base string missing: " + name)
     require(re.search(r'<string name="' + name + r'">[^<]+</string>', STRINGS_EN) is not None,
             "English string missing: " + name)
+
+for name in ("clone_saved_location", "clone_saved_device_identity"):
+    require(re.search(r'<string name="' + name + r'">[^<]*%1\\$s[^<]*</string>', STRINGS_FA) is not None,
+            "Persian saved-metadata string must expose the formatted value: " + name)
+    require(re.search(r'<string name="' + name + r'">[^<]*%1\\$s[^<]*</string>', STRINGS_EN) is not None,
+            "English saved-metadata string must expose the formatted value: " + name)
 
 require("test_clone_options_bottom_sheet_visual_contract.py" in WORKFLOW,
         "bottom sheet contract must be wired into build-and-audit workflow")
