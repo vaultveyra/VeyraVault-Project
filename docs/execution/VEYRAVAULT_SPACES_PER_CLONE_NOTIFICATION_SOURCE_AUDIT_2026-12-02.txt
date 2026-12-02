@@ -82,3 +82,12 @@ VeyraVault:
 - enqueueNotificationWithTag/cancelNotificationWithTag derive packageName from the Binder PID's ProcessRecord, but the service accepts userId as an AIDL argument and does not explicitly compare that argument with ProcessRecord.userId in these methods. BNotificationManager currently supplies BActivityThread.getUserId(), but a future count/read API should derive or verify the userId against the authenticated ProcessRecord rather than trust a caller-supplied value.
 - mIds is a Set<Integer>; replacing/updating a notification ID keeps one set entry. It represents unique tracked host IDs, not the number of messages, conversations, or events.
 - mNotificationRecords is an in-memory HashMap, so a process restart may lose the bookkeeping even if host notifications remain visible.
+
+
+9. Read-only Engine API design follow-up (2026-12-02)
+- Design record: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; fetched/read-back blob a947901b616371b52a82c69f8c6cda47123ffea9.
+- A secure query is architecturally possible only through two distinct trusted paths: virtual callers derive package/user from authenticated ProcessRecord; host UI uses a dedicated trusted Engine-to-host facade that validates exact Clone registry identity. Virtual callers must never choose another Clone's identity.
+- Required result is an immutable metadata-only snapshot (identity, count kind, value, status/generation); no Notification, Bundle, title, body, text, MessagingStyle, conversation data or payload crosses the boundary.
+- Current mIds cannot be exposed as a reliable count: tag omission permits collisions, set semantics collapse replacements, and in-memory records are lost on process restart. The current AIDL/wrapper exposes no query method.
+- Decision: no Engine/API/AIDL/UI/manifest changes in this phase. Keep exact unread BLOCKED; even a separately labeled active-notification count is not approved to ship until identity authentication, collision handling, lifecycle completeness and tests are satisfied. User approval is required before adding a distinct active-notification badge.
+- No tests, CI, APK or physical-device validation are claimed for this design audit.
