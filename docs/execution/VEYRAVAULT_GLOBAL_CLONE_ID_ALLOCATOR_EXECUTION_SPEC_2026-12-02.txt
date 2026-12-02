@@ -276,3 +276,34 @@ Acceptance:
 - Existing package-scoped candidate allocation remains legacy/read-only and must not be represented as globally unique.
 
 Status at authoring: NOT_RUN. The previous source review confirmed the patch and CI workflow wiring only; it did not execute either test or workspace preparation.
+
+
+18. HISTORICAL CI EVIDENCE RECOVERED — 2026-12-02
+
+A read-only audit of existing GitHub Actions history recovered evidence that was not included in the earlier status report:
+
+A) Stage 8.38 fixture test
+- Workflow run 46366329706, event pull_request, head commit c850986c826d7198e7c1c1a4171bce0c83903344, completed success.
+- Job 141672822665 executed scripts/test_stage_8_38_account_manager_id_inventory.py; log reports "Stage 8.38 AccountManager ID-only inventory patch: PASS" and the script exited successfully.
+- A second older run 46668992709, event workflow_dispatch, head commit 36aca1df4794ec0db98ace06333fd42ba41258c7, also completed the Stage 8.38 test successfully. That overall run later failed at the unrelated profile-document editor contract assertion at line 583; subsequent steps were skipped.
+
+B) Prepared workspace and build evidence
+- Run 46366329706 continued past Stage 8.38 and executed scripts/prepare_workspace.py successfully.
+- The log confirms the pinned Engine source identity ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 and reports the ID-only inventory patch applied in the disposable workspace.
+- The same run completed Gradle build tasks with BUILD SUCCESSFUL; Android Room instrumentation, API 21 compatibility smoke tests, and Android 8.1/API 27 compatibility instrumentation steps reported success. Overall run conclusion was success.
+- The log also contains a Stage 8.47 audit line confirming getKnownAccountUserIds returns validated sorted numeric IDs only and fails closed.
+
+C) Strict limits of this evidence
+- These successful runs are historical and belong to commits c850986... and 36aca1d..., not current PR head f9e702ab990d1b14e0056935fc166c8c37380de8. They do not prove the latest branch head has passed CI.
+- CI log evidence confirms patch fixture execution and successful workspace preparation/build, but no direct artifact/file readback of the exact generated AIDL and Java source files was recovered in this audit.
+- No dedicated live Binder runtime test specifically invoking getKnownAccountUserIds was identified. Android instrumentation success in the old run must not be misrepresented as proof of that specific method's runtime behavior.
+- The current head f9e702ab990d1b14e0056935fc166c8c37380de8 still has no associated pull_request workflow run or combined status. No manual dispatch was performed in this continuation.
+
+Updated gate status:
+- Stage 8.38 fixture test: VERIFIED on historical CI commits; current-head rerun PENDING.
+- prepare_workspace and build: VERIFIED on historical CI commit c850986...; current-head rerun PENDING.
+- Exact prepared AIDL/Java output readback: NOT_VERIFIED.
+- Specific Binder runtime invocation: NOT_VERIFIED.
+- Global monotonic allocator: NOT_IMPLEMENTED and NOT_ACTIVATED.
+
+No existing Clone IDs, package/user mappings, profiles, accounts, sessions, tokens, cookies, media, permissions or app-private data were changed. PR #4 remains open and Draft; main remains untouched.
