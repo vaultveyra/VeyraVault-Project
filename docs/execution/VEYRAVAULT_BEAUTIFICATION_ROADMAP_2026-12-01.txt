@@ -1509,3 +1509,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Created docs/STAGE_8_68_CLEANUP_SOURCE_FIXTURE_PREFLIGHT_RESULTS.md; commit 2f1ca2b3a2e647571dcefc99fe03a6874eda14f8.
 - No Engine source, runtime, preparation-script, CloneStore, workflow, schema or migration change; no app-private/account/session/credential data access; no deletion/cleanup.
 - Status: PINNED_SOURCE_REGEX_PRECONDITIONS_MATCHED_EXACTLY_ONCE; SELECTED_REPLACEMENT_CONTRACTS_CHECKED; FULL_PREPARATION_FUNCTION_FIXTURE_NOT_EXECUTED; CALLER_VISIBLE_FAILURE_RESULT_REQUIRES_AUDIT; DURABLE_RECOVERY_JOURNAL_ABSENT; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+137. STAGE 8.69 — UNINSTALL FAILURE PROPAGATION CALLER AUDIT — 2026-12-02
+- Audited pinned Engine ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 service, AIDL, fake-framework wrapper, BlackBoxCore and AppsRepository call paths.
+- Critical finding: prepared per-user and full-package cleanup failure branches are plain early returns in void service methods; corresponding AIDL methods and wrappers also return void, so the cleanup failure is not conveyed as a typed result.
+- Per-user AppsRepository.unInstall continues after the void call to remove saved app-sort metadata, scan users and post uninstall_success. Therefore the prepared fail-closed return can still be surfaced as false UI success and local ordering metadata can diverge from retained installed package metadata.
+- Full-package void wrapper path likewise cannot report the prepared early-return failure. Search identified public forwarding methods; search completeness is not guaranteed and no app UI caller was proven.
+- Recommended typed result contract for success, no-op, cleanup failure, partial/recovery-required and service-unavailable; propagate through Engine, AIDL, fake-framework wrapper, BlackBoxCore and AppsRepository. UI metadata changes only after confirmed success.
+- Added compatibility gate and tests for Binder result transport, UI state, multi-user partial progress, clear-data failure and service errors.
+- Created docs/STAGE_8_69_UNINSTALL_FAILURE_PROPAGATION_CALLER_AUDIT.md; commit fbb7819cb0636587dc99c406d14484b88017929c.
+- No AIDL, Engine, runtime, repository, UI, workflow or preparation-script change; no fixture, Build, CI, APK, emulator/device execution; no app-private/account/credential/session data access; no deletion/cleanup.
+- Status: VOID_UNINSTALL_EARLY_RETURN_NOT_CALLER_VISIBLE; PER_USER_UI_CAN_REPORT_FALSE_SUCCESS_ON_CLEANUP_FAILURE; TYPED_RESULT_CONTRACT_DESIGNED_NOT_IMPLEMENTED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
