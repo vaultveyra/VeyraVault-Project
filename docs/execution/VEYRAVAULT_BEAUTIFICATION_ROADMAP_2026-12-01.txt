@@ -1396,3 +1396,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full design: docs/STAGE_8_60_PROCESS_STATE_LOCK_CONTRACT_DESIGN.md; document commit b6b693be3816cde12e234e8a1ca48fe7ffd17bb2.
 - No Engine/ProcessManager/AIDL/AccountManager/CloneStore runtime change; no tests/build/CI/APK/device execution; no migration or cleanup.
 - Status: CANONICAL_STATE_LOCK_PROPOSED; LOCK_ORDER_LIFECYCLE_THEN_STATE_PROPOSED; ATOMIC_READY_PUBLICATION_REQUIRED; PROCESS_INCARNATION_REQUIRED; TEST_PLAN_DEFINED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+129. STAGE 8.61 — CROSS-SERVICE LOCK ORDER AND CALLER AUDIT — 2026-12-02
+- Reviewed Stage 8.53 caller/lock-context inventory against the Stage 8.60 canonical state-lock proposal.
+- Identified existing source-level upstream lock edges: mInstallLock -> mPackages -> killPackageAsUser/killAllByPackageName -> mProcessLock; mPackages -> findProcessByPid; mPackages -> updatePackageLP -> killAllByPackageName -> mProcessLock; userSpace.mActiveServices -> ActiveServices.peekService -> findProcessRecord.
+- Confirmed that the proposed local mProcessLock -> mProcessStateLock order is not yet a proof of global lock-graph acyclicity. These are source-level edges, not reproduced runtime deadlocks.
+- Flagged BPackageManagerService.getAppId(String) as a direct mPackages map read without synchronizing on mPackages; this is a separate shared-state consistency issue and must not be "fixed" by adding a new reverse lock edge while Process Manager lifecycle lock is held.
+- Reconfirmed that ProviderCall, Binder setup, ActivityManager queries, process kill, proc-directory filesystem work and NotificationManager operations must remain outside the short-held state lock. Existing broad lifecycle-lock hold duration remains a separate contention/reentrancy concern.
+- Full audit: docs/STAGE_8_61_CROSS_SERVICE_LOCK_ORDER_AND_CALLER_AUDIT.md; document commit c638a577f4f925de8bb0599c0fa02b958895d041.
+- Implementation gate remains closed pending complete cross-service lock graph, indirect callback review, getAppId read triage, and deterministic linkToDeath/PID publication protocol.
+- No runtime Engine/ProcessManager/AIDL/AccountManager/CloneStore change; no tests/build/CI/APK/device execution; no migration/cleanup.
+- Status: CROSS_SERVICE_LOCK_EDGES_IDENTIFIED; LOCAL_LOCK_ORDER_NOT_GLOBALLY_PROVEN; GET_APP_ID_UNSYNCHRONIZED_READ_REQUIRES_TRIAGE; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
