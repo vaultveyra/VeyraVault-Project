@@ -2546,3 +2546,13 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 - Full acceptance criteria and boundaries recorded first in allocator execution spec section 34 (spec commit 148ceb11d9a6893f4898c68773adfe87dade067e; readback verified).
 - No production source changed; no tests/build/CI/APK/device execution; no workflow dispatched; no Clone/account/session data changed.
 - Status: INVENTORY_WRAPPERS_SOURCE_PRESENT; PROVISIONING_INTEGRATION_GAP_CONFIRMED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; BINDER_RUNTIME_NOT_VERIFIED.
+
+
+
+[BOTTOM-SHEET-METADATA-2026-12-02] CLONE OPTIONS HEADER — IMPLEMENTED_NOT_VERIFIED
+- DOC-FIRST amendment recorded in the standalone Clone Options Bottom Sheet specification and master execution log before implementation.
+- Saved location and saved device identity now have explicit Persian/English metadata labels; the sheet reads only existing CloneEntry saved values and does not query live GPS/device state.
+- App display name, location and device summary now wrap naturally rather than being source-truncated.
+- All ten existing action tile routes were read back exactly once and remain in their intended management/profile-access/caution groups. Set Location still targets SetLocationActivity with the same pkg/uid extras; Stop App keeps truthful result wording.
+- Source-readback assertions all passed. Official Python contract, exact-head CI, Gradle/emulator, APK, accessibility and physical-device screenshot checks remain NOT_RUN / NOT_VERIFIED.
+- No CloneStore/Engine/Profile/permission/account/session/token/cookie/app-data behavior changed. PR #4 stays open + Draft + unmerged; main untouched.
