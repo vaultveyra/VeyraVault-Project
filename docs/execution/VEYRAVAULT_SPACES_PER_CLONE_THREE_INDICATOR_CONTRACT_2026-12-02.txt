@@ -1,6 +1,6 @@
 VEYRAVAULT SPACES PER-CLONE THREE-INDICATOR CONTRACT
 Date: 2026-12-02
-Status: SPEC_RECORDED — implementation not yet started
+Status: PARTIALLY_IMPLEMENTED_NOT_VERIFIED — profile marker and Space badge placement implemented; unread count blocked
 Target: feat/veyra-vault-product-foundation / PR #4 (keep OPEN, DRAFT, UNMERGED)
 
 1. Product requirement
@@ -70,9 +70,13 @@ I. No main-thread blocking and no regression to staged rendering or Clone launch
 J. Exact unread-count source and identity mapping are proven before the unread badge is declared implemented. If not available, mark that subfeature BLOCKED/NOT_IMPLEMENTED while delivering the independently verified profile marker.
 K. Spec-first, source readback, contract execution, CI/build, screenshots and physical-device validation are tracked separately. Never label source-only work VERIFIED.
 
-9. Initial status
-- SPEC_RECORDED after this file is committed and fetched back.
-- Profile marker: NOT_STARTED pending profile/creation flow audit.
-- Unread exact count: BLOCKED pending Engine/notification source and identity audit.
-- Three-indicator layout: NOT_STARTED.
-- No application source changes are authorized by this specification commit alone.
+9. Implementation record — 2026-12-02
+- Spec-first commit: d29c7418382b7d2b7432ccd0cc6e420aa74be95b; fetched/read-back blob: 45bead4a7f24761acd65edf2ddcee9ea0f567601.
+- Added AsyncCloneRepository.loadCloneProfileConfiguredIdentities(...): reads all current Clone profile documents in one serialized background repository operation; uses exact packageName#userId identity; includes legacy per-Clone location/device metadata and typed/bridged profile overrides; returns an immutable set; any malformed/failed read fails closed.
+- MainActivity waits for that asynchronous profile snapshot before staged Space rendering. The existing Space number badge is anchored at physical TOP-RIGHT. A passive device/profile symbol is rendered at physical BOTTOM-RIGHT only for a Clone with explicit custom profile metadata/overrides. Tile accessibility text distinguishes a custom profile from global-profile fallback.
+- The BOTTOM-RIGHT marker is not clickable, does not request permissions and does not activate GPS. Global-only values do not illuminate it. No physical host device/location/IP fallback is introduced.
+- Exact unread-message badge remains BLOCKED: current VeyraVault Engine source has no unread/notification count API and the main manifest has no NotificationListenerService. No notification-count approximation or fake zero is displayed. The top-left count UI is not yet implemented pending a trustworthy per-Clone source.
+- Added scripts/test_spaces_per_clone_indicator_contract.py and wired it into build-and-audit.yml. Test/CI execution has not yet been performed in this work session.
+- Application commits: AsyncCloneRepository snapshot 477c05b7a1366ba4184600619424f7837eabbf61; metadata detection correction a40b2ff9bf0dfdf3f59e59e879a5dde2c7940f1f; MainActivity marker/placement 1ebb722f47ec159a01cb748970d0cd9a8389c364 and accessibility refinement 1838d8d03887100faf49873f5e25c54816c4e2a0; contract test 5e14f33dc80e2436ec9894ed518c6ddb29a954f6; workflow wiring 94ce3c2f01b9df7259ca6f47f5abd4d0079e5c84.
+- Profile marker/layout: IMPLEMENTED_NOT_VERIFIED. Exact unread count: BLOCKED / NOT_IMPLEMENTED. Overall three-indicator feature: PARTIALLY_IMPLEMENTED_NOT_VERIFIED.
+- No notification-listener permission, Engine behavior, CloneStore schema/records, Clone identity/IDs/reservations, app-private data, accounts/sessions/tokens/cookies/media, VPN/network routing, host device settings, or main branch was changed.
