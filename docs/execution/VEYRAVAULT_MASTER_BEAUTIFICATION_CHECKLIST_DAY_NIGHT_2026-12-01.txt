@@ -2414,3 +2414,10 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 [S] Confirmed generic upsert/save APIs permit arbitrary new rows. Feature branch already routes AddApp single/batch and MainActivity duplicate through AsyncCloneProvisionRepository's durable reservation and token-bound commit.
 [S] Updated execution spec: commit 4cb00f2598e60e1cbc9e1ef6b05e072c9683940a; spec blob 6378d98a477ebb305c38cf124ab84db058b7e366. Completed phase-2 audit report: commit e4d9c71d9476c96eb527d529c5eeb40cb39f5fa6.
 - Status: PHASE_1_AND_PHASE_2_SOURCE/CALLSITE_AUDIT_COMPLETE; strict Engine inventory and ProcessUtils implementation preflight still required before production edits. IMPLEMENTATION_NOT_STARTED; TESTS_NOT_RUN; CI/build/APK/device validation NOT_CONFIRMED. No production source or user/Clone/account/session data changed.
+
+
+104. GLOBAL CLONE ID ALLOCATOR — PINNED ENGINE API BLOCKER — 2026-12-02
+[S] Verified exact pinned NewBlackbox commit 89b59836c66f173756a4ae258cf379a957649820. IBUserManagerService.aidl declares getUsers(), but IBAccountManagerService.aidl and BAccountManagerService.java both lack getKnownAccountUserIds(). VeyraVault's reflective caller therefore cannot retrieve AccountManager-only/orphan bucket IDs and must fail closed.
+[S] mUserAccountsMap is private and keyed by Integer userId; required safe Engine patch is a Binder int[] method returning only a synchronized defensive copy of its keys, with no account payload exposure.
+[S] Current upstream connection is pull-only (push=false/admin=false/maintain=false); no fork/create-repository action is available. Engine contract blocker and exact unblock steps recorded in updated execution spec commit 32a0c0d6af0fa9dae1678266578b24a21ecf0bfa and audit report commit c1973e34c381580e9ef8f5f464541d13ef29f18f.
+- Status: SOURCE/CALLSITE AUDIT COMPLETE; GLOBAL ALLOCATOR IMPLEMENTATION/ACTIVATION BLOCKED pending project-controlled Engine fork/patch. Production source unchanged; tests not run; CI/build/APK/device validation not confirmed. No existing Clone/account/session data changed.
