@@ -6,6 +6,9 @@ import android.content.SharedPreferences;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import java.util.Arrays;
+import java.util.Collections;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -75,7 +78,7 @@ public class CloneStoreSafetyInstrumentationTest {
         assertFalse(prefs.contains(KEY_CLONES));
     }
 
-    @Test public void validRegistryMutationsReturnCommitStatusAndPreserveCompositeIdentity() {
+    @Test public void genericMutationApisUpdateExistingRowsButCannotInsertOrDelete() throws Exception {
         CloneStore.CloneEntry first = new CloneStore.CloneEntry();
         first.packageName = "com.example.shared";
         first.userId = 0;
@@ -84,12 +87,34 @@ public class CloneStoreSafetyInstrumentationTest {
         second.packageName = "com.example.shared";
         second.userId = 1;
         second.displayName = "Space Two";
+        TestCloneStoreFixtures.seedClones(context, first, second);
 
-        assertTrue(CloneStore.upsertClone(context, first));
-        assertTrue(CloneStore.upsertClone(context, second));
+        CloneStore.CloneEntry updatedFirst = new CloneStore.CloneEntry();
+        updatedFirst.packageName = first.packageName;
+        updatedFirst.userId = first.userId;
+        updatedFirst.displayName = "Renamed Space One";
+        assertTrue("Existing-row metadata updates must remain supported",
+                CloneStore.upsertClone(context, updatedFirst));
+        assertEquals("Renamed Space One",
+                CloneStore.getClone(context, first.packageName, first.userId).displayName);
+
+        CloneStore.CloneEntry absent = new CloneStore.CloneEntry();
+        absent.packageName = "com.example.unreserved";
+        absent.userId = 9;
+        absent.displayName = "Must Not Insert";
+        String before = prefs.getString(KEY_CLONES, null);
+        assertFalse("Generic upsert must not create a new identity",
+                CloneStore.upsertClone(context, absent));
+        assertFalse("Generic saveAll must not delete existing identities",
+                CloneStore.saveAll(context, Collections.singletonList(updatedFirst)));
+        assertFalse("Generic saveAll must not insert a new identity",
+                CloneStore.saveAll(context, Arrays.asList(updatedFirst, second, absent)));
+        assertEquals("Rejected generic mutations must preserve registry bytes",
+                before, prefs.getString(KEY_CLONES, null));
         assertEquals(2, CloneStore.getAll(context).size());
-        assertEquals(2, CloneStore.nextFreeUserIdForPackage(context, "com.example.shared"));
-        assertTrue(CloneStore.removeClone(context, "com.example.shared", 0));
+
+        assertTrue("The internal removal primitive must still support the guarded repository path",
+                CloneStore.removeClone(context, "com.example.shared", 0));
         assertEquals(1, CloneStore.getAll(context).size());
         assertEquals(1, CloneStore.getAll(context).get(0).userId);
     }
