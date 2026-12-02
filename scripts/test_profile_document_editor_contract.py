@@ -1220,3 +1220,50 @@ resolved_location_insertion = editor.split(
 assert "root.addView(buildLocationEffectiveSummary(resolved));" in resolved_location_insertion
 assert "FIELD_CARDS_PER_BATCH = 4" in editor
 assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
+
+
+# Profile search and category filters remain metadata-indexed and renderer-bounded.
+search_controls = editor.split("private void addSearchControls(", 1)[1].split(
+    "private void filterFields(", 1
+)[0]
+assert "HorizontalScrollView chipScroll" in search_controls
+assert "buildCategoryFilterChips();" in search_controls
+assert "clearSearchButton" in search_controls
+assert "setMinHeight(dp(48))" in search_controls
+assert "Clear search text without changing the category filter" in search_controls
+assert "فیلترهای دسته‌بندی" in search_controls
+assert "fieldsByCategory.keySet()" in search_controls
+assert "displayCategory(category)" in search_controls
+assert "activeCategoryFilter = category;" in search_controls
+assert "updateCategoryFilterChipStyles();" in search_controls
+assert "searchInput.setText(\"\")" in search_controls
+
+category_filter_logic = editor.split("private void filterFields(", 1)[1].split(
+    "private void updateSearchCount(", 1
+)[0]
+assert "activeCategoryFilter.equals(presentation.field.category)" in category_filter_logic
+assert "categoryMatches &&" in category_filter_logic
+assert "presentation.searchableText.contains(normalized)" in category_filter_logic
+assert "materializeCategory(categoryKey)" in category_filter_logic
+assert "cancelCategoryMaterialization(categoryKey)" in category_filter_logic
+assert "matchingFieldKeys.size()" in category_filter_logic
+
+category_chip_styles = editor.split("private void updateCategoryFilterChipStyles(", 1)[1].split(
+    "private void filterFields(", 1
+)[0]
+assert "UiPalette.accentSurface(this)" in category_chip_styles
+assert "UiPalette.surfaceSecondary(this)" in category_chip_styles
+assert "chip.setSelected(selected)" in category_chip_styles
+assert "displayCategory(entry.getKey())" in category_chip_styles
+
+search_count_logic = editor.split("private void updateSearchCount(", 1)[1].split(
+    "private Map<String, ProfileFieldRegistry.ApplyStatus> displayStatuses(", 1
+)[0]
+assert "Category: " in search_count_logic
+assert "دسته: " in search_count_logic
+assert "Showing " in search_count_logic
+assert "نمایش " in search_count_logic
+assert "Clear the query or select All" in editor
+assert "عبارت را پاک کنید یا «همه» را انتخاب کنید" in editor
+assert "FIELD_CARDS_PER_BATCH = 4" in editor
+assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
