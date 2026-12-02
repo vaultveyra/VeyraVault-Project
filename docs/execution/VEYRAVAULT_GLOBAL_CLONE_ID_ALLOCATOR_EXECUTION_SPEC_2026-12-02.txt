@@ -713,3 +713,16 @@ ENGINE_INVENTORY_WRAPPERS_SOURCE_PRESENT; PROVISIONING_DOES_NOT_CONSUME_ENGINE_I
 - No runtime implementation, CloneStore allocator change, Engine/AIDL change, account/session data access, tests, build, CI, APK or device operation was performed by this decision.
 - Status: GLOBAL_ALLOCATOR_REJECTED_FOR_THIS_ARCHITECTURE; COMPOSITE_ACCOUNT_SCOPE_DESIGN_ONLY; LEGACY_BUCKET_OWNERSHIP_UNRESOLVED; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER; ACCOUNT_SESSION_ISOLATION_NOT_IMPLEMENTED.
 - PR #4 remains open + Draft + unmerged; main untouched; no workflow dispatched.
+
+
+36. STAGE 8.44 PINNED ACCOUNTMANAGER DIRECT-API SCOPE AUDIT — 2026-12-02
+
+- Read-only audit completed against ALEX5402/NewBlackBox@89b59836c66f173756a4ae258cf379a957649820.
+- Added docs/STAGE_8_44_ACCOUNT_MANAGER_DIRECT_API_SCOPE_AUDIT.md (audit commit 9e39853822f83901866e69d59d6d7e89d30d2313).
+- Confirmed BAccountManagerService persists Map<Integer,BUserAccounts> in accounts.conf; getUserAccounts(int) resolves only numeric userId. BUserAccounts and BAccount contain no package ownership field.
+- Direct password, userData, persistent authToken, add/remove account and related service methods all reach the numeric-only bucket. Package-aware enumeration does not protect direct credential APIs.
+- getCallingPackageName() derives package from PID -> ProcessRecord but is used in selected listing paths only. getAuthToken() uses KEY_ANDROID_PACKAGE_NAME from Bundle for the custom-token cache path; it is not independently authenticated in that method. Some package-listing AIDL methods accept a packageName argument without checking it against ProcessRecord in the service method.
+- Custom TokenCache lookup includes packageName, but persistent authTokens remain numeric-user scoped; invalidateAuthToken and setPassword cache eviction are broader and omit packageName.
+- Session objects retain numeric BUserAccounts references; callback/re-entry identity propagation requires a trusted package+user identity design. Package uninstall reloads authenticator metadata but does not delete/re-key old numeric account buckets.
+- Status: NUMERIC_ONLY_PERSISTENT_BUCKET_SOURCE_CONFIRMED; DIRECT_CREDENTIAL_SCOPE_NOT_PACKAGE_AWARE; CUSTOM_TOKEN_CACHE_LOOKUP_PARTIAL; SESSION_IDENTITY_REQUIRES_DESIGN; LEGACY_BUCKETS_PRESERVE_ONLY; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER.
+- No tests, build, CI, APK, device operation or runtime/source mutation was performed. PR #4 remains open + Draft + unmerged; main untouched.
