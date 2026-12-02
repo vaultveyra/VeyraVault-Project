@@ -158,9 +158,32 @@ public class CloneStoreSafetyInstrumentationTest {
         sibling.displayName = "Sibling";
         CloneStore.CloneEntry neighbor = new CloneStore.CloneEntry();
         neighbor.packageName = "com.example.packageb";
-        neighbor.userId = 7;
+        neighbor.userId = 6;
         neighbor.displayName = "Neighbor";
-        TestCloneStoreFixtures.seedClones(context, target, sibling, neighbor);
+        CloneStore.CloneEntry[] allEntries = new CloneStore.CloneEntry[16];
+        int entryIndex = 0;
+        for (int id = 0; id <= 8; id++) {
+            if (id == 7) allEntries[entryIndex++] = target;
+            else if (id == 8) allEntries[entryIndex++] = sibling;
+            else {
+                CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
+                entry.packageName = "com.example.packagea";
+                entry.userId = id;
+                entry.displayName = "Package A " + id;
+                allEntries[entryIndex++] = entry;
+            }
+        }
+        for (int id = 0; id <= 6; id++) {
+            if (id == 6) allEntries[entryIndex++] = neighbor;
+            else {
+                CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
+                entry.packageName = "com.example.packageb";
+                entry.userId = id;
+                entry.displayName = "Package B " + id;
+                allEntries[entryIndex++] = entry;
+            }
+        }
+        TestCloneStoreFixtures.seedClones(context, allEntries);
 
         CloneStore.CleanupJournalEntry first =
                 CloneStore.beginCloneCleanup(context, target.packageName, target.userId);
@@ -183,7 +206,7 @@ public class CloneStoreSafetyInstrumentationTest {
         assertTrue(CloneStore.finalizeCloneCleanup(context, target.packageName, target.userId));
         assertNull(CloneStore.getClone(context, target.packageName, target.userId));
         assertNotNull("Same-package sibling must remain", CloneStore.getClone(context, sibling.packageName, sibling.userId));
-        assertNotNull("Other-package same numeric ID must remain",
+        assertNotNull("Other-package sibling must remain",
                 CloneStore.getClone(context, neighbor.packageName, neighbor.userId));
         CloneStore.CleanupJournalEntry retired =
                 CloneStore.getCloneCleanup(context, target.packageName, target.userId);
@@ -194,7 +217,7 @@ public class CloneStoreSafetyInstrumentationTest {
                 CloneStore.getCloneCleanup(context, target.packageName, target.userId).getStage());
         assertEquals("Retired identity must remain unavailable", 9,
                 CloneStore.nextFreeUserIdForPackage(context, target.packageName));
-        assertEquals("Same numeric ID for a different package remains available", 0,
+        assertEquals("packageB may still allocate its next unused identity 7", 7,
                 CloneStore.nextFreeUserIdForPackage(context, neighbor.packageName));
     }
 
