@@ -7496,3 +7496,30 @@ Stop conditions:
 - If the fixture model passes while the Java monitor audit cannot prove nested order and external-boundary exclusion, Stage 8.53 remains incomplete.
 - No source patch to Engine or app is authorized until both revised audit fixtures pass locally against synthetic valid and invalid sources and the next DOC-FIRST review confirms the exact implementation patch plan.
 - This test specification supplements 54.0.76 and 54.0.77; it does not authorize edits to the pinned upstream repository or to main.
+
+
+54.0.79 PACKAGE MAP SNAPSHOT / PROCESS LOCK ORDER PREREQUISITE (2026-12-02)
+
+Status: LOCK_GRAPH_REVIEW_RECORDED; implementation NOT_STARTED; no test, audit, workflow, Engine or app source changed in this entry.
+
+Pinned evidence:
+- BPackageManagerService.java blob d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12: getAppId(String) at line 762 directly reads mPackages without synchronizing.
+- Settings.java blob 33edc2810d6d781f43a00112223f74c8772c1cf9: updatePackageLP writes mPackages.put at line 221; removePackage writes mPackages.remove at line 247.
+- Settings scan/update and Package Manager uninstall call paths include mPackages-locked operations and Process Manager calls, as represented in Stage 8.53 cross-service fixtures.
+- Pinned BProcessManagerService.restartAppProcess holds mProcessLock and calls startProcessLocked; startProcessLocked itself performs PM lookups.
+
+Critical lock-cycle implication:
+A lock-free getAppId() call outside mProcessMap is not a consistent snapshot by itself because its backing mPackages HashMap is mutated under mPackages. Simply synchronizing getAppId() on mPackages while mProcessLock is already held can create the reverse edge mProcessLock -> mPackages, while Package Manager uninstall/update paths can hold mPackages -> mProcessLock.
+
+Required lock-graph redesign before Stage 8.55 implementation:
+1. Use or add a PM accessor that returns a consistent appId snapshot under mPackages and does not acquire any Process Manager monitor internally.
+2. Resolve ApplicationInfo/appId and all other PM-derived values before entering mProcessLock and before either collection monitor.
+3. Inspect and refactor restartAppProcess: Binder identity, PID lookup, ActivityManager process-name lookup and PM appId snapshot must not be performed while mProcessLock is held. Preserve writer serialization by having startProcessLocked own its own mProcessLock critical section; revalidate state requiring serialization after external lookups.
+4. Resolve package/appId snapshots for killAllByPackageName and killPackageAsUser before entering mProcessLock. If the calling thread already owns mPackages, a synchronized snapshot accessor may be reentrant; never acquire mPackages from inside mProcessLock.
+5. Resolve appId for findProcessRecord/getPackageProcessAsUser before mProcessMap. Audit their callers' outer lock contexts.
+6. Required acquisition order: acquire/release mPackages snapshot first; then mProcessLock; then, only when both indices are needed, mProcessMap followed by mPidsSelfLocked. Never acquire mPackages from inside mProcessLock, mProcessMap or mPidsSelfLocked.
+7. Recheck all call sites of startProcessLocked, restartAppProcess, killPackageAsUser, killAllByPackageName, findProcessRecord and getPackageProcessAsUser, including Package Manager and Settings paths, for reverse lock edges.
+8. Add deterministic two-thread deadlock regression fixtures: PM thread holds mPackages and enters Process Manager; concurrent start/restart requests appId snapshot. Both must finish under bounded joins without sleeps. Add a negative fixture for mProcessLock -> mPackages.
+9. Do not substitute an unsynchronized mPackages read. If a consistent snapshot cannot be obtained without changing caller lock contracts, stop and document the blocker.
+
+This section supersedes any interpretation in 54.0.76, 54.0.78 or 54.0.78 fixture review that moving getAppId only outside collection monitors is sufficient. It must also be outside mProcessLock. No source or test change is authorized by this design note alone.
