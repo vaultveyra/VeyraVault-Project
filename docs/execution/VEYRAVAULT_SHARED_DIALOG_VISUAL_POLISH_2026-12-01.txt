@@ -3,7 +3,7 @@ Date: 2026-12-01
 Repository: vaultveyra/VeyraVault-Project
 Branch: feat/veyra-vault-product-foundation
 PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main. Never modify main.
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 1. PURPOSE
 Polish two audited transient surfaces without changing product behavior:
@@ -44,3 +44,17 @@ At audited head 950b7381a6bf157e6e5c4d08f9b1094fe4925fe9:
 
 6. REQUIRED WORKFLOW
 Spec commit -> fetch/readback -> inspect exact source and APIs -> source implementation -> contract extension -> fetch/readback -> implementation record -> master checklist item CQ -> roadmap item 88 -> exact final HEAD/source/doc readback -> PR status recheck.
+
+
+7. IMPLEMENTATION RECORD
+Status: IMPLEMENTED_NOT_VERIFIED
+- MainActivity.java source commit: 36b733ac74a6c09512a9fb55468a22bc9e82c823; final blob after branch readback: bc1a9c586b00a97f5810d6168386df4e8becfae2.
+- SetLocationActivity.java source commit: bd4edb73c8968b95d0ad870d0e217214fdbb9e5d; coordinate text-entry compatibility refinement commit: 2e2b652aadf39f484705963071bc4b4aa951a3b0; final blob: 2dfba1c12a8d1b40fb4722018224d9e07d164758.
+- Contract source: scripts/test_shared_dialog_visual_polish_contract.py; commit beab9c09c5adbbfd01d312d89a96a42ad87c9a8f; readback blob 172146b8057d9dd9acd12cd7abb2f6b71451591d.
+- CI workflow wiring: .github/workflows/build-and-audit.yml; commit 15f577a05af0ebd99aa399be46613de0ac273506; readback blob 242f40a9c06fdec5eeb049050165fa358d9fb0d1.
+- Master checklist item CQ commit d17d6c3d22a1ab67b18cb328bebdd2432a12e8c4.
+- Beautification roadmap item 88 commit a6002425c9dc00b57445af3b1979f949ec2dcb0a.
+- Source and documentation files were fetched back from the feature branch after commits. Contract has been added and wired but has NOT been executed in this session. No CI/build result is claimed.
+- Rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation remain pending.
+- The rename's trim/empty guard, async repository upsert, rollback, error Toast and refresh are retained. The city picker preserves manual index 0 and catalog index mapping. Coordinate parsing and updateSelectedPoint/error feedback are retained.
+- No CloneStore/Clone identity/data, pending reservation, account/session, Engine, Hook, VPN/network, permission, startup or main-branch behavior changed.
