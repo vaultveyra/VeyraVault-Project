@@ -184,7 +184,22 @@ class EngineCleanupHardeningTests(unittest.TestCase):
         self.assertIn("if (!isSafeDirectoryPath(dataRoots[i], directory))", remove_user)
         self.assertIn("FileUtils.isSymlink(root)", remove_user)
         self.assertIn("FileUtils.isSymlink(ancestor)", remove_user)
+        self.assertIn("File root = BEnvironment.getVirtualRoot();", remove_app)
+        self.assertIn("File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);", remove_app)
+        self.assertIn("if (!isSafeDirectoryPath(root, appDirectory))", remove_app)
+        self.assertIn("FileUtils.isSymlink(root)", remove_app)
+        self.assertIn("FileUtils.isSymlink(directory)", remove_app)
+        self.assertIn("FileUtils.isSymlink(ancestor)", remove_app)
+        self.assertIn("canonicalDirectory.getPath().startsWith(rootPrefix)", remove_app)
         self.assertIn("if (appDirectory.exists())", remove_app)
+        self.assertLess(
+            remove_app.index("if (!isSafeDirectoryPath(root, appDirectory))"),
+            remove_app.index("FileUtils.deleteDir(appDirectory)")
+        )
+        self.assertLess(
+            remove_app.index("if (FileUtils.isSymlink(ancestor)) return false;"),
+            remove_app.index("if (canonicalAncestor.equals(canonicalRoot)) return true;")
+        )
         self.assertIn("if (dataLibraryDirectory.exists())", create_user)
         self.assertIn("BEnvironment.getExternalObbDir(packageName, userId)", create_user)
         self.assertIn("if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory())", create_user)
