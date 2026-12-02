@@ -89,3 +89,61 @@ Activation is accepted only when every required inventory is strict, every creat
 - CloneStore allocator is still package-scoped.
 - Implementation NOT STARTED under this execution spec.
 - No production code, existing Clone IDs, Engine records, account data or user data changed.
+
+
+10. COMPLETED BASE-BRANCH CALL-SITE INVENTORY — 2026-12-02
+
+The complete recursive Git tree for PR #4 base main was fetched (tree SHA 891f34d6aef19843aa80f0b89826a1755345d958; 45 Java/Kotlin/XML/Gradle/Python source/config files; tree not truncated). Every Java source file and all relevant Python build/upgrade scripts were scanned for CloneStore, saveAll, upsertClone, nextFreeUserIdForPackage, reserveNextUserId, commitReservedClone, saveClones and allocateNextUserId. Relevant source files were fetched by blob and inspected.
+
+Base main findings:
+- AddAppActivity.cloneSingleApp (lines 233–245) uses package-scoped nextFreeUserIdForPackage, Engine.installPackageAsUser, then direct CloneStore.upsertClone. This is an unsafe creation bypass on base main.
+- MainActivity duplicate flow (lines 488–494) uses the same package-scoped allocator and direct upsert. This is an unsafe creation bypass on base main.
+- MainActivity rename, per-Clone device-profile update, and revert-to-Global call upsertClone on existing registry rows; these are legitimate existing-row metadata updates and must remain functional.
+- PermissionsActivity (line 51) updates denied-permission metadata for an existing row; preserve.
+- SetLocationActivity (lines 169 and 190) updates an existing Clone's location/profile metadata; preserve.
+- CloneStore.removeClone uses saveAll with a strict subset to remove one existing row; preserve this subset-removal behavior.
+- CloneStore.upsertClone inserts if the identity is absent; CloneStore.saveAll replaces the complete list without requiring reservations. Both are generic insertion bypass surfaces.
+- CloneStore.nextFreeUserIdForPackage is package-scoped and lookup-only.
+- VaultApp.syncAllHooks, Engine.launchClone/recordActiveLaunch, ShortcutHelper and VirtualHookManager are not Clone-creation call sites.
+- The script scan found saveAll references in scripts/upgrade_v3_part1.py, but those belong to VpnProfile persistence (not CloneStore); they are not Clone-ID allocation paths.
+- No Kotlin source files were present in the complete base tree. No additional CloneStore/allocator references were found in the remaining Java files, manifests, build.gradle, or other scanned upgrade/test scripts.
+
+PR #4 feature-branch comparison:
+- The feature branch has already replaced the AddApp single/batch and MainActivity duplicate creation routes with AsyncCloneProvisionRepository.createClone, using durable reservation -> Engine install -> token-bound commitReservedClone.
+- MainActivity's three current upsertClone calls are existing-row metadata updates (rename, per-Clone profile save, revert to Global).
+- Current PermissionsActivity and SetLocationActivity no longer directly call CloneStore.upsertClone; they use the repository update path.
+- Public AsyncCloneRepository.saveClones/upsertClone and CloneStore.saveAll/upsertClone still require strict no-new-identity guards. Existing-row updates and subset removal must continue to work.
+- Deprecated AsyncCloneRepository.allocateNextUserId and CloneStore.nextFreeUserIdForPackage must not be used by provisioning.
+
+11. HOST-PROCESS WRITE INVARIANT
+
+The inspected VeyraVault main manifest contains no secondary process declaration for CloneStore writers. The pinned BlackBox Engine manifest has a separate Engine server process and virtual client workers :p0 through :p15. The feature branch's VaultApp gates host-only migration/hook reconciliation through ProcessUtils.isMainProcess; ProfileRuntimeProvider is the default-host-process IPC endpoint and documents that virtual workers must request authoritative preference reads/writes through IPC. The reviewed CloneStore mutations remain on the default host process.
+
+Implementation must enforce this as a runtime invariant:
+- Every CloneStore mutation affecting registry, reservations or allocation ledger must reject non-default-host processes before reading or writing.
+- Java synchronized may serialize same-process callers only; do not claim it provides cross-process locking.
+- Virtual workers must continue using the existing ProfileRuntimeProvider IPC for read-only identity authorization and must not mutate CloneStore directly.
+- Keep Engine Binder inventory reads separate from CloneStore writes and run allocation only in the default host process.
+- Generated merged Debug/Release manifests remain build-verification evidence, not assumed facts.
+
+12. SPEC-FIRST IMPLEMENTATION AUTHORIZATION / BOUNDARIES
+
+The source/call-site audit is now complete for the full main base tree and current PR changed-file patches. The implementation is authorized only within the following staged boundaries:
+A. Add a versioned monotonic global high-water ledger and allocate from the union of strict Clone registry IDs, pending reservation IDs, Engine virtual user IDs, AccountManager ID-only inventory, and persisted high-water mark.
+B. Preserve current packageName+userId Clone row identity and all existing IDs; do not migrate or renumber existing records.
+C. Fail closed if Engine inventory is unavailable, null, malformed, negative, duplicated, or otherwise ambiguous; do not silently substitute an empty list.
+D. Add strict no-new-identity behavior to generic upsert/save methods. Existing-row metadata updates and subset-removal must be preserved. Only commitReservedClone with exact owned token may insert a new row.
+E. Guard all CloneStore registry/reservation/ledger writes to the default host process.
+F. Migrate synthetic tests away from production generic insertion. Test-only fixture setup must not expose a production bypass.
+G. Preserve API compatibility where practical; legacy package-scoped candidate methods may remain for display/compatibility only but must be clearly non-provisioning and must never install or commit a new Clone.
+H. Do not activate any migration/renumbering, do not clean orphan AccountManager buckets, and do not release reservations except through the existing confirmed-absence protocol.
+
+Before production edits, inspect exact Engine inventory method implementations, ProcessUtils behavior, all generic mutation methods and test fixture dependencies on the current feature head. Implement in small commits, read every changed file back, run available source contract tests and CI only when actually initiated. If any strict inventory contract cannot be proven from pinned Engine code, stop before Engine install activation and report the blocker.
+
+UPDATED STATUS:
+- Full base-main source/call-site inventory: COMPLETE (45 source/config files; recursive tree not truncated).
+- PR #4 changed-file patch call-site scan: COMPLETE (476 changed-file patches).
+- Phase 2 call-site/process audit: COMPLETE WITH BUILD-MANIFEST VERIFICATION PENDING.
+- Implementation: NOT STARTED.
+- Tests/CI/build/APK/device: NOT RUN / NOT CONFIRMED.
+- No production source or existing Clone/account/session data changed.
