@@ -98,7 +98,7 @@ assert single.index("EngineOperationQueue.submit(") < single.index("Engine.unins
 for marker in (
     "malformedRegistryBlocksMutationAndUserIdAllocationWithoutChangingBytes",
     "duplicateCompositeIdentityBlocksMutationAndAllocation",
-    "invalidEnabledCoordinatesAreNotPersisted",
+    "invalidEnabledCoordinatesCannotOverwriteAnExistingClone",
     "genericMutationApisUpdateExistingRowsButCannotInsertOrDelete",
 ):
     assert marker in test, "Missing Android safety test: " + marker
