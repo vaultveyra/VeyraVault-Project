@@ -1209,3 +1209,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No dedicated actual Binder service invocation for getKnownAccountUserIds was found. This is not Binder runtime proof. Historical commit c850986c... only; current PR head f2736522... still has no CI run/status.
 - See allocator execution spec section 20, commit 61b5325fb08ca1deeb3df869f5c0ec5f293cd01e.
 - Status: historical app-side instrumentation verified; Binder runtime and current-head CI pending; global allocator not implemented.
+
+
+111. ACCOUNTMANAGER BINDER CHAIN SOURCE AUDIT — 2026-12-02
+- Traced raw pinned Engine AIDL/service, ServiceManager registration, BlackManager Binder/asInterface path, BAccountManager facade and VeyraVault Engine reflective caller.
+- Raw upstream AIDL omits getKnownAccountUserIds; prepare_workspace.py deterministically adds the ID-only method to AIDL and BAccountManagerService in the disposable verified Workspace before Gradle generates Stub/Proxy code.
+- The service patch validates the complete persisted AccountManager bucket map, treats only a missing first-boot accounts.conf as empty, fails closed on unreadable/malformed state and returns sorted numeric IDs only.
+- Source chain structurally connected; generated Stub/Proxy output and actual live Binder invocation remain unverified. Historical 142/142 app instrumentation is not Binder runtime proof.
+- PR #4 head observed 98335382433bef045b3650b5d898859a3c1c846d, open + Draft + unmerged, base main. No workflow dispatched; current-head CI pending.
+- Full audit and verification boundaries: allocator execution spec section 21, commit e7295149f5aac4515f15dc245cac26caadb082a4.
+- Status: source audit complete; Binder runtime NOT_VERIFIED; global allocator NOT_IMPLEMENTED / NOT_ACTIVATED.
