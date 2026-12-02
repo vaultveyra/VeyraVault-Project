@@ -1,0 +1,50 @@
+VEYRAVAULT — PROFILE FIELD VALUE HIERARCHY POLISH
+Date: 2026-12-01
+Checklist item: 84
+Status: SPEC_RECORDED
+
+Purpose
+Improve the visual and semantic distinction between the effective resolved value, the value configured at the current scope, and the editable field value/draft. Do not imply that an edit is persisted or applied to Runtime.
+
+Audited existing behavior
+- buildFieldCard() already renders the resolved/effective value and its source.
+- configuredLayerSummary() already explains the current Clone or Global layer, including inherited, explicit Safe Default and invalid-value fall-through cases.
+- PROCESS_SCOPED fields have separate Clone-scoped Runtime readback cards.
+- Editable controls are initialized from the current stored value, or from the effective value when no local override exists.
+- Existing Save Override and reset actions own all persistence behavior.
+This item is therefore a presentation refinement, not a new resolver or state model.
+
+Requirements
+1. Visually emphasize the resolved/effective value in a semantic accent-surface panel with accessible localized description.
+2. Present the current-scope configured-layer summary in a distinct semantic secondary-surface panel; preserve its exact existing text and logic.
+3. Add a localized label immediately above editable controls identifying the control as the editable value/draft and explicitly stating that changes are not saved until Save Override is selected.
+4. Keep source-of-effective-value text distinct from configured-layer text.
+5. Keep Runtime readback visually and semantically independent; never substitute profile preview for Runtime evidence.
+6. Use UiPalette semantic colors, full-width WRAP_CONTENT layouts, readable line spacing and spacing that wraps on narrow screens and larger font scales.
+7. Extend scripts/test_profile_document_editor_contract.py with scoped assertions for the new hierarchy and unsaved-draft disclaimer.
+
+Non-goals and safety constraints
+- No changes to ProfileDocumentResolver, ProfileDocument, ProfileFieldRegistry, CloneStore, AsyncCloneRepository, persisted values, field states, validation, editor input values, save/reset callbacks, Clone/Global precedence, Runtime, Hook, package/user identity, credentials, accounts, sessions, tokens, cookies, permissions, VPN, Engine, navigation or startup.
+- Do not change configuredLayerSummary() output or infer a new source.
+- Do not call an editable draft "saved", "effective", "applied" or "verified".
+- Do not add a Runtime status for Global fields or claim that a successful persistence operation proves Runtime application.
+- Preserve the existing four-cards-per-16ms lazy renderer.
+
+Acceptance criteria
+- Effective value and configured layer render in distinct semantic panels.
+- Existing source label remains separate and unchanged.
+- Every editable field control is preceded by bilingual text that says it is an editable value and is not saved until Save Override.
+- Read-only fields do not receive a misleading editable-draft label.
+- Existing clone inheritance hint, status chip, capability, Runtime readback, input validation and actions remain present.
+- Day/Night colors are obtained only from UiPalette; no hard-coded light/dark colors.
+- Narrow-width and font-scale responsive behavior remains unchanged.
+- Contract assertions cover the new helper and insertion points.
+- Final status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered screenshots and accessibility/device checks provide evidence.
+
+Implementation plan
+1. Commit this specification before source changes.
+2. Read back the committed specification.
+3. Make the smallest source-only presentation change.
+4. Extend the existing source contract without weakening prior assertions.
+5. Record implementation evidence in this specification, master beautification checklist and roadmap.
+6. Read back all changed files at exact PR head and re-check PR #4 remains open, Draft, unmerged and based on main.
