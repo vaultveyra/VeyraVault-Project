@@ -47,3 +47,5 @@ Work only on feat/veyra-vault-product-foundation. Keep PR #4 open, Draft, unmerg
 - SecuritySettingsActivity, SecurityLockActivity and BaseActivity were inspected and not modified; existing source markers are covered by the new contract.
 - Contract test has been added and wired but has not been executed in this session. CI/build and rendered/device validation are not evidenced.
 - Final status: IMPLEMENTED_NOT_VERIFIED.
+
+- Contract assertion correction: commit ddf58d61bfb603083fb09025e6374ee647291f0f; test blob 7423235c47c80d61e61add0528d991edfe8c464b. The assertion now matches the existing SecurityManager.verifyCredential(Context, String) API. No application source was changed.
