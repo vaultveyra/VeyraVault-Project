@@ -1,0 +1,80 @@
+VEYRAVAULT — GLOBAL CLONE ID ALLOCATOR
+PHASE 2 — CALL-SITE AND PROCESS-TOPOLOGY AUDIT
+Date: 2026-12-02
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+Audited source head before this documentation commit: 9e9ac46e11e3a0328c0cd9cb9e33b98fdc50a23b
+PR #4: OPEN + DRAFT + UNMERGED; base main.
+
+STATUS: PHASE_2_PARTIAL_CALLSITE_AND_PROCESS_AUDIT_RECORDED.
+No production source, Clone record, reservation, Engine user, AccountManager record, account, session or user data was changed.
+
+1. CURRENT PRODUCTION CREATION AND UPDATE PATHS
+
+- AddAppActivity single creation and batch creation both delegate to AsyncCloneProvisionRepository.createClone(...).
+- MainActivity duplicate creation delegates to the same coordinator.
+- The coordinator performs read-only native ABI inspection, durable reservation, Engine install, then exact token-bound commitReservedClone. It does not create a registry row through generic upsert.
+- MainActivity has three current repository.upsertClone(item, ...) call sites: rename, save per-Clone device-profile metadata, and revert to Global profile. Each operates on an item already obtained from the current Clone registry snapshot; these are existing-row metadata updates, not creation paths.
+- The current PermissionsActivity is read-only for Clone permission metadata; its old direct CloneStore.upsertClone write path is absent from the current feature-branch source.
+- The current SetLocationActivity no longer directly calls CloneStore.upsertClone; location configuration uses the profile persistence path.
+- A scan of all 476 PR changed-file patches found no current production call site for AsyncCloneRepository.saveClones(...) or deprecated AsyncCloneRepository.allocateNextUserId(...). This is not a claim about unchanged files on the base branch; that inventory remains outstanding because repository code search returned no indexed results.
+- No current production UI call to CloneStore.saveAll(...) or direct CloneStore.upsertClone(...) was found in the changed-file patch scan, outside CloneStore's own implementation and repository delegation.
+
+2. MUTATION API BEHAVIOR THAT MUST BE GUARDED
+
+- CloneStore.upsertClone(...) currently updates an existing packageName+userId row, but also inserts a new row when that identity is absent. It only rejects a pending reservation for the same composite identity; it does not require the reservation token.
+- CloneStore.saveAll(...) currently accepts a replacement registry list containing arbitrary new identities, provided they do not conflict with a pending reservation. CloneStore.removeClone(...) internally calls saveAll(...) with a reduced list.
+- AsyncCloneRepository.upsertClone(...) is public and delegates to CloneStore.upsertClone(...).
+- AsyncCloneRepository.saveClones(...) is public and delegates to CloneStore.saveAll(...).
+- AsyncCloneRepository.allocateNextUserId(...) is deprecated but still returns a package-scoped lookup-only candidate with no reservation token.
+- CloneStore.nextFreeUserIdForPackage(...) remains a public package-scoped lookup-only API. A lookup-only ID must never be treated as a safe Engine installation reservation.
+- Candidate safe contract: generic upsert/save may update or remove only identities already present in the strict registry; a new Engine-backed identity must enter only through a valid reservation token and commitReservedClone. Preserve existing metadata edits and the removeClone subset-removal path. Legacy lookup-only allocators must fail closed for provisioning.
+
+3. TEST FIXTURES AND EXPECTED UPDATES
+
+The PR changed-file patch scan found synthetic test fixtures that currently rely on generic insertion:
+- AsyncCloneRepositoryInstrumentationTest uses repository.upsertClone(...) to seed synthetic new rows.
+- CloneStoreSafetyInstrumentationTest and CloneUserIdScopeInstrumentationTest use direct CloneStore.upsertClone(...) to seed synthetic rows.
+- ProfileLegacyEnvironmentBridgeInstrumentationTest uses CloneStore.saveAll(...) to seed synthetic rows.
+These fixtures must be migrated to a test-only fixture setup or token-bound synthetic reservation/commit path; no production bypass helper may be exposed.
+
+Behavioral expectations that intentionally demonstrate the old package-scoped allocator must also change:
+- CloneUserIdScopeInstrumentationTest currently expects different packages to reserve the same numeric userId (0).
+- Stage 8.35 source/instrumentation assertions document package-scoped reuse after registry removal. Under a global monotonic allocator, new allocations must not reuse a retired numeric ID.
+Do not weaken the new global uniqueness requirement to preserve obsolete test expectations.
+
+4. PROCESS-TOPOLOGY EVIDENCE
+
+VeyraVault app source:
+- app/src/main/AndroidManifest.xml declares no android:process attribute for the main application or its normal UI/provider components.
+- app/src/debug/AndroidManifest.xml declares two debug-only secondary processes: AppLockSessionProbeService (:app_lock_session_probe) and CloneMigrationCrashTestService (:migration_recovery_test). The first queries only SecurityManager session state; the second exercises Room migration crash recovery. Neither service mutates CloneStore.
+- VaultApp.onCreate initializes Engine in each process, but gates legacy profile migration and clone-location hook reconciliation to ProcessUtils.isMainProcess(...). App-lock lifecycle is also main-process-only.
+- ProfileRuntimeProvider is a default-process IPC endpoint; its source comment explicitly identifies the default host process as the authoritative SharedPreferences reader/writer and requires virtual :pN workers to use IPC rather than their own potentially stale SharedPreferences caches. It performs strict CloneStore reads for caller/identity validation.
+- CloneProfileLifecycleCallback applies process-scoped profile values only in a recognized BlackBox host worker.
+
+Pinned Engine source:
+- scripts/prepare_workspace.py pins ALEX5402/NewBlackbox at 89b59836c66f173756a4ae258cf379a957649820.
+- The pinned Bcore manifest declares the Engine server process using @string/black_box_service_name and ProxyActivity client processes :p0 through :p15.
+- BlackBoxCore distinguishes Main, Server and BAppClient process types. Engine user/account inventory calls are Binder reads from the default host process; Engine state is not a reason to mutate CloneStore from the Engine server process.
+- The Bcore virtual client processes use the host package process namespace, but the reviewed VeyraVault profile IPC routes CloneStore authorization reads through ProfileRuntimeProvider in the default process.
+
+Conclusion:
+- The production CloneStore write paths identified in the current feature-branch source are UI/repository paths in the default host process. The Engine server and :pN workers are separate processes, but the reviewed worker flow reads CloneStore through the default-process provider and does not perform CloneStore mutations.
+- Java synchronized remains process-local. To make this invariant enforceable rather than merely conventional, the implementation should add a fail-closed default-host-process guard to every CloneStore mutator and keep all allocation/reservation/registry writes in that process. Do not claim a cross-process Java monitor.
+- Generated merged Debug/Release manifests were not available as committed repository files and were not read back. Source manifests and the pinned Engine manifest were inspected; a generated-manifest check remains part of CI/build verification.
+
+5. AUDIT LIMITS AND NEXT REQUIRED WORK
+
+- The PR patch scan covered all 476 changed files and the current source for the key production classes. GitHub repository code search returned no indexed matches. Unchanged files inherited from the base branch have not yet been exhaustively enumerated; a full repository tree/source inventory is still required before declaring the call-site audit complete.
+- Before implementation: complete that unchanged-file caller inventory; finalize the guard design; update the execution spec with the confirmed default-process-only mutation invariant and the required test-fixture migration; then implement only on the feature branch.
+- Required regression coverage includes existing-row rename/profile updates, no-insert upsert, no-new-identity saveAll/saveClones, removal preserving rows, token-bound insertion, cross-package global ID uniqueness, no ID reuse, engine/account inventory failures, concurrent repository instances, process-gate rejection, and crash/commit-failure behavior.
+- Do not renumber or modify any existing Clone, profile, Engine user, account, session, token, cookie, media or app-private data.
+- PR #4 must remain OPEN + DRAFT + UNMERGED; main must remain untouched.
+
+CURRENT STATUS:
+SPEC_RECORDED.
+PHASE_1_PARTIAL_SOURCE_AUDIT_RECORDED.
+PHASE_2_PARTIAL_CALLSITE_AND_PROCESS_AUDIT_RECORDED.
+IMPLEMENTATION_NOT_STARTED.
+TESTS_NOT_RUN FOR THIS AUDIT.
+CI / BUILD / APK / PHYSICAL-DEVICE VALIDATION NOT_CONFIRMED.
