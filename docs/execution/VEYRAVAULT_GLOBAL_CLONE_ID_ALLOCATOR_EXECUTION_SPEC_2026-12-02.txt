@@ -198,3 +198,45 @@ Acceptance:
 8. No change to global allocator, high-water mark, Engine inventory calls, existing IDs, profiles, accounts, sessions, notifications or permissions.
 
 This bounded hardening may proceed independently. The global allocator remains gated on execution and runtime verification of the existing pinned-Engine disposable-workspace inventory patch.
+
+
+15. IMPLEMENTATION RECORD — BOUNDED CLONESTORE WRITE HARDENING
+
+Implemented on the feature branch only:
+- CloneStore registry/reservation mutation entry points now require ProcessUtils.isMainProcess(context); unknown/non-default process identity fails closed.
+- saveAll is metadata-only and requires the complete existing identity set. It rejects insertion, deletion and identity replacement.
+- upsertClone updates an exact existing identity only and rejects absent identities.
+- removeClone is package-private, validates pending reservations, and uses an internal subset writer. The production AsyncCloneRepository.removeClone path retains its existing Engine-absence and profile-cleanup gates.
+- reserveNextUserId, commitReservedClone and releaseReservationAfterEngineAbsence all enforce the default-host-process write boundary.
+- The only production new-row insertion method remains commitReservedClone with exact reservation-token ownership.
+- Added androidTest-only TestCloneStoreFixtures raw SharedPreferences seeding. No production test-seed API was added.
+- Migrated fixture-only tests; retained negative tests for generic insertion and pending-reservation theft; updated legacy allocator test names to clearly identify the package-scoped behavior as not safe for provisioning.
+- Updated source-contract scripts for the new semantics.
+
+Key commits:
+- CloneStore implementation: e48c6e6e59bfca830271408851d5b2fdd3d52983
+- Test fixture helper: fb8376733347591008e8205f2fd45a565dcc0f8a; return-status refinement: 9a5a7710654e6e8160292e7b4f44bb8e156a1137
+- Async repository fixture migration: e799185597489f2ce85c53190ee2c8e4a19c716d, 7e4123e3a2b3d336ea375220afd6dd7c21987cec, 0fdd9943dd0d0fda5f9d30d8afba46ba6a2b1f29
+- Profile fixture migration: 59e5b115638d294949aa2756cb3b883ee06c47a5, 4c627c146755df6f8106875a38d9815109282e8e
+- CloneStore safety tests: b5610c1c3b4c03fa8cbace3af18ca141a3f54497
+- Legacy allocator test clarification: e3c59d4cfe37a215efa4d2470ec0f0758a984910
+- Source contract updates: 901a980731f835b86c7e6fa62fdd1543adaf206a, 9fdc3db1912dfee0795969028869beec721e7a22
+
+Readback:
+- Fetched current CloneStore, ProcessUtils, AsyncCloneRepository, fixture helper, CloneStoreSafetyInstrumentationTest, CloneUserIdScopeInstrumentationTest, ProfileLegacyEnvironmentBridgeInstrumentationTest and both updated Python source-contract scripts.
+- A readback-only JavaScript contract inspection passed 12 checks for process gating, reserve/commit/release guards, no-insert upsert, exact-set saveAll, package-private subset removal, test-only fixtures and fixture migration. This was source inspection, not execution of Python or Android tests.
+
+NOT RUN / NOT CONFIRMED:
+- Android instrumentation tests.
+- scripts/test_clone_store_safe_mutations.py.
+- scripts/test_stage_8_35_session_data_isolation_audit.py.
+- scripts/test_stage_8_38_account_manager_id_inventory.py.
+- prepare_workspace.py actual execution and patched Bcore source readback.
+- Gradle build, CI workflow, APK build/install or physical-device validation.
+
+GLOBAL ALLOCATOR STATUS:
+- The deterministic Stage 8.38 AccountManager ID-only workspace patch exists and has been source-reviewed; it has not yet been executed or runtime-verified.
+- The global monotonic ledger and union-based allocation are NOT IMPLEMENTED. The existing reservation allocator remains package-scoped and must not be described as globally unique.
+- Next gate: execute the Stage 8.38 patch fixture test and prepare_workspace source path in a controlled CI/build run; inspect the exact prepared Bcore AIDL/service output; then implement the global ledger with strict inventory failure, concurrency, crash and no-reuse tests. Do not activate until runtime verification passes.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main untouched.
+- No existing Clone ID, Engine user, AccountManager record, profile, account, session, token, cookie, media or app-private data changed.
