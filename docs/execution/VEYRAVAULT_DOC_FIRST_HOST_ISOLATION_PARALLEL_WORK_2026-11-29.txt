@@ -7040,3 +7040,28 @@ Next safe action:
 1) Reconcile the current feature branch ref and PR #4 live metadata using a GitHub read operation.
 2) Locate and fetch the Stage 8.51/8.52/8.53 source-contract files and their authoritative specifications; verify their exact branch/commit association.
 3) Only after that reconciliation, select the earliest failing/unverified P0 item, append its DOC-FIRST specification and rollback plan, and then implement one bounded correction.
+
+
+
+54.0.72 SOURCE RECONCILIATION — STAGES 8.51 / 8.52 / 8.53 (2026-12-02)
+Status: SOURCE_READBACK_CONFIRMED; CI/runtime validation NOT VERIFIED.
+
+Exact branch-path readback:
+- scripts/test_stage_8_51_package_manager_lock_order.py exists; blob SHA 92d57757cd0ce79362d0ac1550016290ed7fd52c.
+  - The opposing-order fixture uses a second Barrier named attempts_finished so both reverse-order lock attempts complete before either worker releases its first lock.
+  - Both opposing-order outcomes are asserted False; consistent-order acquisition is asserted True/True with no errors and no live threads.
+  - The fixture is bounded with timeouts and releases the first lock in finally.
+- scripts/test_stage_8_52_process_manager_pid_lock_audit.py exists; blob SHA 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857.
+  - Its fixture includes app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName) while mProcessLock is held, before the PID-list add/remove operations.
+  - It audits the PID-list mutation monitor ownership and fails closed for moved mutations, missing list monitor on bulk/read paths, untracked writers, and signature drift.
+- scripts/test_stage_8_53_process_manager_call_graph_audit.py exists; blob SHA 869c2ba368b6bb06884190a49369cf49222a4fe1.
+  - It builds read-only fixtures for Process Manager, Package Manager, Settings, Activity Manager, Job Manager, Active Services, Notification Manager, Account Manager and ProcessRecord call paths.
+- scripts/prepare_workspace.py exists; blob SHA 36dca20f0f0caf6730de5a6c76303f6569216312. Its read-only audit functions enforce the Package Manager lock nesting and Process Manager PID-list mutation/reader ownership contracts.
+- .github/workflows/build-and-audit.yml includes dedicated steps for Stage 8.51, 8.52 and 8.53; it also runs the Stage 8.54 generated AccountManager AIDL Stub/Proxy source check after Android workspace generation. Workflow blob SHA at readback: af42c73cee70847d72693af7e3c2dbc0f36db52d.
+- The direct pinned Engine Java source paths are not repository files at the checked-out root; the workflow's prepare_workspace.py fetches/prepares the Engine workspace. Do not treat the absence of those paths from GitHub Contents as proof that the Engine source is missing.
+
+Validation boundary:
+- This confirms source/test fixture contents and workflow wiring only. It does NOT prove that Python tests executed, the generated Engine workspace audits passed, Gradle compiled, Binder/Engine runtime lock behavior is correct, or Android instrumentation passed.
+- Exact-head workflow run query and combined status query for documentation commit b8a42062345d69344335f3e19e395dc726de5cf4 returned empty lists. No CI pass is claimed.
+- The next required action is to obtain a full workflow run on the exact feature head and inspect Stage 8.51, 8.52, 8.53 and 8.54 results plus the full build/emulator jobs. If dispatch remains unavailable, do not claim success or change workflow permissions/triggers casually; diagnose the live PR/ref and event path first.
+- No application source, Engine source, CloneStore, reservation, account, credential, session, token, cookie, profile or app data was changed in this readback checkpoint.
