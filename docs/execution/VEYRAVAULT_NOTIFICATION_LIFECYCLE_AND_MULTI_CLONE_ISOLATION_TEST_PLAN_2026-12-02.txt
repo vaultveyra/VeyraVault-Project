@@ -1,0 +1,231 @@
+VEYRAVAULT — NOTIFICATION LIFECYCLE AND SAME-PACKAGE MULTI-CLONE ISOLATION TEST PLAN
+Date: 2026-12-02
+Status: SOURCE_AUDIT_AND_TEST_DESIGN_COMPLETE — ENGINE FIXES NOT IMPLEMENTED — TESTS NOT EXECUTED
+Repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main
+Pinned upstream Engine: ALEX5402/NewBlackbox
+Pinned upstream commit: 89b59836c66f173756a4ae258cf379a957649820
+
+1. PURPOSE AND SAFETY BOUNDARY
+Audit notification lifecycle behavior and define reproducible tests for two or more virtual Clone identities that use the same Android packageName. The target is a future trusted, read-only, metadata-only notification snapshot API.
+This phase changes documentation only. Do not patch upstream Engine, AIDL, VeyraVault Engine wrapper, manifest, permissions, notification UI, CloneStore, Clone registry, Clone identity, profile data, sessions, accounts, tokens, cookies, app-private data, or host notifications.
+Do not connect any notification count to Spaces. Exact unread-message count remains BLOCKED. Do not use NotificationListenerService or inspect notification content.
+
+2. EXACT SOURCE AUDIT — PINNED COMMIT
+Files inspected:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/BNotificationManagerService.java
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/NotificationRecord.java
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/notification/IBNotificationManagerService.aidl
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BActivityManagerService.java
+
+2.1 Record creation and identity
+- BNotificationManagerService.mNotificationRecords is an in-memory HashMap.
+- getNotificationRecord uses key packageName + "-" + userId under synchronization on mNotificationRecords; it creates a record when absent.
+- NotificationRecord contains channel/group HashMaps and Set<Integer> mIds.
+- This is a package + virtual userId partition, not message/unread state.
+- The map is not durable; a service/process restart loses the record and any completeness evidence.
+
+2.2 Enqueue
+- enqueueNotificationWithTag resolves Binder.getCallingPid() to ProcessRecord and returns if none.
+- It computes one int host notification ID using getNotificationId(userId, id, packageName).
+- The incoming tag is not included in that ID and the host notify call uses notify(notificationId, notification), not the tag overload.
+- It adds the ID to mIds under synchronized(mIds), then calls NotificationManager.notify.
+- Consequence: two distinct tagged notifications with same package/user/numeric id collapse to one tracked ID and map to the same host notification identity. The app-provided tag is not preserved as a unique host identity dimension.
+- Because bookkeeping is updated before notify, a failed/throwing host notify can leave a stale tracked ID unless separately reconciled.
+
+2.3 Replacement/update
+- Re-enqueue with the same computed ID leaves one Set entry. This is normal replacement behavior for that host ID, but it proves mIds counts unique integer IDs, not message count or event count.
+- Notification.number, MessagingStyle message collection, unread state, conversation state and payload are not stored in NotificationRecord.
+
+2.4 Cancel
+- cancelNotificationWithTag resolves Binder PID to ProcessRecord.
+- It computes the same tag-omitting host ID, calls NotificationManager.cancel(notificationId), then removes the ID from mIds under synchronized(mIds).
+- A cancel for one tag can cancel the host notification associated with another tag when both collapse to the same ID.
+- If host cancel fails/throws before bookkeeping removal, record state may remain stale.
+- Caller-supplied userId is not explicitly compared with ProcessRecord.userId in enqueue/cancel; current source relies on caller behavior rather than enforcing the identity equality at this boundary.
+
+2.5 Process death and package/Clone lifecycle
+- BProcessManagerService.onProcessDie removes the dead ProcessRecord and then unconditionally calls deletePackageNotification(record.getPackageName(), record.userId).
+- This cleanup is per package + virtual userId, not per processName. If one process of a multi-process Clone dies while another process for the same package/user remains alive, all tracked notifications/channels for that Clone are deleted anyway.
+- deletePackageNotification obtains/creates a record, iterates its channel/group maps and mIds, cancels host IDs, then removes the record from mNotificationRecords.
+- Those iterations are not synchronized on the channel/group maps or mIds, unlike enqueue/cancel mutations. Concurrent enqueue/cancel and cleanup can race; HashMap/HashSet iteration may be unsafe.
+- A race is possible where another thread has obtained the old NotificationRecord, cleanup cancels current IDs and removes the map entry, then enqueue adds/posts using the detached old record. That notification may be absent from the newly mapped record and cannot be accounted for by a future query.
+- BProcessManagerService.killAllByPackageName kills matching processes and removes process bookkeeping, but the inspected method does not call deletePackageNotification.
+- BProcessManagerService.killPackageAsUser kills/removes that package/user process map, but the inspected method does not call deletePackageNotification.
+- Therefore process-death cleanup and explicit kill paths are asymmetric. The audit does not assume other lifecycle callers do not exist; the above statements are limited to these inspected methods.
+- deletePackageNotification uses getNotificationRecord, which creates an empty record if none exists, then removes it; absence cannot be interpreted as evidence that no notification was ever posted.
+
+2.6 Host ID construction and collision
+- getNotificationId returns (packageName + userId + notificationId).hashCode().
+- The string concatenation has no delimiters between userId and notificationId.
+- Deterministic ambiguity for the same package: (userId=1, notificationId=23) and (userId=12, notificationId=3) produce the same concatenated input string, hence the same Java String hashCode and same host ID.
+- The 32-bit hash also permits ordinary hash collisions across other distinct tuples.
+- Tag is omitted entirely. Thus tuple identity is not injective even before considering hash collisions.
+- A robust future design needs an authoritative tuple-to-host-ID registry with collision detection and stable lifecycle semantics, or a different collision-safe host identity strategy supported by Android APIs. Do not merely replace String.hashCode with another unverified hash and call it collision-free.
+
+3. LIFECYCLE STATE MODEL TO TEST
+Treat the following as separate state:
+A. Clone identity: exact packageName + virtual userId from authoritative registry.
+B. Virtual process set: zero, one or multiple processName/PID records for the Clone.
+C. Engine notification record: current in-memory record generation and completeness status.
+D. Host notification identity: the exact key actually used by NotificationManager, including any tag/ID mapping.
+E. Displayed app unread state: not available from this generic notification subsystem.
+No one state may be inferred from another. In particular, process death, record absence, host notification cancellation, and zero tracked IDs do not prove zero unread messages.
+
+4. REQUIRED TEST FIXTURE
+Use a test-only package name P with at least two virtual users U1 and U2 representing two independent Clone entries of the same installed package. Add a third Clone U3 where useful.
+Use synthetic notification IDs/tags and opaque test payload markers. Never use real accounts, user messages, personal notification contents or production Clone data.
+Each test records only:
+- exact synthetic package/user identity;
+- notification numeric ID and synthetic tag;
+- expected host ID allocation/mapping;
+- record generation and count kind;
+- lifecycle event/result;
+- whether any other Clone's metadata changed.
+Never log or assert on message text, title, body, extras, images or MessagingStyle content.
+
+5. TEST MATRIX — FUTURE ENGINE TESTS (NOT EXECUTED)
+T01 Same package, same numeric ID, different Clone userIds
+- Arrange P/U1 and P/U2.
+- Enqueue same numeric ID and same tag in both.
+- Expect distinct host notification identities, independent records, and cancellation in U1 leaves U2 unchanged.
+- Current implementation likely produces distinct IDs for ordinary userId pairs, but test must include adversarial collisions below; no assumption of universal uniqueness.
+
+T02 Deterministic delimiter ambiguity
+- Same P; enqueue U1=1/id=23 and U2=12/id=3.
+- Current concatenated input is identical (P + "1" + "23" == P + "12" + "3").
+- Expect a collision detector to reject/allocate distinct host IDs; no cross-Clone replacement or cancellation.
+- Current source fails this required invariant.
+
+T03 Same Clone, same numeric ID, different tags
+- Enqueue (P,U1,id=7,tag=A), then (P,U1,id=7,tag=B).
+- Expect distinct notification identities if Android/app semantics require them; cancelling A must not cancel B.
+- Current source ignores tag and fails this invariant.
+
+T04 Same Clone, same ID and same tag replacement
+- Enqueue twice with same tuple.
+- Expect replacement semantics for exactly that tuple, one active tracked tuple, no duplicate count.
+- Verify old-to-new transition is atomic from query perspective.
+
+T05 Cross-Clone cancellation
+- Enqueue identical app tuples for U1 and U2; cancel only U1.
+- Expect U2 host notification and record untouched.
+- Verify caller userId spoof/mismatch is rejected based on authenticated ProcessRecord identity.
+
+T06 One of multiple processes dies
+- Start two processName values for P/U1 and one for P/U2.
+- Post notifications from both U1 processes and U2.
+- Kill one U1 process.
+- Expected policy must be explicit: cleanup should not remove all U1 notifications while a sibling process remains, unless the Engine intentionally defines per-Clone cleanup and all Clone processes are stopped. U2 must never be affected.
+- Current onProcessDie unconditionally invokes per-package/user cleanup and therefore fails the sibling-preservation expectation.
+
+T07 Last process dies
+- Stop the last process for P/U1.
+- Verify documented policy for host notification cancellation, record cleanup and tombstone/generation invalidation.
+- U2 remains unchanged.
+- A later restart of U1 must not claim historical completeness from a fresh empty in-memory record.
+
+T08 Explicit killPackageAsUser
+- Kill P/U1 using killPackageAsUser.
+- Verify notification and record lifecycle is consistent with the chosen last-process cleanup policy.
+- Current inspected method does not call deletePackageNotification; cleanup behavior differs from onProcessDie.
+
+T09 killAllByPackageName
+- Start same package under U1 and U2; invoke package-wide kill.
+- Verify both Clone identities are handled independently and all process/notification records follow explicit package-wide policy.
+- Current inspected method does not call deletePackageNotification.
+
+T10 Enqueue-vs-cleanup race
+- Coordinate concurrent enqueue and deletePackageNotification for P/U1 using deterministic test barriers.
+- Verify no posted host notification can become detached from all authoritative bookkeeping; no ConcurrentModificationException; query returns UNKNOWN during uncertain transitions.
+- Current code synchronizes individual mIds add/remove but cleanup iterates without the same lock and removes the map entry after iteration.
+
+T11 Cancel-vs-cleanup race
+- Concurrently cancel and delete for P/U1.
+- Verify no stale ID, no accidental cancellation of U2 and no false KNOWN zero.
+- Test exact final host state and record generation, not message content.
+
+T12 Notify failure / cancel failure
+- Inject host NotificationManager failure before/after bookkeeping boundary.
+- Verify operation result and record state remain reconcilable; uncertain outcomes produce UNKNOWN rather than KNOWN zero/count.
+
+T13 Engine process/service restart
+- Enqueue notifications, restart Engine process/service, then query.
+- Current in-memory records are lost.
+- Expected query is UNKNOWN until authoritative reconciliation proves complete state; never zero merely because record is absent.
+
+T14 Clone removal/reinstall and userId reuse
+- Remove a Clone only through test fixture lifecycle; recreate with same package and a different userId, then simulate stale callbacks from old generation.
+- Old events must not mutate new Clone state; identity generation/token must prevent ABA/reuse confusion.
+- Do not perform this test against real user data.
+
+T15 Host ID collision beyond delimiter ambiguity
+- Generate distinct package/user/id tuples whose Java String.hashCode values collide.
+- Expect collision-safe allocator to detect and disambiguate; no cross-Clone overwrite/cancel.
+- Test must include known Java hash collision families and generated property-based cases.
+
+T16 Missing ProcessRecord / invalid PID
+- Invoke virtual-app entry point with unknown Binder PID or stale process record.
+- Expect fail closed; no record creation, no host notification side effect and no query result.
+
+T17 UserId mismatch spoof
+- ProcessRecord says U1; call entry point with U2.
+- Expect reject before any host notification ID computation or mutation. Current source does not explicitly enforce this.
+
+T18 Concurrent query snapshot
+- After a future query API exists, race snapshot with enqueue/cancel/cleanup.
+- Snapshot must be immutable, generation-consistent and scoped to exact P/U1. It must not expose mutable HashSet/HashMap or payload.
+- If lifecycle transition is incomplete, status UNKNOWN.
+
+T19 Payload non-disclosure
+- Use opaque payload sentinel strings and verify they never appear in query DTO, logs, test failure output or VeyraVault Spaces UI.
+- Query code must not read Notification extras/title/text/MessagingStyle fields.
+
+T20 Same-package isolation property test
+- Generate multiple virtual users for same package, random notification IDs, tags, process counts and lifecycle orderings.
+- Assert host identity uniqueness for distinct tuples, cancellation isolation, record isolation, no cross-user mutation and UNKNOWN on incomplete state.
+- Seed and report only synthetic tuple metadata.
+
+6. ACCEPTANCE GATES BEFORE ANY IMPLEMENTATION
+G1 Upstream Engine owner/source strategy is clear: vendor/fork or controlled patch mechanism pinned to an exact commit; no reflection-only patching of private mutable maps.
+G2 Host notification identity is collision-safe for (packageName, virtualUserId, notificationId, tag) with explicit stable allocation, collision detection, cancellation symmetry and lifecycle persistence/reconciliation. If the supported host API cannot guarantee this, the API must return UNSUPPORTED/UNKNOWN.
+G3 Process lifecycle policy is explicit and consistent across binder death, last-process death, killPackageAsUser, killAllByPackageName, package uninstall and Clone removal.
+G4 Cleanup and enqueue/cancel/query use one coherent locking/generation model; no unsafe concurrent collection iteration.
+G5 All virtual Binder entry points authenticate PID and derive/verify userId from ProcessRecord; host read path is separately trusted and registry-validated.
+G6 Engine restart, missing record, stale event, failure and incomplete reconciliation return UNKNOWN, never inferred zero.
+G7 All T01–T20 tests pass on the exact patched Engine revision, including stress/property tests and multi-process same-Clone cases.
+G8 No Notification payload/content is exposed or logged; no NotificationListenerService or broad permission is added.
+G9 Only after Engine tests and source review pass may VeyraVault implement a host-only read-only snapshot facade. This still does not establish unread-message semantics.
+G10 Exact unread badge requires a separate app-level contract with explicit unread semantics. Generic active-notification metadata is never relabeled unread.
+
+7. CURRENT FINDINGS / BLOCKERS
+- Confirmed: current per-record key is packageName + "-" + userId.
+- Confirmed: ID mapping is ambiguous due delimiter-free concatenation and 32-bit hash, and ignores tag.
+- Confirmed: one process death unconditionally clears package/user notifications, regardless of sibling process records.
+- Confirmed: killPackageAsUser and killAllByPackageName inspected methods do not call notification cleanup; lifecycle paths are asymmetric.
+- Confirmed: cleanup iterates mutable maps/set without matching synchronization used by enqueue/cancel.
+- Confirmed: enqueue records ID before notify; cancel updates host before record removal; failures can leave uncertain bookkeeping.
+- Confirmed: notification record is memory-only and no AIDL read-only query exists.
+- Consequence: current mIds cannot support reliable active notification count, and certainly cannot support exact unread-message count.
+
+8. DECISION
+Audit and test design are complete. No Engine fix or VeyraVault integration is performed in this phase. Keep the top-left unread badge absent. Do not add a separate active-notification badge unless the user explicitly approves it after the engine reliability/security gates are satisfied.
+Next engineering step, if approved: create a separately reviewed upstream Engine patch specification covering collision-safe tuple allocation, lifecycle consistency, concurrency/generation semantics, and T01–T20 automated tests. Only then implement against a controlled pinned Engine fork/patch; do not silently modify external dependency behavior.
+
+9. VERIFICATION STATUS
+- Source inspection: COMPLETE for the exact listed files at pinned commit.
+- Test plan: DESIGNED (T01–T20).
+- Test execution: NOT RUN.
+- Engine patch: NOT IMPLEMENTED.
+- VeyraVault API/UI integration: NOT IMPLEMENTED.
+- CI/build/APK/device validation: NOT RUN for this phase.
+- This is not a VERIFIED runtime result.
+
+10. GOVERNANCE
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+- Do not modify main directly; do not merge/rebase/cherry-pick/force-push/delete branch.
+- No workflow dispatch.
+- No destructive CloneStore, Clone registry, identity, data, account/session, token/cookie, media or notification operation.
