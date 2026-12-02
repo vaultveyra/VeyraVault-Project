@@ -658,3 +658,24 @@ Evidence boundary:
 
 Status:
 PINNED_ENGINE_PROXY_PROCESS_SOURCE_AUDIT_COMPLETE; MERGED_MANIFEST_RUNTIME_CONFIRMATION_PENDING; DEFAULT_PROCESS_ONLY_CLONESTORE_WRITE_BOUNDARY_SOURCE_CONFIRMED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED.
+
+
+33. COMPLETE APP-SOURCE INSTALL CALLSITE REVIEW AND EXISTING-IDENTITY RECOVERY — 2026-12-02
+
+Current VeyraVault application source review:
+- The app/src/main/java tree was inventoried from the current PR branch. Previously completed reference scanning and focused readbacks found the sole new-Clone provisioning coordinator in AsyncCloneProvisionRepository.createClone(...). Both AddAppActivity and MainActivity duplicate-Clone UI paths delegate to this coordinator; contract scripts explicitly assert that neither UI layer calls Engine.installPackageAsUser directly.
+- The coordinator order remains: native ABI preflight -> CloneStore reservation -> EngineOperationQueue install -> exact-token CloneStore commit. Failed install releases a reservation only after Engine confirms the package is absent; unknown Engine outcome retains the reservation.
+- A second legitimate Engine.installPackageAsUser invocation exists inside Engine.launchCloneDetailed(...): it is a recovery/reinstall path for an identity already present in the strict CloneStore registry, and it runs only after Engine install-state query explicitly returns ABSENT. UNKNOWN/null blocks launch. This does not create a new registry identity and must not allocate a new ID; it must continue using the existing packageName + userId.
+- Engine.installPackageAsUser is a reflective wrapper over the pinned Engine API and validates NativeAbiPreflight. The direct application-source callsites identified are the provisioning coordinator and the existing-identity launch recovery path. Engine cleanup/uninstall and other launch paths are separate.
+- CloneStore new-row insertion remains confined to commitReservedClone with exact token ownership. saveAll and upsertClone are metadata-only for exact existing identity sets/rows; removeClone is internal and default-process guarded. The migration importer writes only to the separate opt-in Room destination and is not wired to runtime startup or CloneStore.
+- Contract tests read back on the current branch reinforce the intended architecture: test_clone_id_reservation_contract.py, test_clone_store_safe_mutations.py, test_async_clone_provision_contract.py, test_main_activity_clone_mutations_async_contract.py and test_legacy_room_import_contract.py. These scripts were inspected, not executed in this turn.
+
+Allocator implications:
+- The future global allocator must reserve only for genuinely new registry identities; it must not reserve/reassign an ID during launch recovery for an existing identity.
+- Before any new reservation, gather complete read-only inventories from CloneStore registry, pending journal, Engine virtual-user inventory and AccountManager ID inventory, then perform a strict default-process local ledger/journal/registry re-read and one durable atomic commit for reservation + high-water update.
+- Engine inventory Binder calls must happen outside the synchronized SharedPreferences mutation block. The synchronized block must re-read local state before commit. No SharedPreferences Editor may be held across Binder IPC.
+- The existing default-process write guard is essential because Engine's :black and :pN workers are separate processes and EngineOperationQueue is only process-local. Do not broaden CloneStore mutation authority to workers.
+- Process-wide external callers, reflection, instrumentation/test-only paths and the final merged manifest are not exhaustively proven by source grep/build output. Do not describe this as a formal proof that no other callers can ever exist.
+
+Status:
+APP_NEW_CLONE_PROVISIONING_PATH_CONFIRMED; EXISTING_IDENTITY_LAUNCH_REINSTALL_PATH_CONFIRMED; CLONESTORE_INSERTION_GATE_SOURCE_CONFIRMED; CONTRACT_SCRIPTS_INSPECTED_NOT_EXECUTED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; MERGED_MANIFEST_AND_RUNTIME_VERIFICATION_PENDING.
