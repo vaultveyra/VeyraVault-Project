@@ -59,7 +59,7 @@ require("retiredIdentityBlocksOnlySamePackageAndUserIdFromReuse" in TESTS,
         "Instrumentation must cover package-scoped ID reuse")
 require("malformedRetiredIdentityJournalBlocksAllocationWithoutChangingBytes" in TESTS,
         "Instrumentation must cover corrupt-journal fail-closed behavior")
-require("com.example.packagea", TESTS) and require("com.example.packageb", TESTS),
+require("com.example.packagea" in TESTS and "com.example.packageb" in TESTS,
         "Instrumentation must distinguish same numeric userId across packages")
 require("commitReservedClone" in TESTS,
         "Instrumentation must cover stale reservation rejection")
