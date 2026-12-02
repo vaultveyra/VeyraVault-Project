@@ -1,0 +1,115 @@
+VEYRAVAULT — CONTROLLED ENGINE NOTIFICATION PATCH SPECIFICATION
+Date: 2026-12-02
+Status: SPEC_RECORDED — IMPLEMENTATION NOT STARTED
+Repository: vaultveyra/VeyraVault-Project
+Target branch: feat/veyra-vault-product-foundation
+PR: #4 (must remain OPEN, DRAFT, UNMERGED; base main)
+External Engine pin under audit: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Related audit: docs/execution/VEYRAVAULT_SPACES_PER_CLONE_NOTIFICATION_SOURCE_AUDIT_2026-12-02.txt
+Related lifecycle test plan: docs/execution/VEYRAVAULT_NOTIFICATION_LIFECYCLE_AND_MULTI_CLONE_ISOLATION_TEST_PLAN_2026-12-02.txt
+Related UI contract: docs/execution/VEYRAVAULT_SPACES_PER_CLONE_THREE_INDICATOR_CONTRACT_2026-12-02.txt
+
+1. PURPOSE
+Define a separately reviewable, controlled patch strategy for the pinned BlackBox notification subsystem. The goal is to make notification identity and lifecycle tracking correct across multiple virtual users (Clones) of the same package, then expose only a trusted metadata-only snapshot to VeyraVault. This specification does NOT claim that notifications equal unread messages. A correct notification registry is a prerequisite for possible notification metadata, not proof of an app's unread-message state.
+
+2. NON-GOALS AND HARD SAFETY BOUNDARIES
+- Do not connect any notification/active-notification count to Spaces as an unread-message count.
+- Do not infer unread messages from active notification count, notification IDs, notification shade entries, or Android NotificationListenerService.
+- Do not inspect, persist, return, log, or expose Notification objects, Bundle/extras, title, body, text, MessagingStyle messages, conversation IDs, sender identities, images, or app payload.
+- Do not request notification-listener access or additional user permissions.
+- Do not modify real host device identity, GPS, IP, SIM, accounts, sessions, tokens, cookies, media, app-private data, or CloneStore records.
+- Do not change main, merge/rebase/cherry-pick/force-push, close PR #4, or convert PR #4 from Draft.
+- Do not patch an unpinned or silently upgraded Engine dependency. Any patch must be against the exact audited Engine commit and be carried in a controlled fork/vendor patch with reproducible provenance.
+- No destructive migration, ID remapping of existing Clones, or cleanup of existing notifications without a separate approved migration/recovery plan.
+- Unknown, incomplete, unauthenticated, stale, or inconsistent state must be UNKNOWN/ERROR, never zero or success.
+
+3. VERIFIED BASELINE AND KNOWN DEFECTS
+At the pinned Engine commit, BNotificationManagerService tracks NotificationRecord by packageName and virtual userId. NotificationRecord currently retains a Set<Integer> of IDs and channel/group metadata, not unread message state or full notification content. The AIDL has no read-only count/snapshot contract.
+The current host notification ID is derived from concatenated packageName + userId + notificationId and a 32-bit hash; tag is excluded. This creates deterministic tuple ambiguity (e.g. same package, (userId=1,id=23) and (userId=12,id=3)) and permits ordinary hash collisions. Different tags for the same package/user/id are not isolated in the host notification key.
+The ID Set counts unique IDs, not messages or unread conversations. Enqueue/cancel ordering can leave stale tracking on host notify/cancel failure. Cleanup can race with enqueue/cancel and map iteration. Process death cleanup may clear package/user notification records when one process exits even if sibling processes remain alive. Explicit package-kill paths rely on process-death callbacks; exact timing/completeness needs tests. In-memory tracking can be lost on Engine restart while host notifications may remain.
+These findings are documented in the related source audit and T01–T20 test plan; they are the baseline, not a statement that a fix has been implemented.
+
+4. REQUIRED ARCHITECTURE
+4.1 Canonical identity
+Represent each virtual notification with a structured immutable tuple:
+(packageName, virtualUserId, notificationId, tag).
+Do not build identity by delimiter-free string concatenation. Equality and hashing must operate on tuple fields, with null tag represented distinctly from empty tag. PackageName and virtualUserId must be taken from an authenticated Engine process record for virtual callers, not trusted solely from caller arguments.
+4.2 Host notification identity allocator
+Introduce a collision-detecting registry that maps canonical tuples to host notification identities. It must:
+- allocate stable host IDs for a live tuple;
+- detect collisions before assignment and resolve them deterministically;
+- preserve cancellation symmetry (notify and cancel resolve the same tuple);
+- distinguish tags;
+- avoid reusing an ID while a prior tuple can still be active;
+- define bounded integer allocation behavior and explicit exhaustion failure;
+- persist/reconcile mappings if persistence is needed to survive process restart;
+- fail closed on corrupt or conflicting registry state.
+A replacement hash alone is not acceptable. A wider hash alone is not a proof of collision freedom. The design must include collision detection and ownership mapping.
+4.3 Lifecycle state machine
+Model each tuple with explicit states and generation/version:
+ABSENT -> POSTING -> ACTIVE -> CANCELLING -> ABSENT.
+Failures transition to an explicit ERROR/UNKNOWN or reconciliation-needed state; they must not silently produce a false empty state. Replacements for an existing tuple update the same logical entry. Stale callbacks from an older generation must not mutate a newer entry.
+4.4 Atomicity and concurrency
+Use one well-defined lock/transaction boundary for tuple map, host-ID ownership map, per-package/user indexes, and lifecycle generation. Do not iterate mutable collections outside that boundary. External NotificationManager calls must not create lock-order deadlocks; define a two-phase or serialized operation design and document its linearization point. Enqueue, cancel, package deletion, process death, restart reconciliation, and snapshot reads must be race-safe.
+4.5 Process lifecycle
+Track live process references per (packageName, virtualUserId). A single process death must not clear notifications while another process for the same virtual package/user is alive. Clear or reconcile only after authoritative last-process death or explicit package/user removal. Explicit kill operations must have deterministic completion semantics or return an outcome that remains UNKNOWN until callback/cleanup is confirmed.
+4.6 Restart and reconciliation
+Define what is durable and what is host-system-owned. On Engine restart, reconcile the mapping registry with the host NotificationManager's active notifications using only opaque identity metadata. Missing or extra host entries must be represented as reconciliation outcomes; do not infer unread state. If exact safe reconciliation cannot be guaranteed, retain UNKNOWN and block count publication.
+4.7 Authenticated access and metadata-only API
+Virtual callers derive package/user from a trusted ProcessRecord. Reject a supplied userId/package mismatch. Host UI must query through a dedicated trusted Engine-to-host facade that validates the exact current Clone registry identity and does not expose a generic cross-Clone query.
+Return an immutable snapshot with: packageName, virtualUserId, registry generation, count kind (ACTIVE_NOTIFICATION_IDENTITIES only), numeric value if complete, and status (COMPLETE/UNKNOWN/ERROR). No Notification payload fields. Missing records, stale generation, partial scan, binder failure, permission failure, or inconsistency => UNKNOWN/ERROR, never zero.
+4.8 Semantic separation from unread messages
+Even a COMPLETE ACTIVE_NOTIFICATION_IDENTITIES count is not an unread-message count. It must have a different type/name/label and must not feed the user-requested unread badge. The unread badge remains blocked until each target app has a verified app-level unread-count contract scoped to its exact Clone identity, or an explicitly approved and clearly labeled alternative metric is specified.
+
+5. REQUIRED TESTS AND ACCEPTANCE GATES
+Implement and execute all T01–T20 from the related lifecycle test plan, including:
+- same package, different virtual users, same numeric IDs;
+- deterministic delimiter ambiguity and additional hash collisions;
+- same tuple/different tags and cancellation symmetry;
+- replacement semantics;
+- spoofed identity and cross-Clone cancellation rejection;
+- one-of-many process death, last process death, explicit kill and kill-all;
+- enqueue/cancel versus cleanup races;
+- notify/cancel failure behavior;
+- Engine restart/reconciliation;
+- Clone removal/reinstall and userId reuse (ABA);
+- invalid/missing process records;
+- immutable concurrent snapshots;
+- payload non-disclosure;
+- property-based isolation across many synthetic Clones.
+Acceptance gates:
+G1. Patch provenance pins the exact audited upstream commit and is reproducible.
+G2. Canonical tuple identity and collision-detecting host-ID ownership are implemented; no delimiter-free tuple hash.
+G3. Tag is part of identity and notify/cancel symmetry is proven.
+G4. Lifecycle state/generation and concurrency design are documented and implemented.
+G5. One-process-death does not erase sibling-process notifications; last-process/removal behavior is deterministic.
+G6. Restart/reconciliation failures produce UNKNOWN rather than zero.
+G7. Caller identity is authenticated and cross-Clone spoof tests pass.
+G8. T01–T20 pass in isolated automated tests; race tests repeat sufficiently and do not touch real user Clone data.
+G9. API snapshot is immutable, metadata-only, and payload non-disclosure tests pass.
+G10. Independent review confirms no secrets, app content, accounts, sessions, host device profile, or unrelated persistence is touched.
+G11. Build/CI evidence is produced on the controlled Engine patch branch and then VeyraVault integration branch; physical-device tests are separate evidence.
+G12. No UI integration until G1–G11 pass and a separate app-level unread-count contract exists.
+
+6. IMPLEMENTATION PHASES (NOT STARTED)
+P0 — Create a controlled fork/vendor patch workspace pinned to the exact Engine commit; record upstream URL, commit, patch hash and reproducible build instructions. No dependency pointer change yet.
+P1 — Implement canonical tuple and collision-detecting host-ID registry with isolated unit tests.
+P2 — Implement lifecycle state machine, generation guards and concurrency serialization.
+P3 — Correct process reference counting and package/user cleanup semantics.
+P4 — Implement durable mapping/restart reconciliation and explicit UNKNOWN outcomes.
+P5 — Add authenticated metadata-only snapshot facade and security tests.
+P6 — Run T01–T20, property/race tests, Engine build and CI; review diff for data/permission scope.
+P7 — Only after all gates pass, submit a separate VeyraVault integration proposal. Keep unread count blocked until app-level contracts are proven per supported app.
+Each phase requires its own recorded evidence. No phase is implicitly complete by writing this specification.
+
+7. REQUIRED VeyraVault INTEGRATION RULES
+- Existing per-Clone identity remains packageName + virtualUserId; never use packageName alone.
+- The host UI must not query Engine internals directly or accept arbitrary package/user pairs from tile state.
+- Any future snapshot must be bound to a strict Clone registry snapshot and reject stale/removed identities.
+- Failure, missing service, incomplete data, or unsupported app returns UNKNOWN; do not render a misleading zero.
+- Do not display ACTIVE_NOTIFICATION_IDENTITIES as unread messages. The user-requested top-left unread count (1–99, then ∞, blank only for verified zero) remains NOT IMPLEMENTED/BLOCKED.
+- The bottom-right custom-profile marker remains independent and indicates only a per-Clone custom environment override; it is not GPS status.
+- The top-right Space number badge remains unchanged.
+
+8. CURRENT STATUS
+SPEC_RECORDED. This document is a design/specification only. No external Engine code has been patched. No host-ID allocator, lifecycle state machine, snapshot API, or UI integration has been implemented in this phase. T01–T20 have been designed but not executed as part of this phase. No CI, Engine build, APK build, screenshot, or physical-device validation is claimed.
