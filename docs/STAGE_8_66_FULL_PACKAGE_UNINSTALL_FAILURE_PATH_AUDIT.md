@@ -127,3 +127,43 @@ No runtime patch until:
 - PR #4 remains open and Draft; `main` is unchanged.
 
 Status: `FULL_PACKAGE_UNINSTALL_UNCONDITIONAL_METADATA_REMOVAL_CONFIRMED_IN_PINNED_SOURCE`; `CURRENT_PREPARATION_PATCH_DOES_NOT_COVER_FULL_PACKAGE_LOOP`; `DURABLE_PROGRESS_JOURNAL_REQUIRED`; `IMPLEMENTATION_GATE_NOT_PASSED`.
+
+
+---
+
+## Stage 8.67 correction — preparation transformation DOES cover the full-package loop
+
+Date: 2026-12-02
+
+The original Stage 8.66 conclusion that `harden_clone_cleanup_semantics(workspace)` does not patch the full-package uninstall loop was incorrect.
+
+Re-inspection of the exact transformation in VeyraVault `scripts/prepare_workspace.py` shows that the second manager patch:
+
+- marker: `VEYRAVAULT_KEEP_ALL_CLONE_METADATA_ON_BULK_CLEANUP_FAILURE`;
+- source pattern: the full-package loop calling `uninstallPackageAsUser(ps, true, userId)`, followed by `if (i < 0) { continue; }`;
+- replacement: checks `cleanupResult != 0` and returns before the subsequent package metadata/component removal.
+
+The pinned source method `BPackageManagerService.uninstallPackage(String)` contains this exact source pattern. Therefore the preparation transformation is designed to replace the problematic `continue` with a fail-closed `return` in the full-package method too.
+
+The preparation pipeline's `main()` calls `harden_clone_cleanup_semantics(WORKSPACE)` before Gradle compilation, so this transformation is part of the effective build preparation path.
+
+### Corrected conclusion
+
+- Pristine pinned Engine source: full-package uninstall continues after a per-user cleanup failure and removes package metadata/components after the loop.
+- Effective prepared workspace: the existing preparation transformation targets this full-package loop and returns before package metadata/component removal when a per-user cleanup result is non-zero.
+- The Stage 8.66 statement that the preparation patch does not cover the full-package loop is withdrawn.
+- This remains a source/transformation-level conclusion. The prepared transformation has not been executed in a disposable fixture or verified by build/test in this stage.
+- A simple early return still does not provide durable partial-progress tracking: earlier users may already have completed destructive cleanup before a later user fails, and no persistent operation journal records that progress.
+
+### Remaining validation gap
+
+The next required work is a disposable fixture test that feeds the exact pinned manager source through `harden_clone_cleanup_semantics` and verifies:
+1. the full-package loop contains the expected marker exactly once;
+2. non-zero cleanup result returns before `mSettings.removePackage` and `removeAllComponents`;
+3. zero results preserve the normal successful finalization path;
+4. the per-user uninstall branch remains fail-closed;
+5. preparation is idempotent and fails on unexpected source drift.
+
+No runtime patch or test execution is claimed here.
+
+Correction status: `STAGE_8_66_PREPARATION_COVERAGE_CONCLUSION_CORRECTED`; `FULL_PACKAGE_UNINSTALL_FAIL_CLOSED_TRANSFORMATION_PRESENT_IN_PREPARATION_SOURCE`; `DURABLE_PROGRESS_JOURNAL_STILL_ABSENT`; `FIXTURE_EXECUTION_PENDING`.
