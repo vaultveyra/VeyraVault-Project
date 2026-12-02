@@ -1594,3 +1594,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Tests/CI/Build/APK/emulator/device execution not performed or claimed; no live Clone data, profiles, accounts, credentials, tokens or sessions accessed/deleted.
 - No write to main was made by this stage. At final verification main branch endpoint reported head `891f34d6aef19843aa80f0b89826a1755345d958`, while PR #4 API base object still reported `12fd8a1c0c1217a1a08157ff7f217e63f3db67d1`; record this base-ref discrepancy rather than assuming synchronization.
 - Status: EXACT_CLONE_IDENTITY_RULE_RECORDED; HOST_PROFILE_CLEANUP_ISOLATION_CONFIRMED_IN_SOURCE_AND_EXISTING_TEST; PINNED_SHORTCUT_CLEANUP_GAP_IDENTIFIED; ACCOUNTMANAGER_PACKAGE_OWNERSHIP_CLEANUP_GAP_IDENTIFIED; SHARED_APK_SIBLING_RETENTION_REQUIRED; USER_LOCK_CALL_GRAPH_EXPANDED; NO_RISKY_ENGINE_PATCH_APPLIED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+144. STAGE 8.76 — ACCOUNTMANAGER EXACT-CLONE OWNERSHIP AUDIT — 2026-12-02
+- Inspected pinned BAccountManagerService, BAccount, BUserAccounts and TokenCache structures.
+- Confirmed persisted accounts are held in a global accounts configuration keyed by numeric userId; BAccount has password/user-data/visibility/auth-token fields but no durable owner-package field. Visibility is not proof of ownership.
+- Confirmed TokenCache has both userId and caller packageName, while persisted BAccount authTokens are not caller-package-specific. Future cleanup may target only exact package/user TokenCache entries after lock/consumer review; it must not clear the whole account token map.
+- Session objects carry a BUserAccounts reference and account type but no direct caller-package field in the inspected base declaration; cancellation requires exact user-bucket plus authenticator-owner proof.
+- onPackageUninstalled currently reloads authenticator cache only; it does not remove package visibility entries, persisted account records, target TokenCache entries or target-owned sessions.
+- Defined safe contract: remove only exact package visibility; delete a persisted account only with durable ownership proof and no remaining consumers; preserve legacy rows with unknown ownership; exact-scope token-cache/session invalidation; result-bearing persistence and idempotent retry.
+- Added docs/STAGE_8_76_ACCOUNTMANAGER_EXACT_CLONE_OWNERSHIP_AUDIT.md.
+- No Engine/Java patch or live account data operation. Tests/Build/CI/APK/emulator/device execution not performed or claimed. PR #4 remains open + Draft + unmerged; main untouched by this stage.
+- Status: ACCOUNT_OWNER_FIELD_ABSENT_IN_PINNED_SCHEMA; VISIBILITY_NOT_EQUIVALENT_TO_OWNERSHIP; TOKEN_CACHE_HAS_PACKAGE_SCOPE; SESSION_CANCELLATION_NEEDS_OWNER_PROOF; NO_WHOLE_USER_ACCOUNT_BUCKET_DELETION.
