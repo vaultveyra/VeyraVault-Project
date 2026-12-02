@@ -160,7 +160,7 @@ public class CloneStore {
         root.put("schemaVersion", RETIRED_IDENTITIES_SCHEMA_VERSION);
         JSONArray array = new JSONArray();
         for (String identity : identities) {
-            // The canonical identity key is not parsed back: records are written as typed fields.
+            // Decode the internal composite key back into typed package/user fields.
             int separator = identity.lastIndexOf("\\u0000");
             if (separator <= 0) throw new IllegalStateException("Retired identity key is malformed");
             String pkg = identity.substring(0, separator);
@@ -468,12 +468,14 @@ public class CloneStore {
             requireDefaultHostProcess(c);
             List<CloneEntry> existing = readAllStrict(c);
             readPendingReservationsStrict(c);
+            Set<String> retired = readRetiredIdentitiesStrict(c);
             if (existing.size() != list.size()) return false;
             Set<String> identities = new HashSet<String>();
             for (CloneEntry entry : existing)
                 identities.add(identityKey(entry.packageName, entry.userId));
             for (CloneEntry entry : list) {
-                if (entry == null || !identities.contains(identityKey(entry.packageName, entry.userId)))
+                if (entry == null || !identities.contains(identityKey(entry.packageName, entry.userId))
+                        || isRetired(retired, entry.packageName, entry.userId))
                     return false;
             }
             return writeRegistryEntries(c, list);
