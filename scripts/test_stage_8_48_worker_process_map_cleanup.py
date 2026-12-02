@@ -159,6 +159,12 @@ class WorkerProcessMapCleanupTests(unittest.TestCase):
             source.index("FileUtils.deleteDir(procDirectory);")
         )
         self.assertIn("File procDirectory = BEnvironment.getProcDir();", source)
+        self.assertIn("VEYRAVAULT_SAFE_PROC_DIRECTORY_CREATE", source)
+        self.assertIn("isSafeProcDirectory(root, cmdline)", source)
+        self.assertLess(
+            source.index("if (!isSafeProcDirectory(root, cmdline))"),
+            source.index("FileUtils.writeToFile(record.processName.getBytes(), cmdline);")
+        )
         self.assertEqual(source.count("private static boolean isSafeProcDirectory("), 1)
 
     def test_proc_cleanup_patch_is_idempotent(self):
