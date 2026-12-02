@@ -1683,3 +1683,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Design/audit only: no production code changed; tests/build/CI/APK/device execution not performed; no user Clone/profile/account/session/shortcut data accessed or deleted.
 - PR #4 remains open Draft and unmerged; main untouched; PR base SHA vs live main discrepancy remains unresolved. No CI runs for the current branch head.
 - Status: CLEANUP_JOURNAL_CONTRACT_DEFINED; IMPLEMENTATION_PENDING; NO_TEST_EXECUTION.
+
+
+151. STAGE 8.83 — EXACT CLONE CLEANUP JOURNAL IMPLEMENTATION — 2026-12-02
+- Added schema-v1 `clone_cleanup_journal_v1` in CloneStore with UUID operation IDs, exact packageName+userId, monotonic stage, timestamp and optional non-sensitive error code.
+- Added strict fail-closed parsing for malformed/future schema, invalid fields/stages and duplicate identity/operation IDs.
+- Added exact Clone begin/resume, one-step stage advance, registry/tombstone/journal atomic finalization and completion verification.
+- Integrated AsyncCloneRepository.removeClone with journal stages around the exact typed profile, legacy profile and runtime readback cleanup steps.
+- Retry reuses the same operation ID; final callback-loss retry reports success only when the exact registry row is absent and exact tombstone is present.
+- Added instrumentation cases for exact identity isolation, corruption, stage ordering and completed repository retry; added and wired scripts/test_stage_8_83_clone_cleanup_journal.py.
+- Added docs/STAGE_8_83_EXACT_CLONE_CLEANUP_JOURNAL_IMPLEMENTATION.md.
+- Tests/build/CI/APK/emulator/device execution not performed. Recovery currently resumes on a subsequent uninstall retry; automatic startup recovery is not implemented.
+- No user Clone/profile/account/session/credential/shortcut data accessed or deleted; no main change or PR merge.
+- Status: JOURNAL_IMPLEMENTED_SOURCE_LEVEL; TESTS_ADDED_NOT_RUN; AUTOMATIC_RECOVERY_PENDING.
