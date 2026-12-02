@@ -2227,3 +2227,16 @@ CP. SHARED TRANSIENT SURFACE AUDIT — 2026-12-01
 - Specification: docs/execution/VEYRAVAULT_SHARED_TRANSIENT_SURFACE_AUDIT_2026-12-01.txt.
 - Spec-first commit: 5e72a046b0c0e0a5209260d2fe3bc28707386818; readback blob: 8afc90e6e442a40488113c1a4f3e2685c7b6f203.
 - Audit status: TRANSIENT_SURFACE_AUDIT_RECORDED. Documentation-only; no production source changed.
+
+
+CQ. SHARED DIALOG VISUAL POLISH — 2026-12-01
+[I] MainActivity Clone rename dialog now uses a semantic surface, palette-derived input/button colors, bilingual labels, RTL/LTR direction and a 48dp minimum input target.
+[I] SetLocation city picker now uses a semantic custom row adapter, 48dp minimum rows, palette-derived text/surface/dividers and preserves manual row index 0 plus catalog order/index mapping.
+[I] SetLocation manual-coordinate dialog now has Persian/English title, hint, confirm/cancel labels and semantic input/dialog styling; comma split, Double.parseDouble, updateSelectedPoint and localized error Toast path are preserved.
+[I] Added scripts/test_shared_dialog_visual_polish_contract.py and wired it into .github/workflows/build-and-audit.yml.
+[S] Specification: docs/execution/VEYRAVAULT_SHARED_DIALOG_VISUAL_POLISH_2026-12-01.txt; spec-first commit a34ee95fe750b1ebe457e6137141fb0410c2eae4; readback blob af296139d1f1c29756bface0bde0939ec6aec703.
+[S] Source commits: MainActivity rename 36b733ac74a6c09512a9fb55468a22bc9e82c823; SetLocation dialog bd4edb73c8968b95d0ad870d0e217214fdbb9e5d; coordinate text-entry compatibility refinement 2e2b652aadf39f484705963071bc4b4aa951a3b0.
+[S] Contract commit beab9c09c5adbbfd01d312d89a96a42ad87c9a8f; CI workflow wiring commit 15f577a05af0ebd99aa399be46613de0ac273506.
+[ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation are not yet evidenced.
+- Status: IMPLEMENTED_NOT_VERIFIED. No page or whole-product visual sign-off is implied.
+- Preserved Clone rename persistence/rollback/refresh, LocationProfileCatalog order and selection mapping, manual coordinate parsing/error behavior; no CloneStore, Clone identity/data, reservation, account/session, Engine, Hook, VPN/network, permission or startup behavior changes.
