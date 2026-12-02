@@ -58,7 +58,7 @@ for marker in (
     "credentialExecutor.execute(",
     "++credentialGeneration",
     "SecurityManager.setLockCredential(appContext, mode, rawSecret)",
-    "SecurityManager.verifyLockCredential(appContext, mode, rawSecret)",
+    "SecurityManager.verifyCredential(appContext, rawSecret)",
     "credentialExecutor.shutdownNow()",
 ):
     assert marker in LOCK, f"Security behavior guard missing: {marker}"
