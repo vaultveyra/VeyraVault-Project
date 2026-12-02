@@ -456,6 +456,26 @@ public class CloneStore {
         return prefs(c).edit().putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal)).commit();
     }
 
+    /** Returns true only for a well-formed active-launch marker owned by this exact Clone. */
+    private static boolean activeLaunchMarkerMatches(Context c, String packageName, int userId) {
+        try {
+            Map<String, ?> values = prefs(c).getAll();
+            if (!values.containsKey(KEY_ACTIVE_LAUNCH)) return false;
+            Object raw = values.get(KEY_ACTIVE_LAUNCH);
+            if (!(raw instanceof String)) return false;
+            JSONObject marker = new JSONObject((String) raw);
+            Object storedPackage = marker.opt("pkg");
+            Object storedUserId = marker.opt("uid");
+            return storedPackage instanceof String && packageName.equals(storedPackage)
+                    && storedUserId instanceof Number
+                    && ((Number) storedUserId).intValue() == userId
+                    && ((Number) storedUserId).doubleValue() == userId;
+        } catch (Exception malformedMarker) {
+            // Unknown marker ownership is not grounds to delete or rewrite it.
+            return false;
+        }
+    }
+
     /** Atomically retires the exact registry row, records its tombstone and advances the journal. */
     static synchronized boolean finalizeCloneCleanup(Context c, String packageName, int userId) throws Exception {
         requireDefaultHostProcess(c);
@@ -483,6 +503,7 @@ public class CloneStore {
                 .putString(KEY_CLONES, serializeEntries(kept))
                 .putString(KEY_RETIRED_IDENTITIES, serializeRetiredIdentities(retired))
                 .putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal));
+        if (activeLaunchMarkerMatches(c, packageName, userId)) editor.remove(KEY_ACTIVE_LAUNCH);
         return editor.commit();
     }
 
