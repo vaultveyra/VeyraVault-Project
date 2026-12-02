@@ -1483,3 +1483,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit: docs/STAGE_8_66_FULL_PACKAGE_UNINSTALL_FAILURE_PATH_AUDIT.md; document commit be7adfa59b78d0d6866e20348dc4ba4419bfb760.
 - No Engine runtime or prepare_workspace.py changes; no tests/build/CI/APK/device execution; no CloneStore/account/session/credential data access; no migration/cleanup.
 - Status: FULL_PACKAGE_UNINSTALL_UNCONDITIONAL_METADATA_REMOVAL_CONFIRMED_IN_PINNED_SOURCE; CURRENT_PREPARATION_PATCH_DOES_NOT_COVER_FULL_PACKAGE_LOOP; DURABLE_PROGRESS_JOURNAL_REQUIRED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+
+135. STAGE 8.67 — CLEANUP PREPARATION FIXTURE AND RECOVERY TEST CONTRACT — 2026-12-02
+- Re-inspected the exact harden_clone_cleanup_semantics(workspace) transformation and corrected a false conclusion in Stage 8.66.
+- The transformation's VEYRAVAULT_KEEP_ALL_CLONE_METADATA_ON_BULK_CLEANUP_FAILURE regex matches the full-package BPackageManagerService.uninstallPackage(String) loop in the pinned Engine and replaces continue-on-negative-result with return before package metadata/component removal.
+- Confirmed main() invokes harden_clone_cleanup_semantics(WORKSPACE) before Gradle compilation. Thus the effective prepared workspace is designed to fail closed for both per-user uninstall and full-package loop cleanup failures.
+- Appended explicit correction to docs/STAGE_8_66_FULL_PACKAGE_UNINSTALL_FAILURE_PATH_AUDIT.md; correction commit 2d0ed1164368e40a2a605b2ab34fbeeef6fa68e6.
+- Created docs/STAGE_8_67_CLEANUP_PREPARATION_FIXTURE_AND_RECOVERY_TEST_CONTRACT.md; document commit 220153eaf190765439bb360e41a59330ac95ec38.
+- Defined disposable pinned-source fixture assertions for full-package failure, per-user failure, executor ordering/path safety, idempotence, source drift, and negative build tests.
+- Durable progress journal is still absent; fail-closed return does not record completed earlier-user cleanup steps or provide crash/restart recovery.
+- No tests/fixtures were created or executed; no runtime, preparation-script, Engine, CloneStore, workflow or migration change; no Build/CI/APK/device execution; no app-private/account/session/credential data access; no deletion/cleanup.
+- Status: STAGE_8_66_COVERAGE_CONCLUSION_CORRECTED; FULL_PACKAGE_UNINSTALL_FAIL_CLOSED_TRANSFORMATION_PRESENT_IN_PREPARATION_SOURCE; FIXTURE_TESTS_DESIGNED_NOT_EXECUTED; DURABLE_PROGRESS_JOURNAL_ABSENT; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
