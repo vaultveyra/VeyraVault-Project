@@ -1271,3 +1271,10 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full evidence and limits recorded in allocator execution spec section 31 (commit e432474e64aaa3c0dbf1f806720a7ce87c58741b; blob de41cf5de4e3f652721f2fb02ca32da3d7233677; readback verified).
 - Still partial: exact pinned Engine proxy worker process topology and exhaustive reflective/external/test callsites not proven. No production runtime code changed; no test/build/CI/APK/device execution; no workflow dispatch.
 - Status: PROCESS_TOPOLOGY_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; EXHAUSTIVE_CALLSITE_AUDIT_PENDING.
+
+
+118. PINNED ENGINE PROXY PROCESS TOPOLOGY — 2026-12-02
+- Pinned Engine ProxyManifest defines 50 worker slots (:p0–:p49); Bcore manifest places core service components in :black and proxy activities/services/providers in the worker slots. The pinned black_box_service_name resource is :black.
+- CloneStore mutation guards accept only the bare host package process; Engine service/proxy workers are separate. EngineOperationQueue serializes only inside one process.
+- Detailed source evidence recorded in allocator execution spec section 32 (commit 8af4f37f330dd919808e1ade88eb23bd0ba4cf20; blob 0d654b9f862bbab5d9b4658a803189b0ca56a47a; readback verified).
+- Merged manifest and actual runtime process behavior still need build-time confirmation. No test/build/CI/APK/device execution; no workflow dispatched; global allocator remains unimplemented.
