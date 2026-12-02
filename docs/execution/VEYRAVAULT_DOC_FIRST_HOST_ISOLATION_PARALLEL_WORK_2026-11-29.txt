@@ -7395,3 +7395,44 @@ Implementation gate:
 - Before changing source, Stage 8.52 and Stage 8.53 fixture updates must encode the exact semantics above, including the distinction between local composite buid and ProcessRecord.buid.
 - No implementation is accepted solely because source strings or operation counts match. The disposable prepared source must compile and the runtime concurrency tests described in 54.0.76 remain required.
 - This section supplements 54.0.75 and 54.0.76; it does not authorize direct edits to the pinned upstream repository or checked-in application sources.
+
+
+54.0.78 STAGE 8.52/8.53 CURRENT ASSERTION GAP REVIEW (2026-12-02)
+
+Status: TEST_REDESIGN_RECORDED; test implementation NOT_STARTED; Engine source unchanged.
+
+Fresh baseline:
+- PR #4 head before this documentation commit: f0175ff1877cfccacb84f62f7ee348a39772dc24; PR remains open, draft, unmerged.
+- prepare_workspace.py blob: 36dca20f0f0caf6730de5a6c76303f6569216312.
+- Stage 8.52 test blob: 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857.
+- Stage 8.53 test blob: 869c2ba368b6bb06884190a49369cf49222a4fe1.
+- Workflow blob: af42c73cee70847d72693af7e3c2dbc0f36db52d.
+
+Verified obsolete Stage 8.52 assertions in prepare_workspace.py:
+- It currently rejects adding mPidsSelfLocked monitor in startProcessLocked and onProcessDie.
+- It currently requires killAllByPackageName to enter mPidsSelfLocked and perform clear/addAll of a rebuilt whole-list snapshot.
+- It currently requires killPackageAsUser PID removal without the PID-list monitor.
+- It checks PID reader monitor and exact old mutation inventory: add=1, remove=3, clear=1, addAll=1.
+These checks encode the previous unsafe assumptions and must be replaced with ownership checks for each actual writer. Do not retain clear/addAll as the desired mutation strategy.
+
+Verified obsolete Stage 8.53 assertions in prepare_workspace.py:
+- Expected mProcessMap reference count 14 and operations get=5, put=1, remove=2, with helper only locking mProcessMap.
+- startProcessLocked currently requires map/PID reads, PID add/remove, initialization, ActivityManager lookup and getPid all within mProcessLock; it specifically rejects mPidsSelfLocked monitor.
+- onProcessDie currently requires kill, map helper, PID removal, filesystem and notification calls in one mProcessLock block, without dual-index atomic ownership.
+- bulk kill currently requires PID monitor and helper invocation plus ProcessRecord.kill inside that PID monitor.
+- package kill currently requires direct map get/remove, PID removal and kill under mProcessLock without map/PID monitors.
+- findProcessRecord and getPackageProcessAsUser currently require getAppId inside mProcessMap monitor.
+- getAppId caller count and context inventory currently encode the above monitor violations.
+- ProcessRecord.kill call count currently fixed at four; must be recalculated from transformed source and preserved call graph semantics, not arbitrarily weakened.
+
+Required test implementation approach:
+1. First replace Stage 8.52 source fixture with minimal but structurally realistic Java method bodies covering every writer helper and call site. Add a parser that extracts balanced Java method/block bodies; do not rely on substring existence alone.
+2. Stage 8.52 must independently assert ownership of every PID list mutation and reject each missing monitor in a negative fixture. Test add, remove, and any remaining collection mutation by actual method/line inventory; the accepted implementation must not use broad clear/addAll to rebuild the list.
+3. Stage 8.53 must validate every direct map/PID access in BProcessManagerService, method-level lock ownership, dual-lock order and absence of external calls in collection monitor scopes. Helpers must be included in the method inventory and indirect call paths checked.
+4. Deterministic behavioral fixtures should model both indices under a common map->PID lock order. Verify publish visibility, exact identity rollback, death cleanup, exact package+user kill, package-wide kill across user IDs, unrelated app preservation, and concurrent readers seeing no half-published dual-index state.
+5. The negative suite must mutate one property at a time: remove map monitor; remove PID monitor; reverse lock order; move getAppId/Binder/ProviderCall/ActivityManager/kill/notification/filesystem call inside a collection monitor; replace identity-guarded removal with unconditional removal; broaden package kill to clear unrelated PID entries.
+6. Source audit and deterministic model tests are necessary but insufficient: compile the disposable prepared Engine and perform runtime concurrency/stress tests before calling the change verified.
+7. Do not edit test files or prepare_workspace.py until this specification is recorded and read back. Preserve workflow triggers/permissions/build/signing/artifact settings. No Engine source, app source, workflow or test file was changed by this entry.
+
+Rationale:
+The existing Stage 8.52/8.53 audits were written to the previous lock policy. Simply changing Engine code while leaving these assertions would either fail a correct implementation or accept unsafe mutation paths. The audit contracts must be corrected first, then the implementation can be transformed against the pinned source.
