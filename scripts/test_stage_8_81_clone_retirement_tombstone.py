@@ -44,6 +44,9 @@ require("readRetiredIdentitiesStrict(c)" in next_free,
 commit = method_body(STORE, "static synchronized boolean commitReservedClone(")
 require("isRetired(retired, supplied.packageName, supplied.userId)" in commit,
         "A stale reservation must not commit a retired identity")
+save_all = method_body(STORE, "public static synchronized boolean saveAll(")
+require("readRetiredIdentitiesStrict(c)" in save_all and "isRetired(retired, entry.packageName, entry.userId)" in save_all,
+        "Bulk metadata updates must fail closed on retired identities")
 upsert = method_body(STORE, "public static synchronized boolean upsertClone(")
 require("isRetired(readRetiredIdentitiesStrict(c), entry.packageName, entry.userId)" in upsert,
         "Generic metadata update must not resurrect a retired identity")
