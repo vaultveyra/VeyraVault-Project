@@ -240,3 +240,11 @@ GLOBAL ALLOCATOR STATUS:
 - Next gate: execute the Stage 8.38 patch fixture test and prepare_workspace source path in a controlled CI/build run; inspect the exact prepared Bcore AIDL/service output; then implement the global ledger with strict inventory failure, concurrency, crash and no-reuse tests. Do not activate until runtime verification passes.
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main untouched.
 - No existing Clone ID, Engine user, AccountManager record, profile, account, session, token, cookie, media or app-private data changed.
+
+
+16. TEST-COVERAGE REFINEMENT — 2026-12-02
+
+- Refined CloneStoreSafetyInstrumentationTest so invalid enabled coordinates are tested as an attempted update to an existing synthetic Clone, proving the invalid update cannot overwrite the stored row (commit 1574d9995f94d1a4d18614f9d7fb1abbaca00e7c).
+- Added a positive assertion that saveAll can update metadata when the complete existing identity set is unchanged, while continuing to reject identity insertion and deletion (commit 786023e8f37ac0d0f17fbccd2af603b44ec8e120).
+- Updated scripts/test_clone_store_safe_mutations.py marker for the revised invalid-coordinate test (commit 369496874c5be65520e7b2c2ba7eed48986dec6c).
+- These changes are source-read back only. Instrumentation and Python source-contract tests remain NOT_RUN.
