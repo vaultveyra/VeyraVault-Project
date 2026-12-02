@@ -107,6 +107,47 @@ public final class AsyncCloneRepository implements AutoCloseable {
         enqueue(() -> copyEntries(CloneStore.readAllStrict(appContext)), callback);
     }
 
+    /**
+     * Reads the exact Clone identities that have an explicit per-Clone environment override.
+     * All profile IO is performed in one repository worker operation; global-only values do not
+     * make a Clone appear customized. A failed/corrupt read fails the whole snapshot closed.
+     */
+    public void loadCloneProfileConfiguredIdentities(
+            List<CloneStore.CloneEntry> clones, Callback<Set<String>> callback) {
+        if (clones == null) {
+            deliver(callback, Result.<Set<String>>failure(
+                    Failure.INVALID_INPUT, "Clone snapshot is required"));
+            return;
+        }
+        final List<CloneStore.CloneEntry> snapshot = copyEntries(clones);
+        enqueue(() -> {
+            Set<String> configured = new HashSet<String>();
+            for (CloneStore.CloneEntry clone : snapshot) {
+                if (clone == null || clone.packageName == null
+                        || clone.packageName.trim().isEmpty() || clone.userId < 0) {
+                    throw new IllegalStateException("Clone identity is invalid in profile snapshot");
+                }
+                boolean legacyMetadata = clone.mockGpsEnabled
+                        || clone.customDeviceEnabled
+                        && ((clone.deviceBrand != null && !clone.deviceBrand.trim().isEmpty())
+                        || (clone.deviceModel != null && !clone.deviceModel.trim().isEmpty()));
+                ProfileSettings legacy = ProfileStore.readCloneOverrideStrict(
+                        appContext, clone.packageName, clone.userId);
+                ProfileDocument typed = ProfileDocumentStore.readCloneStrict(
+                        appContext, clone.packageName, clone.userId);
+                ProfileDocument merged = ProfileRuntimeProvider.mergeLegacyFields(typed, legacy);
+                merged = ProfileLegacyEnvironmentBridge.mergeClone(
+                        appContext, clone.packageName, clone.userId, merged);
+                boolean explicitTypedOverride = !merged.values().isEmpty()
+                        || merged.fieldStates().containsValue(ProfileDocument.FieldState.SAFE_DEFAULT);
+                if (legacyMetadata || explicitTypedOverride) {
+                    configured.add(clone.packageName + "#" + clone.userId);
+                }
+            }
+            return java.util.Collections.unmodifiableSet(configured);
+        }, callback);
+    }
+
     /** Read-only APK/ABI validation on the repository worker; does not reserve or mutate a Clone ID. */
     public void inspectNativeAbi(String packageName, Callback<NativeAbiPreflight.Result> callback) {
         if (packageName == null || packageName.trim().isEmpty()) {
