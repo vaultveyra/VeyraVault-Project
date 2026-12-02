@@ -113,3 +113,12 @@ Each phase requires its own recorded evidence. No phase is implicitly complete b
 
 8. CURRENT STATUS
 SPEC_RECORDED. This document is a design/specification only. No external Engine code has been patched. No host-ID allocator, lifecycle state machine, snapshot API, or UI integration has been implemented in this phase. T01–T20 have been designed but not executed as part of this phase. No CI, Engine build, APK build, screenshot, or physical-device validation is claimed.
+
+
+P0 INTAKE RESULT — 2026-12-02
+- P0 source metadata audit: docs/execution/VEYRAVAULT_NEWBLACKBOX_P0_CONTROLLED_PATCH_INTAKE_AUDIT_2026-12-02.txt.
+- Intake audit commit: 0b20e9e318139c8d6a0120c808a3e7c60d5b00ef; readback blob: 92b649a3a016b978bf31c0aae790e92cd235a582.
+- Upstream repository permissions currently report pull=true, push=false, admin=false, maintain=false; it is not in the installed repository list and no fork/create-repository action is exposed in this connection. No upstream write was attempted.
+- Pinned source metadata and relevant file blob SHAs were recorded. LICENSE is Apache-2.0; recursive third-party license inventory remains pending.
+- Build prerequisites need correction/verification: README says JDK 17 / SDK 34+, while app and Bcore target Java 21 and project compileSdk is 35. Wrapper 8.14.5, AGP 8.13.2, Kotlin plugin 1.9.23, NDK 29.0.13846066.
+- P0 status: BLOCKED — controlled fork not created; baseline build not run; no Engine source or dependency pointer changed. Require project-controlled fork/write authorization before proceeding.
