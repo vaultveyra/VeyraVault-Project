@@ -34,4 +34,6 @@
     <string name="clone_options_management">مدیریت کلون</string>
     <string name="clone_options_profile_access">پروفایل و دسترسی‌ها</string>
     <string name="clone_options_caution">عملیات حساس</string>
+    <string name="clone_saved_location">موقعیت ذخیره‌شده: %1$s</string>
+    <string name="clone_saved_device_identity">هویت دستگاه ذخیره‌شده: %1$s</string>
 </resources>
