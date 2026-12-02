@@ -1,0 +1,71 @@
+VEYRAVAULT — NEWBLACKBOX CONTROLLED PATCH INTAKE / P0 ACCESS AUDIT
+Date: 2026-12-02
+Status: P0_BLOCKED — SOURCE AUDIT COMPLETE; CONTROLLED FORK NOT CREATED
+Target Engine: ALEX5402/NewBlackbox
+Pinned commit: 89b59836c66f173756a4ae258cf379a957649820
+VeyraVault branch: feat/veyra-vault-product-foundation
+PR #4: remains OPEN + DRAFT + UNMERGED; base main
+
+1. PURPOSE
+Record a reproducible intake baseline before creating any controlled Engine fork/vendor patch. This is an access and source-metadata audit only. No Engine source has been changed, no fork has been created, and no dependency pointer has been changed.
+
+2. REPOSITORY ACCESS RESULT
+- Repository search identifies ALEX5402/NewBlackbox (repository ID 1038823356), public, default branch main, not archived.
+- The connected GitHub identity currently has pull=true, push=false, admin=false, maintain=false.
+- The repository does not appear among the connected installation's installed repositories.
+- Available GitHub actions in this session include read/fetch and ordinary repository-file/branch operations for repositories where write access exists, but no fork/create-repository action is exposed.
+- Therefore P0 cannot create a controlled fork or push a patch branch. Do not attempt to write to the upstream repository. Do not create a substitute branch in VeyraVault and misrepresent it as an Engine fork.
+- Required unblock: repository owner/maintainer must authorize a fork under an account/organization controlled by the project, or the user must create/authorize that fork and connect it with write permission. This must not grant write access to the upstream repository itself.
+
+3. PINNED SOURCE IDENTITY AND FILE FINGERPRINTS
+Repository: https://github.com/ALEX5402/NewBlackbox
+Commit: 89b59836c66f173756a4ae258cf379a957649820
+Fetched at that exact commit:
+- README.md — blob 72cbedd771c1783f3b428d260a6c65fe8bcaf6ee
+- LICENSE — blob b09cd7856d58590578ee1a4f3ad45d1310a97f87
+- settings.gradle — blob 2c1007d87b798d04b7c3388323b861792cb4a831
+- build.gradle — blob 52651d7999e9e45a03cdf329cdcade47464087bb
+- gradle/wrapper/gradle-wrapper.properties — blob 4f5eb9dcc0ef484566e064668881418aa552b692
+- gradle/libs.versions.toml — blob 3223f8512251e6acbcd23a786ca8d4f79b969155
+- app/build.gradle — blob a5ce1ad81d668f60521e901550c5699b885e4df6
+- Bcore/build.gradle — blob 857d57ef526e8a908967e2c23d9d643d2367978b
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/BNotificationManagerService.java — blob 331bfb6c5a382281b2fcb4c4e8f6e1f5525e5437
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/NotificationRecord.java — blob 6dab604485e53e2c6ac94a6576397f35cb293aff
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/notification/IBNotificationManagerService.aidl — blob 8de080dce472c4472b581d29fbeee1e7446d785c
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java — blob b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+
+4. LICENSE AND PROVENANCE
+- LICENSE file is Apache License 2.0.
+- Before redistribution of a derivative fork, preserve applicable copyright/license notices, include the license, mark modified files, and review NOTICE requirements and any third-party/native subcomponent licenses. This audit has not completed a recursive license inventory.
+- Preserve upstream URL, exact source commit, all local patch commits, patch hashes, and build environment metadata in the controlled fork.
+- Do not use a moving main branch as the patch base.
+
+5. BUILD ENVIRONMENT FINDINGS
+- Gradle wrapper: Gradle 8.14.5.
+- Android Gradle Plugin: 8.13.2.
+- Kotlin Android plugin: 1.9.23.
+- compileSdk: 35; minSdk: 21; targetSdk: 28.
+- NDK: 29.0.13846066.
+- Both app and Bcore configure Java source/target compatibility 21; app Kotlin jvmTarget is 21.
+- README currently says JDK 17 and Android SDK 34+, which conflicts with the checked-in Java 21 compile target and compileSdk 35. Treat README prerequisites as stale/inconsistent. A controlled reproducible build should use JDK 21 and Android SDK platform 35, with the exact NDK version above, unless a clean build proves otherwise.
+- README contains a generic placeholder clone URL (https://github.com/your-repo/NewBlackbox.git), so it is not a reliable provenance instruction.
+- No Gradle build was executed in this session. Remote file reads do not prove the project builds.
+
+6. P0 ACCEPTANCE / UNBLOCK CONDITIONS
+P0-A: A controlled fork/vendor repository exists under project-controlled ownership.
+P0-B: Fork default/base is exactly 89b59836c66f173756a4ae258cf379a957649820 (or a fork branch whose ancestry is verified to contain that exact commit).
+P0-C: A clean source checkout/archive is available and its commit/tree identity is verified.
+P0-D: Recursive license/NOTICE inventory is completed before redistribution.
+P0-E: Reproducible build environment is pinned: JDK 21, Gradle wrapper 8.14.5, AGP 8.13.2, Android SDK platform 35, NDK 29.0.13846066; dependency resolution is locked/recorded where supported.
+P0-F: Baseline build/test results are recorded before any patch.
+P0-G: No VeyraVault dependency pointer, PR #4 runtime code, Clone data, or main branch is modified during intake.
+
+7. CURRENT STATUS
+SOURCE_METADATA_AUDIT_COMPLETE.
+P0_BLOCKED_BY_REPOSITORY_WRITE_ACCESS_AND_NO_FORK_ACTION.
+CONTROLLED_FORK_NOT_CREATED.
+BASELINE_BUILD_NOT_RUN.
+NO_ENGINE_SOURCE_CHANGED.
+NO_DEPENDENCY_POINTER_CHANGED.
+NO_T01–T20_TESTS_RUN.
+NO_UNREAD_COUNT_OR_SPACES_UI_INTEGRATION.
