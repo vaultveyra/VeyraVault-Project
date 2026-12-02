@@ -91,3 +91,34 @@ AC10: Status is not marked VERIFIED until source-contract tests, CI, APK build/a
 7. STATUS AT SPEC CREATION
 SPEC_RECORDED_PENDING_READBACK.
 No source implementation, test execution, CI run, APK build, or physical-device validation is claimed by this document.
+
+
+
+8. AMENDMENT A — SAVED-METADATA CLARITY AND LARGE-FONT HEADER WRAPPING (2026-12-02)
+Status: DOC_FIRST_APPROVED_FOR_BOUNDED_UI_CHANGE.
+
+Observed source gap:
+- The existing header displays saved Clone location coordinates and optional device identity values without an explicit "saved/configured metadata" qualifier. A user could mistake those values for live GPS or currently observed runtime identity.
+- The app name, location summary and device summary use maxLines/ellipsize. At narrow widths or large system font scales, meaningful metadata can be silently truncated.
+
+Required bounded correction:
+1) Add localized string resources in base Persian and values-en:
+   - clone_saved_location: "Saved location: %1$s" / "موقعیت ذخیره‌شده: %1$s".
+   - clone_saved_device_identity: "Saved device identity: %1$s" / "هویت دستگاه ذخیره‌شده: %1$s".
+2) Render locSub through clone_saved_location, with its value remaining the existing saved coordinate string or existing no_location_set string. Do not query or imply live GPS.
+3) Render devSub through clone_saved_device_identity, retaining the existing saved deviceBrand/deviceModel values and conditional visibility.
+4) Remove maxLines/ellipsize from the app display-name, saved-location and saved-device summary TextViews so their content wraps naturally. Preserve existing text sizes, colors, row hierarchy, icon dimensions and RTL/LTR gravity.
+5) Extend scripts/test_clone_options_bottom_sheet_visual_contract.py to assert localized metadata labels, formatted resource use, natural wrapping, exact callback routing/group placement, 48dp target and existing workflow wiring.
+6) Preserve every existing callback, operation, ordering, pkg/uid extra, Engine queue, truthful stop-result message, CloneStore and profile semantics.
+
+Acceptance:
+- A saved location is visibly labelled as saved configuration and never represented as live GPS.
+- Saved device identity is explicitly labelled as metadata.
+- App name and summary values wrap without source-imposed line truncation at large font/narrow layouts.
+- Persian RTL and English LTR resources remain parity-compatible.
+- All existing actions and routes remain exactly once in their intended semantic group; Set Location remains a separate full-width 48dp action.
+- No CloneStore/Engine/Profile/permission/notification/account/session/token/cookie/app-data or navigation behavior changes.
+- Verification status stays IMPLEMENTED_NOT_VERIFIED until exact-head CI/build and separate physical-device visual checks are available.
+
+Rollback:
+- Revert only the two localized string additions, the two formatted metadata labels and removal of the three TextView truncation constraints. Do not roll back or alter action callbacks or Clone data.
