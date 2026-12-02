@@ -1,0 +1,45 @@
+VEYRAVAULT — SHARED TRANSIENT SURFACE AUDIT
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+Audited source HEAD: a797291e6d468443316fc7849c977c3f8a6ea097
+PR #4 governance: remain OPEN + DRAFT + UNMERGED, base main. Never modify main.
+Status: SPEC_RECORDED / AUDIT_ONLY.
+
+1. PURPOSE
+Audit shared and screen-specific transient UI surfaces across production Activities: confirmation dialogs, input dialogs, selection dialogs, BottomSheet, and transient Toast feedback. Identify concrete visual consistency gaps before implementation. This audit changes documentation only.
+
+2. AUDIT SCOPE AND SOURCE EVIDENCE
+Exact recursive source tree was read with truncated=false. Production UI source files were fetched at audited HEAD. Confirmed transient-surface source evidence:
+- MainActivity.java: showCloneConfigBottomSheet() around lines 917–1098 builds a custom BottomSheetDialog with a scrollable custom root, action grid and semantic UiPalette text in several labels; showRenameDialog() around 1198 uses a platform AlertDialog with an EditText and standard positive/negative buttons. Additional confirmation/operation dialogs occur around 1271, 1343, 1401, 1426 and 1473.
+- ProfileDocumentEditorActivity.java: curated city selector around 2035 builds a styled ArrayAdapter, divider, row padding/minimum height, semantic UiPalette colors and list content description. A separate simple AlertDialog exists around line 1033 and requires contextual review before any change.
+- PendingReservationsActivity.java: confirmAndRelease() around 251 uses a platform AlertDialog with explicit bilingual safety explanation and action labels. Preserve this exact safety wording, second Engine state check, release gating and callbacks.
+- SetLocationActivity.java: showCitiesDialog() around 489 uses platform setItems; manual coordinate input nests another platform AlertDialog around 497 with English title/hint/button labels. Bilingual and responsive presentation needs improvement, while preserving coordinate parsing, selection and error behavior.
+- CloneEnvironmentProfileActivity.java: confirmation AlertDialog around line 298. Preserve reset/override semantics and all callbacks.
+- GlobalEnvironmentActivity.java: confirmation AlertDialog around line 574. Preserve global reset scope and all callbacks.
+- MainActivity BottomSheetDialog around 918 is a high-impact shared-feeling action surface; keep all actions, ordering, target Clone identity and dismissal semantics unchanged.
+- Toast feedback exists in MainActivity, BaseActivity, SecurityLockActivity, SecuritySettingsActivity, SetLocationActivity, PendingReservationsActivity, CloneEnvironmentProfileActivity, GlobalEnvironmentActivity, AddAppActivity and AppIconNameActivity. Toasts are not dialogs; treat them as a separate feedback audit and do not bulk-replace them without an individual behavior/accessibility review.
+- No PopupWindow, PopupMenu or Spinner usage was identified in the inspected production UI Activity sources. Do not infer absence elsewhere in the entire app without auditing non-Activity UI classes/resources.
+
+3. FINDINGS
+A. Transient surfaces are not yet visually unified: custom styled BottomSheet and curated city list coexist with multiple platform-default AlertDialogs and setItems selection dialogs.
+B. SetLocation manual coordinate prompt has English-only prompt labels in the inspected source, even when Persian locale is active.
+C. MainActivity rename dialog uses a plain EditText and platform dialog actions; responsive sizing, semantic surface and localized accessibility should be reviewed.
+D. Pending reservation release dialog must retain prominent safety text and its strict engine recheck/release gating; visual restyling must not weaken confirmation semantics.
+E. Toasts span multiple screens and should be audited independently; no global conversion is authorized by this audit.
+
+4. ACCEPTANCE CRITERIA FOR THE NEXT IMPLEMENTATION ITEM
+- Start with a separate spec before modifying any source.
+- Prioritize MainActivity rename and SetLocation city/manual-coordinate dialogs as a bounded first slice.
+- Bilingual Persian/English titles, messages, field hints, action labels and accessibility descriptions.
+- Semantic UiPalette surface/text/border styling consistent with Day/Night.
+- At least 48dp touch targets; readable layout at narrow widths and fontScale >= 1.25.
+- Preserve exact callback behavior, selected city ordering, coordinate parsing and validation, Clone identity, Engine operations, dismissal timing and existing persistence.
+- No destructive behavior; no changes to CloneStore, Clone registry, Clone identity/data, reservations, profiles, accounts, credentials, sessions, tokens, cookies, media, Engine behavior, permissions, VPN/network or persisted app data.
+- Extend appropriate source contract tests and do not mark VERIFIED until tests run and visual matrix is captured.
+
+5. AUDIT RESULT
+- Status: TRANSIENT_SURFACE_AUDIT_RECORDED.
+- This is not a source implementation and does not mean all transient UI is polished.
+- No production source changed.
+- PR #4 must remain open, Draft, unmerged, base main.
