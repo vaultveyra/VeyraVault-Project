@@ -2314,3 +2314,14 @@ CW. SPACES PER-CLONE PROFILE MARKER AND THREE-INDICATOR CONTRACT — 2026-12-02
 [ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation pending.
 - Status: PARTIALLY_IMPLEMENTED_NOT_VERIFIED. Profile marker and Space badge placement are source-implemented; exact unread count is BLOCKED/NOT_IMPLEMENTED.
 - No host GPS/device/IP fallback, GPS action/permission request, notification-listener permission, Engine behavior, CloneStore schema/records, Clone identity/reservations, app-private data, accounts/sessions/tokens/cookies/media, VPN/network routing or main-branch change.
+
+ 
+CX. PINNED ENGINE PER-CLONE NOTIFICATION SOURCE AUDIT — 2026-12-02
+[I] Audited the exact immutable Engine source pin ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 rather than relying only on VeyraVault's wrapper.
+[I] Confirmed BNotificationManagerService tracks NotificationRecord by packageName + virtual userId; enqueue/cancel/delete paths retain Clone identity. NotificationRecord currently stores active notification IDs and channel/group metadata only.
+[S] The Engine AIDL does not expose a read-only active-count query; the record does not store Notification.number, MessagingStyle data, or unread state. Active notification count is not equivalent to unread message count.
+[S] Corrected the earlier broad statement: the pinned Engine DOES have a notification subsystem, but it does NOT expose exact unread-message counts. A future scoped active-notification badge would be a different feature and must be labeled honestly.
+[S] Audit: docs/execution/VEYRAVAULT_SPACES_PER_CLONE_NOTIFICATION_SOURCE_AUDIT_2026-12-02.txt; commit cc10ccb8650ed2c49408412512a538f55a254bb1; readback blob 0ec160cff1dc8b16b129ca725b03660a3a523913.
+[S] Main per-Clone indicator contract updated: commit 3c10fd6c91afc8a95f36feb77ed5dfcb47b37581.
+[ ] Exact unread source/app integration, scoped query API, tests, CI/build, APK and device validation remain pending.
+- Status: INVESTIGATED; exact unread count BLOCKED. No Engine source, AIDL, manifest permission, notification content, or app data changed.
