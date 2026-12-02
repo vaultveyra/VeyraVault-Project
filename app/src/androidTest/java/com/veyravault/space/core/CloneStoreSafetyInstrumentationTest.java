@@ -8,6 +8,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.After;
 import org.junit.Before;
@@ -219,6 +222,51 @@ public class CloneStoreSafetyInstrumentationTest {
                 CloneStore.nextFreeUserIdForPackage(context, target.packageName));
         assertEquals("packageB may still allocate its next unused identity 7", 7,
                 CloneStore.nextFreeUserIdForPackage(context, neighbor.packageName));
+    }
+
+    @Test public void asyncRepositoryRetryAfterCompletedCleanupReturnsSuccessWithoutTouchingSiblings()
+            throws Exception {
+        CloneStore.CloneEntry target = new CloneStore.CloneEntry();
+        target.packageName = "com.example.retry";
+        target.userId = 4;
+        target.displayName = "Target";
+        CloneStore.CloneEntry sibling = new CloneStore.CloneEntry();
+        sibling.packageName = "com.example.retry";
+        sibling.userId = 5;
+        sibling.displayName = "Sibling";
+        TestCloneStoreFixtures.seedClones(context, target, sibling);
+
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        try {
+            AtomicReference<AsyncCloneRepository.Result<Boolean>> first =
+                    new AtomicReference<AsyncCloneRepository.Result<Boolean>>();
+            CountDownLatch firstDone = new CountDownLatch(1);
+            repository.removeClone(target.packageName, target.userId, true, result -> {
+                first.set(result);
+                firstDone.countDown();
+            });
+            assertTrue("First cleanup callback should arrive", firstDone.await(10, TimeUnit.SECONDS));
+            assertNotNull(first.get());
+            assertTrue("First exact cleanup should complete", first.get().isSuccess());
+            assertNull(CloneStore.getClone(context, target.packageName, target.userId));
+            assertNotNull("Sibling Clone must remain", CloneStore.getClone(context, sibling.packageName, sibling.userId));
+
+            AtomicReference<AsyncCloneRepository.Result<Boolean>> retry =
+                    new AtomicReference<AsyncCloneRepository.Result<Boolean>>();
+            CountDownLatch retryDone = new CountDownLatch(1);
+            repository.removeClone(target.packageName, target.userId, true, result -> {
+                retry.set(result);
+                retryDone.countDown();
+            });
+            assertTrue("Retry callback should arrive", retryDone.await(10, TimeUnit.SECONDS));
+            assertNotNull(retry.get());
+            assertTrue("Retry after final commit/callback loss must report completed success",
+                    retry.get().isSuccess());
+            assertNotNull("Retry must not remove sibling Clone", CloneStore.getClone(context,
+                    sibling.packageName, sibling.userId));
+        } finally {
+            repository.close();
+        }
     }
 
     @Test public void corruptCleanupJournalBlocksNewOperationWithoutChangingRegistryOrJournalBytes()
