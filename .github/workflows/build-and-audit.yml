@@ -140,6 +140,9 @@ jobs:
       - name: Test MainActivity async Spaces persistence contract
         run: python3 scripts/test_main_activity_async_spaces_contract.py
 
+      - name: Test Spaces destructive confirmation dialog polish contract
+        run: python3 scripts/test_spaces_confirmation_dialog_polish_contract.py
+
       - name: Test MainActivity async clone mutations contract
         run: python3 scripts/test_main_activity_clone_mutations_async_contract.py
       - name: Test compact Spaces bottom navigation UI contract
