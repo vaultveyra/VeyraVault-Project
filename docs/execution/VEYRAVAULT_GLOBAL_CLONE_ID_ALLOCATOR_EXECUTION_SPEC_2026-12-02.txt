@@ -506,3 +506,28 @@ Acceptance/status:
 - Current Debug workflow remains suitable for its existing Room/app-side tests.
 - A successful current-head CI run is still required to establish compilation and existing instrumentation health.
 - Generated AIDL Stub/Proxy source inspection and real Binder invocation are separate evidence levels and must never be conflated.
+
+27. GENERATED AIDL STUB/PROXY BUILD-TIME CONTRACT GATE — 2026-12-02
+
+Purpose:
+Replace the incompatible live-Engine instrumentation test with a truthful build-time check that the prepared disposable Engine workspace actually compiles the patched AIDL interface into generated Java Stub/Proxy code.
+
+Scope:
+- Add a deterministic Python source/build-output contract script under scripts/.
+- Run it only after :app:assembleDebug and :app:assembleDebugAndroidTest have completed in the existing workflow, when the disposable prepared Engine workspace and generated AIDL sources are available.
+- Locate generated IBAccountManagerService.java under the Bcore Gradle generated AIDL output tree; fail if missing or ambiguous.
+- Assert the generated interface exposes int[] getKnownAccountUserIds(), the generated Stub dispatches the corresponding transaction and writes the int[] reply, and the generated Proxy transacts and reads the int[] reply.
+- Keep checks tolerant of harmless generated-code formatting differences while requiring the actual method, Stub transaction path, Proxy transact path and int-array parcel marshalling.
+- The script must be read-only and must not invoke Engine, Binder, CloneStore, account, profile, session or user data.
+- Add a named workflow step immediately after the Gradle assemble command and before emulator instrumentation, invoking the script against build_workspace.
+- Do not modify emulator ABI, production dependencies, Engine packaging or app runtime behavior.
+
+Evidence limits:
+- PASS proves the prepared workspace generated and compiled the expected AIDL Stub/Proxy source shape.
+- PASS does NOT prove the service is registered at runtime, Binder transaction succeeds, AccountManager storage loads correctly, orphan IDs are returned, or Engine.getKnownAccountUserIds() works on a device.
+- Actual live Binder invocation remains BLOCKED / NOT_VERIFIED until a compatible ARM Engine runtime test target is designed and approved.
+
+Acceptance:
+- Specification committed and read back before script/workflow edits.
+- Script and workflow step read back from the exact PR branch.
+- Current-head CI execution remains pending and requires explicit user approval before dispatch.
