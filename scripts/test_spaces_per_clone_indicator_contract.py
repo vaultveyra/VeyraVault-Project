@@ -45,6 +45,6 @@ require("Exact per-Clone unread-message counts are not exposed" in cell,
 require("NotificationListenerService" not in MANIFEST,
         "do not silently add notification-listener access as a substitute for in-app unread count")
 require("unread" not in ENGINE.lower() and "notification" not in ENGINE.lower(),
-        "Engine source currently must not be represented as exposing an unread-count API")
+        "VeyraVault Engine.java wrapper must not claim an exact unread-count API")
 
 print("PASS: per-Clone profile marker, physical corner placement, async snapshot and unread-count honesty")
