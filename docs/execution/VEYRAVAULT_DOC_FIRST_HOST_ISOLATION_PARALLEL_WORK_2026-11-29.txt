@@ -7551,3 +7551,35 @@ Required consistency refinement:
 7. Add deterministic lock-order regression for the mPackages -> mInstallLock and mInstallLock -> mPackages edges. If these existing opposite orders can deadlock, treat as a pre-existing independent PM defect and do not silently make Stage 8.55 worse; define the minimum safe integration boundary before changing Process Manager.
 
 This section refines 54.0.79: a consistent snapshot must pair ApplicationInfo and appId atomically, not merely call getApplicationInfo and getAppId sequentially. No implementation is authorized until the above cross-service lock graph is reconciled.
+
+
+54.0.81 CALLER-SUPPLIED PACKAGE ID SNAPSHOTS AND PRE-EXISTING PM LOCK INVERSION (2026-12-02)
+
+Status: LOCK_GRAPH_REVIEW_RECORDED; implementation NOT_STARTED; no code or test source changed.
+
+Confirmed pinned caller details:
+- BPackageManagerService.uninstallPackageAsUser holds mInstallLock then mPackages, and already has BPackageSettings ps before calling killPackageAsUser.
+- BPackageManagerService.uninstallPackage holds mInstallLock then mPackages, has ps, and calls killAllByPackageName.
+- BPackageManagerService.installPackageAsUser enters mInstallLock; installPackageAsUserLocked has BPackageSettings bPackageSettings and calls killPackageAsUser before its later synchronized(mPackages) block.
+- BPackageManagerService.clearPackage calls killPackageAsUser without mPackages held; stopPackage also calls it without mPackages.
+- Settings.updatePackageLP has BPackageSettings bPackageSettings (or newPkg) and calls killAllByPackageName while mPackages is already held.
+- Settings.scanPackage holds mPackages around updatePackageLP.
+- BPackageManagerService.deleteUser holds mPackages while calling uninstallPackageAsUser, which then acquires mInstallLock and re-enters mPackages.
+- installPackageAsUser/uninstall paths also acquire mInstallLock before mPackages. Thus the pinned source already contains opposite mPackages->mInstallLock and mInstallLock->mPackages acquisition paths. This is a pre-existing Package Manager deadlock risk, not created by Stage 8.55.
+
+Required minimum safe integration boundary:
+1. Do not make Process Manager call a synchronized PM snapshot accessor while holding mProcessLock or either collection monitor.
+2. Prefer caller-supplied appId for Package Manager/Settings paths that already have BPackageSettings under their established locks:
+   - uninstallPackageAsUser passes ps.appId to a package/user-specific Process Manager internal overload;
+   - uninstallPackage passes ps.appId to bulk exact-package overload;
+   - installPackageAsUserLocked passes bPackageSettings.appId to package/user-specific overload;
+   - Settings.updatePackageLP passes the loaded/new package appId to bulk exact-package overload.
+   Keep the existing public signatures as compatibility wrappers where external callers require them.
+3. For public stopPackage/clearPackage and standalone start/restart/read APIs, use a PM snapshot accessor that acquires mPackages only before any Process Manager lock and returns an immutable value. For start, return ApplicationInfo and appId from one synchronized package snapshot to avoid mixing package generations.
+4. The internal kill overloads must still verify exact package name and use the passed appId only as a filter/consistency check; they must remove by BUserHandle.getUid(record.userId, record.buid), with identity guard. Bulk kill spans virtual user IDs for the exact package only.
+5. Refactor restartAppProcess so it does not hold mProcessLock while obtaining Binder identity, PID/ActivityManager data, package snapshot, or invoking startProcessLocked. Let startProcessLocked own its writer lock and revalidate serialized state.
+6. Do not silently fix the pre-existing deleteUser lock inversion in this patch unless a separate DOC-FIRST requirement authorizes it. Record it as a separate Package Manager P0 defect and ensure the new snapshot/overload design does not add another mInstallLock/mPackages inversion.
+7. Add call-site fixtures proving known PM callers pass appId without reacquiring mPackages from Process Manager locks; add a separate negative fixture proving no Process Manager lock path calls a PM snapshot accessor.
+8. The PM snapshot API and overload signatures are subject to compile-time validation against the exact pinned Engine. Do not change upstream or checked-in application source.
+
+This section narrows 54.0.79/54.0.80: use caller-supplied package appId on known PM-held call paths rather than reacquiring mPackages, and treat deleteUser's pre-existing lock inversion as a separate defect. No implementation is authorized until the revised fixture/API plan is documented and reviewed.
