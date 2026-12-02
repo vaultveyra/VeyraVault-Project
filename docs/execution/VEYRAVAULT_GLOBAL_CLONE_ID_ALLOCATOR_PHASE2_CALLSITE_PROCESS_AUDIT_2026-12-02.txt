@@ -78,3 +78,41 @@ PHASE_2_PARTIAL_CALLSITE_AND_PROCESS_AUDIT_RECORDED.
 IMPLEMENTATION_NOT_STARTED.
 TESTS_NOT_RUN FOR THIS AUDIT.
 CI / BUILD / APK / PHYSICAL-DEVICE VALIDATION NOT_CONFIRMED.
+
+6. BASE-MAIN INVENTORY COMPLETION
+
+Fetched the complete recursive main tree at PR base commit 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1. Tree SHA 891f34d6aef19843aa80f0b89826a1755345d958; 45 Java/Kotlin/XML/Gradle/Python source/config files; tree.truncated=false. Scanned all Java sources and relevant Python build/upgrade scripts for CloneStore/allocation/mutation symbols and inspected manifest, Gradle, CloneStore, AddAppActivity and relevant MainActivity/PermissionsActivity/SetLocationActivity call sites.
+
+Base main direct creation bypasses:
+- AddAppActivity.cloneSingleApp (lines 233-245): package-scoped nextFreeUserIdForPackage -> Engine.installPackageAsUser -> CloneStore.upsertClone.
+- MainActivity duplicate flow (lines 488-494): same direct allocation/install/upsert sequence.
+Existing-row update paths to preserve:
+- MainActivity rename, per-Clone profile update, revert-to-Global update.
+- PermissionsActivity denied-permission metadata update.
+- SetLocationActivity location metadata updates.
+- CloneStore.removeClone uses saveAll with a strict subset to remove one row; preserve.
+Unsafe generic insertion surfaces:
+- CloneStore.upsertClone inserts if absent.
+- CloneStore.saveAll accepts arbitrary new identities.
+- saveAll matches in scripts/upgrade_v3_part1.py belong to VPN profile persistence, not CloneStore.
+No Kotlin source or further CloneStore/allocator references were found in the remaining base Java sources, manifest, Gradle file or scanned upgrade/test scripts.
+
+The PR feature branch has already migrated AddApp single/batch and MainActivity duplicate to AsyncCloneProvisionRepository.createClone (durable reservation -> Engine install -> token-bound commit). Current MainActivity upserts, PermissionsActivity and SetLocationActivity repository paths update existing rows.
+
+7. FINAL AUDIT STATUS
+
+- Full base-main source/call-site inventory: COMPLETE (45 files; recursive tree not truncated).
+- PR #4 changed-file patch scan: COMPLETE (476 changed-file patches).
+- Phase 2 call-site/process audit: COMPLETE. Generated merged Debug/Release manifest verification remains a build/CI task.
+- Runtime must enforce default-host-process-only CloneStore mutation. Java synchronized is process-local and is not a cross-process lock.
+- Execution spec updated with full inventory, bypass paths, preserved metadata paths, process-write invariant and implementation boundaries. Spec commit 4cb00f2598e60e1cbc9e1ef6b05e072c9683940a; blob 6378d98a477ebb305c38cf124ab84db058b7e366.
+- Next implementation preflight: inspect strict Engine inventory behavior, ProcessUtils implementation and instrumentation fixture dependencies at current feature head.
+- No production source, Clone ID, reservation, Engine user, AccountManager record, profile, account, session or user data changed.
+
+CURRENT STATUS:
+SPEC_RECORDED_AND_UPDATED.
+PHASE_1_SOURCE_AUDIT_COMPLETE.
+PHASE_2_CALLSITE_AND_PROCESS_AUDIT_COMPLETE.
+IMPLEMENTATION_NOT_STARTED.
+TESTS_NOT_RUN.
+CI / BUILD / APK / PHYSICAL-DEVICE VALIDATION NOT_CONFIRMED.
