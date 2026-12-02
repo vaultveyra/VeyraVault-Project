@@ -35,3 +35,13 @@ Read back every changed file from the feature branch. Record exact commit/blob i
 
 7. Branch governance
 Work only on feat/veyra-vault-product-foundation. Keep PR #4 open, Draft, unmerged, base main. Do not edit main, merge, rebase, force-push, or dispatch workflows manually.
+
+8. Implementation record
+- Spec-first commit: dc3cf409423a60559e96b8331578f92b21e354f6; spec readback blob: f671bfaf9eb7375614533f8eca0f0d9489caa819.
+- Activity implementation commit: 7008fc210e170e1765a6cebd23c954424545ddee; Activity source blob: 4b74439de183bfa35a7e04ce6fce7c3641117c70.
+- Contract test commit: 767932386339d0454056b068c4c53c428e5033b7.
+- Workflow wiring commit: a217af4842e8ee6213d6eed70cf146260546e4a4; workflow blob: 5ee635b54934676650f5e1f5357cc0ce509e8335.
+- Master checklist update commit: e5a243a903d5635711b6020bf52e06d2fd002642.
+- Roadmap update commit: 11fcd887319546ec648384c8f061520da626ccb0.
+- Contract has been added and wired but has not been executed in this session. CI/build and rendered/device validation are not evidenced.
+- Final status: IMPLEMENTED_NOT_VERIFIED.
