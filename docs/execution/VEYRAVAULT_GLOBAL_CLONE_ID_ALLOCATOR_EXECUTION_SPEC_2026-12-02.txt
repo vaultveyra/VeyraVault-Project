@@ -248,3 +248,31 @@ GLOBAL ALLOCATOR STATUS:
 - Added a positive assertion that saveAll can update metadata when the complete existing identity set is unchanged, while continuing to reject identity insertion and deletion (commit 786023e8f37ac0d0f17fbccd2af603b44ec8e120).
 - Updated scripts/test_clone_store_safe_mutations.py marker for the revised invalid-coordinate test (commit 369496874c5be65520e7b2c2ba7eed48986dec6c).
 - These changes are source-read back only. Instrumentation and Python source-contract tests remain NOT_RUN.
+
+
+17. NEXT EXECUTION GATE — STAGE 8.38 CONTROLLED PR-CI VERIFICATION — 2026-12-02
+
+Purpose:
+Execute the already-authored Stage 8.38 fixture test and the disposable Engine workspace preparation through the existing pull_request CI path. This is a verification-only change; it does not authorize implementation or activation of the global allocator.
+
+Execution route and constraints:
+- The existing .github/workflows/build-and-audit.yml already runs on pull_request targeting main and includes both scripts/test_stage_8_38_account_manager_id_inventory.py and scripts/prepare_workspace.py.
+- The workflow also has workflow_dispatch, but no manual dispatch is authorized or required for this gate. A documentation-only commit on this existing PR branch is intended to invoke the normal pull_request synchronize event.
+- Keep PR #4 open and Draft; do not merge, mark ready, rebase, force-push, or modify main.
+- No Engine upstream write, fork creation, repository permission change, workflow-file change, signing-secret access, APK installation, or device operation is part of this gate.
+- The workflow may build the unsigned artifact according to its existing configuration; do not publish, install, or treat an artifact as device-verified.
+
+Required evidence:
+1. Stage 8.38 fixture test exits zero and reports all tests passing.
+2. prepare_workspace completes successfully against the pinned Engine source in CI.
+3. Read back the prepared Bcore IBAccountManagerService.aidl and BAccountManagerService.java outputs from CI artifacts/logs, confirming the ID-only method, sorted numeric keys, full-map validation, and fail-closed error behavior.
+4. Capture the exact workflow run ID, head SHA, job conclusion, and relevant log/artifact evidence.
+5. If any step fails or output is unavailable, mark the gate FAILED or PARTIAL; do not infer success from workflow creation or source inspection.
+
+Acceptance:
+- The Stage 8.38 gate is VERIFIED only when all required evidence above is available and successful.
+- No global allocator code may be implemented or activated before this gate is VERIFIED and the AccountManager Binder API has a verified runtime contract.
+- Preserve every existing Clone ID, package/user mapping, profile, account, session, token, cookie, media item, permission and app-private datum.
+- Existing package-scoped candidate allocation remains legacy/read-only and must not be represented as globally unique.
+
+Status at authoring: NOT_RUN. The previous source review confirmed the patch and CI workflow wiring only; it did not execute either test or workspace preparation.
