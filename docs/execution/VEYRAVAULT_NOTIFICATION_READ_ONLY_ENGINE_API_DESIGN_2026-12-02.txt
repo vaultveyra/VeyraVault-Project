@@ -1,0 +1,89 @@
+VEYRAVAULT — PER-CLONE NOTIFICATION READ-ONLY ENGINE API DESIGN
+Date: 2026-12-02
+Status: DESIGN_AUDIT_COMPLETE — SAFE QUERY PATH POSSIBLE IN PRINCIPLE; CURRENT COUNT SOURCE NOT RELIABLE ENOUGH TO SHIP
+Repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pull request: #4 (must remain OPEN + DRAFT + UNMERGED; base main)
+Pinned upstream Engine: ALEX5402/NewBlackbox
+Pinned Engine commit: 89b59836c66f173756a4ae258cf379a957649820
+
+1. PURPOSE
+Assess whether VeyraVault can add a secure, read-only Engine interface to inspect notification bookkeeping for one exact virtual Clone, without reading message content and without crossing Clone identities. This is an engineering design/audit only. It does not authorize implementation, a new UI badge, notification-listener access, or changes to the pinned Engine.
+
+2. SOURCE-CONFIRMED FACTS
+- BNotificationManagerService stores NotificationRecord objects in a process-local map keyed by packageName + "-" + userId.
+- NotificationRecord currently stores notification channel/group maps and Set<Integer> mIds only.
+- enqueueNotificationWithTag and cancelNotificationWithTag resolve the caller PID to ProcessRecord and derive packageName from that authenticated process record.
+- Those methods also accept userId as an AIDL argument; current source does not explicitly compare the argument with ProcessRecord.userId.
+- ProcessRecord exposes its virtual userId.
+- IBNotificationManagerService.aidl has no active-notification query/count method and no unread-message count method.
+- Current host-facing VeyraVault Engine.java reflection wrapper exposes no read-only notification count/query API.
+- Host notification ID is derived from packageName + userId + numeric notificationId; tag is not included.
+- mIds is a Set<Integer>, so it tracks unique host IDs, not messages, conversations or guaranteed distinct notification instances.
+- Notification records are in-memory and can be lost on Engine process restart.
+
+3. SECURITY DESIGN — REQUIRED BEFORE IMPLEMENTATION
+A. Separate caller modes:
+   1) Virtual-app-originated calls must derive packageName and userId from the Binder caller's authenticated ProcessRecord. Never trust a caller-supplied userId when it conflicts with ProcessRecord.userId. Reject unknown PID, missing ProcessRecord, package mismatch or identity mismatch.
+   2) Host VeyraVault UI queries must use a dedicated trusted Engine-to-host bridge/facade. The bridge must validate the exact installed Clone identity against the authoritative Clone registry and must not expose an unrestricted package/user query to arbitrary virtual-app Binder callers. Do not treat the host process as a virtual ProcessRecord.
+B. Query identity is always the exact pair (packageName, virtual userId). Package-only, display-name-only, Space-number-only, host Android user, and caller-selected identity are forbidden.
+C. Validate packageName syntax, userId >= 0, and exact registry membership before returning a result. A missing, stale, malformed, duplicate or untrusted identity returns UNKNOWN/ERROR; it must not return zero.
+D. The read interface must be a pure snapshot: no enqueue, cancel, delete, clear, re-post, channel mutation, permission request, listener registration or notification-state mutation.
+E. Return only a small immutable DTO: requested exact Clone identity, count kind, count value if valid, source generation/availability and status (KNOWN / UNKNOWN / UNSUPPORTED). Do not return Notification, Bundle, extras, title, text, ticker, MessagingStyle, conversation identifiers, channel content or notification payloads.
+F. Copy the count under the same synchronization discipline used by the record; never expose mutable mIds or internal maps.
+G. Do not add a public exported Android component, broad Binder permission, NotificationListenerService, accessibility scraping, usage access or notification content access for this feature.
+H. Query failures, process restart, absent record, incomplete bookkeeping, unsupported Engine version, identity mismatch and stale snapshots must fail closed as UNKNOWN, never as confirmed zero.
+
+4. COUNT SEMANTICS — IMPORTANT LIMITATION
+- A count derived from current mIds can only be called a tracked-active-notification-ID count, not unread messages and not necessarily exact active notifications.
+- Current ID derivation omits tag, so distinct tagged notifications with the same package/user/numeric ID may collide.
+- Replacements share a set entry; process restart loses the in-memory map; dismissed notifications and apps that do not publish notifications make the count diverge from in-app unread state.
+- Therefore current mIds is not approved as the source for the requested unread-message badge.
+- Even a separately labeled active-notification indicator must not ship until ID collision semantics, record lifecycle/restart reconciliation, cancellation symmetry and host-vs-virtual caller authorization are corrected and tested.
+- Exact unread-message count requires an app-provided/Engine contract with explicit unread semantics and exact Clone identity mapping. Generic Android notifications cannot supply this universally.
+
+5. PROPOSED FUTURE API SHAPE (CONCEPT ONLY; NOT IMPLEMENTED)
+- Host facade: queryCloneNotificationSnapshot(CloneIdentity identity)
+- Identity: immutable packageName + virtualUserId; identity sourced from a strict Clone registry snapshot, not UI labels.
+- Result: immutable NotificationSnapshot(identity, countKind, count, status, generation)
+- countKind values must distinguish TRACKED_NOTIFICATION_IDS from any future VERIFIED_UNREAD_MESSAGES. They must never be conflated.
+- status values: KNOWN, UNKNOWN, UNSUPPORTED. KNOWN zero is permitted only when the Engine can prove complete tracking for the current generation; absent record or incomplete tracking is UNKNOWN.
+- Engine API version/capability negotiation is mandatory. Missing method or version mismatch yields UNSUPPORTED, not zero.
+- Query API is read-only and host-facing; virtual apps must not be able to query another Clone.
+
+6. REQUIRED ENGINE HARDENING BEFORE ANY COUNT IS EXPOSED
+- Authenticate Binder caller mode and derive/verify virtual userId from ProcessRecord for virtual-app calls.
+- Define and test a trusted host bridge that cannot be invoked by arbitrary virtual apps.
+- Include tag (and any other identity dimensions required by Android notification semantics) in collision-safe internal notification identity, with symmetric enqueue/cancel/delete handling.
+- Establish record completeness across notification replacement, cancellation, package removal, process restart and Engine restart; if completeness cannot be proven, return UNKNOWN.
+- Add synchronization and immutable snapshot tests under concurrent enqueue/cancel/query.
+- Add cross-Clone isolation tests: same package with multiple userIds; attempts to query a different userId; unknown PID; mismatched supplied userId; malformed package; removed Clone; Engine restart; tag collision; notification replacement and cancellation.
+- Add tests proving no notification payload or message text is returned or logged.
+- Verify API compatibility against the exact pinned Engine commit and every supported build variant before VeyraVault reflection integration.
+
+7. VeyRAVAULT INTEGRATION RULES
+- Keep the existing top-left unread-message badge absent until a verified exact unread source exists.
+- Do not display current mIds.size() as unread messages or as a confirmed zero.
+- Do not add a new active-notification badge without separate explicit user approval after the reliability and security gates above pass.
+- Preserve the existing top-right Space number and bottom-right per-Clone custom-profile marker unchanged.
+- Preserve per-Clone identity and profile isolation. No host phone state, other Clone state, account/session data or notification content may be consulted.
+- No change to CloneStore, Clone data, accounts, sessions, tokens, cookies, app-private data, notification permissions or host notification state in this design phase.
+
+8. ACCEPTANCE CRITERIA FOR A FUTURE IMPLEMENTATION
+- A trusted host query can obtain a snapshot only for a currently registered exact Clone identity.
+- Virtual callers cannot choose or spoof another Clone's package/user identity.
+- No mutable engine collection or notification payload crosses the API boundary.
+- Concurrent query/enqueue/cancel/delete operations cannot leak another Clone's count or corrupt state.
+- Unknown/incomplete/stale/restarted state never appears as zero.
+- Notification ID collisions including tags are handled or the result remains UNKNOWN.
+- Automated tests cover same-package multi-Clone isolation, spoof attempts, restart, concurrency, lifecycle and payload non-disclosure.
+- CI, APK build/audit and physical-device tests are separate required verification stages; source inspection alone is not VERIFIED.
+
+9. DECISION
+A secure read-only API is architecturally possible in principle, but the current Engine bookkeeping is not sufficiently trustworthy to expose a count to Spaces. The immediate safe result is to document the API boundary and required hardening, keep unread count BLOCKED, and make no Engine/UI/runtime changes. Revisit implementation only after the Engine source and security gates are reviewed; a separate active-notification display requires explicit user approval.
+
+10. GOVERNANCE
+- This document is the design-first record for this investigation.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. Never modify main directly.
+- No workflow dispatch, merge, rebase, force-push, branch deletion or destructive data operation is authorized.
+- No tests are claimed as run by this document.
