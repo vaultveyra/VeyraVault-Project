@@ -679,3 +679,24 @@ Allocator implications:
 
 Status:
 APP_NEW_CLONE_PROVISIONING_PATH_CONFIRMED; EXISTING_IDENTITY_LAUNCH_REINSTALL_PATH_CONFIRMED; CLONESTORE_INSERTION_GATE_SOURCE_CONFIRMED; CONTRACT_SCRIPTS_INSPECTED_NOT_EXECUTED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; MERGED_MANIFEST_AND_RUNTIME_VERIFICATION_PENDING.
+
+
+34. ENGINE ID-INVENTORY WRAPPER AND PROVISIONING-INTEGRATION GAP — 2026-12-02
+
+Current PR-head source readback (head at audit start: cd72cc58570559b1a6aa6aa57865b10a49b858d9):
+- Engine.java exposes read-only Engine.getKnownVirtualUserIds() and Engine.getKnownAccountUserIds() wrappers. Both resolve the Engine core and typed service facades reflectively, validate the returned shape, reject null/negative/duplicate IDs, sort IDs, and return immutable lists. The AccountManager wrapper invokes the ID-only AIDL method getKnownAccountUserIds(); it does not read account names, passwords, user-data values or auth tokens.
+- These wrappers are source-level integration points only. The AccountManager registered-service AIDL Binder call remains runtime NOT_VERIFIED: the forced live Binder instrumentation test was removed because the current x86_64 Debug harness intentionally excludes runtime Bcore/ARM Engine. The generated Stub/Proxy contract script has not yet been executed against generated build output on the current PR head.
+- AsyncCloneProvisionRepository.createClone() currently performs native APK/ABI inspection, then calls persistence.reserveNextUserId(packageName), and only after that reservation succeeds submits Engine.installPackageAsUser(...) to EngineOperationQueue. It does not call either Engine inventory wrapper before reservation.
+- CloneStore.reserveNextUserId() still selects the first unused ID within the requested package only, using that package's registry entries and package-scoped pending reservations. It does not merge global registry IDs, pending IDs, Engine virtual-user IDs, AccountManager bucket IDs, or a permanent global high-water ledger.
+- Therefore the ID inventory wrappers are present but are not yet integrated into the production reservation decision. Their source-level presence must not be reported as a functioning global allocator.
+
+Required implementation boundary before changing reservation authority:
+1. Keep Engine Binder inventory reads outside CloneStore's synchronized SharedPreferences mutation block; never hold an Editor or CloneStore monitor across Binder IPC.
+2. Obtain and validate both Engine inventories in the default host process before attempting reservation. Any unavailable service, reflection/Binder error, invalid shape, duplicate/negative ID, or incomplete inventory must stop provisioning before Engine installation.
+3. Pass immutable validated inventory snapshots into a single CloneStore reservation operation. Inside the synchronized default-process mutation method, re-read the complete local registry, pending journal and ledger, then compute the monotonic candidate and atomically commit pending token + high-water ledger. Do not rely on an earlier unsynchronized local snapshot.
+4. Preserve reserve -> install -> exact-token commit/release semantics. Never reuse high-water after a failed install or safe release. Do not alter existing Clone IDs or account/session data.
+5. Do not mark AccountManager inventory ready for production until a compatible ARM Engine runtime test exercises the actual registered Binder Stub/Proxy path, or an equivalent supported runtime validation target is added and passes. Generated-source shape alone is not runtime proof.
+6. Add tests for inventory failure before install, snapshot validation, global max+1, concurrency/re-read under synchronization, high-water atomicity, crash/restart and existing pending reservation preservation before enabling the new allocator.
+
+Status:
+ENGINE_INVENTORY_WRAPPERS_SOURCE_PRESENT; PROVISIONING_DOES_NOT_CONSUME_ENGINE_INVENTORIES; ACCOUNTMANAGER_BINDER_RUNTIME_NOT_VERIFIED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; NO_CURRENT_HEAD_TEST_OR_CI_EXECUTION.
