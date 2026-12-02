@@ -128,6 +128,9 @@ jobs:
       - name: Test async location persistence UI contract
         run: python3 scripts/test_location_persistence_ui_contract.py
 
+      - name: Test shared dialog visual polish contract
+        run: python3 scripts/test_shared_dialog_visual_polish_contract.py
+
       - name: Test global environment async persistence UI contract
         run: python3 scripts/test_global_environment_persistence_ui_contract.py
 
