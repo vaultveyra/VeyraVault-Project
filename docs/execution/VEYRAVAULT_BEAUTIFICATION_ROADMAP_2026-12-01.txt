@@ -1255,7 +1255,7 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Status: SOURCE_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; NO_TEST_OR_CI_EXECUTION.
 
 116. GLOBAL CLONE ID LEDGER DESIGN CONTRACT — 2026-12-02
-- Spec-first design recorded in allocator execution spec section 30 before any production implementation (commit 7b664cb34283f446abe9a40333e6e6029435de83; readback pending).
+- Spec-first design recorded in allocator execution spec section 30 before any production implementation (commit 7b664cb34283f446abe9a40333e6e6029435de83; readback verified).
 - Defines a versioned monotonic high-water ledger in the existing CloneStore SharedPreferences file; candidate is max(all registry IDs, pending reservation IDs, Engine virtual-user IDs, AccountManager bucket IDs, persisted high-water)+1.
 - Requires all inventories to be strict/read-only and complete, atomic reservation+journal+high-water commit, no reuse after failed install or release, crash-safe token recovery, and fail-closed behavior on any uncertainty.
 - Existing cross-package collisions remain read-only diagnostics; existing Clone IDs/data must never be renumbered, cleared or uninstalled.
