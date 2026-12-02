@@ -85,7 +85,7 @@ K. Spec-first, source readback, contract execution, CI/build, screenshots and ph
 
 
 9. Read-only notification API design follow-up — 2026-12-02
-- Design specification: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; readback blob a947901b616371b52a82c69f8c6cda47123ffea9.
+- Design specification: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; readback blob d72c0aed50c5cd2612d765866b1fb83d0747fcfd.
 - A safe host query needs a trusted Engine-to-host facade, strict Clone registry validation, and exact packageName + virtual userId identity. Virtual-app Binder calls must derive/verify userId from authenticated ProcessRecord, never trust a mismatched supplied userId.
 - Query output must be an immutable metadata-only snapshot; no notification object, message text, extras, title/body or conversation payload may be read or returned.
 - Current mIds is not approved as a displayed count because notification tags are omitted from host IDs, set semantics collapse replacements, and in-memory bookkeeping is lost on Engine restart. Unknown/incomplete state must never become zero.
