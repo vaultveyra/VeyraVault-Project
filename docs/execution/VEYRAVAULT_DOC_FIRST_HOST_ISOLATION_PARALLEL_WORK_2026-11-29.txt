@@ -7354,3 +7354,44 @@ Acceptance and rollback:
 - On any unexpected source anchor, inventory count, signature, test failure, lock-order ambiguity, or concurrent branch update, stop without partial source writes and re-read the branch.
 - Rollback is limited to discarding the disposable prepared Engine workspace and reverting only the new feature-branch implementation commit after review; never reset/force-push shared branch history, touch main, or alter CloneStore, clone, account, credential, token, cookie, session, reservation or app data.
 - No Engine source, application source, workflow or fixture was changed by this DOC-FIRST specification entry.
+
+
+54.0.77 PINNED SOURCE READBACK — STAGE 8.55 METHOD AND PROCESS RECORD SEMANTICS (2026-12-02)
+
+Status: SOURCE_REVIEW_RECORDED; implementation NOT_STARTED; no source or fixture file changed.
+
+Immutable source readback:
+- Repository: ALEX5402/NewBlackbox.
+- Ref: 89b59836c66f173756a4ae258cf379a957649820.
+- BProcessManagerService.java blob: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c.
+- ProcessRecord.java blob: 4b5bbd271a3977525ac89e894cf9201e3e095300.
+
+Method anchors in pinned BProcessManagerService.java:
+- startProcessLocked begins at line 49.
+- restartAppProcess begins at line 121 and calls findProcessByPid then startProcessLocked while holding mProcessLock.
+- initAppProcessL begins at line 135; ProviderCall and Binder liveness checks occur here.
+- attachClientL begins at line 151; it may call app.kill() for a null IBActivityThread, registers Binder death callback, obtains ActivityThread and opens initLock.
+- onProcessDie begins at line 192.
+- findProcessRecord begins at line 209.
+- killAllByPackageName begins at line 220.
+- killPackageAsUser begins at line 239.
+- getPackageProcessAsUser begins at line 253.
+- getBUidByPidOrPackageName begins at line 263 and calls findProcessByPid.
+- getUserIdByCallingPid begins at line 271 and calls findProcessByPid.
+- findProcessByPid begins at line 279.
+
+Additional source semantics that the patch and fixtures must preserve:
+1. startProcessLocked calls getApplicationInfo before mProcessLock. The new implementation must keep that PM lookup outside both collection monitors and must not move it under them.
+2. The local variable named buid in startProcessLocked is the composite virtual UID returned by BUserHandle.getUid(userId, appId), used as the outer mProcessMap key. ProcessRecord.buid is separately assigned the package appId. Never conflate these two values.
+3. getBUidByPidOrPackageName returns the appId from a found ProcessRecord's composite buid, or the package appId fallback. It obtains the ProcessRecord through findProcessByPid; keep PID-only lookup independent of mProcessMap and do not introduce a PID->map nested acquisition.
+4. Existing-record start behavior waits on ProcessRecord.initLock and may return an already attached ProcessRecord. Because ConditionVariable.block() can wait, never hold mProcessMap or mPidsSelfLocked during this wait. Preserve the existing mProcessLock serialization unless a separately tested design proves a safe alternative.
+5. ProcessRecord.initLock is initialized closed and opened by attachClientL after the Binder/ActivityThread attach sequence. The new record must be visible to the death callback and readers according to the agreed publication contract; all failure paths must remove only that exact record.
+6. ProcessRecord.kill() calls android.os.Process.killProcess(pid) when pid > 0. It is an external process-control action and must not run while either collection monitor is held.
+7. attachClientL can call app.kill() and can invoke Binder linkToDeath / ActivityThread retrieval. Keep all of this outside both collection monitors.
+8. The package bulk-kill path must match the requested package appId while intentionally spanning all its virtual user IDs, but remove each exact composite-key ProcessRecord only. The package-as-user path must match one composite key and leave the same package in other user IDs untouched.
+9. The pinned source's current killAllByPackageName removes outer mProcessMap entries using processRecord.buid (appId), although the actual map key is composite virtual UID. The corrected helper must use BUserHandle.getUid(record.userId, record.buid) and identity-check the inner ProcessRecord entry.
+
+Implementation gate:
+- Before changing source, Stage 8.52 and Stage 8.53 fixture updates must encode the exact semantics above, including the distinction between local composite buid and ProcessRecord.buid.
+- No implementation is accepted solely because source strings or operation counts match. The disposable prepared source must compile and the runtime concurrency tests described in 54.0.76 remain required.
+- This section supplements 54.0.75 and 54.0.76; it does not authorize direct edits to the pinned upstream repository or checked-in application sources.
