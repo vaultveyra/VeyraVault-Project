@@ -700,3 +700,16 @@ Required implementation boundary before changing reservation authority:
 
 Status:
 ENGINE_INVENTORY_WRAPPERS_SOURCE_PRESENT; PROVISIONING_DOES_NOT_CONSUME_ENGINE_INVENTORIES; ACCOUNTMANAGER_BINDER_RUNTIME_NOT_VERIFIED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; NO_CURRENT_HEAD_TEST_OR_CI_EXECUTION.
+
+
+35. STAGE 8.43 ARCHITECTURE DECISION — PACKAGE-SCOPED SPACE IDENTITY PREVAILS — 2026-12-02
+
+- New controlling decision: docs/STAGE_8_43_ACCOUNT_IDENTITY_AND_ALLOCATOR_DECISION.md (decision commit 3d545bc96bd265d9cef35a5d40023d93bbe73f96).
+- Stage 8.42 product invariant prevails: numeric virtual userId is Space ID + 1; different packages may intentionally share that userId within the same Space; existing package-scoped CloneStore allocation and Space mapping remain unchanged.
+- The global monotonic allocator proposals in earlier Stage 8.36 and sections 30/34 are historical only and are NOT approved for implementation where they conflict with Stage 8.42. Do not implement a global high-water ledger, renumber Spaces or remap existing Clone IDs.
+- The AccountManager remediation target is trusted composite storage identity (virtualPackageName, virtualUserId), with package/user derived and verified from authenticated virtual process/Binder identity. Package-aware listing alone is insufficient; every direct credential/token, cache, permission, listener and callback path must share the scope.
+- Legacy accounts.conf numeric-only buckets with ambiguous multi-package ownership must remain byte-for-byte preserved; no automatic split, copy, re-key, delete or attribution.
+- Newly identified unresolved lifecycle risk: same-package + same-userId reuse after Clone removal may encounter old Engine account records that outlive package uninstall. Composite package/user scoping does not by itself solve this. A safe lifecycle policy is required before account/session isolation can be marked supported.
+- No runtime implementation, CloneStore allocator change, Engine/AIDL change, account/session data access, tests, build, CI, APK or device operation was performed by this decision.
+- Status: GLOBAL_ALLOCATOR_REJECTED_FOR_THIS_ARCHITECTURE; COMPOSITE_ACCOUNT_SCOPE_DESIGN_ONLY; LEGACY_BUCKET_OWNERSHIP_UNRESOLVED; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER; ACCOUNT_SESSION_ISOLATION_NOT_IMPLEMENTED.
+- PR #4 remains open + Draft + unmerged; main untouched; no workflow dispatched.
