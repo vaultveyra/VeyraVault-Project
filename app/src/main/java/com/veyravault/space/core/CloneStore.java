@@ -402,13 +402,22 @@ public class CloneStore {
         Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
         String identity = identityKey(packageName, userId);
         CleanupJournalEntry existing = journal.get(identity);
-        if (existing != null) return existing;
-        if (retired.contains(identity))
-            throw new IllegalStateException("Retired Clone identity has no matching cleanup journal");
         boolean found = false;
         for (CloneEntry clone : clones) {
             if (packageName.equals(clone.packageName) && userId == clone.userId) { found = true; break; }
         }
+        if (existing != null) {
+            boolean retiredNow = retired.contains(identity);
+            if (existing.stage.ordinal() < CleanupStage.REGISTRY_RETIRED.ordinal()) {
+                if (!found || retiredNow)
+                    throw new IllegalStateException("In-progress cleanup journal conflicts with registry or tombstone");
+            } else if (found || !retiredNow) {
+                throw new IllegalStateException("Retired cleanup journal conflicts with registry or tombstone");
+            }
+            return existing;
+        }
+        if (retired.contains(identity))
+            throw new IllegalStateException("Retired Clone identity has no matching cleanup journal");
         if (!found) throw new IllegalStateException("Exact Clone registry identity is missing");
         CleanupJournalEntry created = new CleanupJournalEntry(UUID.randomUUID().toString(),
                 packageName, userId, CleanupStage.REQUESTED, System.currentTimeMillis(), null);
@@ -477,11 +486,11 @@ public class CloneStore {
         Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
         CleanupJournalEntry current = journal.get(identity);
         if (current == null) return false;
-        if (current.stage == CleanupStage.COMPLETE) return true;
-        if (current.stage != CleanupStage.REGISTRY_RETIRED) return false;
         for (CloneEntry entry : readAllStrict(c))
             if (packageName.equals(entry.packageName) && userId == entry.userId) return false;
         if (!readRetiredIdentitiesStrict(c).contains(identity)) return false;
+        if (current.stage == CleanupStage.COMPLETE) return true;
+        if (current.stage != CleanupStage.REGISTRY_RETIRED) return false;
         journal.put(identity, new CleanupJournalEntry(current.operationId, packageName, userId,
                 CleanupStage.COMPLETE, System.currentTimeMillis(), null));
         return prefs(c).edit().putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal)).commit();
