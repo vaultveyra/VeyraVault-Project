@@ -2433,3 +2433,11 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 [S] Raw upstream AIDL lacks getKnownAccountUserIds, but scripts/prepare_workspace.py applies a deterministic Stage 8.38 patch to the disposable build_workspace after verifying the exact pinned Engine commit. It adds an ID-only AIDL method and fail-closed service implementation; it does not require upstream write access or a fork.
 [S] Updated execution spec commit 577c9d11fc351f7e41618755dcde1f09ff73ae93 and phase-2 audit correction commit ba0e05c15eb64d3de7197ae032ac51126c47e2c8.
 - Source review of patch: COMPLETE. Actual prepare_workspace execution, Stage 8.38 tests, Gradle build and runtime Binder verification: NOT_CONFIRMED. Global allocator implementation remains NOT_STARTED pending these evidence gates.
+
+
+107. CLONESTORE WRITE HARDENING — IMPLEMENTED / SOURCE READBACK — 2026-12-02
+[I] Default-host-process guards added to CloneStore reservation/registry mutation methods. Generic upsert now updates existing identities only; saveAll updates the exact existing identity set and rejects insertion/deletion; internal removeClone is package-private and used through repository cleanup gates. commitReservedClone remains the sole production new-row insertion path.
+[I] Added androidTest-only TestCloneStoreFixtures and migrated fixture-only tests. Updated CloneStoreSafety and legacy allocator instrumentation expectations, plus Python source-contract scripts.
+[I] Implementation record and exact commit inventory: docs/execution/VEYRAVAULT_GLOBAL_CLONE_ID_ALLOCATOR_EXECUTION_SPEC_2026-12-02.txt, section 15; commit dfd76d6e5f79f4d30133f02fb880e34bd9f29a3c.
+[S] Readback-only source inspection passed 12 structural checks. This is not test execution.
+- Status: BOUNDED_HARDENING_IMPLEMENTED; source readback COMPLETE; Android/Python tests NOT_RUN; CI/build/APK/device validation NOT_CONFIRMED. Global monotonic allocator NOT_IMPLEMENTED pending execution/runtime verification of Stage 8.38 prepared Engine inventory patch. PR #4 remains open, Draft, unmerged; main untouched.
