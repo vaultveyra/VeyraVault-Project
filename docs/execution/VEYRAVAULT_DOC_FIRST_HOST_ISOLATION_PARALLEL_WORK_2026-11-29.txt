@@ -7065,3 +7065,29 @@ Validation boundary:
 - Exact-head workflow run query and combined status query for documentation commit b8a42062345d69344335f3e19e395dc726de5cf4 returned empty lists. No CI pass is claimed.
 - The next required action is to obtain a full workflow run on the exact feature head and inspect Stage 8.51, 8.52, 8.53 and 8.54 results plus the full build/emulator jobs. If dispatch remains unavailable, do not claim success or change workflow permissions/triggers casually; diagnose the live PR/ref and event path first.
 - No application source, Engine source, CloneStore, reservation, account, credential, session, token, cookie, profile or app data was changed in this readback checkpoint.
+
+
+
+54.0.73 LIVE PR / WORKFLOW RECONCILIATION (2026-12-02)
+Status: METADATA_READBACK_CONFIRMED; ACTIONS_EXECUTION_UNAVAILABLE_IN_CURRENT_CONNECTOR.
+
+Live PR #4 readback:
+- state=open; draft=true; merged=false.
+- base=main; base SHA=12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- head branch=feat/veyra-vault-product-foundation.
+- head SHA=5a43df2d4fa112e2b8bb1992dfd14454096fcbe8.
+- PR changed files=479; additions=72,926; deletions=3,244.
+- Preserve PR #4 open, Draft, and unmerged. Do not merge or alter main.
+
+Workflow reconciliation:
+- .github/workflows/build-and-audit.yml exists on main; blob SHA 2b1af4208c8f2b3d4aeb71caf87505eedfc794d3. It contains workflow_dispatch.
+- The same path exists on the feature branch; blob SHA af42c73cee70847d72693af7e3c2dbc0f36db52d. It also contains workflow_dispatch.
+- The two versions are not identical: feature branch contains expanded Stage 8.20+ source/contract tests and additional Android compatibility validation. Both have push(main), pull_request(main), workflow_dispatch, and contents:read.
+- Therefore, the earlier hypothesis that workflow_dispatch is missing from main is disproved. Do not change triggers/permissions based on that hypothesis.
+- The exact PR head commit 5a43df2d4fa112e2b8bb1992dfd14454096fcbe8 has no workflow runs returned by fetch_commit_workflow_runs and no combined status contexts returned by get_commit_combined_status in this session. This means no CI success evidence was obtained here; it does not prove GitHub Actions is disabled.
+- The current GitHub connector exposes workflow-run inspection and rerun actions, but no workflow_dispatch action or workflow-list/enable action. No dispatch or rerun was performed.
+- Root cause of the UI message “Workflow dispatch unavailable — Workflow does not exist or does not have a workflow_dispatch trigger in this branch” remains UNRESOLVED. Next diagnostics: verify the exact workflow file selected in the Actions UI (not merely the similarly named workflow), confirm repository default branch and workflow enabled/disabled state, and check whether duplicate workflow YAMLs exist under .github/workflows. Do not broaden token permissions or alter workflow YAML until evidence identifies the cause.
+
+Additional repository history note:
+- Recent repository-wide commit search surfaced 6b80cb09415c65147e274c14336e1b2fe7878b9c (2026-11-30, “ui: brand Global and Clone profile editor header”) and 891f34d6aef19843aa80f0b89826a1755345d958 (2026-12-01, “test: cover Space GMS chip touch target”). They are not the current PR #4 head; do not assume they are included in PR #4 or use them as its validation evidence without establishing their branch/PR ancestry.
+- No application source or workflow YAML was modified in this reconciliation. No main-branch write, merge, CloneStore/session/account mutation, signing-secret access, or APK release action occurred.
