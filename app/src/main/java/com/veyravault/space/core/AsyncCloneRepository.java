@@ -287,42 +287,66 @@ public final class AsyncCloneRepository implements AutoCloseable {
             return;
         }
         enqueue(() -> {
-            // CloneStore's class monitor is also used by its synchronized allocation and
-            // mutation methods. Hold it across cleanup + final row removal so another
-            // allocator cannot reuse the numeric identity between two store commits.
+            // The journal and CloneStore identity state share this monitor. Each preference
+            // stage is durable before the next exact-key cleanup action begins.
             synchronized (CloneStore.class) {
-                List<CloneStore.CloneEntry> registered = CloneStore.readAllStrict(appContext);
-                boolean exactCloneExists = false;
-                for (CloneStore.CloneEntry entry : registered) {
-                    if (entry != null && packageName.equals(entry.packageName) && userId == entry.userId) {
-                        exactCloneExists = true;
-                        break;
-                    }
-                }
-                if (!exactCloneExists) {
-                    throw new PersistenceFailureException(
-                            "Exact Clone registry identity is missing; no profile cleanup was performed");
-                }
-                CloneStore.readPendingReservationsStrict(appContext);
+                CloneStore.CleanupJournalEntry operation =
+                        CloneStore.beginCloneCleanup(appContext, packageName, userId);
+                while (true) {
+                    operation = CloneStore.getCloneCleanup(appContext, packageName, userId);
+                    if (operation == null)
+                        throw new PersistenceFailureException("Exact Clone cleanup journal entry is missing");
+                    CloneStore.CleanupStage stage = operation.getStage();
+                    if (stage == CloneStore.CleanupStage.COMPLETE) return Boolean.TRUE;
 
-                if (!ProfileDocumentStore.removeCloneDocument(appContext, packageName, userId)) {
-                    throw new PersistenceFailureException(
-                            "Typed Clone profile cleanup failed; Clone registry identity was retained");
-                }
-                if (!ProfileStore.removeCloneOverride(appContext, packageName, userId)) {
-                    throw new PersistenceFailureException(
-                            "Legacy Clone profile cleanup failed; Clone registry identity was retained");
-                }
-                if (!ProfileRuntimeStatusStore.remove(appContext, packageName, userId)) {
-                    throw new PersistenceFailureException(
-                            "Clone runtime readback cleanup failed; Clone registry identity was retained");
-                }
-                if (!CloneStore.removeClone(appContext, packageName, userId)) {
-                    throw new PersistenceFailureException(
-                            "Clone profile data was cleaned, but registry removal failed; identity remains reserved");
+                    if (stage == CloneStore.CleanupStage.REQUESTED) {
+                        if (!CloneStore.advanceCloneCleanup(appContext, packageName, userId,
+                                CloneStore.CleanupStage.REQUESTED,
+                                CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED))
+                            throw new PersistenceFailureException("Engine absence stage was not committed");
+                        continue;
+                    }
+                    if (stage == CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED) {
+                        if (!ProfileDocumentStore.removeCloneDocument(appContext, packageName, userId))
+                            throw new PersistenceFailureException("Typed Clone profile cleanup failed");
+                        if (!CloneStore.advanceCloneCleanup(appContext, packageName, userId,
+                                CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED,
+                                CloneStore.CleanupStage.TYPED_PROFILE_REMOVED))
+                            throw new PersistenceFailureException("Typed profile cleanup stage was not committed");
+                        continue;
+                    }
+                    if (stage == CloneStore.CleanupStage.TYPED_PROFILE_REMOVED) {
+                        if (!ProfileStore.removeCloneOverride(appContext, packageName, userId))
+                            throw new PersistenceFailureException("Legacy Clone profile cleanup failed");
+                        if (!CloneStore.advanceCloneCleanup(appContext, packageName, userId,
+                                CloneStore.CleanupStage.TYPED_PROFILE_REMOVED,
+                                CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED))
+                            throw new PersistenceFailureException("Legacy profile cleanup stage was not committed");
+                        continue;
+                    }
+                    if (stage == CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED) {
+                        if (!ProfileRuntimeStatusStore.remove(appContext, packageName, userId))
+                            throw new PersistenceFailureException("Clone runtime readback cleanup failed");
+                        if (!CloneStore.advanceCloneCleanup(appContext, packageName, userId,
+                                CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED,
+                                CloneStore.CleanupStage.RUNTIME_STATUS_REMOVED))
+                            throw new PersistenceFailureException("Runtime cleanup stage was not committed");
+                        continue;
+                    }
+                    if (stage == CloneStore.CleanupStage.RUNTIME_STATUS_REMOVED) {
+                        if (!CloneStore.finalizeCloneCleanup(appContext, packageName, userId))
+                            throw new PersistenceFailureException(
+                                    "Exact Clone registry retirement, tombstone and journal commit failed");
+                        continue;
+                    }
+                    if (stage == CloneStore.CleanupStage.REGISTRY_RETIRED) {
+                        if (!CloneStore.completeCloneCleanup(appContext, packageName, userId))
+                            throw new PersistenceFailureException("Clone cleanup completion stage was not committed");
+                        continue;
+                    }
+                    throw new PersistenceFailureException("Unknown Clone cleanup journal stage");
                 }
             }
-            return Boolean.TRUE;
         }, callback);
     }
 
