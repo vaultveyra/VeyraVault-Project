@@ -7136,3 +7136,14 @@ Next action:
 2) Add the complete DOC-FIRST specification and rollback boundary before any Engine overlay/source patch.
 3) Implement one reversible build-workspace-only slice and its negative/fail-closed tests; preserve legacy account files and existing Space identity.
 4) Obtain exact-head CI evidence before advancing to broader AccountManager API families.
+
+
+
+54.0.73 DOC-FIRST — CLONE OPTIONS SAVED-METADATA CLARITY AND LARGE-FONT WRAPPING (2026-12-02)
+Status: SPEC_RECORDED; IMPLEMENTATION_NOT_STARTED.
+- Standalone specification: 949c3e853229e994f4279b1e273ab578702f4f6e; file docs/execution/VEYRAVAULT_CLONE_OPTIONS_BOTTOM_SHEET_VISUAL_SPEC_2026-12-02.txt; includes Amendment A.
+- Scope is limited to the Clone Options Bottom Sheet header in MainActivity: explicitly label saved location and saved device identity metadata in Persian/English, and remove source-imposed line truncation from app name and summary TextViews.
+- Existing bottom-sheet callback inventory, operation ordering, Set Location pkg/uid extras, Engine stop queue/result wording, action grouping, CloneStore/Profile semantics, and all runtime state remain unchanged.
+- The source-contract test must be extended before production source edits to cover localized labels, formatted resource use, natural wrapping, exact action callback placement/count, minimum targets and workflow wiring.
+- Acceptance and rollback are defined in standalone spec Amendment A. No app source or resources changed in this DOC-FIRST step.
+- No Python contract execution, CI, Gradle build, emulator/instrumentation, APK, screenshot or physical-device validation is claimed. PR #4 remains open + Draft + unmerged; main untouched.
