@@ -1278,3 +1278,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - CloneStore mutation guards accept only the bare host package process; Engine service/proxy workers are separate. EngineOperationQueue serializes only inside one process.
 - Detailed source evidence recorded in allocator execution spec section 32 (commit 8af4f37f330dd919808e1ade88eb23bd0ba4cf20; blob 0d654b9f862bbab5d9b4658a803189b0ca56a47a; readback verified).
 - Merged manifest and actual runtime process behavior still need build-time confirmation. No test/build/CI/APK/device execution; no workflow dispatched; global allocator remains unimplemented.
+
+
+119. APP-SOURCE CLONE INSTALL CALLSITE REVIEW — 2026-12-02
+- New Clone creation converges on AsyncCloneProvisionRepository; AddAppActivity/MainActivity do not directly install through Engine.
+- Engine.launchCloneDetailed contains a separate reinstall path for an already registered identity only after Engine confirms ABSENT; UNKNOWN blocks. It reuses existing packageName + userId and is not a new identity allocator path.
+- CloneStore insertion remains token-bound commitReservedClone; metadata methods cannot insert; Room importer is opt-in and separate.
+- Detailed source/test-contract review recorded in allocator execution spec section 33 (commit 85c086292e48fa823047ea3aa2fb097ebbfa28b6; blob 3ac4390c05b2d2abfea08b2e04dbdb234fab6e12; readback verified). Contract scripts inspected only, not run.
+- Global allocator remains not implemented; merged manifest/runtime verification pending.
