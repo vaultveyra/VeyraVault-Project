@@ -1406,6 +1406,7 @@ def harden_clone_cleanup_semantics(workspace):
     relative = {
         "remove_user": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/RemoveUserExecutor.java",
         "remove_app": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/RemoveAppExecutor.java",
+        "create_package": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/CreatePackageExecutor.java",
         "create_user": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/CreateUserExecutor.java",
         "installer": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageInstallerService.java",
         "manager": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java",
@@ -1548,6 +1549,33 @@ def harden_clone_cleanup_semantics(workspace):
          "FileUtils.isSymlink(ancestor)",
          "canonicalDirectory.getPath().startsWith(rootPrefix)", "return -1;"),
         relative["remove_app"],
+    )
+
+    create_package = _add_engine_file_import(source["create_package"], relative["create_package"])
+    create_package = _patch_engine_fragment(
+        create_package,
+        "VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP",
+        r"        FileUtils\\.deleteDir\\(BEnvironment\\.getAppDir\\(ps\\.pkg\\.packageName\\)\\);",
+        """        // VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP
+        File root = BEnvironment.getVirtualRoot();
+        File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);
+        if (!isSafeAppDirectory(root, appDirectory)) {
+            return -1;
+        }
+        FileUtils.deleteDir(appDirectory);
+        if (appDirectory.exists()) {
+            return -1;
+        }""",
+        ("File root = BEnvironment.getVirtualRoot();",
+         "File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);",
+         "isSafeAppDirectory(root, appDirectory)",
+         "FileUtils.deleteDir(appDirectory)",
+         "if (appDirectory.exists())",
+         "private static boolean isSafeAppDirectory(",
+         "FileUtils.isSymlink(root)", "FileUtils.isSymlink(directory)",
+         "FileUtils.isSymlink(ancestor)",
+         "canonicalDirectory.getPath().startsWith(rootPrefix)", "return -1;"),
+        relative["create_package"],
     )
 
     create_user = _add_engine_file_import(source["create_user"], relative["create_user"])
