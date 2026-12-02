@@ -248,12 +248,12 @@ public class PendingReservationsActivity extends BaseActivity {
     }
 
     private void confirmAndRelease(CloneStore.CloneReservation reservation) {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(fa ? "آزادسازی رزرو شناسه؟" : "Release this ID reservation?")
                 .setMessage(fa
                         ? "وضعیت موتور دوباره بررسی می‌شود. فقط اگر نبودن بسته تأیید شود، رزرو آزاد خواهد شد. این کار هیچ برنامه‌ای را حذف نمی‌کند و به داده‌های کلون یا نشست‌ها دست نمی‌زند."
                         : "Engine status will be checked again. The reservation is released only if the package is still confirmed absent. This does not uninstall an app or alter clone/session data.")
-                .setPositiveButton(fa ? "تأیید و بررسی" : "Confirm and recheck", (dialog, which) -> {
+                .setPositiveButton(fa ? "تأیید و بررسی" : "Confirm and recheck", (dialogInterface, which) -> {
                     status.setText(fa ? "در حال بررسی دوبارهٔ وضعیت موتور..." : "Rechecking Engine status...");
                     try {
                         EngineOperationQueue.execute(() -> {
@@ -301,7 +301,31 @@ public class PendingReservationsActivity extends BaseActivity {
                     }
                 })
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
-                .show();
+                .create();
+
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
+                    UiPalette.surface(this)));
+            View decor = dialog.getWindow().getDecorView();
+            decor.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        }
+
+        TextView title = dialog.findViewById(android.R.id.alertTitle);
+        if (title != null) title.setTextColor(UiPalette.textPrimary(this));
+        TextView message = dialog.findViewById(android.R.id.message);
+        if (message != null) message.setTextColor(UiPalette.textSecondary(this));
+
+        Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (positive != null) {
+            positive.setMinHeight(dp(48));
+            positive.setTextColor(UiPalette.accent(this));
+        }
+        Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if (negative != null) {
+            negative.setMinHeight(dp(48));
+            negative.setTextColor(UiPalette.muted(this));
+        }
     }
 
     private android.graphics.drawable.GradientDrawable statusSurface() {
