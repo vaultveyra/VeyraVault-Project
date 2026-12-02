@@ -328,6 +328,21 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
         text.setLineSpacing(dp(2), 1f);
     }
 
+    private void styleProfileValuePanel(TextView text, boolean emphasized) {
+        text.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        text.setTextColor(UiPalette.textPrimary(this));
+        text.setPadding(dp(12), dp(10), dp(12), dp(10));
+        text.setLineSpacing(dp(2), 1f);
+        text.setBackground(editorSurface(emphasized
+                ? UiPalette.accentSurface(this) : UiPalette.surfaceSecondary(this)));
+        text.setContentDescription(text.getText());
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) text.getLayoutParams();
+        params.topMargin = dp(4);
+        params.bottomMargin = dp(6);
+        text.setLayoutParams(params);
+    }
+
     private void styleProfileInput(EditText input) {
         input.setTextColor(UiPalette.textPrimary(this));
         input.setHintTextColor(UiPalette.muted(this));
@@ -1594,8 +1609,7 @@ private TextView title() {
         effectiveText.setTextSize(12.5f);
         effectiveText.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         effectiveText.setTextColor(UiPalette.textPrimary(this));
-        effectiveText.setPadding(0, dp(8), 0, dp(4));
-        styleProfileMetadataText(effectiveText);
+        styleProfileValuePanel(effectiveText, true);
         card.addView(effectiveText);
 
         TextView sourceText = new TextView(this);
@@ -1611,8 +1625,7 @@ private TextView title() {
         configuredLayer.setText(configuredLayerSummary(field, current, storedValue, state));
         configuredLayer.setTextSize(11.5f);
         configuredLayer.setTextColor(UiPalette.textSecondary(this));
-        configuredLayer.setPadding(0, 0, 0, dp(8));
-        styleProfileMetadataText(configuredLayer);
+        styleProfileValuePanel(configuredLayer, false);
         card.addView(configuredLayer);
 
         TextView capability = new TextView(this);
@@ -1718,6 +1731,26 @@ private TextView title() {
             styleProfileInput(edit);
             input = edit;
         }
+        TextView editorValueLabel = new TextView(this);
+        editorValueLabel.setText(fa
+                ? "مقدار قابل ویرایش — تغییرات تا انتخاب «ذخیره Override» ذخیره نمی‌شوند."
+                : "Editable value — changes are not saved until you select Save Override.");
+        editorValueLabel.setTextSize(11.5f);
+        editorValueLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        editorValueLabel.setTextColor(UiPalette.textPrimary(this));
+        editorValueLabel.setPadding(dp(10), dp(8), dp(10), dp(8));
+        editorValueLabel.setLineSpacing(dp(2), 1f);
+        editorValueLabel.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));
+        editorValueLabel.setContentDescription(fa
+                ? "مقدار قابل ویرایش فیلد " + displayFieldLabel(field)
+                        + "؛ تا انتخاب ذخیره Override هیچ تغییری ذخیره نمی‌شود."
+                : "Editable value for " + displayFieldLabel(field)
+                        + "; changes remain unsaved until Save Override is selected.");
+        LinearLayout.LayoutParams editorLabelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        editorLabelParams.topMargin = dp(8);
+        card.addView(editorValueLabel, editorLabelParams);
+
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         inputParams.topMargin = dp(6);
