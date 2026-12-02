@@ -1,0 +1,91 @@
+VEYRAVAULT — GLOBAL CLONE ID ALLOCATOR EXECUTION SPEC
+Date: 2026-12-02
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main. Never modify main.
+
+STATUS
+SPECIFICATION ONLY — no production allocator, Clone ID, Engine, AccountManager record, Clone registry, reservation, profile, account, session or user data changed by this document.
+
+1. PURPOSE AND AUDIT FINDING
+The existing CloneStore.reserveNextUserId(Context, packageName) chooses the first unused integer within one package's Clone rows and reservations. Therefore different packages can receive the same numeric virtual userId.
+Clone identity in VeyraVault is (packageName, userId), but the pinned Engine AccountManager bucket map is keyed only by numeric userId. Cross-package duplicate numeric IDs can therefore share an AccountManager scope even though VeyraVault profile documents use packageName#userId.
+The existing Stage 8.36 design already specifies a global monotonic allocator. This execution spec narrows the implementation and rollout gates; it does not authorize immediate activation.
+
+2. NON-NEGOTIABLE SAFETY
+- Do not renumber, migrate, reinstall, delete, clear or mutate any existing Clone or existing virtual user.
+- Do not call Engine deleteUser(userId) as part of package-scoped Clone removal.
+- Do not delete, inspect or expose Account objects, passwords, auth tokens, cookies, databases, app-private data or sessions.
+- Do not reduce or reset the high-water mark, including after uninstall or failed installation.
+- Do not release a reservation unless the exact package/user is positively confirmed absent and all relevant managed package/user data roots are positively confirmed absent.
+- UNKNOWN, timeout, malformed inventory, binder failure, corrupt state or failed durable commit must fail closed before Engine installation.
+- No changes to main, PR state, VPN/network, permissions, profile application semantics, notification behavior or unrelated UI.
+- Preserve the existing packageName+userId Clone identity and existing profile keys.
+
+3. GLOBAL INVENTORY CONTRACT
+The allocator must compute the next candidate from the union of:
+A. every current CloneStore registry userId, across all package names;
+B. every pending Clone reservation userId, across all package names;
+C. every ID returned by the direct, strict Engine BUserManager inventory;
+D. every ID returned by the read-only AccountManager ID-only inventory, including orphan account buckets no longer present in BUserManager;
+E. the durable global high-water mark.
+All numeric IDs must be non-negative, integral, unique within each source and structurally valid. Any required source unavailable or invalid means no reservation and no install.
+The existing Engine.getKnownVirtualUserIds() and Engine.getKnownAccountUserIds() are read-only source APIs already present in the inspected branch. Verify their exact source, binder behavior, null/duplicate/negative handling and API compatibility before relying on them.
+
+4. ALLOCATION AND DURABILITY
+- Introduce a versioned, strictly parsed global allocation ledger in the existing CloneStore SharedPreferences namespace. It must include schema version, monotonic high-water mark and pending reservation records or a transactionally consistent relationship with the existing reservation journal.
+- Select an ID strictly greater than the high-water mark and greater than every observed ID. Never wrap; Integer.MAX_VALUE exhaustion is a hard failure.
+- Under one process-wide lock, validate all inventories and persisted state; persist the pending reservation and new high-water mark in one SharedPreferences Editor.commit() before any Engine install call.
+- Ensure all creation entry points (AddAppActivity single/batch and MainActivity duplicate) use the same serialized coordinator and cannot bypass global allocation.
+- Commit the exact Clone registry row and consume only its owned reservation atomically. Keep high-water mark unchanged.
+- Failed or uncertain install retains reservation unless exact absence and data-root absence are positively confirmed; even then only the pending reservation may be released, never the high-water mark.
+- Prevent old package-scoped allocation APIs, save/upsert paths or compatibility methods from silently creating a new Engine-backed Clone with an unreserved or duplicate numeric ID. Identify call sites and add fail-closed guards or deprecation/removal only where safe.
+
+5. CONCURRENCY AND PROCESS SAFETY
+- A Java synchronized method is not sufficient across multiple Android processes. Determine whether CloneStore SharedPreferences are accessed by more than one host process. If multi-process access exists, use a process-safe single-writer service/IPC or another proven cross-process lock/transaction mechanism. Do not claim process safety from an in-process monitor.
+- Serialize multiple repository instances and simultaneous Add/duplicate requests.
+- Recheck inventory and ledger while holding the effective global reservation lock.
+- A crash before commit must leave no reservation; a crash after commit must leave the durable reservation and advanced high-water mark.
+- A failed commit must not call Engine install.
+- Duplicate or stale reservation tokens must never consume another operation's reservation.
+
+6. MIGRATION AND EXISTING COLLISIONS
+- Run a read-only preflight report before activation. It may report packageName, userId and collision grouping only; no account contents or secrets.
+- Do not silently repair existing cross-package duplicate userIds. Keep them visible as legacy collisions and explicitly state they may already share AccountManager scope.
+- New allocations must avoid every ID observed in every source and exceed the persisted high-water mark.
+- AccountManager orphan IDs must remain permanently excluded even if BUserManager no longer lists them.
+- No automatic AccountManager cleanup is included; that is a separate approved privacy lifecycle design.
+
+7. REQUIRED TESTS
+Use synthetic packages and disposable synthetic Engine IDs only.
+- two different package requests, including concurrent requests, receive distinct global IDs;
+- same-package duplicate receives a new distinct global ID;
+- multiple repository instances and concurrent callers cannot duplicate IDs;
+- registry, pending, Engine user inventory and AccountManager-only orphan IDs are all included;
+- corrupt/missing/unknown required inventory fails closed;
+- corrupt/negative/non-integral high-water mark and malformed journal fail closed;
+- commit failure prevents Engine install;
+- crash before and after atomic reservation commit recovers correctly;
+- install success consumes only exact reservation;
+- failed install with confirmed full absence releases only reservation, not high-water mark;
+- unknown install state retains reservation;
+- removal/uninstall never makes a prior ID eligible;
+- Integer.MAX_VALUE exhaustion fails without wrap;
+- legacy allocation/save/upsert bypasses are rejected for Engine-backed creation;
+- API 21, API 27 and current supported emulator coverage;
+- preflight proves existing Clone registry/profile/active-launch snapshots unchanged.
+
+8. IMPLEMENTATION ORDER / ACCEPTANCE
+Phase 1: complete source/call-site audit and identify host process topology and all allocation bypasses.
+Phase 2: implement versioned ledger and process-safe serialized allocator; do not activate until inventory contracts are verified.
+Phase 3: update all creation entry points and add contract/instrumentation tests.
+Phase 4: read-only migration preflight and legacy-collision report.
+Phase 5: run tests, CI, API compatibility/build and disposable emulator verification.
+Activation is accepted only when every required inventory is strict, every creation path uses the allocator, no bypass remains, concurrency/crash tests pass, and CI/build/emulator evidence is recorded.
+
+9. CURRENT STATUS
+- Stage 8.36 architecture proposal exists at docs/STAGE_8_36_GLOBAL_VIRTUAL_USER_ID_ALLOCATION_DESIGN.md.
+- Engine exposes read-only virtual-user and AccountManager numeric-ID inventories in the inspected branch; test/build/CI status is not established by this audit.
+- CloneStore allocator is still package-scoped.
+- Implementation NOT STARTED under this execution spec.
+- No production code, existing Clone IDs, Engine records, account data or user data changed.
