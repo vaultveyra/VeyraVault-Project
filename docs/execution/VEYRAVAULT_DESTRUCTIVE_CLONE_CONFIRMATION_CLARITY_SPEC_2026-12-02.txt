@@ -1,0 +1,62 @@
+VEYRAVAULT — DESTRUCTIVE CLONE CONFIRMATION CLARITY SPECIFICATION
+Date: 2026-12-02
+Target: app/src/main/java/com/veyravault/space/ui/MainActivity.java
+Methods: confirmClearCloneData, confirmUninstallClone, confirmBatchUninstall, showConfirmationDialog
+
+1. PURPOSE
+Reduce accidental destructive actions by making the exact target Clone and Space unmistakable in single-Clone confirmations, improving long-message readability and preserving the existing explicit confirmation gate. This is a presentation and safety-clarity task only.
+
+2. CURRENT BASELINE
+- Clear-data and uninstall dialogs already explain irreversibility, possible loss of sign-ins/sessions/databases/files, Engine managed-directory checks, and the absence of a forensic secure-erasure guarantee.
+- Single-Clone dialogs do not prominently identify the target by display name, package and Space number.
+- Batch confirmation lists selected display names and Space numbers, but null/blank display names are not consistently handled.
+- showConfirmationDialog applies UiPalette text/button colors, RTL/LTR direction and 48dp minimum button heights.
+- Existing confirmation buttons dispatch operations through EngineOperationQueue and repository cleanup logic.
+
+3. REQUIRED CHANGES
+A. Target identity
+- Add a small, clearly formatted target identity block to clear-data and uninstall confirmation messages:
+  display name (fallback to packageName), packageName, and Space number.
+- Keep packageName visible to disambiguate apps with identical display names.
+- In batch target list, use display name when nonblank, otherwise packageName; always include packageName and Space number.
+- Keep Persian and English labels localized inline consistently with current file conventions.
+
+B. Readability and accessibility
+- Preserve existing UiPalette semantic colors and RTL/LTR behavior.
+- Ensure confirmation dialog message remains scrollable using Android AlertDialog message scrolling; do not replace it with a fixed-height view.
+- Preserve 48dp minimum action button height and clear destructive button color.
+- Avoid excessive truncation: target identity and irreversible warning must appear before extended technical detail.
+- Maintain current readable line spacing.
+
+C. Confirmation safety
+- Keep the explicit negative/cancel action and existing positive confirmation action.
+- Do not add a one-tap destructive path or auto-confirm.
+- Do not change any operation's Engine call, arguments, queue ordering, callback, registry cleanup, or result messaging.
+- Batch operation remains sequential and only selected entries are processed.
+
+4. NON-NEGOTIABLE PRESERVATION
+- No changes to CloneStore, Clone registry, Clone IDs/reservations, profile cleanup, account/session/token/cookie data, Engine implementation, persistence, VPN/network or permissions.
+- No change to clear-data vs uninstall semantics.
+- Do not claim secure erasure or guaranteed complete deletion.
+- Do not change selection state or batch execution algorithm.
+- PR #4 remains open, Draft, unmerged; main remains untouched.
+
+5. TEST PLAN
+- Add source-contract checks for visible display name/package/Space identity in both single-Clone destructive dialogs and batch list; fallback for null/blank display names; preserved destructive Engine calls, confirmation buttons, operation queue, registry cleanup and sequential batch execution; localized direction/button styling.
+- Wire contract test into build-and-audit workflow without manual dispatch.
+- Read back all changed files and exact feature branch HEAD.
+- Report source contract execution, CI/build, APK and device validation separately.
+
+6. ACCEPTANCE CRITERIA
+AC1: Clear-data confirmation identifies exact Clone display name, packageName and Space number.
+AC2: Uninstall confirmation identifies exact Clone display name, packageName and Space number.
+AC3: Batch confirmation identifies every selected Clone with fallback name, packageName and Space number.
+AC4: Existing irreversible-data warning remains visible and precedes lengthy details.
+AC5: Cancel and explicit positive confirmation remain; no auto-confirm.
+AC6: Engine calls, queue sequencing, callback semantics, registry transaction and batch sequential order remain unchanged.
+AC7: RTL/LTR, semantic colors, message scrolling and 48dp buttons remain.
+AC8: No persistence, identity, profile, account, session, token, cookie, VPN, network, permission or Engine behavior changes.
+AC9: Status is not VERIFIED until contract test, CI/build, APK and physical visual checks are separately evidenced.
+
+7. STATUS
+SPEC_RECORDED_PENDING_READBACK. No source implementation, test execution, CI, APK or device validation claimed.
