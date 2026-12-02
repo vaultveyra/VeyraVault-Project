@@ -108,3 +108,9 @@ CONTROLLED ENGINE PATCH SPECIFICATION — 2026-12-02
 - Defines canonical (packageName, virtualUserId, notificationId, tag) identity, collision-detecting host-ID ownership, lifecycle generations, concurrency/cleanup rules, multi-process reference tracking, restart reconciliation, authenticated metadata-only snapshots and UNKNOWN semantics.
 - Explicitly separates active-notification identity counts from unread-message counts. No unread counter, host notification count, AIDL/API, Engine patch, or Spaces UI integration has been implemented.
 - Status: SPEC_RECORDED; implementation NOT STARTED; T01–T20 NOT RUN; no Engine build/CI/APK/device validation.
+
+
+P0 CONTROLLED PATCH INTAKE — 2026-12-02
+- Recorded repository permission, pinned source fingerprints, Apache-2.0 license, build toolchain and reproducibility discrepancies in docs/execution/VEYRAVAULT_NEWBLACKBOX_P0_CONTROLLED_PATCH_INTAKE_AUDIT_2026-12-02.txt.
+- Intake commit 0b20e9e318139c8d6a0120c808a3e7c60d5b00ef; readback blob 92b649a3a016b978bf31c0aae790e92cd235a582.
+- Upstream is read-only for the connected identity (pull=true, push=false); no fork action is available. P0 is BLOCKED. No upstream code or VeyraVault dependency was changed; no build was run.
