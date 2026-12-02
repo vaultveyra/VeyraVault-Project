@@ -2253,3 +2253,15 @@ CR. SPACES DESTRUCTIVE CONFIRMATION DIALOG POLISH — 2026-12-01
 [ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font and device/TalkBack checks remain pending.
 - Status: IMPLEMENTED_NOT_VERIFIED. PendingReservations release dialog, fresh Engine absence check and explicit user consent were not modified.
 - Engine queueing, absence checks, Registry removal/retention, batch selection, CloneStore, Clone identity/data, sessions, reservations, Hooks, VPN/network, permissions and main remain unchanged.
+
+
+CS. PENDING RESERVATION CONFIRMATION VISUAL POLISH — 2026-12-01
+[I] PendingReservationsActivity manual release confirmation now uses the semantic Day/Night dialog surface, primary title and secondary message colors, Persian RTL / English LTR direction, neutral cancel action and accent confirm action.
+[I] Positive and negative action targets have a 48dp minimum height; styling is applied after dialog creation and display.
+[S] Exact Persian/English title, safety message and button labels were retained. EngineOperationQueue, fresh Engine.getCloneInstallState query, fail-closed ABSENT-only gate, explicit user consent argument true, lifecycle guards, result feedback and refresh behavior remain in place.
+[S] Specification: docs/execution/VEYRAVAULT_PENDING_RESERVATION_CONFIRMATION_VISUAL_POLISH_2026-12-01.txt; spec-first commit dc3cf409423a60559e96b8331578f92b21e354f6; spec readback blob f671bfaf9eb7375614533f8eca0f0d9489caa819.
+[S] Activity implementation commit 7008fc210e170e1765a6cebd23c954424545ddee; source blob 4b74439de183bfa35a7e04ce6fce7c3641117c70.
+[S] Contract test commit 767932386339d0454056b068c4c53c428e5033b7; workflow wiring commit a217af4842e8ee6213d6eed70cf146260546e4a4.
+[ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation remain pending.
+- Status: IMPLEMENTED_NOT_VERIFIED. No safety or persistence behavior was changed.
+- No reservation IDs/tokens/journal, CloneStore, registry, Engine APIs/state mapping, clone/session/account/media data, startup reconciliation, VPN/network, permissions, navigation or main-branch changes.
