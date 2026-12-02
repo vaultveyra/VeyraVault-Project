@@ -31,4 +31,7 @@
     <string name="anti_uninstall_desc">This activates Android Device Admin status. Before uninstalling the app, deactivate its admin access in Android Settings. This does not make the app impossible to uninstall; the admin access can be revoked.</string>
     <string name="permission_policy_notice">This screen lists requested permissions and saved local flags only. Permission-blocking options are not yet enforced by the clone runtime and do not revoke Android permissions.</string>
     <string name="lang_switch">فارسی / EN</string>
+    <string name="clone_options_management">Clone Management</string>
+    <string name="clone_options_profile_access">Profile &amp; Access</string>
+    <string name="clone_options_caution">Sensitive Actions</string>
 </resources>
