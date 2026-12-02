@@ -32,7 +32,7 @@ def main() -> int:
     repo_root = Path(__file__).resolve().parents[1]
     workspace = Path(args.workspace)
     if not workspace.is_absolute():
-        workspace = repo_root / workspace
+        workspace = Path.cwd() / workspace
     generated_root = workspace / "Bcore" / "build" / "generated"
     require(generated_root.is_dir(), f"Generated AIDL directory missing: {generated_root}")
 
