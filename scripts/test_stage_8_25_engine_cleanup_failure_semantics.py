@@ -53,6 +53,27 @@ public class RemoveAppExecutor implements Executor {
     }
 }
 """,
+    "core/system/pm/installer/CreatePackageExecutor.java": """package top.niunaijun.blackbox.core.system.pm.installer;
+
+import top.niunaijun.blackbox.core.env.BEnvironment;
+import top.niunaijun.blackbox.core.system.pm.BPackageSettings;
+import top.niunaijun.blackbox.entity.pm.InstallOption;
+import top.niunaijun.blackbox.utils.FileUtils;
+
+
+public class CreatePackageExecutor implements Executor {
+
+    @Override
+    public int exec(BPackageSettings ps, InstallOption option, int userId) {
+        FileUtils.deleteDir(BEnvironment.getAppDir(ps.pkg.packageName));
+
+        
+        FileUtils.mkdirs(BEnvironment.getAppDir(ps.pkg.packageName));
+        FileUtils.mkdirs(BEnvironment.getAppLibDir(ps.pkg.packageName));
+        return 0;
+    }
+}
+""",
     "core/system/pm/installer/CreateUserExecutor.java": """package top.niunaijun.blackbox.core.system.pm.installer;
 
 import top.niunaijun.blackbox.core.env.BEnvironment;
@@ -170,6 +191,7 @@ class EngineCleanupHardeningTests(unittest.TestCase):
         prepare.harden_clone_cleanup_semantics(str(self.root))
         remove_user = self.read("core/system/pm/installer/RemoveUserExecutor.java")
         remove_app = self.read("core/system/pm/installer/RemoveAppExecutor.java")
+        create_package = self.read("core/system/pm/installer/CreatePackageExecutor.java")
         create_user = self.read("core/system/pm/installer/CreateUserExecutor.java")
         installer = self.read("core/system/pm/BPackageInstallerService.java")
         manager = self.read("core/system/pm/BPackageManagerService.java")
@@ -200,6 +222,18 @@ class EngineCleanupHardeningTests(unittest.TestCase):
             remove_app.index("if (FileUtils.isSymlink(ancestor)) return false;"),
             remove_app.index("if (canonicalAncestor.equals(canonicalRoot)) return true;")
         )
+        self.assertIn("File root = BEnvironment.getVirtualRoot();", create_package)
+        self.assertIn("File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);", create_package)
+        self.assertIn("if (!isSafeAppDirectory(root, appDirectory))", create_package)
+        self.assertIn("private static boolean isSafeAppDirectory(", create_package)
+        self.assertIn("FileUtils.isSymlink(root)", create_package)
+        self.assertIn("FileUtils.isSymlink(directory)", create_package)
+        self.assertIn("FileUtils.isSymlink(ancestor)", create_package)
+        self.assertLess(
+            create_package.index("if (!isSafeAppDirectory(root, appDirectory))"),
+            create_package.index("FileUtils.deleteDir(appDirectory)")
+        )
+        self.assertIn("if (appDirectory.exists())", create_package)
         self.assertIn("if (dataLibraryDirectory.exists())", create_user)
         self.assertIn("BEnvironment.getExternalObbDir(packageName, userId)", create_user)
         self.assertIn("if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory())", create_user)
