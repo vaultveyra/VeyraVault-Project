@@ -2367,8 +2367,16 @@ CZ-4 — Clone Options Bottom Sheet visual/accessibility specification (2026-12-
 [S] Inspected showCloneConfigBottomSheet and makeSheetActionBtn; identified mixed action grouping, oversized header-to-actions gap, and responsive/large-font/RTL review needs.
 [S] Recorded specification: docs/execution/VEYRAVAULT_CLONE_OPTIONS_BOTTOM_SHEET_VISUAL_SPEC_2026-12-02.txt.
 [S] Spec-first commit: 3cdbf0a40446de9d53c32c8d0e0cb0b7a7fc1f56; exact readback blob: 54a7eccb3e794eb998197e21b73d031a2aad4d6c.
-- Status: SPEC_RECORDED_AND_READ_BACK; source implementation NOT_STARTED; contract test NOT_STARTED; CI/build/APK/device validation NOT_RUN.
+- Status correction: IMPLEMENTED_NOT_VERIFIED. The later implementation record below supersedes the earlier pre-implementation status; source readback completed, contract test NOT_RUN, CI/build/APK/device visual validation NOT_CONFIRMED.
 
 [ I ] Implemented visual-only Clone Options sheet refinement in MainActivity; source readback confirmed the new identity header, prominent Set Location action, three semantic groups, responsive 1–3 column helper, and preserved action callbacks. Source commit: 453f8f838eea0c836f600695582c6ee1576b4ca4.
 [ I ] Added bilingual section headings (values/values-fa/values-en) and source contract test `scripts/test_clone_options_bottom_sheet_visual_contract.py`; test commit 70a5cf25cd21622845a6aaf108ea0342fb36958b. Workflow wiring commit 592f264251fc7e2cfd3960631abf658a28b11ad2.
 - Status: IMPLEMENTED_NOT_VERIFIED; source readback complete; contract test NOT_RUN; CI/build/APK/device visual validation NOT_CONFIRMED. No behavior, persistence, CloneStore, Engine, profile, account or session changes intended.
+
+
+CZ-5 — Set Location manual coordinate dialog visual/accessibility polish (2026-12-02)
+[S] Inspected the existing city/manual-coordinate selection path and confirmed geographic validation already rejects NaN/infinity and out-of-range latitude/longitude.
+[S] Spec-first document: docs/execution/VEYRAVAULT_SET_LOCATION_MANUAL_COORDINATE_DIALOG_SPEC_2026-12-02.txt; commit 94b979abb35419b6ae10f7da4e1047688bbec235; readback blob 78284e2e6ac87dbe3605ec817df87a3146038651.
+[I] Kept the existing comma-separated `latitude, longitude` parser and pending-save flow; added localized coordinate-order guidance/example, LTR numeric input, signed-decimal keyboard hint, scrollable content and 48dp dialog button minimums. Source commit dc2a0eca4aae78268294559e1108e650d660fdc1; source readback blob 7554040c074a3aa6365d671261f8c538fab32987.
+[I] Added source contract test scripts/test_set_location_manual_coordinate_dialog_contract.py; commit 02b0113fae88ab72bc9331e9ace0e8efadd918fa; workflow wiring commit 3d3c0fd8b05c66c35c8c7023d415c20292ac1820.
+- Status: IMPLEMENTED_NOT_VERIFIED; test execution, CI/build, APK and physical-device validation NOT_CONFIRMED. No GPS permission/activation, CloneStore, profile resolution, persistence or Engine behavior changes.
