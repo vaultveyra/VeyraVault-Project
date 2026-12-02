@@ -1545,3 +1545,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Added docs/STAGE_8_71_SHARED_APK_CLEANUP_PATH_SAFETY_AUDIT.md.
 - Tests/CI/Build/device execution not performed or claimed; no actual symlink fixture was run; no user app/clone data accessed or deleted.
 - Status: SHARED_APK_PREDELETE_CONTAINMENT_GAP_IDENTIFIED_IN_SOURCE; PREDELETE_CANONICAL_AND_SYMLINK_GUARD_ADDED_TO_PREPARATION; FIXTURE_ASSERTIONS_EXTENDED_NOT_RUN; NO_RUNTIME_REPRODUCTION_CLAIMED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+140. STAGE 8.72 — WORKER PROC + PACKAGE-CREATION PATH SAFETY — 2026-12-02
+- Expanded pinned Engine FileUtils.deleteDir inventory beyond Clone data/APK paths.
+- Added harden_worker_proc_directory_cleanup(workspace) and invoked it in prepare_workspace.py. It validates virtual-root canonical containment and rejects symlinked root/target/ancestors before per-process proc cleanup and systemReady whole-proc cleanup.
+- Also validates the per-process cmdline target before writing process metadata; path inspection failures fail closed. Path-based check does not claim race-free protection against concurrent replacement.
+- Extended harden_clone_cleanup_semantics to include CreatePackageExecutor, because package creation/replacement also deletes the shared app APK directory. It now validates before deletion, verifies absence, and recreates app/lib directories only after success.
+- Extended Stage 8.25 fixture to cover CreatePackageExecutor; extended Stage 8.48 Worker fixture to cover proc creation, process-death cleanup and startup cleanup, including validation ordering, idempotence and source drift.
+- Additional inventory: BUserManagerService internal/external user roots, Settings.updatePackageLP recovery app directory, BPackageManagerService temporary apkFile cleanup, and BLocationManagerService fixed config-file cleanup require separate callsite/ownership/state audits. Do not blanket-confine temporary APK cleanup to virtual root without provenance trace.
+- Added docs/STAGE_8_72_WORKER_PROC_AND_PACKAGE_CREATION_PATH_SAFETY_AUDIT.md.
+- Tests/CI/Build/device execution not performed or claimed; no actual symlink fixture run; no upstream Engine source/pin or user data changed.
+- Status: WORKER_PROC_WRITE_AND_DELETE_PATHS_GUARDED_IN_PREPARATION; CREATE_PACKAGE_SHARED_APK_CLEANUP_GUARDED; RECURSIVE_DELETE_INVENTORY_EXPANDED; USER_ROOT_AND_SETTINGS_RECOVERY_CLEANUP_DEFERRED; TESTS_ADDED_NOT_RUN. PR #4 remains open + Draft + unmerged; main untouched.
