@@ -1250,6 +1250,6 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Launching an existing Clone reads its strict registry identity first. Engine's missing-package reinstall path applies to that existing identity and is not a new registry insertion path.
 - Deprecated AsyncCloneRepository.allocateNextUserId remains a non-reserving package-scoped hint and must not authorize installs or registry inserts. saveAll/upsertClone remain metadata-only; commitReservedClone is the token-bound insert path.
 - The current allocator is still package-scoped and has no permanent global high-water/tombstone. It is not yet a globally unique allocator.
-- Detailed audit and limitations are recorded in allocator execution spec section 29 (commit afb23e6b22d4a4966182cf7f4f3fbc5c1f5ecf20; readback pending).
+- Detailed audit and limitations are recorded in allocator execution spec section 29 (commit afb23e6b22d4a4966182cf7f4f3fbc5c1f5ecf20; readback verified).
 - Audit coverage is explicit and partial; it does not claim exhaustive absence of every possible external, reflective, migration or test-only callsite.
 - Status: SOURCE_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; NO_TEST_OR_CI_EXECUTION.
