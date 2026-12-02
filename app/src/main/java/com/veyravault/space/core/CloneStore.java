@@ -187,7 +187,7 @@ public class CloneStore {
     }
 
     static synchronized CloneReservation reserveNextUserId(Context c, String packageName) throws Exception {
-        if (c == null) throw new IllegalArgumentException("Context is required");
+        requireDefaultHostProcess(c);
         if (packageName == null || packageName.trim().isEmpty())
             throw new IllegalArgumentException("Package name is required");
         List<CloneEntry> clones = readAllStrict(c);
@@ -226,7 +226,8 @@ public class CloneStore {
 
     static synchronized boolean commitReservedClone(Context c, CloneEntry entry,
                                                      CloneReservation supplied) throws Exception {
-        if (c == null || entry == null || supplied == null)
+        requireDefaultHostProcess(c);
+        if (entry == null || supplied == null)
             throw new IllegalArgumentException("Clone entry and reservation are required");
         if (entry.packageName == null || !entry.packageName.equals(supplied.packageName)
                 || entry.userId != supplied.userId)
@@ -257,7 +258,8 @@ public class CloneStore {
 
     static synchronized boolean releaseReservationAfterEngineAbsence(
             Context c, CloneReservation supplied, boolean engineAbsenceConfirmed) throws Exception {
-        if (c == null || supplied == null) throw new IllegalArgumentException("Reservation is required");
+        requireDefaultHostProcess(c);
+        if (supplied == null) throw new IllegalArgumentException("Reservation is required");
         if (!engineAbsenceConfirmed) return false;
         List<CloneReservation> reservations = readPendingReservationsStrict(c);
         boolean found = false;
@@ -385,33 +387,56 @@ public class CloneStore {
         }
     }
 
+    /**
+     * Metadata-only whole-registry update. The identity set must exactly match the
+     * current strict registry; this API cannot create or remove Clone identities.
+     * New rows are inserted only by commitReservedClone with the exact reservation token.
+     */
     public static synchronized boolean saveAll(Context c, List<CloneEntry> list) {
         if (c == null || list == null) return false;
         try {
-            List<CloneReservation> reservations = readReservationsStrict(c);
-            Set<String> reserved = new HashSet<String>();
-            for (CloneReservation reservation : reservations)
-                reserved.add(identityKey(reservation.packageName, reservation.userId));
+            requireDefaultHostProcess(c);
+            List<CloneEntry> existing = readAllStrict(c);
+            readPendingReservationsStrict(c);
+            if (existing.size() != list.size()) return false;
+            Set<String> identities = new HashSet<String>();
+            for (CloneEntry entry : existing)
+                identities.add(identityKey(entry.packageName, entry.userId));
             for (CloneEntry entry : list) {
-                if (entry != null && reserved.contains(identityKey(entry.packageName, entry.userId))) return false;
+                if (entry == null || !identities.contains(identityKey(entry.packageName, entry.userId)))
+                    return false;
             }
-            return prefs(c).edit().putString(KEY_CLONES, serializeEntries(list)).commit();
+            return writeRegistryEntries(c, list);
         } catch (Exception ignored) {
             return false;
         }
     }
 
-        public static CloneEntry getClone(Context c, String pkg, int userId) {
+    private static boolean writeRegistryEntries(Context c, List<CloneEntry> list) throws Exception {
+        requireDefaultHostProcess(c);
+        return prefs(c).edit().putString(KEY_CLONES, serializeEntries(list)).commit();
+    }
+
+    private static void requireDefaultHostProcess(Context c) {
+        if (c == null || !ProcessUtils.isMainProcess(c)) {
+            throw new IllegalStateException(
+                    "CloneStore registry and reservation writes are restricted to the default host process");
+        }
+    }
+
+    public static CloneEntry getClone(Context c, String pkg, int userId) {
         for (CloneEntry e : getAll(c)) {
             if (e.packageName.equals(pkg) && e.userId == userId) return e;
         }
         return null;
     }
 
+    /** Updates metadata for an existing identity; generic insertion is forbidden. */
     public static synchronized boolean upsertClone(Context c, CloneEntry entry) {
-        if (entry == null || entry.packageName == null || entry.packageName.trim().isEmpty()
-                || entry.userId < 0) return false;
+        if (c == null || entry == null || entry.packageName == null
+                || entry.packageName.trim().isEmpty() || entry.userId < 0) return false;
         try {
+            requireDefaultHostProcess(c);
             List<CloneEntry> all = readAllStrict(c);
             boolean found = false;
             for (int i = 0; i < all.size(); i++) {
@@ -422,23 +447,32 @@ public class CloneStore {
                     break;
                 }
             }
-            List<CloneReservation> reservations = readReservationsStrict(c);
-            if (!found && containsReservation(reservations, entry.packageName, entry.userId)) return false;
-            if (!found) all.add(entry);
-            return saveAll(c, all);
+            if (!found) return false;
+            readPendingReservationsStrict(c);
+            return writeRegistryEntries(c, all);
         } catch (Exception ignored) {
             return false;
         }
     }
 
-        public static synchronized boolean removeClone(Context c, String pkg, int userId) {
+    /**
+     * Internal removal primitive. Public repository removal must first confirm Engine
+     * absence and complete profile cleanup; this method never creates new identities.
+     */
+    static synchronized boolean removeClone(Context c, String pkg, int userId) {
         if (c == null || pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
         try {
+            requireDefaultHostProcess(c);
             List<CloneEntry> all = readAllStrict(c);
             List<CloneEntry> kept = new ArrayList<CloneEntry>();
-            for (CloneEntry entry : all)
-                if (!(entry.packageName.equals(pkg) && entry.userId == userId)) kept.add(entry);
-            return saveAll(c, kept);
+            boolean found = false;
+            for (CloneEntry entry : all) {
+                if (entry.packageName.equals(pkg) && entry.userId == userId) found = true;
+                else kept.add(entry);
+            }
+            if (!found) return false;
+            readPendingReservationsStrict(c);
+            return writeRegistryEntries(c, kept);
         } catch (Exception ignored) {
             return false;
         }
