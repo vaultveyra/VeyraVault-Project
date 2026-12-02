@@ -842,9 +842,13 @@ public class MainActivity extends BaseActivity {
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
         cell.setPadding(dp(6), dp(10), dp(6), dp(10));
+        final String cloneIdentity = item.packageName + "#" + item.userId;
+        final boolean hasCustomProfile = cloneProfileConfiguredIdentities.contains(cloneIdentity);
         cell.setContentDescription(fa
-                ? (item.displayName + "؛ فضای " + item.getSpaceNumber())
-                : (item.displayName + "; Space " + item.getSpaceNumber()));
+                ? (item.displayName + "؛ فضای " + item.getSpaceNumber()
+                        + (hasCustomProfile ? "؛ پروفایل اختصاصی تنظیم شده" : "؛ استفاده از تنظیمات عمومی"))
+                : (item.displayName + "; Space " + item.getSpaceNumber()
+                        + (hasCustomProfile ? "; custom profile configured" : "; using global profile")));
         cell.setLayoutParams(new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout iconFrame = new FrameLayout(this);
@@ -871,24 +875,19 @@ public class MainActivity extends BaseActivity {
         iconFrame.addView(spaceBadge, badgeLp);
 
         // Passive custom-profile marker: this is not a GPS switch or host-location status.
-        String cloneIdentity = item.packageName + "#" + item.userId;
-        if (cloneProfileConfiguredIdentities.contains(cloneIdentity)) {
-            TextView profileBadge = new TextView(this);
-            profileBadge.setText("⚙");
-            profileBadge.setTextSize(12f);
-            profileBadge.setGravity(Gravity.CENTER);
-            profileBadge.setTextColor(UiPalette.onAccent(this));
+        if (hasCustomProfile) {
+            ImageView profileBadge = new ImageView(this);
+            profileBadge.setImageResource(R.drawable.ic_vv_action_device);
+            profileBadge.setColorFilter(UiPalette.onAccent(this));
+            profileBadge.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            profileBadge.setPadding(dp(3), dp(3), dp(3), dp(3));
             profileBadge.setBackgroundResource(R.drawable.bg_pill_blue);
-            profileBadge.setMinWidth(dp(20));
-            profileBadge.setMinHeight(dp(20));
-            profileBadge.setPadding(dp(3), 0, dp(3), 0);
             profileBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             profileBadge.setClickable(false);
             profileBadge.setFocusable(false);
             profileBadge.setContentDescription(null);
             FrameLayout.LayoutParams profileLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.BOTTOM | Gravity.RIGHT);
+                    dp(20), dp(20), Gravity.BOTTOM | Gravity.RIGHT);
             iconFrame.addView(profileBadge, profileLp);
         }
 
