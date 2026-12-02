@@ -486,18 +486,52 @@ public class SetLocationActivity extends BaseActivity {
         final String[] names = new String[cities.size() + 1];
         names[0] = fa ? "ورود دستی مختصات (Lat, Lng)" : "Manual Coordinates Input";
         for (int i = 0; i < cities.size(); i++) names[i + 1] = cities.get(i).displayName;
-        new AlertDialog.Builder(this)
+
+        android.widget.ArrayAdapter<String> adapter =
+                new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, names) {
+            @Override public View getView(int position, View convertView, ViewGroup parent) {
+                TextView row = (TextView) super.getView(position, convertView, parent);
+                row.setTextSize(14f);
+                row.setTextColor(UiPalette.textPrimary(SetLocationActivity.this));
+                row.setPadding(dp(16), dp(12), dp(16), dp(12));
+                row.setMinHeight(dp(48));
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+                row.setBackgroundColor(UiPalette.surfaceSecondary(SetLocationActivity.this));
+                return row;
+            }
+        };
+        AlertDialog cityDialog = new AlertDialog.Builder(this)
                 .setTitle(fa ? "انتخاب شهر یا مختصات" : "Select City or Coordinates")
-                .setItems(names, new DialogInterface.OnClickListener() {
+                .setAdapter(adapter, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         if (which == 0) {
+                            LinearLayout inputSurface = new LinearLayout(SetLocationActivity.this);
+                            inputSurface.setOrientation(LinearLayout.VERTICAL);
+                            inputSurface.setPadding(dp(20), dp(12), dp(20), dp(8));
+                            inputSurface.setBackgroundColor(UiPalette.surface(SetLocationActivity.this));
+                            inputSurface.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+
                             final EditText et = new EditText(SetLocationActivity.this);
-                            et.setHint("e.g. 1.3588, 103.8742");
-                            new AlertDialog.Builder(SetLocationActivity.this)
-                                    .setTitle("Latitude, Longitude")
-                                    .setView(et)
-                                    .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                            et.setHint(fa ? "مثال: 1.3588, 103.8742" : "e.g. 1.3588, 103.8742");
+                            et.setSingleLine(true);
+                            et.setMinHeight(dp(48));
+                            et.setPadding(dp(12), dp(10), dp(12), dp(10));
+                            et.setTextColor(UiPalette.textPrimary(SetLocationActivity.this));
+                            et.setHintTextColor(UiPalette.muted(SetLocationActivity.this));
+                            et.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                                    UiPalette.accent(SetLocationActivity.this)));
+                            et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                                    | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                                    | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+                                    | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+                            inputSurface.addView(et, new LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                            AlertDialog coordinateDialog = new AlertDialog.Builder(SetLocationActivity.this)
+                                    .setTitle(fa ? "عرض جغرافیایی، طول جغرافیایی" : "Latitude, Longitude")
+                                    .setView(inputSurface)
+                                    .setPositiveButton(fa ? "تأیید" : "OK", new DialogInterface.OnClickListener() {
                                         @Override
                                         public void onClick(DialogInterface d2, int w2) {
                                             try {
@@ -510,11 +544,34 @@ public class SetLocationActivity extends BaseActivity {
                                                         Toast.LENGTH_SHORT).show();
                                             }
                                         }
-                                    }).show();
+                                    })
+                                    .setNegativeButton(fa ? "انصراف" : "Cancel", null)
+                                    .create();
+                            coordinateDialog.show();
+                            if (coordinateDialog.getWindow() != null) {
+                                coordinateDialog.getWindow().setBackgroundDrawable(
+                                        new android.graphics.drawable.ColorDrawable(UiPalette.surface(SetLocationActivity.this)));
+                            }
+                            coordinateDialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                                    .setTextColor(UiPalette.accent(SetLocationActivity.this));
+                            coordinateDialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+                                    .setTextColor(UiPalette.textSecondary(SetLocationActivity.this));
+                            et.requestFocus();
                         } else if (which > 0 && which <= cities.size()) {
                             selectCity(cities.get(which - 1));
                         }
                     }
-                }).show();
+                }).create();
+        cityDialog.show();
+        if (cityDialog.getWindow() != null) {
+            cityDialog.getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(UiPalette.surface(this)));
+        }
+        android.widget.ListView cityList = cityDialog.getListView();
+        cityList.setDivider(new android.graphics.drawable.ColorDrawable(UiPalette.border(this)));
+        cityList.setDividerHeight(dp(1));
+        cityList.setPadding(dp(6), dp(4), dp(6), dp(4));
+        cityList.setBackgroundColor(UiPalette.surface(this));
+        cityList.setContentDescription(fa ? "فهرست شهرها و ورود مختصات" : "City and coordinate choices");
     }
 }
