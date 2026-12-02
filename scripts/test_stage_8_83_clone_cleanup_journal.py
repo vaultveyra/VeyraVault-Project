@@ -26,7 +26,7 @@ required_store = (
     "completeCloneCleanup",
     "UUID.randomUUID().toString()",
     "operationIds.add(operationId)",
-    "Duplicate identity or operation ID",
+    "Cleanup journal contains duplicate identity or operation ID",
     ".putString(KEY_CLONES, serializeEntries(kept))",
     ".putString(KEY_RETIRED_IDENTITIES, serializeRetiredIdentities(retired))",
     ".putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal))",
