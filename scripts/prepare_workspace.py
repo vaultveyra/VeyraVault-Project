@@ -1274,6 +1274,105 @@ def harden_worker_process_map_cleanup(workspace):
     print("[+] Hardened pinned Worker process-map cleanup with composite virtual UID and identity guard.")
 
 
+
+def harden_worker_proc_directory_cleanup(workspace):
+    """Validate virtual proc paths before deleting per-process or stale proc trees."""
+    relative_path = "Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java"
+    path, source = _read_engine_source_file(workspace, relative_path)
+    marker = "VEYRAVAULT_SAFE_PROC_DIRECTORY_CLEANUP"
+    required = (
+        marker,
+        "isSafeProcDirectory(root, procDirectory)",
+        "FileUtils.isSymlink(root)",
+        "FileUtils.isSymlink(directory)",
+        "FileUtils.isSymlink(ancestor)",
+        "canonicalDirectory.getPath().startsWith(rootPrefix)",
+        "FileUtils.deleteDir(procDirectory);",
+    )
+    if marker in source:
+        if any(fragment not in source for fragment in required):
+            raise RuntimeError("Partially applied or unexpected Worker proc-directory cleanup hardening")
+        return
+
+    if source.count("import java.io.File;") != 1:
+        raise RuntimeError("Pinned Worker File import layout changed")
+    remove_fragment = """    private static void removeProc(ProcessRecord record) {
+        FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));
+    }"""
+    ready_fragment = """    @Override
+    public void systemReady() {
+        FileUtils.deleteDir(BEnvironment.getProcDir());
+    }"""
+    if source.count(remove_fragment) != 1 or source.count(ready_fragment) != 1:
+        raise RuntimeError("Pinned Worker proc cleanup methods changed; refusing partial patch")
+
+    helper = """    // VEYRAVAULT_SAFE_PROC_DIRECTORY_CLEANUP
+    // Proc cleanup is confined to the virtual root and rejects redirected path components.
+    private static boolean isSafeProcDirectory(File root, File directory) {
+        if (root == null || directory == null) return false;
+        try {
+            if (FileUtils.isSymlink(root)) return false;
+            File canonicalRoot = root.getCanonicalFile();
+            File canonicalDirectory = directory.getCanonicalFile();
+            if (!canonicalRoot.isDirectory() || !canonicalRoot.canRead()) return false;
+            String rootPrefix = canonicalRoot.getPath() + File.separator;
+            if (!canonicalDirectory.getPath().startsWith(rootPrefix)) return false;
+            if (FileUtils.isSymlink(directory)) return false;
+
+            File ancestor = directory.getParentFile();
+            while (ancestor != null) {
+                File canonicalAncestor = ancestor.getCanonicalFile();
+                if (FileUtils.isSymlink(ancestor)) return false;
+                if (canonicalAncestor.equals(canonicalRoot)) return true;
+                if (canonicalAncestor.exists()
+                        && (!canonicalAncestor.isDirectory() || !canonicalAncestor.canRead())) {
+                    return false;
+                }
+                ancestor = ancestor.getParentFile();
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+        return false;
+    }
+
+    private static void removeProc(ProcessRecord record) {
+        File root = BEnvironment.getVirtualRoot();
+        File procDirectory = BEnvironment.getProcDir(record.bpid);
+        if (!isSafeProcDirectory(root, procDirectory)) {
+            return;
+        }
+        FileUtils.deleteDir(procDirectory);
+        if (procDirectory.exists()) {
+            return;
+        }
+    }"""
+
+    updated = source.replace(remove_fragment, helper, 1)
+    updated = updated.replace(
+        ready_fragment,
+        """    @Override
+    public void systemReady() {
+        File root = BEnvironment.getVirtualRoot();
+        File procDirectory = BEnvironment.getProcDir();
+        if (!isSafeProcDirectory(root, procDirectory)) {
+            return;
+        }
+        FileUtils.deleteDir(procDirectory);
+        if (procDirectory.exists()) {
+            return;
+        }
+    }""",
+        1,
+    )
+    if any(fragment not in updated for fragment in required):
+        raise RuntimeError("Worker proc-directory cleanup verification failed")
+    if updated.count("private static boolean isSafeProcDirectory(") != 1:
+        raise RuntimeError("Worker proc path helper insertion count is invalid")
+    with open(path, "w", encoding="utf-8", newline="") as destination:
+        destination.write(updated)
+    print("[+] Hardened pinned Worker proc-directory cleanup with canonical containment and symlink rejection.")
+
 def harden_clone_cleanup_semantics(workspace):
     """Fail closed on incomplete Clone cleanup in the verified, ephemeral Engine build workspace."""
     relative = {
