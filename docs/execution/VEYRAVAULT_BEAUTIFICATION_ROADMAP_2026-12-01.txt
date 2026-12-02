@@ -1060,3 +1060,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Repository commits 477c05b7a1366ba4184600619424f7837eabbf61 / a40b2ff9bf0dfdf3f59e59e879a5dde2c7940f1f; MainActivity commits 1ebb722f47ec159a01cb748970d0cd9a8389c364 / 1838d8d03887100faf49873f5e25c54816c4e2a0; contract test 5e14f33dc80e2436ec9894ed518c6ddb29a954f6; workflow wiring 94ce3c2f01b9df7259ca6f47f5abd4d0079e5c84.
 - Status: PARTIALLY_IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, visual screenshots, accessibility and physical-device checks pending.
 - No host device/location/IP fallback, GPS action/permission, NotificationListenerService, Engine changes, CloneStore/identity/reservation or session/account/app-private data changes.
+
+ 
+95. PINNED ENGINE PER-CLONE NOTIFICATION SOURCE AUDIT — 2026-12-02
+- Inspected the exact pinned BlackBox Engine source at ALEX5402/NewBlackbox commit 89b59836c66f173756a4ae258cf379a957649820.
+- BNotificationManagerService tracks notifications per packageName + virtual userId using NotificationRecord.mIds; enqueue, cancel and delete paths preserve the Clone identity.
+- NotificationRecord stores active notification IDs and channel/group metadata only. The AIDL exposes no read-only active notification count API; no Notification.number, MessagingStyle content or unread-message state is stored.
+- This proves the Engine has a Clone-scoped notification subsystem, but not exact unread-message semantics. Active notifications != unread messages; no count is shown as unread.
+- Audit file docs/execution/VEYRAVAULT_SPACES_PER_CLONE_NOTIFICATION_SOURCE_AUDIT_2026-12-02.txt; commit cc10ccb8650ed2c49408412512a538f55a254bb1; readback blob 0ec160cff1dc8b16b129ca725b03660a3a523913.
+- Main three-indicator contract refined at commit 3c10fd6c91afc8a95f36feb77ed5dfcb47b37581.
+- Status: INVESTIGATED; exact unread count BLOCKED. No Engine/AIDL/manifest/notification content/Clone data change and no tests/build/APK/device validation.
