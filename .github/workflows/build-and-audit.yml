@@ -220,6 +220,9 @@ jobs:
       - name: Test pending reservation recovery contract
         run: python3 scripts/test_pending_reservation_recovery_contract.py
 
+      - name: Test pending reservation confirmation visual polish contract
+        run: python3 scripts/test_pending_reservation_confirmation_visual_polish_contract.py
+
       - name: Test clone hook isolation contract
         run: python3 scripts/test_hook_isolation_contract.py
       - name: Test Stage 8.9 Engine device capability audit
