@@ -1447,3 +1447,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit: docs/STAGE_8_63_PACKAGE_MUTATION_AND_GENERATION_LIFECYCLE_AUDIT.md; document commit 1cdb34135fe1f336042ea4c9ecfc525a0bcf64ea.
 - No runtime Engine/ProcessManager/PackageManager/Settings/AIDL change; no tests/build/CI/APK/device execution; no migration/cleanup.
 - Status: PACKAGE_WRITER_PATHS_INVENTORIED; PER_USER_VS_PACKAGE_IDENTITY_SEPARATED; GENERATION_PROTOCOL_PROPOSED; APP_ID_PERSISTENCE_DEFECT_CANDIDATE_FOUND; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+
+132. STAGE 8.64 — APP ID PERSISTENCE AND UNINSTALL FAILURE SEMANTICS AUDIT — 2026-12-02
+- Directly fetched the pinned Engine source at ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820: Settings.java, BPackageManagerService.java, BPackageInstallerService.java and BPackageSettings.java.
+- Confirmed source ordering: getPackageLPw allocates/registers a new appId before the detached package is published into mPackages; registerAppIdLPw calls saveUidLP; saveUidLP prunes mAppIds keys absent from mPackages. The newly allocated mapping can therefore be pruned before package publication. This is a confirmed source-ordering defect, not a reproduced device failure; package settings may still retain the appId.
+- Confirmed uninstall executor behavior: BPackageInstallerService returns on the first non-zero executor result, but uninstallPackageAsUser has an empty negative-result branch and continues mutating in-memory package/user state. Full uninstall can remove the package map entry after one or more user executor failures. A failure may follow a previously completed executor, so a simple early return is not a complete transaction fix.
+- Specified required appId reservation/commit/recovery semantics and explicit uninstall partial-progress/recovery states; outlined process-death, executor-boundary, sharedUserId, multi-user and idempotent-recovery tests.
+- Full audit: docs/STAGE_8_64_APP_ID_PERSISTENCE_AND_UNINSTALL_FAILURE_SEMANTICS_AUDIT.md; document commit ad022a1b9c956f9480bdfc9dcecbea593f9119b8.
+- No Engine/ProcessManager/PackageManager/Settings/BPackageInstallerService runtime change; no tests/build/CI/APK/device execution; no CloneStore/account/session/credential data access; no migration/cleanup.
+- Status: APPID_PRUNE_BEFORE_PACKAGE_PUBLICATION_CONFIRMED_IN_SOURCE; UNINSTALL_EXECUTOR_FAILURE_IGNORED_BY_CALLER_CONFIRMED_IN_SOURCE; PARTIAL_EXECUTOR_PROGRESS_NOT_REPRESENTED; DURABLE_RECOVERY_PROTOCOL_REQUIRED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
