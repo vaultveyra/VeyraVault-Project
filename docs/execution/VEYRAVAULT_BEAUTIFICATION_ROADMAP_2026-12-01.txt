@@ -1383,3 +1383,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit: docs/STAGE_8_59_PROCESS_STATE_LOCKING_AND_LIFECYCLE_AUDIT.md; document commit 16a8e5a37b31ae33998e73a4d9a6b25010970136.
 - No Engine/ProcessManager/AIDL/AccountManager/CloneStore runtime change; no account/session data access; no tests/build/CI/APK/device execution; no migration or cleanup.
 - Status: PID_LIST_MONITOR_REGIME_INCONSISTENT; PROCESS_MAP_MONITOR_REGIME_INCONSISTENT; PROCESS_RECORD_PUBLICATION_NOT_ATOMIC; INCARNATION_TOKEN_MISSING; IMPLEMENTATION_NOT_APPROVED; RUNTIME_VALIDATION_NOT_RUN. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+128. STAGE 8.60 — PROCESS STATE LOCK CONTRACT DESIGN — 2026-12-02
+- Defined a proposed canonical short-held mProcessStateLock protecting every read/write of mPidsSelfLocked, mProcessMap and nested per-virtual-UID process maps.
+- Proposed keeping mProcessLock as lifecycle serialization with the only permitted nested order mProcessLock -> mProcessStateLock. State-lock holders must never acquire lifecycle lock; external IPC, ActivityManager, process kill, filesystem, notifications and callbacks must not run while the short-held state lock is held.
+- Defined atomic READY publication requirements: package, process name, virtual userId, host PID, Binder liveness and unique process-incarnation token must be ready before a record is eligible for authenticated PID lookup. STARTING/STOPPING/DEAD records must fail closed.
+- Defined immutable ProcessIdentitySnapshot concept and prohibited package-name/user-0 fallbacks for security-sensitive identity resolution.
+- Defined start/failure/death/stop/lookup transition proposals, including identity-safe cleanup so late callbacks cannot remove a replacement process.
+- Preserved composite virtual UID map-key semantics and workspace-only hardening distinction; no account data migration or credential/session access is in scope.
+- Added static/source-contract, synthetic behavioral and Android runtime stress test plans. Implementation gate remains closed pending complete call-graph/lock-order proof and linkToDeath/PID-publication race design.
+- Full design: docs/STAGE_8_60_PROCESS_STATE_LOCK_CONTRACT_DESIGN.md; document commit b6b693be3816cde12e234e8a1ca48fe7ffd17bb2.
+- No Engine/ProcessManager/AIDL/AccountManager/CloneStore runtime change; no tests/build/CI/APK/device execution; no migration or cleanup.
+- Status: CANONICAL_STATE_LOCK_PROPOSED; LOCK_ORDER_LIFECYCLE_THEN_STATE_PROPOSED; ATOMIC_READY_PUBLICATION_REQUIRED; PROCESS_INCARNATION_REQUIRED; TEST_PLAN_DEFINED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
