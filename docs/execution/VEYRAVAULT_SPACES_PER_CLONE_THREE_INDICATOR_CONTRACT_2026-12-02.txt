@@ -91,3 +91,11 @@ K. Spec-first, source readback, contract execution, CI/build, screenshots and ph
 - Current mIds is not approved as a displayed count because notification tags are omitted from host IDs, set semantics collapse replacements, and in-memory bookkeeping is lost on Engine restart. Unknown/incomplete state must never become zero.
 - Decision: design-only; no Engine/AIDL/wrapper/UI changes. Exact unread remains BLOCKED. A separately labeled active-notification badge remains out of scope unless explicitly approved and all reliability/security gates pass.
 - Status: DESIGN_AUDIT_COMPLETE; IMPLEMENTATION_NOT_STARTED; NOT_VERIFIED. No tests/CI/build/APK/device validation claimed.
+
+
+10. Lifecycle and same-package isolation audit — 2026-12-02
+- Test plan: docs/execution/VEYRAVAULT_NOTIFICATION_LIFECYCLE_AND_MULTI_CLONE_ISOLATION_TEST_PLAN_2026-12-02.txt; spec-first commit a077c39a9104e0fb48e3d899f551a75ddc070d84; readback blob bce496ce7307151ff8403eb68e5350cc9f313abc.
+- Confirmed lifecycle asymmetry: onProcessDie always clears package/user notifications per dead process, while inspected killPackageAsUser and killAllByPackageName methods do not invoke the same cleanup.
+- Cleanup iterates mIds/channel/group collections without matching collection synchronization; concurrent enqueue/cancel can race cleanup. Enqueue-before-notify and cancel-before-record-removal failure windows can leave uncertain bookkeeping.
+- Deterministic host-ID ambiguity exists for same package: userId=1/id=23 and userId=12/id=3 concatenate identically. Tag is omitted and hashCode is only 32-bit.
+- T01–T20 tests designed; NOT RUN. No Engine fix, AIDL/API/UI change, or Spaces counter. Exact unread remains BLOCKED.
