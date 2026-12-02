@@ -173,7 +173,7 @@ SAFETY DECISION:
 - The global allocator may proceed to implementation only after the prepared-workspace patch contract test is actually run and the exact patched Engine source is read back; before production activation, runtime Binder inventory tests must prove orphan bucket inclusion and fail-closed behavior.
 - Do not treat raw upstream AIDL absence as proof the build lacks the API; do not treat the existence of the patch script as proof it ran.
 
-14. SEPARATELY AUTHORIZED SAFETY HARDENING WHILE ENGINE API IS BLOCKED
+14. SEPARATELY AUTHORIZED SAFETY HARDENING WHILE GLOBAL ALLOCATOR VERIFICATION IS PENDING
 
 This bounded work does NOT implement or activate global allocation. It closes the currently known generic registry insertion bypasses and enforces the default-host-process write boundary without changing existing Clone IDs or Engine installation behavior.
 
