@@ -2336,3 +2336,13 @@ CY. PER-CLONE NOTIFICATION READ-ONLY ENGINE API DESIGN — 2026-12-02
 [S] Design: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; readback blob 871e68d7ba1d24bb73d669fddcfeb9d7ee56eb36.
 [S] Audit update commit 7e803eaed6e1f92b153dcb5b34e1d33caa3ea927; three-indicator contract update commit 70fa150f775264e8aa1d345d08a355d9ea811d29.
 - Status: DESIGN_AUDIT_COMPLETE; IMPLEMENTATION_NOT_STARTED; NOT_VERIFIED. No Engine/AIDL/UI/manifest changes; no tests, CI, APK or device validation claimed.
+
+
+CZ. NOTIFICATION LIFECYCLE AND SAME-PACKAGE MULTI-CLONE ISOLATION AUDIT — 2026-12-02
+[S] Audited pinned Engine notification enqueue, replacement, cancel, package cleanup, process death, explicit kill paths and in-memory record lifecycle.
+[S] Found deterministic ID ambiguity: same package, userId=1/id=23 and userId=12/id=3 produce identical delimiter-free concatenated hash input; tag is omitted; 32-bit hash collisions also remain possible.
+[S] Found lifecycle asymmetry: onProcessDie unconditionally clears package/user notifications for each dead process, while inspected killPackageAsUser/killAllByPackageName methods do not perform equivalent cleanup. Multi-process Clone sibling notifications may be cleared when only one process dies.
+[S] Found unsynchronized cleanup iteration of channel/group maps and mIds, plus enqueue/cancel failure windows and detached-record race potential.
+[S] Designed T01–T20 future Engine test matrix for same-package multiple virtual users, tags, collisions, process death, kill paths, concurrency, restart, spoofing and payload non-disclosure.
+[S] Test plan: docs/execution/VEYRAVAULT_NOTIFICATION_LIFECYCLE_AND_MULTI_CLONE_ISOLATION_TEST_PLAN_2026-12-02.txt; spec-first commit a077c39a9104e0fb48e3d899f551a75ddc070d84; readback blob bce496ce7307151ff8403eb68e5350cc9f313abc.
+- Status: SOURCE_AUDIT_AND_TEST_DESIGN_COMPLETE; ENGINE_FIX_NOT_IMPLEMENTED; TESTS_NOT_RUN; NOT_VERIFIED. No notification counter connected to Spaces.
