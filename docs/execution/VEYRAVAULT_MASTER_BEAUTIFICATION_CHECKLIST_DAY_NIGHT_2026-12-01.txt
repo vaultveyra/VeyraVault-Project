@@ -2240,3 +2240,16 @@ CQ. SHARED DIALOG VISUAL POLISH — 2026-12-01
 [ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation are not yet evidenced.
 - Status: IMPLEMENTED_NOT_VERIFIED. No page or whole-product visual sign-off is implied.
 - Preserved Clone rename persistence/rollback/refresh, LocationProfileCatalog order and selection mapping, manual coordinate parsing/error behavior; no CloneStore, Clone identity/data, reservation, account/session, Engine, Hook, VPN/network, permission or startup behavior changes.
+
+
+CR. SPACES DESTRUCTIVE CONFIRMATION DIALOG POLISH — 2026-12-01
+[I] MainActivity batch-uninstall selection, clear Clone data, single Clone uninstall and final batch confirmation dialogs now use one shared semantic dialog presenter.
+[I] Presenter applies Day/Night surface, primary title and secondary message text, Persian RTL / English LTR decor direction, 48dp minimum action buttons, neutral cancel styling and error-colored destructive actions.
+[I] The three irreversible-operation warning message expressions were compared between pre-change HEAD 0ffaf770fd77bb77ab651e92fe17ee2b945c7290 and updated source; all three message expressions are identical (lengths 1104, 839 and 760 characters respectively).
+[I] Focused source-contract test added and wired into build-and-audit.yml.
+[S] Specification: docs/execution/VEYRAVAULT_SPACES_CONFIRMATION_DIALOG_POLISH_2026-12-01.txt; spec-first commit f4ad01fc6f40e8b0a2c4d9a1400bea961f155bd5; readback blob 78fd96cd1bda2e779dcd02f3fb61afaafee4eb7.
+[S] MainActivity implementation commit e8c26d75f1a516384766e8ef84f9079923cfb779; source blob c2640bc2a63a6e48bdb0cc468bd1d6b0c30f1e2d.
+[S] Contract commit 1164186244a907df49feaf060ec5856ec53d6d27; workflow wiring commit 332f794525daa450a86d3b7df8d73d8d8c95d8c2.
+[ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font and device/TalkBack checks remain pending.
+- Status: IMPLEMENTED_NOT_VERIFIED. PendingReservations release dialog, fresh Engine absence check and explicit user consent were not modified.
+- Engine queueing, absence checks, Registry removal/retention, batch selection, CloneStore, Clone identity/data, sessions, reservations, Hooks, VPN/network, permissions and main remain unchanged.
