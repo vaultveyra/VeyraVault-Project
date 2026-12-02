@@ -36,6 +36,7 @@ The strict reader rejects malformed JSON, unsupported schema versions, invalid t
 - Stage advancement accepts only one-step forward transitions. Repeating an already completed transition is idempotent.
 - Profile-store stages retain exact package/user selectors and are called in their prior order.
 - Finalization writes the filtered Clone registry, exact retirement tombstone, and `REGISTRY_RETIRED` journal state through one SharedPreferences Editor commit.
+- The final atomic commit also removes the active-launch marker only when its stored packageName and userId exactly match the retiring Clone; a sibling/other-package marker or malformed marker is preserved.
 - `COMPLETE` is committed only after the exact registry row is absent and the exact tombstone is present.
 - A retry after final commit but before callback delivery reads the completed operation and returns success without touching sibling Clone records.
 
@@ -73,7 +74,8 @@ Instrumentation coverage added for:
 - tombstone allocation isolation;
 - corrupt journal fail-closed behavior with registry/journal bytes preserved;
 - skipped/backward stage rejection;
-- repository retry after completion returns success and leaves sibling Clone intact.
+- repository retry after completion returns success and leaves sibling Clone intact;
+- exact active-launch marker is removed while another Clone's marker is preserved.
 
 Added `scripts/test_stage_8_83_clone_cleanup_journal.py` and wired it into `.github/workflows/build-and-audit.yml`.
 
