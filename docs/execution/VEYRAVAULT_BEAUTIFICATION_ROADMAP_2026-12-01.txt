@@ -1090,3 +1090,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Designed future Engine test matrix T01–T20, including same-package multi-Clone identity, tags, hash collision, multi-process lifecycle, kill-path consistency, concurrency, restart, spoofing and content non-disclosure.
 - Test plan: docs/execution/VEYRAVAULT_NOTIFICATION_LIFECYCLE_AND_MULTI_CLONE_ISOLATION_TEST_PLAN_2026-12-02.txt; spec-first commit a077c39a9104e0fb48e3d899f551a75ddc070d84; readback blob bce496ce7307151ff8403eb68e5350cc9f313abc.
 - Status: SOURCE_AUDIT_AND_TEST_DESIGN_COMPLETE; ENGINE_FIX_NOT_IMPLEMENTED; TESTS_NOT_RUN; NOT_VERIFIED. No Spaces counter or active-notification approximation.
+
+
+97A. Controlled Engine notification patch specification — 2026-12-02
+- Record independent, pinned Engine patch architecture before any external dependency changes.
+- Spec: docs/execution/VEYRAVAULT_CONTROLLED_ENGINE_NOTIFICATION_PATCH_SPEC_2026-12-02.txt.
+- Spec commit: 4fe010cc38882f7cf156329117e1d53fd0b3ece3; readback blob: 34ab5376441a0703c467d31a123b0d8398feb3c1.
+- Covers tuple identity/collision detection, tags, lifecycle generations, process references, concurrency, restart reconciliation, trusted metadata-only API and explicit UNKNOWN state.
+- Status: SPEC_RECORDED; implementation NOT STARTED. T01–T20 not run. No UI counter, Engine patch, build or device validation.
