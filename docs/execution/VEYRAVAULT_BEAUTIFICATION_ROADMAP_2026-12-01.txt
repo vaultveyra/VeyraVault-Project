@@ -935,3 +935,7 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Final source commit/blob: 9fda4232c3c0123d9ac7ebdbf5d9f1f4926ba0f8 / 64ed1fedfe182f2fea2b3b5f0d64de92e19595a1.
 - Final contract commit/blob: 8fbb0a8b888e23479c6e98f7b8d974ec126604ac / 41330a95f3a789e561352389c20f5ed7085b576a.
 - Semantic Clear control styling asserted in source contract.
+
+83 CONTRACT ASSERTION ALIGNMENT
+- Contract source assertion now matches the exact source line break in the AND-filter expression.
+- Final contract commit/blob: 9f25cc50993a680bc9bfce037bf79949992ae1ec / 0443e0eddf785a132da81d55ceb1048e5023223c
