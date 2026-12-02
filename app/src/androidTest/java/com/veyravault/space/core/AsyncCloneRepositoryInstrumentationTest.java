@@ -62,6 +62,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
         AtomicReference<AsyncCloneRepository.Result<List<CloneStore.CloneEntry>>> read = new AtomicReference<>();
 
         CloneStore.CloneEntry entry = cloneEntry("com.example.order", 0);
+        TestCloneStoreFixtures.seedClone(context, entry);
+        entry.displayName = "Updated order";
         repository.upsertClone(entry, result -> { write.set(result); done.countDown(); });
         repository.loadClones(result -> { read.set(result); done.countDown(); });
 
@@ -89,7 +91,10 @@ public class AsyncCloneRepositoryInstrumentationTest {
     @Test public void returnedMutableRecordsDoNotMutatePersistedState() throws Exception {
         AsyncCloneRepository repository = new AsyncCloneRepository(context);
         CountDownLatch first = new CountDownLatch(1);
-        repository.upsertClone(cloneEntry("com.example.copy", 1), result -> {
+        CloneStore.CloneEntry copyEntry = cloneEntry("com.example.copy", 1);
+        TestCloneStoreFixtures.seedClone(context, copyEntry);
+        copyEntry.displayName = "Updated copy";
+        repository.upsertClone(copyEntry, result -> {
             assertTrue(result.isSuccess());
             first.countDown();
         });
@@ -295,8 +300,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertNotNull(targetCity);
         assertNotNull(neighborCity);
 
-        assertTrue(CloneStore.upsertClone(context, cloneEntry(targetPackage, targetUser)));
-        assertTrue(CloneStore.upsertClone(context, cloneEntry(neighborPackage, neighborUser)));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, targetUser));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(neighborPackage, neighborUser));
         assertTrue(ProfileDocumentStore.saveGlobalFields(context, globalCity.fields()));
         assertTrue(ProfileDocumentStore.saveCloneFields(
                 context, targetPackage, targetUser, targetCity.fields()));
@@ -411,7 +416,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertNotNull(globalCity);
         assertNotNull(cloneCity);
 
-        assertTrue(CloneStore.upsertClone(context, cloneEntry(clonePackage, cloneUser)));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(clonePackage, cloneUser));
         assertTrue(ProfileDocumentStore.saveGlobalFields(context, globalCity.fields()));
         assertTrue(ProfileDocumentStore.saveCloneFields(
                 context, clonePackage, cloneUser, cloneCity.fields()));
@@ -532,6 +537,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
     @Test public void activeLaunchMarkerRequiresAndReturnsExistingClone() throws Exception {
         AsyncCloneRepository repository = new AsyncCloneRepository(context);
         CloneStore.CloneEntry entry = cloneEntry("com.example.active", 2);
+        TestCloneStoreFixtures.seedClone(context, entry);
+        entry.displayName = "Updated active";
         CountDownLatch saved = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<Boolean>> saveResult = new AtomicReference<>();
         repository.upsertClone(entry, result -> { saveResult.set(result); saved.countDown(); });
@@ -1300,8 +1307,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
         int otherPackageUser = targetUser;
 
         assertTrue(CloneStore.upsertClone(context, cloneEntry(targetPackage, targetUser)));
-        assertTrue(CloneStore.upsertClone(context, cloneEntry(samePackageNeighbor, neighborUser)));
-        assertTrue(CloneStore.upsertClone(context, cloneEntry(otherPackageNeighbor, otherPackageUser)));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(samePackageNeighbor, neighborUser));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(otherPackageNeighbor, otherPackageUser));
 
         ProfileDocument globalDocument = new ProfileDocument();
         assertTrue(globalDocument.put("localeTag", "en-US"));
@@ -1375,7 +1382,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
             throws Exception {
         String packageName = "com.example.notconfirmed";
         int userId = 3;
-        assertTrue(CloneStore.upsertClone(context, cloneEntry(packageName, userId)));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId));
         ProfileDocument document = new ProfileDocument();
         assertTrue(document.put("localeTag", "fr-FR"));
         assertTrue(ProfileDocumentStore.saveCloneDocument(context, packageName, userId, document));
