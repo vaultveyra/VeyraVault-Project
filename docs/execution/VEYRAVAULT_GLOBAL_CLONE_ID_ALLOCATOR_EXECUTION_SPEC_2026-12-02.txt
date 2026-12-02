@@ -609,3 +609,30 @@ Status:
 - DESIGN_CONTRACT_RECORDED; NOT_IMPLEMENTED.
 - The process-local locking assumption and all production writer callsites must be fully audited before code changes.
 - No production source, persisted device data, Engine runtime, CI or user Clone state changed by this design record.
+
+
+31. EXTENDED PRODUCTION PROCESS-TOPOLOGY AND IDENTITY-WRITER AUDIT — 2026-12-02
+
+Read-only source evidence on the PR branch:
+- Main manifest app/src/main/AndroidManifest.xml declares the production Application, provider, activities, aliases and receiver without an explicit android:process attribute. The production components inspected therefore use the package's default host process unless the Engine dynamically creates its own proxy worker processes.
+- The debug-only manifest declares two secondary-process services (:migration_recovery_test and :app_lock_session_probe). These are test harness services, not production Clone creation entrypoints.
+- VaultApp.attachBaseContext invokes Engine.doAttachBaseContext and VaultApp.onCreate invokes Engine.doOnCreate before the default-process-only block. Therefore Engine initialization is attempted in each process in which the host Application is instantiated; this must not be mistaken for CloneStore write authority.
+- VaultApp gates app-lock initialization, legacy profile migration and bulk location-hook reconciliation with ProcessUtils.isMainProcess. ProcessUtils resolves the process name and fails closed when it cannot establish the default package process.
+- CloneStore identity/reservation mutation methods inspected (reserveNextUserId, commitReservedClone, releaseReservationAfterEngineAbsence, saveAll, upsertClone, removeClone) enforce the default host process. reserveNextUserId and commit/release are synchronized methods; saveAll/upsert/remove also synchronize on CloneStore.
+- EngineOperationQueue is a static single-thread executor within one process. It serializes Engine calls in that process only; it is not an inter-process lock. The global allocator must rely on the default-process write boundary for CloneStore mutations and must not claim EngineOperationQueue alone provides cross-process serialization.
+- The production Clone creation screens inspected are AddAppActivity and MainActivity's duplicate action; both delegate to AsyncCloneProvisionRepository.createClone. The coordinator sequence read back is durable reserve -> EngineOperationQueue / Engine.installPackageAsUser -> commitReservedClone with the exact reservation token. Failed or uncertain Engine outcomes retain the reservation unless Engine absence is positively confirmed.
+- MainActivity's rename and per-Clone profile/device metadata actions call AsyncCloneRepository.upsertClone. Its saveAll/upsertClone wrappers delegate to metadata-only CloneStore methods that cannot insert a new identity. Removal delegates through AsyncCloneRepository.removeClone after Engine absence and profile cleanup gates.
+- AsyncCloneLaunchRepository resolves an existing identity from the strict CloneStore registry before calling Engine.launchCloneDetailed; this is a launch path for an existing identity, not a new registry insertion path.
+- ClonePersistenceDatabaseProvider explicitly describes the Room database as opt-in and not called by application startup or CloneStore. LegacyCloneRoomImporter explicitly describes itself as a one-time import into an empty Room database, not wired to startup, CloneStore or normal UI flow. Its insertOrReplaceAll(CloneEntity) calls are confined to that separate migration destination and are not evidence of a second live CloneStore writer. LegacyCloneSnapshotBackup is likewise documented as opt-in and not called by runtime CloneStore flows.
+- The primary AndroidManifest and debug manifest were read back; the source files listed above were fetched at the current branch ref. This is source-level evidence only.
+
+Important boundaries / unresolved audit work:
+- GitHub code-search returned no usable matches for the tested symbols in this connector context; this audit therefore does not claim an exhaustive repository-wide proof that no additional reflective, dynamically dispatched, migration-only, test-only or future external callers exist.
+- The Engine's dynamically created proxy worker process topology is not fully proven by the host manifest alone. Engine initialization occurs in host processes, while CloneStore writes reject non-default host processes. Confirm exact pinned Engine ProxyManifest process declarations and all production callsites before implementing global allocation.
+- EngineOperationQueue is process-local. Any future code path that attempts CloneStore reservation from a non-default process must fail closed; do not broaden mutation permission to worker processes to make Engine inventory calls work.
+- No production source, persisted device data, Engine runtime, Clone identity, profile, account, session or notification data was modified by this audit.
+- No Gradle build, test, emulator, APK or physical-device validation was run. No workflow was dispatched.
+- PR #4 must remain open, Draft and unmerged; do not modify main.
+
+Status:
+PROCESS_TOPOLOGY_AUDIT_PARTIAL_COMPLETE; DEFAULT_PROCESS_WRITE_GUARD_SOURCE_READBACK_CONFIRMED; ROOM_IMPORT_DISTINGUISHED_FROM_RUNTIME_REGISTRY; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; EXHAUSTIVE_CALLSITE_AUDIT_PENDING; NO_TEST_OR_CI_EXECUTION.
