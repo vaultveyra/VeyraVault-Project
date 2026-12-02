@@ -1763,6 +1763,7 @@ def harden_clone_cleanup_semantics(workspace):
     transformed = {
         "remove_user": remove_user,
         "remove_app": remove_app,
+        "create_package": create_package,
         "create_user": create_user,
         "installer": installer,
         "manager": manager,
