@@ -542,3 +542,28 @@ Acceptance:
 - The script has NOT been executed against a real generated build tree. No Gradle build, emulator run, CI run or APK build has been performed on the current head.
 - Evidence level if the new gate passes in CI: generated AIDL Stub/Proxy source shape only. Live Binder runtime remains BLOCKED / NOT_VERIFIED.
 - Status: SPEC_RECORDED; SCRIPT_AND_WORKFLOW_IMPLEMENTED; SOURCE_READBACK_COMPLETE; EXECUTION_NOT_VERIFIED.
+
+29. PRODUCTION CLONE-CREATION ENTRYPOINT AUDIT — 2026-12-02
+
+Scope and evidence:
+- Read back current PR-branch source for AddAppActivity.java, MainActivity.java, AsyncCloneProvisionRepository.java, AsyncCloneLaunchRepository.java, AsyncCloneRepository.java, CloneStore.java and Engine.java.
+- AddAppActivity's Add/Clone action calls the app-scoped AsyncCloneProvisionRepository.createClone(...).
+- MainActivity's duplicate-existing-space action also calls AsyncCloneProvisionRepository.createClone(...).
+- AsyncCloneProvisionRepository.createClone(...) calls AsyncCloneRepository.reserveNextUserId(...) before Engine.installPackageAsUser(...), then commits the exact CloneStore.CloneReservation through commitReservedClone(...). A reservation failure returns before Engine installation.
+- AsyncCloneLaunchRepository loads an existing identity from strict CloneStore registry before Engine.launchCloneDetailed(...). Engine.launchCloneDetailed may reinstall a missing Engine package only for that already-existing registry identity; it is not a new registry Clone creation path.
+- AsyncCloneRepository.allocateNextUserId(...) remains deprecated and returns a package-scoped candidate hint; it does not reserve an ID and must never be used to authorize Engine installation or new registry insertion.
+- CloneStore.saveAll(...) and CloneStore.upsertClone(...) are metadata-only for exact existing identities; generic new-row insertion remains blocked. commitReservedClone(...) is the reservation-token-bound new-row insertion gate.
+- CloneStore.removeClone(...) removes the registry row after Engine-absence and profile-cleanup gates; it does not establish a permanent global tombstone/high-water mark. Consequently the existing allocator can still reuse IDs after confirmed removal and remains package-scoped.
+
+Design conclusion:
+- The normal Add App and Duplicate Clone UI entrypoints currently converge on the same reservation-first provision coordinator.
+- The present reservation is durable and token-bound, but it is not globally unique: CloneStore.reserveNextUserId(...) still considers the package-scoped registry/reservation scope and does not yet atomically union all packages, Engine virtual-user inventory, AccountManager inventory, and a persisted global high-water ledger.
+- Do not bypass the coordinator or widen the current package-scoped reservation by an ad-hoc scan. The global allocator must replace the reservation authority behind the existing coordinator while preserving its token-bound commit/rollback contract.
+- This audit covers the named production UI and repository files read back above. It is not a claim that every possible reflection, test-only, migration, or external integration callsite in the entire repository has been exhaustively proven absent.
+
+Next implementation gates:
+1. Build an explicit source-level callsite inventory for every production direct Engine install and every CloneStore identity insertion.
+2. Specify versioned global ledger schema, durable atomic reservation/high-water semantics, orphan inventory treatment, concurrency/process lock requirements, crash recovery and no-reuse policy.
+3. Add deterministic source-contract and instrumentation tests before replacing package-scoped reservation behavior.
+4. Keep existing Clone IDs unchanged. No migration renumbering, data clearing, Engine uninstall, or destructive repair.
+Status: SOURCE_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; NO_TEST_OR_CI_EXECUTION.
