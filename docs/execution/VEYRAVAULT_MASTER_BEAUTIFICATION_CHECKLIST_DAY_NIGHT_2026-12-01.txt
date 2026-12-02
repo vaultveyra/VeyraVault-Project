@@ -2265,3 +2265,13 @@ CS. PENDING RESERVATION CONFIRMATION VISUAL POLISH — 2026-12-01
 [ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation remain pending.
 - Status: IMPLEMENTED_NOT_VERIFIED. No safety or persistence behavior was changed.
 - No reservation IDs/tokens/journal, CloneStore, registry, Engine APIs/state mapping, clone/session/account/media data, startup reconciliation, VPN/network, permissions, navigation or main-branch changes.
+
+
+CT. SECURITY AND APP-LOCK SCREEN VISUAL CONTRACT AUDIT — 2026-12-01
+[I] Audited SecuritySettingsActivity and SecurityLockActivity. Existing semantic Day/Night page/card/text/action styling, Persian RTL / English LTR via BaseActivity, anti-uninstall touch target, automatic-lock option surfaces, masked numeric PIN input, pattern accessibility description and polite operation status were already present.
+[S] No cosmetic source churn was justified. Added a focused contract test for these visual/accessibility markers and for unchanged credential/security-policy wiring.
+[S] Specification: docs/execution/VEYRAVAULT_SECURITY_APP_LOCK_VISUAL_CONTRACT_AUDIT_2026-12-01.txt; spec-first commit 7af3acb5e8250c575c01cd89bab603188d89cc6b.
+[S] Contract test commit 2c101002c1b2a457c31585101311c948d045d1c8; workflow wiring commit 0b2950a417f749d383605217c56b4d9620468b5d.
+[ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation remain pending.
+- Status: IMPLEMENTED_NOT_VERIFIED (source audit and contract wiring only; no rendered/UI validation claimed).
+- Credential hashing/verification, lockout, timeout policy, Device Admin, credential material, persistence, lifecycle and main branch remain unchanged.
