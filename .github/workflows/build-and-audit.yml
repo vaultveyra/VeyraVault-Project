@@ -358,6 +358,7 @@ jobs:
           script: |
             set -euo pipefail
             ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
+            python3 ../scripts/test_stage_8_54_generated_account_manager_aidl_proxy.py --workspace .
             echo "=== DEBUG APK NATIVE LIBRARIES ==="
             unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E 'lib/.+\\.so' || true
             echo "=== ANDROID TEST APK NATIVE LIBRARIES ==="
