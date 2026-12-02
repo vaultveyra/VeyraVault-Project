@@ -1670,3 +1670,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full cross-store cleanup journal, shortcut retirement, Build/CI/APK/device validation remain pending. No real user Clone/app/account/session/shortcut data was accessed or deleted.
 - PR #4 remains open Draft and unmerged; main untouched. Base SHA vs live main discrepancy remains unresolved. No CI run exists for this head.
 - Status: EXACT_PACKAGE_USER_TOMBSTONE_IMPLEMENTED; ALLOCATOR_GUARDS_ADDED; SAME_PREF_REGISTRY_TOMBSTONE_COMMIT; TESTS_ADDED_NOT_RUN; FULL_CLEANUP_JOURNAL_AND_SHORTCUT_RETIREMENT_PENDING.
+
+
+150. STAGE 8.82 — CLONE CLEANUP SAGA RECOVERY AUDIT AND JOURNAL CONTRACT — 2026-12-02
+- Re-reviewed Stage 8.81 CloneStore tombstone source. Confirmed identityKey, tombstone serializer/parser and allocator prefix use the same literal composite separator; no separator mismatch defect was found.
+- Reconfirmed repository removal order: exact typed ProfileDocument, exact legacy ProfileStore, exact runtime readback, then CloneStore row/tombstone.
+- Confirmed the profile stores treat already-absent exact entries as successful cleanup when their persisted roots remain valid; malformed/unsupported roots fail closed.
+- Identified callback-loss/restart gap: after final registry+tombstone commit but before callback delivery, retry currently sees missing registry row and reports failure because no durable cleanup journal proves completion.
+- Designed schema-versioned per-Clone cleanup journal with UUID, exact packageName+userId, monotonic stages, strict fail-closed parsing, idempotent retry, final atomic commit of registry removal+tombstone+REGISTRY_RETIRED stage, then COMPLETE.
+- Documented crash windows, lock/process constraints, sensitive-data exclusions, exact isolation and fault-injection test matrix.
+- Added docs/STAGE_8_82_CLONE_CLEANUP_SAGA_RECOVERY_AUDIT.md.
+- Design/audit only: no production code changed; tests/build/CI/APK/device execution not performed; no user Clone/profile/account/session/shortcut data accessed or deleted.
+- PR #4 remains open Draft and unmerged; main untouched; PR base SHA vs live main discrepancy remains unresolved. No CI runs for the current branch head.
+- Status: CLEANUP_JOURNAL_CONTRACT_DEFINED; IMPLEMENTATION_PENDING; NO_TEST_EXECUTION.
