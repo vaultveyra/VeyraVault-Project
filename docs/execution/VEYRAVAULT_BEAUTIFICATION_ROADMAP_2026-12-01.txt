@@ -1496,3 +1496,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Durable progress journal is still absent; fail-closed return does not record completed earlier-user cleanup steps or provide crash/restart recovery.
 - No tests/fixtures were created or executed; no runtime, preparation-script, Engine, CloneStore, workflow or migration change; no Build/CI/APK/device execution; no app-private/account/session/credential data access; no deletion/cleanup.
 - Status: STAGE_8_66_COVERAGE_CONCLUSION_CORRECTED; FULL_PACKAGE_UNINSTALL_FAIL_CLOSED_TRANSFORMATION_PRESENT_IN_PREPARATION_SOURCE; FIXTURE_TESTS_DESIGNED_NOT_EXECUTED; DURABLE_PROGRESS_JOURNAL_ABSENT; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+136. STAGE 8.68 — CLEANUP SOURCE FIXTURE PREFLIGHT RESULTS — 2026-12-02
+- Fetched all five cleanup transformation Engine inputs directly from pinned ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 and recorded exact blob SHAs in docs/STAGE_8_68_CLEANUP_SOURCE_FIXTURE_PREFLIGHT_RESULTS.md.
+- Verified all seven cleanup transformation source regex preconditions each match exactly once and all pristine target markers are absent.
+- Checked the full-package failure replacement contract: return precedes both package settings removal and component resolver removal, while successful-path finalization remains present.
+- Checked RemoveUser-before-RemoveApp executor order and the full CreateUser replacement required safety fragments; a drifted CreateUser anchor does not match.
+- Inspected _patch_engine_fragment marker/required-fragment guard for idempotent no-op versus partial-patch failure.
+- Identified further issue: full-package failure transformation returns from a void method and does not provide a typed caller-visible failure outcome; call-site audit required.
+- These were in-memory exact-source pattern/selected replacement-contract checks, NOT execution of the complete preparation function in a filesystem fixture. Full five-file transformation, full-pipeline idempotence, write-failure behavior, Java compilation, runtime tests, Build/CI/APK/device execution remain unperformed.
+- Created docs/STAGE_8_68_CLEANUP_SOURCE_FIXTURE_PREFLIGHT_RESULTS.md; commit 2f1ca2b3a2e647571dcefc99fe03a6874eda14f8.
+- No Engine source, runtime, preparation-script, CloneStore, workflow, schema or migration change; no app-private/account/session/credential data access; no deletion/cleanup.
+- Status: PINNED_SOURCE_REGEX_PRECONDITIONS_MATCHED_EXACTLY_ONCE; SELECTED_REPLACEMENT_CONTRACTS_CHECKED; FULL_PREPARATION_FUNCTION_FIXTURE_NOT_EXECUTED; CALLER_VISIBLE_FAILURE_RESULT_REQUIRES_AUDIT; DURABLE_RECOVERY_JOURNAL_ABSENT; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
