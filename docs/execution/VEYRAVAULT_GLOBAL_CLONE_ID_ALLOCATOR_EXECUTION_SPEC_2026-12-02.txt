@@ -636,3 +636,25 @@ Important boundaries / unresolved audit work:
 
 Status:
 PROCESS_TOPOLOGY_AUDIT_PARTIAL_COMPLETE; DEFAULT_PROCESS_WRITE_GUARD_SOURCE_READBACK_CONFIRMED; ROOM_IMPORT_DISTINGUISHED_FROM_RUNTIME_REGISTRY; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; EXHAUSTIVE_CALLSITE_AUDIT_PENDING; NO_TEST_OR_CI_EXECUTION.
+
+
+32. PINNED ENGINE PROXY AND SERVICE PROCESS TOPOLOGY — 2026-12-02
+
+Pinned immutable source inspected:
+- Repository: ALEX5402/NewBlackbox
+- Commit: 89b59836c66f173756a4ae258cf379a957649820
+- scripts/prepare_workspace.py pins this exact commit and verifies the checkout before preparing build_workspace.
+- Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyManifest.java declares FREE_COUNT = 50 and getProcessName(bPid) returns hostPackage + ":p" + bPid.
+- Bcore/src/main/AndroidManifest.xml declares the SystemCallProvider, ProxyBroadcastReceiver, DaemonService and DaemonInnerService in android:process="@string/black_box_service_name"; the pinned Bcore resource resolves black_box_service_name to ":black".
+- The same pinned Bcore manifest declares proxy activities, services, job services and content providers in the :p0 through :p49 worker process slots. The ProxyManifest naming helper and BProcessManagerService.startProcessLocked(...) source show Engine workers are assigned one of those host-package proxy process names.
+- These :black and :pN processes are distinct from the host application's default process name (the bare applicationId). ProcessUtils.isMainProcess accepts only that exact bare package name; therefore CloneStore's default-process guard rejects Engine service and virtual-app proxy processes.
+- VaultApp still attempts Engine initialization/callback registration in each process where the host Application is instantiated. That behavior does not grant those processes permission to mutate CloneStore identities.
+- EngineOperationQueue remains one executor per process. It is not a global lock across :black, :pN and the default process. CloneStore write safety currently depends on the strict default-process gate, not on that queue.
+
+Evidence boundary:
+- This is a read-only source audit of the pinned Engine source and VeyraVault prepare script. The generated/merged release manifest was not produced or inspected in this turn, so merged-manifest/runtime process behavior remains a build-time verification item.
+- No production source, user data, Engine runtime, Clone/account/session/profile data changed. No build, test, CI, APK or device validation was performed; no workflow dispatched.
+- PR #4 remains open + Draft + unmerged; main remains untouched.
+
+Status:
+PINNED_ENGINE_PROXY_PROCESS_SOURCE_AUDIT_COMPLETE; MERGED_MANIFEST_RUNTIME_CONFIRMATION_PENDING; DEFAULT_PROCESS_ONLY_CLONESTORE_WRITE_BOUNDARY_SOURCE_CONFIRMED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED.
