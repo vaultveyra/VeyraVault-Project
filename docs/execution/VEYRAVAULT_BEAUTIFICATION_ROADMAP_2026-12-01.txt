@@ -1195,3 +1195,10 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 108. CLONESTORE SAFETY TEST REFINEMENT — 2026-12-02
 - Added existing-row invalid-coordinate rejection coverage and positive exact-identity-set saveAll metadata-update coverage; generic insertion/deletion remain rejected. Source commits: 1574d9995f94d1a4d18614f9d7fb1abbaca00e7c, 786023e8f37ac0d0f17fbccd2af603b44ec8e120; contract marker commit 369496874c5be65520e7b2c2ba7eed48986dec6c.
 - Tests not run; source readback only.
+
+
+109. STAGE 8.38 HISTORICAL CI EVIDENCE RECOVERED — 2026-12-02
+- Existing PR CI run 46366329706 at c850986c826d7198e7c1c1a4171bce0c83903344 passed the Stage 8.38 fixture test, prepared the pinned Engine workspace, completed Gradle build, and passed configured Android instrumentation/compatibility steps.
+- Existing run 46668992709 at 36aca1df4794ec0db98ace06333fd42ba41258c7 also passed Stage 8.38 but later failed on an unrelated profile editor contract assertion at line 583.
+- This is historical evidence only. Current head rerun pending; exact generated AIDL/Java readback and dedicated Binder runtime invocation not verified. Global allocator remains not implemented.
+- Full evidence and limits: execution spec section 18, commit c5ea8185b2e08a375a1544ac6372a386f390d035.
