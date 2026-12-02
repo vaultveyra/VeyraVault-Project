@@ -1,0 +1,60 @@
+VEYRAVAULT — WHOLE-PRODUCT SCREEN INVENTORY RECONCILIATION
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: Must remain OPEN + DRAFT + UNMERGED; base main. Never modify main.
+Status: SPEC_RECORDED, then SOURCE_INVENTORY_RECONCILED (documentation audit only).
+
+1. PURPOSE
+Reconcile the master beautification checklist against the exact recursive Git tree at 5e0c8f64941af91a4ee05681459b7a5636ba235d, so no production Activity screen is omitted from the whole-product redesign. This is a coverage and governance task, not a claim that the screens are visually finished.
+
+2. SOURCE INVENTORY EVIDENCE
+Exact recursive Git tree was read from the feature-branch HEAD above; response reported truncated=false.
+The tree contains 20 Java files whose class names end in Activity:
+- 18 concrete production UI Activities:
+  AboutActivity
+  AddAppActivity
+  AppCompatibilityDiagnosticsActivity
+  AppIconNameActivity
+  CloneEnvironmentProfileActivity
+  CloneIdentityDiagnosticsActivity
+  CompatibilityReportActivity
+  DashboardActivity
+  GlobalEnvironmentActivity
+  MainActivity
+  PendingReservationsActivity
+  PermissionsActivity
+  ProfileDocumentEditorActivity
+  SecurityLockActivity
+  SecuritySettingsActivity
+  SetLocationActivity
+  SettingsHubActivity
+  VpnStatusActivity
+- BaseActivity is the shared abstract production Activity foundation, not a separate destination.
+- AppLockLifecycleProbeActivity is under app/src/debug and is debug-only, not a production destination.
+
+3. RECONCILIATION
+The existing master checklist's page groups B1–B3 map the 18 concrete production screens:
+- B1 primary destinations: Dashboard, Spaces/Main, Add, VPN, Settings.
+- B2 detail/security/profile/location destinations: Security Settings, Security Lock, Permissions, Pending Reservations, Global Environment, Global and exact-Clone Profile Editor scopes, CloneEnvironmentProfile compatibility route, Set Location.
+- B3 diagnostics/product information: App Compatibility Diagnostics, Compatibility Report, Clone Identity Diagnostics, About, App Icon & Name.
+BaseActivity is covered by B4 shared app bars/navigation/transient/shared UI and the global visual QA matrix.
+The debug-only probe is excluded from production beautification sign-off; its test/debug UI must not be presented as a production page.
+
+4. AUDIT FINDINGS
+- All 18 concrete production Activity source files are represented in the existing master checklist page inventory.
+- SettingsHubActivity source includes an adaptive appearance RadioGroup that switches vertical at available width <= 300dp or fontScale >= 1.25; this is source evidence only, not screenshot verification.
+- Existing whole-product checklist correctly requires separate Day and Night plus Persian RTL and English LTR verification for every page.
+- No page currently has a complete verified four-way screenshot matrix in the master checklist.
+- Therefore: inventory coverage is reconciled, but whole-product visual completion is NOT achieved and no page is promoted to VERIFIED by this audit.
+
+5. ACCEPTANCE CRITERIA
+- Exact tree readback identifies every concrete production Activity and classifies shared abstract/debug-only Activities separately.
+- Every production Activity maps to an existing page row or explicit shared-surface row in the master checklist.
+- Checklist and roadmap record exact source HEAD and inventory evidence.
+- No page is marked visually complete without Day/Night × Persian/English screenshots, responsive checks and functional preservation evidence.
+- PR #4 remains open, Draft, unmerged, based on main.
+- No application source, runtime, Engine, CloneStore, Clone identity/data, reservation, account/session, credential/token/cookie/media, permission, VPN/network or persisted user data is modified by this documentation-only audit.
+
+6. NEXT EXECUTION SLICE
+Continue with shared transient UI surfaces (dialogs, confirmation prompts, action sheets, popup menus, dropdowns and bottom sheets), because these are cross-screen components and remain unchecked in B4. Inspect the actual source first, record a separate spec before any implementation, and preserve each action/callback and security confirmation contract.
