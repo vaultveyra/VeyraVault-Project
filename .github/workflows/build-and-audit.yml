@@ -101,6 +101,9 @@ jobs:
       - name: Test engine install/launch failure contract
         run: python3 scripts/test_engine_contract.py
 
+      - name: Test Stage 8.70 VeyraVault uninstall postcondition and registry gate
+        run: python3 scripts/test_stage_8_70_uninstall_outcome_contract.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
