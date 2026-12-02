@@ -402,3 +402,41 @@ E. Audit conclusion:
 - After those documentation commits, PR #4 was re-read as open + Draft + unmerged, base main, branch feat/veyra-vault-product-foundation, head 640895a708a9fcb0451c4ef6d6108d6318ee1cd7.
 - At that observed head, GitHub returned no PR workflow runs and no combined status checks. No workflow was dispatched.
 - These are documentation-only commits; no app/Engine source, clone registry, IDs, profiles, accounts, sessions or app data were modified.
+
+
+23. DEDICATED AIDL PROXY / ENGINE BINDER INSTRUMENTATION TEST SPEC — 2026-12-02
+
+Reason:
+- The previous audit established a source-level chain but did not prove AIDL Parcel marshalling or invocation through the generated Proxy. The existing 142-test historical artifact has no dedicated live AccountManager service invocation.
+- AIDL Stub.asInterface normally returns the local interface when queryLocalInterface succeeds. The pinned Engine ServiceManager hosts services in-process, so a plain BAccountManager.getService() call may take the local-interface path and does not by itself prove generated Proxy/Parcel behavior.
+
+Scope:
+- Add one read-only Android instrumentation test in app/src/androidTest/java/com/veyravault/space/core/AccountManagerBinderInventoryInstrumentationTest.java.
+- Require the normal test target Application/VaultApp startup to initialize the pinned Engine. Do not initialize a second Engine instance or change production startup.
+- Obtain the real registered AccountManager Binder through BAccountManager.get().getService().asBinder().
+- Wrap the target Binder in a test-only Binder subclass whose queryLocalInterface remains null and whose onTransact delegates to the target Binder.transact. This forces generated IBAccountManagerService.Stub.asInterface(...) to construct the generated Proxy, exercising the AIDL transaction/Parcel path without modifying the production service.
+- Invoke getKnownAccountUserIds() through that generated Proxy and verify non-null int[]; all IDs non-negative; strictly ascending and unique; repeated calls stable during the test; no account payload is requested.
+- Invoke Engine.getKnownAccountUserIds() through the production facade and verify it matches the Proxy result as an immutable, ascending List<Integer>.
+- Assert service binder alive before the call. Fail the test with a clear diagnostic if Engine, manager, service, interface, binder, generated Stub or result is unavailable or malformed. Do not silently skip: a skip would not prove the integration.
+- The test must not create/delete accounts, alter accounts.conf, install/uninstall virtual packages, mutate CloneStore, reserve/release IDs, or modify any app/user data.
+- Do not assert a particular inventory value; a legitimate first-boot empty AccountManager inventory is allowed. Validate shape and cross-path consistency instead.
+
+Existing complementary fail-closed coverage:
+- Keep scripts/test_stage_8_38_account_manager_id_inventory.py as the deterministic patch-shape/load-state source-contract test. Its fixtures cover missing first-boot file, unreadable/malformed state, invalid IDs/buckets, sorted ID-only output, idempotence and source-drift rejection.
+- The new instrumentation test proves the generated AIDL Proxy transaction and production Engine facade on a real initialized Engine service; it does not replace the patch fixture test.
+- Do not corrupt the live Engine account store to test errors. If a separate runtime RemoteException test is added later, use an isolated fake Binder/service and keep it distinct from live account data.
+
+Acceptance criteria:
+1. Test source compiles against the generated IBAccountManagerService AIDL interface produced by scripts/prepare_workspace.py.
+2. Forced-Proxy test proves queryLocalInterface is not used and invokes the real registered service through generated Proxy transact.
+3. Returned array is non-null, non-negative, strictly increasing (therefore unique), and stable across two read-only calls.
+4. Engine.getKnownAccountUserIds() returns the same IDs in sorted immutable form.
+5. The test leaves CloneStore, Engine accounts, packages, sessions, profiles and app data unchanged.
+6. Historical CI evidence is not substituted for running this test on the current PR head. A current-head CI run and artifact/log readback are required before marking Binder runtime VERIFIED.
+7. PR #4 remains open + Draft + unmerged; main is untouched. No workflow_dispatch without explicit user approval.
+
+Status before implementation:
+- Test specification: APPROVED BY USER'S CONTINUATION REQUEST FOR ENGINEERING WORK; implementation not yet started.
+- Existing source audit: COMPLETE.
+- Generated AIDL Proxy runtime invocation: NOT_VERIFIED.
+- Global monotonic allocator: NOT_IMPLEMENTED / NOT_ACTIVATED.
