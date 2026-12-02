@@ -846,9 +846,9 @@ public class MainActivity extends BaseActivity {
         final boolean hasCustomProfile = cloneProfileConfiguredIdentities.contains(cloneIdentity);
         cell.setContentDescription(fa
                 ? (item.displayName + "؛ فضای " + item.getSpaceNumber()
-                        + (hasCustomProfile ? "؛ پروفایل اختصاصی تنظیم شده" : "؛ استفاده از تنظیمات عمومی"))
+                        + (hasCustomProfile ? "؛ پروفایل اختصاصی تنظیم شده" : "؛ بدون تنظیمات اختصاصی"))
                 : (item.displayName + "; Space " + item.getSpaceNumber()
-                        + (hasCustomProfile ? "; custom profile configured" : "; using global profile")));
+                        + (hasCustomProfile ? "; custom profile configured" : "; no custom profile overrides")));
         cell.setLayoutParams(new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout iconFrame = new FrameLayout(this);
