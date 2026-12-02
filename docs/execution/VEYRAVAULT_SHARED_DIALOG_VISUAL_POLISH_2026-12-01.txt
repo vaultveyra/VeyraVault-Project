@@ -1,0 +1,46 @@
+VEYRAVAULT — SHARED DIALOG VISUAL POLISH (ITEM 88)
+Date: 2026-12-01
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main. Never modify main.
+Status: SPEC_RECORDED
+
+1. PURPOSE
+Polish two audited transient surfaces without changing product behavior:
+A) MainActivity.showRenameDialog(): Clone rename input dialog.
+B) SetLocationActivity.showCitiesDialog(): city selection list and nested manual-coordinate input dialog.
+The goal is a consistent, bilingual, semantic Day/Night presentation with accessible touch targets and robust narrow-width/large-font layout.
+
+2. CURRENT SOURCE EVIDENCE
+At audited head 950b7381a6bf157e6e5c4d08f9b1094fe4925fe9:
+- MainActivity.showRenameDialog uses a default AlertDialog with EditText and standard buttons; hint is bilingual but title uses the rename resource and input/button visual styling is not explicitly semantic.
+- SetLocationActivity.showCitiesDialog uses AlertDialog.setItems for a bilingual city/manual coordinate list. The nested manual-coordinate dialog has English-only title, hint and OK action, and a default EditText.
+- Existing LocationProfileCatalog city ordering and index mapping must remain unchanged.
+
+3. IMPLEMENTATION REQUIREMENTS
+- MainActivity rename dialog: use semantic UiPalette-derived colors/surfaces consistent with the existing app theme; preserve current title resource, current bilingual hint/button labels, single-line input, 48dp minimum input target, initial display name, trim/empty-name behavior, asynchronous repository.upsertClone call, rollback of in-memory displayName on persistence failure, Toast feedback and refresh behavior.
+- SetLocation city list: replace platform-default setItems presentation with a custom row adapter/list surface using semantic UiPalette colors and readable typography; preserve exact names array ordering, manual item at index 0, city order, index-to-city mapping and selection callback behavior. Ensure each row has at least 48dp height and list remains scrollable/responsive.
+- Manual coordinate dialog: localize title, hint and positive/negative actions in Persian and English; apply semantic input/dialog styling and a 48dp minimum target; preserve comma-separated parsing, Double.parseDouble behavior, updateSelectedPoint call, catch behavior and existing localized error Toast.
+- Respect RTL/LTR direction and current Day/Night theme; avoid fixed widths and horizontal overflow. Keep text readable under large font scale.
+- Use only existing project palette/theme APIs after inspecting their exact signatures. Do not invent palette APIs or add a new theme system.
+- Keep Android API compatibility at the project's supported minimum; do not introduce newer framework-only APIs without compatibility guards.
+- Add/extend focused source-contract coverage for the two dialog implementations and preserved behavior.
+
+4. SAFETY / NON-GOALS
+- No changes to CloneStore, clone identity, clone records, user IDs, pending reservations, accounts, credentials, sessions, tokens, cookies, app data, location values, coordinate validation semantics, resolver, persistence ordering, Engine, hooks, VPN/network, permissions, startup or navigation.
+- Do not change the semantics or order of rename persistence, city selection, manual coordinate parsing, or save operations.
+- No global AlertDialog replacement and no Toast conversion.
+- Do not touch PendingReservations release confirmation, CloneEnvironmentProfile reset confirmation, GlobalEnvironment confirmation, or other dialogs in this item.
+- No main branch changes; no merge/rebase/cherry-pick/force-push/branch deletion; keep PR #4 Draft/open/unmerged.
+
+5. ACCEPTANCE CRITERIA
+- Rename dialog is bilingual, theme-semantic, responsive and accessible; all existing save/rollback/error/refresh behavior remains.
+- City picker is bilingual, theme-semantic, scrollable and accessible; exact catalog ordering and index mapping remain.
+- Manual coordinate dialog is fully bilingual and theme-semantic; parsing/update/error behavior remains byte-for-byte equivalent in intent.
+- Focused contract test asserts presentation requirements and critical behavioral invariants.
+- Spec is committed and fetched back before source changes.
+- Final source and docs are fetched from exact branch HEAD; PR #4 state/head is rechecked.
+- Status must remain IMPLEMENTED_NOT_VERIFIED until contract tests actually execute, CI/build passes, rendered Day/Night × Persian/English screenshots, large-font/narrow-width and TalkBack/device checks are evidenced.
+
+6. REQUIRED WORKFLOW
+Spec commit -> fetch/readback -> inspect exact source and APIs -> source implementation -> contract extension -> fetch/readback -> implementation record -> master checklist item CQ -> roadmap item 88 -> exact final HEAD/source/doc readback -> PR status recheck.
