@@ -1371,3 +1371,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit: docs/STAGE_8_58_PROCESS_MANAGER_PID_LIST_MUTUAL_EXCLUSION_GAP.md; document commit 9b6a0844f3dcc0b4d59521c269e3409243c90817.
 - No Engine/ProcessManager/AIDL/AccountManager/CloneStore runtime change; no account/session data access; no tests/build/CI/APK/device execution; no migration or cleanup.
 - Status: PID_LIST_MONITOR_REGIME_INCONSISTENT; EXISTING_SOURCE_AUDIT_MUTUAL_EXCLUSION_GAP_CONFIRMED; RUNTIME_RACE_NOT_REPRODUCED; ACCOUNTMANAGER_TRUSTED_PID_SNAPSHOT_BLOCKED; FIX_NOT_IMPLEMENTED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+127. STAGE 8.59 — PROCESS STATE LOCKING AND LIFECYCLE AUDIT — 2026-12-02
+- Expanded the Stage 8.58 PID-list review to cover both Process Manager state containers: mPidsSelfLocked and mProcessMap, including nested per-UID process maps.
+- Confirmed a second inconsistent monitor regime: map readers findProcessRecord/getPackageProcessAsUser synchronize on mProcessMap, while killPackageAsUser removes map state under mProcessLock only. The existing prepared-workspace composite-key helper synchronizes selected cleanup operations but does not establish a single exclusion contract for all accesses.
+- Clarified preparation pipeline: pristine pinned Engine source has legacy appId-only cleanup; scripts/prepare_workspace.py applies harden_worker_process_map_cleanup() to the ephemeral workspace, adding composite virtual UID + object-identity guarded cleanup. This patch is not an upstream Engine commit.
+- Traced publication lifecycle: ProcessRecord is added to process state before init completes and before app.pid is assigned; ProviderCall/Binder initialization, death-recipient registration, PID assignment and removal can overlap. findProcessByPid returns mutable ProcessRecord rather than an immutable, generation-bound snapshot.
+- Identified broad lock hold boundaries: startProcessLocked performs ProviderCall while holding mProcessLock; kill/death paths perform process termination and notification/filesystem work under broad locks. A universal replacement lock must not accidentally include external IPC or callbacks.
+- Recommended design direction: one short-held canonical process-state monitor for both containers; separately ordered lifecycle serialization; no reverse lock order; snapshots before external work; explicit readiness and process-incarnation token; identity-safe removal and fail-closed caller resolution.
+- Full audit: docs/STAGE_8_59_PROCESS_STATE_LOCKING_AND_LIFECYCLE_AUDIT.md; document commit 16a8e5a37b31ae33998e73a4d9a6b25010970136.
+- No Engine/ProcessManager/AIDL/AccountManager/CloneStore runtime change; no account/session data access; no tests/build/CI/APK/device execution; no migration or cleanup.
+- Status: PID_LIST_MONITOR_REGIME_INCONSISTENT; PROCESS_MAP_MONITOR_REGIME_INCONSISTENT; PROCESS_RECORD_PUBLICATION_NOT_ATOMIC; INCARNATION_TOKEN_MISSING; IMPLEMENTATION_NOT_APPROVED; RUNTIME_VALIDATION_NOT_RUN. PR #4 remains open + Draft + unmerged; main untouched.
