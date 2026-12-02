@@ -1335,3 +1335,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full design: docs/STAGE_8_55_ACCOUNT_MANAGER_TRUSTED_BINDER_SCOPE_DESIGN.md; commit 63da01f7f4be4edc541ce71e98593468515888d9. Execution spec section 37 committed as 184462b9bf918bf4a1e147ddc6249a1e1396f844.
 - No runtime/Engine/AIDL/ProcessManager/AccountManager/CloneStore change; no account data access, tests, build, CI, APK, device validation, migration or workflow dispatch.
 - Status: DESIGN_RECORDED; IMPLEMENTATION_NOT_STARTED; SYNTHETIC_TESTS_NOT_RUN; LEGACY_BUCKETS_PRESERVE_ONLY; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+124. STAGE 8.56 — ACCOUNTMANAGER BINDER ENTRY-POINT AND FACADE TRUST AUDIT — 2026-12-02
+- Audited the complete IBAccountManagerService.aidl Binder surface, BAccountManagerService Stub implementation, fake-framework BAccountManager facade, ServiceManager and BlackBoxSystem registration at pinned Engine commit 89b59836c66f173756a4ae258cf379a957649820.
+- Confirmed BAccountManagerService directly extends IBAccountManagerService.Stub and the Binder interface exposes credential reads/writes, account mutation/enumeration, visibility, token, listener and asynchronous authenticator operations.
+- Facade calls commonly pass BActivityThread.getUserId(), but this is client-side convenience, not server-side authentication. Service entry points must independently capture trusted package + virtual user from the live Binder ProcessRecord.
+- Identified direct service paths that consume numeric userId without trusted scope resolution in the method body, including password/userData/token operations, account mutation, account enumeration, visibility and cross-user copy. getPassword/getUserData only log Binder UID/PID; getAccountsForPackage/getAccountsByTypeForPackage trust target packageName for visibility; getAccountsAsUser/getAccounts are unfiltered at this service layer; getAuthToken uses Bundle KEY_ANDROID_PACKAGE_NAME for custom-token cache identity.
+- Confirmed getCallingPackageName() is only used in selected listing paths; it is not a common Binder entry guard. Session does not carry immutable composite AccountScope or process-incarnation token. updateAppPermission and listener registration methods are empty in this pinned source.
+- Full audit: docs/STAGE_8_56_ACCOUNTMANAGER_BINDER_ENTRYPOINT_AUDIT.md; commit 3eacf034844b54476cf280f1a93b20145dd27fe5.
+- No Engine/runtime/AIDL/ProcessManager/AccountManager/CloneStore changes; no account or credential data access; no tests/build/CI/APK/device execution; no migration. PR #4 remains open + Draft + unmerged; main untouched.
+- Status: BINDER_SURFACE_SOURCE_AUDITED; SERVER_SIDE_TRUSTED_SCOPE_GUARD_INCOMPLETE; COMPOSITE_STORAGE_NOT_IMPLEMENTED; SESSION_SCOPE_PROPAGATION_NOT_IMPLEMENTED; LEGACY_BUCKETS_PRESERVE_ONLY; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER.
