@@ -1458,3 +1458,17 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit: docs/STAGE_8_64_APP_ID_PERSISTENCE_AND_UNINSTALL_FAILURE_SEMANTICS_AUDIT.md; document commit ad022a1b9c956f9480bdfc9dcecbea593f9119b8.
 - No Engine/ProcessManager/PackageManager/Settings/BPackageInstallerService runtime change; no tests/build/CI/APK/device execution; no CloneStore/account/session/credential data access; no migration/cleanup.
 - Status: APPID_PRUNE_BEFORE_PACKAGE_PUBLICATION_CONFIRMED_IN_SOURCE; UNINSTALL_EXECUTOR_FAILURE_IGNORED_BY_CALLER_CONFIRMED_IN_SOURCE; PARTIAL_EXECUTOR_PROGRESS_NOT_REPRESENTED; DURABLE_RECOVERY_PROTOCOL_REQUIRED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+
+133. STAGE 8.65 — EFFECTIVE ENGINE WORKSPACE AND DURABLE RECOVERY PROTOCOL DESIGN — 2026-12-02
+- Reconciled Stage 8.64 pristine pinned Engine findings against the actual VeyraVault ephemeral preparation pipeline in scripts/prepare_workspace.py.
+- Confirmed harden_clone_cleanup_semantics already improves the prepared workspace: safe-root/symlink checks and post-delete verification in RemoveUser/RemoveApp; RemoveUser runs before RemoveApp; per-user and batch caller paths stop before in-memory uninstall commit when cleanup returns non-zero; clear-data failure is propagated.
+- Corrected Stage 8.64 interpretation: its empty-negative-result finding describes pristine pinned source, while the prepared workspace has a partial fail-closed caller patch. This is not a durable transaction: no persistent progress journal, no typed partial result, and a failure after successful data removal can leave metadata retained while data is already gone.
+- The inspected preparation transformation does not itself establish full-package uninstall-loop protection. That path needs a separate exact audit and fixture coverage.
+- No appId reservation/publication hardening transformation was found in the inspected preparation function. The Stage 8.64 appId prune-before-publication source-ordering finding therefore remains a preparation-pipeline gap pending a dedicated transformation and tests.
+- Kept Engine appId (package identity) distinct from virtual userId (Clone identity); Stage 8.36 global virtual-user ID proposal remains separate and unchanged.
+- Designed separate package-identity and per-user uninstall journals, appId reservation/commit/recovery sequence, idempotent uninstall step protocol, typed outcomes and crash/failure test matrices.
+- Full audit/design: docs/STAGE_8_65_EFFECTIVE_ENGINE_WORKSPACE_AND_RECOVERY_PROTOCOL_DESIGN.md; document commit a018a4f4b75466f4a30f12cf71ad001d7105666c.
+- No runtime, preparation-script, workflow, CloneStore, AIDL or Engine source change; no tests/build/CI/APK/device execution; no app-private/account/session/credential data access; no migration/cleanup.
+- Status: PREPARED_UNINSTALL_FAIL_CLOSED_PATCH_CONFIRMED; UNINSTALL_DURABLE_JOURNAL_ABSENT; FULL_PACKAGE_UNINSTALL_PATH_REQUIRES_SEPARATE_AUDIT; APPID_PRUNE_PATCH_NOT_FOUND_IN_PREPARATION_PIPELINE; RECOVERY_PROTOCOL_DESIGNED_ONLY; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
