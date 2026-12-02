@@ -479,3 +479,30 @@ Status:
 - Roadmap commit: a5885fdde003b7696897a1f69542a9f7be3ba30b; blob: 6733d42e67ce8f895848bc2248038317a63a85e3.
 - Both tracker files were read back and confirmed to contain item 112.
 - This synchronization changed documentation only. The new instrumentation test source remains implemented but not compiled or executed.
+
+26. DEBUG WORKSPACE / ENGINE BINDER TEST-ENVIRONMENT CONFLICT — 2026-12-02
+
+A read-only review of the current branch's actual build pipeline found that the forced-Proxy instrumentation test added in section 24 cannot run in the current API-34 x86_64 instrumentation target as written.
+
+Verified facts:
+- scripts/prepare_workspace.py copies the complete repository app/ source tree into build_workspace/app, so androidTest sources are included.
+- The generated build_workspace app Gradle file sets testInstrumentationRunner to androidx.test.runner.AndroidJUnitRunner and includes AndroidX test runner/core/JUnit dependencies.
+- For the CI x86_64 Debug harness, the generated Gradle file declares debugCompileOnly project(':Bcore'), not debugImplementation. The comment explicitly says the Room-only Debug harness must not package the ARM-only virtual Engine or its native libraries into the x86_64 emulator APK.
+- The same workflow builds :app:assembleDebugAndroidTest and runs :app:connectedDebugAndroidTest on API 34.
+- Therefore the Debug instrumentation target is deliberately not a live Engine runtime. The test's assumption that VaultApp has initialized the real Engine and that BAccountManager's registered service is available at runtime is incompatible with this harness. A compile-only Engine dependency does not establish runtime availability.
+- This is a test-environment incompatibility, not evidence that the production Engine Binder chain is broken.
+
+Required correction:
+A. Do not run or retain an instrumentation test that requires the real registered Engine service inside the Room-only x86_64 Debug harness.
+B. Remove the incompatible AccountManagerBinderInventoryInstrumentationTest rather than weakening assertions, silently skipping it, or treating a missing Engine as an empty inventory.
+C. Preserve Stage 8.38 source-contract tests and the read-only Binder-chain source audit. They verify patch shape and source wiring only; do not describe them as live Binder proof.
+D. Record actual generated AIDL Stub/Proxy inspection as a build-time evidence gate after a successful prepared-workspace Gradle build. This can prove code generation and transaction method presence, but not live service invocation.
+E. Keep real Engine Binder invocation explicitly BLOCKED / NOT_VERIFIED until a separate compatible ARM Engine runtime test target or another controlled test harness can load the actual patched Engine and invoke the registered service. Do not change the production ABI, Engine packaging, or CI emulator architecture merely to force this test through.
+F. Do not dispatch CI or alter PR state without the user's explicit approval.
+
+Acceptance/status:
+- The section-24 real-service instrumentation implementation is superseded and must be removed.
+- No production source, Engine runtime, Clone registry, reservation, account, profile, session or user data is changed.
+- Current Debug workflow remains suitable for its existing Room/app-side tests.
+- A successful current-head CI run is still required to establish compilation and existing instrumentation health.
+- Generated AIDL Stub/Proxy source inspection and real Binder invocation are separate evidence levels and must never be conflated.
