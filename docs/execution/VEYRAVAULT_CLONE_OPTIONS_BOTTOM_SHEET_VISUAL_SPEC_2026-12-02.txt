@@ -1,0 +1,93 @@
+VEYRAVAULT — CLONE OPTIONS BOTTOM SHEET VISUAL AND ACCESSIBILITY SPECIFICATION
+Date: 2026-12-02
+Repository: vaultveyra/VeyraVault-Project
+Target branch: feat/veyra-vault-product-foundation
+Target PR: #4 (must remain OPEN, DRAFT, UNMERGED; base main)
+Target source: app/src/main/java/com/veyravault/space/ui/MainActivity.java
+Target method: showCloneConfigBottomSheet(CloneStore.CloneEntry)
+
+1. PURPOSE
+Improve the Clone Options Bottom Sheet so that clone identity, environment/profile actions, routine management actions, and destructive actions are visually distinct and easy to scan. The result must remain lightweight, responsive, accessible, and consistent with VeyraVault's day/night palette and Persian/English layouts.
+
+2. CURRENT BASELINE OBSERVED
+- The sheet currently uses a ScrollView containing one vertical root.
+- The header combines Set Location, clone name/location/device summary, and app icon in one horizontal row.
+- A large vertical gap precedes the Configuration heading.
+- All actions are placed in one GridLayout.
+- Warning actions use an error surface, but stop, clear data, uninstall, and batch uninstall are not semantically separated into distinct groups.
+- Tiles use a fixed 54dp icon surface, 104dp minimum height, and width derived from a computed available width; large font, narrow screens and RTL behavior need explicit validation.
+- Existing click callbacks are wired directly to established routes and operations.
+
+3. REQUIRED DESIGN
+A. Header / clone identity
+- Present app icon, display name, Space number, and concise profile/location summary as a coherent identity header.
+- Keep the header adaptive for narrow width, landscape, large font and RTL/LTR; allow text to wrap without clipping or overlapping the icon/actions.
+- Keep the Set Location action clearly visible, with at least a 48dp touch target, and preserve its exact current destination and pkg/uid extras.
+- Do not infer live GPS, host-device, IP, or runtime state from saved metadata. Existing summary fields remain saved configuration metadata only.
+
+B. Semantic action groups
+- Group routine actions separately from profile/environment and permission actions, and separate potentially disruptive actions into a visually distinct caution/destructive section.
+- Use concise section labels in both Persian and English, preferably existing string resources; add localized resources where necessary rather than introducing scattered hard-coded text.
+- Routine group: Add to Home, Rename, Duplicate.
+- Profile and access group: Device Identity, Clone Environment, Permissions, Set Location (if the layout places it in this group, its callback remains unchanged).
+- Caution group: Stop App, Clear Data, Uninstall, Batch Uninstall.
+- Keep warning/destructive affordances visually clear but not excessively alarmist; do not make Stop App imply confirmed process termination.
+- Do not add, remove, reorder the underlying operations in a way that changes their callback semantics, or introduce new destructive actions.
+
+C. Responsive layout
+- Calculate columns from the actual measured content width and minimum tile width; support one, two or three columns without zero/negative dimensions.
+- Respect display density, window insets and available bottom-sheet height.
+- Preserve vertical scrolling for content that exceeds the viewport; avoid a large fixed blank gap.
+- Use flexible text sizing/line wrapping; do not truncate essential section labels or action labels at common font scales.
+- Maintain consistent spacing, card radius, border, elevation and day/night contrast through UiPalette.
+
+D. Accessibility and localization
+- Every action remains keyboard/focus accessible and has a minimum 48dp interactive target.
+- Content descriptions identify the action and clone/Space context without duplicating excessive visible text.
+- Ensure Persian RTL and English LTR ordering, alignment, icon placement, and reading order are intentional.
+- Verify large-font behavior (at least 1.3x and 1.5x system font scale) and narrow width.
+- Use accessible contrast for normal and warning surfaces in both themes.
+
+4. NON-NEGOTIABLE PRESERVATION
+- Preserve every existing callback route and operation:
+  Add to Home -> ShortcutHelper.addCloneToHome
+  Rename -> showRenameDialog
+  Duplicate -> duplicateCloneWithPreflight
+  Device Identity -> showPerCloneDeviceIdentityDialog
+  Clone Environment -> CloneEnvironmentProfileActivity with pkg and uid
+  Permissions -> PermissionsActivity with pkg and uid
+  Stop App -> EngineOperationQueue.submit(Engine.stopClone(...)) and existing truthful result message
+  Clear Data -> confirmClearCloneData
+  Uninstall -> confirmUninstallClone
+  Batch Uninstall -> showBatchUninstallDialog
+  Set Location -> SetLocationActivity with pkg and uid
+- Do not change CloneStore, Clone IDs, reservations, profiles, accounts, credentials, sessions, tokens, cookies, app data, Engine lifecycle, permissions, VPN/network behavior or persistence.
+- Do not add GPS permission requests, host-device fallback, or any location activation behavior.
+- Do not alter the existing three-indicator contract or present active notification count as unread messages.
+- Do not modify main or merge/close PR #4.
+
+5. IMPLEMENTATION AND VERIFICATION PLAN
+- First record this specification and read it back from the target branch.
+- Before source changes, add/update a focused source-contract test covering action inventory, callback destination preservation, semantic grouping, minimum touch target, adaptive columns, localized headings, and absence of destructive/persistence changes.
+- Wire the contract test into the existing build-and-audit workflow without manually dispatching it.
+- Implement only the visual/layout changes in MainActivity and localized resources if needed.
+- Read back all changed files and inspect the exact feature-branch HEAD.
+- Record implementation status in the master beautification checklist and roadmap.
+- If CI is not automatically run, report that honestly; do not claim tests/build/APK/device validation.
+- Physical-device review remains required for Persian/English, day/night, narrow screen, landscape and large font.
+
+6. ACCEPTANCE CRITERIA
+AC1: Clone identity and saved metadata are clear and never presented as live runtime state.
+AC2: Actions are visibly separated into routine, profile/access, and caution/destructive groups.
+AC3: All ten existing action routes plus Set Location remain present and semantically unchanged.
+AC4: No click listener is dropped, redirected, duplicated, or newly introduced for a destructive action.
+AC5: Responsive columns remain valid at narrow and wide widths; no zero/negative tile width.
+AC6: All action targets are at least 48dp and accessible by focus/navigation.
+AC7: Persian RTL, English LTR, day/night and large-font layouts have explicit contract coverage.
+AC8: Scroll behavior works without a large arbitrary blank gap or clipped actions.
+AC9: No CloneStore/Engine/profile/session/account/app data behavior changes.
+AC10: Status is not marked VERIFIED until source-contract tests, CI, APK build/audit and physical-device visual checks are separately evidenced.
+
+7. STATUS AT SPEC CREATION
+SPEC_RECORDED_PENDING_READBACK.
+No source implementation, test execution, CI run, APK build, or physical-device validation is claimed by this document.
