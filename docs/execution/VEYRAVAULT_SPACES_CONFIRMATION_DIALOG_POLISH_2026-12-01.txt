@@ -2,7 +2,7 @@ VEYRAVAULT — SPACES DESTRUCTIVE CONFIRMATION DIALOG POLISH (ITEM 89)
 Date: 2026-12-01
 Branch: feat/veyra-vault-product-foundation
 PR #4 MUST remain OPEN + DRAFT + UNMERGED; base main.
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 1. PURPOSE
 Apply a consistent semantic Day/Night dialog presentation to the Spaces destructive-operation flow in MainActivity:
@@ -46,3 +46,19 @@ At HEAD 0ffaf770fd77bb77ab651e92fe17ee2b945c7290:
 
 6. REQUIRED WORKFLOW
 Spec commit -> fetch/readback -> source implementation -> focused contract + CI wiring -> spec implementation record -> checklist item CR -> roadmap item 89 -> exact-head readback -> PR status recheck.
+
+
+7. IMPLEMENTATION RECORD
+Status: IMPLEMENTED_NOT_VERIFIED
+- MainActivity.java implementation commit: e8c26d75f1a516384766e8ef84f9079923cfb779; readback blob c2640bc2a63a6e48bdb0cc468bd1d6b0c30f1e2d.
+- Added shared showConfirmationDialog(AlertDialog, boolean) and applied it to the four scoped dialogs only.
+- Contract source: scripts/test_spaces_confirmation_dialog_polish_contract.py; commit 1164186244a907df49feaf060ec5856ec53d6d27.
+- Workflow wiring: .github/workflows/build-and-audit.yml; commit 332f794525daa450a86d3b7df8d73d8d8c95d8c2.
+- Master checklist item CR commit abbae7c36a34f6763875c1613a55de46bea0262c.
+- Beautification roadmap item 89 commit a76c17b4e11bdcc1f59968d3631af51f3be08997.
+- Pre/post source comparison confirms the .setMessage(...) expressions in clear Clone data, single uninstall and batch final confirmation are identical (1104, 839 and 760 source characters).
+- The batch selection listener, selected indices, two-step confirmation, EngineOperationQueue operations, Engine absence checks, Registry removal/retention, failure messages and lifecycle guards were preserved in the inspected source.
+- PendingReservationsActivity was not modified; its releaseReservationAfterEngineAbsence(..., true, ...) and latest Engine ABSENT gate remain present.
+- Files are committed and must be fetched from exact final HEAD. The contract is wired but has NOT been executed in this session; no CI/build result is claimed.
+- Rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation remain pending.
+- No CloneStore/identity/data, sessions, reservations, Engine, Hooks, VPN/network, permissions, navigation or main branch changes.
