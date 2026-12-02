@@ -1,0 +1,78 @@
+VEYRAVAULT PER-CLONE NOTIFICATION SOURCE AUDIT
+Date: 2026-12-02
+Status: INVESTIGATED — exact unread-message count remains BLOCKED
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+Pinned Engine repository: https://github.com/ALEX5402/NewBlackbox
+Pinned Engine commit: 89b59836c66f173756a4ae258cf379a957649820
+Pin contract: scripts/test_stage_8_20_engine_source_pin.py (EXPECTED_REMOTE / EXPECTED_COMMIT)
+
+1. Purpose
+Determine whether the pinned BlackBox engine provides a trustworthy exact unread-message count for an individual virtual Clone identity (packageName + userId), without confusing Android notifications with unread messages.
+
+2. Confirmed engine notification architecture
+At the pinned Engine commit:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/BNotificationManagerService.java owns a process-local Map<String, NotificationRecord> keyed as packageName + "-" + userId.
+- getNotificationRecord(packageName,userId) returns/creates a NotificationRecord under that composite key.
+- enqueueNotificationWithTag obtains the caller ProcessRecord from Binder.getCallingPid() using BProcessManagerService.findProcessByPid(...), derives the package name from that ProcessRecord, receives the virtual userId, computes a host notification ID, adds the ID to that Clone's NotificationRecord.mIds, and posts the notification through the host NotificationManager.
+- cancelNotificationWithTag resolves the caller ProcessRecord and same virtual userId, cancels the corresponding host notification and removes the ID from that Clone's mIds.
+- deletePackageNotification(packageName,userId) cancels IDs recorded for that exact package/user record and removes that record.
+- BNotificationManager in each virtual app process supplies BActivityThread.getUserId() to the notification service. The virtual process therefore carries a userId dimension into notification publication.
+- NotificationRecord stores only channel/group maps and Set<Integer> mIds. It does not retain Notification objects, Notification.number, MessagingStyle messages, extras, title/body, conversation IDs, or unread state.
+- IBNotificationManagerService.aidl has no API to query active notification IDs/counts or unread message counts.
+- The record map is in memory; this source alone does not establish durable/recoverable notification state across Engine process restart.
+
+3. What this proves
+- The pinned Engine does have Clone-scoped notification bookkeeping. It is not correct to say that the Engine has no notification subsystem.
+- The notification bookkeeping distinguishes package + virtual userId, so two clones of the same package can be distinguished at the notification-service boundary.
+- The existing app-facing Engine.java wrapper does not currently expose a read-only count/query for those records.
+- The current service can at most support an active-notification count if a carefully scoped, read-only API is added and validated. It cannot provide an exact unread-message count from its current stored data.
+
+4. What this does NOT prove
+- One active notification is not one unread message. Messaging apps can group multiple messages into one notification, replace notifications, post service/ongoing notifications, cancel notifications when dismissed, or omit notifications while unread messages remain.
+- Notification.number is not currently stored by NotificationRecord and is not universally guaranteed by apps to represent exact unread messages.
+- MessagingStyle extras, notification text, title, or conversation summaries are not a universal or authoritative unread database. Parsing them would be app-specific and potentially incomplete.
+- Android NotificationListenerService would likewise expose notifications, not a universal app-private unread count; it is not a substitute for this contract.
+- The source does not prove support for Telegram, Eitaa, Soroush, Bale, Gap, Instagram, Facebook or any other app's exact unread semantics.
+
+5. Safe engineering conclusion
+- Do not display mIds.size() as an unread-message count. It would be an active-notification count, not a message count.
+- Do not parse notification title/body or infer counts from text.
+- Do not introduce notification-listener permission for this feature.
+- Exact unread badge remains BLOCKED until an app/Engine contract supplies a verified exact count for a specific Clone identity, or an explicitly approved user-facing mode is defined as "active notifications" rather than "unread messages".
+- The current UI remains honest: no invented zero and no inaccurate count.
+- The notification service's package/user-scoped record is a viable integration point for a future separately labeled notification indicator, but not for the requested unread-message indicator.
+
+6. Clone profile independence audit cross-reference
+- Clone provisioning reserves a unique userId per package and commits the exact packageName + userId identity.
+- ProfileDocumentStore and ProfileStore both key Clone profiles by packageName + "#" + userId.
+- No Clone profile is copied or aliased during AsyncCloneProvisionRepository.createClone; absent per-Clone documents resolve as empty overrides, allowing VeyraVault global settings to inherit by field.
+- No duplicate-Clone workflow was found in the current production UI tree. If one is added later, it must allocate a new identity and must not alias mutable profile documents.
+- The bottom-right custom-profile marker remains based only on explicit per-Clone settings; it is not a GPS control/status and global-only values do not illuminate it.
+
+7. Files inspected
+Pinned Engine:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/BNotificationManagerService.java
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/NotificationRecord.java
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/notification/IBNotificationManagerService.aidl
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BNotificationManager.java
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/service/INotificationManagerProxy.java
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BActivityManagerService.java
+
+VeyraVault:
+- app/src/main/java/com/veyravault/space/core/Engine.java
+- app/src/main/java/com/veyravault/space/core/AsyncCloneProvisionRepository.java
+- app/src/main/java/com/veyravault/space/core/ProfileDocumentStore.java
+- app/src/main/java/com/veyravault/space/core/ProfileStore.java
+- app/src/main/java/com/veyravault/space/core/CloneProfileLifecycleCallback.java
+- app/src/main/java/com/veyravault/space/ui/AddAppActivity.java
+- app/src/main/AndroidManifest.xml
+
+8. Verification status
+- Source inspection against exact pinned Engine commit: COMPLETED.
+- Clone/userId notification identity path: SOURCE_CONFIRMED.
+- Active notification count query: NOT_EXPOSED by current AIDL / wrapper.
+- Exact unread message count: NOT_PROVEN / BLOCKED.
+- No Engine source, notification service, AIDL, manifest permission, Clone data, or user notification state was changed in this audit.
+- No tests/build/APK/device run was performed.
