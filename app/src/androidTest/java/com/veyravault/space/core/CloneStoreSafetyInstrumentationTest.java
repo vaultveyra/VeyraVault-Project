@@ -106,6 +106,13 @@ public class CloneStoreSafetyInstrumentationTest {
         assertEquals("Renamed Space One",
                 CloneStore.getClone(context, first.packageName, first.userId).displayName);
 
+        CloneStore.CloneEntry updatedSecond = new CloneStore.CloneEntry();
+        updatedSecond.packageName = second.packageName;
+        updatedSecond.userId = second.userId;
+        updatedSecond.displayName = "Renamed Space Two";
+        assertTrue("saveAll may update metadata when the complete identity set is unchanged",
+                CloneStore.saveAll(context, Arrays.asList(updatedFirst, updatedSecond)));
+
         CloneStore.CloneEntry absent = new CloneStore.CloneEntry();
         absent.packageName = "com.example.unreserved";
         absent.userId = 9;
@@ -116,7 +123,7 @@ public class CloneStoreSafetyInstrumentationTest {
         assertFalse("Generic saveAll must not delete existing identities",
                 CloneStore.saveAll(context, Collections.singletonList(updatedFirst)));
         assertFalse("Generic saveAll must not insert a new identity",
-                CloneStore.saveAll(context, Arrays.asList(updatedFirst, second, absent)));
+                CloneStore.saveAll(context, Arrays.asList(updatedFirst, updatedSecond, absent)));
         assertEquals("Rejected generic mutations must preserve registry bytes",
                 before, prefs.getString(KEY_CLONES, null));
         assertEquals(2, CloneStore.getAll(context).size());
