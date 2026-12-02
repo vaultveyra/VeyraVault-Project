@@ -187,6 +187,9 @@ public class CloneStoreSafetyInstrumentationTest {
             }
         }
         TestCloneStoreFixtures.seedClones(context, allEntries);
+        assertTrue("Active launch marker should be seeded for the neighboring Clone",
+                CloneStore.recordActiveLaunch(context, neighbor));
+        String neighborLaunchMarker = prefs.getString("active_launch_json", null);
 
         CloneStore.CleanupJournalEntry first =
                 CloneStore.beginCloneCleanup(context, target.packageName, target.userId);
@@ -218,6 +221,8 @@ public class CloneStoreSafetyInstrumentationTest {
                 CloneStore.completeCloneCleanup(context, target.packageName, target.userId));
         assertEquals(CloneStore.CleanupStage.COMPLETE,
                 CloneStore.getCloneCleanup(context, target.packageName, target.userId).getStage());
+        assertEquals("A different Clone's active-launch marker must be preserved",
+                neighborLaunchMarker, prefs.getString("active_launch_json", null));
         assertEquals("Retired identity must remain unavailable", 9,
                 CloneStore.nextFreeUserIdForPackage(context, target.packageName));
         assertEquals("packageB may still allocate its next unused identity 7", 7,
@@ -235,6 +240,8 @@ public class CloneStoreSafetyInstrumentationTest {
         sibling.userId = 5;
         sibling.displayName = "Sibling";
         TestCloneStoreFixtures.seedClones(context, target, sibling);
+        assertTrue("Active launch marker should be seeded for the target Clone",
+                CloneStore.recordActiveLaunch(context, target));
 
         AsyncCloneRepository repository = new AsyncCloneRepository(context);
         try {
@@ -249,6 +256,8 @@ public class CloneStoreSafetyInstrumentationTest {
             assertNotNull(first.get());
             assertTrue("First exact cleanup should complete", first.get().isSuccess());
             assertNull(CloneStore.getClone(context, target.packageName, target.userId));
+            assertFalse("The exact target's active-launch marker must be retired with it",
+                    prefs.contains("active_launch_json"));
             assertNotNull("Sibling Clone must remain", CloneStore.getClone(context, sibling.packageName, sibling.userId));
 
             AtomicReference<AsyncCloneRepository.Result<Boolean>> retry =
