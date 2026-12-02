@@ -1,0 +1,37 @@
+VEYRA VAULT — PENDING RESERVATION CONFIRMATION VISUAL POLISH
+Date: 2026-12-01
+Work item: 90
+Status: SPEC_RECORDED
+
+1. Purpose
+Polish the manual pending-Clone-ID reservation release confirmation dialog so it matches the VeyraVault semantic Day/Night design system and Persian/English direction, while retaining the dialog's safety-critical meaning and behavior.
+
+2. Scope
+Only the AlertDialog created by PendingReservationsActivity.confirmAndRelease(CloneStore.CloneReservation). Use UiPalette semantic colors already available in com.veyravault.space.ui.UiPalette. Create the dialog, apply semantic surface/title/message colors, set decor direction to RTL for Persian and LTR for English, and set both action targets to a minimum 48dp height. Cancel remains visually neutral; the confirm-and-recheck action uses the standard accent (not destructive error styling), because it requests a guarded recheck and does not itself uninstall or delete an app.
+
+3. Mandatory invariants
+- Preserve the exact Persian and English title and message strings.
+- Preserve the positive button label and callback behavior.
+- Preserve explicit user consent: no release occurs before the user presses the confirmation action.
+- Preserve EngineOperationQueue execution and the fresh Engine.getCloneInstallState(packageName, userId) query immediately before release.
+- Any result other than Engine.CloneInstallState.ABSENT continues to retain the reservation and show the existing localized feedback.
+- Preserve repository.releaseReservationAfterEngineAbsence(reservation, true, callback), including the explicit true consent argument.
+- Preserve lifecycle guards, refresh behavior, callback ordering, error handling and all existing persistence semantics.
+- Do not change reservation IDs/tokens, journal, CloneStore, registry, Engine APIs/state mapping, startup reconciliation, automatic uninstall, clone/session/account/media data, VPN/network, permissions, navigation or main branch.
+
+4. Visual acceptance criteria
+- Dialog surface uses UiPalette.surface; title uses textPrimary; message uses textSecondary.
+- Dialog decor direction is View.LAYOUT_DIRECTION_RTL when fa is true and LTR otherwise.
+- Positive and negative action buttons have minHeight >= 48dp.
+- Negative action uses muted/neutral semantic text; positive action uses UiPalette.accent.
+- No hard-coded theme-specific colors are introduced.
+- Styling is applied after dialog creation and before it is shown.
+
+5. Contract coverage
+Add a focused Python source-contract test asserting exact bilingual safety copy remains present, create/apply/show styling order, direction, semantic palette roles, 48dp targets, explicit user consent, fresh Engine ABSENT gate, and repository release call with true. Wire it into .github/workflows/build-and-audit.yml.
+
+6. Verification and status policy
+Read back every changed file from the feature branch. Record exact commit/blob identifiers in this spec, checklist and roadmap. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation are evidenced. Never infer rendered correctness from source inspection.
+
+7. Branch governance
+Work only on feat/veyra-vault-product-foundation. Keep PR #4 open, Draft, unmerged, base main. Do not edit main, merge, rebase, force-push, or dispatch workflows manually.
