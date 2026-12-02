@@ -1359,3 +1359,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit: docs/STAGE_8_57_ACCOUNTMANAGER_SERVICE_ACCESS_AND_PROCESS_IDENTITY_AUDIT.md; document commit 1eebff44ebc9d5970698750738fed9f4495aa0db.
 - No Engine/AIDL/ProcessManager/AccountManager/CloneStore runtime change; no account, password, token, session or user data access; no tests/build/CI/APK/device execution; no migration or cleanup.
 - Status: INTERNAL_SERVICE_PATH_MAPPED; SYSTEM_CALL_PROVIDER_NON_EXPORTED_CONFIRMED; PID_PROCESSRECORD_IDENTITY_PATH_MAPPED; SERVER_SIDE_SCOPE_GUARD_NOT_IMPLEMENTED; PROCESS_INCARNATION_GUARD_NOT_IMPLEMENTED; RUNTIME_VALIDATION_NOT_RUN. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+126. STAGE 8.58 — PROCESS MANAGER PID-LIST MUTUAL-EXCLUSION GAP — 2026-12-02
+- Re-reviewed the pinned Engine BProcessManagerService PID-list access inventory against the Stage 8.52/8.53 source audits and synthetic fixtures.
+- Found that startProcessLocked, onProcessDie and killPackageAsUser mutate the ArrayList under mProcessLock only, while findProcessByPid iterates it under the distinct mPidsSelfLocked monitor. killAllByPackageName takes both, but that does not make the other readers/writers mutually exclusive.
+- Confirmed the Stage 8.52/8.53 checks validate expected source fragments and individual monitor placement, but do not prove one common exclusion regime across all PID-list reads and writes. Existing test fixtures mirror that incomplete contract.
+- Classified this as a source-level concurrency defect candidate; no runtime race/crash reproduction is claimed.
+- AccountManager Binder-PID identity capture is blocked from being treated as race-safe until the PID-list synchronization regime and process-incarnation validation are corrected.
+- Recommended design direction: one canonical monitor for every PID-list read/write, re-audit lock order/call sites, return immutable identity snapshots, and add negative plus concurrent stress tests. No runtime fix is included in this stage.
+- Full audit: docs/STAGE_8_58_PROCESS_MANAGER_PID_LIST_MUTUAL_EXCLUSION_GAP.md; document commit 9b6a0844f3dcc0b4d59521c269e3409243c90817.
+- No Engine/ProcessManager/AIDL/AccountManager/CloneStore runtime change; no account/session data access; no tests/build/CI/APK/device execution; no migration or cleanup.
+- Status: PID_LIST_MONITOR_REGIME_INCONSISTENT; EXISTING_SOURCE_AUDIT_MUTUAL_EXCLUSION_GAP_CONFIRMED; RUNTIME_RACE_NOT_REPRODUCED; ACCOUNTMANAGER_TRUSTED_PID_SNAPSHOT_BLOCKED; FIX_NOT_IMPLEMENTED. PR #4 remains open + Draft + unmerged; main untouched.
