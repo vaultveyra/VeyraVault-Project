@@ -2289,3 +2289,15 @@ CU. DASHBOARD QUICK-ACTION TOUCH FEEDBACK POLISH — 2026-12-01
 [ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation remain pending.
 - Status: IMPLEMENTED_NOT_VERIFIED.
 - No Dashboard data, clock/date, profile, counts, VPN/network, security, Engine, navigation destinations, CloneStore, reservation, clone/session/account/media, permissions or main-branch behavior was changed.
+
+
+CV. SPACES INTERACTIVE SURFACE RIPPLE POLISH — 2026-12-02
+[I] Added a shared semantic RippleDrawable helper for the Space header, Clone launch icon frame and Clone options target.
+[I] Radius values are 12dp / 16dp / 14dp respectively; existing outer Space card background and all existing minimum touch targets remain unchanged.
+[S] Existing collapse persistence, async Clone launch, Clone options routing, GMS Engine queue, staged rendering, labels, accessibility descriptions and guards are preserved.
+[S] MainActivity implementation commit e5af04a5c16270d06fffb9fa94af7d15ef71c022; source blob f89ad8e33780b7e29b611599773c3a09a38057e2.
+[S] Contract test commit ecc4149e37ccf32d021c36833c623e2b5ca3ae46; workflow wiring commit a88cc450cb6c690875a291f22efb651b07bce9e7.
+[S] Specification: docs/execution/VEYRAVAULT_SPACES_INTERACTIVE_RIPPLE_POLISH_2026-12-02.txt; spec-first commit 084b3df462cf7e04d31ebc682d38200f968e5e6a.
+[ ] Contract execution, current-head CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation pending.
+- Status: IMPLEMENTED_NOT_VERIFIED.
+- No Space/Clone data, identity, persistence, reservation, Engine/GMS semantics, navigation, permissions, VPN/network, session/account/media or main-branch behavior was changed.
