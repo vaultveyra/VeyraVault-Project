@@ -984,3 +984,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_SHARED_TRANSIENT_SURFACE_AUDIT_2026-12-01.txt; spec-first commit 5e72a046b0c0e0a5209260d2fe3bc28707386818; readback blob 8afc90e6e442a40488113c1a4f3e2685c7b6f203; checklist update 5766ca37fd702603f8da75a5d5b403d64b3ae9f7.
 - Status: TRANSIENT_SURFACE_AUDIT_RECORDED. No production source changed.
 - Next bounded implementation: bilingual, semantic, responsive MainActivity rename and SetLocation city/manual-coordinate dialogs, after a separate implementation spec.
+
+
+88. SHARED DIALOG VISUAL POLISH — 2026-12-01
+- Polish MainActivity Clone rename input with semantic Day/Night surfaces, bilingual text, RTL/LTR and accessible 48dp input target while preserving commit-aware rename/rollback/refresh behavior.
+- Replace SetLocation platform city setItems rows with a semantic custom adapter; preserve manual item index 0, exact LocationProfileCatalog order and index-to-city selection mapping.
+- Localize and theme the manual coordinate dialog; preserve comma splitting, Double.parseDouble, updateSelectedPoint and existing invalid-format feedback.
+- Add focused source-contract coverage and wire it into build-and-audit.yml.
+- Specification: docs/execution/VEYRAVAULT_SHARED_DIALOG_VISUAL_POLISH_2026-12-01.txt; spec-first commit a34ee95fe750b1ebe457e6137141fb0410c2eae4; readback blob af296139d1f1c29756bface0bde0939ec6aec703.
+- Source commits: 36b733ac74a6c09512a9fb55468a22bc9e82c823; bd4edb73c8968b95d0ad870d0e217214fdbb9e5d; 2e2b652aadf39f484705963071bc4b4aa951a3b0. Contract commit beab9c09c5adbbfd01d312d89a96a42ad87c9a8f; workflow wiring commit 15f577a05af0ebd99aa399be46613de0ac273506.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device checks remain pending.
+- No CloneStore/identity/data, reservations, accounts/sessions, Engine/Hook, VPN/network, permissions, startup or main-branch changes.
