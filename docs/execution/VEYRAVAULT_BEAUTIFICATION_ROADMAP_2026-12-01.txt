@@ -1314,3 +1314,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Decision: docs/STAGE_8_43_ACCOUNT_IDENTITY_AND_ALLOCATOR_DECISION.md; commit 3d545bc96bd265d9cef35a5d40023d93bbe73f96.
 - No runtime code, CloneStore allocator, Engine/AIDL, account/session data, tests/build/CI/APK/device state changed. No workflow dispatched.
 - Status: GLOBAL_ALLOCATOR_REJECTED_FOR_THIS_ARCHITECTURE; COMPOSITE_ACCOUNT_SCOPE_DESIGN_ONLY; LEGACY_OWNERSHIP_UNRESOLVED; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER; ACCOUNT_SESSION_ISOLATION_NOT_IMPLEMENTED. PR #4 stays open + Draft + unmerged; main untouched.
+
+
+122. STAGE 8.44 — PINNED ENGINE ACCOUNTMANAGER DIRECT-API AUDIT — 2026-12-02
+- Audited BAccountManagerService, BUserAccounts, BAccount, TokenCache and IBAccountManagerService.aidl at pinned Engine commit 89b59836c66f173756a4ae258cf379a957649820.
+- Confirmed persistent accounts.conf storage is Map<Integer,BUserAccounts>; direct password, userData, persistent authToken and account mutation methods resolve numeric userId only. BAccount/BUserAccounts have no package ownership field.
+- getCallingPackageName() derives package from ProcessRecord but is used only in selected listing methods; getAuthToken() instead uses Bundle KEY_ANDROID_PACKAGE_NAME for its custom-token cache path. Some package-listing service methods accept packageName arguments without service-side ProcessRecord equality validation.
+- Custom TokenCache lookup includes packageName, while persistent authTokens do not; invalidation/password cache eviction omit packageName. Session callbacks retain numeric BUserAccounts state and require composite identity propagation.
+- Package uninstall reloads authenticator metadata but leaves numeric account buckets in place; same-package/userId reuse remains a separate unresolved lifecycle risk.
+- Full audit: docs/STAGE_8_44_ACCOUNT_MANAGER_DIRECT_API_SCOPE_AUDIT.md; commit 9e39853822f83901866e69d59d6d7e89d30d2313.
+- No runtime implementation, account/session data access, tests/build/CI/APK/device execution. PR #4 stays open + Draft + unmerged; main untouched.
+- Status: NUMERIC_ONLY_PERSISTENT_BUCKET_SOURCE_CONFIRMED; DIRECT_CREDENTIAL_SCOPE_NOT_PACKAGE_AWARE; COMPOSITE_SCOPE_NOT_IMPLEMENTED; LEGACY_BUCKETS_PRESERVE_ONLY; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER.
