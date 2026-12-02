@@ -109,6 +109,29 @@ public class CloneStoreSafetyInstrumentationTest {
         assertNull(CloneStore.getClone(context, "com.example.packagea", 7));
     }
 
+    @Test public void staleCreationReservationCannotCommitAfterIdentityIsRetired() throws Exception {
+        CloneStore.CloneReservation reservation =
+                CloneStore.reserveNextUserId(context, "com.example.reserved");
+        assertEquals(0, reservation.getUserId());
+        String tombstone = "{\"schemaVersion\":1,\"identities\":["
+                + "{\"pkg\":\"com.example.reserved\",\"uid\":0}]}";
+        assertTrue(prefs.edit().putString("retired_clone_identities_json", tombstone).commit());
+
+        CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
+        entry.packageName = reservation.getPackageName();
+        entry.userId = reservation.getUserId();
+        entry.displayName = "Must not commit";
+        try {
+            CloneStore.commitReservedClone(context, entry, reservation);
+            fail("A stale reservation must not commit an identity that became retired");
+        } catch (IllegalStateException expected) {
+            assertNotNull(expected);
+        }
+        assertNull(CloneStore.getClone(context, "com.example.reserved", 0));
+        assertEquals("The pending reservation must remain available for explicit recovery",
+                1, CloneStore.readPendingReservationsStrict(context).size());
+    }
+
     @Test public void malformedRetiredIdentityJournalBlocksAllocationWithoutChangingBytes() {
         String malformed = "{not-json";
         assertTrue(prefs.edit().putString("retired_clone_identities_json", malformed).commit());
