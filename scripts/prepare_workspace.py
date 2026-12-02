@@ -1555,7 +1555,7 @@ def harden_clone_cleanup_semantics(workspace):
     create_package = _patch_engine_fragment(
         create_package,
         "VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP",
-        r"        FileUtils\.deleteDir\(BEnvironment\.getAppDir\(ps\.pkg\.packageName\)\);",
+        r"        FileUtils\.deleteDir\(BEnvironment\.getAppDir\(ps\.pkg\.packageName\)\);\n[\s\S]*?        return 0;\n    \}\n\}",
         """        // VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP
         File root = BEnvironment.getVirtualRoot();
         File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);
@@ -1565,7 +1565,45 @@ def harden_clone_cleanup_semantics(workspace):
         FileUtils.deleteDir(appDirectory);
         if (appDirectory.exists()) {
             return -1;
-        }""",
+        }
+
+        FileUtils.mkdirs(appDirectory);
+        FileUtils.mkdirs(BEnvironment.getAppLibDir(ps.pkg.packageName));
+        return 0;
+    }
+
+    /**
+     * Confines package APK directory cleanup to the canonical virtual root.
+     * Symlinked path components and filesystem inspection failures are rejected.
+     */
+    private static boolean isSafeAppDirectory(File root, File directory) {
+        if (root == null || directory == null) return false;
+        try {
+            if (FileUtils.isSymlink(root)) return false;
+            File canonicalRoot = root.getCanonicalFile();
+            File canonicalDirectory = directory.getCanonicalFile();
+            if (!canonicalRoot.isDirectory() || !canonicalRoot.canRead()) return false;
+            String rootPrefix = canonicalRoot.getPath() + File.separator;
+            if (!canonicalDirectory.getPath().startsWith(rootPrefix)) return false;
+            if (FileUtils.isSymlink(directory)) return false;
+
+            File ancestor = directory.getParentFile();
+            while (ancestor != null) {
+                File canonicalAncestor = ancestor.getCanonicalFile();
+                if (FileUtils.isSymlink(ancestor)) return false;
+                if (canonicalAncestor.equals(canonicalRoot)) return true;
+                if (canonicalAncestor.exists()
+                        && (!canonicalAncestor.isDirectory() || !canonicalAncestor.canRead())) {
+                    return false;
+                }
+                ancestor = ancestor.getParentFile();
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+        return false;
+    }
+}""",
         ("File root = BEnvironment.getVirtualRoot();",
          "File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);",
          "isSafeAppDirectory(root, appDirectory)",
