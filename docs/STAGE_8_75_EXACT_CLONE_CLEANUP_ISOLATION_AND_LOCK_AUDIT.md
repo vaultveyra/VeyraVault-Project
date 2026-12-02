@@ -185,6 +185,6 @@ Before implementation, all operations need explicit semantics:
 - Keep ordinary Clone uninstall separate from whole-user deletion.
 - Do not patch lock ordering or DELETING behavior until a disposable full call-graph fixture and typed cleanup outcomes are ready.
 
-No Engine source transformation, Java source patch, tests, Build, CI, APK, emulator or physical-device execution was performed in this stage. No live user Clone data, profiles, accounts, credentials, tokens or sessions were accessed or deleted. PR #4 remains open and Draft; main remains unchanged.
+No Engine source transformation, Java source patch, tests, Build, CI, APK, emulator or physical-device execution was performed in this stage. No live user Clone data, profiles, accounts, credentials, tokens or sessions were accessed or deleted. No write to main was made by this stage. At final verification the main branch endpoint reported head 891f34d6aef19843aa80f0b89826a1755345d958, while the PR #4 API base object still reported 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1; this base-ref discrepancy is recorded rather than treated as synchronized. PR #4 remains open and Draft.
 
 Status: EXACT_CLONE_IDENTITY_RULE_RECORDED; HOST_PROFILE_CLEANUP_ISOLATION_CONFIRMED_IN_SOURCE_AND_EXISTING_TEST; PINNED_SHORTCUT_CLEANUP_GAP_IDENTIFIED; ACCOUNTMANAGER_PACKAGE_OWNERSHIP_CLEANUP_GAP_IDENTIFIED; SHARED_APK_SIBLING_RETENTION_REQUIRED; USER_LOCK_CALL_GRAPH_EXPANDED; NO_RISKY_ENGINE_PATCH_APPLIED.
