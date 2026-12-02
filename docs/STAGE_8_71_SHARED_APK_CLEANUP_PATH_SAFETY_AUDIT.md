@@ -46,7 +46,7 @@ Extended `scripts/test_stage_8_25_engine_cleanup_failure_semantics.py` to assert
 - canonical containment and root/target/ancestor symlink checks exist;
 - path inspection helper rejects ancestors before accepting the canonical root boundary.
 
-The existing fixture suite also checks transformation idempotence and rejects unexpected pinned source drift before partial writes. These tests are configured in the existing workflow, but have not yet been executed for this commit.
+The existing fixture suite also checks transformation idempotence and rejects unexpected pinned source drift before partial writes. A dedicated drift test now covers the RemoveAppExecutor anchor as well as the existing manager-source drift test. These tests are configured in the existing workflow, but have not yet been executed for this commit.
 
 ## 5. Validation boundary
 
