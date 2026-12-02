@@ -1288,6 +1288,9 @@ def harden_worker_proc_directory_cleanup(workspace):
         "FileUtils.isSymlink(ancestor)",
         "canonicalDirectory.getPath().startsWith(rootPrefix)",
         "FileUtils.deleteDir(procDirectory);",
+        "VEYRAVAULT_SAFE_PROC_DIRECTORY_CREATE",
+        "isSafeProcDirectory(root, cmdline)",
+        "FileUtils.writeToFile(record.processName.getBytes(), cmdline);",
     )
     if marker in source:
         if any(fragment not in source for fragment in required):
@@ -1305,6 +1308,16 @@ def harden_worker_proc_directory_cleanup(workspace):
     }"""
     if source.count(remove_fragment) != 1 or source.count(ready_fragment) != 1:
         raise RuntimeError("Pinned Worker proc cleanup methods changed; refusing partial patch")
+
+    create_fragment = """    private static void createProc(ProcessRecord record) {
+        File cmdline = new File(BEnvironment.getProcDir(record.bpid), "cmdline");
+        try {
+            FileUtils.writeToFile(record.processName.getBytes(), cmdline);
+        } catch (IOException ignored) {
+        }
+    }"""
+    if source.count(create_fragment) != 1:
+        raise RuntimeError("Pinned Worker proc creation method changed; refusing partial patch")
 
     helper = """    // VEYRAVAULT_SAFE_PROC_DIRECTORY_CLEANUP
     // Proc cleanup is confined to the virtual root and rejects redirected path components.
@@ -1348,7 +1361,22 @@ def harden_worker_proc_directory_cleanup(workspace):
         }
     }"""
 
-    updated = source.replace(remove_fragment, helper, 1)
+    guarded_create = """    // VEYRAVAULT_SAFE_PROC_DIRECTORY_CREATE
+    private static void createProc(ProcessRecord record) {
+        File root = BEnvironment.getVirtualRoot();
+        File procDirectory = BEnvironment.getProcDir(record.bpid);
+        File cmdline = new File(procDirectory, "cmdline");
+        if (!isSafeProcDirectory(root, cmdline)) {
+            return;
+        }
+        try {
+            FileUtils.writeToFile(record.processName.getBytes(), cmdline);
+        } catch (IOException ignored) {
+        }
+    }"""
+
+    updated = source.replace(create_fragment, guarded_create, 1)
+    updated = updated.replace(remove_fragment, helper, 1)
     updated = updated.replace(
         ready_fragment,
         """    @Override
