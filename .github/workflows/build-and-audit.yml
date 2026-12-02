@@ -104,6 +104,9 @@ jobs:
       - name: Test Stage 8.70 VeyraVault uninstall postcondition and registry gate
         run: python3 scripts/test_stage_8_70_uninstall_outcome_contract.py
 
+      - name: Test Stage 8.81 exact Clone retirement tombstone and allocator isolation
+        run: python3 scripts/test_stage_8_81_clone_retirement_tombstone.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
