@@ -45,3 +45,13 @@ Implementation plan
 3. Extend the existing source contract.
 4. Record implementation evidence in this spec, master checklist and roadmap.
 5. Read back all changed files at exact PR HEAD and re-check PR #4 remains open, Draft, unmerged and based on main.
+
+Implementation record
+- Specification-first commit: dca95ac98e2e7197e12fc99fa0bb9edaad845d56; readback blob: dc41dceeeb97a5229ab7504330da6f7078046e6f.
+- Source commit: 00af59df66e92171c6740b0f6d91128bc22eb6f9; source blob: 20bc5426af6394fbbafd0c30a83d9561461fb837.
+- Contract commit: 5deee9f67e1c6919eb857f1b1ac34464f4012f29; contract blob: 881b65f880fdb61f7d0a0af4f65c5f13491f49d4.
+- The shared profile value-panel helper now disables horizontal scrolling, uses Android's simple line-break strategy and disables hyphenation; the panels retain WRAP_CONTENT height and no truncation.
+- Removed the explicit contentDescription that copied the entire visible value. The TextView's normal text remains accessible.
+- Existing EditText single-line behavior and all value rendering, save/reset and profile logic remain unchanged.
+- Contract extended for wrapping, no truncation, no explicit value-copying description and unchanged single-line editor.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract has not been executed; no CI run, APK build, screenshots, TalkBack or device validation has been performed.
