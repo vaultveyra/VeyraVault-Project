@@ -1306,7 +1306,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         String otherPackageNeighbor = "com.example.neighbor";
         int otherPackageUser = targetUser;
 
-        assertTrue(CloneStore.upsertClone(context, cloneEntry(targetPackage, targetUser)));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, targetUser));
         TestCloneStoreFixtures.seedClone(context, cloneEntry(samePackageNeighbor, neighborUser));
         TestCloneStoreFixtures.seedClone(context, cloneEntry(otherPackageNeighbor, otherPackageUser));
 
@@ -1401,7 +1401,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
             throws Exception {
         String packageName = "com.example.cleanupfailure";
         int userId = 0;
-        assertTrue(CloneStore.upsertClone(context, cloneEntry(packageName, userId)));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId));
 
         ProfileDocument globalDocument = new ProfileDocument();
         assertTrue(globalDocument.put("localeTag", "en-US"));
