@@ -601,14 +601,33 @@ assert 'displaySource(effective.source)' in value_source_rows
 assert 'fa ? "مقدار حل‌شده: " : "Resolved: "' in value_source_rows
 assert 'fa ? "منبع مقدار: " : "Value source: "' in value_source_rows
 assert "TextView sourceText = new TextView(this);" in value_source_rows
-assert "effectiveText.setTextSize(12f);" in value_source_rows
-assert "sourceText.setTextSize(11f);" in value_source_rows
-assert "effectiveText.setTextColor(UiPalette.textSecondary(this));" in value_source_rows
+assert "effectiveText.setTextSize(12.5f);" in value_source_rows
+assert "sourceText.setTextSize(11.5f);" in value_source_rows
+assert "effectiveText.setTextColor(UiPalette.textPrimary(this));" in value_source_rows
 assert "sourceText.setTextColor(UiPalette.textSecondary(this));" in value_source_rows
-assert "effectiveText.setPadding(0, dp(7), 0, dp(3));" in value_source_rows
+assert "styleProfileValuePanel(effectiveText, true);" in value_source_rows
 assert "sourceText.setPadding(0, 0, 0, dp(8));" in value_source_rows
 assert "card.addView(effectiveText);" in value_source_rows
 assert "card.addView(sourceText);" in value_source_rows
+assert "styleProfileValuePanel(effectiveText, true);" in value_source_rows
+assert "styleProfileValuePanel(configuredLayer, false);" in field_card
+assert "private void styleProfileValuePanel(TextView text, boolean emphasized)" in editor
+assert "UiPalette.accentSurface(this)" in editor.split(
+    "private void styleProfileValuePanel(", 1
+)[1].split("private void styleProfileInput", 1)[0]
+assert "UiPalette.surfaceSecondary(this)" in editor.split(
+    "private void styleProfileValuePanel(", 1
+)[1].split("private void styleProfileInput", 1)[0]
+assert "text.setContentDescription(text.getText());" in editor
+assert "Editable value — changes are not saved until you select Save Override." in field_card
+assert "مقدار قابل ویرایش — تغییرات تا انتخاب «ذخیره Override» ذخیره نمی‌شوند." in field_card
+assert "card.addView(editorValueLabel, editorLabelParams);" in field_card
+assert "editorValueLabel.setContentDescription(fa" in field_card
+assert "if (!field.editable || isLocationIdentityField(field.key))" in field_card
+assert field_card.index("if (!field.editable || isLocationIdentityField(field.key))") < field_card.index("TextView editorValueLabel =")
+assert "FIELD_CARDS_PER_BATCH = 4" in editor
+assert "FIELD_RENDER_FRAME_DELAY_MS = 16L" in editor
+
 assert "saveField(field, input, card)" in field_card, "Saving must remain the only Clone override mutation."
 assert "setCloneSafeDefault(field, card)" in field_card, "Explicit Clone Safe Default action must remain intact."
 
@@ -627,7 +646,7 @@ for marker in (
     "input.setMinHeight(dp(48))",
 ):
     assert marker in editor, f"Profile control design token/helper missing: {marker}"
-assert "card.setBackground(editorSurface(UiPalette.surfaceElevated(this)))" in field_card
+assert "card.setBackground(editorSurface(UiPalette.surface(this)))" in field_card
 assert "styleProfileInput(edit)" in field_card
 assert "styleProfileInput(searchInput)" in editor
 assert "styleProfileCheckBox(check)" in field_card
