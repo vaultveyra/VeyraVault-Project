@@ -1346,6 +1346,41 @@ public class MainActivity extends BaseActivity {
                 .show();
     }
 
+    private void showConfirmationDialog(AlertDialog dialog, boolean destructive) {
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
+                    UiPalette.surface(this)));
+            dialog.getWindow().getDecorView().setLayoutDirection(
+                    fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        }
+        TextView title = dialog.findViewById(android.R.id.alertTitle);
+        if (title != null) title.setTextColor(UiPalette.textPrimary(this));
+        TextView message = dialog.findViewById(android.R.id.message);
+        if (message != null) {
+            message.setTextColor(UiPalette.textSecondary(this));
+            message.setLineSpacing(dp(2), 1f);
+        }
+        android.widget.Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (positive != null) {
+            positive.setMinHeight(dp(48));
+            positive.setAllCaps(false);
+            positive.setTextColor(destructive ? UiPalette.error(this) : UiPalette.accent(this));
+        }
+        android.widget.Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if (negative != null) {
+            negative.setMinHeight(dp(48));
+            negative.setAllCaps(false);
+            negative.setTextColor(UiPalette.textSecondary(this));
+        }
+        android.widget.Button neutral = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (neutral != null) {
+            neutral.setMinHeight(dp(48));
+            neutral.setAllCaps(false);
+            neutral.setTextColor(UiPalette.textSecondary(this));
+        }
+    }
+
     private void showBatchUninstallDialog() {
         repository.loadClones(result -> {
             if (isFinishing() || isDestroyed()) return;
@@ -1362,7 +1397,7 @@ public class MainActivity extends BaseActivity {
                 CloneStore.CloneEntry e = all.get(i);
                 labels[i] = e.displayName + " (" + getString(R.string.space_label) + " " + e.getSpaceNumber() + ")";
             }
-            new AlertDialog.Builder(this)
+            AlertDialog dialog = new AlertDialog.Builder(this)
                     .setTitle(getString(R.string.batch_uninstall))
                     .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
                     .setPositiveButton(getString(R.string.uninstall), (d, w) -> {
@@ -1372,7 +1407,8 @@ public class MainActivity extends BaseActivity {
                         confirmBatchUninstall(all, checked, selected);
                     })
                     .setNegativeButton(fa ? "انصراف" : "Cancel", null)
-                    .show();
+                    .create();
+        showConfirmationDialog(dialog, false);
         });
     }
 
@@ -1420,7 +1456,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void confirmClearCloneData(final CloneStore.CloneEntry item) {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(fa ? "پاک‌سازی دائمی داده‌های Clone؟" : "Permanently clear Clone data?")
                 .setMessage(fa
                         ? "این عملیات قابل بازگشت نیست. داده‌های داخلی برنامه، پایگاه‌های داده، تنظیمات، فایل‌های اختصاصی و مسیرهای Android/data و Android/obb برای همین برنامه و همین Space حذف یا بازنشانی می‌شوند. اطلاعات ورود، نشست‌ها و فایل‌های توسعه‌ای ذخیره‌شده در این مسیرها ممکن است از بین بروند. این عملیات APK و رکورد فهرست Clone را حذف نمی‌کند. موتور نبودن پوشه‌های دادهٔ مدیریت‌شده را بررسی می‌کند، اما این بررسی تضمین پاک‌سازی امن و غیرقابل‌بازیابی نیست؛ پیش از ادامه از داده‌های ضروری نسخهٔ پشتیبان مستقل تهیه کنید."
@@ -1441,11 +1477,12 @@ public class MainActivity extends BaseActivity {
                                         Toast.LENGTH_LONG).show();
                             });
                 })
-                .show();
+                .create();
+        showConfirmationDialog(dialog, true);
     }
 
     private void confirmUninstallClone(final CloneStore.CloneEntry item) {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(fa ? "حذف دائمی Clone؟" : "Permanently uninstall this Clone?")
                 .setMessage(fa
                         ? "برنامهٔ مجازی از این Space حذف می‌شود و داده‌های اختصاصی آن، از جمله اطلاعات ورود، نشست‌ها، پایگاه‌های داده و فایل‌های مسیرهای Android/data و Android/obb ممکن است برای همیشه از دست بروند. نبودن پوشه‌های دادهٔ مدیریت‌شده بررسی می‌شود، اما این بررسی تضمین پاک‌سازی امن و غیرقابل‌بازیابی نیست. این عملیات قابل بازگشت نیست؛ پیش از ادامه از اطلاعات ضروری نسخهٔ پشتیبان مستقل تهیه کنید."
@@ -1478,7 +1515,8 @@ public class MainActivity extends BaseActivity {
                                 });
                             });
                 })
-                .show();
+                .create();
+        showConfirmationDialog(dialog, true);
     }
 
     private void confirmBatchUninstall(final List<CloneStore.CloneEntry> all,
@@ -1492,7 +1530,7 @@ public class MainActivity extends BaseActivity {
                     ? entry.packageName : entry.displayName)
                     .append(" — ").append(fa ? "فضای " : "Space ").append(entry.getSpaceNumber());
         }
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(fa ? "تأیید نهایی حذف گروهی" : "Final confirmation for batch uninstall")
                 .setMessage((fa
                         ? ("تعداد " + selectedCount + " کلون انتخاب شده است. حذف برنامه‌ها و داده‌های اختصاصی آن‌ها از جمله ورودها، نشست‌ها، پایگاه‌های داده و فایل‌های مسیرهای Android/data و Android/obb ممکن است دائمی باشد. موتور پوشه‌های دادهٔ مدیریت‌شده را بررسی می‌کند، اما پاک‌سازی امن و غیرقابل‌بازیابی را تضمین نمی‌کند. این عملیات قابل بازگشت نیست.\n\n")
@@ -1504,7 +1542,8 @@ public class MainActivity extends BaseActivity {
                             Toast.LENGTH_SHORT).show();
                     runBatchUninstall(all, checked, 0, new int[]{0, 0, 0});
                 })
-                .show();
+                .create();
+        showConfirmationDialog(dialog, true);
     }
 
     private TextView makePillChip(String text, String bgHex, String fgHex) {
