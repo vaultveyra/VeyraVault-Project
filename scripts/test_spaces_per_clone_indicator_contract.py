@@ -24,7 +24,7 @@ require("cloneProfileConfiguredIdentities.contains(cloneIdentity)" in MAIN,
         "profile marker must be scoped by packageName#userId")
 require("loadCloneProfileConfiguredIdentities(cloneResult.getValue()" in MAIN,
         "profile indicator snapshot must be loaded asynchronously before staged rendering")
-require("custom profile configured" in cell and "using global profile" in cell,
+require("custom profile configured" in cell and "no custom profile overrides" in cell,
         "tile accessibility description must distinguish Clone profile from global fallback")
 
 method_start = REPO.index("public void loadCloneProfileConfiguredIdentities")
