@@ -1472,3 +1472,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit/design: docs/STAGE_8_65_EFFECTIVE_ENGINE_WORKSPACE_AND_RECOVERY_PROTOCOL_DESIGN.md; document commit a018a4f4b75466f4a30f12cf71ad001d7105666c.
 - No runtime, preparation-script, workflow, CloneStore, AIDL or Engine source change; no tests/build/CI/APK/device execution; no app-private/account/session/credential data access; no migration/cleanup.
 - Status: PREPARED_UNINSTALL_FAIL_CLOSED_PATCH_CONFIRMED; UNINSTALL_DURABLE_JOURNAL_ABSENT; FULL_PACKAGE_UNINSTALL_PATH_REQUIRES_SEPARATE_AUDIT; APPID_PRUNE_PATCH_NOT_FOUND_IN_PREPARATION_PIPELINE; RECOVERY_PROTOCOL_DESIGNED_ONLY; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+
+134. STAGE 8.66 — FULL-PACKAGE UNINSTALL FAILURE PATH AUDIT — 2026-12-02
+- Directly inspected pinned BPackageManagerService.uninstallPackage(String) at ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+- Confirmed it loops through per-user uninstall executors, continues after negative results, then unconditionally removes package settings and components. The current prepare_workspace.py harden_clone_cleanup_semantics patch does not target this full-package loop; it only hardens per-user and batch caller paths.
+- Confirmed source-derived failure scenarios: one user's cleanup can fail or partially succeed while the full package identity is still removed after the loop. No runtime reproduction claimed.
+- Specified package-level intent, immutable target-user snapshot, durable per-user step journal, stop-on-failure/recovery-required semantics, final package generation retirement only after all users commit, and typed caller outcomes.
+- Full audit: docs/STAGE_8_66_FULL_PACKAGE_UNINSTALL_FAILURE_PATH_AUDIT.md; document commit be7adfa59b78d0d6866e20348dc4ba4419bfb760.
+- No Engine runtime or prepare_workspace.py changes; no tests/build/CI/APK/device execution; no CloneStore/account/session/credential data access; no migration/cleanup.
+- Status: FULL_PACKAGE_UNINSTALL_UNCONDITIONAL_METADATA_REMOVAL_CONFIRMED_IN_PINNED_SOURCE; CURRENT_PREPARATION_PATCH_DOES_NOT_COVER_FULL_PACKAGE_LOOP; DURABLE_PROGRESS_JOURNAL_REQUIRED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
