@@ -1,0 +1,47 @@
+VEYRAVAULT — PROFILE LONG VALUE READABILITY
+Date: 2026-12-01
+Checklist item: 85
+Status: SPEC_RECORDED
+
+Purpose
+Prevent long profile values, identifiers and network-like strings from forcing horizontal overflow in field cards, while keeping readable wrapping on narrow screens and at larger font scales. Keep accessibility descriptions semantic and avoid copying raw configured values into explicit contentDescription strings.
+
+Audit findings
+- Effective and configured values are rendered in TextViews inside buildFieldCard().
+- The value-panel helper currently assigns the full visible text as an explicit contentDescription, duplicating the value in accessibility metadata.
+- No explicit long-token wrapping policy is configured.
+- The field editor uses a single-line EditText; preserve this input behavior and its native horizontal editing/scrolling.
+
+Requirements
+1. Configure profile value panels to wrap long unbroken tokens within the available width: horizontal scrolling disabled, simple break strategy, hyphenation disabled, and natural WRAP_CONTENT height.
+2. Keep unlimited lines and do not truncate or ellipsize profile values.
+3. Remove explicit contentDescription that copies the complete value text. Allow TextView's normal text accessibility exposure; do not hide values from users navigating the visible field.
+4. Do not include raw profile values in newly authored accessibility labels, status descriptions or diagnostic labels.
+5. Keep effective value, source label and configured-layer panel semantically distinct.
+6. Preserve text selection/copy behavior as currently configured; do not add selection behavior in this item.
+7. Do not change EditText single-line behavior, keyboard type, save/reset controls, validation or field value.
+8. Extend source contract for wrap behavior, no truncation and no value-copying contentDescription.
+9. Keep Day/Night colors semantic through UiPalette.
+
+Safety and non-goals
+- No changes to resolver, registry, CloneStore, persistence, values, field states, validation, Clone/Global precedence, Runtime, Hook, package/user identity, credentials, accounts, sessions, tokens, cookies, permissions, VPN, Engine, navigation or startup.
+- Do not redact or alter the visible profile values.
+- Do not claim values are private from a screen reader: visible TextView text remains accessible normally. The goal is to avoid duplicating raw values into explicit contentDescription metadata.
+- Do not add truncation, masking, shortening, copy buttons or value transformations.
+- Preserve the four-cards-per-16ms lazy renderer.
+
+Acceptance criteria
+- Effective and configured value panels wrap long unbroken values without horizontal scrolling.
+- Text remains fully available; no maxLines or ellipsize truncation is introduced.
+- Explicit contentDescription no longer duplicates the full panel text.
+- Existing visible text and value formatting remain unchanged.
+- Single-line editable input remains unchanged.
+- Contract assertions cover the helper behavior and the absence of value-copying description.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered screenshots and accessibility/device validation.
+
+Implementation plan
+1. Commit and read back this specification before source changes.
+2. Update only the shared profile value-panel presentation helper.
+3. Extend the existing source contract.
+4. Record implementation evidence in this spec, master checklist and roadmap.
+5. Read back all changed files at exact PR HEAD and re-check PR #4 remains open, Draft, unmerged and based on main.
