@@ -63,8 +63,10 @@ require("Math.max(1" in helper and "Math.min(3" in helper,
         "action grid must support one to three columns")
 require("minimumActionTileWidth" in helper,
         "responsive columns must use a minimum tile width")
-require("setMinimumHeight(dp(48))" in MAIN[MAIN.index("private void makeSheetActionBtn"):],
-        "every action tile must keep a 48dp minimum touch height")
+require("wrap.setMinimumHeight(dp(112))" in MAIN[MAIN.index("private View makeSheetActionBtn"):],
+        "every action tile must keep a comfortable minimum height")
+require("wrap.setMinimumWidth(dp(48))" in MAIN[MAIN.index("private View makeSheetActionBtn"):],
+        "every action tile must retain at least a 48dp minimum width")
 
 for name in ("clone_options_management", "clone_options_profile_access", "clone_options_caution"):
     require(re.search(r'<string name="' + name + r'">[^<]+</string>', STRINGS_FA) is not None,
