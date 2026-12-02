@@ -1154,3 +1154,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Pinned Bcore has a separate Engine server process and :p0..:p15 workers. Current CloneStore mutation flows are in the default host process; virtual workers route registry authorization reads through ProfileRuntimeProvider. Add a fail-closed default-process guard; do not describe Java synchronized as a cross-process lock.
 - Audit report: docs/execution/VEYRAVAULT_GLOBAL_CLONE_ID_ALLOCATOR_PHASE2_CALLSITE_PROCESS_AUDIT_2026-12-02.txt; commit f43a9c6d032a7cbb32a18a21c7e4e6cd7dc00139.
 - Audit remains PARTIAL because unchanged base-branch files were not exhaustively enumerated and generated merged manifests were not read back. Implementation NOT STARTED; tests NOT RUN; CI/build/APK/device validation NOT CONFIRMED. No production source or existing Clone/account/session data changed.
+
+
+103. GLOBAL CLONE ID ALLOCATOR — COMPLETE BASE-MAIN CALL-SITE INVENTORY — 2026-12-02
+- Complete recursive main tree at PR base scanned: 45 Java/Kotlin/XML/Gradle/Python source/config files; tree not truncated. All Java sources and relevant scripts scanned for CloneStore/allocation mutation APIs.
+- Base-main bypasses identified in AddAppActivity.cloneSingleApp and MainActivity duplicate: package-scoped candidate -> Engine install -> generic upsert. Existing-row updates in MainActivity, PermissionsActivity and SetLocationActivity must remain functional; removeClone's saveAll subset-removal must remain supported.
+- Feature branch has already migrated all three user-facing creation routes (AddApp single/batch and MainActivity duplicate) to durable reservation -> Engine install -> exact token-bound commit.
+- Generic CloneStore/AsyncCloneRepository upsert/save APIs remain insertion-capable and require guards. Spec updated in commit 4cb00f2598e60e1cbc9e1ef6b05e072c9683940a (blob 6378d98a477ebb305c38cf124ab84db058b7e366). Phase 2 audit completion report commit e4d9c71d9476c96eb527d529c5eeb40cb39f5fa6.
+- Status: source/call-site audit complete; inspect strict Engine inventory methods, ProcessUtils and test fixture setup before implementation. Implementation NOT STARTED; tests not run; CI/build/APK/device validation not confirmed.
