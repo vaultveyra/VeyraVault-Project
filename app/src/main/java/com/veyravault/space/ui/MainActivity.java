@@ -364,6 +364,18 @@ public class MainActivity extends BaseActivity {
         return surface;
     }
 
+
+    private android.graphics.drawable.Drawable createSpacesInteractionRipple(int cornerRadiusDp) {
+        android.graphics.drawable.GradientDrawable mask =
+                new android.graphics.drawable.GradientDrawable();
+        mask.setColor(android.graphics.Color.WHITE);
+        mask.setCornerRadius(dp(cornerRadiusDp));
+        return new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(UiPalette.accentSurface(this)),
+                new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),
+                mask);
+    }
+
     private android.graphics.drawable.GradientDrawable spaceCardBackground() {
         android.graphics.drawable.GradientDrawable surface =
                 new android.graphics.drawable.GradientDrawable();
@@ -734,6 +746,7 @@ public class MainActivity extends BaseActivity {
         header.addView(spaceTitle, spaceTitleLp);
 
         header.setMinimumHeight(dp(48));
+        header.setBackground(createSpacesInteractionRipple(12));
         header.setFocusable(true);
         header.setContentDescription(fa
                 ? ("فضای " + spaceNum + "؛ برای " + (collapsed ? "باز کردن" : "بستن") + " لمس کنید")
@@ -826,6 +839,7 @@ public class MainActivity extends BaseActivity {
         cell.setLayoutParams(new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout iconFrame = new FrameLayout(this);
+        iconFrame.setBackground(createSpacesInteractionRipple(16));
         ImageView iconIv = new ImageView(this);
         AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);
         iconIv.setContentDescription(fa
@@ -874,6 +888,7 @@ public class MainActivity extends BaseActivity {
         labelRow.setPadding(0, dp(4), 0, 0);
 
         FrameLayout overflowTarget = new FrameLayout(this);
+        overflowTarget.setBackground(createSpacesInteractionRipple(14));
         overflowTarget.setMinimumWidth(dp(48));
         overflowTarget.setMinimumHeight(dp(48));
         overflowTarget.setFocusable(true);
