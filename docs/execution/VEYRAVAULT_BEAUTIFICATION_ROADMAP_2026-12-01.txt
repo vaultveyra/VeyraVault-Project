@@ -1302,3 +1302,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Completed bounded header refinement after DOC-FIRST spec amendment: saved location/device identity are explicitly labelled as saved metadata; app name and summaries wrap naturally at narrow/large-font layouts.
 - Existing action callbacks, semantic groups, Set Location pkg/uid extras and truthful Stop App status were preserved by source readback.
 - Official Python contract and exact-head CI/build/emulator/APK/physical-device validation remain pending. No runtime, CloneStore, Engine, profile, account/session or user data changes.
+
+
+121. STAGE 8.43 — ACCOUNT IDENTITY / CLONE ID ALLOCATION DECISION — 2026-12-02
+- Resolved the conflict between earlier global-ID allocator proposals and Stage 8.42's explicit product invariant.
+- Preserve numeric userId = Space ID + 1 and package-scoped CloneStore allocation; different packages may share one userId when they intentionally occupy the same Space.
+- Global monotonic virtual-user allocation/high-water ledger is NOT approved for this architecture; earlier Stage 8.36 / allocator-spec sections 30 and 34 remain historical only where conflicting.
+- AccountManager target is trusted (virtualPackageName, virtualUserId) storage identity across every direct credential/token/cache/permission/listener/callback path, with identity derived from authenticated Binder/ProcessRecord—not caller-supplied Bundle data.
+- Ambiguous legacy accounts.conf buckets remain byte-for-byte untouched; no automatic migration or attribution.
+- Added a separate blocker: same-package + same-userId reuse after Clone removal may encounter old Engine account records; composite scoping alone does not solve this lifecycle case.
+- Decision: docs/STAGE_8_43_ACCOUNT_IDENTITY_AND_ALLOCATOR_DECISION.md; commit 3d545bc96bd265d9cef35a5d40023d93bbe73f96.
+- No runtime code, CloneStore allocator, Engine/AIDL, account/session data, tests/build/CI/APK/device state changed. No workflow dispatched.
+- Status: GLOBAL_ALLOCATOR_REJECTED_FOR_THIS_ARCHITECTURE; COMPOSITE_ACCOUNT_SCOPE_DESIGN_ONLY; LEGACY_OWNERSHIP_UNRESOLVED; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER; ACCOUNT_SESSION_ISOLATION_NOT_IMPLEMENTED. PR #4 stays open + Draft + unmerged; main untouched.
