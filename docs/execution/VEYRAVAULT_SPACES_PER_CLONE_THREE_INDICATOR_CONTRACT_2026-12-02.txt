@@ -95,7 +95,7 @@ K. Spec-first, source readback, contract execution, CI/build, screenshots and ph
 
 10. Lifecycle and same-package isolation audit — 2026-12-02
 - Test plan: docs/execution/VEYRAVAULT_NOTIFICATION_LIFECYCLE_AND_MULTI_CLONE_ISOLATION_TEST_PLAN_2026-12-02.txt; spec-first commit a077c39a9104e0fb48e3d899f551a75ddc070d84; readback blob bce496ce7307151ff8403eb68e5350cc9f313abc.
-- Confirmed lifecycle asymmetry: onProcessDie always clears package/user notifications per dead process, while inspected killPackageAsUser and killAllByPackageName methods do not invoke the same cleanup.
+- Confirmed: onProcessDie always clears package/user notifications per dead process. Explicit kill methods do not call cleanup directly; they rely on Process.killProcess and the linked Binder death recipient to invoke onProcessDie asynchronously, so callback timing/completeness requires tests.
 - Cleanup iterates mIds/channel/group collections without matching collection synchronization; concurrent enqueue/cancel can race cleanup. Enqueue-before-notify and cancel-before-record-removal failure windows can leave uncertain bookkeeping.
 - Deterministic host-ID ambiguity exists for same package: userId=1/id=23 and userId=12/id=3 concatenate identically. Tag is omitted and hashCode is only 32-bit.
 - T01–T20 tests designed; NOT RUN. No Engine fix, AIDL/API/UI change, or Spaces counter. Exact unread remains BLOCKED.
