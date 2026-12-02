@@ -29,7 +29,6 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    repo_root = Path(__file__).resolve().parents[1]
     workspace = Path(args.workspace)
     if not workspace.is_absolute():
         workspace = Path.cwd() / workspace
@@ -47,7 +46,7 @@ def main() -> int:
 
     source = matches[0].read_text(encoding="utf-8")
     require(
-        re.search(r"int\\s*\\[\\]\\s+" + METHOD + r"\\s*\\(", source) is not None,
+        re.search(r"int\s*\[\]\s+" + METHOD + r"\s*\(", source) is not None,
         "Generated AIDL interface does not expose int[] getKnownAccountUserIds()",
     )
 
@@ -61,7 +60,7 @@ def main() -> int:
     transaction = "TRANSACTION_" + METHOD
     require(transaction in stub, "Generated Stub transaction constant is missing")
     require(
-        re.search(r"case\\s+" + transaction + r"\\s*:", stub) is not None,
+        re.search(r"case\s+" + transaction + r"\s*:", stub) is not None,
         "Generated Stub onTransact does not dispatch the inventory transaction",
     )
     require(
@@ -73,7 +72,7 @@ def main() -> int:
     require(proxy_method_start >= 0, "Generated Proxy inventory method is missing")
     proxy_method = proxy[proxy_method_start:]
     require(
-        re.search(r"mRemote\\.transact\\s*\\(\\s*Stub\\." + transaction, proxy_method) is not None,
+        re.search(r"mRemote\.transact\s*\(\s*Stub\." + transaction, proxy_method) is not None,
         "Generated Proxy does not transact the inventory method",
     )
     require(
