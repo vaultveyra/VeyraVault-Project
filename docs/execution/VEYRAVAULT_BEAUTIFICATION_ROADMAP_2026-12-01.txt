@@ -1656,3 +1656,17 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Design only: no production code patch, test execution, Gradle build, CI, APK, emulator or device test. No real Clone/shortcut/account/session data accessed or deleted.
 - PR #4 remains open, Draft, unmerged; no main changes. The PR base SHA vs live main ref discrepancy remains unresolved.
 - Status: EXACT_ID_REUSE_GAP_FOUND_IN_SOURCE; MULTI_STORE_DELETE_IS_SAGA; DURABLE_TOMBSTONE_DESIGN_RECORDED; IMPLEMENTATION_BLOCKED_ON_LEGACY_ID_COMPATIBILITY_DECISION.
+
+
+149. STAGE 8.81 — EXACT CLONE RETIREMENT TOMBSTONE IMPLEMENTATION — 2026-12-02
+- Added a separate schema-versioned `retired_clone_identities_json` preference key; no existing Clone registry or pending-reservation key/schema was changed.
+- Tombstones store typed packageName + userId; strict schema/type/range/duplicate parsing fails closed on corruption or unsupported versions.
+- Exact CloneStore removal now commits the filtered Clone registry and exact composite-identity tombstone in one SharedPreferences Editor commit.
+- Both reserveNextUserId and nextFreeUserIdForPackage exclude tombstoned numeric IDs only for the matching package. packageA#7 does not block packageB#7.
+- commitReservedClone rejects stale reservations for retired identities; upsertClone and saveAll reject writes that conflict with tombstones.
+- Added instrumentation cases for package-scoped reuse isolation, stale reservation commit rejection, and corrupt tombstone fail-closed behavior.
+- Added scripts/test_stage_8_81_clone_retirement_tombstone.py and wired it into build-and-audit.yml. Static and instrumentation tests were added but not executed.
+- Compatibility boundary: devices with no tombstone key start with an empty set; historical deleted identities cannot be reconstructed, and no existing Clone is renumbered or altered.
+- Full cross-store cleanup journal, shortcut retirement, Build/CI/APK/device validation remain pending. No real user Clone/app/account/session/shortcut data was accessed or deleted.
+- PR #4 remains open Draft and unmerged; main untouched. Base SHA vs live main discrepancy remains unresolved. No CI run exists for this head.
+- Status: EXACT_PACKAGE_USER_TOMBSTONE_IMPLEMENTED; ALLOCATOR_GUARDS_ADDED; SAME_PREF_REGISTRY_TOMBSTONE_COMMIT; TESTS_ADDED_NOT_RUN; FULL_CLEANUP_JOURNAL_AND_SHORTCUT_RETIREMENT_PENDING.
