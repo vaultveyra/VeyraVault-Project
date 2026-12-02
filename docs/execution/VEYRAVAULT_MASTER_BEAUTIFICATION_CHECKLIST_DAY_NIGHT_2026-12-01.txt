@@ -2354,3 +2354,10 @@ CZ-2 — Controlled Engine notification patch specification (2026-12-02)
 [S] Covers collision-detecting tuple identity including tag, lifecycle/generation consistency, multi-process cleanup, restart reconciliation, authenticated Clone-scoped metadata-only snapshots and UNKNOWN failure semantics.
 [S] Explicit acceptance gates G1–G12; unread-message semantics remain distinct from active notification identity counts.
 - Status: SPEC_RECORDED; IMPLEMENTATION_NOT_STARTED; T01–T20_NOT_RUN; ENGINE_BUILD/CI/APK/DEVICE_NOT_RUN. No Spaces notification counter connected.
+
+
+CZ-3 — NewBlackbox controlled patch intake (2026-12-02)
+[S] Read-only audit of upstream repository permissions and pinned source metadata completed.
+[S] Intake report: docs/execution/VEYRAVAULT_NEWBLACKBOX_P0_CONTROLLED_PATCH_INTAKE_AUDIT_2026-12-02.txt; commit 0b20e9e318139c8d6a0120c808a3e7c60d5b00ef; readback blob 92b649a3a016b978bf31c0aae790e92cd235a582.
+[S] Identified read-only upstream permissions (pull=true, push=false), no available fork action, Apache-2.0 top-level license and README/toolchain mismatch (JDK17 vs Java21; SDK34+ vs compileSdk35).
+- Status: P0_BLOCKED; no fork, baseline build, Engine patch, dependency change or tests. Await project-controlled fork authorization.
