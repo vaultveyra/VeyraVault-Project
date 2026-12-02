@@ -1,0 +1,54 @@
+VEYRAVAULT — SET LOCATION MANUAL COORDINATE DIALOG POLISH SPECIFICATION
+Date: 2026-12-02
+Target: app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java
+Target method: showCitiesDialog(), manual coordinate branch
+
+1. PURPOSE
+Polish the manual coordinate entry dialog used by Set Location. Improve clarity, numeric keyboard behavior, RTL/LTR presentation, focus/accessibility, and responsive scrolling without changing coordinate semantics or saving behavior.
+
+2. CURRENT BASELINE
+- City selection dialog is already custom-styled for UiPalette and RTL/LTR.
+- First list item opens a single-line comma-separated coordinate input, e.g. "1.3588, 103.8742".
+- Current dialog uses a single EditText with no explicit numeric inputType or LTR direction; it parses two comma-separated doubles on confirmation.
+- updateSelectedPoint already rejects NaN, infinity, latitude outside [-90,90], and longitude outside [-180,180].
+- The dialog does not persist data itself; selection updates the pending point and enables the existing Save button only when both profile snapshots are loaded.
+
+3. REQUIRED VISUAL/ACCESSIBILITY CHANGES
+- Keep the existing single-field comma-separated input format to avoid breaking user expectations or parsing behavior.
+- Add a concise explanatory label for Latitude, Longitude and a concrete example in both Persian and English.
+- Keep the coordinate value itself LTR regardless of app language, and use a decimal/signed numeric keyboard where supported.
+- Preserve the existing comma-separated parsing and call updateSelectedPoint(lat,lng) exactly once after successful parsing.
+- Ensure input field and dialog buttons have comfortable minimum 48dp touch targets.
+- Use UiPalette semantic colors for surface, text, hint, border/accent, and buttons.
+- Make the dialog body scrollable on short screens and large font scales; no fixed oversized height.
+- Preserve focus behavior and allow keyboard entry without auto-triggering location or requesting GPS permissions.
+- Keep invalid-input feedback and coordinate range validation unchanged.
+- Preserve city selection list, selected point, pending Save semantics, async profile loading gates, and all navigation.
+
+4. NON-NEGOTIABLE PRESERVATION
+- No changes to CloneStore, Clone profile/global profile resolution, persistence, Engine, permissions, GPS/location activation, host-device fallback, network/VPN, accounts, sessions, tokens, cookies, media or Clone identity.
+- Do not alter the accepted comma-separated input format.
+- Do not change the geographic range checks in updateSelectedPoint.
+- Do not save until the user uses the existing Save action.
+- Do not modify main or merge/close PR #4.
+
+5. TEST PLAN
+- Add focused source-contract coverage for LTR coordinate input in both app languages, numeric signed decimal input, localized helper text, 48dp target, scrollable content, preserved parser and updateSelectedPoint call, and no new permission/GPS behavior.
+- Wire the test into build-and-audit.yml; do not manually dispatch workflow.
+- Read back all changed source/resources/test/workflow files.
+- Physical validation required for Persian RTL, English LTR, day/night, short screen, large font and keyboard display.
+- Contract execution, CI/build, APK and device results must be reported separately.
+
+6. ACCEPTANCE CRITERIA
+AC1: Existing "latitude, longitude" comma-separated format remains accepted.
+AC2: Numeric keyboard requests signed decimal input where supported.
+AC3: Coordinate text entry remains LTR in Persian and English.
+AC4: Localized guidance clearly explains ordering and gives an example.
+AC5: Input and actions retain minimum 48dp targets.
+AC6: Dialog content is scrollable and adapts to short screens/large fonts.
+AC7: Existing geographic validation and pending-save semantics remain unchanged.
+AC8: No GPS permission, activation, host location fallback, or data/persistence change.
+AC9: Status is not VERIFIED until contract, CI/build, APK and physical visual checks are separately evidenced.
+
+7. STATUS
+SPEC_RECORDED_PENDING_READBACK. No source implementation, test execution, CI, APK or device validation claimed.
