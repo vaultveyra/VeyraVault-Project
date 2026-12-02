@@ -1243,3 +1243,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Source readback completed, including correction of regex escaping. Script not executed against generated output; no current-head Gradle/CI/emulator/APK evidence.
 - This gate proves generated source structure only if it passes. Live Engine Binder invocation remains BLOCKED / NOT_VERIFIED because the x86_64 Debug harness intentionally excludes runtime Bcore/ARM Engine.
 - Status: SPEC_RECORDED; SCRIPT_AND_WORKFLOW_IMPLEMENTED; SOURCE_READBACK_COMPLETE; EXECUTION_NOT_VERIFIED. No workflow dispatched; PR #4 remains open + Draft + unmerged.
+
+115. PRODUCTION CLONE-CREATION ENTRYPOINT AUDIT — 2026-12-02
+- Read back AddAppActivity, MainActivity, AsyncCloneProvisionRepository, AsyncCloneLaunchRepository, AsyncCloneRepository, CloneStore and Engine on the PR branch.
+- Add App and Duplicate Clone both converge on AsyncCloneProvisionRepository.createClone; that coordinator obtains a durable reservation before Engine.installPackageAsUser and commits the exact reservation token before adding the registry row.
+- Launching an existing Clone reads its strict registry identity first. Engine's missing-package reinstall path applies to that existing identity and is not a new registry insertion path.
+- Deprecated AsyncCloneRepository.allocateNextUserId remains a non-reserving package-scoped hint and must not authorize installs or registry inserts. saveAll/upsertClone remain metadata-only; commitReservedClone is the token-bound insert path.
+- The current allocator is still package-scoped and has no permanent global high-water/tombstone. It is not yet a globally unique allocator.
+- Detailed audit and limitations are recorded in allocator execution spec section 29 (commit afb23e6b22d4a4966182cf7f4f3fbc5c1f5ecf20; readback pending).
+- Audit coverage is explicit and partial; it does not claim exhaustive absence of every possible external, reflective, migration or test-only callsite.
+- Status: SOURCE_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; NO_TEST_OR_CI_EXECUTION.
