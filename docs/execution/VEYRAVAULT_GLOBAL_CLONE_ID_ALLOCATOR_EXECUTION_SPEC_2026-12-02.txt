@@ -315,3 +315,35 @@ No existing Clone IDs, package/user mappings, profiles, accounts, sessions, toke
 - Current PR #4 head after these documentation-only commits: b61cd088f96ab74c9d88a4ce7736ee3342697bcd. PR remains open + Draft + unmerged, base main.
 - No workflow was manually dispatched. No workflow run or combined status is yet associated with the current head. Historical test/workspace evidence remains valid only for the historical commits identified in section 18.
 - Global allocator remains NOT_IMPLEMENTED / NOT_ACTIVATED. Exact generated AIDL/Java output readback and dedicated Binder runtime invocation remain NOT_VERIFIED.
+
+
+20. RECOVERED ANDROID INSTRUMENTATION ARTIFACT REVIEW — 2026-12-02
+
+Artifact source:
+- Historical workflow run: 46366329706.
+- Artifact: android-instrumentation-reports, artifact ID 15353170239, downloaded and inspected as ZIP.
+- Device result file: TEST-emulator-5554 - 14-_app-.xml.
+
+Observed report totals:
+- 142 Android instrumentation test cases.
+- failures=0, errors=0, skipped=0.
+- Report execution time: 22.881 seconds.
+- Relevant tests present include accountManagerInventoryRejectsDuplicateOrInvalidIds, accountManagerInventoryCollectionsAreImmutable, accountManagerInventoryClassifiesHistoricalBucketsAndSharedNumericScope, engineInventoryReportsUnlinkedAndMissingCloneUserIds, engineInventoryRejectsDuplicateOrInvalidIds, inventoryReportCollectionsAreImmutable, and reservation journal/recovery safety tests.
+
+Evidence boundary:
+- These are Android instrumentation tests on the historical emulator run and support the app-side identity inventory model, validation, immutable collections and reservation behavior.
+- The report does NOT contain a dedicated test invoking the patched Engine Binder method getKnownAccountUserIds() through the actual Engine service. Therefore Binder service runtime verification remains NOT_VERIFIED.
+- The artifact belongs to historical commit c850986c826d7198e7c1c1a4171bce0c83903344, not the current PR head.
+
+Current-head check performed after documentation commits:
+- PR #4 head is f2736522a4b25499e80cd445db1e2621b6dcbf55, open + Draft + unmerged, base main.
+- fetch_commit_workflow_runs returned no pull_request workflow runs for that head; combined status returned no status checks.
+- No workflow_dispatch was performed.
+
+Updated evidence status:
+- Historical Android instrumentation artifact: VERIFIED (142/142, zero failures/errors/skips).
+- App-side inventory model tests: VERIFIED on historical commit.
+- Actual Engine Binder getKnownAccountUserIds invocation: NOT_VERIFIED.
+- Exact generated AIDL/Java output readback: NOT_VERIFIED.
+- Current PR-head CI: PENDING.
+- Global monotonic allocator: NOT_IMPLEMENTED / NOT_ACTIVATED.
