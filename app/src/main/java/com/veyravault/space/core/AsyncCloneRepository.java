@@ -127,10 +127,7 @@ public final class AsyncCloneRepository implements AutoCloseable {
                         || clone.packageName.trim().isEmpty() || clone.userId < 0) {
                     throw new IllegalStateException("Clone identity is invalid in profile snapshot");
                 }
-                boolean legacyMetadata = clone.mockGpsEnabled
-                        || clone.customDeviceEnabled
-                        && ((clone.deviceBrand != null && !clone.deviceBrand.trim().isEmpty())
-                        || (clone.deviceModel != null && !clone.deviceModel.trim().isEmpty()));
+                boolean legacyMetadata = clone.mockGpsEnabled || clone.customDeviceEnabled;
                 ProfileSettings legacy = ProfileStore.readCloneOverrideStrict(
                         appContext, clone.packageName, clone.userId);
                 ProfileDocument typed = ProfileDocumentStore.readCloneStrict(
