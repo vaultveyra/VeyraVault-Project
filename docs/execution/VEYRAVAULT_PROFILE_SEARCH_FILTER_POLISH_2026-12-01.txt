@@ -84,3 +84,8 @@ FINAL SOURCE/CONTRACT REFINEMENT
 - Final contract commit: 8fbb0a8b888e23479c6e98f7b8d974ec126604ac
 - Final contract blob: 41330a95f3a789e561352389c20f5ed7085b576a
 - Final refinement applies semantic UiPalette text/surface styling to the Clear control and adds contract assertions for it.
+
+FINAL CONTRACT ASSERTION ALIGNMENT
+- Contract assertion now matches the exact source line break between `boolean matches = categoryMatches` and `&&`.
+- Final contract commit: 9f25cc50993a680bc9bfce037bf79949992ae1ec
+- Final contract blob: 0443e0eddf785a132da81d55ceb1048e5023223c
