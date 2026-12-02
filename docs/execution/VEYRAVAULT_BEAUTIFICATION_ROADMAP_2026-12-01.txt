@@ -1105,3 +1105,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Commit 0b20e9e318139c8d6a0120c808a3e7c60d5b00ef; readback blob 92b649a3a016b978bf31c0aae790e92cd235a582.
 - Upstream permission is pull-only for this connection; fork/create-repository action unavailable. README toolchain guidance conflicts with checked-in Java 21 / compileSdk 35 requirements. Apache-2.0 top-level license; recursive dependency license review pending.
 - Status: P0_BLOCKED; no fork/build/patch/dependency change. Unblock with a project-controlled fork and authorized write access.
+
+
+98. Clone Options Bottom Sheet visual and accessibility refinement — 2026-12-02
+- Audited current clone options header, action grid and action tile helper.
+- Spec: docs/execution/VEYRAVAULT_CLONE_OPTIONS_BOTTOM_SHEET_VISUAL_SPEC_2026-12-02.txt.
+- Spec-first commit 3cdbf0a40446de9d53c32c8d0e0cb0b7a7fc1f56; readback blob 54a7eccb3e794eb998197e21b73d031a2aad4d6c.
+- Scope: semantic grouping of routine/profile/access/caution actions, adaptive header and tile grid, RTL/LTR, day/night, large-font, 48dp touch targets, scroll and callback preservation.
+- Status: SPEC_RECORDED_AND_READ_BACK; implementation and contract test NOT_STARTED; CI/build/APK/physical-device validation NOT_RUN.
