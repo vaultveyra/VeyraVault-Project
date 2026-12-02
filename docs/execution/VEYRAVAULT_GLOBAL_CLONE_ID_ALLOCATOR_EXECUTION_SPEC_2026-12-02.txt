@@ -440,3 +440,34 @@ Status before implementation:
 - Existing source audit: COMPLETE.
 - Generated AIDL Proxy runtime invocation: NOT_VERIFIED.
 - Global monotonic allocator: NOT_IMPLEMENTED / NOT_ACTIVATED.
+
+
+24. FORCED AIDL PROXY INSTRUMENTATION TEST IMPLEMENTATION — 2026-12-02
+
+Implementation:
+- Added app/src/androidTest/java/com/veyravault/space/core/AccountManagerBinderInventoryInstrumentationTest.java.
+- Test commit: e614c7c628e9a7ed3726a67ad0a37917cc0f9f7e.
+- Test source blob SHA after GitHub readback: 531b587c73ee8bfa84f92cb57931cd17e4485641.
+- The test requires the normal VaultApp/Engine startup, obtains the real registered BAccountManager service and its Binder, and wraps that Binder with a test-only Binder whose onTransact delegates to the real target while queryLocalInterface remains null.
+- It resolves the generated IBAccountManagerService$Stub.asInterface and asserts the resulting class is the generated $Stub$Proxy, then invokes getKnownAccountUserIds twice through that Proxy.
+- It verifies non-null int[] result, non-negative strictly ascending IDs, stable repeated read, and equality with Engine.getKnownAccountUserIds() immutable List<Integer>.
+- No account values, credentials, tokens, packages, CloneStore rows, reservation journal, profiles or app data are written by this test.
+
+Workflow discovery:
+- Existing .github/workflows/build-and-audit.yml already runs scripts/prepare_workspace.py before Gradle build.
+- The same workflow assembles app and androidTest APKs and executes :app:connectedDebugAndroidTest on API 34, excluding only the separate API-21 compatibility smoke class.
+- Therefore the new instrumentation class is included by the existing connected Android test suite; no workflow edit is needed.
+- The workflow also uploads Android instrumentation XML/report artifacts even on test failure.
+
+Readback review:
+- GitHub readback confirms the complete new Java test source and its expected reflection/forced-Proxy path.
+- Source review only: no Gradle compilation, emulator execution, test result or current-head CI evidence has been produced for this new test.
+- The forced-Proxy forwarding Binder strategy is designed to force generated Proxy marshalling; actual success must be established by the current-head emulator run and artifact XML/log review.
+
+Status:
+- Test specification section 23: RECORDED.
+- Instrumentation source: IMPLEMENTED; GitHub readback COMPLETE.
+- Compile/runtime: NOT_VERIFIED; current-head CI PENDING.
+- Binder runtime: NOT_VERIFIED until the new test passes on current PR head.
+- Global monotonic allocator: NOT_IMPLEMENTED / NOT_ACTIVATED.
+- PR #4 must remain open + Draft + unmerged; main untouched. No workflow_dispatch was performed.
