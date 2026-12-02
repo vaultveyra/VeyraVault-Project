@@ -1515,12 +1515,22 @@ public class MainActivity extends BaseActivity {
                 });
     }
 
+    private String formatCloneTargetIdentity(CloneStore.CloneEntry item) {
+        String displayName = item.displayName == null || item.displayName.trim().isEmpty()
+                ? item.packageName : item.displayName.trim();
+        return fa
+                ? ("برنامه: " + displayName + "\nشناسه بسته: " + item.packageName
+                        + "\nشماره فضا: " + item.getSpaceNumber())
+                : ("App: " + displayName + "\nPackage: " + item.packageName
+                        + "\nSpace: " + item.getSpaceNumber());
+    }
+
     private void confirmClearCloneData(final CloneStore.CloneEntry item) {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(fa ? "پاک‌سازی دائمی داده‌های Clone؟" : "Permanently clear Clone data?")
                 .setMessage(fa
-                        ? "این عملیات قابل بازگشت نیست. داده‌های داخلی برنامه، پایگاه‌های داده، تنظیمات، فایل‌های اختصاصی و مسیرهای Android/data و Android/obb برای همین برنامه و همین Space حذف یا بازنشانی می‌شوند. اطلاعات ورود، نشست‌ها و فایل‌های توسعه‌ای ذخیره‌شده در این مسیرها ممکن است از بین بروند. این عملیات APK و رکورد فهرست Clone را حذف نمی‌کند. موتور نبودن پوشه‌های دادهٔ مدیریت‌شده را بررسی می‌کند، اما این بررسی تضمین پاک‌سازی امن و غیرقابل‌بازیابی نیست؛ پیش از ادامه از داده‌های ضروری نسخهٔ پشتیبان مستقل تهیه کنید."
-                        : "This action cannot be undone. It clears this app's private data, databases, preferences, app-specific files, and the package/user-scoped Android/data and potential Android/obb locations for this Space. Saved sign-ins and sessions, as well as expansion files stored there, may be lost. It does not uninstall the APK or remove the Clone registry entry. The Engine checks the managed data directories for absence, but this is not a forensic secure-erasure guarantee; make an independent backup of anything important before continuing.")
+                        ? (formatCloneTargetIdentity(item) + "\n\nاین عملیات قابل بازگشت نیست. داده‌های داخلی برنامه، پایگاه‌های داده، تنظیمات، فایل‌های اختصاصی و مسیرهای Android/data و Android/obb برای همین برنامه و همین Space حذف یا بازنشانی می‌شوند. اطلاعات ورود، نشست‌ها و فایل‌های توسعه‌ای ذخیره‌شده در این مسیرها ممکن است از بین بروند. این عملیات APK و رکورد فهرست Clone را حذف نمی‌کند. موتور نبودن پوشه‌های دادهٔ مدیریت‌شده را بررسی می‌کند، اما این بررسی تضمین پاک‌سازی امن و غیرقابل‌بازیابی نیست؛ پیش از ادامه از داده‌های ضروری نسخهٔ پشتیبان مستقل تهیه کنید.")
+                        : (formatCloneTargetIdentity(item) + "\n\nThis action cannot be undone. It clears this app's private data, databases, preferences, app-specific files, and the package/user-scoped Android/data and potential Android/obb locations for this Space. Saved sign-ins and sessions, as well as expansion files stored there, may be lost. It does not uninstall the APK or remove the Clone registry entry. The Engine checks the managed data directories for absence, but this is not a forensic secure-erasure guarantee; make an independent backup of anything important before continuing."))
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
                 .setPositiveButton(fa ? "پاک‌سازی داده‌ها" : "Clear Clone data", (dialog, which) -> {
                     EngineOperationQueue.submit(
@@ -1545,8 +1555,8 @@ public class MainActivity extends BaseActivity {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(fa ? "حذف دائمی Clone؟" : "Permanently uninstall this Clone?")
                 .setMessage(fa
-                        ? "برنامهٔ مجازی از این Space حذف می‌شود و داده‌های اختصاصی آن، از جمله اطلاعات ورود، نشست‌ها، پایگاه‌های داده و فایل‌های مسیرهای Android/data و Android/obb ممکن است برای همیشه از دست بروند. نبودن پوشه‌های دادهٔ مدیریت‌شده بررسی می‌شود، اما این بررسی تضمین پاک‌سازی امن و غیرقابل‌بازیابی نیست. این عملیات قابل بازگشت نیست؛ پیش از ادامه از اطلاعات ضروری نسخهٔ پشتیبان مستقل تهیه کنید."
-                        : "The virtual app will be removed from this Space. Its private data, including sign-ins, sessions, databases, Android/data files, and potential Android/obb expansion files, may be permanently lost. The Engine checks the managed data directories but does not provide a forensic secure-erasure guarantee. This cannot be undone; independently back up important information before continuing.")
+                        ? (formatCloneTargetIdentity(item) + "\n\nبرنامهٔ مجازی از این Space حذف می‌شود و داده‌های اختصاصی آن، از جمله اطلاعات ورود، نشست‌ها، پایگاه‌های داده و فایل‌های مسیرهای Android/data و Android/obb ممکن است برای همیشه از دست بروند. نبودن پوشه‌های دادهٔ مدیریت‌شده بررسی می‌شود، اما این بررسی تضمین پاک‌سازی امن و غیرقابل‌بازیابی نیست. این عملیات قابل بازگشت نیست؛ پیش از ادامه از اطلاعات ضروری نسخهٔ پشتیبان مستقل تهیه کنید.")
+                        : (formatCloneTargetIdentity(item) + "\n\nThe virtual app will be removed from this Space. Its private data, including sign-ins, sessions, databases, Android/data files, and potential Android/obb expansion files, may be permanently lost. The Engine checks the managed data directories but does not provide a forensic secure-erasure guarantee. This cannot be undone; independently back up important information before continuing."))
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
                 .setPositiveButton(fa ? "حذف Clone" : "Uninstall Clone", (dialog, which) -> {
                     EngineOperationQueue.submit(
@@ -1586,8 +1596,10 @@ public class MainActivity extends BaseActivity {
             if (!checked[i]) continue;
             CloneStore.CloneEntry entry = all.get(i);
             if (targets.length() > 0) targets.append("\n");
-            targets.append("• ").append(entry.displayName == null || entry.displayName.trim().isEmpty()
-                    ? entry.packageName : entry.displayName)
+            String displayName = entry.displayName == null || entry.displayName.trim().isEmpty()
+                    ? entry.packageName : entry.displayName.trim();
+            targets.append("• ").append(displayName)
+                    .append(" — ").append(fa ? "بسته: " : "Package: ").append(entry.packageName)
                     .append(" — ").append(fa ? "فضای " : "Space ").append(entry.getSpaceNumber());
         }
         AlertDialog dialog = new AlertDialog.Builder(this)
