@@ -513,10 +513,38 @@ public class SetLocationActivity extends BaseActivity {
                             inputSurface.setBackgroundColor(UiPalette.surface(SetLocationActivity.this));
                             inputSurface.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
 
+                            TextView coordinateLabel = new TextView(SetLocationActivity.this);
+                            coordinateLabel.setText(fa
+                                    ? "ابتدا عرض جغرافیایی و سپس طول جغرافیایی را وارد کنید."
+                                    : "Enter latitude first, followed by longitude.");
+                            coordinateLabel.setTextSize(14f);
+                            coordinateLabel.setTextColor(UiPalette.textPrimary(SetLocationActivity.this));
+                            coordinateLabel.setGravity(fa ? Gravity.RIGHT : Gravity.LEFT);
+                            coordinateLabel.setLineSpacing(dp(2), 1f);
+                            inputSurface.addView(coordinateLabel, new LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                            TextView coordinateExample = new TextView(SetLocationActivity.this);
+                            coordinateExample.setText(fa
+                                    ? "نمونه: 1.3588, 103.8742"
+                                    : "Example: 1.3588, 103.8742");
+                            coordinateExample.setTextSize(12f);
+                            coordinateExample.setTextColor(UiPalette.muted(SetLocationActivity.this));
+                            coordinateExample.setTextDirection(View.TEXT_DIRECTION_LTR);
+                            coordinateExample.setGravity(Gravity.LEFT);
+                            coordinateExample.setPadding(0, dp(6), 0, dp(8));
+                            inputSurface.addView(coordinateExample, new LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
                             final EditText et = new EditText(SetLocationActivity.this);
-                            et.setHint(fa ? "مثال: 1.3588, 103.8742" : "e.g. 1.3588, 103.8742");
+                            et.setHint(fa ? "عرض، طول" : "Latitude, Longitude");
                             et.setSingleLine(true);
-                            et.setMinHeight(dp(48));
+                            et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                                    | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                                    | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+                            et.setTextDirection(View.TEXT_DIRECTION_LTR);
+                            et.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+                            et.setMinHeight(dp(52));
                             et.setPadding(dp(12), dp(10), dp(12), dp(10));
                             et.setTextColor(UiPalette.textPrimary(SetLocationActivity.this));
                             et.setHintTextColor(UiPalette.muted(SetLocationActivity.this));
@@ -524,9 +552,16 @@ public class SetLocationActivity extends BaseActivity {
                                     UiPalette.accent(SetLocationActivity.this)));
                             inputSurface.addView(et, new LinearLayout.LayoutParams(
                                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                            ScrollView coordinateScroll = new ScrollView(SetLocationActivity.this);
+                            coordinateScroll.setFillViewport(false);
+                            coordinateScroll.setClipToPadding(false);
+                            coordinateScroll.setVerticalScrollBarEnabled(false);
+                            coordinateScroll.addView(inputSurface, new ScrollView.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                             AlertDialog coordinateDialog = new AlertDialog.Builder(SetLocationActivity.this)
                                     .setTitle(fa ? "عرض جغرافیایی، طول جغرافیایی" : "Latitude, Longitude")
-                                    .setView(inputSurface)
+                                    .setView(coordinateScroll)
                                     .setPositiveButton(fa ? "تأیید" : "OK", new DialogInterface.OnClickListener() {
                                         @Override
                                         public void onClick(DialogInterface d2, int w2) {
@@ -552,6 +587,8 @@ public class SetLocationActivity extends BaseActivity {
                                     .setTextColor(UiPalette.accent(SetLocationActivity.this));
                             coordinateDialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                                     .setTextColor(UiPalette.textSecondary(SetLocationActivity.this));
+                            coordinateDialog.getButton(AlertDialog.BUTTON_POSITIVE).setMinHeight(dp(48));
+                            coordinateDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setMinHeight(dp(48));
                             et.requestFocus();
                         } else if (which > 0 && which <= cities.size()) {
                             selectCity(cities.get(which - 1));
