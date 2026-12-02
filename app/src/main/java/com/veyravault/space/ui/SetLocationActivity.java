@@ -522,10 +522,6 @@ public class SetLocationActivity extends BaseActivity {
                             et.setHintTextColor(UiPalette.muted(SetLocationActivity.this));
                             et.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                                     UiPalette.accent(SetLocationActivity.this)));
-                            et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
-                                    | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-                                    | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
-                                    | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
                             inputSurface.addView(et, new LinearLayout.LayoutParams(
                                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                             AlertDialog coordinateDialog = new AlertDialog.Builder(SetLocationActivity.this)
