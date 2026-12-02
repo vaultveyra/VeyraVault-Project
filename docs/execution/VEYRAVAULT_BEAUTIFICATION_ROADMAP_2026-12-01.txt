@@ -1286,3 +1286,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - CloneStore insertion remains token-bound commitReservedClone; metadata methods cannot insert; Room importer is opt-in and separate.
 - Detailed source/test-contract review recorded in allocator execution spec section 33 (commit 85c086292e48fa823047ea3aa2fb097ebbfa28b6; blob 3ac4390c05b2d2abfea08b2e04dbdb234fab6e12; readback verified). Contract scripts inspected only, not run.
 - Global allocator remains not implemented; merged manifest/runtime verification pending.
+
+
+120. ENGINE INVENTORY INTEGRATION GAP — 2026-12-02
+- Engine.java has read-only ID-only virtual-user and AccountManager inventory wrappers, but AsyncCloneProvisionRepository does not call either before its current package-scoped reservation and Engine install.
+- CloneStore.reserveNextUserId remains package-scoped; no global high-water ledger is implemented.
+- AccountManager actual registered Binder runtime remains NOT_VERIFIED; source wrappers/generated Stub/Proxy contract are not equivalent to a passing live Binder test.
+- Next: query inventories outside CloneStore synchronization, then pass immutable validated snapshots to a synchronized default-process reservation that re-reads registry/journal/ledger and atomically commits pending token + high-water. Any inventory uncertainty must stop provisioning before Engine install.
+- Full specification recorded first in allocator execution spec section 34 (commit 148ceb11d9a6893f4898c68773adfe87dade067e; readback verified); checklist item 120 (commit 1c8d6afa3885e3030a6244e5793c3e5441c5f21a; readback verified).
+- No production source changed; no tests/build/CI/APK/device execution; no workflow dispatched; global allocator remains NOT_IMPLEMENTED.
