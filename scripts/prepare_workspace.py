@@ -2122,6 +2122,7 @@ def main():
     audit_package_manager_lock_order(WORKSPACE)
     harden_clone_cleanup_semantics(WORKSPACE)
     harden_worker_process_map_cleanup(WORKSPACE)
+    harden_worker_proc_directory_cleanup(WORKSPACE)
     audit_process_manager_pid_list_lock_ownership(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
     harden_account_manager_token_user_scope(WORKSPACE)
