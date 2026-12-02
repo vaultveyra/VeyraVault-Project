@@ -56,7 +56,7 @@ public class ProfileLegacyEnvironmentBridgeInstrumentationTest {
             b.customDeviceEnabled = false;
 
             assertTrue("Synthetic Clone registry fixture must persist",
-                    seedSyntheticRows(context, a, b));
+                    TestCloneStoreFixtures.seedClones(context, a, b));
 
             CloneStore.GlobalEnvConfig globalConfig = new CloneStore.GlobalEnvConfig();
             globalConfig.enabled = true;
