@@ -2526,3 +2526,12 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 - Evidence and caveats recorded first in allocator execution spec section 32 (commit 8af4f37f330dd919808e1ade88eb23bd0ba4cf20; blob 0d654b9f862bbab5d9b4658a803189b0ca56a47a; readback verified).
 - The generated/merged app manifest and runtime process behavior remain unverified until a build artifact is produced and inspected. No build/test/CI/APK/device execution; no workflow dispatched; no runtime/user data changed.
 - Status: PINNED_ENGINE_PROXY_PROCESS_SOURCE_AUDIT_COMPLETE; MERGED_MANIFEST_RUNTIME_CONFIRMATION_PENDING; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED.
+
+
+119. APP-SOURCE CLONE INSTALL CALLSITE REVIEW — 2026-12-02
+- Confirmed AddAppActivity and MainActivity duplicate flow delegate new Clone creation to AsyncCloneProvisionRepository; UI layers do not directly call Engine.installPackageAsUser.
+- Confirmed a second Engine install call exists in Engine.launchCloneDetailed only as recovery for an existing strict-registry identity after Engine explicitly reports ABSENT; UNKNOWN blocks. It must retain the existing packageName + userId and must not allocate a new ID.
+- CloneStore new-row insertion remains exact-token commitReservedClone; saveAll/upsert are metadata-only; remove is internal/default-process guarded. Room importer is isolated from runtime CloneStore.
+- Reviewed (not executed) the current branch contract scripts for reservation, safe mutations, provisioning, MainActivity mutation and Room importer boundaries.
+- Full implications recorded first in allocator execution spec section 33 (commit 85c086292e48fa823047ea3aa2fb097ebbfa28b6; blob 3ac4390c05b2d2abfea08b2e04dbdb234fab6e12; readback verified).
+- Status: NEW_PROVISIONING_AND_EXISTING_IDENTITY_RECOVERY_CALLSITES_CONFIRMED; CONTRACT_SCRIPTS_INSPECTED_NOT_EXECUTED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; MERGED_MANIFEST_RUNTIME_PENDING.
