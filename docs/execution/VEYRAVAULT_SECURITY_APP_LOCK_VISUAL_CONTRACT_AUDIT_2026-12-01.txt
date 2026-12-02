@@ -1,0 +1,39 @@
+VEYRA VAULT — SECURITY AND APP-LOCK SCREEN VISUAL CONTRACT AUDIT
+Date: 2026-12-01
+Work item: 91
+Status: SPEC_RECORDED
+
+1. Purpose
+Audit and protect the existing visual presentation of SecuritySettingsActivity and SecurityLockActivity across semantic Day/Night colors and Persian RTL / English LTR. This item is intentionally a focused source-contract audit: current source already contains a semantic card-based security settings layout and a centered lock-entry surface. Do not introduce cosmetic code churn where the existing source already meets the reviewed criteria.
+
+2. Scope
+- SecuritySettingsActivity: page background, shared branded header, elevated semantic cards, primary/secondary/warning actions, anti-uninstall control, automatic-lock RadioGroup options and selected/unselected semantic ripple surfaces.
+- SecurityLockActivity: scrollable page, elevated security card, branded shield/title/subtitle, accessible pattern view, PIN field, primary action and polite operation status.
+- Shared direction is provided by BaseActivity.onCreate; LocaleHelper controls Persian/English locale.
+
+3. Mandatory safety invariants
+- Do not change credential hashing, credential verification, lockout/throttling, lock-mode selection, lock timeout values, immediate-lock policy, lifecycle deadline handling, anti-uninstall Device Admin activation, or any security persistence.
+- Do not log, expose, copy, or alter PIN/pattern material.
+- Do not change pattern minimum length, PIN minimum length, background executor, credential generation guards, lifecycle cancellation, or error/lockout messages.
+- Do not weaken app-lock navigation/back behavior.
+- Do not change manifest permissions, Device Admin policy, clone/session/account data, Engine, CloneStore, VPN/network or main branch.
+
+4. Visual/accessibility acceptance criteria (source contract)
+- Both screens use UiPalette semantic page/surface/text/action colors, not fixed theme-specific text/surface colors.
+- BaseActivity applies RTL for Persian and LTR for English before screen construction.
+- SecuritySettings cards use elevated surface, border and rounded corners; primary, secondary and warning actions remain visually distinct.
+- Anti-uninstall control retains semantic tint and minimum 48dp touch height.
+- Automatic-lock options retain semantic text/tint, minimum 52dp row height and selected/unselected ripple surfaces.
+- SecurityLock remains scrollable; its security card uses elevated surface, border, rounded corners and accessible shield/pattern/PIN descriptions.
+- PIN entry remains masked numeric input with a minimum 60dp field height; submit action remains at least 50dp.
+- Operation status remains a polite accessibility live region on supported Android versions.
+- No cosmetic source changes are required if all above source criteria already exist.
+
+5. Contract coverage
+Add a focused Python source-contract test for the above source markers and critical unchanged security invariants, then wire it into .github/workflows/build-and-audit.yml.
+
+6. Verification and status policy
+Read back every changed file from the feature branch. Record exact commit/blob identifiers in this spec, checklist and roadmap. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English screenshots, large-font/narrow-width, TalkBack and physical-device validation are evidenced. Source markers are not proof of rendered correctness.
+
+7. Branch governance
+Work only on feat/veyra-vault-product-foundation. Keep PR #4 open, Draft, unmerged, base main. Do not edit main, merge, rebase, force-push or dispatch workflows manually.
