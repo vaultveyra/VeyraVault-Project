@@ -61,7 +61,7 @@ H. Query failures, process restart, absent record, incomplete bookkeeping, unsup
 - Add tests proving no notification payload or message text is returned or logged.
 - Verify API compatibility against the exact pinned Engine commit and every supported build variant before VeyraVault reflection integration.
 
-7. VEYRAVAVAULTINTEGRATIONRULES
+7. VEYRAVAULT INTEGRATION RULES
 - Keep the existing top-left unread-message badge absent until a verified exact unread source exists.
 - Do not display current mIds.size() as unread messages or as a confirmed zero.
 - Do not add a new active-notification badge without separate explicit user approval after the reliability and security gates above pass.
