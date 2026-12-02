@@ -39,8 +39,9 @@ public class CloneUserIdScopeInstrumentationTest {
         restorePreferences(prefs, before);
     }
 
-    @Test public void allocatorCanReserveSameNumericUserIdForDifferentPackages() throws Exception {
-        // These are synthetic package identities. No Engine install or app data is created.
+    @Test public void legacyAllocatorRemainsPackageScopedUntilEngineInventoryPatch() throws Exception {
+        // Known legacy behavior only: this package-scoped allocator is NOT safe for provisioning.
+        // Global allocation remains blocked until the pinned Engine exposes AccountManager bucket IDs.
         CloneStore.CloneReservation alpha =
                 CloneStore.reserveNextUserId(context, "com.example.synthetic.alpha");
         CloneStore.CloneReservation beta =
@@ -57,20 +58,20 @@ public class CloneUserIdScopeInstrumentationTest {
         assertEquals(3, CloneStore.readPendingReservationsStrict(context).size());
     }
 
-    @Test public void removedCloneRegistryEntryMakesItsNumericIdAvailableAgain() {
+    @Test public void legacyCandidateIsOnlyAReadOnlyPackageScopedHint() throws Exception {
         String packageName = "com.example.synthetic.recreated";
         CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
         entry.packageName = packageName;
         entry.userId = 0;
         entry.displayName = "Synthetic Clone";
 
-        assertTrue(CloneStore.upsertClone(context, entry));
+        TestCloneStoreFixtures.seedClone(context, entry);
         assertEquals(1, CloneStore.nextFreeUserIdForPackage(context, packageName));
 
-        // This removes only the synthetic registry entry. It does not call Engine or
-        // delete any app/account data; @After restores the exact original preference map.
-        assertTrue(CloneStore.removeClone(context, packageName, 0));
-        assertEquals(0, CloneStore.nextFreeUserIdForPackage(context, packageName));
+        // This is a lookup-only compatibility hint, not a reservation or provisioning API.
+        assertEquals(0, CloneStore.nextFreeUserIdForPackage(context, "com.example.synthetic.other"));
+        assertEquals(1, CloneStore.readAllStrict(context).size());
+        assertTrue(CloneStore.readPendingReservationsStrict(context).isEmpty());
     }
 
     private static Map<String, ?> copySnapshot(Map<String, ?> source) {
