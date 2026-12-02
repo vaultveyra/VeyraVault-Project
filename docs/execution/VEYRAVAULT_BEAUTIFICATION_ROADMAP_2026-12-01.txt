@@ -973,3 +973,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Specification: docs/execution/VEYRAVAULT_WHOLE_PRODUCT_SCREEN_INVENTORY_RECONCILIATION_2026-12-01.txt.
 - Evidence: spec-first commit ba5f4bb52b29a68d78bd065138a3357bf5ca4cae; readback blob e0162434b4fe45112507576aa534be6f8b0e884b; checklist update commit 0fa9bb3cd62ff02e8faff844700eb3ac5d4ed3dd.
 - Status: SOURCE_INVENTORY_RECONCILED. No application source or runtime behavior changed. Next: audit shared dialogs, confirmations, action sheets, popups, dropdowns and bottom sheets before any implementation.
+
+
+87. SHARED TRANSIENT SURFACE AUDIT — 2026-12-01
+- Audit confirmation/input/selection dialogs, the Clone configuration BottomSheet and transient feedback across production Activity sources.
+- Evidence: MainActivity has a custom Clone BottomSheet and platform-default rename/operation AlertDialogs; ProfileDocumentEditor has a styled curated-city list and another simple AlertDialog; SetLocation has platform city/manual-coordinate dialogs with English-only coordinate prompt labels in inspected source; PendingReservations has a safety-critical release confirmation with Engine recheck; CloneEnvironmentProfile and GlobalEnvironment contain confirmation dialogs.
+- Preserve all callbacks, ordering, Clone identity, safety copy, Engine recheck/release gating, coordinate parsing, selection semantics and persistence.
+- Treat Toast feedback separately; do not globally replace it.
+- No PopupWindow/PopupMenu/Spinner found in inspected Activity sources; other UI classes/resources remain unaudited.
+- Specification: docs/execution/VEYRAVAULT_SHARED_TRANSIENT_SURFACE_AUDIT_2026-12-01.txt; spec-first commit 5e72a046b0c0e0a5209260d2fe3bc28707386818; readback blob 8afc90e6e442a40488113c1a4f3e2685c7b6f203; checklist update 5766ca37fd702603f8da75a5d5b403d64b3ae9f7.
+- Status: TRANSIENT_SURFACE_AUDIT_RECORDED. No production source changed.
+- Next bounded implementation: bilingual, semantic, responsive MainActivity rename and SetLocation city/manual-coordinate dialogs, after a separate implementation spec.
