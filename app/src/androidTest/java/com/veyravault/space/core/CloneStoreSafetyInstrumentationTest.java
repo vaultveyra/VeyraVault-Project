@@ -147,6 +147,97 @@ public class CloneStoreSafetyInstrumentationTest {
                 malformed, prefs.getString("retired_clone_identities_json", null));
     }
 
+    @Test public void cleanupJournalResumesExactIdentityAndFinalizesAtomically() throws Exception {
+        CloneStore.CloneEntry target = new CloneStore.CloneEntry();
+        target.packageName = "com.example.packagea";
+        target.userId = 7;
+        target.displayName = "Target";
+        CloneStore.CloneEntry sibling = new CloneStore.CloneEntry();
+        sibling.packageName = "com.example.packagea";
+        sibling.userId = 8;
+        sibling.displayName = "Sibling";
+        CloneStore.CloneEntry neighbor = new CloneStore.CloneEntry();
+        neighbor.packageName = "com.example.packageb";
+        neighbor.userId = 7;
+        neighbor.displayName = "Neighbor";
+        TestCloneStoreFixtures.seedClones(context, target, sibling, neighbor);
+
+        CloneStore.CleanupJournalEntry first =
+                CloneStore.beginCloneCleanup(context, target.packageName, target.userId);
+        assertEquals(CloneStore.CleanupStage.REQUESTED, first.getStage());
+        CloneStore.CleanupJournalEntry retry =
+                CloneStore.beginCloneCleanup(context, target.packageName, target.userId);
+        assertEquals("A retry must resume the same operation", first.getOperationId(), retry.getOperationId());
+
+        assertFalse("Finalization must not skip required profile stages",
+                CloneStore.finalizeCloneCleanup(context, target.packageName, target.userId));
+        assertTrue(CloneStore.advanceCloneCleanup(context, target.packageName, target.userId,
+                CloneStore.CleanupStage.REQUESTED, CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, target.packageName, target.userId,
+                CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED, CloneStore.CleanupStage.TYPED_PROFILE_REMOVED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, target.packageName, target.userId,
+                CloneStore.CleanupStage.TYPED_PROFILE_REMOVED, CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, target.packageName, target.userId,
+                CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED, CloneStore.CleanupStage.RUNTIME_STATUS_REMOVED));
+
+        assertTrue(CloneStore.finalizeCloneCleanup(context, target.packageName, target.userId));
+        assertNull(CloneStore.getClone(context, target.packageName, target.userId));
+        assertNotNull("Same-package sibling must remain", CloneStore.getClone(context, sibling.packageName, sibling.userId));
+        assertNotNull("Other-package same numeric ID must remain",
+                CloneStore.getClone(context, neighbor.packageName, neighbor.userId));
+        CloneStore.CleanupJournalEntry retired =
+                CloneStore.getCloneCleanup(context, target.packageName, target.userId);
+        assertEquals(CloneStore.CleanupStage.REGISTRY_RETIRED, retired.getStage());
+        assertTrue("Completion can be retried after registry retirement",
+                CloneStore.completeCloneCleanup(context, target.packageName, target.userId));
+        assertEquals(CloneStore.CleanupStage.COMPLETE,
+                CloneStore.getCloneCleanup(context, target.packageName, target.userId).getStage());
+        assertEquals("Retired identity must remain unavailable", 9,
+                CloneStore.nextFreeUserIdForPackage(context, target.packageName));
+        assertEquals("Same numeric ID for a different package remains available", 0,
+                CloneStore.nextFreeUserIdForPackage(context, neighbor.packageName));
+    }
+
+    @Test public void corruptCleanupJournalBlocksNewOperationWithoutChangingRegistryOrJournalBytes()
+            throws Exception {
+        CloneStore.CloneEntry target = new CloneStore.CloneEntry();
+        target.packageName = "com.example.corrupt";
+        target.userId = 2;
+        target.displayName = "Target";
+        TestCloneStoreFixtures.seedClone(context, target);
+        String registryBefore = prefs.getString(KEY_CLONES, null);
+        String malformed = "{not-json";
+        assertTrue(prefs.edit().putString("clone_cleanup_journal_v1", malformed).commit());
+
+        try {
+            CloneStore.beginCloneCleanup(context, target.packageName, target.userId);
+            fail("Corrupt cleanup journal must not be interpreted as empty");
+        } catch (org.json.JSONException expected) {
+            assertNotNull(expected);
+        }
+        assertEquals(registryBefore, prefs.getString(KEY_CLONES, null));
+        assertEquals(malformed, prefs.getString("clone_cleanup_journal_v1", null));
+        assertNotNull(CloneStore.getClone(context, target.packageName, target.userId));
+    }
+
+    @Test public void cleanupJournalRejectsSkippedOrBackwardStageTransitions() throws Exception {
+        CloneStore.CloneEntry target = new CloneStore.CloneEntry();
+        target.packageName = "com.example.stages";
+        target.userId = 1;
+        target.displayName = "Target";
+        TestCloneStoreFixtures.seedClone(context, target);
+        CloneStore.beginCloneCleanup(context, target.packageName, target.userId);
+
+        assertFalse("Cannot skip ENGINE_ABSENCE_CONFIRMED",
+                CloneStore.advanceCloneCleanup(context, target.packageName, target.userId,
+                        CloneStore.CleanupStage.REQUESTED, CloneStore.CleanupStage.TYPED_PROFILE_REMOVED));
+        assertFalse("Cannot move backwards",
+                CloneStore.advanceCloneCleanup(context, target.packageName, target.userId,
+                        CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED, CloneStore.CleanupStage.REQUESTED));
+        assertEquals(CloneStore.CleanupStage.REQUESTED,
+                CloneStore.getCloneCleanup(context, target.packageName, target.userId).getStage());
+    }
+
     @Test public void invalidEnabledCoordinatesCannotOverwriteAnExistingClone() throws Exception {
         CloneStore.CloneEntry existing = new CloneStore.CloneEntry();
         existing.packageName = "com.example.invalidgps";
