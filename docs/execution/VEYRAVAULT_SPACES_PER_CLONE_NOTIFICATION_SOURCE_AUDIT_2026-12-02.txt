@@ -100,3 +100,11 @@ VeyraVault:
 - ID ambiguity is deterministic: for the same package, (userId=1, notificationId=23) and (userId=12, notificationId=3) concatenate to the same input string before hashCode. Tag is also omitted. The 32-bit hash adds further collision risk.
 - Test matrix T01–T20 covers same-package multi-Clone separation, delimiter ambiguity, tag collisions, replacement, cancellation, multi-process death, last-process death, explicit kill paths, enqueue/cancel cleanup races, operation failures, Engine restart, Clone identity reuse, generated hash collisions, invalid PID, userId spoofing, snapshot concurrency and payload non-disclosure.
 - Decision unchanged: no Engine patch, no AIDL/wrapper/manifest/UI integration, no Spaces counter; exact unread remains BLOCKED. Tests are designed but NOT RUN.
+
+
+CONTROLLED ENGINE PATCH SPECIFICATION — 2026-12-02
+- Recorded a separate patch specification: docs/execution/VEYRAVAULT_CONTROLLED_ENGINE_NOTIFICATION_PATCH_SPEC_2026-12-02.txt.
+- Spec commit: 4fe010cc38882f7cf156329117e1d53fd0b3ece3; exact readback blob: 34ab5376441a0703c467d31a123b0d8398feb3c1.
+- Defines canonical (packageName, virtualUserId, notificationId, tag) identity, collision-detecting host-ID ownership, lifecycle generations, concurrency/cleanup rules, multi-process reference tracking, restart reconciliation, authenticated metadata-only snapshots and UNKNOWN semantics.
+- Explicitly separates active-notification identity counts from unread-message counts. No unread counter, host notification count, AIDL/API, Engine patch, or Spaces UI integration has been implemented.
+- Status: SPEC_RECORDED; implementation NOT STARTED; T01–T20 NOT RUN; no Engine build/CI/APK/device validation.
