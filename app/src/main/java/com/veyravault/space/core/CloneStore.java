@@ -25,6 +25,45 @@ public class CloneStore {
     private static final String KEY_RETIRED_IDENTITIES = "retired_clone_identities_json";
     private static final int RESERVATION_SCHEMA_VERSION = 1;
     private static final int RETIRED_IDENTITIES_SCHEMA_VERSION = 1;
+    private static final String KEY_CLEANUP_JOURNAL = "clone_cleanup_journal_v1";
+    private static final int CLEANUP_JOURNAL_SCHEMA_VERSION = 1;
+
+    public enum CleanupStage {
+        REQUESTED,
+        ENGINE_ABSENCE_CONFIRMED,
+        TYPED_PROFILE_REMOVED,
+        LEGACY_PROFILE_REMOVED,
+        RUNTIME_STATUS_REMOVED,
+        REGISTRY_RETIRED,
+        COMPLETE
+    }
+
+    /** Non-sensitive durable progress for one exact Clone cleanup operation. */
+    public static final class CleanupJournalEntry {
+        private final String operationId;
+        private final String packageName;
+        private final int userId;
+        private final CleanupStage stage;
+        private final long updatedAt;
+        private final String errorCode;
+
+        private CleanupJournalEntry(String operationId, String packageName, int userId,
+                                    CleanupStage stage, long updatedAt, String errorCode) {
+            this.operationId = operationId;
+            this.packageName = packageName;
+            this.userId = userId;
+            this.stage = stage;
+            this.updatedAt = updatedAt;
+            this.errorCode = errorCode;
+        }
+
+        public String getOperationId() { return operationId; }
+        public String getPackageName() { return packageName; }
+        public int getUserId() { return userId; }
+        public CleanupStage getStage() { return stage; }
+        public long getUpdatedAt() { return updatedAt; }
+        public String getErrorCode() { return errorCode; }
+    }
 
     /** Checked signal that SharedPreferences declined a durable commit. */
     static final class PersistenceException extends Exception {
@@ -277,6 +316,175 @@ public class CloneStore {
         if (!prefs(c).edit().putString(KEY_PENDING_RESERVATIONS, serializeReservations(reservations)).commit())
             throw new PersistenceException("Reservation journal commit failed");
         return reservation;
+    }
+
+    /** Strictly reads the cleanup journal; corrupt or future schemas are never treated as empty. */
+    static synchronized Map<String, CleanupJournalEntry> readCleanupJournalStrict(Context c) throws Exception {
+        if (c == null) throw new IllegalArgumentException("Context is required");
+        Map<String, ?> values = prefs(c).getAll();
+        if (!values.containsKey(KEY_CLEANUP_JOURNAL))
+            return new LinkedHashMap<String, CleanupJournalEntry>();
+        Object raw = values.get(KEY_CLEANUP_JOURNAL);
+        if (!(raw instanceof String)) throw new IllegalStateException("Cleanup journal is not a String");
+        JSONObject root = new JSONObject((String) raw);
+        Object version = root.opt("schemaVersion");
+        if (!(version instanceof Number)
+                || ((Number) version).intValue() != CLEANUP_JOURNAL_SCHEMA_VERSION
+                || ((Number) version).doubleValue() != CLEANUP_JOURNAL_SCHEMA_VERSION)
+            throw new IllegalStateException("Cleanup journal schema is unsupported");
+        Object rawItems = root.opt("operations");
+        if (!(rawItems instanceof JSONArray)) throw new IllegalStateException("Cleanup journal operations are invalid");
+        JSONArray array = (JSONArray) rawItems;
+        Map<String, CleanupJournalEntry> result = new LinkedHashMap<String, CleanupJournalEntry>();
+        Set<String> operationIds = new HashSet<String>();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject item = array.optJSONObject(i);
+            if (item == null) throw new IllegalStateException("Cleanup journal entry is not an object");
+            Object rawId = item.opt("operationId");
+            Object rawPackage = item.opt("pkg");
+            Object rawUserId = item.opt("uid");
+            Object rawStage = item.opt("stage");
+            Object rawUpdatedAt = item.opt("updatedAt");
+            Object rawError = item.opt("errorCode");
+            if (!(rawId instanceof String) || ((String) rawId).trim().isEmpty()
+                    || !(rawPackage instanceof String) || ((String) rawPackage).trim().isEmpty()
+                    || ((String) rawPackage).length() > 255
+                    || !(rawUserId instanceof Number) || ((Number) rawUserId).intValue() < 0
+                    || ((Number) rawUserId).doubleValue() != ((Number) rawUserId).intValue()
+                    || !(rawStage instanceof String)
+                    || !(rawUpdatedAt instanceof Number) || ((Number) rawUpdatedAt).longValue() < 0
+                    || ((Number) rawUpdatedAt).doubleValue() != ((Number) rawUpdatedAt).longValue()
+                    || (rawError != null && !(rawError instanceof String)))
+                throw new IllegalStateException("Cleanup journal entry fields are invalid");
+            CleanupStage stage;
+            try { stage = CleanupStage.valueOf((String) rawStage); }
+            catch (IllegalArgumentException unknown) {
+                throw new IllegalStateException("Cleanup journal stage is unsupported");
+            }
+            String operationId = (String) rawId;
+            String packageName = (String) rawPackage;
+            int userId = ((Number) rawUserId).intValue();
+            String identity = identityKey(packageName, userId);
+            if (result.containsKey(identity) || !operationIds.add(operationId))
+                throw new IllegalStateException("Cleanup journal contains duplicate identity or operation ID");
+            result.put(identity, new CleanupJournalEntry(operationId, packageName, userId, stage,
+                    ((Number) rawUpdatedAt).longValue(), (String) rawError));
+        }
+        return result;
+    }
+
+    private static String serializeCleanupJournal(Map<String, CleanupJournalEntry> entries) throws Exception {
+        JSONObject root = new JSONObject();
+        root.put("schemaVersion", CLEANUP_JOURNAL_SCHEMA_VERSION);
+        JSONArray array = new JSONArray();
+        for (CleanupJournalEntry entry : entries.values()) {
+            JSONObject item = new JSONObject();
+            item.put("operationId", entry.operationId);
+            item.put("pkg", entry.packageName);
+            item.put("uid", entry.userId);
+            item.put("stage", entry.stage.name());
+            item.put("updatedAt", entry.updatedAt);
+            if (entry.errorCode != null && !entry.errorCode.isEmpty()) item.put("errorCode", entry.errorCode);
+            array.put(item);
+        }
+        root.put("operations", array);
+        return root.toString();
+    }
+
+    static synchronized CleanupJournalEntry beginCloneCleanup(Context c, String packageName, int userId)
+            throws Exception {
+        requireDefaultHostProcess(c);
+        if (packageName == null || packageName.trim().isEmpty() || packageName.length() > 255 || userId < 0)
+            throw new IllegalArgumentException("Exact Clone identity is invalid");
+        List<CloneEntry> clones = readAllStrict(c);
+        readPendingReservationsStrict(c);
+        Set<String> retired = readRetiredIdentitiesStrict(c);
+        Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
+        String identity = identityKey(packageName, userId);
+        CleanupJournalEntry existing = journal.get(identity);
+        if (existing != null) return existing;
+        if (retired.contains(identity))
+            throw new IllegalStateException("Retired Clone identity has no matching cleanup journal");
+        boolean found = false;
+        for (CloneEntry clone : clones) {
+            if (packageName.equals(clone.packageName) && userId == clone.userId) { found = true; break; }
+        }
+        if (!found) throw new IllegalStateException("Exact Clone registry identity is missing");
+        CleanupJournalEntry created = new CleanupJournalEntry(UUID.randomUUID().toString(),
+                packageName, userId, CleanupStage.REQUESTED, System.currentTimeMillis(), null);
+        journal.put(identity, created);
+        if (!prefs(c).edit().putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal)).commit())
+            throw new PersistenceException("Cleanup journal request commit failed");
+        return created;
+    }
+
+    static synchronized CleanupJournalEntry getCloneCleanup(Context c, String packageName, int userId)
+            throws Exception {
+        if (c == null || packageName == null || userId < 0) throw new IllegalArgumentException("Identity is invalid");
+        return readCleanupJournalStrict(c).get(identityKey(packageName, userId));
+    }
+
+    static synchronized boolean advanceCloneCleanup(Context c, String packageName, int userId,
+                                                     CleanupStage expected, CleanupStage next) throws Exception {
+        requireDefaultHostProcess(c);
+        if (expected == null || next == null || next.ordinal() != expected.ordinal() + 1)
+            throw new IllegalArgumentException("Cleanup journal transition must advance exactly one stage");
+        Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
+        String identity = identityKey(packageName, userId);
+        CleanupJournalEntry current = journal.get(identity);
+        if (current == null) return false;
+        if (current.stage.ordinal() >= next.ordinal()) return true;
+        if (current.stage != expected) return false;
+        CleanupJournalEntry updated = new CleanupJournalEntry(current.operationId, current.packageName,
+                current.userId, next, System.currentTimeMillis(), null);
+        journal.put(identity, updated);
+        return prefs(c).edit().putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal)).commit();
+    }
+
+    /** Atomically retires the exact registry row, records its tombstone and advances the journal. */
+    static synchronized boolean finalizeCloneCleanup(Context c, String packageName, int userId) throws Exception {
+        requireDefaultHostProcess(c);
+        String identity = identityKey(packageName, userId);
+        Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
+        CleanupJournalEntry current = journal.get(identity);
+        if (current == null) return false;
+        List<CloneEntry> clones = readAllStrict(c);
+        Set<String> retired = readRetiredIdentitiesStrict(c);
+        boolean found = false;
+        List<CloneEntry> kept = new ArrayList<CloneEntry>();
+        for (CloneEntry entry : clones) {
+            if (packageName.equals(entry.packageName) && userId == entry.userId) found = true;
+            else kept.add(entry);
+        }
+        if (current.stage.ordinal() >= CleanupStage.REGISTRY_RETIRED.ordinal()) {
+            return !found && retired.contains(identity);
+        }
+        if (current.stage != CleanupStage.RUNTIME_STATUS_REMOVED || !found || retired.contains(identity))
+            return false;
+        retired.add(identity);
+        journal.put(identity, new CleanupJournalEntry(current.operationId, packageName, userId,
+                CleanupStage.REGISTRY_RETIRED, System.currentTimeMillis(), null));
+        SharedPreferences.Editor editor = prefs(c).edit()
+                .putString(KEY_CLONES, serializeEntries(kept))
+                .putString(KEY_RETIRED_IDENTITIES, serializeRetiredIdentities(retired))
+                .putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal));
+        return editor.commit();
+    }
+
+    static synchronized boolean completeCloneCleanup(Context c, String packageName, int userId) throws Exception {
+        requireDefaultHostProcess(c);
+        String identity = identityKey(packageName, userId);
+        Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
+        CleanupJournalEntry current = journal.get(identity);
+        if (current == null) return false;
+        if (current.stage == CleanupStage.COMPLETE) return true;
+        if (current.stage != CleanupStage.REGISTRY_RETIRED) return false;
+        for (CloneEntry entry : readAllStrict(c))
+            if (packageName.equals(entry.packageName) && userId == entry.userId) return false;
+        if (!readRetiredIdentitiesStrict(c).contains(identity)) return false;
+        journal.put(identity, new CleanupJournalEntry(current.operationId, packageName, userId,
+                CleanupStage.COMPLETE, System.currentTimeMillis(), null));
+        return prefs(c).edit().putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal)).commit();
     }
 
     static synchronized List<CloneReservation> readPendingReservationsStrict(Context c) throws Exception {
