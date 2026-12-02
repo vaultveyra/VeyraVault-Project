@@ -9,7 +9,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 
@@ -57,7 +56,7 @@ public class ProfileLegacyEnvironmentBridgeInstrumentationTest {
             b.customDeviceEnabled = false;
 
             assertTrue("Synthetic Clone registry fixture must persist",
-                    CloneStore.saveAll(context, Arrays.asList(a, b)));
+                    seedSyntheticRows(context, a, b));
 
             CloneStore.GlobalEnvConfig globalConfig = new CloneStore.GlobalEnvConfig();
             globalConfig.enabled = true;
