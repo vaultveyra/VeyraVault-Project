@@ -1113,3 +1113,7 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec-first commit 3cdbf0a40446de9d53c32c8d0e0cb0b7a7fc1f56; readback blob 54a7eccb3e794eb998197e21b73d031a2aad4d6c.
 - Scope: semantic grouping of routine/profile/access/caution actions, adaptive header and tile grid, RTL/LTR, day/night, large-font, 48dp touch targets, scroll and callback preservation.
 - Status: SPEC_RECORDED_AND_READ_BACK; implementation and contract test NOT_STARTED; CI/build/APK/physical-device validation NOT_RUN.
+
+- Implementation: visual-only update in MainActivity commit 453f8f838eea0c836f600695582c6ee1576b4ca4; bilingual headings in resource commits dc9467382293cf564e324bd07841306db1f09251, 7076807d71f713f05afe70deea265f391caaa8eb, and 9ef78430027dd0a457fdd2fd8d0d60f42b92d463.
+- Contract test: scripts/test_clone_options_bottom_sheet_visual_contract.py (commit 70a5cf25cd21622845a6aaf108ea0342fb36958b); workflow wiring commit 592f264251fc7e2cfd3960631abf658a28b11ad2.
+- Source readback completed. Status: IMPLEMENTED_NOT_VERIFIED; test execution, CI, APK and physical-device review are not yet confirmed.
