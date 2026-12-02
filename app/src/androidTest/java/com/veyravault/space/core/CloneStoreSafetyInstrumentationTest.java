@@ -65,17 +65,25 @@ public class CloneStoreSafetyInstrumentationTest {
         assertEquals(duplicate, prefs.getString(KEY_CLONES, null));
     }
 
-    @Test public void invalidEnabledCoordinatesAreNotPersisted() {
-        CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
-        entry.packageName = "com.example.invalidgps";
-        entry.userId = 0;
-        entry.displayName = "Invalid GPS";
-        entry.mockGpsEnabled = true;
-        entry.latitude = 91.0d;
-        entry.longitude = 0.0d;
+    @Test public void invalidEnabledCoordinatesCannotOverwriteAnExistingClone() throws Exception {
+        CloneStore.CloneEntry existing = new CloneStore.CloneEntry();
+        existing.packageName = "com.example.invalidgps";
+        existing.userId = 0;
+        existing.displayName = "Valid Existing Clone";
+        TestCloneStoreFixtures.seedClone(context, existing);
+        String before = prefs.getString(KEY_CLONES, null);
 
-        assertFalse(CloneStore.upsertClone(context, entry));
-        assertFalse(prefs.contains(KEY_CLONES));
+        CloneStore.CloneEntry invalidUpdate = new CloneStore.CloneEntry();
+        invalidUpdate.packageName = existing.packageName;
+        invalidUpdate.userId = existing.userId;
+        invalidUpdate.displayName = "Invalid GPS";
+        invalidUpdate.mockGpsEnabled = true;
+        invalidUpdate.latitude = 91.0d;
+        invalidUpdate.longitude = 0.0d;
+
+        assertFalse(CloneStore.upsertClone(context, invalidUpdate));
+        assertEquals("Invalid coordinates must not overwrite an existing registry row",
+                before, prefs.getString(KEY_CLONES, null));
     }
 
     @Test public void genericMutationApisUpdateExistingRowsButCannotInsertOrDelete() throws Exception {
