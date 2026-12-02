@@ -1,0 +1,42 @@
+VEYRAVAULT — GLOBAL CLONE ID ALLOCATOR PHASE 1 SOURCE AUDIT
+Date: 2026-12-02
+Branch: feat/veyra-vault-product-foundation
+PR #4: OPEN + DRAFT + UNMERGED; base main.
+
+STATUS: PHASE_1_PARTIAL_SOURCE_AUDIT_RECORDED. No production source changed.
+
+1. VERIFIED SOURCE FINDINGS
+- MainActivity duplicate flow calls the application-scoped AsyncCloneProvisionRepository.createClone(packageName, displayName, ...).
+- AddAppActivity single and batch creation call the same AsyncCloneProvisionRepository.createClone(...).
+- AsyncCloneProvisionRepository obtains a reservation through AsyncCloneRepository.reserveNextUserId before Engine installation, then commits the exact token-bound Clone row through commitReservedClone.
+- CloneStore.reserveNextUserId currently computes the first free ID only within the requested package's Clone rows and pending reservations. It does not query Engine IDs and does not check IDs used by other packages.
+- Engine.getKnownVirtualUserIds() performs a direct Binder service query and validates returned numeric IDs; service errors are propagated.
+- Engine.getKnownAccountUserIds() uses the read-only AccountManager ID-only AIDL and validates int[] IDs; it does not expose account payloads.
+- CloneStore.saveAll() and CloneStore.upsertClone() are general registry mutation methods. They reject pending-reservation identity conflicts but do not require a reservation token for a newly inserted row.
+- AsyncCloneRepository.allocateNextUserId() is deprecated but still callable; it delegates to package-scoped nextFreeUserIdForPackage and is not a reservation.
+- AsyncCloneRepository.saveClones() and upsertClone() remain public generic mutation APIs. Their exact callers and whether any can create a new Engine-backed Clone require full call-site audit before adding guards.
+
+2. PROCESS TOPOLOGY EVIDENCE AND LIMIT
+- The inspected app/src/main/AndroidManifest.xml declares the VaultApp application and non-exported ProfileRuntimeProvider.
+- No android:process attribute was found in the inspected manifest content. No explicit secondary host process is declared there.
+- AsyncCloneProvisionRepository is an application-scoped singleton; AsyncCloneRepository serializes its own operations on a worker queue and CloneStore uses static synchronized methods.
+- This evidence supports one declared default host process in the current manifest, but it does not prove that no library, dynamically declared component, test-only process or future manifest overlay can introduce another process. Check merged manifests for Debug/Release and inspect Engine stub/process setup before treating Java monitors as an unconditional cross-process lock.
+- No cross-process lock has been implemented or claimed.
+
+3. CURRENT SAFETY GAPS
+- Different package names can still receive the same numeric userId.
+- Engine and AccountManager numeric ID inventories exist but are not consumed by CloneStore allocation.
+- Deprecated lookup-only allocation remains callable.
+- Public save/upsert APIs can insert a registry row without a reservation token; their call sites must be classified into update-existing versus insert-new.
+- Static synchronization protects only callers in the same process; process topology evidence must be completed from merged manifests and runtime process configuration.
+- Existing cross-package collisions and AccountManager orphan IDs have not yet been enumerated by a new read-only preflight.
+
+4. DO NOT CHANGE
+No existing Clone IDs, CloneStore records, reservations, profiles, active-launch markers, Engine virtual users, AccountManager records, app-private data, sessions, tokens, cookies, media, permissions, VPN or network state were modified. No Engine install/uninstall/deleteUser call was made.
+
+5. NEXT REQUIRED WORK
+A. Complete call-site inventory for allocateNextUserId, saveClones, upsertClone, CloneStore.saveAll and CloneStore.upsertClone; distinguish existing-row updates from new-row insertion.
+B. Inspect Debug and Release merged manifests / generated manifests and all service declarations for process attributes; inspect Engine virtual process bootstrap to establish host process ownership.
+C. Design reservation-token enforcement for new Engine-backed Clone insertion without breaking rename/profile metadata updates to existing rows.
+D. Add synthetic contract tests before changing production allocation.
+E. Implement the global allocator only after A–D and verify exact feature-branch HEAD.
