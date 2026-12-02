@@ -1,0 +1,36 @@
+VEYRA VAULT — DASHBOARD QUICK-ACTION TOUCH FEEDBACK POLISH
+Date: 2026-12-01
+Work item: 92
+Status: SPEC_RECORDED
+
+1. Purpose
+Complete the Dashboard quick-action cards' interaction feedback so taps visibly respond using the existing semantic Day/Night palette, while preserving the existing branded card geometry, labels, accessibility description, and destinations.
+
+2. Scope
+Only DashboardActivity.addAction(...). Replace the static card background with a RippleDrawable whose content is the existing dashboardCardBackground() and whose mask matches the existing 18dp rounded card shape. Use UiPalette.accentSurface(this) for the ripple color. Keep the existing 1dp elevation, padding, icon, title, detail, arrow, click listener and content description. Set an explicit minimum touch height of 64dp (the existing content already exceeds this through padding and icon dimensions).
+
+3. Mandatory invariants
+- Preserve the four quick-action labels, details, icon resources and click destinations in onCreate.
+- Preserve card click listener, clickable/focusable state and combined content description.
+- Do not change navigation, bottom navigation, lock/language controls or activity lifecycle.
+- Do not change dashboard data loading, clocks, timezone/date formatting, clone/space counts, profile resolution, host network/VPN observation, public IP disclosure, security/Engine diagnostics or privacy redaction.
+- Do not add network requests, package scans, bitmap work, blocking operations, timers or background tasks.
+- Do not modify CloneStore, reservations, clone/session/account/media data, Engine, permissions, VPN transport, or main branch.
+
+4. Visual acceptance criteria
+- Quick-action cards use a RippleDrawable with semantic UiPalette.accentSurface(this) feedback.
+- Ripple content remains the existing dashboardCardBackground() with its semantic elevated surface, border and rounded corners.
+- Ripple mask uses an 18dp rounded rectangle.
+- Card minimum height is at least 64dp.
+- Existing card elevation remains 1dp; existing layout padding and child hierarchy remain unchanged.
+- Clickable/focusable state, content description and click callback remain unchanged.
+- No fixed theme-specific colors are introduced.
+
+5. Contract coverage
+Add a focused Python source-contract test for the quick-action ripple, mask geometry, minimum touch height, retained accessibility and unchanged four destinations; wire it into .github/workflows/build-and-audit.yml.
+
+6. Verification and status policy
+Read back every changed file from the feature branch. Record exact commit/blob identifiers in this spec, checklist and roadmap. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation are evidenced. Source inspection is not rendered UI proof.
+
+7. Branch governance
+Work only on feat/veyra-vault-product-foundation. Keep PR #4 open, Draft, unmerged, base main. Do not edit main, merge, rebase, force-push or dispatch workflows manually.
