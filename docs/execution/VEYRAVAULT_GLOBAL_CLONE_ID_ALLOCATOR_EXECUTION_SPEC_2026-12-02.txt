@@ -194,3 +194,30 @@ CURRENT STATUS OVERRIDE:
 - AccountManager ID-only inventory contract: BLOCKED — method absent from exact pinned Engine AIDL and service.
 - Global allocator implementation/activation: BLOCKED pending project-controlled Engine fork/patch.
 - No production source, Clone ID, reservation, Engine user, AccountManager record, profile, account, session or user data changed.
+
+
+14. SEPARATELY AUTHORIZED SAFETY HARDENING WHILE ENGINE API IS BLOCKED
+
+This bounded work does NOT implement or activate global allocation. It closes the currently known generic registry insertion bypasses and enforces the default-host-process write boundary without changing existing Clone IDs or Engine installation behavior.
+
+Scope:
+- Add a fail-closed ProcessUtils.isMainProcess(context) check to CloneStore registry/reservation mutation entry points: reserveNextUserId, commitReservedClone, releaseReservationAfterEngineAbsence, saveAll, upsertClone and removeClone. A null/unavailable process name must reject the mutation.
+- CloneStore.upsertClone and AsyncCloneRepository.upsertClone may update an exact existing (packageName,userId) row only. They must return failure for an absent identity, regardless of whether a matching reservation exists. New identities remain exclusive to commitReservedClone with exact token ownership.
+- AsyncCloneRepository.saveClones / CloneStore.saveAll may update metadata for the complete existing identity set only; they must reject insertion, deletion, or identity replacement. Keep the existing confirmed-absence removal path in AsyncCloneRepository.removeClone; implement its internal registry subset removal without exposing a generic save API that can delete rows.
+- Keep package-scoped nextFreeUserIdForPackage / allocateNextUserId as deprecated, read-only compatibility candidates only; they must not be used by any production provisioning path. Do not claim global uniqueness until the Engine AccountManager API blocker is resolved.
+- Add an androidTest-only TestCloneStoreFixtures helper that writes synthetic registry JSON directly into test SharedPreferences. Do not add a production seed/test bypass.
+- Migrate only fixture-seeding test calls to TestCloneStoreFixtures. Keep tests that explicitly attempt a generic insert or attempt to steal a pending reservation, and assert they fail.
+- Update CloneStoreSafetyInstrumentationTest to prove existing-row metadata updates still work, generic insertion/deletion through saveAll is rejected, and confirmed repository removal still works.
+- Preserve all current Clone rows and user data in production; instrumentation tests continue to snapshot/restore only their isolated test preferences.
+
+Acceptance:
+1. Main process can update existing Clone metadata through repository upsert.
+2. Any absent identity submitted to upsert/saveClones/saveAll is rejected with no preference bytes changed.
+3. saveClones cannot silently remove existing identities.
+4. Only commitReservedClone can insert a new row and only with its exact pending token.
+5. removeClone path continues to work only after repository's existing Engine-absence and profile-cleanup gates.
+6. CloneStore mutations called from a non-main host process or when process identity is unknown fail closed.
+7. Test fixtures use androidTest-only raw preference seeding; no production bypass helper exists.
+8. No change to global allocator, high-water mark, Engine inventory calls, existing IDs, profiles, accounts, sessions, notifications or permissions.
+
+This bounded hardening may proceed while global allocation remains blocked. The global allocator remains BLOCKED until a project-controlled pinned Engine patch adds and verifies the ID-only AccountManager bucket inventory.
