@@ -726,3 +726,17 @@ ENGINE_INVENTORY_WRAPPERS_SOURCE_PRESENT; PROVISIONING_DOES_NOT_CONSUME_ENGINE_I
 - Session objects retain numeric BUserAccounts references; callback/re-entry identity propagation requires a trusted package+user identity design. Package uninstall reloads authenticator metadata but does not delete/re-key old numeric account buckets.
 - Status: NUMERIC_ONLY_PERSISTENT_BUCKET_SOURCE_CONFIRMED; DIRECT_CREDENTIAL_SCOPE_NOT_PACKAGE_AWARE; CUSTOM_TOKEN_CACHE_LOOKUP_PARTIAL; SESSION_IDENTITY_REQUIRES_DESIGN; LEGACY_BUCKETS_PRESERVE_ONLY; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER.
 - No tests, build, CI, APK, device operation or runtime/source mutation was performed. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+37. STAGE 8.55 TRUSTED ACCOUNTMANAGER BINDER SCOPE CAPTURE DESIGN — 2026-12-02
+
+- Added `docs/STAGE_8_55_ACCOUNT_MANAGER_TRUSTED_BINDER_SCOPE_DESIGN.md` (design-only commit 63da01f7f4be4edc541ce71e98593468515888d9).
+- Defines immutable AccountScope for new AccountManager operations: trusted virtual package + virtual userId, plus a process-incarnation token and captured Binder caller context for validating the in-flight call.
+- Caller package/user must come from one live ProcessRecord snapshot resolved from Binder PID at synchronous entry. Caller-supplied package Bundle/AIDL values are not identity. Ordinary virtual-app requested userId must match ProcessRecord.userId; cross-user/system calls require a separate explicit authorization path.
+- Requires a lock-safe ProcessManager snapshot API rather than returning a mutable ProcessRecord for later field reads. UID validation must follow the pinned Engine's actual host/virtual UID mapping; do not assume host Binder UID equals virtual UID.
+- The same immutable scope must propagate through Session construction, authenticator callbacks, persistence, visibility authorization, and TokenCache lookup/eviction. Callback identity must not be reconstructed from a later Binder PID.
+- Durable new-format storage key remains (virtualPackageName, virtualUserId); process-incarnation token is for in-flight validation, not durable storage.
+- Same-package + same-userId remove/recreate lifecycle remains unresolved; no generation key is approved without evidence of a durable Clone-generation source.
+- No Engine/AIDL/runtime/ProcessManager/AccountManager/CloneStore changes, account data access, tests, build, CI, APK, device test, migration or workflow dispatch.
+- Status: TRUSTED_SCOPE_DESIGN_RECORDED; IMPLEMENTATION_NOT_STARTED; SYNTHETIC_TESTS_NOT_RUN; LEGACY_BUCKETS_PRESERVE_ONLY; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER.
+- PR #4 remains open + Draft + unmerged; main untouched.
