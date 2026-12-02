@@ -2535,3 +2535,14 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 - Reviewed (not executed) the current branch contract scripts for reservation, safe mutations, provisioning, MainActivity mutation and Room importer boundaries.
 - Full implications recorded first in allocator execution spec section 33 (commit 85c086292e48fa823047ea3aa2fb097ebbfa28b6; blob 3ac4390c05b2d2abfea08b2e04dbdb234fab6e12; readback verified).
 - Status: NEW_PROVISIONING_AND_EXISTING_IDENTITY_RECOVERY_CALLSITES_CONFIRMED; CONTRACT_SCRIPTS_INSPECTED_NOT_EXECUTED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; MERGED_MANIFEST_RUNTIME_PENDING.
+
+
+120. ENGINE ID-INVENTORY / PROVISIONING INTEGRATION GAP — 2026-12-02
+- Read back Engine.java, AsyncCloneProvisionRepository.java and CloneStore.java at PR head cd72cc58570559b1a6aa6aa57865b10a49b858d9.
+- Engine exposes ID-only virtual-user and AccountManager inventory wrappers with source-level validation and immutable sorted results.
+- AsyncCloneProvisionRepository currently performs ABI inspection -> package-scoped CloneStore reservation -> Engine install. It does not query either Engine inventory before reservation; CloneStore remains package-scoped and has no global high-water ledger.
+- AccountManager wrapper source presence is not live Binder proof. The actual registered Binder call remains NOT_VERIFIED; the forced Binder test was removed for incompatibility with the x86_64 Debug harness, and generated Stub/Proxy gate has not been executed on current head.
+- Required next design: query inventories outside CloneStore synchronization; pass validated immutable snapshots into a synchronized default-process reservation that re-reads local registry/journal/ledger and atomically commits pending token + high-water; any unknown inventory blocks install.
+- Full acceptance criteria and boundaries recorded first in allocator execution spec section 34 (spec commit 148ceb11d9a6893f4898c68773adfe87dade067e; readback verified).
+- No production source changed; no tests/build/CI/APK/device execution; no workflow dispatched; no Clone/account/session data changed.
+- Status: INVENTORY_WRAPPERS_SOURCE_PRESENT; PROVISIONING_INTEGRATION_GAP_CONFIRMED; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; BINDER_RUNTIME_NOT_VERIFIED.
