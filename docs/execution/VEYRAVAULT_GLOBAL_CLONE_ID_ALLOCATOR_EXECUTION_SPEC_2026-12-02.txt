@@ -531,3 +531,14 @@ Acceptance:
 - Specification committed and read back before script/workflow edits.
 - Script and workflow step read back from the exact PR branch.
 - Current-head CI execution remains pending and requires explicit user approval before dispatch.
+
+28. GENERATED AIDL STUB/PROXY CONTRACT GATE IMPLEMENTED — 2026-12-02
+
+- Added scripts/test_stage_8_54_generated_account_manager_aidl_proxy.py. It locates the generated Bcore AIDL source and checks the int[] interface method, Stub transaction dispatch/writeIntArray path, and Proxy transact/createIntArray path.
+- Added the named workflow step immediately after :app:assembleDebug and :app:assembleDebugAndroidTest in .github/workflows/build-and-audit.yml. It runs from build_workspace and is read-only.
+- Script implementation commit: c3548a9e6818812bd663a1a261b506eae05f58f9; source blob: 067f243c347c55128d50be111d2f00b00702e9df.
+- Workflow wiring commit: e9c8f478d7cd4a3dfb4e89bd717d6873ec5bc5cf; workflow blob: af42c73cee70847d72693af7e3c2dbc0f36db52d.
+- Script and workflow were fetched back from the PR branch. A readback-detected regex escaping issue was corrected in the script before final source readback.
+- The script has NOT been executed against a real generated build tree. No Gradle build, emulator run, CI run or APK build has been performed on the current head.
+- Evidence level if the new gate passes in CI: generated AIDL Stub/Proxy source shape only. Live Binder runtime remains BLOCKED / NOT_VERIFIED.
+- Status: SPEC_RECORDED; SCRIPT_AND_WORKFLOW_IMPLEMENTED; SOURCE_READBACK_COMPLETE; EXECUTION_NOT_VERIFIED.
