@@ -1135,3 +1135,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec-first commit c4c15df531c1255a1cb53afbcbce361b5c5fac6a; spec readback blob 93be079593cecbcd422e902f5b7bbda9dae284fc.
 - Source commit f4f60e70e8c5de760e8da178b9c75b656bc43cc5; contract test commit 1456b8cc001a03d135bc1d3217d14181785594d2; workflow wiring commit c19a849914c8b1a0b5cd64d451dd88d3b0dc927b.
 - Status: IMPLEMENTED_NOT_VERIFIED; no test execution, CI/build, APK or physical-device validation confirmed.
+
+
+101. GLOBAL CLONE ID ALLOCATOR — SPECIFICATION AND PHASE 1 AUDIT — 2026-12-02
+- Execution specification: docs/execution/VEYRAVAULT_GLOBAL_CLONE_ID_ALLOCATOR_EXECUTION_SPEC_2026-12-02.txt; spec-first commit ce1b9403700159f790f6bbc4bea7463520b48992; readback blob 99ffd9655e16d9c747ebdd43b02afde8ff86d780.
+- Phase-1 source audit: docs/execution/VEYRAVAULT_GLOBAL_CLONE_ID_ALLOCATOR_PHASE1_SOURCE_AUDIT_2026-12-02.txt; commit 97b4a471a9234c8dccb02eafaed240330723e94d.
+- Verified common creation coordinator for AddApp single/batch and MainActivity duplicate. Current sequence is durable package-scoped reservation -> Engine install -> exact token-bound registry commit.
+- Verified current allocator remains package-scoped and ignores the existing Engine virtual-user and AccountManager ID-only inventories.
+- Legacy surfaces needing call-site classification before safe guards: deprecated allocateNextUserId, AsyncCloneRepository.saveClones/upsertClone, CloneStore.saveAll/upsertClone.
+- Inspected source manifest contains no explicit android:process declaration; merged build manifests and Engine virtual process bootstrap remain to be checked before declaring process-level locking safe.
+- Status: SPEC_RECORDED; PHASE_1_PARTIAL_SOURCE_AUDIT_RECORDED; IMPLEMENTATION_NOT_STARTED; TESTS_NOT_RUN; CI/build/APK/device validation NOT_CONFIRMED. No production source or user/Clone/Engine/account/session data changed.
