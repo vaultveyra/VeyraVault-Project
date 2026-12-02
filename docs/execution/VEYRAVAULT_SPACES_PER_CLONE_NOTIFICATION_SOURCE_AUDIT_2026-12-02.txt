@@ -85,7 +85,7 @@ VeyraVault:
 
 
 9. Read-only Engine API design follow-up (2026-12-02)
-- Design record: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; fetched/read-back blob d72c0aed50c5cd2612d765866b1fb83d0747fcfd.
+- Design record: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; fetched/read-back blob 871e68d7ba1d24bb73d669fddcfeb9d7ee56eb36.
 - A secure query is architecturally possible only through two distinct trusted paths: virtual callers derive package/user from authenticated ProcessRecord; host UI uses a dedicated trusted Engine-to-host facade that validates exact Clone registry identity. Virtual callers must never choose another Clone's identity.
 - Required result is an immutable metadata-only snapshot (identity, count kind, value, status/generation); no Notification, Bundle, title, body, text, MessagingStyle, conversation data or payload crosses the boundary.
 - Current mIds cannot be exposed as a reliable count: tag omission permits collisions, set semantics collapse replacements, and in-memory records are lost on process restart. The current AIDL/wrapper exposes no query method.
