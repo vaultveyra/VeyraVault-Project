@@ -347,3 +347,48 @@ Updated evidence status:
 - Exact generated AIDL/Java output readback: NOT_VERIFIED.
 - Current PR-head CI: PENDING.
 - Global monotonic allocator: NOT_IMPLEMENTED / NOT_ACTIVATED.
+
+
+
+21. READ-ONLY BINDER CHAIN SOURCE AUDIT — 2026-12-02
+
+Audit target:
+- Current VeyraVault PR #4 head observed immediately before this audit: 98335382433bef045b3650b5d898859a3c1c846d.
+- Pinned raw Engine source: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+- No source code or Engine source was changed by this audit.
+
+A. Raw pinned AIDL and service:
+- Raw upstream Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/accounts/IBAccountManagerService.aidl does NOT declare getKnownAccountUserIds().
+- Raw BAccountManagerService.java declares BAccountManagerService extends IBAccountManagerService.Stub and implements ISystemService, PackageMonitor.
+- Raw ServiceManager.java registers BAccountManagerService.get() under ServiceManager.ACCOUNT_MANAGER.
+- Raw BAccountManager.java resolves ServiceManager.ACCOUNT_MANAGER through BlackManager.getService(); BlackManager obtains the IBinder from BlackBoxCore.get().getService(name), resolves the generated IBAccountManagerService$Stub.asInterface(IBinder), and caches the resulting typed interface.
+- Therefore the Binder service registration/Stub path already exists in pinned Engine. The missing piece in raw upstream is only the new AIDL method and its service implementation, not a new service registration.
+
+B. Deterministic disposable-workspace patch:
+- scripts/prepare_workspace.py calls harden_account_manager_id_inventory(WORKSPACE) after verifying the exact clean pinned Engine checkout and after the Stage 8.37 AccountManager token-scope patch.
+- The Stage 8.38 patch adds int[] getKnownAccountUserIds() to IBAccountManagerService.aidl and adds the @Override implementation to BAccountManagerService.java.
+- AIDL compilation during the Engine Gradle build generates the corresponding Stub/Proxy transaction code from that updated interface. No checked-in hand-maintained Stub/Proxy source or extra ServiceManager registration is expected.
+- The service method returns only numeric mUserAccountsMap keys; it does not return Account, password, user-data, visibility, token or session payloads.
+
+C. Load-state and service semantics in the patch:
+- mAccountsLoadSucceeded starts false.
+- A missing accounts.conf is explicitly treated as a valid empty initial inventory.
+- A present but unreadable/non-file path, null decoded map, malformed key/value, negative ID or read/parse exception leaves the load state false. The service throws RemoteException instead of returning a partial/empty inventory.
+- The complete decoded map is validated into a temporary map before replacing mUserAccountsMap under synchronization; the success flag is set only after replacement.
+- getKnownAccountUserIds checks load success, synchronizes on mUserAccountsMap, rejects null/negative keys and null bucket values, sorts the int[] ascending, and returns it.
+- Engine.getKnownAccountUserIds() checks core/facade/service availability and interface identity, invokes the method reflectively, requires int[], rejects negative or duplicate IDs, sorts/deduplicates into an immutable List<Integer>, and propagates failures. It does not translate service failure to an empty list.
+- The reflective caller uses BAccountManager.getService() and the exact generated IBAccountManagerService interface name; this matches the pinned Engine manager/service structure.
+
+D. Verification boundary and remaining risks:
+- Raw pinned source, VeyraVault wrapper and workspace patch were source-read. The historical fixture test and historical CI evidence are recorded in sections 18 and 20.
+- The exact generated AIDL Java Stub/Proxy output was not extracted/read back from a completed current-head build.
+- No dedicated live call through the actual Engine Binder service has been executed or found in the recovered instrumentation artifact.
+- The current PR head 98335382433bef045b3650b5d898859a3c1c846d was observed as open + Draft + unmerged, base main. This is a read-only snapshot, not a workflow run.
+- Current-head CI remains PENDING; no workflow_dispatch was performed.
+- Global monotonic allocator remains NOT_IMPLEMENTED / NOT_ACTIVATED.
+
+E. Audit conclusion:
+- Source-level Binder chain is structurally connected: ServiceManager registration -> BlackManager Binder lookup/asInterface -> BAccountManager facade -> VeyraVault Engine reflective caller; the Stage 8.38 workspace patch adds the missing AIDL contract and service override.
+- This resolves the earlier documentation ambiguity: raw upstream lacks the method, but the project build workspace deterministically supplies it before compilation.
+- Do not mark the API runtime-verified or activate the global allocator until a fresh current-head build plus a dedicated Engine-service Binder invocation test proves sorted ID-only results and fail-closed RemoteException behavior.
+- No existing Clone IDs, Clone registry rows, profiles, accounts, tokens, sessions or app data were changed.
