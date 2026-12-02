@@ -1557,3 +1557,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Added docs/STAGE_8_72_WORKER_PROC_AND_PACKAGE_CREATION_PATH_SAFETY_AUDIT.md.
 - Tests/CI/Build/device execution not performed or claimed; no actual symlink fixture run; no upstream Engine source/pin or user data changed.
 - Status: WORKER_PROC_WRITE_AND_DELETE_PATHS_GUARDED_IN_PREPARATION; CREATE_PACKAGE_SHARED_APK_CLEANUP_GUARDED; RECURSIVE_DELETE_INVENTORY_EXPANDED; USER_ROOT_AND_SETTINGS_RECOVERY_CLEANUP_DEFERRED; TESTS_ADDED_NOT_RUN. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+141. STAGE 8.73 — USER DELETION LOCK ORDER + CLEANUP FAILURE PROPAGATION — 2026-12-02
+- Audited BUserManagerService.deleteUser, BPackageManagerService.deleteUser/uninstallPackageAsUser, IBUserManagerService.aidl and fake-framework BUserManager.deleteUser.
+- Found source-level failure propagation gap: prepared per-user uninstall can early-return on cleanup failure, but BPackageManagerService.deleteUser calls the void method in a loop and cannot distinguish failure; BUserManagerService then unconditionally removes user metadata and recursively deletes internal/external user roots.
+- Found lock-cycle candidate: BUserManagerService holds mUserLock + mUsers while entering package deletion; package uninstall holds mInstallLock + mPackages and calls isInstalled -> sUserManager.exists -> mUsers. Potential cycle: user deletion holds mUsers waiting mInstallLock while concurrent uninstall holds mInstallLock waiting mUsers.
+- IBUserManagerService.deleteUser and fake-framework BUserManager.deleteUser are void; wrapper catches/logs errors. A server-side failure can be unobservable to caller.
+- No patch applied: adding another synchronized block or a package-installed check without lock-order and partial-progress design would be unsafe. Required design: release mUsers before package work, canonical install/package lock order, result-bearing internal/additive API, preserve user metadata/data roots on any failed/unknown package cleanup, explicit partial progress and retry, then guarded user-root cleanup.
+- Added docs/STAGE_8_73_USER_DELETION_LOCK_ORDER_AND_FAILURE_PROPAGATION_AUDIT.md.
+- Tests/CI/Build/device execution not performed or claimed; no user records/data accessed or deleted.
+- Status: USER_DELETE_CLEANUP_FAILURE_NOT_PROPAGATED; USER_AND_INSTALL_LOCK_CYCLE_CANDIDATE_IDENTIFIED; VOID_AIDL_RESULT_LIMITATION_CONFIRMED; NO_RISKY_PATCH_APPLIED; LOCK_ORDER_AND_PARTIAL_PROGRESS_DESIGN_REQUIRED. PR #4 remains open + Draft + unmerged; main untouched.
