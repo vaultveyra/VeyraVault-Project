@@ -2480,3 +2480,11 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 - Keep Stage 8.38 source-contract and Binder-chain source audit as source-level evidence only. Generated Stub/Proxy inspection requires a successful prepared-workspace build; actual registered-service Binder invocation remains BLOCKED / NOT_VERIFIED until a compatible ARM Engine runtime target exists.
 - No production source, Engine runtime, Clone/account/session/profile/user data or CI configuration changed. No workflow dispatched. PR #4 must remain open + Draft + unmerged.
 - Status: incompatible test REMOVED; spec recorded; source readback/CI not yet verified; live Binder runtime NOT_VERIFIED.
+
+114. GENERATED AIDL STUB/PROXY BUILD-TIME CONTRACT GATE — 2026-12-02
+- Spec-first requirement recorded in allocator execution spec section 27 before implementation; implementation/evidence record in section 28 (spec commit 0dc98ea4c220e7a5bb18fae40f575bcb154a5c00; readback pending).
+- Added read-only scripts/test_stage_8_54_generated_account_manager_aidl_proxy.py to inspect generated Bcore AIDL source for the ID-only interface method, Stub transaction dispatch/int[] reply marshalling and Proxy transact/int[] reply unmarshalling. Script commit c3548a9e6818812bd663a1a261b506eae05f58f9; blob 067f243c347c55128d50be111d2f00b00702e9df.
+- Wired the check into build-and-audit.yml immediately after Debug app/androidTest assembly and before emulator tests. Workflow commit e9c8f478d7cd4a3dfb4e89bd717d6873ec5bc5cf; blob af42c73cee70847d72693af7e3c2dbc0f36db52d.
+- Source readback completed, including correction of regex escaping. Script not executed against generated output; no current-head Gradle/CI/emulator/APK evidence.
+- This gate proves generated source structure only if it passes. Live Engine Binder invocation remains BLOCKED / NOT_VERIFIED because the x86_64 Debug harness intentionally excludes runtime Bcore/ARM Engine.
+- Status: SPEC_RECORDED; SCRIPT_AND_WORKFLOW_IMPLEMENTED; SOURCE_READBACK_COMPLETE; EXECUTION_NOT_VERIFIED. No workflow dispatched; PR #4 remains open + Draft + unmerged.
