@@ -1421,3 +1421,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Implementation gate remains closed pending inspection of actual pinned Engine writer paths, exact call sites, package-settings version semantics and race tests.
 - No runtime Engine/ProcessManager/AIDL/AccountManager/CloneStore change; no tests/build/CI/APK/device execution; no migration/cleanup.
 - Status: GET_APP_ID_CALL_CONTEXTS_INVENTORIED; SYNCHRONIZED_GET_APP_ID_REJECTED_AS_UNSAFE_LOCAL_FIX; IMMUTABLE_APPID_SNAPSHOT_CANDIDATE; UPSTREAM_WRITER_PATHS_NOT_REINSPECTED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+130. STAGE 8.62 — PACKAGE IDENTITY SNAPSHOT AND MAP SAFETY AUDIT — 2026-12-02
+- Inspected pinned Engine BPackageManagerService, Settings, BProcessManagerService and BPackageSettings at ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820, plus VeyraVault Stage 8.53 call-context assertions.
+- Confirmed Settings.mPackages is an android.util.ArrayMap shared through BPackageManagerService.mPackages; it is not a concurrent map. getAppId(String) directly reads mPackages and BPackageSettings.appId without synchronizing on mPackages.
+- Confirmed seven Process Manager getAppId call contexts, including calls inside mProcessLock, the PID-list monitor and mProcessMap monitor.
+- Confirmed existing reverse source-level edges mPackages -> mProcessLock and mPackages -> PID/process-state lookup paths. A synchronized getAppId quick fix would create possible lock cycles (mPackages -> ProcessManager lock -> mPackages); rejected as unsafe without caller refactoring.
+- Identified additional unsynchronized package-map readers getBPackageSetting, getBPackageSettings and systemReady iteration, plus Settings.removePackage whose safety depends on caller context and needs complete call-site audit.
+- Proposed (not implemented) a versioned immutable PackageIdentity registry published atomically on package-map mutation; Process Manager captures snapshots before internal locks, ProcessRecord carries appId+generation, and READY publication revalidates the package generation.
+- Defined tests for package mutation publication, stale install/uninstall races, multi-user isolation and static lock-cycle rejection. Implementation gate remains closed pending complete writer inventory, generation semantics and Android/toolchain compatibility review.
+- Full audit: docs/STAGE_8_62_PACKAGE_IDENTITY_SNAPSHOT_AND_MAP_SAFETY_AUDIT.md; document commit e642c183beb7e6e7a544df46ec02fb52e01cb938.
+- No runtime Engine/ProcessManager/PackageManager/Settings/AIDL change; no tests/build/CI/APK/device execution; no migration/cleanup.
+- Status: MPACKAGES_IS_ARRAYMAP; GET_APP_ID_UNSYNCHRONIZED_READ_CONFIRMED; LOCKED_GETTER_QUICK_FIX_REJECTED; VERSIONED_IMMUTABLE_IDENTITY_SNAPSHOT_PROPOSED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
