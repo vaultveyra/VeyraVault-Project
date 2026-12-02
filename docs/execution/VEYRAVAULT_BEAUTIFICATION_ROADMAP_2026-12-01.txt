@@ -1521,3 +1521,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Created docs/STAGE_8_69_UNINSTALL_FAILURE_PROPAGATION_CALLER_AUDIT.md; commit fbb7819cb0636587dc99c406d14484b88017929c.
 - No AIDL, Engine, runtime, repository, UI, workflow or preparation-script change; no fixture, Build, CI, APK, emulator/device execution; no app-private/account/credential/session data access; no deletion/cleanup.
 - Status: VOID_UNINSTALL_EARLY_RETURN_NOT_CALLER_VISIBLE; PER_USER_UI_CAN_REPORT_FALSE_SUCCESS_ON_CLEANUP_FAILURE; TYPED_RESULT_CONTRACT_DESIGNED_NOT_IMPLEMENTED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+138. STAGE 8.70 — VEYRAVAULT UNINSTALL POSTCONDITION + AIDL COMPATIBILITY AUDIT — 2026-12-02
+- Corrected Stage 8.69 scope: upstream NewBlackbox sample AppsRepository.kt can treat a void uninstall return as success, but VeyraVault does not use that sample UI path. The earlier implication of an established VeyraVault false-success bug is withdrawn in the Stage 8.69 addendum.
+- Audited VeyraVault Engine.uninstallClone: it requires explicit Engine metadata absence AND absence of internal, DE, Android/data and Android/obb package/user directories; unknown, inaccessible, symlinked or out-of-root states fail closed.
+- Audited MainActivity single and sequential batch uninstall: both use EngineOperationQueue; false/unknown Engine outcome returns/continues without repository.removeClone; registry remains retained for the failed Clone.
+- Audited AsyncCloneRepository.removeClone: exact registry identity is checked; typed/legacy profile and runtime readback cleanup precede CloneStore row release; failures retain the identity.
+- Full-package Engine uninstallPackage(String) is not used by VeyraVault's audited UI path; batch deletion is sequential per-user calls.
+- Decision: no AIDL signature change. Current VeyraVault wrapper independently verifies the Engine postcondition; changing shared void AIDL methods would introduce compatibility risk without improving this path. Future typed result API should be additive, appended after existing AIDL methods, with all callers migrated and Binder proxy/stub transport tested.
+- Added scripts/test_stage_8_70_uninstall_outcome_contract.py and wired it into .github/workflows/build-and-audit.yml. Test added but not executed in this stage.
+- Added docs/STAGE_8_70_VEYRAVAULT_UNINSTALL_POSTCONDITION_AND_AIDL_COMPATIBILITY_AUDIT.md.
+- No AIDL/Engine/runtime/clone/profile/account/credential/session data changed or accessed; no Build/CI/APK/emulator/device execution claimed.
+- Status: VEYRA_VAULT_FALSE_SUCCESS_CLAIM_WITHDRAWN; PER_USER_UNINSTALL_POSTCONDITION_VERIFIED_IN_SOURCE; REGISTRY_RELEASE_GATED_ON_CONFIRMED_ENGINE_ABSENCE; AIDL_CHANGE_DEFERRED; STATIC_REGRESSION_TEST_ADDED_NOT_RUN. PR #4 remains open + Draft + unmerged; main untouched.
