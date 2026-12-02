@@ -1078,5 +1078,5 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Completed a source-level design audit for a secure host read-only notification snapshot, strictly keyed by packageName + virtual userId.
 - Virtual-app calls must derive identity from authenticated ProcessRecord; host UI must use a dedicated trusted Engine-to-host facade validating the exact Clone registry identity. API returns immutable metadata only and never reads/exposes notification content.
 - Current mIds is not reliable enough to display: tag omitted from host ID, Set semantics collapse replacements, and in-memory records disappear on Engine restart. Exact unread count remains BLOCKED; no active-notification approximation is approved.
-- Design: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; readback blob d72c0aed50c5cd2612d765866b1fb83d0747fcfd.
+- Design: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; readback blob 871e68d7ba1d24bb73d669fddcfeb9d7ee56eb36.
 - Status: DESIGN_AUDIT_COMPLETE; IMPLEMENTATION_NOT_STARTED; NOT_VERIFIED. No Engine/AIDL/UI/manifest change and no tests/CI/build/APK/device validation claimed.
