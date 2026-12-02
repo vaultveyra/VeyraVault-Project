@@ -82,3 +82,12 @@ K. Spec-first, source readback, contract execution, CI/build, screenshots and ph
 - Profile marker/layout: IMPLEMENTED_NOT_VERIFIED. Exact unread count: BLOCKED / NOT_IMPLEMENTED. Overall three-indicator feature: PARTIALLY_IMPLEMENTED_NOT_VERIFIED.
 - Pinned Engine source audit: docs/execution/VEYRAVAULT_SPACES_PER_CLONE_NOTIFICATION_SOURCE_AUDIT_2026-12-02.txt, initial audit commit cc10ccb8650ed2c49408412512a538f55a254bb1; expanded audit commit 33939bb159ae7c04580c3118f1bd16e2e6d720ae; final readback blob 251f9d3fa5e9f23cf0b30c1f5176cf214fd901d5. Confirmed package + userId tracking, but AIDL exposes no count; mIds tracks unique notification IDs (tags omitted from host ID), userId is not explicitly checked against ProcessRecord.userId, and records are in-memory only. No exact unread semantics/API exist.
 - No notification-listener permission, Engine behavior, CloneStore schema/records, Clone identity/IDs/reservations, app-private data, accounts/sessions/tokens/cookies/media, VPN/network routing, host device settings, or main branch was changed.
+
+
+9. Read-only notification API design follow-up — 2026-12-02
+- Design specification: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; readback blob a947901b616371b52a82c69f8c6cda47123ffea9.
+- A safe host query needs a trusted Engine-to-host facade, strict Clone registry validation, and exact packageName + virtual userId identity. Virtual-app Binder calls must derive/verify userId from authenticated ProcessRecord, never trust a mismatched supplied userId.
+- Query output must be an immutable metadata-only snapshot; no notification object, message text, extras, title/body or conversation payload may be read or returned.
+- Current mIds is not approved as a displayed count because notification tags are omitted from host IDs, set semantics collapse replacements, and in-memory bookkeeping is lost on Engine restart. Unknown/incomplete state must never become zero.
+- Decision: design-only; no Engine/AIDL/wrapper/UI changes. Exact unread remains BLOCKED. A separately labeled active-notification badge remains out of scope unless explicitly approved and all reliability/security gates pass.
+- Status: DESIGN_AUDIT_COMPLETE; IMPLEMENTATION_NOT_STARTED; NOT_VERIFIED. No tests/CI/build/APK/device validation claimed.
