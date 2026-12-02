@@ -22,7 +22,9 @@ public class CloneStore {
     private static final String KEY_GLOBAL_DEV = "global_device_json";
     private static final String KEY_ACTIVE_LAUNCH = "active_launch_json";
     private static final String KEY_PENDING_RESERVATIONS = "pending_clone_reservations_json";
+    private static final String KEY_RETIRED_IDENTITIES = "retired_clone_identities_json";
     private static final int RESERVATION_SCHEMA_VERSION = 1;
+    private static final int RETIRED_IDENTITIES_SCHEMA_VERSION = 1;
 
     /** Checked signal that SharedPreferences declined a durable commit. */
     static final class PersistenceException extends Exception {
@@ -122,6 +124,63 @@ public class CloneStore {
         return result;
     }
 
+    private static Set<String> readRetiredIdentitiesStrict(Context c) throws Exception {
+        if (c == null) throw new IllegalArgumentException("Context is required");
+        Map<String, ?> values = prefs(c).getAll();
+        if (!values.containsKey(KEY_RETIRED_IDENTITIES)) return new HashSet<String>();
+        Object raw = values.get(KEY_RETIRED_IDENTITIES);
+        if (!(raw instanceof String)) throw new IllegalStateException("Retired identity journal is not a String");
+        JSONObject root = new JSONObject((String) raw);
+        Object version = root.opt("schemaVersion");
+        if (!(version instanceof Number)
+                || ((Number) version).intValue() != RETIRED_IDENTITIES_SCHEMA_VERSION
+                || ((Number) version).doubleValue() != RETIRED_IDENTITIES_SCHEMA_VERSION)
+            throw new IllegalStateException("Retired identity journal schema is unsupported");
+        Object rawItems = root.opt("identities");
+        if (!(rawItems instanceof JSONArray)) throw new IllegalStateException("Retired identity entries are invalid");
+        JSONArray array = (JSONArray) rawItems;
+        Set<String> result = new HashSet<String>();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject item = array.optJSONObject(i);
+            if (item == null) throw new IllegalStateException("Retired identity entry is not an object");
+            Object pkg = item.opt("pkg");
+            Object uid = item.opt("uid");
+            if (!(pkg instanceof String) || ((String) pkg).trim().isEmpty()
+                    || !(uid instanceof Number) || ((Number) uid).intValue() < 0
+                    || ((Number) uid).doubleValue() != ((Number) uid).intValue())
+                throw new IllegalStateException("Retired identity entry is invalid");
+            if (!result.add(identityKey((String) pkg, ((Number) uid).intValue())))
+                throw new IllegalStateException("Retired identity journal contains a duplicate");
+        }
+        return result;
+    }
+
+    private static String serializeRetiredIdentities(Set<String> identities) throws Exception {
+        JSONObject root = new JSONObject();
+        root.put("schemaVersion", RETIRED_IDENTITIES_SCHEMA_VERSION);
+        JSONArray array = new JSONArray();
+        for (String identity : identities) {
+            // The canonical identity key is not parsed back: records are written as typed fields.
+            int separator = identity.lastIndexOf("\\u0000");
+            if (separator <= 0) throw new IllegalStateException("Retired identity key is malformed");
+            String pkg = identity.substring(0, separator);
+            int userId;
+            try { userId = Integer.parseInt(identity.substring(separator + 6)); }
+            catch (NumberFormatException invalid) { throw new IllegalStateException("Retired identity user ID is malformed"); }
+            if (userId < 0 || pkg.trim().isEmpty()) throw new IllegalStateException("Retired identity is invalid");
+            JSONObject item = new JSONObject();
+            item.put("pkg", pkg);
+            item.put("uid", userId);
+            array.put(item);
+        }
+        root.put("identities", array);
+        return root.toString();
+    }
+
+    private static boolean isRetired(Set<String> identities, String packageName, int userId) {
+        return identities.contains(identityKey(packageName, userId));
+    }
+
     private static String serializeReservations(List<CloneReservation> reservations) throws Exception {
         JSONObject root = new JSONObject();
         root.put("schemaVersion", RESERVATION_SCHEMA_VERSION);
@@ -192,6 +251,7 @@ public class CloneStore {
             throw new IllegalArgumentException("Package name is required");
         List<CloneEntry> clones = readAllStrict(c);
         List<CloneReservation> reservations = readReservationsStrict(c);
+        Set<String> retired = readRetiredIdentitiesStrict(c);
         for (CloneEntry clone : clones) {
             if (containsReservation(reservations, clone.packageName, clone.userId))
                 throw new IllegalStateException("Reservation journal conflicts with the clone registry");
@@ -200,6 +260,13 @@ public class CloneStore {
         for (CloneEntry entry : clones) if (packageName.equals(entry.packageName)) used.add(entry.userId);
         for (CloneReservation reservation : reservations)
             if (packageName.equals(reservation.packageName)) used.add(reservation.userId);
+        for (String retiredIdentity : retired) {
+            String prefix = packageName + "\\u0000";
+            if (retiredIdentity.startsWith(prefix)) {
+                try { used.add(Integer.parseInt(retiredIdentity.substring(prefix.length()))); }
+                catch (NumberFormatException invalid) { throw new IllegalStateException("Retired identity is malformed"); }
+            }
+        }
         int candidate = 0;
         while (used.contains(candidate)) {
             if (candidate == Integer.MAX_VALUE) throw new IllegalStateException("No virtual user ID is available");
@@ -234,6 +301,9 @@ public class CloneStore {
             throw new IllegalArgumentException("Clone identity does not match its reservation");
         List<CloneEntry> clones = readAllStrict(c);
         List<CloneReservation> reservations = readPendingReservationsStrict(c);
+        Set<String> retired = readRetiredIdentitiesStrict(c);
+        if (isRetired(retired, supplied.packageName, supplied.userId))
+            throw new IllegalStateException("Retired Clone identity cannot be committed again");
         CloneReservation owned = null;
         for (CloneReservation reservation : reservations) {
             if (reservation.token.equals(supplied.token)) { owned = reservation; break; }
@@ -449,6 +519,7 @@ public class CloneStore {
             }
             if (!found) return false;
             readPendingReservationsStrict(c);
+            if (isRetired(readRetiredIdentitiesStrict(c), entry.packageName, entry.userId)) return false;
             return writeRegistryEntries(c, all);
         } catch (Exception ignored) {
             return false;
@@ -472,7 +543,12 @@ public class CloneStore {
             }
             if (!found) return false;
             readPendingReservationsStrict(c);
-            return writeRegistryEntries(c, kept);
+            Set<String> retired = readRetiredIdentitiesStrict(c);
+            retired.add(identityKey(pkg, userId));
+            SharedPreferences.Editor editor = prefs(c).edit()
+                    .putString(KEY_CLONES, serializeEntries(kept))
+                    .putString(KEY_RETIRED_IDENTITIES, serializeRetiredIdentities(retired));
+            return editor.commit();
         } catch (Exception ignored) {
             return false;
         }
@@ -486,6 +562,13 @@ public class CloneStore {
                 if (entry.packageName.equals(pkg)) used.add(entry.userId);
             for (CloneReservation reservation : readReservationsStrict(c))
                 if (reservation.packageName.equals(pkg)) used.add(reservation.userId);
+            for (String retiredIdentity : readRetiredIdentitiesStrict(c)) {
+                String prefix = pkg + "\\u0000";
+                if (retiredIdentity.startsWith(prefix)) {
+                    try { used.add(Integer.parseInt(retiredIdentity.substring(prefix.length()))); }
+                    catch (NumberFormatException invalid) { return -1; }
+                }
+            }
             int uid = 0;
             while (used.contains(uid)) {
                 if (uid == Integer.MAX_VALUE) return -1;
