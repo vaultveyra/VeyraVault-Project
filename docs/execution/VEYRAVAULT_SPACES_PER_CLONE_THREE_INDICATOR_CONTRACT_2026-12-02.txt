@@ -1,0 +1,78 @@
+VEYRAVAULT SPACES PER-CLONE THREE-INDICATOR CONTRACT
+Date: 2026-12-02
+Status: SPEC_RECORDED — implementation not yet started
+Target: feat/veyra-vault-product-foundation / PR #4 (keep OPEN, DRAFT, UNMERGED)
+
+1. Product requirement
+Every cloned-app tile in Spaces must display three independent indicators bound to that exact Clone identity (packageName + virtual userId), and each new Clone must receive its own independent indicator/configuration state from creation onward.
+
+Visual placement (physical screen corners; not logical START/END):
+- TOP-RIGHT: existing Space number badge. Preserve its meaning and number.
+- TOP-LEFT: unread-message count for this exact cloned app instance. Render 1..99 as the count; render the infinity glyph (∞) for values greater than 99; render no badge for a confirmed zero. This means unread messages inside the cloned app, not the Android notification-shade count and not a generic notification count.
+- BOTTOM-RIGHT: profile/configuration marker. This is a passive visual indicator that this Clone has at least one explicitly configured per-Clone virtual-environment/profile override. It is NOT a GPS toggle, GPS permission request, host-location status, or physical-device location indicator. Hide it when the Clone has no per-Clone override.
+
+2. Clone identity and lifecycle
+- All reads and writes are keyed by the composite Clone identity (packageName, userId), never package name alone, display name, Space number alone, or host Android user.
+- A newly created Clone gets an independent profile namespace/state associated with the newly committed identity. It must not inherit another Clone's profile merely because the package is the same. A duplicate operation must not silently alias or share mutable profile state with its source Clone.
+- The indicators are computed per tile and refreshed after successful Clone/profile creation or configuration persistence, and on Spaces refresh/resume. Do not block the UI thread or make one synchronous disk read per tile.
+- Existing CloneStore records, IDs, reservations, app data, account/session data, permissions, and Engine lifecycle must remain unchanged except for additive, reviewed profile/indicator integration explicitly required by this contract. Do not perform destructive migrations or cleanup.
+
+3. Profile marker semantics (BOTTOM-RIGHT)
+- The marker means: at least one meaningful, valid, explicitly saved per-Clone profile override exists for this exact Clone.
+- Include configured virtual-environment profile values that are actually persisted in the per-Clone profile document, such as virtual device identity metadata, virtual coordinates/location override, IP/network identity settings, locale/time zone and other profile fields when supported by the current profile schema.
+- Do not infer this marker from mockGpsEnabled alone, physical GPS state, Android location permission, the host phone's GPS, real host IP, real device Build values, or global settings.
+- Global VeyraVault settings are a runtime inheritance fallback for fields not overridden by this Clone. Global-only values do NOT make the per-Clone marker visible. The marker is specifically "this Clone has custom settings".
+- If no per-Clone override exists, hide the marker and allow the existing documented Clone -> global profile resolution for runtime fields. Never fall back to physical host device/location/IP settings. If neither Clone nor global profile has a value, preserve the current unset/unsupported/disabled behavior; never fabricate a value.
+- A configured metadata value must not be described as successfully applied by Engine unless a supported, scoped Engine API and verification prove application. Device/SIM/IP metadata-only fields remain metadata-only where the pinned Engine lacks a verified scoped API.
+- Invalid/corrupt per-Clone profile reads must fail closed: do not show a positive marker based on guessed/default values; surface diagnostics through existing safe mechanisms.
+
+4. Unread-message badge semantics (TOP-LEFT)
+- Exact unread-message count is distinct from active Android notifications, notification dots, and notifications posted/removed.
+- Use only a trustworthy count source scoped to the exact Clone identity, such as a verified Engine/app integration or an app-provided unread count that can be mapped to (packageName,userId).
+- Do not present NotificationListenerService active-notification count as an exact unread-message count. Android's public notification API does not universally expose app-internal unread-message databases/counts; one package may have multiple Clone instances and package name alone is not sufficient identity.
+- Count normalization: 0 -> no badge; 1..99 -> decimal count; >99 -> ∞. Negative, malformed, stale, unscoped, or unknown values are not valid counts and must not be displayed as exact unread counts.
+- If the current Engine does not expose a trustworthy per-Clone unread count, leave the count badge absent/unknown and record the integration limitation; do not fabricate counts. A separately labeled approximate notification indicator is out of scope unless the user explicitly approves it later.
+- Must work for supported messaging/social apps where an exact scoped source exists (e.g. Telegram, Eitaa, Soroush, Bale, Gap, Instagram, Facebook), without claiming universal support where app/Engine APIs do not expose the data.
+
+5. Performance, rendering, accessibility, localization
+- Preserve staged/batched Spaces rendering and avoid main-thread disk/network/Engine calls.
+- Fetch a single immutable indicator snapshot asynchronously for the current Clone list, keyed by composite identity; protect callbacks with the existing refresh generation/lifecycle guards.
+- Badges must not intercept Clone launch/options touch targets.
+- Keep the 64dp icon, existing click callbacks, ripple, overflow actions and 48dp minimum targets.
+- Use compact legible badge surfaces, sufficient contrast in Day/Night, no overlap at narrow widths, and content descriptions that announce Clone name, Space number, unread count when known, and presence/absence of custom profile.
+- Placement is absolute physical corner positioning and must remain the same in Persian RTL and English LTR.
+- Do not add a GPS action to the marker.
+
+6. Required technical investigation before implementation
+- Trace the full Clone creation and duplicate flows, per-Clone ProfileDocument persistence, ProfileDocumentResolver precedence, profile fields supported by Engine, and current notification publication/routing in the pinned Engine.
+- Determine whether notification identity preserves virtual userId and whether any unread count source is exact and scoped. Package-level notification data is not enough where multiple Clones of one package can exist.
+- Verify profile marker detection against actual persisted per-Clone profile fields and supported metadata, not merely CloneStore booleans or UI summaries.
+- If exact unread count is unavailable, implement only the independently supportable profile marker and layout, while leaving unread count absent; document this as a blocker rather than falsely claiming full three-indicator completion.
+
+7. Explicit non-goals / safety
+- No host GPS, host IP, host device Build, host SIM, or real-device settings as fallback.
+- No universal claim that all third-party apps expose unread counts.
+- No NotificationListenerService permission request or onboarding unless separately designed and approved.
+- No mutation to app-private data, account/session/token/cookie/media data, Clone IDs/reservations, Engine account store, VPN/network routing, or Android permissions for this visual feature.
+- No automatic profile copying between Clones.
+- No main branch changes; no PR merge, draft removal, rebase, force-push, or branch deletion.
+
+8. Acceptance criteria
+A. Every Clone tile is bound to packageName + userId.
+B. Space number badge is at physical top-right.
+C. Unread badge is at physical top-left and follows 1..99 / >99 infinity / zero hidden only for verified exact counts; unknown is never represented as zero.
+D. Profile marker is at physical bottom-right and visible iff meaningful per-Clone custom profile overrides exist for that exact identity; global-only settings do not show it.
+E. New Clone creation initializes an independent profile identity; duplicate Clone profiles cannot alias source state.
+F. Clone-specific values override global values per field; global fallback is VeyraVault's saved global profile only; no physical host fallback.
+G. Marker never triggers GPS or requests location permission.
+H. Day/Night, Persian RTL, English LTR, narrow width, large font and accessibility behavior are covered by source/contract tests and rendered/device validation.
+I. No main-thread blocking and no regression to staged rendering or Clone launch/options.
+J. Exact unread-count source and identity mapping are proven before the unread badge is declared implemented. If not available, mark that subfeature BLOCKED/NOT_IMPLEMENTED while delivering the independently verified profile marker.
+K. Spec-first, source readback, contract execution, CI/build, screenshots and physical-device validation are tracked separately. Never label source-only work VERIFIED.
+
+9. Initial status
+- SPEC_RECORDED after this file is committed and fetched back.
+- Profile marker: NOT_STARTED pending profile/creation flow audit.
+- Unread exact count: BLOCKED pending Engine/notification source and identity audit.
+- Three-indicator layout: NOT_STARTED.
+- No application source changes are authorized by this specification commit alone.
