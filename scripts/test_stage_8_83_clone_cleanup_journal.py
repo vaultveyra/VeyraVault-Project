@@ -31,6 +31,8 @@ required_store = (
     ".putString(KEY_CLONES, serializeEntries(kept))",
     ".putString(KEY_RETIRED_IDENTITIES, serializeRetiredIdentities(retired))",
     ".putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal))",
+    "activeLaunchMarkerMatches(c, packageName, userId)",
+    "editor.remove(KEY_ACTIVE_LAUNCH)",
 )
 for token in required_store:
     assert token in STORE, f"CloneStore missing cleanup journal contract: {token}"
@@ -54,4 +56,6 @@ assert "corruptCleanupJournalBlocksNewOperationWithoutChangingRegistryOrJournalB
 assert "cleanupJournalRejectsSkippedOrBackwardStageTransitions" in INSTRUMENTATION
 assert "cleanupJournalRejectsNonUuidOperationIdsWithoutOverwritingBytes" in INSTRUMENTATION
 assert "asyncRepositoryRetryAfterCompletedCleanupReturnsSuccessWithoutTouchingSiblings" in INSTRUMENTATION
+assert "A different Clone's active-launch marker must be preserved" in INSTRUMENTATION
+assert "The exact target's active-launch marker must be retired with it" in INSTRUMENTATION
 print("Stage 8.83 exact Clone cleanup journal static contract: PASS")
