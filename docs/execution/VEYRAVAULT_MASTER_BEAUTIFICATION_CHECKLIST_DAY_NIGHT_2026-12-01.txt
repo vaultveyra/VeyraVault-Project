@@ -2275,3 +2275,5 @@ CT. SECURITY AND APP-LOCK SCREEN VISUAL CONTRACT AUDIT — 2026-12-01
 [ ] Contract execution, CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation remain pending.
 - Status: IMPLEMENTED_NOT_VERIFIED (source audit and contract wiring only; no rendered/UI validation claimed).
 - Credential hashing/verification, lockout, timeout policy, Device Admin, credential material, persistence, lifecycle and main branch remain unchanged.
+
+[S] Contract assertion correction commit ddf58d61bfb603083fb09025e6374ee647291f0f; assertion aligned with the existing verifyCredential(Context, String) call. No app source change.
