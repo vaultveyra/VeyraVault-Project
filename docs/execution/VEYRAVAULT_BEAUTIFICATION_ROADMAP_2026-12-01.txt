@@ -1325,3 +1325,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit: docs/STAGE_8_44_ACCOUNT_MANAGER_DIRECT_API_SCOPE_AUDIT.md; commit 9e39853822f83901866e69d59d6d7e89d30d2313.
 - No runtime implementation, account/session data access, tests/build/CI/APK/device execution. PR #4 stays open + Draft + unmerged; main untouched.
 - Status: NUMERIC_ONLY_PERSISTENT_BUCKET_SOURCE_CONFIRMED; DIRECT_CREDENTIAL_SCOPE_NOT_PACKAGE_AWARE; COMPOSITE_SCOPE_NOT_IMPLEMENTED; LEGACY_BUCKETS_PRESERVE_ONLY; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER.
+
+
+123. STAGE 8.55 — TRUSTED ACCOUNTMANAGER BINDER SCOPE CAPTURE DESIGN — 2026-12-02
+- Recorded the required immutable AccountScope and Binder trust boundary before any AccountManager runtime patch.
+- Resolve package + virtual userId together from one live ProcessRecord snapshot for the Binder caller PID; do not trust package/user fields in Bundles or caller arguments. Validate ordinary virtual-app requested userId against ProcessRecord.userId; privileged cross-user calls need a separate explicit authorization path.
+- Require a lock-safe ProcessManager identity snapshot and process-incarnation token for in-flight/callback validation. Carry the captured scope through Session, authenticator callbacks, persistence, visibility authorization, and TokenCache lookup/eviction.
+- Keep durable new-format account storage keyed by (virtualPackageName, virtualUserId); process token is not a durable Clone key. Same-package + same-userId remove/recreate lifecycle remains a separate blocker.
+- Full design: docs/STAGE_8_55_ACCOUNT_MANAGER_TRUSTED_BINDER_SCOPE_DESIGN.md; commit 63da01f7f4be4edc541ce71e98593468515888d9. Execution spec section 37 committed as 184462b9bf918bf4a1e147ddc6249a1e1396f844.
+- No runtime/Engine/AIDL/ProcessManager/AccountManager/CloneStore change; no account data access, tests, build, CI, APK, device validation, migration or workflow dispatch.
+- Status: DESIGN_RECORDED; IMPLEMENTATION_NOT_STARTED; SYNTHETIC_TESTS_NOT_RUN; LEGACY_BUCKETS_PRESERVE_ONLY; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER. PR #4 remains open + Draft + unmerged; main untouched.
