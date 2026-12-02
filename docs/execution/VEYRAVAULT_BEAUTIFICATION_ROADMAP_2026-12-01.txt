@@ -1618,3 +1618,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Added docs/STAGE_8_77_SHORTCUT_AND_ACCOUNT_CLEANUP_TEST_CONTRACT.md.
 - No production code patch or test/Build/CI/APK/device execution performed. No live launcher/account/Clone data accessed or deleted.
 - Status: SHORTCUT_EXACT_ID_RETIREMENT_CONTRACT_DEFINED; ACCOUNT_OWNERSHIP_SAFE_CLEANUP_CONTRACT_DEFINED; TYPED_OUTCOMES_REQUIRED; NO_BROAD_DELETE_ALLOWED; NO_PRODUCTION_PATCH_APPLIED.
+
+
+146. STAGE 8.78 — EXACT CLONE CLEANUP TRANSACTION GAP AUDIT — 2026-12-02
+- Re-read the live feature-branch host sources for AsyncCloneRepository.removeClone, ShortcutHelper, MainActivity and exact-isolation instrumentation.
+- Confirmed the host removal selector and profile/registry cleanup use exact (packageName, userId); typed profile, legacy override and runtime readback are removed before the CloneStore row.
+- Confirmed the sequence is multiple durable commits without a restart-persistent per-stage cleanup ledger. A failure retains the CloneStore row, but earlier exact-key cleanup may already have completed; retries are idempotent for those profile keys.
+- Confirmed ordinary Clone uninstall still does not retire the exact Android shortcut ID and does not include AccountManager cleanup. Do not broaden to remove-all shortcuts or delete a numeric-user account bucket.
+- Recorded exact-isolation matrix covering packageA#7 target, packageA#8 sibling, packageB#7 neighbor, Global settings, shared APK, shortcuts, accounts, TokenCache, sessions and restart/failure retries.
+- Added docs/STAGE_8_78_EXACT_CLONE_CLEANUP_TRANSACTION_GAP_AUDIT.md and fetched it back from GitHub to verify the committed content.
+- No production code change, tests, Build, CI, APK, emulator or physical-device execution. No live Clone/account/session/launcher data accessed or deleted.
+- PR #4 remains open + Draft + unmerged. At audit start PR head was 73d7694cdfcaf3e95fca10cf17758281fb4c3a37; actual main ref was 891f34d6aef19843aa80f0b89826a1755345d958 while PR API base SHA remained 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1. This discrepancy is recorded, not silently reconciled.
+- Status: EXACT_HOST_PROFILE_SELECTOR_CONFIRMED; MULTI_COMMIT_CLEANUP_WITHOUT_DURABLE_STAGE_LEDGER; SHORTCUT_RETIREMENT_NOT_IMPLEMENTED; ACCOUNTMANAGER_EXACT_OWNERSHIP_CLEANUP_BLOCKED; NO_BROAD_DELETE.
