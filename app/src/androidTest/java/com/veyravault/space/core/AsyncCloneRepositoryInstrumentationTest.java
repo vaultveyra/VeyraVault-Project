@@ -300,8 +300,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertNotNull(targetCity);
         assertNotNull(neighborCity);
 
-        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, targetUser));
-        TestCloneStoreFixtures.seedClone(context, cloneEntry(neighborPackage, neighborUser));
+        TestCloneStoreFixtures.seedClones(context,
+                cloneEntry(targetPackage, targetUser), cloneEntry(neighborPackage, neighborUser));
         assertTrue(ProfileDocumentStore.saveGlobalFields(context, globalCity.fields()));
         assertTrue(ProfileDocumentStore.saveCloneFields(
                 context, targetPackage, targetUser, targetCity.fields()));
@@ -1306,9 +1306,10 @@ public class AsyncCloneRepositoryInstrumentationTest {
         String otherPackageNeighbor = "com.example.neighbor";
         int otherPackageUser = targetUser;
 
-        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, targetUser));
-        TestCloneStoreFixtures.seedClone(context, cloneEntry(samePackageNeighbor, neighborUser));
-        TestCloneStoreFixtures.seedClone(context, cloneEntry(otherPackageNeighbor, otherPackageUser));
+        TestCloneStoreFixtures.seedClones(context,
+                cloneEntry(targetPackage, targetUser),
+                cloneEntry(samePackageNeighbor, neighborUser),
+                cloneEntry(otherPackageNeighbor, otherPackageUser));
 
         ProfileDocument globalDocument = new ProfileDocument();
         assertTrue(globalDocument.put("localeTag", "en-US"));
