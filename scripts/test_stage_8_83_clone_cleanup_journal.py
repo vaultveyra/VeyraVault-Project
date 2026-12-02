@@ -25,6 +25,7 @@ required_store = (
     "finalizeCloneCleanup",
     "completeCloneCleanup",
     "UUID.randomUUID().toString()",
+    "UUID.fromString(operationId)",
     "operationIds.add(operationId)",
     "Cleanup journal contains duplicate identity or operation ID",
     ".putString(KEY_CLONES, serializeEntries(kept))",
@@ -51,5 +52,6 @@ for token in required_repository:
 assert "cleanupJournalResumesExactIdentityAndFinalizesAtomically" in INSTRUMENTATION
 assert "corruptCleanupJournalBlocksNewOperationWithoutChangingRegistryOrJournalBytes" in INSTRUMENTATION
 assert "cleanupJournalRejectsSkippedOrBackwardStageTransitions" in INSTRUMENTATION
+assert "cleanupJournalRejectsNonUuidOperationIdsWithoutOverwritingBytes" in INSTRUMENTATION
 assert "asyncRepositoryRetryAfterCompletedCleanupReturnsSuccessWithoutTouchingSiblings" in INSTRUMENTATION
 print("Stage 8.83 exact Clone cleanup journal static contract: PASS")
