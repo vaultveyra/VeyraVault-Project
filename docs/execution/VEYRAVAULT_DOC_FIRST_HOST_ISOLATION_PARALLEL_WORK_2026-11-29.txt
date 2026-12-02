@@ -7263,3 +7263,94 @@ Decision:
 - The source mismatch is confirmed and the required correction is now reviewed against the pinned source, current prepare_workspace audit, and Stage 8.52/8.53 fixture expectations.
 - No source patch is made in this review because the exact transformation and updated fixture matrix must be committed and read back as the next DOC-FIRST implementation step.
 - No clone/account/session/token/cookie/app data, Engine runtime data, CloneStore or reservations were read or modified. main remains untouched; PR #4 remains open/draft/unmerged.
+
+
+54.0.76 DOC-FIRST IMPLEMENTATION SPEC — STAGE 8.55 WORKER REGISTRY MONITOR CORRECTION (2026-12-02)
+
+Status: SPECIFICATION_RECORDED; implementation NOT_STARTED; Engine source and test fixtures unchanged by this entry.
+
+Fresh branch baseline at time of this specification:
+- PR #4 is OPEN, DRAFT=true, merged=false; head=3ae10064b36b803487470b2fe493352530aa8be1; base=12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- The earlier 54.0.75 baseline line naming head 5f9c7441457f6c7204c2cd007933b21c5d795eba is historical and must not be treated as the current head.
+- Current prepare_workspace.py blob: 36dca20f0f0caf6730de5a6c76303f6569216312.
+- Current Stage 8.52 fixture blob: 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857.
+- Current Stage 8.53 fixture blob: 869c2ba368b6bb06884190a49369cf49222a4fe1.
+- Current build-and-audit workflow blob: af42c73cee70847d72693af7e3c2dbc0f36db52d.
+- The Stage 8.52/8.53 files are scripts/test_stage_8_52_process_manager_pid_lock_audit.py and scripts/test_stage_8_53_process_manager_call_graph_audit.py. Workflow invokes them at the existing stages; preserve workflow triggers, permissions, signing, build, emulator, and artifact behavior.
+
+Exact implementation transformation requirements (apply only to the disposable prepared Engine workspace generated from the pinned Engine commit; never edit a checked-in Engine mirror or the upstream repository):
+A. Introduce narrow helpers in BProcessManagerService for atomic dual-index operations:
+   - Acquire mProcessMap before mPidsSelfLocked whenever both are required.
+   - Under both monitors, insert one ProcessRecord into the composite-key map and PID list as one visibility unit.
+   - Under both monitors, remove only the exact ProcessRecord instance from its composite-key inner map and PID list. For map removal, require innerMap.get(processName) == record before removing; remove the outer key only if the inner map becomes empty.
+   - The helpers may be private and must not alter existing public method signatures or ProcessRecord.buid semantics. Composite key remains BUserHandle.getUid(userId, appId); ProcessRecord.buid remains appId.
+   - Do not add a path that acquires mProcessMap while already holding mPidsSelfLocked. Do not call Binder, PM service, ActivityManager, ProviderCall, ActivityThread, ProcessRecord.kill, NotificationManager, or filesystem operations inside either collection monitor.
+
+B. startProcessLocked:
+   - Keep existing mProcessLock writer serialization.
+   - Compute package appId and callingBUid using existing semantics before collection monitors; PID lookup helper may take only mPidsSelfLocked and must not nest into mProcessMap.
+   - Read/snapshot any existing record under mProcessMap, then release it before initLock.block(), ActivityManager enumeration, PID lookup, ProviderCall, Binder, ActivityThread, or process initialization.
+   - Allocate/build the new ProcessRecord without holding collection monitors.
+   - Publish map and PID-list entries together through the dual-index helper using map->PID order.
+   - Perform initAppProcessL and getPid/ActivityManager work after releasing both collection monitors.
+   - If initialization fails, remove the new record from both indices using the identity-guarded dual-index helper; never remove a replacement record that has since occupied the same package/process key.
+   - Preserve current return/null/error behavior and process-name/UID derivation unless a separate reviewed requirement proves it must change.
+
+C. onProcessDie:
+   - Under mProcessLock, remove the exact record from both indices using the dual-index helper (map->PID).
+   - Release both collection monitors before record.kill(), removeProc(record), and notification deletion.
+   - Keep null/stale-record behavior fail-safe and preserve object identity protection.
+
+D. killAllByPackageName:
+   - Resolve appId before entering either collection monitor.
+   - Under mProcessLock and map->PID monitors, snapshot and remove only records whose appId/package scope matches the requested package. Do not clear/rebuild the entire PID list and do not touch unrelated appIds.
+   - Do not collapse distinct virtual user IDs for the same package: use composite virtual UID keys and retain the exact user/package identity.
+   - Release both collection monitors before calling kill() on captured records.
+   - Preserve any established outer mProcessLock ordering required by package-manager uninstall callers; do not broaden lock scope beyond that contract.
+
+E. killPackageAsUser:
+   - Resolve appId before collection monitors.
+   - Under mProcessLock and map->PID monitors, snapshot/remove only records for the exact composite key BUserHandle.getUid(userId, appId).
+   - Release collection monitors before killing captured records.
+   - Preserve other users of the same package and all other packages.
+
+F. findProcessRecord and getPackageProcessAsUser:
+   - Resolve appId before entering mProcessMap.
+   - Read or copy the map/inner-map values only while mProcessMap is held.
+   - Return a defensive list copy for getPackageProcessAsUser; do not perform PM/Binder/ActivityManager work while mProcessMap is held.
+
+G. findProcessByPid:
+   - Keep PID-list iteration under mPidsSelfLocked.
+   - No additional map lock is needed for PID-only lookup.
+
+Test and audit changes required before Engine transformation is accepted:
+1. Stage 8.52:
+   - Replace the obsolete assumptions that start/death/package writers must not synchronize mPidsSelfLocked.
+   - Parse/extract each method and prove all PID-list add/remove/clear/addAll mutation sites are within mPidsSelfLocked ownership, including start, rollback, death, bulk kill and package kill.
+   - Keep exact global operation-count inventory and update expected counts only after the transformed pinned source is fixed.
+   - Positive fixtures must cover each writer. Negative mutation fixtures must remove each writer's monitor independently and fail closed. Keep the PID reader negative test and signature-drift/untracked-writer checks.
+   - Do not confuse mProcessLock ownership with collection-monitor ownership.
+
+2. Stage 8.53:
+   - Replace old method-fragment assertions with monitor ownership checks for every mProcessMap read/write and every mPidsSelfLocked read/write.
+   - Prove all nested dual-index acquisitions are map->PID and reject PID->map, including indirect/helper call paths.
+   - Prove no ProcessRecord.kill, getAppId/PM service, ProviderCall, Binder, ActivityThread, ActivityManager enumeration, NotificationManager, or filesystem marker executes while either collection monitor is held.
+   - Update exact reference/operation counts and method inventories after source patch; no arbitrary relaxation of existing checks.
+   - Add deterministic model fixtures for dual-index publish, start rollback with same-key replacement identity guard, death cleanup, exact package/user kill, bulk package kill and concurrent reader visibility.
+   - Fixtures must include unrelated package/appId and same-package/different-user records and prove those survive the relevant operation.
+   - Add negative fixtures for missing map monitor, missing PID monitor, reversed lock order, external call under either monitor, broad PID-list clear, and removal without identity check.
+   - Retain call-graph coverage for Process Manager, Package Manager, Settings, Activity Manager, Job Manager, Active Services, Notification Manager, Account Manager and ProcessRecord.
+
+3. Workflow:
+   - Keep existing workflow structure and triggers unchanged.
+   - Add no new permissions, secrets, signing steps, emulator settings or workflow_dispatch assumptions.
+   - Existing Stage 8.52 and 8.53 steps must execute the revised fixtures. Do not claim CI validation until a run on the exact new PR head completes successfully.
+
+Acceptance and rollback:
+- First implement and run the revised Stage 8.52 and 8.53 Python fixtures locally against disposable synthetic source; all positive and negative cases must pass.
+- Then run prepare_workspace.py from a clean disposable checkout/workspace and inspect the exact prepared BProcessManagerService diff against the pinned Engine source.
+- Run the full source audit and build/test workflow; current-head CI evidence is mandatory.
+- Runtime instrumentation must exercise concurrent start/lookup/death/package-kill/bulk-kill with bounded completion and reader consistency; a source fixture pass is not runtime proof. Physical-device stress remains a separate validation gate.
+- On any unexpected source anchor, inventory count, signature, test failure, lock-order ambiguity, or concurrent branch update, stop without partial source writes and re-read the branch.
+- Rollback is limited to discarding the disposable prepared Engine workspace and reverting only the new feature-branch implementation commit after review; never reset/force-push shared branch history, touch main, or alter CloneStore, clone, account, credential, token, cookie, session, reservation or app data.
+- No Engine source, application source, workflow or fixture was changed by this DOC-FIRST specification entry.
