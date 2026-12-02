@@ -22,6 +22,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import top.niunaijun.blackbox.core.system.user.BUserHandle;
+import top.niunaijun.blackbox.core.env.BEnvironment;
+import top.niunaijun.blackbox.utils.FileUtils;
+import java.io.File;
 
 public class BProcessManagerService {
     private final Map<Integer, Map<String, ProcessRecord>> mProcessMap = new HashMap<>();
@@ -73,7 +76,14 @@ public class BProcessManagerService {
     }
 
     private int getAppId(String packageName) { return 10042; }
-    private void removeProc(ProcessRecord record) {}
+    private static void removeProc(ProcessRecord record) {
+        FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));
+    }
+
+    @Override
+    public void systemReady() {
+        FileUtils.deleteDir(BEnvironment.getProcDir());
+    }
 }
 """
 
@@ -131,6 +141,41 @@ class WorkerProcessMapCleanupTests(unittest.TestCase):
         prepare.harden_worker_process_map_cleanup(str(self.root))
         before = self.read()
         prepare.harden_worker_process_map_cleanup(str(self.root))
+        self.assertEqual(before, self.read())
+
+    def test_proc_cleanup_validates_root_and_ancestors_before_recursive_delete(self):
+        prepare.harden_worker_proc_directory_cleanup(str(self.root))
+        source = self.read()
+        self.assertIn("VEYRAVAULT_SAFE_PROC_DIRECTORY_CLEANUP", source)
+        self.assertIn("File root = BEnvironment.getVirtualRoot();", source)
+        self.assertIn("File procDirectory = BEnvironment.getProcDir(record.bpid);", source)
+        self.assertIn("isSafeProcDirectory(root, procDirectory)", source)
+        self.assertIn("FileUtils.isSymlink(root)", source)
+        self.assertIn("FileUtils.isSymlink(directory)", source)
+        self.assertIn("FileUtils.isSymlink(ancestor)", source)
+        self.assertIn("canonicalDirectory.getPath().startsWith(rootPrefix)", source)
+        self.assertLess(
+            source.index("if (!isSafeProcDirectory(root, procDirectory))"),
+            source.index("FileUtils.deleteDir(procDirectory);")
+        )
+        self.assertIn("File procDirectory = BEnvironment.getProcDir();", source)
+        self.assertEqual(source.count("private static boolean isSafeProcDirectory("), 1)
+
+    def test_proc_cleanup_patch_is_idempotent(self):
+        prepare.harden_worker_proc_directory_cleanup(str(self.root))
+        before = self.read()
+        prepare.harden_worker_proc_directory_cleanup(str(self.root))
+        self.assertEqual(before, self.read())
+
+    def test_proc_cleanup_source_drift_fails_before_writing(self):
+        changed = self.read().replace(
+            "FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));",
+            "FileUtils.deleteDir(new File(\"/unexpected\"));"
+        )
+        self.path.write_text(changed, encoding="utf-8")
+        before = self.read()
+        with self.assertRaisesRegex(RuntimeError, "methods changed"):
+            prepare.harden_worker_proc_directory_cleanup(str(self.root))
         self.assertEqual(before, self.read())
 
     def test_unexpected_source_fails_closed_without_writing(self):
