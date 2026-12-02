@@ -77,3 +77,10 @@ IMPLEMENTATION RECORD
 - Preserved: complete searchable metadata index, category expansion state, existing fair renderer/materialization/cancellation path, four cards per 16ms; no profile data, Clone/Global precedence, persistence, runtime, Hook, validation, identity, security, navigation or registry changes.
 - Status: IMPLEMENTED_NOT_VERIFIED. Contract extended but NOT executed. CI, APK build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation have NOT been performed.
 - Exact-HEAD source/contract/spec/checklist/roadmap readback and PR state verification must be completed after documentation updates.
+
+FINAL SOURCE/CONTRACT REFINEMENT
+- Final source commit: 9fda4232c3c0123d9ac7ebdbf5d9f1f4926ba0f8
+- Final source blob: 64ed1fedfe182f2fea2b3b5f0d64de92e19595a1
+- Final contract commit: 8fbb0a8b888e23479c6e98f7b8d974ec126604ac
+- Final contract blob: 41330a95f3a789e561352389c20f5ed7085b576a
+- Final refinement applies semantic UiPalette text/surface styling to the Clear control and adds contract assertions for it.
