@@ -23,24 +23,13 @@ Both service methods have `void` return types and their AIDL declarations are al
 
 Therefore the early return prevents later destructive metadata operations in the service method, but it does not communicate a cleanup failure as a result to the caller. A normal Binder call can return without a RemoteException even though cleanup was rejected.
 
-## Per-user UI path
+## Per-user UI path — upstream sample app, not VeyraVault's caller
 
-Pinned source path:
+The pinned upstream repository contains `app/src/main/java/top/niunaijun/blackboxa/data/AppsRepository.kt`. Its `unInstall` method unconditionally updates its app-sort list, scans users and posts success after the void call. This is a real defect candidate in that upstream sample UI path because the early return is not an exception.
 
-1. `AppsRepository.unInstall(packageName, userID, resultLiveData)`
-2. `BlackBoxCore.uninstallPackageAsUser(packageName, userId)`
-3. `BPackageManager.uninstallPackageAsUser(packageName, userId)`
-4. `IBPackageManagerService.uninstallPackageAsUser(packageName, userId)`
-5. `BPackageManagerService.uninstallPackageAsUser(packageName, userId)`
+**Important scope correction:** VeyraVault does not use this upstream `AppsRepository` UI path. Its app module has its own `Engine.uninstallClone` and `MainActivity` flow. That VeyraVault-specific flow is audited in Stage 8.70 and performs post-call Engine state and data-directory readback before deleting its Clone registry record. Therefore the upstream sample-app false-success finding must not be presented as a reproduced or established VeyraVault UI defect.
 
-After the call, `AppsRepository.unInstall` unconditionally:
-- removes the package from the user's saved app sort list;
-- calls `scanUser()`;
-- posts the uninstall-success string.
-
-Its catch block only handles thrown exceptions. The Engine cleanup patch's plain early return is not an exception, so this path can display success and remove UI ordering data despite cleanup failure and retained package metadata.
-
-The fake-framework `BPackageManager` wrapper catches and logs `RemoteException` but returns void. `BlackBoxCore` also returns void. The AIDL method is void. There is no success/failure result to inspect at these layers.
+The shared lower-level Engine path still uses void AIDL/service/wrapper methods, so callers that do not independently verify the postcondition cannot distinguish a silent cleanup-failure return from success.
 
 ## Full-package path
 
@@ -57,13 +46,11 @@ The full-package preparation early return similarly has no typed result path to 
 
 The preparation transformation changes a non-zero clear result into `IllegalStateException` in the service. This is different from the uninstall early returns and may be observable as a failed Binder transaction/runtime exception, but the UI repository wrapper and AIDL exception behavior still require dedicated integration verification. Do not assume it has the same result semantics as a typed AIDL return.
 
-## Consequences
+## Consequences and scope
 
-- A per-user cleanup failure can be surfaced to the user as uninstall success.
-- Local app-sort metadata can be removed despite the virtual package remaining installed.
-- Subsequent UI scans may produce confusing state because persisted package metadata and local presentation metadata diverge.
-- The final empty-user scan may attempt to delete the virtual user after the UI has already removed the package from its local list; the exact impact depends on remaining installed packages and requires a separate lifecycle test.
-- The fail-closed Engine change is safer than continuing destructive metadata removal, but it is not complete until failure is observable and UI metadata changes only after confirmed success.
+- The upstream sample UI can show false success because it trusts the void call; this is not VeyraVault's actual app flow.
+- The Engine's void API remains ambiguous for generic callers. VeyraVault currently mitigates this with explicit postcondition verification in `Engine.uninstallClone` (Stage 8.70).
+- AIDL-level typed results may still be useful for other Engine consumers, but changing the interface is not justified for VeyraVault until the verified wrapper and all actual callers have been evaluated.
 
 ## Recommended result contract (design only)
 
@@ -117,3 +104,10 @@ Do not rely solely on throwing an unchecked exception from the service as the fi
 - PR #4 remains open and Draft; `main` unchanged.
 
 Status: `VOID_UNINSTALL_EARLY_RETURN_NOT_CALLER_VISIBLE`; `PER_USER_UI_CAN_REPORT_FALSE_SUCCESS_ON_CLEANUP_FAILURE`; `LOCAL_SORT_METADATA_MUTATION_MUST_WAIT_FOR_CONFIRMED_SUCCESS`; `TYPED_RESULT_CONTRACT_DESIGNED_NOT_IMPLEMENTED`; `IMPLEMENTATION_GATE_NOT_PASSED`.
+
+
+## Stage 8.70 scope correction (2026-12-02)
+
+The previous section about `AppsRepository.unInstall` described the pinned upstream sample application. It did not describe VeyraVault's own `MainActivity` call path. VeyraVault-specific source inspection found a separate postcondition guard in `Engine.uninstallClone`: it requires both Engine metadata to report the package absent and all managed package/user data directories to be confirmed absent. Single and batch UI flows retain the Clone registry if that guard fails. See `docs/STAGE_8_70_VEYRAVAULT_UNINSTALL_POSTCONDITION_AND_AIDL_COMPATIBILITY_AUDIT.md`.
+
+Accordingly, the prior claim that VeyraVault itself can currently show false uninstall success from the void return is withdrawn. The upstream sample-app issue remains scoped to that sample app only.
