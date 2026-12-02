@@ -2446,3 +2446,9 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 108. CLONESTORE SAFETY TEST COVERAGE REFINEMENT — 2026-12-02
 [S] Instrumentation coverage now proves invalid coordinate updates cannot overwrite an existing Clone and that saveAll permits metadata updates only when the complete identity set is unchanged, while rejecting insertion/deletion. Updated Python source-contract marker. Commits: 1574d9995f94d1a4d18614f9d7fb1abbaca00e7c, 786023e8f37ac0d0f17fbccd2af603b44ec8e120, 369496874c5be65520e7b2c2ba7eed48986dec6c.
 - Status: source readback only; instrumentation/Python tests NOT_RUN; CI/build/APK/device validation NOT_CONFIRMED.
+
+
+109. RECOVERED HISTORICAL CI EVIDENCE — STAGE 8.38 / WORKSPACE — 2026-12-02
+[S] Retrieved existing GitHub Actions logs. Run 46366329706 (PR event, commit c850986c826d7198e7c1c1a4171bce0c83903344) passed scripts/test_stage_8_38_account_manager_id_inventory.py, prepared the pinned Engine workspace, completed Gradle build, and passed the configured Android instrumentation/compatibility steps. Run 46668992709 (commit 36aca1df4794ec0db98ace06333fd42ba41258c7) also passed Stage 8.38 but later failed at the unrelated profile-document editor contract assertion (line 583), so later steps were skipped.
+[S] Historical evidence is not current-head evidence. Exact prepared AIDL/Java output readback and dedicated Binder invocation remain NOT_VERIFIED; current PR head f9e702ab... still needs a fresh PR CI run.
+- Status: Stage 8.38 fixture test VERIFIED on historical commits; prepare_workspace/build VERIFIED on c850986...; current-head rerun PENDING; generated-source readback and Binder runtime NOT_VERIFIED; global allocator NOT_IMPLEMENTED. See execution spec section 18, commit c5ea8185b2e08a375a1544ac6372a386f390d035.
