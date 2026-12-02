@@ -1366,16 +1366,60 @@ def harden_clone_cleanup_semantics(workspace):
     remove_app = _patch_engine_fragment(
         remove_app,
         "VEYRAVAULT_CHECK_CLONE_APP_REMOVAL",
-        r"        FileUtils\.deleteDir\(BEnvironment\.getAppDir\(ps\.pkg\.packageName\)\);\n        return 0;",
+        r"        FileUtils\\.deleteDir\\(BEnvironment\\.getAppDir\\(ps\\.pkg\\.packageName\\)\\);\\n        return 0;",
         """        // VEYRAVAULT_CHECK_CLONE_APP_REMOVAL
+        File root = BEnvironment.getVirtualRoot();
         File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);
+        if (!isSafeDirectoryPath(root, appDirectory)) {
+            return -1;
+        }
         FileUtils.deleteDir(appDirectory);
         if (appDirectory.exists()) {
             return -1;
         }
-        return 0;""",
-        ("File appDirectory", "FileUtils.deleteDir(appDirectory)",
-         "if (appDirectory.exists())", "return -1;"),
+        return 0;
+    }
+
+    /**
+     * Refuses to delete an APK directory outside the virtual root or through
+     * symlinked package/app ancestors. Filesystem inspection errors fail closed.
+     */
+    private static boolean isSafeDirectoryPath(File root, File directory) {
+        if (root == null || directory == null) return false;
+        try {
+            if (FileUtils.isSymlink(root)) return false;
+            File canonicalRoot = root.getCanonicalFile();
+            File canonicalDirectory = directory.getCanonicalFile();
+            if (!canonicalRoot.isDirectory() || !canonicalRoot.canRead()) return false;
+            String rootPrefix = canonicalRoot.getPath() + File.separator;
+            if (!canonicalDirectory.getPath().startsWith(rootPrefix)) return false;
+            if (FileUtils.isSymlink(directory)) return false;
+
+            File ancestor = directory.getParentFile();
+            while (ancestor != null) {
+                File canonicalAncestor = ancestor.getCanonicalFile();
+                if (FileUtils.isSymlink(ancestor)) return false;
+                if (canonicalAncestor.equals(canonicalRoot)) return true;
+                if (canonicalAncestor.exists()
+                        && (!canonicalAncestor.isDirectory() || !canonicalAncestor.canRead())) {
+                    return false;
+                }
+                ancestor = ancestor.getParentFile();
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+        return false;
+    }""",
+        ("File root = BEnvironment.getVirtualRoot();",
+         "File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);",
+         "isSafeDirectoryPath(root, appDirectory)",
+         "FileUtils.deleteDir(appDirectory)",
+         "if (appDirectory.exists())",
+         "private static boolean isSafeDirectoryPath(",
+         "FileUtils.isSymlink(root)", "FileUtils.isSymlink(directory)",
+         "FileUtils.isSymlink(ancestor)",
+         "canonicalDirectory.getPath().startsWith(rootPrefix)", "return -1;"),
         relative["remove_app"],
     )
 
