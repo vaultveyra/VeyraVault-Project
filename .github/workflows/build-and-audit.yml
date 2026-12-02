@@ -129,6 +129,8 @@ jobs:
         run: python3 scripts/test_location_persistence_ui_contract.py
       - name: Test Set Location manual coordinate dialog contract
         run: python3 scripts/test_set_location_manual_coordinate_dialog_contract.py
+      - name: Test destructive Clone confirmation clarity contract
+        run: python3 scripts/test_destructive_clone_confirmation_clarity_contract.py
 
       - name: Test shared dialog visual polish contract
         run: python3 scripts/test_shared_dialog_visual_polish_contract.py
