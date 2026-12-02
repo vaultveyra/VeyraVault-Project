@@ -1642,3 +1642,17 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Added docs/STAGE_8_79_SHORTCUT_LIFECYCLE_AND_STALE_LAUNCH_AUDIT.md. Source audit/design only: no production code patch, no tests/build/CI/APK/emulator/device execution, no real launcher or Clone data accessed/deleted.
 - PR #4 remains open, Draft and unmerged. No main changes. The PR base SHA vs live main ref discrepancy remains unresolved.
 - Status: EXACT_SHORTCUT_ID_CONFIRMED; STRICT_STALE_LAUNCH_REGISTRY_GUARD_PRESENT; SHORTCUT_RETIREMENT_NOT_INTEGRATED; API21_25_RETIREMENT_UNSUPPORTED; NEVER_REUSE_OR_TOMBSTONE_POLICY_REQUIRED.
+
+
+148. STAGE 8.80 — DURABLE CLONE RETIREMENT JOURNAL AND IDENTITY TOMBSTONE DESIGN — 2026-12-02
+- Re-inspected CloneStore reservation journal, package-scoped allocator, exact Clone removal, AsyncCloneRepository cleanup order and ShortcutHelper.
+- Found a concrete source-level reuse path: after exact CloneStore row removal, reserveNextUserId/nextFreeUserIdForPackage can allocate the same package+userId again because only live rows and pending creation reservations are counted. This is not a device-reproduced exploit.
+- Confirmed current deletion sequence performs separate commits across ProfileDocumentStore, ProfileStore, ProfileRuntimeStatusStore and CloneStore. It is not cross-file atomic and has no persistent per-stage delete journal. CloneStore row remains until final stage.
+- Designed a separate versioned cleanup journal and exact composite-identity tombstone in the existing CloneStore preference namespace, with fail-closed parsing, per-stage typed outcomes, idempotent restart recovery and allocator integration. No existing preference keys/schema are to be renamed or rewritten.
+- Required exact identity packageName+userId everywhere; packageA#7 tombstone must not block packageB#7. No package-only or numeric-user-only delete.
+- Documented API 26+ exact shortcut retirement, API 21–25 unsupported legacy behavior, no broad launcher broadcast, launcher IPC outside CloneStore locks, and stale-launch protection.
+- Recorded legacy compatibility decision gate: historical deletions cannot be reconstructed from current CloneStore; no fabricated tombstones or renumbering. A rollout policy or generation-token migration must be selected before implementation.
+- Added docs/STAGE_8_80_DURABLE_CLONE_RETIREMENT_JOURNAL_AND_IDENTITY_TOMBSTONE_DESIGN.md.
+- Design only: no production code patch, test execution, Gradle build, CI, APK, emulator or device test. No real Clone/shortcut/account/session data accessed or deleted.
+- PR #4 remains open, Draft, unmerged; no main changes. The PR base SHA vs live main ref discrepancy remains unresolved.
+- Status: EXACT_ID_REUSE_GAP_FOUND_IN_SOURCE; MULTI_STORE_DELETE_IS_SAGA; DURABLE_TOMBSTONE_DESIGN_RECORDED; IMPLEMENTATION_BLOCKED_ON_LEGACY_ID_COMPATIBILITY_DECISION.
