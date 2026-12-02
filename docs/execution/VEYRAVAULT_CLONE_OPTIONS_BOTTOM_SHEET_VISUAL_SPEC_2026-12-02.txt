@@ -122,3 +122,32 @@ Acceptance:
 
 Rollback:
 - Revert only the two localized string additions, the two formatted metadata labels and removal of the three TextView truncation constraints. Do not roll back or alter action callbacks or Clone data.
+
+
+
+9. AMENDMENT A IMPLEMENTATION RECORD — SOURCE READBACK COMPLETE, NOT VERIFIED (2026-12-02)
+Status: IMPLEMENTED_NOT_VERIFIED.
+
+Changes:
+- MainActivity header now formats the saved location through clone_saved_location and saved device identity through clone_saved_device_identity. It still uses only the existing CloneEntry metadata; no live GPS/device query was added.
+- Removed source-imposed maxLines/ellipsize from the app display name, saved-location summary and saved-device summary. Existing icon, layout hierarchy, text sizes/colors, conditional device visibility and RTL/LTR setup remain.
+- Added matching Persian and English format resources.
+- Extended the bottom-sheet contract to require exact-once presence and semantic grouping of all ten established action tiles, exact Set Location destination/pkg/uid extras, truthful Stop App result text, explicit saved-metadata labels, natural wrapping, bilingual formatted resources, responsive columns, touch targets, and workflow wiring.
+
+Commit evidence:
+- MainActivity: 14aa58ebcbad040f8829eeab5129f6e1e8f38f6f; current blob 847da2badd91785ddfff51e52b89510f23e3344c.
+- Persian resources: 88ac705ae2aaeae78481176ed185a1478dab5d3c; current blob 50d5d0b6c95d52d1974e313adcb2058ca48dbd22.
+- English resources: a84078d77e99baa8e7ad34f4a79f799409572084; current blob dcad09d88afe1f54e9af17a3931e09b3ce1d0229.
+- Contract strengthening: 5b7afa83652035ba948bea7dd4c9835fb88d19a2; regex correction: bb9e38c4f48f31f11caab525007941248dd6a24c; current contract blob 90d334c048b7b53a26f3f49d3cfe37196fdb2506.
+- Existing workflow wiring was read back unchanged; blob af42c73cee70847d72693af7e3c2dbc0f36db52d.
+
+Source-readback checks performed in-session: all 11 action routes appear exactly once; routine/profile-access/caution routes remain in their intended groups; Set Location still sends the same pkg and uid; Stop App wording remains truthful; saved metadata labels are used; title/location/device summary truncation constraints are absent; Persian/English resources contain formatted values; responsive 1–3 column and 48dp/112dp target markers remain; workflow still invokes the contract. These are structural source-readback checks, NOT execution of the official Python contract.
+
+Validation boundary:
+- Official Python contract execution: NOT RUN.
+- Exact-current-head GitHub Actions/combined status: no run/status found for the then-current head a84078d77e99baa8e7ad34f4a79f799409572084.
+- Gradle build, emulator/instrumentation, APK audit/signing, screenshots, TalkBack and physical-device matrix: NOT VERIFIED.
+- Historical run 46668992709 was a workflow_dispatch run on older SHA 36aca1df4794ec0db98ace06333fd42ba41258c7 and failed at the unrelated profile-document editor contract assertion requiring the old "Effective:" label. Current source/test readback now uses "Resolved:" / Persian equivalent and source labels; the historical failure is not current-head evidence and was not rerun here.
+- No CloneStore, Clone ID/reservation, Engine, profile values, permissions, accounts, credentials, sessions, tokens, cookies, app data or navigation behavior was changed.
+- PR #4 remains open + Draft + unmerged; main untouched.
+- Physical-device review remains required for Persian RTL / English LTR, Light/Dark, narrow width, landscape, 1.3x/1.5x font scale and screen-reader navigation.
