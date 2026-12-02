@@ -1408,3 +1408,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Implementation gate remains closed pending complete cross-service lock graph, indirect callback review, getAppId read triage, and deterministic linkToDeath/PID publication protocol.
 - No runtime Engine/ProcessManager/AIDL/AccountManager/CloneStore change; no tests/build/CI/APK/device execution; no migration/cleanup.
 - Status: CROSS_SERVICE_LOCK_EDGES_IDENTIFIED; LOCAL_LOCK_ORDER_NOT_GLOBALLY_PROVEN; GET_APP_ID_UNSYNCHRONIZED_READ_REQUIRES_TRIAGE; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+130. STAGE 8.62 — PACKAGE SETTINGS READ SAFETY AND APPID LOCK AUDIT — 2026-12-02
+- Reviewed the Stage 8.53 preparation audit and synthetic fixtures for BPackageManagerService.getAppId(String) and its seven Process Manager call contexts.
+- Recorded the lock-free mPackages.get(packageName) read contract and why adding synchronized(mPackages) locally is unsafe without caller refactoring: existing contexts include mProcessLock, mProcessMap and PID-list monitors, while Package Manager already has mPackages -> Process Manager lifecycle edges.
+- Proposed resolving immutable appId/package-settings snapshots before entering Process Manager locks, passing captured values into private helpers, and validating a package-settings generation/version before destructive commit if stale snapshots are possible.
+- Documented a concurrent immutable appId index as an alternative requiring authoritative writer paths, atomic publication, invalidation and version semantics; a concurrent outer map alone is insufficient for mutable BPackageSettings values.
+- Added static and synthetic tests for package replacement/uninstall races, stale appId, multi-user isolation and forbidden nested Package Manager lookups.
+- Evidence limitation recorded: upstream BPackageManagerService.java is not a VeyraVault repository file; direct repository-path fetch returned 404. This stage reviewed the preparation audit and synthetic fixture, not a fresh direct checkout of upstream Engine writer paths.
+- Full audit: docs/STAGE_8_62_PACKAGE_SETTINGS_READ_SAFETY_AND_APPID_LOCK_AUDIT.md; document commit 0930a56d2efafb6c17596704189ebc14328e8cfa.
+- Implementation gate remains closed pending inspection of actual pinned Engine writer paths, exact call sites, package-settings version semantics and race tests.
+- No runtime Engine/ProcessManager/AIDL/AccountManager/CloneStore change; no tests/build/CI/APK/device execution; no migration/cleanup.
+- Status: GET_APP_ID_CALL_CONTEXTS_INVENTORIED; SYNCHRONIZED_GET_APP_ID_REJECTED_AS_UNSAFE_LOCAL_FIX; IMMUTABLE_APPID_SNAPSHOT_CANDIDATE; UPSTREAM_WRITER_PATHS_NOT_REINSPECTED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
