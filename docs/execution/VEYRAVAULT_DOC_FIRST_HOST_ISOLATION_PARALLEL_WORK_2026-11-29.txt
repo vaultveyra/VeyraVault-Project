@@ -7436,3 +7436,63 @@ Required test implementation approach:
 
 Rationale:
 The existing Stage 8.52/8.53 audits were written to the previous lock policy. Simply changing Engine code while leaving these assertions would either fail a correct implementation or accept unsafe mutation paths. The audit contracts must be corrected first, then the implementation can be transformed against the pinned source.
+
+
+54.0.78 STAGE 8.52/8.53 FIXTURE BASELINE REVIEW AND SAFE UPDATE PLAN (2026-12-02)
+
+Status: TEST_REVIEW_RECORDED; test implementation NOT_STARTED; no test, audit, workflow, Engine or app source changed in this entry.
+
+Live baseline after concurrent branch movement:
+- PR #4 remains OPEN, DRAFT=true, merged=false; head=61fc7b31b1deaab9cd456a2420f752ef39a8fb61; base=12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- Stage 8.52 fixture blob: 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857.
+- Stage 8.53 fixture blob: 869c2ba368b6bb06884190a49369cf49222a4fe1.
+- prepare_workspace.py blob: 36dca20f0f0caf6730de5a6c76303f6569216312.
+- build-and-audit workflow blob: af42c73cee70847d72693af7e3c2dbc0f36db52d.
+
+Observed Stage 8.52 defects (must replace, not weaken):
+1. Its positive fixture treats mProcessLock as sufficient protection for start/death/package PID-list writes; this is precisely the false assumption the new contract rejects.
+2. It explicitly fails if startProcessLocked or onProcessDie gains synchronized(mPidsSelfLocked), and fails if killPackageAsUser gains that monitor.
+3. Its bulk test only checks the presence of the PID monitor and clear/addAll operations, even though broad clear/rebuild is forbidden by the corrected contract.
+4. It does not positively test death/package writers with their own PID-list monitor, does not independently remove each writer monitor, and has no map->PID order contract.
+
+Observed Stage 8.53 defects (must replace, not weaken):
+1. The audit is anchored to the prior intermediate hardening shape, including a single-map helper and old process-kill-under-PID-lock behavior.
+2. It currently requires record.kill() and map helper calls while mProcessLock is held but does not prove they are outside both collection monitors.
+3. It explicitly rejects PID monitor in start and map monitor in package kill, the opposite of the required dual-index mutation contract.
+4. It accepts map removal helper under map monitor only; it does not prove atomic map+PID changes or universal map-before-PID order.
+5. It checks getAppId call counts/context but currently expects getAppId inside collection monitors in several methods. The revised contract requires those lookups before collection monitor entry.
+6. Existing synthetic PROCESS_FIXTURE has a legacy killAll implementation that iterates PID list, calls map cleanup and processRecord.kill() while PID monitor is held, and a package kill that reads/writes map and PID list under mProcessLock alone. Those are deliberately invalid under the new contract and must be replaced by a valid positive fixture.
+7. Existing negative tests cover some old anchors and call graph inventory, but not missing map/PID monitor independently, reversed nested lock order, external operations under either monitor, clear/rebuild, identity-guard omission, composite-key/user isolation, rollback replacement protection, or reader visibility.
+
+Safe fixture update sequence:
+A. Stage 8.52 audit rewrite:
+- Extract exact method bodies for startProcessLocked, onProcessDie, killAllByPackageName, killPackageAsUser, and findProcessByPid.
+- Identify each mPidsSelfLocked mutator expression and prove it is lexically inside synchronized(mPidsSelfLocked), independently of mProcessLock.
+- Assert expected method writer inventory and global operation counts after the new source shape is fixed; until then do not guess counts.
+- Positive fixture includes start publish and rollback, death, bulk package removal, package-as-user removal, and PID reader, each guarded by PID monitor.
+- Negative fixtures remove one monitor at a time for every writer and reader, and add an untracked writer/signature drift. Keep fixture source byte-identical across successful audit.
+
+B. Stage 8.53 audit rewrite:
+- Add one narrow lexical monitor-scope scanner based on balanced Java braces; fail closed on unbalanced source or ambiguous monitor scopes. For each access expression to either collection, establish monitor ownership.
+- Require every mProcessMap access under synchronized(mProcessMap), every PID-list access under synchronized(mPidsSelfLocked), and every dual acquisition in map->PID order. Reject reverse nesting and nested acquisition through helpers when the caller already owns PID monitor.
+- Audit known external-boundary markers (getAppId/PM lookup, Binder, ProviderCall, ActivityThread, ActivityManager process enumeration, ProcessRecord.kill, NotificationManager, filesystem proc cleanup) against both collection monitor scopes, not merely mProcessLock.
+- Use helper contracts for atomic dual-index insert/remove. Helper names may be finalized during source patch, but fixture must require identity guard on inner map entry and matching composite virtual UID key.
+- Include deterministic model-level operations proving:
+  (i) publish both indexes atomically;
+  (ii) rollback old instance cannot remove same-key replacement;
+  (iii) death removes only the target instance from both indexes;
+  (iv) package/user removal keeps other virtual users of same package;
+  (v) bulk package removal keeps unrelated appIds and removes that package across virtual users;
+  (vi) readers see only consistent dual-index states.
+- Add fail-closed negative fixtures for missing each monitor, reversed nesting, external calls under either monitor, direct PID-list clear/rebuild, identity guard removal, wrong composite key, and PM lookup under a collection monitor.
+- Retain the existing cross-service call graph/reference inventory checks; update exact counts only after method/helper names and source patch are finalized.
+
+C. Workflow:
+- Existing workflow already invokes Stage 8.52 and Stage 8.53 Python scripts at lines 56-60. Keep these steps and all workflow triggers, permissions, signing, build, emulator, and artifact settings unchanged.
+- Do not claim a test pass based on source review. Execute scripts in a disposable local workspace where available, then require a successful workflow run on the exact new PR head.
+
+Stop conditions:
+- If a method parser cannot prove lexical monitor ownership, do not accept string-presence heuristics.
+- If the fixture model passes while the Java monitor audit cannot prove nested order and external-boundary exclusion, Stage 8.53 remains incomplete.
+- No source patch to Engine or app is authorized until both revised audit fixtures pass locally against synthetic valid and invalid sources and the next DOC-FIRST review confirms the exact implementation patch plan.
+- This test specification supplements 54.0.76 and 54.0.77; it does not authorize edits to the pinned upstream repository or to main.
