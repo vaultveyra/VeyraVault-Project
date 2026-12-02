@@ -1606,3 +1606,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Added docs/STAGE_8_76_ACCOUNTMANAGER_EXACT_CLONE_OWNERSHIP_AUDIT.md.
 - No Engine/Java patch or live account data operation. Tests/Build/CI/APK/emulator/device execution not performed or claimed. PR #4 remains open + Draft + unmerged; main untouched by this stage.
 - Status: ACCOUNT_OWNER_FIELD_ABSENT_IN_PINNED_SCHEMA; VISIBILITY_NOT_EQUIVALENT_TO_OWNERSHIP; TOKEN_CACHE_HAS_PACKAGE_SCOPE; SESSION_CANCELLATION_NEEDS_OWNER_PROOF; NO_WHOLE_USER_ACCOUNT_BUCKET_DELETION.
+
+
+145. STAGE 8.77 — EXACT SHORTCUT RETIREMENT + ACCOUNT CLEANUP TEST CONTRACT — 2026-12-02
+- Re-inspected the current host uninstall path: Engine exact package/user absence -> AsyncCloneRepository exact profile/readback cleanup -> CloneStore row last. Shortcut retirement and AccountManager cleanup are not yet part of this transaction.
+- Audited ShortcutHelper: Android ShortcutManager IDs are packageName_userId; legacy path uses INSTALL_SHORTCUT broadcast and has no equivalent stable managed ID. No current shortcut retirement exists. MainActivity's launch handler validates the exact package/user through the launch repository, which is a fail-closed barrier for stale tiles but not a launcher-retirement mechanism.
+- Defined exact-ID shortcut retirement contract. Never remove all shortcuts or select by package/label alone; preserve same-package sibling and unrelated shortcut IDs. Treat OEM pinned tile disappearance as unconfirmed unless platform reports a reliable state; API<26 legacy removal is best-effort.
+- Defined AccountManager cleanup contract: remove only exact package visibility; no account row deletion without durable owner proof and no remaining consumers; preserve legacy unknown-owner rows; exact package/user TokenCache invalidation only; Session cancellation only with exact user and authenticator owner proof; typed AtomicFile persistence result.
+- Added typed cleanup outcomes CLEANED, NOT_PRESENT, PRESERVED_SHARED, OWNERSHIP_UNCONFIRMED, UNSUPPORTED, RETRYABLE_FAILURE, INDETERMINATE.
+- Added disposable fixture matrix for target packageA#7, same-package sibling packageA#8, different-package same-user packageB#7, global settings, shared APK, account visibility/tokens/sessions and shortcuts.
+- Added docs/STAGE_8_77_SHORTCUT_AND_ACCOUNT_CLEANUP_TEST_CONTRACT.md.
+- No production code patch or test/Build/CI/APK/device execution performed. No live launcher/account/Clone data accessed or deleted.
+- Status: SHORTCUT_EXACT_ID_RETIREMENT_CONTRACT_DEFINED; ACCOUNT_OWNERSHIP_SAFE_CLEANUP_CONTRACT_DEFINED; TYPED_OUTCOMES_REQUIRED; NO_BROAD_DELETE_ALLOWED; NO_PRODUCTION_PATCH_APPLIED.
