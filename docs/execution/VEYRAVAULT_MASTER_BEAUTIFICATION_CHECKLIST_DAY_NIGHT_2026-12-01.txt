@@ -2472,3 +2472,11 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 [S] Existing build-and-audit workflow already prepares Workspace, assembles androidTest and runs connectedDebugAndroidTest on API 34; no workflow change required. Reports are uploaded even on failure.
 [S] Source readback complete. No Gradle compile, emulator run or current-head CI evidence yet. Test commit e614c7c628e9a7ed3726a67ad0a37917cc0f9f7e; source blob 531b587c73ee8bfa84f92cb57931cd17e4485641; full test spec/record in allocator execution spec sections 23–24, commit eec30ee183e68f73133fbe5ef6b2829706915871.
 - Status: IMPLEMENTED_NOT_VERIFIED; Binder runtime NOT_VERIFIED; current-head CI pending; global allocator NOT_IMPLEMENTED / NOT_ACTIVATED. PR #4 remains open + Draft + unmerged; no workflow dispatched.
+
+113. ENGINE BINDER INSTRUMENTATION TEST ENVIRONMENT CONFLICT — 2026-12-02
+- Read-only review found the forced real-Engine Binder instrumentation test was incompatible with the current CI API-34 x86_64 Debug harness: prepare_workspace.py uses debugCompileOnly project(':Bcore') specifically to avoid packaging the ARM-only virtual Engine into the Room-only Debug APK.
+- The test's requirement that VaultApp initialize a live Engine and expose the registered BAccountManager service at runtime therefore cannot be satisfied by this target. This is a test-design/environment conflict, not a production Binder failure.
+- Added execution-spec section 26 first (spec commit 5c4a07a4b9672ba9d54a70e2d1098a4d70db336b; readback pending), then removed the incompatible test source (commit f9cf29743d15308993dcb9fcce1194a36a842dda).
+- Keep Stage 8.38 source-contract and Binder-chain source audit as source-level evidence only. Generated Stub/Proxy inspection requires a successful prepared-workspace build; actual registered-service Binder invocation remains BLOCKED / NOT_VERIFIED until a compatible ARM Engine runtime target exists.
+- No production source, Engine runtime, Clone/account/session/profile/user data or CI configuration changed. No workflow dispatched. PR #4 must remain open + Draft + unmerged.
+- Status: incompatible test REMOVED; spec recorded; source readback/CI not yet verified; live Binder runtime NOT_VERIFIED.
