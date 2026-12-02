@@ -7147,3 +7147,44 @@ Status: SPEC_RECORDED; IMPLEMENTATION_NOT_STARTED.
 - The source-contract test must be extended before production source edits to cover localized labels, formatted resource use, natural wrapping, exact action callback placement/count, minimum targets and workflow wiring.
 - Acceptance and rollback are defined in standalone spec Amendment A. No app source or resources changed in this DOC-FIRST step.
 - No Python contract execution, CI, Gradle build, emulator/instrumentation, APK, screenshot or physical-device validation is claimed. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+
+54.0.74 DOC-FIRST FINDING / STAGE 8.55 SPEC — WORKER REGISTRY MONITOR CONSISTENCY (2026-12-02)
+Status: SPECIFICATION_RECORDED; implementation NOT_STARTED; CI/runtime NOT_VERIFIED.
+Priority: P0 concurrency correctness in the pinned Engine build workspace. This is separate from UI beautification.
+
+Evidence and defect:
+- Pinned upstream is ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+- Exact pinned BProcessManagerService.java blob SHA: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c.
+- The source declares mProcessMap as HashMap-backed Map and mPidsSelfLocked as ArrayList-backed List.
+- findProcessRecord/getPackageProcessAsUser read mProcessMap inside synchronized(mProcessMap), but the current prepared killPackageAsUser path reads/removes from mProcessMap under mProcessLock only. Stage 8.53 explicitly rejects adding synchronized(mProcessMap) to that method.
+- findProcessByPid reads mPidsSelfLocked inside synchronized(mPidsSelfLocked), but current prepared startProcessLocked, onProcessDie, and killPackageAsUser mutate the ArrayList under mProcessLock only. Stage 8.52 explicitly rejects adding synchronized(mPidsSelfLocked) to those methods.
+- The Stage 8.52/8.53 fixtures therefore codify different monitors for readers and writers of the same non-concurrent HashMap/ArrayList. mProcessLock is not the same Java monitor as either collection monitor; it does not mutually exclude readers that synchronize only on the collections. This is a source-level data-race finding, not a claim that a user has lost data or that a runtime crash has been reproduced.
+- Existing Stage 8.48 patch replaces appId-only cleanup in death/bulk paths with composite virtual-UID and ProcessRecord-identity-guarded map removal, but does not normalize the killPackageAsUser writer monitor.
+
+Required correction design:
+1) Keep the outer mProcessLock as the serialization boundary for Process Manager writer operations.
+2) Make every mProcessMap read/write use synchronized(mProcessMap), including the package-scoped kill path. Make every mPidsSelfLocked read/write use synchronized(mPidsSelfLocked), including start, death, package-scoped kill and bulk paths.
+3) Establish and document one nested index-monitor order: mProcessMap before mPidsSelfLocked. Refactor bulk cleanup so it no longer acquires PID-list monitor and then map monitor. No code path may nest these monitors in the reverse order.
+4) Avoid Binder calls, ProviderCall, ActivityThread calls, ActivityManager enumeration, process termination, notification-manager calls, or filesystem I/O while holding either collection monitor. Snapshot records under the monitors, release collection monitors, then perform external/process operations while retaining only the existing outer process writer serialization if required.
+5) Preserve composite key BUserHandle.getUid(userId, appId), ProcessRecord object-identity checks, package/user scoping, PID cleanup, existing failure behavior and API signatures. Never broaden a package-scoped kill into a whole-user or whole-package deletion.
+6) Extend source audits to inventory every writer and reader, assert monitor ownership and global lock-order consistency, and reject new direct access sites or unreviewed external boundaries. Update Stage 8.52 and 8.53 expectations; do not weaken existing fail-closed checks.
+7) Add deterministic fixture tests for each writer missing its collection monitor, reverse lock nesting, external calls inside collection monitors, duplicate/unknown writer sites, signature drift, and preservation of records belonging to another virtual user/package.
+8) Run all source-contract tests, the generated pinned-Engine patch audit, Gradle build, API 21/27/34 instrumentation, and current-head PR CI before marking implemented or verified. Physical-device stress remains a separate validation item.
+
+Non-goals / safety:
+- Do not modify the upstream Engine pin or fetch a different revision.
+- Do not change CloneStore schema/records, numeric Clone IDs, reservation journal, package data, accounts, credentials, tokens, cookies, sessions, or app data.
+- Do not introduce global ID remapping, cleanup, automatic reservation release, Room activation, migration/cutover, or destructive recovery.
+- Do not modify main, merge/close PR #4, convert it out of Draft, force-push, or broaden GitHub token/workflow permissions.
+- No application or Engine source patch is authorized by this specification alone until the lock-order fixture matrix and the exact prepared-workspace transform are reviewed together.
+
+Acceptance criteria:
+- All source/fixture tests prove collection readers and writers share the same monitor.
+- All nested monitor acquisitions use mProcessMap -> mPidsSelfLocked; no reverse edge exists in any prepared Bcore Java source.
+- No external/Binder/process/filesystem boundary executes while either collection monitor is held.
+- Composite virtual UID and object identity remain intact; unrelated virtual-user records remain unchanged in synthetic tests.
+- Generated Engine workspace is cleanly reproducible from the exact pinned revision and patch scripts.
+- Exact PR head CI completes successfully; no empty workflow-run query or source fixture PASS is substituted for execution evidence.
+- Work item states: SPECIFICATION_RECORDED; implementation NOT_STARTED; verification NOT_STARTED.
