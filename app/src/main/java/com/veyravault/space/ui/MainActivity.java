@@ -967,185 +967,194 @@ public class MainActivity extends BaseActivity {
     private void showCloneConfigBottomSheet(final CloneStore.CloneEntry item) {
         final BottomSheetDialog sheet = new BottomSheetDialog(this);
         ScrollView sheetScroll = new ScrollView(this);
-        sheetScroll.setFillViewport(false);
+        sheetScroll.setFillViewport(true);
         sheetScroll.setClipToPadding(false);
+        sheetScroll.setVerticalScrollBarEnabled(false);
+        sheetScroll.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.setBackgroundResource(R.drawable.bg_card_rounded);
-        root.setPadding(dp(16), dp(16), dp(16), dp(24));
+        root.setPadding(dp(20), dp(16), dp(20), dp(24));
 
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout identityRow = new LinearLayout(this);
+        identityRow.setOrientation(LinearLayout.HORIZONTAL);
+        identityRow.setGravity(Gravity.CENTER_VERTICAL);
+        identityRow.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+
+        ImageView iconIv = new ImageView(this);
+        AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);
+        iconIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iconIv.setContentDescription(fa ? "نشان برنامه " + item.displayName : item.displayName + " app icon");
+        identityRow.addView(iconIv, new LinearLayout.LayoutParams(dp(64), dp(64)));
+
+        LinearLayout infoCol = new LinearLayout(this);
+        infoCol.setOrientation(LinearLayout.VERTICAL);
+        infoCol.setGravity(fa ? Gravity.RIGHT : Gravity.LEFT);
+        infoCol.setPaddingRelative(dp(12), 0, dp(8), 0);
+
+        TextView titleTv = new TextView(this);
+        titleTv.setText(item.displayName);
+        titleTv.setTextSize(17f);
+        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        titleTv.setTextColor(UiPalette.textPrimary(this));
+        titleTv.setMaxLines(2);
+        titleTv.setEllipsize(TextUtils.TruncateAt.END);
+        titleTv.setGravity(fa ? Gravity.RIGHT : Gravity.LEFT);
+        infoCol.addView(titleTv);
+
+        TextView spaceTv = new TextView(this);
+        spaceTv.setText(getString(R.string.space_label) + " " + item.getSpaceNumber());
+        spaceTv.setTextSize(12f);
+        spaceTv.setTextColor(UiPalette.muted(this));
+        spaceTv.setPadding(0, dp(3), 0, 0);
+        infoCol.addView(spaceTv);
+
+        TextView locSub = new TextView(this);
+        locSub.setTextSize(12f);
+        locSub.setTextColor(item.mockGpsEnabled
+                ? UiPalette.accent(this) : UiPalette.muted(this));
+        locSub.setText(item.mockGpsEnabled
+                ? String.format(java.util.Locale.US, "%.4f, %.4f", item.latitude, item.longitude)
+                : getString(R.string.no_location_set));
+        locSub.setMaxLines(2);
+        locSub.setEllipsize(TextUtils.TruncateAt.END);
+        locSub.setPadding(0, dp(3), 0, 0);
+        infoCol.addView(locSub);
+
+        if (item.customDeviceEnabled && item.deviceModel != null && !item.deviceModel.isEmpty()) {
+            TextView devSub = new TextView(this);
+            devSub.setTextSize(12f);
+            devSub.setTextColor(UiPalette.success(this));
+            devSub.setLineSpacing(dp(2), 1f);
+            devSub.setText(getString(R.string.device_identity) + ": "
+                    + item.deviceBrand + " " + item.deviceModel);
+            devSub.setMaxLines(2);
+            devSub.setEllipsize(TextUtils.TruncateAt.END);
+            devSub.setPadding(0, dp(3), 0, 0);
+            infoCol.addView(devSub);
+        }
+
+        identityRow.addView(infoCol, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(identityRow);
 
         TextView btnSetLoc = new TextView(this);
         btnSetLoc.setText(getString(R.string.set_location));
         btnSetLoc.setTextColor(UiPalette.onAccent(this));
         btnSetLoc.setTextSize(14f);
         btnSetLoc.setTypeface(Typeface.DEFAULT_BOLD);
+        btnSetLoc.setGravity(Gravity.CENTER);
         btnSetLoc.setBackgroundResource(R.drawable.bg_pill_blue);
-        btnSetLoc.setPadding(dp(16), dp(12), dp(16), dp(12));
+        btnSetLoc.setPadding(dp(16), dp(10), dp(16), dp(10));
         btnSetLoc.setMinHeight(dp(48));
-        btnSetLoc.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                sheet.dismiss();
-                Intent i = new Intent(MainActivity.this, SetLocationActivity.class);
-                i.putExtra("pkg", item.packageName);
-                i.putExtra("uid", item.userId);
-                startActivity(i);
-            }
+        btnSetLoc.setMinWidth(dp(48));
+        btnSetLoc.setFocusable(true);
+        btnSetLoc.setContentDescription(fa
+                ? "تنظیم موقعیت برای " + item.displayName
+                : "Set location for " + item.displayName);
+        LinearLayout.LayoutParams locationLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        locationLp.topMargin = dp(14);
+        root.addView(btnSetLoc, locationLp);
+        btnSetLoc.setOnClickListener(v -> {
+            sheet.dismiss();
+            Intent i = new Intent(MainActivity.this, SetLocationActivity.class);
+            i.putExtra("pkg", item.packageName);
+            i.putExtra("uid", item.userId);
+            startActivity(i);
         });
-        topRow.addView(btnSetLoc);
 
-        LinearLayout infoCol = new LinearLayout(this);
-        infoCol.setOrientation(LinearLayout.VERTICAL);
-        infoCol.setGravity(Gravity.END);
-        infoCol.setPadding(dp(8), 0, dp(8), 0);
+        addSheetActionSection(root, R.string.clone_options_management,
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_home, getString(R.string.add_to_home), 0,
+                        v -> { sheet.dismiss(); ShortcutHelper.addCloneToHome(MainActivity.this, item); }),
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_edit, getString(R.string.rename), 0,
+                        v -> { sheet.dismiss(); showRenameDialog(item); }),
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_duplicate, getString(R.string.duplicate), 0,
+                        v -> { sheet.dismiss(); duplicateCloneWithPreflight(item); }));
 
-        TextView titleTv = new TextView(this);
-        titleTv.setText(item.displayName);
-        titleTv.setTextSize(17f);
-        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
-        titleTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        titleTv.setMaxLines(2);
-        titleTv.setEllipsize(TextUtils.TruncateAt.END);
-        infoCol.addView(titleTv);
+        addSheetActionSection(root, R.string.clone_options_profile_access,
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_device, getString(R.string.device_identity), 0,
+                        v -> { sheet.dismiss(); showPerCloneDeviceIdentityDialog(item); }),
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_environment,
+                        fa ? "محیط کلون" : "Clone Environment", 0, v -> {
+                            sheet.dismiss();
+                            Intent intent = new Intent(MainActivity.this, CloneEnvironmentProfileActivity.class);
+                            intent.putExtra("pkg", item.packageName);
+                            intent.putExtra("uid", item.userId);
+                            startActivity(intent);
+                        }),
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_permissions, getString(R.string.permissions), 0,
+                        v -> {
+                            sheet.dismiss();
+                            Intent i = new Intent(MainActivity.this, PermissionsActivity.class);
+                            i.putExtra("pkg", item.packageName);
+                            i.putExtra("uid", item.userId);
+                            startActivity(i);
+                        }));
 
-        TextView locSub = new TextView(this);
-        locSub.setTextSize(12f);
-        locSub.setTextColor(item.mockGpsEnabled ? UiPalette.accent(getApplicationContext()) : UiPalette.muted(getApplicationContext()));
-        locSub.setText(item.mockGpsEnabled
-                ? String.format("%.4f, %.4f", item.latitude, item.longitude)
-                : getString(R.string.no_location_set));
-        infoCol.addView(locSub);
+        addSheetActionSection(root, R.string.clone_options_caution,
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_stop, getString(R.string.stop_app), 0, v -> {
+                    sheet.dismiss();
+                    EngineOperationQueue.submit(
+                            () -> Engine.stopClone(item.packageName, item.userId),
+                            (dispatched, failure) -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                boolean accepted = failure == null && Boolean.TRUE.equals(dispatched);
+                                Toast.makeText(MainActivity.this,
+                                        accepted
+                                                ? (fa ? "درخواست توقف به موتور تحویل شد؛ پایان فرایند قابل تأیید نیست."
+                                                      : "The stop request reached the Engine; process termination is not verified.")
+                                                : (fa ? "ارسال درخواست توقف ناموفق بود."
+                                                      : "Clone stop request could not be submitted."),
+                                        Toast.LENGTH_LONG).show();
+                            });
+                }, true),
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_clear, getString(R.string.clear_data), 0,
+                        v -> { sheet.dismiss(); confirmClearCloneData(item); }, true),
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_delete, getString(R.string.uninstall), 0,
+                        v -> { sheet.dismiss(); confirmUninstallClone(item); }, true),
+                makeSheetActionBtn(item, R.drawable.ic_vv_action_batch_delete, getString(R.string.batch_uninstall), 0,
+                        v -> { sheet.dismiss(); showBatchUninstallDialog(); }, true));
 
-        if (item.customDeviceEnabled && !item.deviceModel.isEmpty()) {
-            TextView devSub = new TextView(this);
-            devSub.setTextSize(12f);
-            devSub.setTextColor(UiPalette.success(getApplicationContext()));
-            devSub.setLineSpacing(dp(2), 1f);
-            devSub.setText((fa ? "پروفایل ذخیره‌شده: " : "Saved profile: ") + item.deviceBrand + " " + item.deviceModel);
-            infoCol.addView(devSub);
-        }
-
-        topRow.addView(infoCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        ImageView iconIv = new ImageView(this);
-        AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);
-        topRow.addView(iconIv, new LinearLayout.LayoutParams(dp(72), dp(72)));
-        root.addView(topRow);
-
-        TextView cfgHeader = new TextView(this);
-        cfgHeader.setText(getString(R.string.configuration));
-        cfgHeader.setTextSize(16f);
-        cfgHeader.setTypeface(Typeface.DEFAULT_BOLD);
-        cfgHeader.setTextColor(UiPalette.textPrimary(getApplicationContext()));
-        cfgHeader.setPadding(0, dp(36), 0, dp(24));
-        root.addView(cfgHeader);
-
-        GridLayout actionGrid = new GridLayout(this);
-        int availableActionWidth = getAvailableSpacesContentWidth(48);
-        int minimumActionTileWidth = dp(112);
-        int actionColumns = Math.max(1,
-                Math.min(3, availableActionWidth / minimumActionTileWidth));
-        actionGrid.setColumnCount(actionColumns);
-        actionGrid.setUseDefaultMargins(false);
-        int btnW = Math.max(dp(1), availableActionWidth / actionColumns);
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_home, getString(R.string.add_to_home), btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                ShortcutHelper.addCloneToHome(MainActivity.this, item);
-            }
-        }));
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_edit, getString(R.string.rename), btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                showRenameDialog(item);
-            }
-        }));
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_duplicate, getString(R.string.duplicate), btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                duplicateCloneWithPreflight(item);
-            }
-        }));
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_device, getString(R.string.device_identity), btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                showPerCloneDeviceIdentityDialog(item);
-            }
-        }));
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_environment, fa ? "محیط کلون" : "Clone Environment", btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                Intent intent = new Intent(MainActivity.this, CloneEnvironmentProfileActivity.class);
-                intent.putExtra("pkg", item.packageName);
-                intent.putExtra("uid", item.userId);
-                startActivity(intent);
-            }
-        }));
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_permissions, getString(R.string.permissions), btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                Intent i = new Intent(MainActivity.this, PermissionsActivity.class);
-                i.putExtra("pkg", item.packageName);
-                i.putExtra("uid", item.userId);
-                startActivity(i);
-            }
-        }));
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_stop, getString(R.string.stop_app), btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                EngineOperationQueue.submit(
-                        () -> Engine.stopClone(item.packageName, item.userId),
-                        (dispatched, failure) -> {
-                            if (isFinishing() || isDestroyed()) return;
-                            boolean accepted = failure == null && Boolean.TRUE.equals(dispatched);
-                            Toast.makeText(MainActivity.this,
-                                    accepted
-                                            ? (fa ? "درخواست توقف به موتور تحویل شد؛ پایان فرایند قابل تأیید نیست."
-                                                  : "The stop request reached the Engine; process termination is not verified.")
-                                            : (fa ? "ارسال درخواست توقف ناموفق بود." : "Clone stop request could not be submitted."),
-                                    Toast.LENGTH_LONG).show();
-                        });
-            }
-        }, true));
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_clear, getString(R.string.clear_data), btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                confirmClearCloneData(item);
-            }
-        }, true));
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_delete, getString(R.string.uninstall), btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                confirmUninstallClone(item);
-            }
-        }, true));
-
-        actionGrid.addView(makeSheetActionBtn(item, R.drawable.ic_vv_action_batch_delete, getString(R.string.batch_uninstall), btnW, new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                sheet.dismiss();
-                showBatchUninstallDialog();
-            }
-        }, true));
-
-        root.addView(actionGrid, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sheetScroll.addView(root, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sheet.setContentView(sheetScroll);
         sheet.show();
+    }
+
+    private void addSheetActionSection(LinearLayout parent, int titleResource, View... actions) {
+        TextView heading = new TextView(this);
+        heading.setText(getString(titleResource));
+        heading.setTextSize(14f);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setTextColor(UiPalette.textPrimary(this));
+        heading.setPadding(0, dp(18), 0, dp(8));
+        heading.setGravity(fa ? Gravity.RIGHT : Gravity.LEFT);
+        heading.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        parent.addView(heading, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int availableWidth = Math.max(dp(1), getAvailableSpacesContentWidth(48));
+        int minimumActionTileWidth = dp(136);
+        int columns = Math.max(1, Math.min(3, availableWidth / minimumActionTileWidth));
+        int tileWidth = Math.max(dp(112), availableWidth / columns);
+
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(columns);
+        grid.setUseDefaultMargins(false);
+        grid.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        for (View action : actions) {
+            if (action == null) continue;
+            ViewGroup.LayoutParams raw = action.getLayoutParams();
+            if (raw instanceof GridLayout.LayoutParams) {
+                ((GridLayout.LayoutParams) raw).width = Math.max(dp(1), tileWidth - dp(8));
+            }
+            grid.addView(action);
+        }
+        parent.addView(grid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private View makeSheetActionBtn(CloneStore.CloneEntry item, int iconResource, String label,
@@ -1159,7 +1168,8 @@ public class MainActivity extends BaseActivity {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setGravity(Gravity.CENTER);
         wrap.setPadding(dp(6), dp(8), dp(6), dp(8));
-        wrap.setMinimumHeight(dp(104));
+        wrap.setMinimumHeight(dp(112));
+        wrap.setMinimumWidth(dp(48));
         android.graphics.drawable.GradientDrawable tileSurface =
                 new android.graphics.drawable.GradientDrawable();
         tileSurface.setColor(warning ? UiPalette.errorSurface(this) : UiPalette.surfaceElevated(this));
