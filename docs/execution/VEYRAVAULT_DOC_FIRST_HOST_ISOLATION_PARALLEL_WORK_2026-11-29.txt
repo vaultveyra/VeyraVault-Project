@@ -7202,3 +7202,64 @@ Status: IMPLEMENTED_NOT_VERIFIED.
 - Historical workflow_dispatch run 46668992709 on older SHA 36aca1df4794ec0db98ace06333fd42ba41258c7 failed at the profile editor source-contract label assertion ("Effective:" vs the then-current "Resolved:" UI). Current source and contract were read back with Resolved/Persian wording and source labels; do not treat the old failure as current-head evidence.
 - No CloneStore, reservation, Engine, profile data, permissions, account/session/token/cookie, or app data changed. PR #4 remains open + Draft + unmerged; main untouched.
 - Next gate: execute official contract and obtain full workflow on the exact new feature head; then review APK/emulator and physical-device screenshots. Do not mark VERIFIED until each evidence layer is present.
+
+
+
+54.0.75 DESIGN REVIEW — STAGE 8.55 WORKER REGISTRY MONITOR MATRIX (2026-12-02)
+Status: DESIGN_REVIEW_RECORDED; implementation NOT_STARTED; no Engine/application source changed.
+
+Live baseline before this review:
+- PR #4: OPEN, DRAFT=true, merged=false; base=main; head=5f9c7441457f6c7204c2cd007933b21c5d795eba.
+- Pinned upstream BProcessManagerService.java blob: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c.
+- Current feature-branch scripts/prepare_workspace.py blob: 36dca20f0f0caf6730de5a6c76303f6569216312.
+- Stage 8.52 fixture blob: 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857.
+- Stage 8.53 fixture blob: 869c2ba368b6bb06884190a49369cf49222a4fe1.
+
+Exact source-to-contract findings:
+1) startProcessLocked:
+   - mProcessMap.get(buid), inner bProcess.get/put, and mPidsSelfLocked.add/remove are currently not all protected by their respective collection monitors.
+   - Stage 8.53 only verifies the map insertion monitor; it accepts the initial map read and inner-map changes outside mProcessMap.
+   - Stage 8.52 explicitly rejects mPidsSelfLocked synchronization in this method, despite findProcessByPid reading under that monitor.
+   - app.initLock.block(), getUsingBPidL()/ActivityManager enumeration, getBUidByPidOrPackageName/PID lookup, initAppProcessL/ProviderCall, Binder link/getActivityThread and getPid/ActivityManager lookup must remain outside collection monitors.
+2) onProcessDie:
+   - Stage 8.48 routes composite-key map cleanup through removeProcessRecordFromMapLocked, which synchronizes mProcessMap and checks ProcessRecord object identity.
+   - mPidsSelfLocked.remove(record) is still outside its collection monitor per Stage 8.52.
+   - record.kill(), removeProc/filesystem deletion and deletePackageNotification/real NotificationManager calls must remain outside both collection monitors.
+3) killAllByPackageName:
+   - Current order is mProcessLock -> mPidsSelfLocked -> removeProcessRecordFromMapLocked -> mProcessMap, i.e. PID-list then process-map.
+   - processRecord.kill() and getAppId() are currently reached while mPidsSelfLocked is held. Both must move outside collection monitors.
+   - Preserve package appId matching and composite virtual-UID/object-identity map removal. Do not remove unrelated virtual-user records.
+4) killPackageAsUser:
+   - mProcessMap.get/remove and mPidsSelfLocked.remove are currently under mProcessLock only, while corresponding readers use collection monitors.
+   - value.kill() is currently reached while mProcessLock is held but outside collection monitors; preserve the outer writer serialization if required, while moving it outside both collection monitors.
+5) findProcessRecord and getPackageProcessAsUser:
+   - Both correctly use mProcessMap monitor, but currently call BPackageManagerService.get().getAppId(packageName) inside that monitor. Move getAppId before entering mProcessMap so no package-manager work is done while a collection monitor is held.
+6) findProcessByPid:
+   - Correctly reads mPidsSelfLocked under its monitor; preserve this.
+7) Existing prepare_workspace audit:
+   - Stage 8.52 explicitly forbids PID-list monitors in start/death/package methods and must be revised to require ownership for every writer.
+   - Stage 8.53 explicitly forbids mProcessMap monitor in killPackageAsUser and currently expects bulk PID->map nesting/process kill under PID lock; these assertions must be replaced, not weakened.
+   - Stage 8.53 inventories 14 mProcessMap references and operation counts; recalculate and explicitly classify every added/removed access after the transformation.
+   - Stage 8.53 currently inventories four ProcessRecord.kill() call sites and seven getAppId call sites with lock contexts; update counts/context only after exact new source is frozen.
+
+Reviewed implementation shape (still requires implementation-specific fixture proof before patch):
+- Keep mProcessLock as outer writer serialization.
+- When a writer needs both indices, acquire mProcessMap first, then mPidsSelfLocked. Never acquire mProcessMap while holding mPidsSelfLocked.
+- start: snapshot existing ProcessRecord under mProcessMap; release map before initLock wait/ActivityManager/ProviderCall; perform map+PID index insertion atomically under map->PID; perform init outside collection monitors; on init failure remove only the same ProcessRecord from both indices under map->PID.
+- death: remove the exact record from both indices under map->PID; then, after releasing collection monitors, perform process kill, proc-directory cleanup and notification cleanup.
+- bulk/package kill: obtain appId before collection locks; snapshot/remove matching records from map and PID list under map->PID; release both collection monitors; then terminate the captured records. Preserve exact package/user filtering and existing public method signatures.
+- map readers: compute appId before entering mProcessMap, then read/copy under mProcessMap.
+- PID readers: remain under mPidsSelfLocked.
+- No Binder, ProviderCall, ActivityThread, ActivityManager enumeration, process kill, NotificationManager or filesystem call while either collection monitor is held. Outer mProcessLock may remain around these operations only where required by existing writer serialization; do not broaden lock scope.
+
+Required fixture additions/updates before source patch:
+- Stage 8.52 positive fixtures must prove every PID-list add/remove/clear/addAll is inside mPidsSelfLocked; negative fixtures remove each writer monitor one at a time and fail closed.
+- Stage 8.53 must assert every map read/write and every PID-list read/write is protected by the correct monitor; assert global nested order map->PID; fail on PID->map; fail if process kill, getAppId, ProviderCall, Binder, ActivityManager, notification or filesystem markers occur inside either collection monitor.
+- Add deterministic fixture methods for start rollback identity guard, death cleanup, package-scoped kill, bulk package kill and concurrent reader visibility. Include unrelated package/appId and same-package/different-user records to prove they survive.
+- Preserve exact source signatures, composite key BUserHandle.getUid(userId, appId), ProcessRecord object-identity checks, and all external behavior not explicitly required for lock correctness.
+- The tests are source/model fixtures; they do not prove Android runtime stress or absence of all deadlocks. Runtime instrumentation and stress are still mandatory.
+
+Decision:
+- The source mismatch is confirmed and the required correction is now reviewed against the pinned source, current prepare_workspace audit, and Stage 8.52/8.53 fixture expectations.
+- No source patch is made in this review because the exact transformation and updated fixture matrix must be committed and read back as the next DOC-FIRST implementation step.
+- No clone/account/session/token/cookie/app data, Engine runtime data, CloneStore or reservations were read or modified. main remains untouched; PR #4 remains open/draft/unmerged.
