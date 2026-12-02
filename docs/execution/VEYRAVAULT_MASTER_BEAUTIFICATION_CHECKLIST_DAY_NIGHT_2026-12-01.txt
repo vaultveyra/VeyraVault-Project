@@ -2398,3 +2398,11 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 - Identified legacy bypass surfaces requiring call-site classification: deprecated allocateNextUserId and public saveClones/upsertClone plus CloneStore saveAll/upsertClone.
 - Manifest review found no explicit android:process declaration in the inspected source manifest; merged Debug/Release manifests and Engine virtual-process bootstrap still require review before claiming process-level lock safety.
 - Status: SPEC_RECORDED; PHASE_1_PARTIAL_SOURCE_AUDIT_RECORDED; IMPLEMENTATION_NOT_STARTED; TESTS_NOT_RUN; CI/build/APK/device validation NOT_CONFIRMED. No production source, Clone IDs, reservations, profiles, Engine users, accounts, sessions or app data changed.
+
+
+102. GLOBAL CLONE ID ALLOCATOR — PHASE 2 CALL-SITE / PROCESS AUDIT — 2026-12-02
+[S] Scanned all 476 PR #4 changed-file patches and read back the current allocator, repository, provision coordinator, MainActivity, AddAppActivity, PermissionsActivity, SetLocationActivity, debug manifest, VaultApp, ProfileRuntimeProvider and pinned Engine process manifests.
+[S] Recorded findings: docs/execution/VEYRAVAULT_GLOBAL_CLONE_ID_ALLOCATOR_PHASE2_CALLSITE_PROCESS_AUDIT_2026-12-02.txt; audit commit f43a9c6d032a7cbb32a18a21c7e4e6cd7dc00139.
+[S] MainActivity's three current upsert calls are existing-row rename/profile metadata updates. Generic upsert/save APIs can still insert new rows; deprecated lookup-only allocation APIs remain callable. Synthetic instrumentation fixtures depend on generic insertion and must be migrated before guards are added.
+[S] Pinned Bcore uses a separate Engine server process and :p0..:p15 client processes. Reviewed CloneStore mutations remain in the default host process; virtual workers route CloneStore authorization reads through ProfileRuntimeProvider. A default-process mutation guard is required; Java synchronized alone is not cross-process locking.
+- Audit limitation: GitHub code search returned no indexed matches and unchanged base-branch files have not yet been exhaustively enumerated. Phase 2 remains PARTIAL; implementation NOT STARTED; tests NOT RUN; CI/build/APK/device validation NOT CONFIRMED. No production source or user/Clone/Engine/account/session data changed.
