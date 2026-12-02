@@ -1098,3 +1098,10 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Spec commit: 4fe010cc38882f7cf156329117e1d53fd0b3ece3; readback blob: 34ab5376441a0703c467d31a123b0d8398feb3c1.
 - Covers tuple identity/collision detection, tags, lifecycle generations, process references, concurrency, restart reconciliation, trusted metadata-only API and explicit UNKNOWN state.
 - Status: SPEC_RECORDED; implementation NOT STARTED. T01–T20 not run. No UI counter, Engine patch, build or device validation.
+
+
+97B. NewBlackbox controlled patch intake — 2026-12-02
+- Read-only source metadata/access audit recorded in docs/execution/VEYRAVAULT_NEWBLACKBOX_P0_CONTROLLED_PATCH_INTAKE_AUDIT_2026-12-02.txt.
+- Commit 0b20e9e318139c8d6a0120c808a3e7c60d5b00ef; readback blob 92b649a3a016b978bf31c0aae790e92cd235a582.
+- Upstream permission is pull-only for this connection; fork/create-repository action unavailable. README toolchain guidance conflicts with checked-in Java 21 / compileSdk 35 requirements. Apache-2.0 top-level license; recursive dependency license review pending.
+- Status: P0_BLOCKED; no fork/build/patch/dependency change. Unblock with a project-controlled fork and authorized write access.
