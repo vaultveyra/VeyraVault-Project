@@ -76,3 +76,9 @@ VeyraVault:
 - Exact unread message count: NOT_PROVEN / BLOCKED.
 - No Engine source, notification service, AIDL, manifest permission, Clone data, or user notification state was changed in this audit.
 - No tests/build/APK/device run was performed.
+
+9. Additional correctness caveats from the pinned source
+- getNotificationId(userId, notificationId, packageName) hashes the concatenation of packageName + userId + notificationId. The notification tag is not included in that host ID. Apps using the same numeric notification ID with different tags may therefore collide within a Clone and cannot be counted reliably from mIds alone.
+- enqueueNotificationWithTag/cancelNotificationWithTag derive packageName from the Binder PID's ProcessRecord, but the service accepts userId as an AIDL argument and does not explicitly compare that argument with ProcessRecord.userId in these methods. BNotificationManager currently supplies BActivityThread.getUserId(), but a future count/read API should derive or verify the userId against the authenticated ProcessRecord rather than trust a caller-supplied value.
+- mIds is a Set<Integer>; replacing/updating a notification ID keeps one set entry. It represents unique tracked host IDs, not the number of messages, conversations, or events.
+- mNotificationRecords is an in-memory HashMap, so a process restart may lose the bookkeeping even if host notifications remain visible.
