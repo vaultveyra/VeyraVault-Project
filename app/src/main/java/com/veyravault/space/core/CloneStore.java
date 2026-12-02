@@ -437,7 +437,7 @@ public class CloneStore {
                                                      CleanupStage expected, CleanupStage next) throws Exception {
         requireDefaultHostProcess(c);
         if (expected == null || next == null || next.ordinal() != expected.ordinal() + 1)
-            throw new IllegalArgumentException("Cleanup journal transition must advance exactly one stage");
+            return false;
         Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
         String identity = identityKey(packageName, userId);
         CleanupJournalEntry current = journal.get(identity);
