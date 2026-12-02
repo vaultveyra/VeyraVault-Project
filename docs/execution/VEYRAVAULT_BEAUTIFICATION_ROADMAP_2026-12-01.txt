@@ -1346,3 +1346,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit: docs/STAGE_8_56_ACCOUNTMANAGER_BINDER_ENTRYPOINT_AUDIT.md; commit 3eacf034844b54476cf280f1a93b20145dd27fe5.
 - No Engine/runtime/AIDL/ProcessManager/AccountManager/CloneStore changes; no account or credential data access; no tests/build/CI/APK/device execution; no migration. PR #4 remains open + Draft + unmerged; main untouched.
 - Status: BINDER_SURFACE_SOURCE_AUDITED; SERVER_SIDE_TRUSTED_SCOPE_GUARD_INCOMPLETE; COMPOSITE_STORAGE_NOT_IMPLEMENTED; SESSION_SCOPE_PROPAGATION_NOT_IMPLEMENTED; LEGACY_BUCKETS_PRESERVE_ONLY; SAME_PACKAGE_REUSE_LIFECYCLE_OPEN_BLOCKER.
+
+
+125. STAGE 8.57 — ACCOUNTMANAGER SERVICE ACCESS AND PROCESS IDENTITY AUDIT — 2026-12-02
+- Traced the pinned Engine AccountManager route from HookManager/IAccountManagerProxy through BAccountManager/BlackManager and BlackBoxCore.getService to SystemCallProvider and the internal ServiceManager Binder registry.
+- Confirmed SystemCallProvider is declared android:exported=false in the pinned Engine manifest. The ordinary facade is an intercepted Android framework service path; this audit does not establish an externally exported provider route for arbitrary installed apps to obtain the Binder.
+- Distinguished the internal provider boundary from server-side Binder authorization: virtual app requests still reach the service through host-managed processes, and the service must authenticate each Binder request from a live ProcessRecord rather than trusting caller-supplied userId/package/Bundle metadata.
+- Traced BActivityThread.getUserId() to AppConfig.userId; this remains client-side process configuration, not server-side identity proof.
+- Traced ProcessRecord package/user/PID fields, process initialization, PID publication, Binder death callback, onProcessDie cleanup and findProcessByPid lookup.
+- Identified the legacy getBUidByPidOrPackageName fallback to package-derived app ID when PID lookup fails; this must not be reused as an authentication fallback. Unknown/stale caller identity must fail closed.
+- Recorded the need for a lock-safe immutable ProcessRecord identity snapshot and process-incarnation token, with lock-order review against every PID-list writer and asynchronous Session callback.
+- Full audit: docs/STAGE_8_57_ACCOUNTMANAGER_SERVICE_ACCESS_AND_PROCESS_IDENTITY_AUDIT.md; document commit 1eebff44ebc9d5970698750738fed9f4495aa0db.
+- No Engine/AIDL/ProcessManager/AccountManager/CloneStore runtime change; no account, password, token, session or user data access; no tests/build/CI/APK/device execution; no migration or cleanup.
+- Status: INTERNAL_SERVICE_PATH_MAPPED; SYSTEM_CALL_PROVIDER_NON_EXPORTED_CONFIRMED; PID_PROCESSRECORD_IDENTITY_PATH_MAPPED; SERVER_SIDE_SCOPE_GUARD_NOT_IMPLEMENTED; PROCESS_INCARNATION_GUARD_NOT_IMPLEMENTED; RUNTIME_VALIDATION_NOT_RUN. PR #4 remains open + Draft + unmerged; main untouched.
