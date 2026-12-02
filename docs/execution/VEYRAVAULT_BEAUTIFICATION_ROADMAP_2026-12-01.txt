@@ -1202,3 +1202,10 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Existing run 46668992709 at 36aca1df4794ec0db98ace06333fd42ba41258c7 also passed Stage 8.38 but later failed on an unrelated profile editor contract assertion at line 583.
 - This is historical evidence only. Current head rerun pending; exact generated AIDL/Java readback and dedicated Binder runtime invocation not verified. Global allocator remains not implemented.
 - Full evidence and limits: execution spec section 18, commit c5ea8185b2e08a375a1544ac6372a386f390d035.
+
+
+110. ANDROID INSTRUMENTATION ARTIFACT REVIEW — 2026-12-02
+- Inspected historical CI artifact 15353170239 from run 46366329706: 142 tests, zero failures, zero errors, zero skipped. It includes app-side identity inventory model, Engine inventory validation and reservation journal tests.
+- No dedicated actual Binder service invocation for getKnownAccountUserIds was found. This is not Binder runtime proof. Historical commit c850986c... only; current PR head f2736522... still has no CI run/status.
+- See allocator execution spec section 20, commit 61b5325fb08ca1deeb3df869f5c0ec5f293cd01e.
+- Status: historical app-side instrumentation verified; Binder runtime and current-head CI pending; global allocator not implemented.
