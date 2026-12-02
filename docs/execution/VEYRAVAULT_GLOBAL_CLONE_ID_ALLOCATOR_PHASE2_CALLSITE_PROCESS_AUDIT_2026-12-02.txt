@@ -118,17 +118,24 @@ TESTS_NOT_RUN.
 CI / BUILD / APK / PHYSICAL-DEVICE VALIDATION NOT_CONFIRMED.
 
 
-8. PINNED ENGINE INVENTORY CONTRACT VERIFICATION — BLOCKER
+8. ACCOUNTMANAGER INVENTORY — BUILD-WORKSPACE PATCH CORRECTION
 
-The exact dependency pinned by scripts/prepare_workspace.py is ALEX5402/NewBlackbox commit 89b59836c66f173756a4ae258cf379a957649820.
-- IBUserManagerService.aidl declares getUsers(); the VeyraVault virtual-user inventory wrapper validates null entries, non-integer/negative IDs and duplicates.
-- IBAccountManagerService.aidl blob f2f577ac173965afb822cbe622d56606e13f4f5d does NOT declare getKnownAccountUserIds().
-- BAccountManagerService.java blob ed08606ac8405f2a4ae3f6c842c4fe17bf88bafb does NOT implement getKnownAccountUserIds().
-- The service owns private mUserAccountsMap keyed by Integer userId and loads it from persisted AccountManager state. Its keys are the required ID-only source, including possible orphan buckets. No account payload access is necessary.
-- VeyraVault Engine.getKnownAccountUserIds() reflectively calls the absent AIDL method. At runtime this must fail with NoSuchMethodException; this is an unavailable required inventory and must fail closed.
+The raw pinned NewBlackbox commit 89b59836c66f173756a4ae258cf379a957649820 does not contain getKnownAccountUserIds() in its committed AIDL/service files. However, the VeyraVault build pipeline applies the API deterministically to disposable build_workspace after verifying the exact clean pinned checkout.
 
-The current GitHub connection to ALEX5402/NewBlackbox has pull=true, push=false, admin=false, maintain=false. No fork/create-repository operation is available in the connection. Do not claim a fork or write access exists.
+Verified:
+- scripts/prepare_workspace.py main() calls harden_account_manager_token_user_scope(WORKSPACE), then harden_account_manager_id_inventory(WORKSPACE), before Gradle configuration/build.
+- The patch adds int[] getKnownAccountUserIds() to IBAccountManagerService.aidl and BAccountManagerService.
+- The service method returns only sorted numeric keys of mUserAccountsMap under synchronization; it does not expose Account payloads.
+- mAccountsLoadSucceeded is set only after complete persisted map validation. A missing initial accounts.conf is explicit empty; I/O, parse, shape or invalid-bucket failures cause RemoteException.
+- scripts/test_stage_8_38_account_manager_id_inventory.py tests patch shape, fail-closed loading, ID-only results, no account-data mutation, idempotence and source-drift rejection.
+- scripts/test_stage_8_35_session_data_isolation_audit.py checks the prepared workspace API and VeyraVault wrapper.
+- This is a disposable workspace patch; no upstream fork or write permission is needed for this existing build path.
 
-Required unblock: project-controlled Engine fork/patch at the exact pinned baseline; add AIDL int[] getKnownAccountUserIds() and a service implementation that returns only a defensive synchronized snapshot of mUserAccountsMap keys; add tests proving orphan bucket inclusion and no account payload exposure; then update the VeyraVault pin and verify the reflective Binder contract. Until then, do not enable global ID allocation, do not treat AccountManager inventory as empty, and do not break clone creation by activating a known-failing reflection path.
+Important evidence distinction:
+- Source review of patch code: COMPLETE.
+- Patch execution in build_workspace: NOT_CONFIRMED.
+- Stage 8.38 Python test execution: NOT_RUN.
+- Gradle build and runtime Binder test with synthetic orphan buckets: NOT_CONFIRMED.
+- Therefore the AccountManager inventory is not blocked by missing project code, but its execution/runtime verification remains an activation gate.
 
-The execution specification was corrected in commit 32a0c0d6af0fa9dae1678266578b24a21ecf0bfa (blob ca8cd230faaaf5d648eaef6cd78ccd44561497de). Global allocator implementation/activation remains BLOCKED by the external Engine contract. No production source or existing Clone/account/session data changed.
+The execution specification was corrected in commit 577c9d11fc351f7e41618755dcde1f09ff73ae93 (blob 5d952cd95a17da377dadb39f5c64ea0c48546153). No upstream Engine source, dependency pin, Clone ID, account, session or user data was changed.
