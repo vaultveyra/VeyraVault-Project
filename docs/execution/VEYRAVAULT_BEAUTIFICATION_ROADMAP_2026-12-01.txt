@@ -1630,3 +1630,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No production code change, tests, Build, CI, APK, emulator or physical-device execution. No live Clone/account/session/launcher data accessed or deleted.
 - PR #4 remains open + Draft + unmerged. At audit start PR head was 73d7694cdfcaf3e95fca10cf17758281fb4c3a37; actual main ref was 891f34d6aef19843aa80f0b89826a1755345d958 while PR API base SHA remained 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1. This discrepancy is recorded, not silently reconciled.
 - Status: EXACT_HOST_PROFILE_SELECTOR_CONFIRMED; MULTI_COMMIT_CLEANUP_WITHOUT_DURABLE_STAGE_LEDGER; SHORTCUT_RETIREMENT_NOT_IMPLEMENTED; ACCOUNTMANAGER_EXACT_OWNERSHIP_CLEANUP_BLOCKED; NO_BROAD_DELETE.
+
+
+147. STAGE 8.79 — SHORTCUT LIFECYCLE AND STALE-LAUNCH AUDIT — 2026-12-02
+- Audited current ShortcutHelper creation, MainActivity shortcut receipt, AsyncCloneLaunchRepository strict launch lookup, and AsyncCloneRepository exact-key uninstall cleanup.
+- API 26+ shortcut ID is packageName_userId; requestPinShortcut is used. Legacy API 21–25 uses INSTALL_SHORTCUT broadcast and has no reliable app-managed retirement handle in current code.
+- MainActivity launch path validates the exact packageName AND userId registry identity before Engine launch; stale shortcuts do not fall back to same-package or same-user neighbors while that key is absent.
+- Identified no shortcut retirement integration in single/batch Clone uninstall. AsyncCloneRepository removes exact profile/readback keys and CloneStore row but does not call ShortcutManager.
+- Documented exact-ID-only retirement, no broad launcher broadcasts/remove-all, external IPC outside CloneStore locks, typed outcomes, API 21–25 unsupported behavior, and the identity-reuse hazard if an old pinned tile survives deletion.
+- Specified cleanup journal ordering and tests with target packageA#7, sibling packageA#8, neighbor packageB#7, unrelated shortcuts, process-death retry and stale-launch cases.
+- Added docs/STAGE_8_79_SHORTCUT_LIFECYCLE_AND_STALE_LAUNCH_AUDIT.md. Source audit/design only: no production code patch, no tests/build/CI/APK/emulator/device execution, no real launcher or Clone data accessed/deleted.
+- PR #4 remains open, Draft and unmerged. No main changes. The PR base SHA vs live main ref discrepancy remains unresolved.
+- Status: EXACT_SHORTCUT_ID_CONFIRMED; STRICT_STALE_LAUNCH_REGISTRY_GUARD_PRESENT; SHORTCUT_RETIREMENT_NOT_INTEGRATED; API21_25_RETIREMENT_UNSUPPORTED; NEVER_REUSE_OR_TOMBSTONE_POLICY_REQUIRED.
