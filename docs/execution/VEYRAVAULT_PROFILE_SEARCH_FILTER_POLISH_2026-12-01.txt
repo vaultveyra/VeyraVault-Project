@@ -1,0 +1,65 @@
+VEYRA VAULT — PROFILE SEARCH AND CATEGORY FILTER VISUAL POLISH
+Date: 2026-12-01
+Checklist item: 83
+Target branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN, DRAFT, UNMERGED; base main.
+
+STATUS
+SPEC_RECORDED. Source implementation not started.
+
+AUDIT
+- ProfileDocumentEditorActivity already searches the complete registry-backed FieldPresentation metadata index, including cards not yet materialized.
+- Search results are materialized through the existing fair bounded renderer; do not bypass or multiply its four-cards-per-16ms limit.
+- Existing categories are Locale & Formatting, Location, Device & OS, Network, Identifiers & Services, Browser & WebView, App Data & Privacy; displayCategory() already localizes labels.
+- Existing search count and empty-state controls are present; polish must preserve their meaning and accessibility.
+
+REQUIREMENTS
+1. Search row:
+   - Keep existing hint, text watcher, searchable metadata and query normalization.
+   - Place EditText in a responsive horizontal row with a localized Clear button, minimum 48dp touch target.
+   - Clear button clears query only; it must not reset profile data or category expansion preferences.
+   - Provide localized content descriptions and semantic UiPalette colors.
+2. Category filter chips:
+   - Add horizontally scrollable, single-select category chips immediately below search row and above result count.
+   - First chip is All; remaining chips follow fieldsByCategory insertion order and use displayCategory() labels.
+   - Active chip has visually distinct semantic accent surface; inactive chips use semantic secondary surface.
+   - All chip clears category filter. Selecting category narrows visible field cards to that category.
+   - Query and category filter compose with AND semantics.
+   - Search results count reflects intersection; empty state appears when the combined filter has no matches.
+   - Selecting a category must not mutate categoryExpanded preferences, profile values, resolver or persistence.
+   - When query changes or category changes, use existing materializeCategory/cancelCategoryMaterialization and shared bounded renderer only.
+3. Result count:
+   - Improve hierarchy and alignment; retain exact visible/total semantics.
+   - Include active category label where a category is selected.
+4. Empty state:
+   - Keep existing localized no-match meaning; add concise guidance to clear query or choose All.
+5. Accessibility and responsiveness:
+   - Localized labels/content descriptions, 48dp minimum controls, RTL-aware relative drawables/padding.
+   - Horizontal chip rail scrolls on narrow screens; no fixed screen width or card heights.
+   - Day/Night via UiPalette only.
+6. Safety:
+   - No changes to profile values, Clone/Global precedence, persistence, runtime, Hook, validation, identity, security, navigation, or registry.
+   - No new dependency.
+   - Preserve search index completeness and bounded rendering (four cards per 16ms).
+7. Contract:
+   - Extend scripts/test_profile_document_editor_contract.py with scoped assertions for clear control, chip rail, active state, AND filtering, source category ordering, count/empty guidance, accessibility and bounded renderer anchors.
+
+ACCEPTANCE
+- Search still finds unmaterialized fields.
+- Clear query and All category controls work independently.
+- Category and query filters intersect correctly.
+- Chips are horizontally scrollable and usable on small screens/RTL.
+- Count and empty state reflect combined filtering.
+- Existing fair renderer remains the sole card materialization path.
+- No profile/runtime semantics change.
+
+VERIFICATION
+- Commit and read back this spec before source changes.
+- Update production source, contract, this spec implementation record, master beautification checklist and roadmap.
+- Read back all five changed files at exact final HEAD and confirm PR #4 remains open/draft/unmerged.
+- Unless actually executed, report Python contract execution, CI, APK build, Day/Night × Persian/English screenshots, TalkBack and physical-device validation as pending.
+
+GOVERNANCE
+- Never modify main directly.
+- Keep PR #4 OPEN, DRAFT and UNMERGED.
+- No merge, rebase, cherry-pick, force-push, branch deletion, destructive data operation or manual workflow dispatch.
