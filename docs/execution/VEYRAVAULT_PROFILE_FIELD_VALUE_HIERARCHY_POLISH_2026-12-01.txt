@@ -48,3 +48,11 @@ Implementation plan
 4. Extend the existing source contract without weakening prior assertions.
 5. Record implementation evidence in this specification, master beautification checklist and roadmap.
 6. Read back all changed files at exact PR head and re-check PR #4 remains open, Draft, unmerged and based on main.
+
+Implementation record
+- Specification-first commit: 391f08562a287dd4b535d0c435c7cb85037011c4; readback blob: 4bc36b9f82de76d0c979bb89de55c2abd558d6f0.
+- Source commit: c8ec74271406617901dfa101bfda46e0c0b8904e; source blob: 20330bd721d9d648eea62f7c35c43fe30f375492.
+- Contract commit: c77c20e2b62d4af45a45aa518359c0df38184871; contract blob: 9b4e2eeaa6ac909c1f7bb94b9df07ebcfd728dd0.
+- Source change is presentation-only: semantic accent/secondary panels and an explicit unsaved editable-value label; resolver and persistence paths were not modified.
+- Contract extended with helper, insertion-order, bilingual copy, read-only exclusion and renderer-preservation assertions.
+- Status: IMPLEMENTED_NOT_VERIFIED. The Python contract has not been executed; no CI run, APK build, screenshot, TalkBack or physical-device validation has been performed for this head.
