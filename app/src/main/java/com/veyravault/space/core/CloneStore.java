@@ -362,6 +362,12 @@ public class CloneStore {
                 throw new IllegalStateException("Cleanup journal stage is unsupported");
             }
             String operationId = (String) rawId;
+            try {
+                if (!UUID.fromString(operationId).toString().equals(operationId))
+                    throw new IllegalStateException("Cleanup journal operation ID is not a canonical UUID");
+            } catch (IllegalArgumentException invalidUuid) {
+                throw new IllegalStateException("Cleanup journal operation ID is invalid");
+            }
             String packageName = (String) rawPackage;
             int userId = ((Number) rawUserId).intValue();
             String identity = identityKey(packageName, userId);
