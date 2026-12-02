@@ -1295,3 +1295,10 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Next: query inventories outside CloneStore synchronization, then pass immutable validated snapshots to a synchronized default-process reservation that re-reads registry/journal/ledger and atomically commits pending token + high-water. Any inventory uncertainty must stop provisioning before Engine install.
 - Full specification recorded first in allocator execution spec section 34 (commit 148ceb11d9a6893f4898c68773adfe87dade067e; readback verified); checklist item 120 (commit 1c8d6afa3885e3030a6244e5793c3e5441c5f21a; readback verified).
 - No production source changed; no tests/build/CI/APK/device execution; no workflow dispatched; global allocator remains NOT_IMPLEMENTED.
+
+
+
+[BOTTOM-SHEET-METADATA-2026-12-02] Clone Options Bottom Sheet — IMPLEMENTED_NOT_VERIFIED
+- Completed bounded header refinement after DOC-FIRST spec amendment: saved location/device identity are explicitly labelled as saved metadata; app name and summaries wrap naturally at narrow/large-font layouts.
+- Existing action callbacks, semantic groups, Set Location pkg/uid extras and truthful Stop App status were preserved by source readback.
+- Official Python contract and exact-head CI/build/emulator/APK/physical-device validation remain pending. No runtime, CloneStore, Engine, profile, account/session or user data changes.
