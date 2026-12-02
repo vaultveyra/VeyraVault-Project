@@ -2388,3 +2388,13 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 [I] Added target identity (display-name fallback, package name and Space number) to single destructive confirmations; batch target list now also includes package name and handles null/blank names. Existing destructive Engine calls, explicit cancel/confirm buttons, registry cleanup and sequential selected-only batch runner preserved. Source commit f4f60e70e8c5de760e8da178b9c75b656bc43cc5; readback blob 2ab260299cceac9cfdf8cb41eec654e1aac8af51.
 [I] Added source contract test scripts/test_destructive_clone_confirmation_clarity_contract.py; commit 1456b8cc001a03d135bc1d3217d14181785594d2; workflow wiring commit c19a849914c8b1a0b5cd64d451dd88d3b0dc927b.
 - Status: IMPLEMENTED_NOT_VERIFIED; source, contract-test, workflow, checklist and roadmap readback completed; test execution, CI/build, APK and physical-device validation NOT_CONFIRMED. No CloneStore/Engine/persistence/identity/profile/account/session/permission changes intended.
+
+
+101. GLOBAL CLONE ID ALLOCATOR — SPECIFICATION AND PHASE 1 AUDIT — 2026-12-02
+- Recorded execution specification: docs/execution/VEYRAVAULT_GLOBAL_CLONE_ID_ALLOCATOR_EXECUTION_SPEC_2026-12-02.txt; spec-first commit ce1b9403700159f790f6bbc4bea7463520b48992; readback blob 99ffd9655e16d9c747ebdd43b02afde8ff86d780.
+- Recorded phase-1 source audit: docs/execution/VEYRAVAULT_GLOBAL_CLONE_ID_ALLOCATOR_PHASE1_SOURCE_AUDIT_2026-12-02.txt; commit 97b4a471a9234c8dccb02eafaed240330723e94d.
+- Confirmed AddApp single/batch and MainActivity duplicate creation share AsyncCloneProvisionRepository.createClone and currently use reserve -> Engine install -> token-bound commit.
+- Confirmed CloneStore allocator is package-scoped; Engine read-only virtual-user and AccountManager numeric-ID inventories exist but are not consumed by allocation.
+- Identified legacy bypass surfaces requiring call-site classification: deprecated allocateNextUserId and public saveClones/upsertClone plus CloneStore saveAll/upsertClone.
+- Manifest review found no explicit android:process declaration in the inspected source manifest; merged Debug/Release manifests and Engine virtual-process bootstrap still require review before claiming process-level lock safety.
+- Status: SPEC_RECORDED; PHASE_1_PARTIAL_SOURCE_AUDIT_RECORDED; IMPLEMENTATION_NOT_STARTED; TESTS_NOT_RUN; CI/build/APK/device validation NOT_CONFIRMED. No production source, Clone IDs, reservations, profiles, Engine users, accounts, sessions or app data changed.
