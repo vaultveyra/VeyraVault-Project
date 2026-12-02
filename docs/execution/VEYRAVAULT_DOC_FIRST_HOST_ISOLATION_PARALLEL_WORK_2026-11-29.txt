@@ -7091,3 +7091,48 @@ Workflow reconciliation:
 Additional repository history note:
 - Recent repository-wide commit search surfaced 6b80cb09415c65147e274c14336e1b2fe7878b9c (2026-11-30, “ui: brand Global and Clone profile editor header”) and 891f34d6aef19843aa80f0b89826a1755345d958 (2026-12-01, “test: cover Space GMS chip touch target”). They are not the current PR #4 head; do not assume they are included in PR #4 or use them as its validation evidence without establishing their branch/PR ancestry.
 - No application source or workflow YAML was modified in this reconciliation. No main-branch write, merge, CloneStore/session/account mutation, signing-secret access, or APK release action occurred.
+
+
+
+54.0.73 LIVE PR + ACCOUNT SCOPE ARCHITECTURE RECONCILIATION (2026-12-02)
+Status: READ_ONLY_AUDIT_RECORDED; no application or Engine source changes in this checkpoint.
+
+Live GitHub state:
+- PR #4 was queried directly through GitHub metadata: OPEN, DRAFT, merged=false, base=main.
+- PR head branch: feat/veyra-vault-product-foundation.
+- Exact PR head SHA at audit time: 5a43df2d4fa112e2b8bb1992dfd14454096fcbe8.
+- PR base SHA: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- PR changed-file listing is available and includes the AccountManager stage specifications, audit scripts and the Stage 8.51-8.54 contracts.
+- Exact-head PR-triggered workflow-run query and combined commit-status query for 5a43df2d4fa112e2b8bb1992dfd14454096fcbe8 returned empty lists. No CI success is established for this head. Do not infer current validation from older CI runs.
+- The previous 54.0.71 claim that live PR metadata had not been rechecked is superseded by this direct PR metadata readback.
+- The PR head equals the last documentation commit already recorded in 54.0.72. This audit does not modify main, merge/close/ready the PR, or change branch protections.
+
+AccountManager architecture reconciliation:
+- docs/STAGE_8_35_SESSION_DATA_ISOLATION_AUDIT.md confirms the pinned Engine AccountManager persistence key is numeric virtual userId only; package-aware account listing visibility is not equivalent to credential/password/userData/persistent-token isolation.
+- docs/STAGE_8_36_GLOBAL_VIRTUAL_USER_ID_ALLOCATION_DESIGN.md proposed global monotonic IDs, but that proposal is superseded/rejected by docs/STAGE_8_41_GLOBAL_CLONE_ID_ALLOCATOR.md. VeyraVault userId is the logical Space identity; multiple packages intentionally share a Space. Do NOT globally renumber or allocate one userId per Clone.
+- Stage 8.42 is the active architecture direction: new AccountManager operations require a trusted composite (virtualPackageName, virtualUserId) scope derived from Binder/virtual ProcessRecord identity. Legacy numeric-only accounts.conf buckets remain byte-for-byte preserved and unresolved when ownership is ambiguous.
+- Stage 8.37 build-workspace patch normalizes BUserAccounts.userId from the authoritative numeric map key before TokenCache use. This repairs a derived TokenCache scope field only; it does not make persistent AccountManager buckets package-scoped.
+- Stage 8.38 adds an ID-only AccountManager bucket inventory API. It returns validated numeric map keys only and fails closed on uncertain load state; it does not expose account names, passwords, userData, tokens or mutate accounts.conf. It is diagnostic input, not an allocator activation.
+- Stage 8.39 wires the numeric-only inventory into read-only Clone identity diagnostics. No ID is remapped, released, or automatically repaired.
+- Stage 8.40 and 8.44 audits confirm direct credential/token paths still use numeric buckets; package visibility is a separate filter; getAuthToken currently accepts a package name from request Bundle options; the trusted Binder PID->ProcessRecord helper does not validate the requested userId; asynchronous authenticator Session retains a numeric BUserAccounts bucket without immutable composite scope.
+- Stage 8.47 inventories all 34 active pinned upstream AccountManager AIDL methods plus the single VeyraVault-only ID-inventory overlay. It identifies direct numeric-bucket paths, target-visibility arguments, asynchronous Sessions, stub methods, and the trusted-caller gaps.
+- Stage 8.54 verifies generated AIDL Stub/Proxy shape for getKnownAccountUserIds only. It explicitly does not test live Binder or Engine runtime.
+
+Safe implementation boundary:
+- The next P0 engineering task is NOT a global allocator and NOT legacy account migration. It is a method-by-method trusted composite AccountScope design/implementation for NEW operations, beginning with a disposable synthetic test harness and fail-closed caller identity validation.
+- Capture validated packageName + userId at the synchronous Binder entry. Validate ProcessRecord exists, is current, and its userId matches the requested userId. Never re-read Binder PID in a later async callback; pass immutable AccountScope through Session, authenticator callbacks, token cache and persistent storage.
+- Treat Bundle KEY_ANDROID_PACKAGE_NAME as untrusted request data; it must never select the bucket. A target package used for visibility operations is a separate argument requiring explicit authorization.
+- Cover direct password/userData, persistent authTokens, TokenCache, account add/remove/list/visibility, copyAccountToUser, authenticator Sessions/callbacks, listeners and Binder-death cleanup. No partial result may be labelled full isolation.
+- New package-scoped persistence must be versioned and separate from legacy accounts.conf until compatibility and rollback are proven. No automatic split/copy/re-key/delete/dual-write/migration of ambiguous legacy records.
+- All fixtures must use synthetic package names and fake Accounts/sentinel values only. Never read or modify live user accounts, credentials, tokens, sessions, cookies, CloneStore records or app-private data.
+- Preserve Space numbering, CloneStore package-scoped allocation, Engine pin, PR #4 OPEN+DRAFT+UNMERGED and main read-only. Do not invoke Engine deleteUser(userId) for one Clone.
+
+Stage 8.51-8.54 evidence boundary:
+- Stage 8.51 fixture and source audit, Stage 8.52 PID-list lock audit, Stage 8.53 Process Manager call-graph audit, and Stage 8.54 generated AccountManager AIDL Stub/Proxy source check are present and wired in the fetched workflow file.
+- Their presence and source readback are not execution evidence. Exact-head CI is absent for the current PR head; Python contracts, prepared Engine workspace audits, Gradle build, Android instrumentation, physical device, screenshot matrix and signed APK remain NOT VERIFIED for this head.
+
+Next action:
+1) Build a bounded synthetic AccountScope fixture/test plan from the Stage 8.42/8.44/8.47 requirements, without touching live data.
+2) Add the complete DOC-FIRST specification and rollback boundary before any Engine overlay/source patch.
+3) Implement one reversible build-workspace-only slice and its negative/fail-closed tests; preserve legacy account files and existing Space identity.
+4) Obtain exact-head CI evidence before advancing to broader AccountManager API families.
