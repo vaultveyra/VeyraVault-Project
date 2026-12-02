@@ -1170,3 +1170,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Current upstream connection is pull-only; no fork/create-repo tool is available. No upstream or local dependency patch was made.
 - Corrected execution spec commit 32a0c0d6af0fa9dae1678266578b24a21ecf0bfa; audit report commit c1973e34c381580e9ef8f5f464541d13ef29f18f.
 - Status: source/call-site audit complete; global allocator implementation/activation BLOCKED. No production source changed; tests not run; CI/build/APK/device validation not confirmed.
+
+
+105. CLONESTORE WRITE-BYPASS HARDENING — 2026-12-02
+- Added default-host-process fail-closed checks to CloneStore reservation/registry writes. Generic upsert updates existing rows only; generic saveAll updates the exact existing identity set only and cannot insert/delete; private removeClone writes a subset after repository cleanup gates. Token-bound commitReservedClone remains the only new-row insertion path.
+- Added androidTest-only raw registry fixture helper and migrated fixture-only tests. Updated source contract scripts for the new semantics.
+- Source/readback commits: CloneStore e48c6e6e; fixture helper fb837673 / 9a5a7710; safety test b5610c1c; legacy allocator test e3c59d4c; AsyncClone test migrations e7991855 / 7e4123e3 / 0fdd9943; profile fixture 59e5b115 / 4c627c14; contract scripts 901a9807 / 9fdc3db1.
+- Status: bounded hardening implemented; source readback completed; tests NOT_RUN; CI/build/APK/device validation not confirmed.
+
+106. ACCOUNTMANAGER INVENTORY PATCH CORRECTION — 2026-12-02
+- Raw pinned upstream source lacks the method, but scripts/prepare_workspace.py applies a deterministic ID-only fail-closed AIDL/service patch to disposable build_workspace before Gradle build. No upstream fork/write access is required for this existing mechanism.
+- Source-reviewed patch and test: scripts/test_stage_8_38_account_manager_id_inventory.py; runtime execution not yet confirmed. Corrected spec commit 577c9d11fc351f7e41618755dcde1f09ff73ae93; audit correction commit ba0e05c15eb64d3de7197ae032ac51126c47e2c8.
+- Global allocator remains not started pending actual patch/test/build/runtime evidence.
