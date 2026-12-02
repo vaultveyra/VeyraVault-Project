@@ -995,3 +995,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Source commits: 36b733ac74a6c09512a9fb55468a22bc9e82c823; bd4edb73c8968b95d0ad870d0e217214fdbb9e5d; 2e2b652aadf39f484705963071bc4b4aa951a3b0. Contract commit beab9c09c5adbbfd01d312d89a96a42ad87c9a8f; workflow wiring commit 15f577a05af0ebd99aa399be46613de0ac273506.
 - Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device checks remain pending.
 - No CloneStore/identity/data, reservations, accounts/sessions, Engine/Hook, VPN/network, permissions, startup or main-branch changes.
+
+
+89. SPACES DESTRUCTIVE CONFIRMATION DIALOG POLISH — 2026-12-01
+- Apply one shared semantic Day/Night presenter to MainActivity batch selection, clear Clone data, single Clone uninstall and final batch uninstall dialogs.
+- Apply RTL/LTR decor direction, readable title/message colors, >=48dp action targets, neutral cancel and semantic error-colored destructive positive actions.
+- Preserve warning copy, two-stage batch selection, Engine queueing, absence checks, Registry transaction/retention and callbacks.
+- Verified by exact source-expression comparison: the three destructive warning message expressions are identical to pre-change HEAD 0ffaf770fd77bb77ab651e92fe17ee2b945c7290.
+- Specification: docs/execution/VEYRAVAULT_SPACES_CONFIRMATION_DIALOG_POLISH_2026-12-01.txt; spec-first commit f4ad01fc6f40e8b0a2c4d9a1400bea961f155bd5; readback blob 78fd96cd1bda2e779dcd02f3fb61afaafee4eb7.
+- Implementation: MainActivity commit e8c26d75f1a516384766e8ef84f9079923cfb779; source blob c2640bc2a63a6e48bdb0cc468bd1d6b0c30f1e2d. Contract commit 1164186244a907df49feaf060ec5856ec53d6d27; workflow wiring commit 332f794525daa450a86d3b7df8d73d8d8c95d8c2.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, screenshots, narrow-width/large-font, TalkBack and device checks pending.
+- PendingReservations release confirmation remains untouched; no Engine, CloneStore, identity/data, session, reservation, Hook, VPN/network, permission or main-branch changes.
