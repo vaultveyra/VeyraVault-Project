@@ -37,3 +37,13 @@ Read back every changed file from the feature branch. Record exact commits and b
 
 7. Governance
 Only use feat/veyra-vault-product-foundation. PR #4 remains open, Draft, unmerged, base main. No merge/rebase/force push/main edit/workflow dispatch.
+
+8. Implementation record
+- Spec-first commit: 084b3df462cf7e04d31ebc682d38200f968e5e6a.
+- MainActivity implementation commit: e5af04a5c16270d06fffb9fa94af7d15ef71c022; source blob: f89ad8e33780b7e29b611599773c3a09a38057e2.
+- Contract test commit: ecc4149e37ccf32d021c36833c623e2b5ca3ae46.
+- Workflow wiring commit: a88cc450cb6c690875a291f22efb651b07bce9e7; workflow blob: d3665a43a058e7189ceba2fc10e88ba0d85a2d02.
+- Master checklist update commit: 4e2341a94f2c40d63a74651c26ed3802090cf4df.
+- Roadmap update commit: 4ed003b662287a44489fc0ea7b7d636f1352eaf1.
+- Contract was added and wired but has not been executed in this session. No current-head CI/build result is claimed.
+- Final status: IMPLEMENTED_NOT_VERIFIED.
