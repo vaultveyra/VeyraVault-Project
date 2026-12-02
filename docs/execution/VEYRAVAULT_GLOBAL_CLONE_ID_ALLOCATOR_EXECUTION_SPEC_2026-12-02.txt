@@ -567,3 +567,45 @@ Next implementation gates:
 3. Add deterministic source-contract and instrumentation tests before replacing package-scoped reservation behavior.
 4. Keep existing Clone IDs unchanged. No migration renumbering, data clearing, Engine uninstall, or destructive repair.
 Status: SOURCE_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; NO_TEST_OR_CI_EXECUTION.
+
+30. GLOBAL CLONE ID LEDGER — DESIGN CONTRACT BEFORE IMPLEMENTATION — 2026-12-02
+
+Existing persistence facts read back:
+- CloneStore uses SharedPreferences file "veyravault_clones_v2" for the Clone registry and pending reservation journal.
+- Existing reservation journal schema is version 1 and identifies a pending reservation by token + packageName + userId. Its duplicate-identity check is package-scoped, so the same numeric userId can exist in two different package scopes.
+- CloneStore.reserveNextUserId(...) currently starts at numeric ID 0 and selects the first unused ID only within the requested package's Clone rows and reservations. It does not consult Engine or AccountManager inventory and does not persist a global high-water mark.
+- CloneEntry.getSpaceNumber() displays userId + 1; the allocator's stored numeric ID remains zero-based.
+
+Required V1 global ledger contract:
+A. Persist a strictly versioned ledger in the same "veyravault_clones_v2" SharedPreferences file, separate from display/profile metadata. Suggested fields: schemaVersion, lastReservedUserId, generation, and an integrity-checked canonical representation. Missing ledger is a one-time migration state; malformed, unsupported, partially written or semantically invalid ledger is a hard allocation failure. Never reset a malformed ledger to zero.
+B. Before first global reservation, strictly read the complete Clone registry, pending reservation journal, Engine.getKnownVirtualUserIds(), and Engine.getKnownAccountUserIds(). All four inventories must be available, valid and complete. Engine unavailability, service failure, malformed data, duplicate/negative IDs or unreadable persistence must fail closed; never substitute an empty list.
+C. Candidate selection is monotonic, not first-gap reuse: choose the smallest integer strictly greater than the maximum of (all IDs in registry across every package, all pending reservations across every package, all Engine virtual-user IDs, all AccountManager bucket IDs, persisted lastReservedUserId). For an absent initial ledger, treat the baseline as -1. If the maximum is Integer.MAX_VALUE, fail without wrapping.
+D. Persist the new pending reservation and updated ledger high-water/generation in one SharedPreferences Editor.commit() transaction. The high-water mark is consumed permanently at reservation time, even if installation later fails or a reservation is safely released. Never decrement it and never reuse a previously reserved ID.
+E. Preserve the existing reservation token and coordinator contract: Engine install starts only after durable reservation succeeds; commitReservedClone consumes the exact token and writes the registry row; release is permitted only after positive Engine-absence confirmation and never rolls back the high-water mark.
+F. Keep all existing Clone identities unchanged. Existing cross-package numeric collisions are diagnostic legacy findings only; report them read-only and do not renumber, uninstall, clear or migrate their user data. New allocations must be strictly above every observed legacy ID and the durable high-water mark.
+G. Keep all CloneStore identity mutations in the default host process. Serialize concurrent reservations under the existing process-local CloneStore synchronization only after verifying that all production writers remain constrained to that process. Do not hold a SharedPreferences Editor open across Binder IPC. Collect read-only Engine inventories first, then re-enter the synchronized reservation path, re-read local ledger/registry/journal, and commit atomically; the persisted high-water mark ensures concurrent callers cannot receive the same new ID.
+H. Inventory diagnostics must be read-only and ID-only. Do not inspect account names, passwords, tokens, sessions, package data or app content. A collision report is not permission to repair it.
+
+Migration and crash requirements:
+- A missing ledger may be initialized only after all required inventories and old pending reservations have been validated; initialization and first reservation must be one atomic commit.
+- Existing v1 pending reservations must be preserved exactly. If their numeric IDs collide across package scopes, do not discard or rewrite them. Record a blocking diagnostic and fail new allocations until each conflicting pending reservation is resolved through the existing safe Engine-state protocol.
+- A crash after reservation but before Engine install leaves the pending token and advanced high-water mark. A crash during/after Engine install but before registry commit also leaves both; recovery must inspect Engine state and must never infer absence from an error/unknown response.
+- A crash after successful registry commit leaves the Clone identity plus advanced high-water mark and consumed token in one durable commit.
+- A SharedPreferences commit returning false is a hard failure; no Engine installation may start.
+
+Acceptance tests required before implementation is considered verified:
+1. First-use migration unions all five sources and chooses max+1.
+2. Same numeric ID present under two package names is treated as one globally occupied ID and reported as a legacy collision without mutation.
+3. AccountManager orphan bucket and Engine orphan virtual user both block reuse.
+4. Existing pending reservations across package names are globally unique; conflicting legacy pending IDs block allocation without data loss.
+5. Two concurrent requests receive distinct monotonic IDs; process restart preserves the next value.
+6. Crash/failure before install, during install, after install and before commit never allows ID reuse.
+7. Explicit confirmed absence releases only the token; high-water never decreases.
+8. Inventory unavailable/corrupt, malformed ledger/journal/registry, commit false, and Integer.MAX_VALUE all fail closed.
+9. Existing Clone registry/profile/session/account data remains unchanged; no destructive migration or renumbering.
+10. Deprecated allocateNextUserId cannot authorize install or insertion; saveAll/upsertClone remain metadata-only.
+
+Status:
+- DESIGN_CONTRACT_RECORDED; NOT_IMPLEMENTED.
+- The process-local locking assumption and all production writer callsites must be fully audited before code changes.
+- No production source, persisted device data, Engine runtime, CI or user Clone state changed by this design record.
