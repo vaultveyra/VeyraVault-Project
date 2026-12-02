@@ -7523,3 +7523,31 @@ Required lock-graph redesign before Stage 8.55 implementation:
 9. Do not substitute an unsynchronized mPackages read. If a consistent snapshot cannot be obtained without changing caller lock contracts, stop and document the blocker.
 
 This section supersedes any interpretation in 54.0.76, 54.0.78 or 54.0.78 fixture review that moving getAppId only outside collection monitors is sufficient. It must also be outside mProcessLock. No source or test change is authorized by this design note alone.
+
+
+54.0.80 EXACT PM CALLER PATH AND CONSISTENT PACKAGE SNAPSHOT REVIEW (2026-12-02)
+
+Status: LOCK_GRAPH_REVIEW_RECORDED; implementation NOT_STARTED; no code or test source changed.
+
+Additional pinned source evidence:
+- BPackageManagerService.java blob d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12:
+  getApplicationInfo(packageName, flags, userId) lines 91-112 obtains mPackages monitor around the package lookup and ApplicationInfo generation.
+  getAppId(packageName) lines 762-767 directly reads mPackages without monitor.
+  uninstallPackageAsUser lines 523-550 and uninstallPackage lines 553-571 hold mInstallLock then mPackages while calling Process Manager kill methods.
+  clearPackage lines 574-583 and stopPackage lines 586-588 call killPackageAsUser without mPackages monitor.
+  deleteUser lines 591-597 holds mPackages and calls uninstallPackageAsUser; nested mInstallLock then follows mPackages->mInstallLock order in that path and must be considered separately.
+- Settings.java blob 33edc2810d6d781f43a00112223f74c8772c1cf9:
+  scanPackage() and scanPackage(packageName) hold mPackages while updatePackageLP executes; updatePackageLP may call killAllByPackageName (lines 213 and 228) while mPackages is held, then writes mPackages at line 221.
+- BProcessManagerService.java blob b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c:
+  restartAppProcess lines 119-130 holds mProcessLock while reading Binder identity, PID list, ActivityManager process name and calling startProcessLocked. This is a confirmed mProcessLock -> PM/ActivityManager external-work path.
+
+Required consistency refinement:
+1. startProcessLocked currently gets ApplicationInfo through a method that independently snapshots mPackages, then calls getAppId separately. A package replacement between those calls could pair ApplicationInfo from one package generation with appId from another. Add a narrow Package Manager snapshot API returning both generated ApplicationInfo and appId from one mPackages critical section, or an equivalent immutable snapshot object. It must release mPackages before returning and must not call Process Manager.
+2. Keep host-package special handling of getApplicationInfo semantics intact; the snapshot API must preserve the same host package behavior and user/flags semantics. If appId is unavailable or the package is removed, preserve startProcessLocked's null/error behavior.
+3. For package kill methods, a synchronized appId snapshot is sufficient only if package identity is also checked against ProcessRecord.getPackageName(); shared appId must not cause unrelated package termination.
+4. Lock order discovered in deleteUser (mPackages -> mInstallLock) differs from uninstall (mInstallLock -> mPackages). Do not broaden this task into an unreviewed Package Manager lock redesign. Before implementing a synchronized package snapshot accessor, inspect whether the accessor can be called from all existing call sites without adding a new mInstallLock edge. If not, design a dedicated immutable package snapshot published safely or document the blocker.
+5. The proposed PM snapshot must be callable by Process Manager start/restart before mProcessLock. restartAppProcess must not retain mProcessLock around external lookups or around a nested startProcessLocked call. Any race-sensitive state must be revalidated under mProcessLock after the snapshot is obtained.
+6. Cross-service fixture updates must include deleteUser, uninstallPackageAsUser, uninstallPackage, clearPackage, stopPackage, installPackageAsUserLocked, Settings.scanPackage and updatePackageLP. Existing source fixtures that omit deleteUser lock order are incomplete.
+7. Add deterministic lock-order regression for the mPackages -> mInstallLock and mInstallLock -> mPackages edges. If these existing opposite orders can deadlock, treat as a pre-existing independent PM defect and do not silently make Stage 8.55 worse; define the minimum safe integration boundary before changing Process Manager.
+
+This section refines 54.0.79: a consistent snapshot must pair ApplicationInfo and appId atomically, not merely call getApplicationInfo and getAppId sequentially. No implementation is authorized until the above cross-service lock graph is reconciled.
