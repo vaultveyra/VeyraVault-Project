@@ -2498,3 +2498,11 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 - Detailed audit and limitations are recorded in allocator execution spec section 29 (commit afb23e6b22d4a4966182cf7f4f3fbc5c1f5ecf20; readback verified).
 - Audit coverage is explicit and partial; it does not claim exhaustive absence of every possible external, reflective, migration or test-only callsite.
 - Status: SOURCE_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; NO_TEST_OR_CI_EXECUTION.
+
+116. GLOBAL CLONE ID LEDGER DESIGN CONTRACT — 2026-12-02
+- Spec-first design recorded in allocator execution spec section 30 before any production implementation (commit 7b664cb34283f446abe9a40333e6e6029435de83; readback pending).
+- Defines a versioned monotonic high-water ledger in the existing CloneStore SharedPreferences file; candidate is max(all registry IDs, pending reservation IDs, Engine virtual-user IDs, AccountManager bucket IDs, persisted high-water)+1.
+- Requires all inventories to be strict/read-only and complete, atomic reservation+journal+high-water commit, no reuse after failed install or release, crash-safe token recovery, and fail-closed behavior on any uncertainty.
+- Existing cross-package collisions remain read-only diagnostics; existing Clone IDs/data must never be renumbered, cleared or uninstalled.
+- Implementation is blocked until every production identity writer/direct Engine install path and the default-process-only locking assumption are fully audited.
+- Status: DESIGN_CONTRACT_RECORDED; NOT_IMPLEMENTED; NO_TEST_OR_CI_EXECUTION.
