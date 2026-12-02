@@ -1,0 +1,48 @@
+VEYRAVAULT — SPACES DESTRUCTIVE CONFIRMATION DIALOG POLISH (ITEM 89)
+Date: 2026-12-01
+Branch: feat/veyra-vault-product-foundation
+PR #4 MUST remain OPEN + DRAFT + UNMERGED; base main.
+Status: SPEC_RECORDED
+
+1. PURPOSE
+Apply a consistent semantic Day/Night dialog presentation to the Spaces destructive-operation flow in MainActivity:
+- batch uninstall selection dialog;
+- clear Clone data confirmation;
+- uninstall Clone confirmation;
+- final batch uninstall confirmation.
+This is a presentation-only change. The destructive-operation safeguards and exact warning meaning must remain intact.
+
+2. SOURCE AUDIT
+At HEAD 0ffaf770fd77bb77ab651e92fe17ee2b945c7290:
+- MainActivity uses default AlertDialog surfaces for batch selection and three destructive confirmations.
+- The clear-data and uninstall dialogs contain extensive bilingual irreversible-data-loss warnings.
+- Batch uninstall has a two-stage selection/final confirmation flow.
+- EngineOperationQueue gates clear/uninstall; registry removal follows Engine-confirmed absence; failed operations retain the registry record and show partial-failure guidance.
+- Existing palette supports semantic surface, text, accent, warning/error and border colors.
+
+3. IMPLEMENTATION REQUIREMENTS
+- Add one narrowly scoped MainActivity helper that styles an already-created AlertDialog after show(): semantic surface/background, primary title/message text, localized RTL/LTR decor direction, minimum 48dp button touch targets, neutral Cancel/Close action color, and destructive positive action in semantic error color. Use existing UiPalette methods only.
+- Convert only the four named MainActivity dialogs from Builder.show() to create() followed by the helper. The batch-selection dialog uses non-destructive/neutral positive styling; clear-data, uninstall and final batch confirmation use destructive styling.
+- Do not truncate, rewrite, shorten or reorder any warning text, title, action label, listener, callback or operation.
+- Keep the two-step batch flow and selection indices unchanged.
+- Preserve EngineOperationQueue usage, absence checks, operation ordering, registry commit behavior, rollback/retention, Toast feedback and lifecycle guards.
+- Do not change any other dialog in this item.
+
+4. SAFETY / NON-GOALS
+- No changes to CloneStore, clone identity/data, accounts, credentials, sessions, tokens, cookies, app media, reservation IDs, Engine, Hooks, permissions, VPN/network, persistence, uninstall/clear semantics, batch selection, or navigation.
+- No changes to PendingReservationsActivity release confirmation; its fresh Engine absence check and user consent are safety-critical and remain untouched.
+- No global AlertDialog replacement and no theme system redesign.
+- No main changes; no merge/rebase/cherry-pick/force-push/branch deletion; PR #4 remains open/draft/unmerged.
+
+5. ACCEPTANCE CRITERIA
+- All four target dialogs use semantic Day/Night surfaces and readable title/message colors.
+- RTL/LTR direction follows the selected locale.
+- All action buttons have >=48dp minimum height; destructive positive buttons use UiPalette.error and cancel uses UiPalette.textSecondary.
+- Existing warning strings and callbacks remain present and unchanged.
+- A focused source-contract test guards all four dialogs and safety-critical operation invariants.
+- Spec commit and readback precede source changes.
+- Final source/spec/test/checklist/roadmap read back from exact HEAD; PR status rechecked.
+- Status remains IMPLEMENTED_NOT_VERIFIED until contract execution, CI/build, screenshots, large-font/narrow-width and device checks are evidenced.
+
+6. REQUIRED WORKFLOW
+Spec commit -> fetch/readback -> source implementation -> focused contract + CI wiring -> spec implementation record -> checklist item CR -> roadmap item 89 -> exact-head readback -> PR status recheck.
