@@ -1434,3 +1434,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Full audit: docs/STAGE_8_62_PACKAGE_IDENTITY_SNAPSHOT_AND_MAP_SAFETY_AUDIT.md; document commit e642c183beb7e6e7a544df46ec02fb52e01cb938.
 - No runtime Engine/ProcessManager/PackageManager/Settings/AIDL change; no tests/build/CI/APK/device execution; no migration/cleanup.
 - Status: MPACKAGES_IS_ARRAYMAP; GET_APP_ID_UNSYNCHRONIZED_READ_CONFIRMED; LOCKED_GETTER_QUICK_FIX_REJECTED; VERSIONED_IMMUTABLE_IDENTITY_SNAPSHOT_PROPOSED; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
+
+
+131. STAGE 8.63 — PACKAGE MUTATION AND GENERATION LIFECYCLE AUDIT — 2026-12-02
+- Inspected pinned Engine Settings, BPackageManagerService, BPackageInstallerService, BPackageSettings and Process Manager sources.
+- Enumerated direct package-map publication/removal through Settings.updatePackageLP and Settings.removePackage, plus install, per-user uninstall, full uninstall, system-package refresh and scan-recovery call paths.
+- Separated package-level identity (packageName/appId) from per-virtual-user install state. Non-last-user uninstall and adding another virtual user must not invalidate package-level generation; last-user/full removal, metadata replacement and corrupt-package recovery must invalidate it.
+- Defined candidate generation states ABSENT/READY/RETIRING/ERROR-RECOVERY_REQUIRED and rules for successful install, update, uninstall, scan recovery, unchanged scans, and stale ProcessRecord rejection.
+- Identified partial uninstall executor failure behavior: per-user uninstall continues map mutation despite a negative executor result; full uninstall can remove the package map entry after one or more per-user executor failures. This is a source-level error-handling defect candidate, not runtime reproduced.
+- Identified a separate appId persistence defect candidate: new appId allocation calls saveUidLP before the package is inserted into mPackages; saveUidLP prunes mAppIds keys absent from mPackages, potentially deleting the just-created mapping. Requires dedicated test/review, not folded into the lock patch.
+- Noted scanPackage does not reconcile all stale map entries against missing directories; no such behavior is assumed.
+- Full audit: docs/STAGE_8_63_PACKAGE_MUTATION_AND_GENERATION_LIFECYCLE_AUDIT.md; document commit 1cdb34135fe1f336042ea4c9ecfc525a0bcf64ea.
+- No runtime Engine/ProcessManager/PackageManager/Settings/AIDL change; no tests/build/CI/APK/device execution; no migration/cleanup.
+- Status: PACKAGE_WRITER_PATHS_INVENTORIED; PER_USER_VS_PACKAGE_IDENTITY_SEPARATED; GENERATION_PROTOCOL_PROPOSED; APP_ID_PERSISTENCE_DEFECT_CANDIDATE_FOUND; IMPLEMENTATION_GATE_NOT_PASSED. PR #4 remains open + Draft + unmerged; main untouched.
