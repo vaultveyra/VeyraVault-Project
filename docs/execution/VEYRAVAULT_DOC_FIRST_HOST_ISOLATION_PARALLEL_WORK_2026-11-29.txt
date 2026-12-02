@@ -7188,3 +7188,17 @@ Acceptance criteria:
 - Generated Engine workspace is cleanly reproducible from the exact pinned revision and patch scripts.
 - Exact PR head CI completes successfully; no empty workflow-run query or source fixture PASS is substituted for execution evidence.
 - Work item states: SPECIFICATION_RECORDED; implementation NOT_STARTED; verification NOT_STARTED.
+
+
+
+54.0.74 IMPLEMENTATION RECORD — CLONE OPTIONS SAVED-METADATA CLARITY AND LARGE-FONT WRAPPING (2026-12-02)
+Status: IMPLEMENTED_NOT_VERIFIED.
+- DOC-FIRST specification and Amendment A were read back before source changes: 6e656abec96d4e91aeef8db669ebb42e813fdb20; file docs/execution/VEYRAVAULT_CLONE_OPTIONS_BOTTOM_SHEET_VISUAL_SPEC_2026-12-02.txt.
+- MainActivity implementation commit: 14aa58ebcbad040f8829eeab5129f6e1e8f38f6f; source blob 847da2badd91785ddfff51e52b89510f23e3344c.
+- Persian and English resource commits: 88ac705ae2aaeae78481176ed185a1478dab5d3c and a84078d77e99baa8e7ad34f4a79f799409572084; blobs 50d5d0b6c95d52d1974e313adcb2058ca48dbd22 and dcad09d88afe1f54e9af17a3931e09b3ce1d0229.
+- Source-contract strengthening commits: 5b7afa83652035ba948bea7dd4c9835fb88d19a2 and bb9e38c4f48f31f11caab525007941248dd6a24c; current test blob 90d334c048b7b53a26f3f49d3cfe37196fdb2506.
+- Readback checks: all ten action routes exactly once and grouped correctly; Set Location pkg/uid route unchanged; Stop App remains truthful; saved location/device metadata explicitly labelled; app name and summaries naturally wrap; localized format resources present; responsive grid/touch target and existing workflow wiring preserved.
+- These checks are source readback only. Official Python contract NOT RUN; exact-current-head CI and combined status empty; Gradle/emulator/APK/device validation NOT VERIFIED.
+- Historical workflow_dispatch run 46668992709 on older SHA 36aca1df4794ec0db98ace06333fd42ba41258c7 failed at the profile editor source-contract label assertion ("Effective:" vs the then-current "Resolved:" UI). Current source and contract were read back with Resolved/Persian wording and source labels; do not treat the old failure as current-head evidence.
+- No CloneStore, reservation, Engine, profile data, permissions, account/session/token/cookie, or app data changed. PR #4 remains open + Draft + unmerged; main untouched.
+- Next gate: execute official contract and obtain full workflow on the exact new feature head; then review APK/emulator and physical-device screenshots. Do not mark VERIFIED until each evidence layer is present.
