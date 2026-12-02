@@ -2325,3 +2325,5 @@ CX. PINNED ENGINE PER-CLONE NOTIFICATION SOURCE AUDIT — 2026-12-02
 [S] Main per-Clone indicator contract updated: commit 3c10fd6c91afc8a95f36feb77ed5dfcb47b37581.
 [ ] Exact unread source/app integration, scoped query API, tests, CI/build, APK and device validation remain pending.
 - Status: INVESTIGATED; exact unread count BLOCKED. No Engine source, AIDL, manifest permission, notification content, or app data changed.
+
+[UPDATE 2026-12-02] Expanded pinned-source audit final blob: 251f9d3fa5e9f23cf0b30c1f5176cf214fd901d5. Additional limitations: notification tag is omitted from host notification ID; userId argument is not explicitly checked against ProcessRecord.userId; mIds is unique IDs rather than messages; records are memory-only. Exact unread remains blocked. Contract assertion wording corrected in commit 43f83ca4104818f694eb015facb7be9a026db14b.
