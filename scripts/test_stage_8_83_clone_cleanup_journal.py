@@ -51,4 +51,5 @@ for token in required_repository:
 assert "cleanupJournalResumesExactIdentityAndFinalizesAtomically" in INSTRUMENTATION
 assert "corruptCleanupJournalBlocksNewOperationWithoutChangingRegistryOrJournalBytes" in INSTRUMENTATION
 assert "cleanupJournalRejectsSkippedOrBackwardStageTransitions" in INSTRUMENTATION
+assert "asyncRepositoryRetryAfterCompletedCleanupReturnsSuccessWithoutTouchingSiblings" in INSTRUMENTATION
 print("Stage 8.83 exact Clone cleanup journal static contract: PASS")
