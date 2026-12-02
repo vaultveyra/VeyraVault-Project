@@ -2517,3 +2517,12 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 - Audit and caveats are documented first in allocator execution spec section 31 (commit e432474e64aaa3c0dbf1f806720a7ce87c58741b; spec blob de41cf5de4e3f652721f2fb02ca32da3d7233677; readback verified).
 - This remains a partial source audit: connector code-search produced no usable symbol matches, and exact Engine proxy worker topology plus exhaustive reflective/external/test callsites remain unverified. No source runtime code, user data, CI, tests, APK or device state changed; no workflow dispatched.
 - Status: PROCESS_TOPOLOGY_AUDIT_PARTIAL_COMPLETE; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED; EXHAUSTIVE_CALLSITE_AUDIT_PENDING.
+
+
+118. PINNED ENGINE PROXY PROCESS TOPOLOGY — 2026-12-02
+- Inspected the immutable NewBlackbox pin 89b59836c66f173756a4ae258cf379a957649820 referenced by prepare_workspace.py.
+- ProxyManifest defines 50 worker slots and names them hostPackage:p0 through hostPackage:p49. Pinned Bcore manifest assigns Engine SystemCallProvider, broadcast receiver and daemon services to :black; proxy activities/services/providers use :p0–:p49. The pinned resource resolves black_box_service_name to :black.
+- ProcessUtils.isMainProcess permits only the bare applicationId, so Engine service and proxy worker processes are rejected by CloneStore's default-process write guard. EngineOperationQueue is process-local, not a cross-process lock.
+- Evidence and caveats recorded first in allocator execution spec section 32 (commit 8af4f37f330dd919808e1ade88eb23bd0ba4cf20; blob 0d654b9f862bbab5d9b4658a803189b0ca56a47a; readback verified).
+- The generated/merged app manifest and runtime process behavior remain unverified until a build artifact is produced and inspected. No build/test/CI/APK/device execution; no workflow dispatched; no runtime/user data changed.
+- Status: PINNED_ENGINE_PROXY_PROCESS_SOURCE_AUDIT_COMPLETE; MERGED_MANIFEST_RUNTIME_CONFIRMATION_PENDING; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED.
