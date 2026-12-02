@@ -2361,3 +2361,10 @@ CZ-3 — NewBlackbox controlled patch intake (2026-12-02)
 [S] Intake report: docs/execution/VEYRAVAULT_NEWBLACKBOX_P0_CONTROLLED_PATCH_INTAKE_AUDIT_2026-12-02.txt; commit 0b20e9e318139c8d6a0120c808a3e7c60d5b00ef; readback blob 92b649a3a016b978bf31c0aae790e92cd235a582.
 [S] Identified read-only upstream permissions (pull=true, push=false), no available fork action, Apache-2.0 top-level license and README/toolchain mismatch (JDK17 vs Java21; SDK34+ vs compileSdk35).
 - Status: P0_BLOCKED; no fork, baseline build, Engine patch, dependency change or tests. Await project-controlled fork authorization.
+
+
+CZ-4 — Clone Options Bottom Sheet visual/accessibility specification (2026-12-02)
+[S] Inspected showCloneConfigBottomSheet and makeSheetActionBtn; identified mixed action grouping, oversized header-to-actions gap, and responsive/large-font/RTL review needs.
+[S] Recorded specification: docs/execution/VEYRAVAULT_CLONE_OPTIONS_BOTTOM_SHEET_VISUAL_SPEC_2026-12-02.txt.
+[S] Spec-first commit: 3cdbf0a40446de9d53c32c8d0e0cb0b7a7fc1f56; exact readback blob: 54a7eccb3e794eb998197e21b73d031a2aad4d6c.
+- Status: SPEC_RECORDED_AND_READ_BACK; source implementation NOT_STARTED; contract test NOT_STARTED; CI/build/APK/device validation NOT_RUN.
