@@ -1145,3 +1145,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Legacy surfaces needing call-site classification before safe guards: deprecated allocateNextUserId, AsyncCloneRepository.saveClones/upsertClone, CloneStore.saveAll/upsertClone.
 - Inspected source manifest contains no explicit android:process declaration; merged build manifests and Engine virtual process bootstrap remain to be checked before declaring process-level locking safe.
 - Status: SPEC_RECORDED; PHASE_1_PARTIAL_SOURCE_AUDIT_RECORDED; IMPLEMENTATION_NOT_STARTED; TESTS_NOT_RUN; CI/build/APK/device validation NOT_CONFIRMED. No production source or user/Clone/Engine/account/session data changed.
+
+
+102. GLOBAL CLONE ID ALLOCATOR — PHASE 2 CALL-SITE AND PROCESS AUDIT — 2026-12-02
+- Audited all 476 changed-file patches in PR #4 and read back current production creation/update paths, generic mutation APIs, synthetic test fixtures, app manifests and pinned Engine process topology.
+- MainActivity's three current AsyncCloneRepository.upsertClone call sites update existing Clone metadata only (rename, per-Clone device profile, revert to Global). AddApp single/batch and MainActivity duplicate still share the token-bound provisioning coordinator.
+- Generic CloneStore/AsyncCloneRepository upsert and save APIs can still insert new identities; deprecated lookup-only allocation APIs remain callable. Tests currently use generic insertion for synthetic fixtures and must be migrated before guards are added.
+- Pinned Bcore has a separate Engine server process and :p0..:p15 workers. Current CloneStore mutation flows are in the default host process; virtual workers route registry authorization reads through ProfileRuntimeProvider. Add a fail-closed default-process guard; do not describe Java synchronized as a cross-process lock.
+- Audit report: docs/execution/VEYRAVAULT_GLOBAL_CLONE_ID_ALLOCATOR_PHASE2_CALLSITE_PROCESS_AUDIT_2026-12-02.txt; commit f43a9c6d032a7cbb32a18a21c7e4e6cd7dc00139.
+- Audit remains PARTIAL because unchanged base-branch files were not exhaustively enumerated and generated merged manifests were not read back. Implementation NOT STARTED; tests NOT RUN; CI/build/APK/device validation NOT CONFIRMED. No production source or existing Clone/account/session data changed.
