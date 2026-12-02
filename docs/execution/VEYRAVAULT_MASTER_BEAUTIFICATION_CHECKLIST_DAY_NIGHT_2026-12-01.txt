@@ -2214,3 +2214,16 @@ CO. WHOLE-PRODUCT SCREEN INVENTORY RECONCILIATION — 2026-12-01
 - Spec-first commit: ba5f4bb52b29a68d78bd065138a3357bf5ca4cae; readback blob: e0162434b4fe45112507576aa534be6f8b0e884b.
 - Audit status: SOURCE_INVENTORY_RECONCILED. This does not mark any page VERIFIED and does not claim the whole app is beautified.
 - No application source or runtime behavior, CloneStore, Clone identity/data, reservations, accounts/sessions, credentials/tokens/cookies/media, permissions, VPN/network or persisted user data changed.
+
+
+CP. SHARED TRANSIENT SURFACE AUDIT — 2026-12-01
+[S] Audited production Activity sources at a797291e6d468443316fc7849c977c3f8a6ea097; confirmed custom MainActivity Clone BottomSheet, custom curated-city selector, and several platform-default AlertDialogs/setItems selection dialogs.
+[S] Identified concrete review targets: MainActivity rename and operation confirmations; SetLocation city/manual-coordinate nested dialogs; PendingReservations release confirmation; CloneEnvironmentProfile and GlobalEnvironment confirmation dialogs.
+[S] SetLocation manual-coordinate title/hint/action labels in inspected source are English-only; bilingual correction is a candidate for the next scoped implementation.
+[S] PendingReservations confirmation has essential safety explanation and rechecks Engine state before releasing; all wording, gating and callbacks must remain intact during visual changes.
+[S] Toast feedback spans multiple screens and is tracked separately; no global replacement authorized.
+[S] No PopupWindow, PopupMenu or Spinner was identified in inspected production UI Activity sources; non-Activity UI classes/resources remain outside this audit.
+[ ] No transient surface is considered visually complete until Day/Night × Persian/English, narrow-width and large-font checks are evidenced.
+- Specification: docs/execution/VEYRAVAULT_SHARED_TRANSIENT_SURFACE_AUDIT_2026-12-01.txt.
+- Spec-first commit: 5e72a046b0c0e0a5209260d2fe3bc28707386818; readback blob: 8afc90e6e442a40488113c1a4f3e2685c7b6f203.
+- Audit status: TRANSIENT_SURFACE_AUDIT_RECORDED. Documentation-only; no production source changed.
