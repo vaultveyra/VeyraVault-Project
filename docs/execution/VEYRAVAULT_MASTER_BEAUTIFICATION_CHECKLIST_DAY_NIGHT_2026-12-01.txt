@@ -2380,3 +2380,11 @@ CZ-5 — Set Location manual coordinate dialog visual/accessibility polish (2026
 [I] Kept the existing comma-separated `latitude, longitude` parser and pending-save flow; added localized coordinate-order guidance/example, LTR numeric input, signed-decimal keyboard hint, scrollable content and 48dp dialog button minimums. Source commit dc2a0eca4aae78268294559e1108e650d660fdc1; source readback blob 7554040c074a3aa6365d671261f8c538fab32987.
 [I] Added source contract test scripts/test_set_location_manual_coordinate_dialog_contract.py; commit 02b0113fae88ab72bc9331e9ace0e8efadd918fa; workflow wiring commit 3d3c0fd8b05c66c35c8c7023d415c20292ac1820.
 - Status: IMPLEMENTED_NOT_VERIFIED; test execution, CI/build, APK and physical-device validation NOT_CONFIRMED. No GPS permission/activation, CloneStore, profile resolution, persistence or Engine behavior changes.
+
+
+CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
+[S] Inspected clear-data, single uninstall, batch confirmation, sequential batch runner and shared confirmation styling before changes.
+[S] Spec-first: docs/execution/VEYRAVAULT_DESTRUCTIVE_CLONE_CONFIRMATION_CLARITY_SPEC_2026-12-02.txt; commit c4c15df531c1255a1cb53afbcbce361b5c5fac6a; readback blob 93be079593cecbcd422e902f5b7bbda9dae284fc.
+[I] Added target identity (display-name fallback, package name and Space number) to single destructive confirmations; batch target list now also includes package name and handles null/blank names. Existing destructive Engine calls, explicit cancel/confirm buttons, registry cleanup and sequential selected-only batch runner preserved. Source commit f4f60e70e8c5de760e8da178b9c75b656bc43cc5; readback blob 2ab260299cceac9cfdf8cb41eec654e1aac8af51.
+[I] Added source contract test scripts/test_destructive_clone_confirmation_clarity_contract.py; commit 1456b8cc001a03d135bc1d3217d14181785594d2; workflow wiring commit c19a849914c8b1a0b5cd64d451dd88d3b0dc927b.
+- Status: IMPLEMENTED_NOT_VERIFIED; source readback and workflow wiring readback pending final inspection; test execution, CI/build, APK and physical-device validation NOT_CONFIRMED. No CloneStore/Engine/persistence/identity/profile/account/session/permission changes intended.
