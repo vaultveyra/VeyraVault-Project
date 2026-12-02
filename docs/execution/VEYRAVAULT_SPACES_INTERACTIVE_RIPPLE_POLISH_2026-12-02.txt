@@ -1,0 +1,39 @@
+VEYRA VAULT — SPACES INTERACTIVE SURFACE RIPPLE POLISH
+Date: 2026-12-02
+Work item: 93
+Status: SPEC_RECORDED
+
+1. Purpose
+Unify touch feedback on the three primary interactive surfaces inside Spaces: the expandable Space header, Clone launch icon frame, and Clone overflow/options target.
+
+2. Exact scope
+- Add one private helper createSpacesInteractionRipple(int cornerRadiusDp) in MainActivity. It returns a RippleDrawable tinted with UiPalette.accentSurface(this), a transparent ColorDrawable content, and a white GradientDrawable mask with the requested dp corner radius.
+- Apply a 12dp ripple to the clickable Space header only; do not change the outer Space card background.
+- Apply a 16dp ripple to the Clone launch iconFrame.
+- Apply a 14dp ripple to overflowTarget.
+- Preserve all current dimensions, padding, minimum touch targets, descriptions, click listeners, enable/disable guards, and child order.
+
+3. Mandatory invariants
+- Do not change Space grouping/order, clone package/user identity, app icon loading, badge values, labels, or responsive column calculations.
+- Do not change collapse/expand persistence, AsyncCloneRepository calls, refresh generations, staged rendering, GMS state reads/writes or EngineOperationQueue ordering.
+- Do not change Clone launch repository, launch outcome handling, options bottom sheet, rename/duplicate/location/profile/permission/clear/uninstall actions.
+- Do not change CloneStore, reservations, IDs/tokens, registry, clone/session/account/media data, VPN/network, permissions, startup or Engine behavior.
+- Do not add network requests, package scans, bitmap work, blocking operations, timers, or background tasks.
+- Do not edit main; keep PR #4 open, Draft, unmerged.
+
+4. Visual/accessibility acceptance
+- All three targeted surfaces use the shared semantic ripple helper and UiPalette.accentSurface.
+- Space header mask radius is 12dp, launch icon frame 16dp, overflow target 14dp.
+- Outer Space card still uses spaceCardBackground().
+- Existing 48dp header/overflow minimum targets and current icon frame dimensions remain unchanged.
+- Existing bilingual content descriptions, click listeners and asynchronous guards remain present.
+- Day/Night colors are sourced from UiPalette; no hard-coded theme colors are introduced (white is only the ripple mask).
+
+5. Contract coverage
+Add scripts/test_spaces_interactive_ripple_contract.py. Verify helper construction and all three assignments, their exact radii, and unchanged action callbacks/accessibility/async markers. Wire it into .github/workflows/build-and-audit.yml.
+
+6. Verification policy
+Read back every changed file from the feature branch. Record exact commits and blob IDs in this specification, master beautification checklist and roadmap. Mark IMPLEMENTED_NOT_VERIFIED until contract execution, current-head CI/build, rendered Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and physical-device validation are evidenced.
+
+7. Governance
+Only use feat/veyra-vault-product-foundation. PR #4 remains open, Draft, unmerged, base main. No merge/rebase/force push/main edit/workflow dispatch.
