@@ -1016,3 +1016,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Implementation: PendingReservationsActivity commit 7008fc210e170e1765a6cebd23c954424545ddee; source blob 4b74439de183bfa35a7e04ce6fce7c3641117c70. Contract commit 767932386339d0454056b068c4c53c428e5033b7; workflow wiring commit a217af4842e8ee6213d6eed70cf146260546e4a4.
 - Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and device checks pending.
 - No reservation/Engine/CloneStore/clone identity/data/session/account, VPN/network, permission, navigation or main-branch changes.
+
+
+91. SECURITY AND APP-LOCK SCREEN VISUAL CONTRACT AUDIT — 2026-12-01
+- Review SecuritySettingsActivity and SecurityLockActivity against semantic Day/Night colors, Persian RTL / English LTR, cards/actions, touch targets, masked PIN, pattern accessibility, polite operation status and scroll behavior.
+- Existing source already met the reviewed markers; avoid cosmetic source churn.
+- Add a focused Python source-contract test for visual/accessibility markers and unchanged credential/security-policy wiring; wire it into build-and-audit.yml.
+- Specification: docs/execution/VEYRAVAULT_SECURITY_APP_LOCK_VISUAL_CONTRACT_AUDIT_2026-12-01.txt; spec-first commit 7af3acb5e8250c575c01cd89bab603188d89cc6b.
+- Contract test commit 2c101002c1b2a457c31585101311c948d045d1c8; workflow wiring commit 0b2950a417f749d383605217c56b4d9620468b5d.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, rendered screenshots, large-font/narrow-width, TalkBack and physical-device checks remain pending.
+- No credential, lockout, timeout, Device Admin, persistence, lifecycle, clone/session/account, Engine, VPN/network or main-branch changes.
