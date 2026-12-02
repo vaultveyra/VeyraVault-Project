@@ -2173,3 +2173,17 @@ CL ITEM 83 FINAL REFINEMENT
 CL ITEM 83 CONTRACT ASSERTION ALIGNMENT
 - Contract assertion corrected to match the source's line break in the AND-filter expression.
 - Final contract commit/blob: 9f25cc50993a680bc9bfce037bf79949992ae1ec / 0443e0eddf785a132da81d55ceb1048e5023223c
+
+
+CM. PROFILE FIELD VALUE HIERARCHY POLISH — 2026-12-01
+[I] Emphasized the effective/resolved value in a semantic accent-surface panel.
+[I] Separated the current-scope configured-layer summary into its own semantic secondary-surface panel without changing its text or resolution logic.
+[I] Kept the effective-value source label independent from both panels.
+[I] Added bilingual editable-value guidance before every editable control, explicitly stating that changes remain unsaved until Save Override is selected.
+[I] Read-only fields return before the editable-value label and do not receive misleading draft messaging.
+[I] Preserved Clone inheritance hint, capability/status, Clone-only Runtime readback, validation, input values, save/reset actions and bounded four-cards-per-16ms renderer.
+[I] Extended scripts/test_profile_document_editor_contract.py with scoped hierarchy, accessibility, bilingual copy and read-only exclusion assertions.
+[I] Specification: docs/execution/VEYRAVAULT_PROFILE_FIELD_VALUE_HIERARCHY_POLISH_2026-12-01.txt.
+- Evidence: spec-first commit 391f08562a287dd4b535d0c435c7cb85037011c4 / blob 4bc36b9f82de76d0c979bb89de55c2abd558d6f0; source commit c8ec74271406617901dfa101bfda46e0c0b8904e / blob 20330bd721d9d648eea62f7c35c43fe30f375492; contract commit c77c20e2b62d4af45a45aa518359c0df38184871 / blob 9b4e2eeaa6ac909c1f7bb94b9df07ebcfd728dd0; implementation-record commit 20d0be201ed26546c938a4fc225bc9ab4ab8bbe7.
+- Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
+- No resolver, registry, persisted profile value, field state, validation, Clone/Global precedence, Runtime, Hook, identity, security, Engine, navigation or startup behavior changed.
