@@ -307,3 +307,11 @@ Updated gate status:
 - Global monotonic allocator: NOT_IMPLEMENTED and NOT_ACTIVATED.
 
 No existing Clone IDs, package/user mappings, profiles, accounts, sessions, tokens, cookies, media, permissions or app-private data were changed. PR #4 remains open and Draft; main remains untouched.
+
+
+19. FOLLOW-UP DOCUMENTATION COMMITS AND CURRENT HEAD — 2026-12-02
+- The historical evidence in section 18 was recorded in the master checklist and roadmap (item 109 in each) without changing application or Engine source.
+- Follow-up documentation commits: checklist 24907f7872957d4b6064fb45bf30883039cd01f7; roadmap b61cd088f96ab74c9d88a4ce7736ee3342697bcd.
+- Current PR #4 head after these documentation-only commits: b61cd088f96ab74c9d88a4ce7736ee3342697bcd. PR remains open + Draft + unmerged, base main.
+- No workflow was manually dispatched. No workflow run or combined status is yet associated with the current head. Historical test/workspace evidence remains valid only for the historical commits identified in section 18.
+- Global allocator remains NOT_IMPLEMENTED / NOT_ACTIVATED. Exact generated AIDL/Java output readback and dedicated Binder runtime invocation remain NOT_VERIFIED.
