@@ -99,3 +99,10 @@ K. Spec-first, source readback, contract execution, CI/build, screenshots and ph
 - Cleanup iterates mIds/channel/group collections without matching collection synchronization; concurrent enqueue/cancel can race cleanup. Enqueue-before-notify and cancel-before-record-removal failure windows can leave uncertain bookkeeping.
 - Deterministic host-ID ambiguity exists for same package: userId=1/id=23 and userId=12/id=3 concatenate identically. Tag is omitted and hashCode is only 32-bit.
 - T01–T20 tests designed; NOT RUN. No Engine fix, AIDL/API/UI change, or Spaces counter. Exact unread remains BLOCKED.
+
+
+CONTROLLED ENGINE PATCH FOLLOW-UP — 2026-12-02
+- Added design-only specification at docs/execution/VEYRAVAULT_CONTROLLED_ENGINE_NOTIFICATION_PATCH_SPEC_2026-12-02.txt; spec commit 4fe010cc38882f7cf156329117e1d53fd0b3ece3; readback blob 34ab5376441a0703c467d31a123b0d8398feb3c1.
+- The specification does not authorize or perform an upstream Engine patch. It defines the gates required before a future metadata snapshot could be considered.
+- Exact unread-message badge remains BLOCKED and NOT IMPLEMENTED. Active-notification identity count must never be substituted for unread messages. No counter is connected to Spaces.
+- Profile marker and Space number badge remain separate from notification semantics. No UI/source change in this follow-up.
