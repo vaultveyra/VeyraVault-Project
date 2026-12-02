@@ -1219,3 +1219,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - PR #4 head observed 98335382433bef045b3650b5d898859a3c1c846d, open + Draft + unmerged, base main. No workflow dispatched; current-head CI pending.
 - Full audit and verification boundaries: allocator execution spec section 21, commit e7295149f5aac4515f15dc245cac26caadb082a4.
 - Status: source audit complete; Binder runtime NOT_VERIFIED; global allocator NOT_IMPLEMENTED / NOT_ACTIVATED.
+
+
+112. FORCED AIDL PROXY ACCOUNTMANAGER BINDER INSTRUMENTATION — 2026-12-02
+- Added a read-only Android instrumentation test that obtains the real registered AccountManager Binder and forces generated AIDL $Stub$Proxy transact/Parcel flow using a test-only forwarding Binder.
+- Checks two stable sorted/non-negative ID-only results and compares with Engine.getKnownAccountUserIds() immutable facade output. No account or app data is changed.
+- Existing build-and-audit workflow already prepares Workspace and runs connectedDebugAndroidTest on API 34; test is automatically discovered, so no workflow edit is needed.
+- Source readback only; Gradle compile/emulator/current-head CI not yet verified. Test commit e614c7c628e9a7ed3726a67ad0a37917cc0f9f7e. Full test spec and evidence boundary in allocator execution spec sections 23–24, commit eec30ee183e68f73133fbe5ef6b2829706915871.
+- Status: implemented, not verified; Binder runtime not verified; global allocator not implemented.
