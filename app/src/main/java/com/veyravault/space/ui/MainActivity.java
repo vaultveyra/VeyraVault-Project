@@ -57,6 +57,7 @@ public class MainActivity extends BaseActivity {
     private long refreshGeneration;
     private View toggleAllButton;
     private TextView globalProfileSummary;
+    private Set<String> cloneProfileConfiguredIdentities = java.util.Collections.emptySet();
 
     private static final int SPACE_CARDS_PER_BATCH = 1;
     private static final int CLONE_TILES_PER_BATCH = 8;
@@ -429,9 +430,17 @@ public class MainActivity extends BaseActivity {
                     showSpaceLoadFailure(collapsedResult.getMessage());
                     return; // Do not silently expand every Space when collapsed-state data is unreadable.
                 }
-                Map<Integer, List<CloneStore.CloneEntry>> grouped = groupClonesBySpace(cloneResult.getValue());
-                Set<Integer> collapsedSpaces = new HashSet<Integer>(collapsedResult.getValue());
-                stageSpacesSnapshot(grouped, collapsedSpaces, request);
+                repository.loadCloneProfileConfiguredIdentities(cloneResult.getValue(), profileResult -> {
+                    if (!isCurrentRefresh(request)) return;
+                    // A corrupt/unknown per-Clone profile must never create a false-positive marker.
+                    cloneProfileConfiguredIdentities = profileResult.isSuccess()
+                            && profileResult.getValue() != null
+                            ? profileResult.getValue() : java.util.Collections.<String>emptySet();
+                    Map<Integer, List<CloneStore.CloneEntry>> grouped =
+                            groupClonesBySpace(cloneResult.getValue());
+                    Set<Integer> collapsedSpaces = new HashSet<Integer>(collapsedResult.getValue());
+                    stageSpacesSnapshot(grouped, collapsedSpaces, request);
+                });
             });
         });
     }
@@ -855,9 +864,36 @@ public class MainActivity extends BaseActivity {
         spaceBadge.setTypeface(Typeface.DEFAULT_BOLD);
         spaceBadge.setBackgroundResource(R.drawable.bg_pill_blue);
         spaceBadge.setPadding(dp(8), dp(3), dp(8), dp(3));
+        // Physical top-right placement is intentionally invariant across Persian RTL and English LTR.
         FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.RIGHT);
         iconFrame.addView(spaceBadge, badgeLp);
+
+        // Passive custom-profile marker: this is not a GPS switch or host-location status.
+        String cloneIdentity = item.packageName + "#" + item.userId;
+        if (cloneProfileConfiguredIdentities.contains(cloneIdentity)) {
+            TextView profileBadge = new TextView(this);
+            profileBadge.setText("⚙");
+            profileBadge.setTextSize(12f);
+            profileBadge.setGravity(Gravity.CENTER);
+            profileBadge.setTextColor(UiPalette.onAccent(this));
+            profileBadge.setBackgroundResource(R.drawable.bg_pill_blue);
+            profileBadge.setMinWidth(dp(20));
+            profileBadge.setMinHeight(dp(20));
+            profileBadge.setPadding(dp(3), 0, dp(3), 0);
+            profileBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            profileBadge.setClickable(false);
+            profileBadge.setFocusable(false);
+            profileBadge.setContentDescription(null);
+            FrameLayout.LayoutParams profileLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.BOTTOM | Gravity.RIGHT);
+            iconFrame.addView(profileBadge, profileLp);
+        }
+
+        // Exact per-Clone unread-message counts are not exposed by the current Engine contract.
+        // Do not substitute Android notification counts or invent a zero-valued badge.
 
         iconFrame.setOnClickListener(new View.OnClickListener() {
             @Override
