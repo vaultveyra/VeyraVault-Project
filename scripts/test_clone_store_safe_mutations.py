@@ -31,21 +31,29 @@ assert "Duplicate clone identity" in reader
 assert "invalid enabled-location coordinates" in reader
 
 save = body(store, "public static synchronized boolean saveAll(")
-assert "serializeEntries(list)" in save
-assert "reserved.contains(identityKey(entry.packageName, entry.userId))" in save
+assert "requireDefaultHostProcess(c)" in save
+assert "existing.size() != list.size()" in save
+assert "identities.contains(identityKey(entry.packageName, entry.userId))" in save
+assert "writeRegistryEntries(c, list)" in save
 assert "return false;" in save
 serializer = body(store, "private static String serializeEntries(")
 assert "identities.add(" in serializer
 assert "e.mockGpsEnabled" in serializer and "e.latitude < -90.0d" in serializer
 
 upsert = body(store, "public static synchronized boolean upsertClone(")
-remove = body(store, "public static synchronized boolean removeClone(")
+remove = body(store, "static synchronized boolean removeClone(")
 next_id = body(store, "public static synchronized int nextFreeUserIdForPackage(")
-assert "readAllStrict(c)" in upsert and "return false;" in upsert
+assert "readAllStrict(c)" in upsert and "if (!found) return false;" in upsert
+assert "readPendingReservationsStrict(c)" in upsert
+assert "requireDefaultHostProcess(c)" in upsert
 assert "readAllStrict(c)" in remove and "return false;" in remove
+assert "readPendingReservationsStrict(c)" in remove
+assert "writeRegistryEntries(c, kept)" in remove
+assert "requireDefaultHostProcess(c)" in remove
 assert "readAllStrict(c)" in next_id and "readReservationsStrict(c)" in next_id and "return -1;" in next_id
 reserve = body(store, "static synchronized CloneReservation reserveNextUserId(")
 assert "KEY_PENDING_RESERVATIONS" in reserve and ".commit()" in reserve
+assert "requireDefaultHostProcess(c)" in reserve
 assert "public static List<CloneEntry> getAll(Context c)" in store
 
 assert "CloneStore.nextFreeUserIdForPackage(" not in add_ui
@@ -91,10 +99,10 @@ for marker in (
     "malformedRegistryBlocksMutationAndUserIdAllocationWithoutChangingBytes",
     "duplicateCompositeIdentityBlocksMutationAndAllocation",
     "invalidEnabledCoordinatesAreNotPersisted",
-    "validRegistryMutationsReturnCommitStatusAndPreserveCompositeIdentity",
+    "genericMutationApisUpdateExistingRowsButCannotInsertOrDelete",
 ):
     assert marker in test, "Missing Android safety test: " + marker
 
-print("CloneStore strict mutation and allocation contract: PASS")
+print("CloneStore default-process and no-new-identity mutation contract: PASS")
 print("Clone provisioning and uninstall failure handling contract: PASS")
 print("Android instrumentation coverage for malformed/duplicate/invalid/valid data: PASS")
