@@ -1242,7 +1242,7 @@ category_filter_logic = editor.split("private void filterFields(", 1)[1].split(
     "private void updateSearchCount(", 1
 )[0]
 assert "activeCategoryFilter.equals(presentation.field.category)" in category_filter_logic
-assert "categoryMatches &&" in category_filter_logic
+assert "boolean matches = categoryMatches\\n                    &&" in category_filter_logic
 assert "presentation.searchableText.contains(normalized)" in category_filter_logic
 assert "materializeCategory(categoryKey)" in category_filter_logic
 assert "cancelCategoryMaterialization(categoryKey)" in category_filter_logic
