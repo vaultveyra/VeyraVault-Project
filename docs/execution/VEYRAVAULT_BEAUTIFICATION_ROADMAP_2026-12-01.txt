@@ -1048,3 +1048,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Implementation: MainActivity commit e5af04a5c16270d06fffb9fa94af7d15ef71c022; source blob f89ad8e33780b7e29b611599773c3a09a38057e2. Contract commit ecc4149e37ccf32d021c36833c623e2b5ca3ae46; workflow wiring commit a88cc450cb6c690875a291f22efb651b07bce9e7.
 - Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, current-head CI/build, rendered screenshots, large-font/narrow-width, TalkBack and device checks pending.
 - No Space/Clone data, identity, persistence, reservation, Engine/GMS semantics, navigation, permission, VPN/network, session/account/media or main-branch changes.
+
+ 
+94. SPACES PER-CLONE PROFILE MARKER AND THREE-INDICATOR CONTRACT — 2026-12-02
+- Bind all indicator state to the exact packageName + virtual userId Clone identity, including newly created and duplicated Clones; never share mutable profile state between Clones.
+- TOP-RIGHT: retain Space number. TOP-LEFT: exact in-app unread messages 1..99, >99 infinity, zero hidden. BOTTOM-RIGHT: passive custom per-Clone profile marker; not GPS status or an action.
+- Added one batched asynchronous AsyncCloneRepository snapshot of per-Clone typed profile, legacy location/device metadata and environment bridge. The custom-profile marker is shown only when explicit per-Clone overrides exist; global-only values do not illuminate it.
+- MainActivity waits for that snapshot before staged rendering; Space number is physically top-right and profile marker physically bottom-right in both RTL/LTR. Accessibility text distinguishes custom Clone profile from global fallback.
+- Current Engine has no trustworthy exact unread-message count API scoped by virtual userId; no NotificationListenerService is registered. Do not substitute Android notification counts. TOP-LEFT unread count is BLOCKED/NOT_IMPLEMENTED pending a verified source and identity mapping.
+- Spec: docs/execution/VEYRAVAULT_SPACES_PER_CLONE_THREE_INDICATOR_CONTRACT_2026-12-02.txt; spec-first commit d29c7418382b7d2b7432ccd0cc6e420aa74be95b; implementation record commit b4af816e062be981e77c1a5e3dc711a3aadfe42f.
+- Repository commits 477c05b7a1366ba4184600619424f7837eabbf61 / a40b2ff9bf0dfdf3f59e59e879a5dde2c7940f1f; MainActivity commits 1ebb722f47ec159a01cb748970d0cd9a8389c364 / 1838d8d03887100faf49873f5e25c54816c4e2a0; contract test 5e14f33dc80e2436ec9894ed518c6ddb29a954f6; workflow wiring 94ce3c2f01b9df7259ca6f47f5abd4d0079e5c84.
+- Status: PARTIALLY_IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, visual screenshots, accessibility and physical-device checks pending.
+- No host device/location/IP fallback, GPS action/permission, NotificationListenerService, Engine changes, CloneStore/identity/reservation or session/account/app-private data changes.
