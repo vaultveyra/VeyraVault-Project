@@ -1006,3 +1006,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Implementation: MainActivity commit e8c26d75f1a516384766e8ef84f9079923cfb779; source blob c2640bc2a63a6e48bdb0cc468bd1d6b0c30f1e2d. Contract commit 1164186244a907df49feaf060ec5856ec53d6d27; workflow wiring commit 332f794525daa450a86d3b7df8d73d8d8c95d8c2.
 - Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, screenshots, narrow-width/large-font, TalkBack and device checks pending.
 - PendingReservations release confirmation remains untouched; no Engine, CloneStore, identity/data, session, reservation, Hook, VPN/network, permission or main-branch changes.
+
+
+90. PENDING RESERVATION CONFIRMATION VISUAL POLISH — 2026-12-01
+- Apply semantic Day/Night dialog surface, title/message colors, RTL/LTR decor direction, >=48dp action targets, neutral cancel and accent confirm styling to the manual pending-reservation release confirmation.
+- Preserve exact bilingual safety copy and labels; preserve explicit consent, EngineOperationQueue, fresh Engine query, ABSENT-only release gate, explicit repository consent argument, lifecycle guards, feedback and refresh.
+- Add a focused source-contract test and wire it into build-and-audit.yml.
+- Specification: docs/execution/VEYRAVAULT_PENDING_RESERVATION_CONFIRMATION_VISUAL_POLISH_2026-12-01.txt; spec-first commit dc3cf409423a60559e96b8331578f92b21e354f6; readback blob f671bfaf9eb7375614533f8eca0f0d9489caa819.
+- Implementation: PendingReservationsActivity commit 7008fc210e170e1765a6cebd23c954424545ddee; source blob 4b74439de183bfa35a7e04ce6fce7c3641117c70. Contract commit 767932386339d0454056b068c4c53c428e5033b7; workflow wiring commit a217af4842e8ee6213d6eed70cf146260546e4a4.
+- Status: IMPLEMENTED_NOT_VERIFIED. Contract execution, CI/build, Day/Night × Persian/English screenshots, narrow-width/large-font, TalkBack and device checks pending.
+- No reservation/Engine/CloneStore/clone identity/data/session/account, VPN/network, permission, navigation or main-branch changes.
