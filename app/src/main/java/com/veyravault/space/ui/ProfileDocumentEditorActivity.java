@@ -14,6 +14,7 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -97,6 +98,10 @@ public final class ProfileDocumentEditorActivity extends BaseActivity {
     private LinearLayout root;
     private ScrollView editorScrollView;
     private EditText searchInput;
+    private Button clearSearchButton;
+    private LinearLayout categoryFilterRail;
+    private final Map<String, Button> categoryFilterButtons = new LinkedHashMap<String, Button>();
+    private String activeCategoryFilter;
     private TextView searchCount;
     private TextView searchEmpty;
     private final Map<String, FieldPresentation> fieldIndex = new LinkedHashMap<>();
@@ -585,7 +590,9 @@ private TextView title() {
         }
 
         searchEmpty = new TextView(this);
-        searchEmpty.setText(fa ? "فیلدی با این عبارت پیدا نشد." : "No profile fields match this search.");
+        searchEmpty.setText(fa
+                ? "فیلدی با این عبارت و فیلتر انتخاب‌شده پیدا نشد. عبارت را پاک کنید یا «همه» را انتخاب کنید."
+                : "No fields match this search and category. Clear the query or select All.");
         searchEmpty.setTextSize(13f);
         searchEmpty.setTextColor(UiPalette.textPrimary(this));
         searchEmpty.setPadding(dp(12), dp(14), dp(12), dp(14));
@@ -1034,8 +1041,45 @@ private TextView title() {
         searchInput.setCompoundDrawablesRelative(
                 tintedDrawable(android.R.drawable.ic_menu_search, UiPalette.textSecondary(this), 20),
                 null, null, null);
-        root.addView(searchInput, new LinearLayout.LayoutParams(
+        LinearLayout searchRow = new LinearLayout(this);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams searchInputParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        searchRow.addView(searchInput, searchInputParams);
+        clearSearchButton = new Button(this);
+        clearSearchButton.setAllCaps(false);
+        clearSearchButton.setText(fa ? "پاک‌کردن" : "Clear");
+        clearSearchButton.setTextSize(11f);
+        clearSearchButton.setMinHeight(dp(48));
+        clearSearchButton.setContentDescription(fa
+                ? "پاک‌کردن عبارت جست‌وجو بدون تغییر فیلتر دسته‌بندی"
+                : "Clear search text without changing the category filter");
+        clearSearchButton.setOnClickListener(v -> searchInput.setText(""));
+        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clearParams.leftMargin = dp(6);
+        searchRow.addView(clearSearchButton, clearParams);
+        root.addView(searchRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.setFillViewport(false);
+        chipScroll.setContentDescription(fa
+                ? "فیلترهای دسته‌بندی؛ برای مشاهده همه گزینه‌ها افقی پیمایش کنید"
+                : "Category filters; scroll horizontally to see all options");
+        categoryFilterRail = new LinearLayout(this);
+        categoryFilterRail.setOrientation(LinearLayout.HORIZONTAL);
+        categoryFilterRail.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        categoryFilterRail.setPadding(0, dp(4), 0, dp(4));
+        chipScroll.addView(categoryFilterRail, new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams chipScrollParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chipScrollParams.topMargin = dp(5);
+        root.addView(chipScroll, chipScrollParams);
+        buildCategoryFilterChips();
 
         searchCount = new TextView(this);
         searchCount.setTag(SEARCH_COUNT_TAG);
@@ -1054,10 +1098,58 @@ private TextView title() {
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (clearSearchButton != null) clearSearchButton.setEnabled(s != null && s.length() > 0);
                 filterFields(s == null ? "" : s.toString());
             }
             @Override public void afterTextChanged(Editable editable) { }
         });
+        clearSearchButton.setEnabled(false);
+    }
+
+    private void buildCategoryFilterChips() {
+        if (categoryFilterRail == null) return;
+        categoryFilterRail.removeAllViews();
+        categoryFilterButtons.clear();
+        addCategoryFilterChip("", fa ? "همه" : "All");
+        for (String category : fieldsByCategory.keySet()) {
+            addCategoryFilterChip(category, displayCategory(category));
+        }
+        updateCategoryFilterChipStyles();
+    }
+
+    private void addCategoryFilterChip(String category, String label) {
+        Button chip = new Button(this);
+        chip.setAllCaps(false);
+        chip.setText(label);
+        chip.setTextSize(11.5f);
+        chip.setMinHeight(dp(48));
+        chip.setPadding(dp(12), dp(4), dp(12), dp(4));
+        chip.setContentDescription((fa ? "فیلتر دسته‌بندی: " : "Filter category: ") + label);
+        chip.setOnClickListener(v -> {
+            activeCategoryFilter = category;
+            updateCategoryFilterChipStyles();
+            filterFields(searchInput == null ? "" : searchInput.getText().toString());
+        });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.rightMargin = dp(6);
+        categoryFilterRail.addView(chip, params);
+        categoryFilterButtons.put(category, chip);
+    }
+
+    private void updateCategoryFilterChipStyles() {
+        for (Map.Entry<String, Button> entry : categoryFilterButtons.entrySet()) {
+            boolean selected = (activeCategoryFilter == null || activeCategoryFilter.isEmpty())
+                    ? entry.getKey().isEmpty() : activeCategoryFilter.equals(entry.getKey());
+            Button chip = entry.getValue();
+            chip.setTextColor(selected ? UiPalette.textPrimary(this) : UiPalette.textSecondary(this));
+            chip.setBackground(editorSurface(selected
+                    ? UiPalette.accentSurface(this) : UiPalette.surfaceSecondary(this)));
+            chip.setSelected(selected);
+            chip.setContentDescription((fa ? "فیلتر دسته‌بندی: " : "Filter category: ")
+                    + (entry.getKey().isEmpty() ? (fa ? "همه" : "All") : displayCategory(entry.getKey()))
+                    + (selected ? (fa ? "، انتخاب‌شده" : ", selected") : ""));
+        }
     }
 
     private void filterFields(String query) {
@@ -1069,7 +1161,10 @@ private TextView title() {
         // Search the complete registry-backed metadata index, including fields whose
         // card Views have not yet been materialized.
         for (FieldPresentation presentation : fieldIndex.values()) {
-            boolean matches = !searching || presentation.searchableText.contains(normalized);
+            boolean categoryMatches = activeCategoryFilter == null || activeCategoryFilter.isEmpty()
+                    || activeCategoryFilter.equals(presentation.field.category);
+            boolean matches = categoryMatches
+                    && (!searching || presentation.searchableText.contains(normalized));
             if (matches) {
                 matchingFieldKeys.add(presentation.field.key);
                 matchingCategories.add(presentation.field.category);
@@ -1119,9 +1214,14 @@ private TextView title() {
     }
     private void updateSearchCount(int visible, int total) {
         if (searchCount == null) return;
+        String categoryLabel = activeCategoryFilter == null || activeCategoryFilter.isEmpty()
+                ? "" : displayCategory(activeCategoryFilter);
         String countText = fa
                 ? "نمایش " + visible + " از " + total + " فیلد"
                 : "Showing " + visible + " of " + total + " fields";
+        if (!categoryLabel.isEmpty()) {
+            countText += fa ? " · دسته: " + categoryLabel : " · Category: " + categoryLabel;
+        }
         searchCount.setText(countText);
         searchCount.setContentDescription((fa
                 ? "نتایج جست‌وجو: " : "Search results: ") + countText);
