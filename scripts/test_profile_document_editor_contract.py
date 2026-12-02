@@ -618,7 +618,18 @@ assert "UiPalette.accentSurface(this)" in editor.split(
 assert "UiPalette.surfaceSecondary(this)" in editor.split(
     "private void styleProfileValuePanel(", 1
 )[1].split("private void styleProfileInput", 1)[0]
-assert "text.setContentDescription(text.getText());" in editor
+value_panel_helper = editor.split("private void styleProfileValuePanel(", 1)[1].split(
+    "private void styleProfileInput(", 1
+)[0]
+assert "text.setHorizontallyScrolling(false);" in value_panel_helper
+assert "text.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);" in value_panel_helper
+assert "text.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);" in value_panel_helper
+assert "ViewGroup.LayoutParams.WRAP_CONTENT" in value_panel_helper
+assert "setMaxLines(" not in value_panel_helper
+assert "setEllipsize(" not in value_panel_helper
+assert "setContentDescription(" not in value_panel_helper
+assert "text.setContentDescription(text.getText());" not in editor
+assert "edit.setSingleLine(true);" in field_card
 assert "Editable value — changes are not saved until you select Save Override." in field_card
 assert "مقدار قابل ویرایش — تغییرات تا انتخاب «ذخیره Override» ذخیره نمی‌شوند." in field_card
 assert "card.addView(editorValueLabel, editorLabelParams);" in field_card
