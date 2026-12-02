@@ -2200,3 +2200,17 @@ CN. PROFILE LONG VALUE READABILITY — 2026-12-01
 - Evidence: spec-first commit dca95ac98e2e7197e12fc99fa0bb9edaad845d56 / blob dc41dceeeb97a5229ab7504330da6f7078046e6f; source commit 00af59df66e92171c6740b0f6d91128bc22eb6f9 / blob 20bc5426af6394fbbafd0c30a83d9561461fb837; contract commit 5deee9f67e1c6919eb857f1b1ac34464f4012f29 / blob 881b65f880fdb61f7d0a0af4f65c5f13491f49d4; implementation-record commit 112f1828ca54d2fa985b041b4e5431075e76d360.
 - Status: IMPLEMENTED_NOT_VERIFIED. Python contract execution, CI/build, rendered Day/Night × Persian/English screenshots, TalkBack and physical-device validation remain pending.
 - No values were masked or transformed; no resolver, registry, persistence, validation, Runtime, Hook, identity, security, Engine, navigation or startup behavior changed.
+
+
+CO. WHOLE-PRODUCT SCREEN INVENTORY RECONCILIATION — 2026-12-01
+[S] Exact recursive Git tree at 5e0c8f64941af91a4ee05681459b7a5636ba235d was read; tree response reported truncated=false.
+[S] Inventory contains 20 Activity-named Java files: 18 concrete production UI Activities, shared abstract BaseActivity, and debug-only AppLockLifecycleProbeActivity.
+[S] All 18 concrete production screens are mapped to existing B1–B3 page rows: Dashboard, Spaces, Add, VPN, Settings, Security Settings, Security Lock, Permissions, Pending Reservations, Global Environment, Profile Editor Global/Clone scopes, Clone Environment compatibility route, Set Location, App Compatibility Diagnostics, Compatibility Report, Clone Identity Diagnostics, About, and App Icon & Name.
+[S] BaseActivity is mapped to B4 shared app bars/navigation/transient surfaces and the cross-page visual QA matrix; debug-only probe is excluded from production page sign-off.
+[S] SettingsHubActivity source has adaptive appearance choice layout: vertical when available width <= 300dp or fontScale >= 1.25, otherwise horizontal. This is source evidence only; rendered proof remains pending.
+[S] Existing per-page Day/Night × Persian RTL/English LTR screenshot requirements remain authoritative.
+[ ] No page is visually complete until all four theme/locale combinations, responsive checks and functional-preservation checks have evidence.
+- Specification: docs/execution/VEYRAVAULT_WHOLE_PRODUCT_SCREEN_INVENTORY_RECONCILIATION_2026-12-01.txt.
+- Spec-first commit: ba5f4bb52b29a68d78bd065138a3357bf5ca4cae; readback blob: e0162434b4fe45112507576aa534be6f8b0e884b.
+- Audit status: SOURCE_INVENTORY_RECONCILED. This does not mark any page VERIFIED and does not claim the whole app is beautified.
+- No application source or runtime behavior, CloneStore, Clone identity/data, reservations, accounts/sessions, credentials/tokens/cookies/media, permissions, VPN/network or persisted user data changed.
