@@ -1190,14 +1190,28 @@ public class MainActivity extends BaseActivity {
     }
 
     private void showRenameDialog(final CloneStore.CloneEntry item) {
+        LinearLayout inputSurface = new LinearLayout(this);
+        inputSurface.setOrientation(LinearLayout.VERTICAL);
+        inputSurface.setPadding(dp(20), dp(12), dp(20), dp(8));
+        inputSurface.setBackgroundColor(UiPalette.surface(this));
+        inputSurface.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+
         final EditText et = new EditText(this);
         et.setHint(fa ? "نام جدید Clone" : "New Clone name");
         et.setSingleLine(true);
         et.setMinHeight(dp(48));
+        et.setPadding(dp(12), dp(10), dp(12), dp(10));
+        et.setTextColor(UiPalette.textPrimary(this));
+        et.setHintTextColor(UiPalette.muted(this));
+        et.setBackgroundTintList(android.content.res.ColorStateList.valueOf(UiPalette.accent(this)));
         et.setText(item.displayName);
-        new AlertDialog.Builder(this)
+        et.setSelectAllOnFocus(true);
+        inputSurface.addView(et, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.rename))
-                .setView(et)
+                .setView(inputSurface)
                 .setPositiveButton(fa ? "ذخیره نام" : "Save name", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
@@ -1219,7 +1233,15 @@ public class MainActivity extends BaseActivity {
                     }
                 })
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
-                .show();
+                .create();
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
+                    UiPalette.surface(this)));
+        }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(UiPalette.accent(this));
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(UiPalette.textSecondary(this));
+        et.requestFocus();
     }
 
     private void showPerCloneDeviceIdentityDialog(final CloneStore.CloneEntry item) {
