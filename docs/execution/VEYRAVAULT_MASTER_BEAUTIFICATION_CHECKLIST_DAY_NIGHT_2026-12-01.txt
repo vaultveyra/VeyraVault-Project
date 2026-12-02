@@ -2465,3 +2465,10 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 [S] Source-level chain is structurally connected; generated Stub/Proxy output readback and actual live Binder invocation remain NOT_VERIFIED. Historical 142/142 Android instrumentation does not prove that Binder call. Current PR #4 head observed as 98335382433bef045b3650b5d898859a3c1c846d, open + Draft + unmerged, base main; no workflow dispatched and current-head CI pending.
 - Evidence and exact source paths: allocator execution spec section 21, commit e7295149f5aac4515f15dc245cac26caadb082a4.
 - Status: SOURCE_AUDIT_COMPLETE; BINDER_RUNTIME_NOT_VERIFIED; CURRENT_HEAD_CI_PENDING; GLOBAL_ALLOCATOR_NOT_IMPLEMENTED / NOT_ACTIVATED. No production Engine or app data changed.
+
+
+112. FORCED AIDL PROXY ACCOUNTMANAGER BINDER INSTRUMENTATION — 2026-12-02
+[I] Added AccountManagerBinderInventoryInstrumentationTest. It obtains the real registered AccountManager Binder, forces generated Stub.asInterface to return the AIDL $Stub$Proxy using a test-only forwarding Binder, invokes ID-only inventory twice, checks sorted/non-negative/stable IDs, and compares with the immutable Engine facade result.
+[S] Existing build-and-audit workflow already prepares Workspace, assembles androidTest and runs connectedDebugAndroidTest on API 34; no workflow change required. Reports are uploaded even on failure.
+[S] Source readback complete. No Gradle compile, emulator run or current-head CI evidence yet. Test commit e614c7c628e9a7ed3726a67ad0a37917cc0f9f7e; source blob 531b587c73ee8bfa84f92cb57931cd17e4485641; full test spec/record in allocator execution spec sections 23–24, commit eec30ee183e68f73133fbe5ef6b2829706915871.
+- Status: IMPLEMENTED_NOT_VERIFIED; Binder runtime NOT_VERIFIED; current-head CI pending; global allocator NOT_IMPLEMENTED / NOT_ACTIVATED. PR #4 remains open + Draft + unmerged; no workflow dispatched.
