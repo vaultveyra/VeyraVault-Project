@@ -1080,3 +1080,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Current mIds is not reliable enough to display: tag omitted from host ID, Set semantics collapse replacements, and in-memory records disappear on Engine restart. Exact unread count remains BLOCKED; no active-notification approximation is approved.
 - Design: docs/execution/VEYRAVAULT_NOTIFICATION_READ_ONLY_ENGINE_API_DESIGN_2026-12-02.txt; spec-first commit a747a1ec75613678802b266b722d44ea4acd7e41; readback blob 871e68d7ba1d24bb73d669fddcfeb9d7ee56eb36.
 - Status: DESIGN_AUDIT_COMPLETE; IMPLEMENTATION_NOT_STARTED; NOT_VERIFIED. No Engine/AIDL/UI/manifest change and no tests/CI/build/APK/device validation claimed.
+
+
+97. NOTIFICATION LIFECYCLE AND SAME-PACKAGE MULTI-CLONE ISOLATION TEST DESIGN — 2026-12-02
+- Audited enqueue, replacement, cancel, cleanup, process death, explicit kill paths and concurrency in the pinned Engine source.
+- Confirmed delimiter-free ID ambiguity: same package with userId=1/id=23 and userId=12/id=3 produces the same concatenated input; tag is omitted and 32-bit hash collisions remain possible.
+- Confirmed onProcessDie clears package/user notifications for each process death, while inspected killPackageAsUser and killAllByPackageName paths do not call equivalent cleanup. A single process death may clear notifications while sibling processes remain alive.
+- Cleanup iterates mutable maps/set without matching collection locks; enqueue/cancel/cleanup race and detached-record risks remain. Failure windows can leave stale or incomplete tracking.
+- Designed future Engine test matrix T01–T20, including same-package multi-Clone identity, tags, hash collision, multi-process lifecycle, kill-path consistency, concurrency, restart, spoofing and content non-disclosure.
+- Test plan: docs/execution/VEYRAVAULT_NOTIFICATION_LIFECYCLE_AND_MULTI_CLONE_ISOLATION_TEST_PLAN_2026-12-02.txt; spec-first commit a077c39a9104e0fb48e3d899f551a75ddc070d84; readback blob bce496ce7307151ff8403eb68e5350cc9f313abc.
+- Status: SOURCE_AUDIT_AND_TEST_DESIGN_COMPLETE; ENGINE_FIX_NOT_IMPLEMENTED; TESTS_NOT_RUN; NOT_VERIFIED. No Spaces counter or active-notification approximation.
