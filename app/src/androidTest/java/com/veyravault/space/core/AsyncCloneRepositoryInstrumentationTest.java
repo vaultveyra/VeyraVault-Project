@@ -1908,6 +1908,44 @@ public class AsyncCloneRepositoryInstrumentationTest {
                 CloneStore.getCloneCleanup(context, packageName, userId).getStage());
     }
 
+    @Test public void cleanupStageSnapshotIsExactPerPackageAndUserIdentity() throws Exception {
+        String targetPackage = "com.example.pending";
+        int targetUser = 31;
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, targetUser));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, targetUser + 1));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry("com.example.neighbor", targetUser));
+        CloneStore.requestCloneCleanup(context, targetPackage, targetUser);
+
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
+        try {
+            AsyncCloneRepository.Result<Map<String, CloneStore.CleanupStage>> result =
+                    awaitResult(repository::loadCloneCleanupStages);
+            assertTrue(result.getMessage(), result.isSuccess());
+            assertEquals(1, result.getValue().size());
+            assertEquals(CloneStore.CleanupStage.REQUESTED,
+                    result.getValue().get(targetPackage + "#" + targetUser));
+            assertFalse(result.getValue().containsKey(targetPackage + "#" + (targetUser + 1)));
+            assertFalse(result.getValue().containsKey("com.example.neighbor#" + targetUser));
+        } finally {
+            repository.close();
+        }
+    }
+
+    @Test public void corruptCleanupJournalCannotBeRenderedAsNoPendingCleanup() throws Exception {
+        String corrupt = "{not-valid-cleanup-json";
+        assertTrue(preferences.edit().putString("clone_cleanup_journal_v1", corrupt).commit());
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
+        try {
+            AsyncCloneRepository.Result<Map<String, CloneStore.CleanupStage>> result =
+                    awaitResult(repository::loadCloneCleanupStages);
+            assertFalse("Corrupt journal must not become an empty successful status map", result.isSuccess());
+            assertEquals(AsyncCloneRepository.Failure.CORRUPT_DATA, result.getFailure());
+            assertEquals(corrupt, preferences.getString("clone_cleanup_journal_v1", null));
+        } finally {
+            repository.close();
+        }
+    }
+
     private boolean hasRawRuntimeStatusRecord(String packageName, int userId) throws Exception {
         String raw = profileRuntimeStatusPreferences.getString("runtime_status_json", null);
         if (raw == null || raw.trim().isEmpty()) return false;
