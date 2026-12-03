@@ -165,6 +165,14 @@ for token in (
 ):
     assert token in multi, token
 
+# Registering a sibling Clone must not alter another Clone's current status authority.
+sibling = body_after(
+    REGISTRY_TESTS,
+    "public void bindingSiblingCloneDoesNotChangeOtherClonesLatestAuthority()",
+)
+assert "matchesLatestForClone(" in sibling
+assert sibling.count("assertTrue(ProfileRuntimeBindingRegistry.matchesLatestForClone(") == 2
+
 # Delayed older status is rejected even though old PID is still independently active.
 concurrent = body_after(
     STATUS_TESTS,
