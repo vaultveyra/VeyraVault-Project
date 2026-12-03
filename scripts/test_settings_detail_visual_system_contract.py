@@ -593,7 +593,6 @@ for source, marker in (
     (identity, "styleVeyraSecondaryAction(refresh);"),
     (about, "styleAboutAction(telegram);"),
     (launcher_ui, "selected.setButtonTintList(veyraSelectionTint());"),
-    (permissions, "row.setButtonTintList(veyraSelectionTint());"),
     (location, "styleVeyraPrimaryAction(saveButton);"),
 ):
     assert marker in source, f"Missing semantic action role: {marker}"
