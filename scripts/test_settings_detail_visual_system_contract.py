@@ -331,7 +331,7 @@ for marker in (
 ):
     assert marker in global_env, f"Global Environment card layout/behavior missing: {marker}"
 assert re.search(
-    r"roundEnvironmentSurface\\(\\s*UiPalette\\.surfaceSecondary\\(this\\),\\s*UiPalette\\.border\\(this\\)\\)",
+    r"roundEnvironmentSurface\(\s*UiPalette\.surfaceSecondary\(this\),\s*UiPalette\.border\(this\)\)",
     global_env,
 ), "Global Environment inputs must use a semantic surface fill and border."
 for marker in (
