@@ -44,15 +44,22 @@ assert "repository.loadGlobalProfileDocument(result ->" in main
 assert "ProfileDocumentResolver.resolveAll(new ProfileDocument(), global)" in main
 
 # Saved per-Clone device profile metadata is readable on the configuration sheet.
-device_meta_start = main.index("            TextView devSub = new TextView(this);")
-device_meta_end = main.index("            infoCol.addView(devSub);", device_meta_start)
+device_meta_start = main.index(
+    "if (item.customDeviceEnabled && item.deviceModel != null && !item.deviceModel.isEmpty())"
+)
+device_meta_end = main.index("            infoCol.addView(devSub);", device_meta_start) + len(
+    "            infoCol.addView(devSub);"
+)
 device_meta = main[device_meta_start:device_meta_end]
 for marker in (
-    "if (item.customDeviceEnabled && !item.deviceModel.isEmpty())",
+    "if (item.customDeviceEnabled && item.deviceModel != null && !item.deviceModel.isEmpty())",
+    "TextView devSub = new TextView(this);",
     "devSub.setTextSize(12f);",
-    "devSub.setTextColor(UiPalette.success(getApplicationContext()));",
+    "devSub.setTextColor(UiPalette.success(this));",
     "devSub.setLineSpacing(dp(2), 1f);",
-    '(fa ? "پروفایل ذخیره‌شده: " : "Saved profile: ") + item.deviceBrand + " " + item.deviceModel',
+    "devSub.setText(getString(R.string.clone_saved_device_identity,",
+    'item.deviceBrand + " " + item.deviceModel',
+    "infoCol.addView(devSub);",
 ):
     assert marker in device_meta, f"Saved Clone device metadata contract missing: {marker}"
 
