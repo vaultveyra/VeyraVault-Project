@@ -63,6 +63,10 @@ public final class AsyncCloneRepository implements AutoCloseable {
         T run() throws Exception;
     }
 
+    interface EngineAbsenceVerifier {
+        boolean isConfirmedAbsent(String packageName, int userId);
+    }
+
     private static volatile AsyncCloneRepository instance;
 
     public static synchronized AsyncCloneRepository getInstance(Context context) {
@@ -78,10 +82,17 @@ public final class AsyncCloneRepository implements AutoCloseable {
     private final Context appContext;
     private final ExecutorService worker;
     private final Executor callbackExecutor;
+    private final EngineAbsenceVerifier engineAbsenceVerifier;
     private volatile boolean closed;
 
     public AsyncCloneRepository(Context context) {
-        if (context == null) throw new IllegalArgumentException("Context is required");
+        this(context, Engine::isCloneConfirmedAbsent);
+    }
+
+    // Package-private verifier injection keeps cleanup tests deterministic without weakening production checks.
+    AsyncCloneRepository(Context context, EngineAbsenceVerifier engineAbsenceVerifier) {
+        if (context == null || engineAbsenceVerifier == null)
+            throw new IllegalArgumentException("Context and Engine verifier are required");
         Context application = context.getApplicationContext();
         this.appContext = application == null ? context : application;
         this.worker = Executors.newSingleThreadExecutor(r -> {
@@ -91,16 +102,23 @@ public final class AsyncCloneRepository implements AutoCloseable {
         });
         final Handler main = new Handler(Looper.getMainLooper());
         this.callbackExecutor = command -> main.post(command);
+        this.engineAbsenceVerifier = engineAbsenceVerifier;
     }
 
     // Package-private injection point for deterministic tests.
     AsyncCloneRepository(Context context, ExecutorService worker, Executor callbackExecutor) {
-        if (context == null || worker == null || callbackExecutor == null)
-            throw new IllegalArgumentException("Context and executors are required");
+        this(context, worker, callbackExecutor, Engine::isCloneConfirmedAbsent);
+    }
+
+    AsyncCloneRepository(Context context, ExecutorService worker, Executor callbackExecutor,
+                         EngineAbsenceVerifier engineAbsenceVerifier) {
+        if (context == null || worker == null || callbackExecutor == null || engineAbsenceVerifier == null)
+            throw new IllegalArgumentException("Context, executors and Engine verifier are required");
         Context application = context.getApplicationContext();
         this.appContext = application == null ? context : application;
         this.worker = worker;
         this.callbackExecutor = callbackExecutor;
+        this.engineAbsenceVerifier = engineAbsenceVerifier;
     }
 
     public void loadClones(Callback<List<CloneStore.CloneEntry>> callback) {
@@ -273,32 +291,53 @@ public final class AsyncCloneRepository implements AutoCloseable {
     }
 
     /**
-     * Finalizes host-side profile cleanup after the caller has independently confirmed
-     * the Engine reports this exact package/user absent and its managed data directories absent.
-     * The CloneStore row is removed last so the numeric identity cannot be reused after a
-     * partial preference cleanup. Safe to retry after an earlier store commit succeeded.
+     * Resumes exact host-side cleanup only after this repository independently verifies
+     * Engine ABSENT and all managed package/user data roots absent. The boolean argument is
+     * retained as a caller-side acknowledgement for compatibility; it is not trusted as proof.
      */
-    public void removeClone(String packageName, int userId, boolean engineAbsenceConfirmed,
+    public void removeClone(String packageName, int userId, boolean engineAbsenceAcknowledged,
                             Callback<Boolean> callback) {
         if (packageName == null || packageName.trim().isEmpty() || userId < 0
-                || !engineAbsenceConfirmed) {
+                || !engineAbsenceAcknowledged) {
             deliver(callback, Result.<Boolean>failure(
-                    Failure.INVALID_INPUT, "A valid Clone identity and confirmed Engine absence are required"));
+                    Failure.INVALID_INPUT, "A valid Clone identity and Engine absence acknowledgement are required"));
             return;
         }
         enqueue(() -> {
-            // The journal and CloneStore identity state share this monitor. Each preference
-            // stage is durable before the next exact-key cleanup action begins.
+            CloneStore.CleanupStage initialStage;
             synchronized (CloneStore.class) {
-                CloneStore.CleanupJournalEntry operation =
-                        CloneStore.beginCloneCleanup(appContext, packageName, userId);
+                CloneStore.beginCloneCleanup(appContext, packageName, userId);
+                CloneStore.CleanupJournalEntry initial =
+                        CloneStore.getCloneCleanup(appContext, packageName, userId);
+                if (initial == null)
+                    throw new PersistenceFailureException("Exact Clone cleanup journal entry is missing");
+                initialStage = initial.getStage();
+                if (initialStage == CloneStore.CleanupStage.COMPLETE) return Boolean.TRUE;
+                if (initialStage == CloneStore.CleanupStage.REGISTRY_RETIRED) {
+                    if (!CloneStore.completeCloneCleanup(appContext, packageName, userId))
+                        throw new PersistenceFailureException("Clone cleanup completion stage was not committed");
+                    return Boolean.TRUE;
+                }
+            }
+
+            // Never call Engine while holding CloneStore.class: Engine may cross process/Binder boundaries.
+            if (!engineAbsenceVerifier.isConfirmedAbsent(packageName, userId))
+                throw new EngineStateUnconfirmedException(
+                        "Engine ABSENT and exact managed data-root absence could not be independently confirmed");
+
+            synchronized (CloneStore.class) {
                 while (true) {
-                    operation = CloneStore.getCloneCleanup(appContext, packageName, userId);
+                    CloneStore.CleanupJournalEntry operation =
+                            CloneStore.getCloneCleanup(appContext, packageName, userId);
                     if (operation == null)
                         throw new PersistenceFailureException("Exact Clone cleanup journal entry is missing");
                     CloneStore.CleanupStage stage = operation.getStage();
                     if (stage == CloneStore.CleanupStage.COMPLETE) return Boolean.TRUE;
-
+                    if (stage == CloneStore.CleanupStage.REGISTRY_RETIRED) {
+                        if (!CloneStore.completeCloneCleanup(appContext, packageName, userId))
+                            throw new PersistenceFailureException("Clone cleanup completion stage was not committed");
+                        continue;
+                    }
                     if (stage == CloneStore.CleanupStage.REQUESTED) {
                         if (!CloneStore.advanceCloneCleanup(appContext, packageName, userId,
                                 CloneStore.CleanupStage.REQUESTED,
@@ -339,17 +378,11 @@ public final class AsyncCloneRepository implements AutoCloseable {
                                     "Exact Clone registry retirement, tombstone and journal commit failed");
                         continue;
                     }
-                    if (stage == CloneStore.CleanupStage.REGISTRY_RETIRED) {
-                        if (!CloneStore.completeCloneCleanup(appContext, packageName, userId))
-                            throw new PersistenceFailureException("Clone cleanup completion stage was not committed");
-                        continue;
-                    }
                     throw new PersistenceFailureException("Unknown Clone cleanup journal stage");
                 }
             }
         }, callback);
     }
-
     public void loadCollapsedSpaces(Callback<Set<Integer>> callback) {
         enqueue(() -> new HashSet<Integer>(CloneStore.readCollapsedSpaceNumbersStrict(appContext)), callback);
     }
@@ -1018,6 +1051,10 @@ public final class AsyncCloneRepository implements AutoCloseable {
                 if (instance == this) instance = null;
             }
         }
+    }
+
+    private static final class EngineStateUnconfirmedException extends Exception {
+        EngineStateUnconfirmedException(String message) { super(message); }
     }
 
     private static final class PersistenceFailureException extends Exception {
