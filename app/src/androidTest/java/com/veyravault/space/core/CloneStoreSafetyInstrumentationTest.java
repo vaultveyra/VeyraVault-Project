@@ -523,4 +523,71 @@ public class CloneStoreSafetyInstrumentationTest {
         assertEquals(sibling.userId, active.userId);
     }
 
+    @Test public void startupRecoveryCompletesOnlyAlreadyRetiredCleanupJournals() throws Exception {
+        CloneStore.CloneEntry retiredTarget = new CloneStore.CloneEntry();
+        retiredTarget.packageName = "com.example.recovery";
+        retiredTarget.userId = 7;
+        retiredTarget.displayName = "Retired Target";
+        CloneStore.CloneEntry pendingTarget = new CloneStore.CloneEntry();
+        pendingTarget.packageName = "com.example.recovery";
+        pendingTarget.userId = 8;
+        pendingTarget.displayName = "Still Pending";
+        CloneStore.CloneEntry sibling = new CloneStore.CloneEntry();
+        sibling.packageName = "com.example.recovery";
+        sibling.userId = 9;
+        sibling.displayName = "Sibling";
+        CloneStore.CloneEntry neighbor = new CloneStore.CloneEntry();
+        neighbor.packageName = "com.example.other";
+        neighbor.userId = 7;
+        neighbor.displayName = "Neighbor";
+        TestCloneStoreFixtures.seedClones(context, retiredTarget, pendingTarget, sibling, neighbor);
+
+        CloneStore.beginCloneCleanup(context, retiredTarget.packageName, retiredTarget.userId);
+        assertTrue(CloneStore.advanceCloneCleanup(context, retiredTarget.packageName, retiredTarget.userId,
+                CloneStore.CleanupStage.REQUESTED, CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, retiredTarget.packageName, retiredTarget.userId,
+                CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED, CloneStore.CleanupStage.TYPED_PROFILE_REMOVED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, retiredTarget.packageName, retiredTarget.userId,
+                CloneStore.CleanupStage.TYPED_PROFILE_REMOVED, CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, retiredTarget.packageName, retiredTarget.userId,
+                CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED, CloneStore.CleanupStage.RUNTIME_STATUS_REMOVED));
+        assertTrue(CloneStore.finalizeCloneCleanup(context, retiredTarget.packageName, retiredTarget.userId));
+
+        CloneStore.requestCloneCleanup(context, pendingTarget.packageName, pendingTarget.userId);
+        assertEquals(CloneStore.CleanupStage.REQUESTED,
+                CloneStore.getCloneCleanup(context, pendingTarget.packageName, pendingTarget.userId).getStage());
+        String pendingJournalBefore = prefs.getString("clone_cleanup_journal_v1", null);
+
+        assertEquals("Only the already-retired journal should be finalized",
+                1, CloneStore.recoverRetiredCloneCleanupCompletions(context));
+        assertEquals(CloneStore.CleanupStage.COMPLETE,
+                CloneStore.getCloneCleanup(context, retiredTarget.packageName, retiredTarget.userId).getStage());
+        assertEquals("REQUESTED must not be auto-advanced without Engine absence proof",
+                CloneStore.CleanupStage.REQUESTED,
+                CloneStore.getCloneCleanup(context, pendingTarget.packageName, pendingTarget.userId).getStage());
+        assertNotNull("Pending target registry row must remain", CloneStore.getClone(
+                context, pendingTarget.packageName, pendingTarget.userId));
+        assertNotNull("Same-package sibling must remain", CloneStore.getClone(
+                context, sibling.packageName, sibling.userId));
+        assertNotNull("Same user ID under another package must remain", CloneStore.getClone(
+                context, neighbor.packageName, neighbor.userId));
+        assertNull("Retired target must remain absent", CloneStore.getClone(
+                context, retiredTarget.packageName, retiredTarget.userId));
+        assertTrue("Retired exact identity must remain tombstoned",
+                CloneStore.isCloneIdentityRetired(context, retiredTarget.packageName, retiredTarget.userId));
+        assertNotNull("Pending journal must still exist", pendingJournalBefore);
+    }
+
+    @Test public void startupRecoveryPreservesCorruptCleanupJournalBytes() throws Exception {
+        String malformed = "{not-json";
+        assertTrue(prefs.edit().putString("clone_cleanup_journal_v1", malformed).commit());
+        try {
+            CloneStore.recoverRetiredCloneCleanupCompletions(context);
+            fail("Corrupt journal must not be treated as an empty journal");
+        } catch (org.json.JSONException expected) {
+            assertNotNull(expected);
+        }
+        assertEquals(malformed, prefs.getString("clone_cleanup_journal_v1", null));
+    }
+
 }
