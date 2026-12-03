@@ -173,6 +173,13 @@ sibling = body_after(
 assert "matchesLatestForClone(" in sibling
 assert sibling.count("assertTrue(ProfileRuntimeBindingRegistry.matchesLatestForClone(") == 2
 
+# Status instrumentation must seed exact synthetic Clone rows and restore the whole registry map.
+assert STATUS_TESTS.count("SharedPreferences clones =") == 5
+assert STATUS_TESTS.count("Map<String, ?> clonesBefore") == 5
+assert STATUS_TESTS.count("TestCloneStoreFixtures.seedClone(") == 4
+assert STATUS_TESTS.count("TestCloneStoreFixtures.seedClones(") == 1
+assert STATUS_TESTS.count("restorePreferences(clones, clonesBefore)") == 5
+
 # Delayed older status is rejected even though old PID is still independently active.
 concurrent = body_after(
     STATUS_TESTS,
