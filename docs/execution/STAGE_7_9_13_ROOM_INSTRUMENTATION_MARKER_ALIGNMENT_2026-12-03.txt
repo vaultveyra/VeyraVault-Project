@@ -6,7 +6,7 @@ Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
 Baseline feature HEAD: b65c6a3f598b3155ee82b8d889f9a6f2c58593d2
 Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
 Observed CI: run #1927, ID 47203924845; steps 95–109 PASS; step 110 failed.
-Status: SPEC_RECORDED — implementation not started.
+Status: SPEC_RECORDED_AND_READ_BACK — implementation not started.
 
 1. OBSERVED EXACT-HEAD FAILURE
 The workflow step "Test Android Room instrumentation wiring" failed at line 107 of scripts/test_room_instrumentation_wiring.py:
@@ -61,7 +61,7 @@ If the new marker does not correspond to the real instrumentation method, revert
 Report source-contract, CI, build, emulator, instrumentation and physical-device verification separately.
 
 8. EXECUTION STATE
-SPEC_RECORDED: pending commit/read-back.
+SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
 IMPLEMENTATION: NOT_STARTED.
 FOCUSED_TEST: NOT_RUN.
 CI_EXACT_HEAD: NOT_RUN.
