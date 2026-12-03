@@ -1,0 +1,41 @@
+# Stage 8.94 — Independently verified resume of interrupted Clone cleanup
+
+## Objective
+
+Provide an explicit retry path for cleanup journals left in REQUESTED or an intermediate stage after app/process interruption, without trusting a caller-supplied boolean as proof that Engine removal completed.
+
+## Source-level finding
+
+AsyncCloneRepository.removeClone previously accepted `engineAbsenceConfirmed=true` and proceeded directly into profile cleanup. The caller-side boolean was not itself a fresh proof and could be stale or incorrectly supplied. This was an authorization gap in the cleanup boundary.
+
+## Changes
+
+- Added `EngineAbsenceVerifier` and made the production repository use `Engine.isCloneConfirmedAbsent` by default.
+- Added public `resumeCloneCleanup(packageName, userId, callback)`. It first persists/loads the exact cleanup intent under the CloneStore monitor, then releases the monitor and independently checks Engine ABSENT plus all managed package/user data roots absent.
+- Engine verification is performed outside `synchronized(CloneStore.class)` to avoid holding the CloneStore monitor over Binder/reflection/filesystem checks.
+- Only after a positive exact Engine check does the repository reacquire CloneStore and resume the existing journal from its persisted stage. Profile cleanup operations remain exact-key and ordered.
+- A failed/unknown Engine result returns `ENGINE_STATE_UNCONFIRMED`, preserves the journal and Clone registry row, and performs no profile cleanup.
+- `REGISTRY_RETIRED` and `COMPLETE` do not require another Engine check: destructive/profile cleanup is already complete and only the final journal transition remains.
+- Kept the old boolean `removeClone` signature as a deprecated compatibility bridge. False is rejected; true is only an acknowledgement and delegates to the new independently verified method. The boolean is never treated as proof.
+- Updated MainActivity single and batch uninstall flows to use `resumeCloneCleanup`. The existing retained Clone row remains the retry entry: invoking Uninstall again rechecks Engine, uninstalls if still present, then resumes the same journal.
+- Updated the failure message so an unconfirmed Engine/data-root state is not misreported as successful Engine absence.
+- Added instrumentation cases for failed Engine proof, exact identity passed to the verifier, verifier execution outside the CloneStore lock, successful continuation, and final REGISTRY_RETIRED completion without unnecessary Engine re-query.
+- Added and wired `scripts/test_stage_8_94_verified_cleanup_resume.py`.
+
+## Safety invariants
+
+- Identity is always the exact `packageName + userId`.
+- Engine absence must be freshly verified by production code; caller flags cannot authorize profile deletion.
+- Engine verification never runs while holding CloneStore.class.
+- REQUESTED/intermediate stages are not advanced when Engine state or any managed data-root absence is unknown.
+- The Clone registry row and reservation remain until the final exact registry retirement transaction succeeds.
+- The existing per-Clone cleanup journal remains the source of truth; retries do not create a new operation ID.
+- Global profile, sibling Clone records, same-user/different-package records, account/session stores, and APK data are not targeted by this host-side cleanup path.
+
+## Verification boundary
+
+- Source changes are committed and must be read back from the feature branch.
+- Instrumentation and static contract tests are added/wired, but are not claimed executed unless a current-head workflow run confirms it.
+- No Java compilation, Gradle build, CI, APK, emulator, or physical-device validation is claimed.
+- No real Clone/profile/account/session/credential data was accessed or deleted.
+- PR #4 remains open and Draft; no merge or direct main modification.
