@@ -1014,6 +1014,7 @@ public class CloneStore {
     public static boolean setSpaceCollapsed(Context c, int spaceNum, boolean collapsed) {
         if (c == null || spaceNum < 1) return false;
         try {
+            requireDefaultHostProcess(c);
             Set<String> values = new HashSet<String>();
             for (Integer number : readCollapsedSpaceNumbersStrict(c)) values.add(String.valueOf(number));
             if (collapsed) values.add(String.valueOf(spaceNum));
@@ -1039,6 +1040,7 @@ public class CloneStore {
     public static boolean setMasterMockGpsEnabled(Context c, boolean enabled) {
         if (c == null) return false;
         try {
+            requireDefaultHostProcess(c);
             readMasterMockGpsEnabledStrict(c);
             return prefs(c).edit().putBoolean(KEY_MASTER_GPS, enabled).commit();
         } catch (Exception invalid) { return false; }
@@ -1129,6 +1131,7 @@ public class CloneStore {
                 || cfg.model == null || cfg.device == null || cfg.countryIso == null
                 || cfg.simOperator == null || cfg.simOperatorName == null) return false;
         try {
+            requireDefaultHostProcess(c);
             readGlobalEnvStrict(c);
             JSONObject o = new JSONObject();
             o.put("enabled", cfg.enabled);
