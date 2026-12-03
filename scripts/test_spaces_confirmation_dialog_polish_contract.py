@@ -59,9 +59,9 @@ assert "repository.resumeCloneCleanup(item.packageName, item.userId" in execute_
 assert execute_single.index("EngineOperationQueue.submit(") < execute_single.index(
     "requestExactCloneUninstall(item)"
 ) < execute_single.index("repository.resumeCloneCleanup(item.packageName, item.userId")
-assert "The Clone record was preserved." in execute_single
-assert "The Clone record and ID were preserved." in execute_single
-assert "The Clone record remains reserved to prevent ID reuse." in execute_single
+assert "the Clone record was preserved." in execute_single
+assert "the Clone record and ID were preserved." in execute_single
+assert "the Clone record remains reserved to prevent ID reuse." in execute_single
 
 # Intent, state check, UNKNOWN/ABSENT gates and exact Engine dispatch live in one helper.
 request_start = source.index("private CloneUninstallDispatch requestExactCloneUninstall(")
