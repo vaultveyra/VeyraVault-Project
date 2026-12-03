@@ -89,7 +89,7 @@ assert source.count("Engine.uninstallClone(") == 1
 
 # Batch selection is loaded strictly and each Engine removal is followed by an async registry commit.
 batch_start = source.index("private void showBatchUninstallDialog")
-batch_end = source.index("private Drawable loadAppIcon", batch_start)
+batch_end = source.index("private void runBatchUninstall(", batch_start)
 batch = source[batch_start:batch_end]
 assert "repository.loadClones" in batch
 assert "CloneStore.getAll" not in batch
