@@ -1757,3 +1757,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Test added but not compiled or executed; no Gradle build, CI, APK, emulator or device validation.
 - No real user Clone/profile/account/session data accessed or deleted; PR #4 remains Draft and main unchanged.
 - Status: SOURCE_AUDIT_COMPLETE; DUPLICATE_REQUEST_CONCURRENCY_TEST_ADDED_NOT_RUN; RUNTIME_VALIDATION_PENDING.
+
+
+### Stage 8.89 — Clone profile write guard during cleanup
+
+- Identified a source-level race: Clone profile writes through AsyncCloneRepository did not share the CloneStore.class monitor used by the cleanup saga.
+- Added CloneStore.requireActiveCloneForProfileWrite to require the exact registered identity and reject retired or journaled cleanup identities.
+- Serialized Clone profile reads/writes and clear/reset operations through the same CloneStore monitor as cleanup; writes attempted after REQUESTED are rejected.
+- Hardened CloneStore.saveAll and upsertClone against metadata mutation for identities with a cleanup journal.
+- Added profileWritesAreRejectedOnceExactCloneCleanupJournalBegins instrumentation coverage for the target profile, Global profile and retained registry identity.
+- Added docs/STAGE_8_89_CLONE_PROFILE_WRITE_GUARD_DURING_CLEANUP.md.
+- Source changes and test were committed/read back; no Java compilation, test execution, Gradle build, CI, APK, emulator or device validation.
+- No real user Clone/profile/account/session data accessed or deleted; PR #4 remains Draft and main unchanged.
+- Status: PROFILE_WRITE_RACE_IDENTIFIED_SOURCE_LEVEL; HOST_REPOSITORY_WRITE_GUARD_ADDED; METADATA_MUTATION_GUARD_ADDED; INSTRUMENTATION_TEST_ADDED_NOT_RUN.
