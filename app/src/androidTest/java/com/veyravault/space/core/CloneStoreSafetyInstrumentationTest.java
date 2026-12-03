@@ -562,6 +562,8 @@ public class CloneStoreSafetyInstrumentationTest {
                 1, CloneStore.recoverRetiredCloneCleanupCompletions(context));
         assertEquals(CloneStore.CleanupStage.COMPLETE,
                 CloneStore.getCloneCleanup(context, retiredTarget.packageName, retiredTarget.userId).getStage());
+        assertEquals("Repeated startup recovery is idempotent", 0,
+                CloneStore.recoverRetiredCloneCleanupCompletions(context));
         assertEquals("REQUESTED must not be auto-advanced without Engine absence proof",
                 CloneStore.CleanupStage.REQUESTED,
                 CloneStore.getCloneCleanup(context, pendingTarget.packageName, pendingTarget.userId).getStage());
