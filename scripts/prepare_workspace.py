@@ -583,6 +583,14 @@ def audit_process_manager_call_graph(workspace):
             "private static void removeProc(ProcessRecord record)",
             "BProcessManagerService.removeProc",
         ),
+        "proc_guard": method(
+            "private static boolean isSafeProcDirectory(File root, File directory)",
+            "BProcessManagerService.isSafeProcDirectory",
+        ),
+        "system_ready": method(
+            "public void systemReady()",
+            "BProcessManagerService.systemReady",
+        ),
     }
 
     start_lock = _extract_java_block_after(
@@ -768,10 +776,107 @@ def audit_process_manager_call_graph(workspace):
         "virtual proc-directory creation/write reached under startProcessLocked",
     )
     _require_worker_source_fragments(
+        methods["proc_guard"],
+        (
+            "if (root == null || directory == null) return false;",
+            "if (FileUtils.isSymlink(root)) return false;",
+            "File canonicalRoot = root.getCanonicalFile();",
+            "File canonicalDirectory = directory.getCanonicalFile();",
+            "if (!canonicalRoot.isDirectory() || !canonicalRoot.canRead()) return false;",
+            "String rootPrefix = canonicalRoot.getPath() + File.separator;",
+            "if (!canonicalDirectory.getPath().startsWith(rootPrefix)) return false;",
+            "if (FileUtils.isSymlink(directory)) return false;",
+            "File ancestor = directory.getParentFile();",
+            "while (ancestor != null)",
+            "File canonicalAncestor = ancestor.getCanonicalFile();",
+            "if (FileUtils.isSymlink(ancestor)) return false;",
+            "if (canonicalAncestor.equals(canonicalRoot)) return true;",
+            "if (canonicalAncestor.exists()",
+            "(!canonicalAncestor.isDirectory() || !canonicalAncestor.canRead())",
+            "catch (Exception ignored)",
+            "return false;",
+        ),
+        "virtual proc-directory canonical containment and symlink guard",
+    )
+
+    create_guard = _extract_java_block_after(
+        methods["create_proc"],
+        "if (!isSafeProcDirectory(root, cmdline))",
+        "createProc.cmdline path guard",
+    )
+    _require_worker_source_fragments(
+        methods["create_proc"],
+        (
+            "File root = BEnvironment.getVirtualRoot();",
+            "File procDirectory = BEnvironment.getProcDir(record.bpid);",
+            'File cmdline = new File(procDirectory, "cmdline");',
+            "FileUtils.writeToFile(record.processName.getBytes(), cmdline);",
+        ),
+        "virtual proc-directory creation/write reached under startProcessLocked",
+    )
+    _require_worker_source_fragments(
+        create_guard, ("return;",), "createProc fail-closed path guard"
+    )
+    if methods["create_proc"].index("if (!isSafeProcDirectory(root, cmdline))") >= methods["create_proc"].index(
+        "FileUtils.writeToFile(record.processName.getBytes(), cmdline);"
+    ):
+        raise RuntimeError("Worker proc cmdline write occurs before its path safety guard")
+
+    remove_guard = _extract_java_block_after(
         methods["remove_proc"],
-        ("FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));",),
+        "if (!isSafeProcDirectory(root, procDirectory))",
+        "removeProc per-process path guard",
+    )
+    _require_worker_source_fragments(
+        methods["remove_proc"],
+        (
+            "File root = BEnvironment.getVirtualRoot();",
+            "File procDirectory = BEnvironment.getProcDir(record.bpid);",
+            "FileUtils.deleteDir(procDirectory);",
+            "if (procDirectory.exists())",
+        ),
         "virtual proc-directory deletion reached under onProcessDie",
     )
+    _require_worker_source_fragments(
+        remove_guard, ("return;",), "removeProc fail-closed path guard"
+    )
+    remove_guard_index = methods["remove_proc"].index(
+        "if (!isSafeProcDirectory(root, procDirectory))"
+    )
+    remove_delete_index = methods["remove_proc"].index("FileUtils.deleteDir(procDirectory);")
+    remove_residual_index = methods["remove_proc"].index("if (procDirectory.exists())")
+    if not remove_guard_index < remove_delete_index < remove_residual_index:
+        raise RuntimeError(
+            "Worker per-process proc-directory deletion is not guarded before removal and residual check"
+        )
+
+    ready_guard = _extract_java_block_after(
+        methods["system_ready"],
+        "if (!isSafeProcDirectory(root, procDirectory))",
+        "systemReady proc-root path guard",
+    )
+    _require_worker_source_fragments(
+        methods["system_ready"],
+        (
+            "File root = BEnvironment.getVirtualRoot();",
+            "File procDirectory = BEnvironment.getProcDir();",
+            "FileUtils.deleteDir(procDirectory);",
+            "if (procDirectory.exists())",
+        ),
+        "systemReady stale proc-root cleanup boundary",
+    )
+    _require_worker_source_fragments(
+        ready_guard, ("return;",), "systemReady fail-closed path guard"
+    )
+    ready_guard_index = methods["system_ready"].index(
+        "if (!isSafeProcDirectory(root, procDirectory))"
+    )
+    ready_delete_index = methods["system_ready"].index("FileUtils.deleteDir(procDirectory);")
+    ready_residual_index = methods["system_ready"].index("if (procDirectory.exists())")
+    if not ready_guard_index < ready_delete_index < ready_residual_index:
+        raise RuntimeError(
+            "Worker stale proc-root deletion is not guarded before removal and residual check"
+        )
 
     process_record_kill = _extract_unique_java_method(
         sources[process_record_path], "public void kill()", "ProcessRecord.kill"
