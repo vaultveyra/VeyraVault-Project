@@ -200,6 +200,7 @@ for token in (
     "String processBindingToken",
     "processId <= 0",
     "ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)",
+    "ProfileRuntimeBindingRegistry.matches(processId, packageName, userId,",
     'profile.put("processId", processId)',
     'profile.put("processBindingToken", processBindingToken)',
 ):
@@ -240,5 +241,9 @@ assert "زنده‌بودن فعلی پردازه ثابت نیست" in EDITOR
 # Keep earlier stages wired and add Stage 9.02 after 9.01.
 assert "python3 scripts/test_stage_9_00_concurrent_clone_profile_resolution.py" in WORKFLOW
 assert "python3 scripts/test_stage_9_01_runtime_refresh_truthfulness.py" in WORKFLOW
+assert "python3 scripts/test_stage_9_02_process_instance_bound_runtime_readback.py" in WORKFLOW
+assert WORKFLOW.index("test_stage_9_01_runtime_refresh_truthfulness.py") < WORKFLOW.index(
+    "test_stage_9_02_process_instance_bound_runtime_readback.py"
+)
 
 print("Stage 9.02 process-instance-bound Runtime readback contract: PASS (source contract only)")
