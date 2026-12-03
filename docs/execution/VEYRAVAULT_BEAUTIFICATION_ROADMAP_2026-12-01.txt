@@ -1800,3 +1800,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - EngineOperationQueue only orders calls submitted to its process-local FIFO; already executing operations are not preempted. Failed/indeterminate Engine uninstall leaves exact REQUESTED state and registry identity retained for safe retry.
 - No real user Clone/profile/account/session data accessed or deleted; PR #4 remains Draft and main unchanged.
 - Status: CLEANUP_INTENT_PERSISTED_BEFORE_ENGINE_IPC; FIFO_LAUNCH_UNINSTALL_ORDERING_ADDED; DIRECT_ENGINE_LAUNCH_GUARD_ADDED; CLEAR_DATA_GUARD_ADDED; RUNTIME_PROFILE_RESOLUTION_LINEARIZED; TESTS_ADDED_NOT_RUN.
+
+### Stage 8.92 — Active-launch marker and shortcut lifecycle
+
+- Found a source-level race: the active-launch marker writer checked only for a registry row and could rewrite the marker after exact cleanup REQUESTED; strict reads could still surface that retiring Clone.
+- Made active-launch marker writes synchronized with CloneStore cleanup and guarded by exact operational identity. Strict reads now hide an exact journaled/retired Clone immediately; corrupt journal state remains fail-closed.
+- Moved shortcut creation into the same process-local FIFO EngineOperationQueue as launch/uninstall and rechecked exact operational status before launcher IPC.
+- Preserved API 26+ shortcut ID `packageName_userId` and exact package/user launch extras. Legacy API 21–25 behavior remains best-effort; no broad launcher uninstall broadcast was added.
+- Stale shortcuts remain non-operational through the Stage 8.91 exact launch gate. Physical removal of pinned launcher tiles is not guaranteed and is explicitly not claimed; OEM launchers control pinned-tile behavior.
+- Added `activeLaunchMarkerCannotBeWrittenOrReadForExactCloneAfterCleanupIntent`, static contract `scripts/test_stage_8_92_active_marker_shortcut_lifecycle.py`, and CI workflow wiring.
+- Source changes were committed. Tests/script are added and wired but not executed; no Java compilation, Gradle build, CI, APK, emulator, or physical-device validation.
+- No real Clone/profile/account/session/credential/shortcut data was accessed or deleted; no main change or PR merge.
+- Detail: `docs/STAGE_8_92_ACTIVE_LAUNCH_MARKER_AND_SHORTCUT_LIFECYCLE.md`.
+- Status: ACTIVE_MARKER_WRITE_GUARDED; ACTIVE_MARKER_READ_HIDES_CLEANUP; SHORTCUT_CREATION_FIFO_GUARDED; STALE_SHORTCUT_LAUNCH_BLOCKED_BY_8_91; PHYSICAL_PINNED_TILE_REMOVAL_NOT_GUARANTEED; TESTS_ADDED_NOT_RUN.
