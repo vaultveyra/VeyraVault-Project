@@ -116,6 +116,9 @@ jobs:
       - name: Test Stage 8.91 cleanup intent and launch gate
         run: python3 scripts/test_stage_8_91_cleanup_intent_launch_gate.py
 
+      - name: Test Stage 8.92 active marker and shortcut lifecycle
+        run: python3 scripts/test_stage_8_92_active_marker_shortcut_lifecycle.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
