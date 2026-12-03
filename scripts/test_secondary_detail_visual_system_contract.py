@@ -467,7 +467,7 @@ for source, markers in (
     )),
     (compat, (
         "footer.setPadding(0, dp(8), 0, dp(8));",
-        "lp.bottomMargin = dp(16);",
+        "cardParams.bottomMargin = dp(12);",
     )),
 ):
     for marker in markers:
