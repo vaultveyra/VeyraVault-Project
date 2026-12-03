@@ -76,3 +76,35 @@ The new contract checks the one-worker queue, preflight → reservation → inst
 - PR #4 remains Open and Draft; do not merge.
 - Do not modify `main` directly.
 - Preserve existing Clone data and account/Session state.
+
+
+## 2026-12-03 — queued uninstall helper call-graph contract
+
+### Observed failure
+Push CI run 47157885978 passed the safe CloneStore mutation contract, then scripts/test_async_clone_provision_contract.py failed because its lexical scan required Engine.uninstallClone() to appear textually between EngineOperationQueue.submit() and the submit callback close in MainActivity.
+
+### Current call graph
+- MainActivity.executeCloneUninstall(item) submits requestExactCloneUninstall(item) to EngineOperationQueue.
+- MainActivity.runBatchUninstall(...) submits requestExactCloneUninstall(entry) to the same EngineOperationQueue for each selected exact Clone.
+- The private requestExactCloneUninstall helper persists CloneStore.requestCloneCleanup for the exact packageName + userId before querying Engine.getCloneInstallState for that same identity.
+- UNKNOWN returns without uninstall; ABSENT is idempotently accepted without a duplicate uninstall; otherwise Engine.uninstallClone is invoked from the helper.
+- The helper has no other call sites. Both call sites invoke it from the serialized queue worker. The Engine uninstall call is therefore transitively queued even though it is not lexically nested inside either lambda.
+- MainActivity no longer calls Engine.isCloneConfirmedAbsent directly. AsyncCloneRepository.resumeCloneCleanup performs the independent Engine absence and managed-data-root verification outside CloneStore.class before resuming the journaled cleanup (see Stage 8.70 and Stage 8.94).
+
+### Bounded contract correction
+- Replace the purely lexical queue scan for Engine.uninstallClone with an explicit call-graph check:
+  1. Engine.uninstallClone occurs only once, inside requestExactCloneUninstall.
+  2. Engine.getCloneInstallState is also inside that exact helper.
+  3. The helper validates the durable cleanup intent, exact identity and UNKNOWN/ABSENT outcomes before uninstall.
+  4. The only two helper call sites are executeCloneUninstall and runBatchUninstall, and each invokes the helper inside EngineOperationQueue.submit.
+- Do not require a direct MainActivity Engine.isCloneConfirmedAbsent call; assert it is absent from MainActivity and that accepted uninstall outcomes proceed to repository.resumeCloneCleanup, whose independent verifier is separately tested by Stage 8.94.
+- Continue the existing lexical queue check for direct Engine.stopClone, Engine.clearCloneData, Engine.isGmsInstalled and Engine.setGmsEnabled calls that remain inside queue lambdas.
+- Keep the process-wide single-thread executor, provisioning preflight/reservation/install/commit ordering, fail-closed rollback and all data-preservation requirements unchanged.
+- Do not move Engine calls back into dialog/Activity callbacks or weaken the shared queue.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_async_clone_provision_contract.py.
+- Read back the contract and confirm all uninstall helper call sites are queued, direct-call operations remain lexically queued, and Stage 8.94 independently verifies cleanup.
+- Run the async provisioning source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
