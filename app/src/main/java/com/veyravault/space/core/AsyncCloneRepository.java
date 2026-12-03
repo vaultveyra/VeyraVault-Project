@@ -961,6 +961,7 @@ public final class AsyncCloneRepository implements AutoCloseable {
     }
 
     static Failure classify(Throwable error) {
+        if (error instanceof EngineStateUnconfirmedException) return Failure.ENGINE_STATE_UNCONFIRMED;
         if (error instanceof PersistenceFailureException
                 || error instanceof CloneStore.PersistenceException) return Failure.PERSISTENCE_FAILURE;
         if (error instanceof IllegalArgumentException) return Failure.INVALID_INPUT;
