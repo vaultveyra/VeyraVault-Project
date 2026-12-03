@@ -110,6 +110,9 @@ jobs:
       - name: Test Stage 8.83 exact Clone cleanup journal and crash recovery contract
         run: python3 scripts/test_stage_8_83_clone_cleanup_journal.py
 
+      - name: Test Stage 8.84 Clone cleanup interruption boundaries
+        run: python3 scripts/test_stage_8_84_clone_cleanup_interruption_contract.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
