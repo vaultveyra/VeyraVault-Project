@@ -63,6 +63,8 @@ public final class ProfileRuntimeStatusStore {
                 || processName == null || processName.trim().isEmpty()
                 || processName.length() > 255 || processId <= 0
                 || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)
+                || !ProfileRuntimeBindingRegistry.matches(processId, packageName, userId,
+                        processName, processBindingToken)
                 || statuses == null || statuses.isEmpty()) return false;
         try {
             long currentRevision = ProfileDocumentStore.readRevisionStrict(context);
