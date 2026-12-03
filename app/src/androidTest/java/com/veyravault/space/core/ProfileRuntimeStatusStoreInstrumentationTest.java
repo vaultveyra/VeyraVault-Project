@@ -453,7 +453,7 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
         return entry;
     }
 
-private static Map<String, ProfileFieldRegistry.ApplyStatus> verifiedStatuses() {
+    private static Map<String, ProfileFieldRegistry.ApplyStatus> verifiedStatuses() {
         Map<String, ProfileFieldRegistry.ApplyStatus> statuses = new LinkedHashMap<>();
         statuses.put("localeTag", ProfileFieldRegistry.ApplyStatus.APPLIED);
         statuses.put("timeZoneId", ProfileFieldRegistry.ApplyStatus.APPLIED);
