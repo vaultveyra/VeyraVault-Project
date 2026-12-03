@@ -81,7 +81,7 @@ for marker in (
     assert marker in responsive, f"Location responsive layout contract missing: {marker}"
 assert "controlsScroll.addView(mapView)" not in source, "Map must remain outside the controls ScrollView."
 assert "mapFrame.addView(mapView);" in source, "MapView must remain inside its map frame."
-assert "targetTv.setText(cloneDisplayName + \" (Space \" + cloneEntry.getSpaceNumber() + \")\");" in source
+assert 'targetTv.setText(cloneDisplayName + " (Space " + cloneEntry.getSpaceNumber() + ")");' in source
 display_name_start = source.index("String cloneDisplayName =")
 display_name_end = source.index("String cloneHeaderContext =", display_name_start)
 display_name = source[display_name_start:display_name_end]
