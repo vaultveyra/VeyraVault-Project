@@ -1737,3 +1737,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Static contract scripts are wired into the workflow, which includes connected Android instrumentation steps; no run exists for the current head, so no test/build success is claimed.
 - No real Clone, Global profile, account, credential, session, app-private or shortcut data was accessed or deleted.
 - Detail: `docs/STAGE_8_86_CLONE_CLEANUP_TEST_COMPILE_REVIEW_AND_RECOVERY_BOUNDARY.md`.
+
+### Stage 8.87 — Current-head CI trigger blocker
+
+- Verified workflow configuration: PR trigger, Stage 8.83/8.84 static checks, API 34 connected Android tests, API 21 and API 27 compatibility runs; release signing is gated off for pull_request events.
+- Current branch head has no associated workflow run. Historical PR/manual runs target older SHAs; did not rerun an obsolete build.
+- Available GitHub integration supports reading runs and rerunning existing failed jobs, but does not expose a new workflow-dispatch action. Reason later commits did not trigger runs remains unconfirmed; do not infer Actions disabled or a token cause.
+- Current-head CI/Build/APK validation remains blocked until an authorized Actions dispatch is available. PR #4 stays Draft/unmerged and main unchanged.
+- Detail: `docs/STAGE_8_87_CURRENT_HEAD_CI_TRIGGER_BLOCKER_AND_VALIDATION_PLAN.md`.
