@@ -11,6 +11,7 @@ pending = (ui / "PendingReservationsActivity.java").read_text(encoding="utf-8")
 identity = (ui / "CloneIdentityDiagnosticsActivity.java").read_text(encoding="utf-8")
 app_diag = (ui / "AppCompatibilityDiagnosticsActivity.java").read_text(encoding="utf-8")
 compat = (ui / "CompatibilityReportActivity.java").read_text(encoding="utf-8")
+compatibility_manager = (root / "app/src/main/java/com/veyravault/space/core/CompatibilityManager.java").read_text(encoding="utf-8")
 launcher = (ui / "AppIconNameActivity.java").read_text(encoding="utf-8")
 about = (ui / "AboutActivity.java").read_text(encoding="utf-8")
 add_app = (ui / "AddAppActivity.java").read_text(encoding="utf-8")
@@ -194,7 +195,13 @@ assert "CompatibilityManager.formatCloneReport(getApplicationContext(), clone)" 
 assert "EngineOperationQueue.submit(" in app_diag
 assert "Intent.ACTION_SEND" in app_diag
 assert "Intent.EXTRA_TEXT" in app_diag
-assert "clone.packageName" in app_diag and "clone.userId" in app_diag
+assert "private void createSnapshot(CloneStore.CloneEntry clone)" in app_diag
+assert "CompatibilityManager.formatCloneReport(getApplicationContext(), clone)" in app_diag
+assert "public static String formatCloneReport(Context context, CloneStore.CloneEntry clone)" in compatibility_manager
+assert "collectClone(context, clone)" in compatibility_manager
+assert "Engine.getCloneInstallState(clone.packageName, clone.userId)" in compatibility_manager
+assert "GmsSupportManager.getGmsState(clone.userId)" in compatibility_manager
+assert "getPackageInfo(app.getPackageManager(), clone.packageName)" in compatibility_manager
 
 # General Compatibility Report remains read-only and preserves explicit limitations.
 assert "createVeyraDetailHeader(fa," in compat
