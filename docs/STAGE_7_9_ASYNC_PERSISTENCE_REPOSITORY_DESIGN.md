@@ -227,3 +227,30 @@ Implementation now also includes:
 - No Room runtime activation, migration/cutover, startup behavior change, clone data clearing, app-private package data modification, account/session export or restore, or main-branch modification was performed.
 - Android Emulator validation, Source Audit, release APK build and APK Audit must pass on the final reservation implementation commit. Physical-device concurrency and interrupted-install regression tests remain required before any production cutover.
 
+
+
+## 2026-12-03 — Set Location display-name fallback source-contract alignment
+
+### Observed failure
+Push CI run 47159176493 reached scripts/test_location_persistence_ui_contract.py and failed at the assertion that the source contains the exact text cloneDisplayName = cloneEntry.packageName.
+
+### Current source behavior
+- SetLocationActivity declares cloneDisplayName from cloneEntry.displayName.
+- Null or whitespace-only displayName is detected explicitly.
+- The ternary expression selects cloneEntry.packageName as the fallback; otherwise it selects cloneEntry.displayName.trim().
+- The resolved display name is used in the responsive detail-header context and the Clone target caption.
+- This preserves the intended user-visible fallback and exact package/Space context. The source no longer uses the older direct-assignment spelling.
+- The same test already extracts the display-name block and checks the null guard, blank guard, package-name fallback, and trimmed display-name branch. The failing assertion is a redundant stale text expectation, not a missing fallback path.
+
+### Bounded test-contract correction
+- Remove only the obsolete exact substring assertion cloneDisplayName = cloneEntry.packageName.
+- Retain and strengthen the scoped display_name block assertions: declaration from cloneEntry.displayName, null check, trim().isEmpty() check, and ternary package-name fallback to trimmed displayName.
+- Keep all other Set Location contracts unchanged, including exact Clone identity, async repository saves, persistence-before-hook ordering, reset-to-Global behavior, no CloneStore upsert, map/control responsive layout, selected-location save gating, New York catalog default, resolver source precedence, and truthful Engine-hook status messaging.
+- Do not change SetLocationActivity production code or alter profile persistence behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_location_persistence_ui_contract.py.
+- Read back the contract and confirm all fallback branches are asserted within the scoped declaration block.
+- Run the Stage 7.9 Set Location source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
