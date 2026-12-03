@@ -356,7 +356,7 @@ assert "GridLayout.LayoutParams tileParams" in main
 assert "GridLayout.spec(GridLayout.UNDEFINED)," in main
 assert "GridLayout.spec(GridLayout.UNDEFINED, 1f)" in main
 assert main.count("makeSheetActionBtn(item, R.drawable.") == 10
-assert main.count("}, true));") >= 4
+
 assert "wrap.setContentDescription(label +" in main
 assert "item.getSpaceNumber()" in main
 assert "warning ? UiPalette.errorSurface(this) : UiPalette.surfaceElevated(this)" in main
@@ -366,6 +366,22 @@ assert "warning ? UiPalette.error(this) : UiPalette.textPrimary(this)" in main
 action_sheet_start = main.index("    private void showCloneConfigBottomSheet")
 action_sheet_end = main.index("    private void duplicateCloneWithPreflight", action_sheet_start)
 action_sheet = main[action_sheet_start:action_sheet_end]
+caution_start = action_sheet.index("addSheetActionSection(root, R.string.clone_options_caution,")
+caution_end = action_sheet.index("sheetScroll.addView(root,", caution_start)
+caution_section = action_sheet[caution_start:caution_end]
+warning_actions = (
+    "makeSheetActionBtn(item, R.drawable.ic_vv_action_stop",
+    "makeSheetActionBtn(item, R.drawable.ic_vv_action_clear",
+    "makeSheetActionBtn(item, R.drawable.ic_vv_action_delete",
+    "makeSheetActionBtn(item, R.drawable.ic_vv_action_batch_delete",
+)
+for warning_marker in warning_actions:
+    warning_start = caution_section.index(warning_marker)
+    next_warning = caution_section.find("makeSheetActionBtn(item,", warning_start + len(warning_marker))
+    warning_end = len(caution_section) if next_warning < 0 else next_warning
+    assert "}, true)" in caution_section[warning_start:warning_end], (
+        f"Caution action must retain warning styling: {warning_marker}"
+    )
 action_icons = (
     "ic_vv_action_home.xml",
     "ic_vv_action_edit.xml",
