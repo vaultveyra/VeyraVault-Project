@@ -2417,3 +2417,32 @@ Push run #1886 (run ID 47192046720) on feature HEAD 26761f7cc7db09f5f371bb98330d
 - The workflow proceeds beyond step 90 to the subsequent secondary-page/UI checks and ultimately Workspace/Stage 9.05.
 - No user/session/account data is read, written or exported by this source-only contract correction.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Spaces Clone Options contract follows the current sectioned responsive sheet
+
+### Observed exact-head failure
+Push run #1888 (run ID 47192325484) passed the previously corrected Settings, app-lock, Dashboard, Launcher/About, Pending Reservations, Clone Identity, and compatibility-report identity checks. Step 90 then reached the Clone Options geometry contract and failed on the obsolete expected padding `root.setPadding(dp(16), dp(16), dp(16), dp(24))`.
+
+### Current production behavior
+- The current Clone Options root uses `root.setPadding(dp(20), dp(16), dp(20), dp(24))`; the Set Location action uses vertical padding dp(10), not dp(12).
+- The identity row uses a 64dp app-icon target, a centered row, and logical `infoCol.setPaddingRelative(dp(12), 0, dp(8), 0)`.
+- The former `cfgHeader`, `actionGrid`, `availableActionWidth`, 112dp minimum tile contract, and old `box` geometry are no longer the current structure.
+- Actions are grouped into three named sections through `addSheetActionSection`. That helper derives available width from `getAvailableSpacesContentWidth(48)`, uses a 136dp target minimum, caps columns at three, and sizes each GridLayout child using the measured width.
+- `makeSheetActionBtn` creates the ten native-vector action tiles. The screen places the whole root in a ScrollView with `fillViewport=true` and `clipToPadding=false`, allowing the full layout to use available viewport height while remaining scrollable when content exceeds it.
+- Titles intentionally wrap naturally through normal TextView measurement; the current code does not impose a two-line maximum or ellipsize the identity title.
+
+### Bounded test correction
+- Replace the stale geometry literals with the actual current dp values and logical relative-padding contract.
+- Verify the current 64dp icon, centered identity row and saved metadata header rather than the removed 72dp/cfgHeader structure.
+- Verify the three current named sections and the actual `addSheetActionSection` helper: measured available width, 136dp minimum tile width, 1–3 columns, GridLayout children and parent attachment.
+- Count the ten current `makeSheetActionBtn(item, R.drawable...)` call sites rather than expecting the removed `actionGrid.addView` loop.
+- Match the actual ScrollView `fillViewport=true` behavior and natural title wrapping; retain clip-to-padding, match-parent/wrap-content root attachment, accessible 48dp location control, vector resources, semantic warning colors, and no-emoji checks.
+- Preserve the existing raw-pixel rejection checks and all unrelated secondary-detail/page/profile/runtime safety contracts.
+- Do not change MainActivity, Clone Options layout, Clone data, action routing, identity, uninstall behavior, or any production UI.
+
+### Acceptance
+- The focused secondary-detail source contract validates current Clone Options geometry, responsive sections, ten vector actions, scrolling, and accessibility against exact MainActivity source.
+- The workflow continues beyond step 90 to remaining UI checks and then Workspace/Stage 9.05.
+- No Clone action is invoked by this source-only test change.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
