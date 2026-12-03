@@ -1,7 +1,7 @@
 # Stage 9.01 — Truthful Runtime profile refresh and active-process status
 
 ## Status
-SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
+IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
 
 ## Objective
 Make the profile editor truthful when a user changes process-scoped Locale or Time Zone while a Clone may already be running. Do not imply that saving a profile hot-updates an existing third-party app process, and do not imply that an Engine Stop request proves the process has terminated.
@@ -54,3 +54,16 @@ Make the profile editor truthful when a user changes process-scoped Locale or Ti
 - main SHA last recorded by prior stage: `891f34d6aef19843aa80f0b89826a1755345d958`.
 - PR #4: open, Draft, unmerged.
 - No tests, build, CI, APK, emulator or physical-device checks are claimed by this specification.
+
+## Implementation evidence — 2026-12-03
+
+- Spec-first commit: `1ff6c1ce1b650ebe536aae0e0b3262597b3a617e`; the specification was committed before the UI and contract changes. Initial roadmap specification commit: `97c7d3cb22e4ab24e199e0f25db7a9a145dfc6de`.
+- UI clarification commit: `02525cb8513792fdebcb124dbb4190cefc2f17e2`; added one bilingual `runtimeRefreshLimitation()` explanation and applied it to per-field UNAVAILABLE / NOT_TESTED / STALE messages and the Runtime summary's unavailable / no-record / stale branches.
+- The explanation states that saving a profile does not hot-apply Locale/Time Zone into an already-running app, that the current process may retain prior values, that a new target Application lifecycle and fresh readback are needed to verify the new values, and that an Engine Stop request does not prove process termination.
+- No Runtime status schema, fingerprint, Provider authentication, Clone identity, process lifetime, or session data was changed. The existing `cloneReadbacksRemainScopedAndOnlyEffectiveRuntimeChangesInvalidate` instrumentation already covers Clone/Global effective changes, stale status and stale re-record rejection, so it was inspected and intentionally not duplicated.
+- Added `scripts/test_stage_9_01_runtime_refresh_truthfulness.py` in commit `eb8fa2e59e49b59ddbd3f544b644fc23726bf783`. It protects the bilingual explanation, current fingerprint checks, stale-status behavior, lifecycle safe-default / resolve / apply / readback ordering, successful-save reload behavior and the Engine Stop non-guarantee.
+- Wired the Stage 9.01 source contract after Stage 9.00 in `.github/workflows/build-and-audit.yml`, commit `7e7838ea7c094941ce150a8fa2f9e2c9061f6b72`.
+- GitHub readback confirmed the updated Profile Document Editor, source contract, Workflow, Engine stop contract, ProfileRuntimeStatusStore and existing status instrumentation. In-session source assertions passed for the Persian/English text, all stale/no-record UI branches, status read/record fingerprint guards and lifecycle order.
+- The Stage 9.01 Python contract has NOT been executed. Existing Android instrumentation has NOT been executed during this stage. No Java compilation, Gradle build, GitHub Actions run, APK, emulator or physical-device validation is claimed.
+- No automatic Engine Stop, force-stop, process restart, broadcast/observer, polling, or live-refresh mechanism was added. No real Clone/profile/account/session/credential data was accessed or deleted.
+- `main` was not modified; PR #4 remains open, Draft, and unmerged.
