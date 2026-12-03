@@ -247,7 +247,7 @@ assert "Search status: no profile fields match the entered query" in editor
 assert "نمایش " in editor
 assert 'case STORED_ONLY: return "فقط ذخیره‌شده"' in editor
 assert "String statusText = displayStatus(status);" in editor
-assert "card.addView(buildFieldStatusChip(field, displayStatus));" in editor, "Field rows must render the localized runtime-application status.", "Field rows must render the localized runtime-application status."
+assert "card.addView(buildFieldStatusChip(field, displayStatus));" in editor, "Field rows must render the localized runtime-application status."
 assert "field.category" in editor
 assert "field.label" in editor
 assert "field.validationRule" in editor
