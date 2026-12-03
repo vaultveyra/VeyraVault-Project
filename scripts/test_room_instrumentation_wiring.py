@@ -103,7 +103,7 @@ clone_safety_source = clone_safety_test.read_text(encoding="utf-8")
 for marker in ("malformedRegistryBlocksMutationAndUserIdAllocationWithoutChangingBytes",
                "duplicateCompositeIdentityBlocksMutationAndAllocation",
                "invalidEnabledCoordinatesCannotOverwriteAnExistingClone",
-               "validRegistryMutationsReturnCommitStatusAndPreserveCompositeIdentity"):
+               "genericMutationApisUpdateExistingRowsButCannotInsertOrDelete"):
     assert marker in clone_safety_source, f"Missing CloneStore safety instrumentation scenario: {marker}"
 
 print("PASS: Room, backup-integrity, and OS process-death instrumentation harness wiring is present.")
