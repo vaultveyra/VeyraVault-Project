@@ -52,3 +52,28 @@ After the semantic primary-blue values were aligned, Push CI run 47180020772 pas
 - Run the premium Dashboard design contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Dashboard statistics container layout-parameter contract
+
+### Observed failure
+After the palette and wrapped New York clock expectations were corrected, Push CI run 47180591791 passed those checks and then failed the Premium Dashboard contract at the expected marker root.addView(stats).
+
+### Current source behavior
+- Dashboard builds a responsive horizontal/vertical stats row containing the Clone and Space count cards.
+- The row is inserted with root.addView(stats, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)).
+- The explicit LayoutParams are required for full-width responsive placement; a bare root.addView(stats) is not the current source spelling.
+- The stats row remains between device/network/Global metadata summaries and the read-only Security & Engine status card; the Quick actions heading follows.
+
+### Bounded test-contract correction
+- Replace the obsolete root.addView(stats) marker with the exact source prefix root.addView(stats, new LinearLayout.LayoutParams(.
+- Keep the order check for clocks, device summary, host network, Global metadata, stats row, Security & Engine card, and Quick actions.
+- Retain the responsive pair-layout assertions and all live data, clock, theme, privacy, and performance checks.
+- Do not remove the LayoutParams, change Dashboard sizing, or modify the production view hierarchy.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_dashboard_premium_design_contract.py.
+- Read back the assertion and confirm it matches the current Java call including LayoutParams.
+- Run the premium Dashboard design contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
