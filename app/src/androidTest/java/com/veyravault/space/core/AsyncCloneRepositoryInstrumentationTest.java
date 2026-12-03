@@ -1947,6 +1947,32 @@ public class AsyncCloneRepositoryInstrumentationTest {
         }
     }
 
+    @Test public void cleanupSnapshotRejectsRegistryTombstoneContradictions() throws Exception {
+        String targetPackage = "com.example.journalconflict";
+        int targetUser = 41;
+        String siblingPackage = targetPackage;
+        int siblingUser = targetUser + 1;
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, targetUser));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(siblingPackage, siblingUser));
+        CloneStore.requestCloneCleanup(context, targetPackage, targetUser);
+        assertTrue("Simulate an inconsistent legacy registry retirement",
+                CloneStore.removeClone(context, targetPackage, targetUser));
+
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
+        try {
+            AsyncCloneRepository.Result<Map<String, CloneStore.CleanupStage>> result =
+                    awaitResult(repository::loadCloneCleanupStages);
+            assertFalse("Journal/registry/tombstone contradiction must fail closed", result.isSuccess());
+            assertEquals(AsyncCloneRepository.Failure.CORRUPT_DATA, result.getFailure());
+            assertEquals(CloneStore.CleanupStage.REQUESTED,
+                    CloneStore.getCloneCleanup(context, targetPackage, targetUser).getStage());
+            assertNotNull("Sibling Clone must remain untouched",
+                    CloneStore.getClone(context, siblingPackage, siblingUser));
+        } finally {
+            repository.close();
+        }
+    }
+
     @Test public void corruptCleanupJournalCannotBeRenderedAsNoPendingCleanup() throws Exception {
         String corrupt = "{not-valid-cleanup-json";
         assertTrue(preferences.edit().putString("clone_cleanup_journal_v1", corrupt).commit());
