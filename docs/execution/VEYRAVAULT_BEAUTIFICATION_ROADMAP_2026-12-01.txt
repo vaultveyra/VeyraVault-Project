@@ -1697,3 +1697,19 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Tests/build/CI/APK/emulator/device execution not performed. Recovery currently resumes on a subsequent uninstall retry; automatic startup recovery is not implemented.
 - No user Clone/profile/account/session/credential/shortcut data accessed or deleted; no main change or PR merge.
 - Status: JOURNAL_IMPLEMENTED_SOURCE_LEVEL; TESTS_ADDED_NOT_RUN; AUTOMATIC_RECOVERY_PENDING.
+
+
+152. STAGE 8.84 — CLONE CLEANUP INTERRUPTION-BOUNDARY TESTS — 2026-12-03
+- Added isolated Android instrumentation coverage for typed profile root failure at ENGINE_ABSENCE_CONFIRMED; later stores and Clone registry remain until repair/retry.
+- Added simulated interruption after typed profile commit but before journal-stage commit; a fresh AsyncCloneRepository worker resumes idempotently.
+- Extended legacy profile failure test to assert TYPED_PROFILE_REMOVED remains the durable stage while registry identity is retained.
+- Added runtime readback root failure coverage at LEGACY_PROFILE_REMOVED; recreate repository worker and retry after repair.
+- Added atomic finalization failure coverage: malformed retired-identity root prevents registry/tombstone/journal finalization; repairing only that root allows finalization and COMPLETE.
+- Added scripts/test_stage_8_84_clone_cleanup_interruption_contract.py and wired it after Stage 8.83 static contract in build-and-audit.yml.
+- Corrected Stage 8.83 static script scope so it checks only its own CloneStore instrumentation suite; Stage 8.84 repository instrumentation is checked by the new script.
+- Added docs/STAGE_8_84_CLONE_CLEANUP_INTERRUPTION_BOUNDARY_TESTS.md.
+- Tests and static scripts added/wired but not executed; no Java compilation, Gradle build, CI, APK, emulator or device validation.
+- Repository-worker recreation is not a literal process-kill test; SharedPreferences commit failure itself is not deterministically injected.
+- No automatic startup recovery; no real user Clone/profile/account/session/credential/shortcut data accessed or deleted.
+- No main changes or PR merge.
+- Status: FAILURE_BOUNDARY_TESTS_ADDED_NOT_RUN; AUTOMATIC_RECOVERY_PENDING.
