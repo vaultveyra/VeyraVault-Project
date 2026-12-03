@@ -131,6 +131,9 @@ jobs:
       - name: Test Stage 8.96 Clone cleanup entry-point and queued-operation race audit
         run: python3 scripts/test_stage_8_96_clone_cleanup_entrypoint_race_audit.py
 
+      - name: Test Stage 8.97 whole-tree Engine call-site inventory and reservation FIFO guards
+        run: python3 scripts/test_stage_8_97_engine_callsite_inventory.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
