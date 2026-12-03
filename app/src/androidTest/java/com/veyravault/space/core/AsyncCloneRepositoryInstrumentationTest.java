@@ -1411,7 +1411,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
             ready.countDown();
             try {
                 start.await();
-                firstRepository.removeClone(targetPackage, targetUser, true, result -> {
+                firstRepository.resumeCloneCleanup(targetPackage, targetUser, result -> {
                     firstResult.set(result);
                     completed.countDown();
                 });
@@ -1424,7 +1424,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
             ready.countDown();
             try {
                 start.await();
-                secondRepository.removeClone(targetPackage, targetUser, true, result -> {
+                secondRepository.resumeCloneCleanup(targetPackage, targetUser, result -> {
                     secondResult.set(result);
                     completed.countDown();
                 });
@@ -1492,7 +1492,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         });
         try {
             AsyncCloneRepository.Result<Boolean> result = awaitResult(
-                    callback -> repository.removeClone(packageName, userId, true, callback));
+                    callback -> repository.resumeCloneCleanup(packageName, userId, callback));
             assertFalse("Caller acknowledgement must not substitute for Engine proof", result.isSuccess());
             assertEquals(AsyncCloneRepository.Failure.ENGINE_STATE_UNCONFIRMED, result.getFailure());
             assertTrue(verifierCalled.get());
@@ -1524,7 +1524,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         });
         try {
             AsyncCloneRepository.Result<Boolean> result = awaitResult(
-                    callback -> repository.removeClone(packageName, userId, true, callback));
+                    callback -> repository.resumeCloneCleanup(packageName, userId, callback));
             assertTrue(result.isSuccess());
             assertEquals(packageName + "#" + userId, verifiedIdentity.get());
             assertNull(CloneStore.getClone(context, packageName, userId));
@@ -1582,7 +1582,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
         AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
         AsyncCloneRepository.Result<Boolean> removed = awaitResult(
-                callback -> repository.removeClone(targetPackage, targetUser, true, callback));
+                callback -> repository.resumeCloneCleanup(targetPackage, targetUser, callback));
         assertTrue("Exact Clone profile cleanup should succeed", removed.isSuccess());
         assertEquals(Boolean.TRUE, removed.getValue());
 
@@ -1664,7 +1664,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
         AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
         AsyncCloneRepository.Result<Boolean> firstAttempt = awaitResult(
-                callback -> repository.removeClone(packageName, userId, true, callback));
+                callback -> repository.resumeCloneCleanup(packageName, userId, callback));
         assertFalse("Corrupt legacy profile data must stop cleanup", firstAttempt.isSuccess());
         assertEquals("Typed profile commit is recorded before legacy cleanup is attempted",
                 CloneStore.CleanupStage.TYPED_PROFILE_REMOVED,
@@ -1692,7 +1692,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertTrue("Retained readback fingerprint still matches the restored effective profile", retainedReadback.current);
 
         AsyncCloneRepository.Result<Boolean> retry = awaitResult(
-                callback -> repository.removeClone(packageName, userId, true, callback));
+                callback -> repository.resumeCloneCleanup(packageName, userId, callback));
         assertTrue("Retry should finish the earlier partial cleanup", retry.isSuccess());
         assertEquals(Boolean.TRUE, retry.getValue());
 
@@ -1731,7 +1731,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
         try {
             AsyncCloneRepository.Result<Boolean> failed = awaitResult(
-                    callback -> repository.removeClone(packageName, userId, true, callback));
+                    callback -> repository.resumeCloneCleanup(packageName, userId, callback));
             assertFalse("Corrupt typed profile root must stop cleanup before any profile mutation", failed.isSuccess());
             assertEquals(CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED,
                     CloneStore.getCloneCleanup(context, packageName, userId).getStage());
@@ -1742,7 +1742,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
             assertTrue(profileDocumentPreferences.edit().putString("documents_json", validTypedRoot).commit());
             AsyncCloneRepository.Result<Boolean> retry = awaitResult(
-                    callback -> repository.removeClone(packageName, userId, true, callback));
+                    callback -> repository.resumeCloneCleanup(packageName, userId, callback));
             assertTrue("Retry should resume from typed profile removal", retry.isSuccess());
             assertNull(CloneStore.getClone(context, packageName, userId));
             assertNull(ProfileStore.readCloneOverrideStrict(context, packageName, userId).localeTag);
@@ -1775,7 +1775,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
         try {
             AsyncCloneRepository.Result<Boolean> retry = awaitResult(
-                    callback -> repository.removeClone(packageName, userId, true, callback));
+                    callback -> repository.resumeCloneCleanup(packageName, userId, callback));
             assertTrue("Retry must safely repeat the exact typed-key removal", retry.isSuccess());
             assertEquals(Boolean.TRUE, retry.getValue());
             assertNull(CloneStore.getClone(context, packageName, userId));
@@ -1806,7 +1806,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
         try {
             AsyncCloneRepository.Result<Boolean> failed = awaitResult(
-                    callback -> repository.removeClone(packageName, userId, true, callback));
+                    callback -> repository.resumeCloneCleanup(packageName, userId, callback));
             assertFalse("Corrupt runtime store must stop final registry retirement", failed.isSuccess());
             assertEquals(CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED,
                     CloneStore.getCloneCleanup(context, packageName, userId).getStage());
