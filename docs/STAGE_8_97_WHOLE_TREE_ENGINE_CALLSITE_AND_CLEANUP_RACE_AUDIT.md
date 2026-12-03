@@ -83,3 +83,28 @@ The fix makes the reservation itself an authorization token for both install and
 - GitHub readback/source inspection is the only validation performed here. The Python scripts and instrumentation tests have not been executed; no Java compile, Gradle build, CI run, APK, emulator or physical-device validation is claimed.
 - No real Clone, profile, account, credential, or session data was accessed or deleted.
 - `main` remains unchanged; PR #4 remains open, Draft and unmerged.
+
+
+## 2026-12-03 — post-inventory Java source addition accounted for
+
+### Observed failure
+Push CI run 47154605671 passed Stage 8.96 after its whitespace-tolerant rollback-guard assertion correction, then Stage 8.97 failed at the initial inventory-count assertion: the script expected 88 Java files but the current app source tree contained 89. This is an inventory baseline mismatch; it does not by itself indicate a new Engine call site.
+
+### Additional source identified
+- The source-tree comparison from the Stage 8.97 inventory checkpoint to the current feature head identifies the added file app/src/main/java/com/veyravault/space/core/ProfileRuntimeBindingRegistry.java.
+- Current source readback confirms that this class owns process-local Worker PID / exact package-user / process-name / binding-token associations and the latest-per-Clone status pointer.
+- A direct scan of the complete file finds no Engine.<method>(...) invocation and no Engine token. It does not add a direct Engine call site to the existing nine-file / 23-method allowlist.
+- The current app/src/main/java tree contains 89 Java files. The audit must continue scanning every file; the new class must not be excluded to preserve the old count.
+
+### Bounded test-contract correction
+- Change the whole-tree inventory count from 88 to 89.
+- Add an explicit assertion that com/veyravault/space/core/ProfileRuntimeBindingRegistry.java is included in the scanned sources map and is absent from direct Engine calls.
+- Retain the exact 9-file / 23-method direct Engine allowlist and every existing Clone FIFO, exact-reservation, Space-GMS-scope, and cleanup-recovery assertion.
+- Do not change production Java code, remove the new source file from the scan, widen the Engine allowlist, or weaken any cleanup guard.
+
+### Acceptance and safety
+- Read back the amended specification before changing the test.
+- Read back the updated test and verify the 89-file count plus explicit no-direct-Engine-call assertion.
+- Run the Stage 8.97 contract and full push workflow; report every later failure separately rather than marking skipped checks as passed.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state may be accessed or changed by this correction.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
