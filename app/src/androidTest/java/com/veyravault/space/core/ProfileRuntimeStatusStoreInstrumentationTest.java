@@ -39,16 +39,22 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
                 "veyravault_profiles_v1", Context.MODE_PRIVATE);
         SharedPreferences runtime = context.getSharedPreferences(
                 "veyra_profile_runtime_status_v1", Context.MODE_PRIVATE);
+        SharedPreferences clones = context.getSharedPreferences(
+                "veyravault_clones_v2", Context.MODE_PRIVATE);
         Map<String, ?> documentsBefore = documents.getAll();
         Map<String, ?> legacyBefore = legacy.getAll();
         Map<String, ?> runtimeBefore = runtime.getAll();
+        Map<String, ?> clonesBefore = clones.getAll();
         String packageName = "com.example.clone.legacyfingerprint";
         int userId = 1201;
         try {
             documents.edit().clear().commit();
             legacy.edit().clear().commit();
             runtime.edit().clear().commit();
+            assertTrue(clones.edit().clear().commit());
 
+            assertTrue(TestCloneStoreFixtures.seedClone(
+                    context, cloneEntry(packageName, userId)));
             assertTrue(ProfileDocumentStore.saveGlobalField(
                     context, "timeZoneId", "Europe/Paris"));
             ProfileSettings legacyGlobal = new ProfileSettings();
@@ -98,6 +104,7 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
         } finally {
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
+            restorePreferences(clones, clonesBefore);
             restorePreferences(runtime, runtimeBefore);
         }
     }
@@ -122,6 +129,8 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             legacy.edit().clear().commit();
             runtime.edit().clear().commit();
 
+            assertTrue(TestCloneStoreFixtures.seedClones(context,
+                    cloneEntry(cloneA, userA), cloneEntry(cloneB, userB)));
             assertTrue(ProfileDocumentStore.saveGlobalField(
                     context, "timeZoneId", "UTC"));
             assertTrue(ProfileDocumentStore.saveCloneField(context, cloneA, userA, "localeTag", "fr-FR"));
@@ -224,6 +233,8 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             documents.edit().clear().commit();
             legacy.edit().clear().commit();
             runtime.edit().clear().commit();
+            assertTrue(TestCloneStoreFixtures.seedClone(
+                    context, cloneEntry(packageName, userId)));
             assertTrue(ProfileDocumentStore.saveGlobalField(context, "localeTag", "en-GB"));
             assertTrue(ProfileDocumentStore.saveGlobalField(context, "timeZoneId", "Europe/London"));
 
@@ -284,6 +295,8 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             documents.edit().clear().commit();
             legacy.edit().clear().commit();
             runtime.edit().clear().commit();
+            assertTrue(TestCloneStoreFixtures.seedClone(
+                    context, cloneEntry(packageName, userId)));
             assertTrue(ProfileDocumentStore.saveGlobalField(context, "localeTag", "en-US"));
             assertTrue(ProfileDocumentStore.saveGlobalField(context, "timeZoneId", "UTC"));
 
@@ -355,6 +368,8 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             documents.edit().clear().commit();
             legacy.edit().clear().commit();
             runtime.edit().clear().commit();
+            assertTrue(TestCloneStoreFixtures.seedClone(
+                    context, cloneEntry(packageName, userId)));
             assertTrue(ProfileDocumentStore.saveGlobalField(context, "localeTag", "en-US"));
             assertTrue(ProfileDocumentStore.saveGlobalField(context, "timeZoneId", "UTC"));
 
@@ -408,6 +423,14 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             restorePreferences(legacy, legacyBefore);
             restorePreferences(runtime, runtimeBefore);
         }
+    }
+
+    private static CloneStore.CloneEntry cloneEntry(String packageName, int userId) {
+        CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
+        entry.packageName = packageName;
+        entry.userId = userId;
+        entry.displayName = packageName + "#" + userId;
+        return entry;
     }
 
 private static Map<String, ProfileFieldRegistry.ApplyStatus> verifiedStatuses() {
