@@ -506,22 +506,32 @@ print("PASS: Settings and Clone profile entry points open the complete editor.")
 # Exact Clone profile cleanup is ordered before CloneStore identity release.
 legacy_profile_store = (root / "java/com/veyravault/space/core/ProfileStore.java").read_text(encoding="utf-8")
 runtime_status_store = (root / "java/com/veyravault/space/core/ProfileRuntimeStatusStore.java").read_text(encoding="utf-8")
-remove_clone = repository.split("public void removeClone(", 1)[1].split(
-    "public void loadCollapsedSpaces", 1
+cleanup_resume = repository.split("public void resumeCloneCleanup(", 1)[1].split(
+    "@Deprecated", 1
 )[0]
-assert "boolean engineAbsenceConfirmed" in repository
-assert "!engineAbsenceConfirmed" in remove_clone
-assert "synchronized (CloneStore.class)" in remove_clone
-assert "CloneStore.readAllStrict(appContext)" in remove_clone
-assert "CloneStore.readPendingReservationsStrict(appContext)" in remove_clone
-assert remove_clone.index("ProfileDocumentStore.removeCloneDocument") < remove_clone.index(
+compat_start = repository.index("@Deprecated", repository.index("public void resumeCloneCleanup("))
+remove_clone_compat = repository[compat_start:repository.index("public void loadCollapsedSpaces", compat_start)]
+assert "this(context, Engine::isCloneConfirmedAbsent)" in repository
+assert "boolean engineAbsenceAcknowledged" in remove_clone_compat
+assert "if (!engineAbsenceAcknowledged)" in remove_clone_compat
+assert "resumeCloneCleanup(packageName, userId, callback)" in remove_clone_compat
+assert "CloneStore.beginCloneCleanup(appContext, packageName, userId)" in cleanup_resume
+assert "CloneStore.getCloneCleanup(appContext, packageName, userId)" in cleanup_resume
+engine_proof = "engineAbsenceVerifier.isConfirmedAbsent(packageName, userId)"
+assert "if (!" + engine_proof + ")" in cleanup_resume
+assert "synchronized (CloneStore.class)" in cleanup_resume
+assert cleanup_resume.index("synchronized (CloneStore.class)") < cleanup_resume.index(engine_proof)
+assert cleanup_resume.index(engine_proof) < cleanup_resume.rindex("synchronized (CloneStore.class)")
+assert "initialStage == CloneStore.CleanupStage.REGISTRY_RETIRED" in cleanup_resume
+assert "initialStage == CloneStore.CleanupStage.COMPLETE" in cleanup_resume
+assert cleanup_resume.index("ProfileDocumentStore.removeCloneDocument") < cleanup_resume.index(
     "ProfileStore.removeCloneOverride"
 )
-assert remove_clone.index("ProfileStore.removeCloneOverride") < remove_clone.index(
+assert cleanup_resume.index("ProfileStore.removeCloneOverride") < cleanup_resume.index(
     "ProfileRuntimeStatusStore.remove"
 )
-assert remove_clone.index("ProfileRuntimeStatusStore.remove") < remove_clone.index(
-    "CloneStore.removeClone"
+assert cleanup_resume.index("ProfileRuntimeStatusStore.remove") < cleanup_resume.index(
+    "CloneStore.finalizeCloneCleanup"
 )
 assert "removeCloneDocument" in (root / "java/com/veyravault/space/core/ProfileDocumentStore.java").read_text(encoding="utf-8")
 document_store = (root / "java/com/veyravault/space/core/ProfileDocumentStore.java").read_text(encoding="utf-8")
@@ -564,7 +574,7 @@ retry_test = Path("app/src/androidTest/java/com/veyravault/space/core/AsyncClone
 retry_test = retry_test.split("failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair", 1)[1].split(
     "private void recordReadbackStatus", 1
 )[0]
-assert retry_test.count("repository.removeClone(") == 2
+assert retry_test.count("repository.resumeCloneCleanup(") == 2
 assert "Retry should finish the earlier partial cleanup" in retry_test
 assert "CloneStore.nextFreeUserIdForPackage(context, packageName)" in retry_test
 assert "ProfileRuntimeStatusStore.read(context, packageName, userId).exists" in retry_test
