@@ -169,3 +169,29 @@ Push CI run 47177926646 (run #1825) passed the previously failing Spaces card, g
 - Run the Spaces cards source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real notification or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Clone Options read-only render contract scope
+
+### Observed failure
+Push CI run 47178234928 passed the complete Spaces cards contract, then scripts/test_clone_options_bottom_sheet_visual_contract.py failed its final check labelled "bottom sheet rendering must not mutate CloneStore".
+
+### Current source behavior
+- showCloneConfigBottomSheet reads cleanup stage through CloneStore.CleanupStage/getCloneCleanupStage and displays the saved Clone location/device metadata.
+- Its Stop action performs a fresh CloneStore.requireCloneOperational check inside EngineOperationQueue immediately before Engine.stopClone. This is an authorization/lifecycle guard; it is not a CloneStore mutation.
+- No CloneStore registry/profile/reservation/cleanup mutator is called directly by the bottom-sheet construction method. User-triggered actions delegate to their dedicated repository, Engine or confirmation flows.
+- The previous condition rejected any appearance of the text "CloneStore" or "save" in the complete method. It therefore misclassified read-only type references and ordinary "saved location"/"saved metadata" labels as mutations.
+
+### Bounded test-contract correction
+- Replace the broad negative condition with an explicit denylist of direct CloneStore mutation APIs in the bottom-sheet method:
+  saveAll, upsertClone, removeClone, requestCloneCleanup, finalizeCloneCleanup, and commitReservedClone.
+- Retain/require the read-only cleanup-stage use and the exact requireCloneOperational guard in the queued Stop handler.
+- Keep the existing action-route, semantic group, locale, accessibility, responsive layout, saved-metadata and no-live-location assertions unchanged.
+- Do not remove the Clone operational guard, hide saved metadata, or change MainActivity behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_clone_options_bottom_sheet_visual_contract.py.
+- Read back the contract and confirm all listed mutators are prohibited while read-only CloneStore lookups and pre-IPC operational guard remain covered.
+- Run the Clone Options visual contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real notification or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
