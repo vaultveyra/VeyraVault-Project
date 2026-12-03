@@ -590,7 +590,7 @@ for source, marker in (
     (app_diag, "styleVeyraPrimaryAction(shareButton);"),
     (app_diag, "styleVeyraSecondaryAction(item);"),
     (identity, "styleVeyraSecondaryAction(refresh);"),
-    (compat, "styleVeyraSecondaryAction(cloneDiagnostics);"),
+    (app_diag, "styleVeyraSecondaryAction(cloneDiagnostics);"),
     (about, "styleVeyraSecondaryAction(button);"),
     (launcher, "selected.setButtonTintList(veyraSelectionTint());"),
     (permissions, "row.setButtonTintList(veyraSelectionTint());"),
