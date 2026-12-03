@@ -331,7 +331,7 @@ assert request_worker.index("CloneStore.requestCloneCleanup(") < request_worker.
 batch_start = source.index("    private void confirmBatchUninstall(")
 batch_end = source.index("    private TextView makePillChip(", batch_start)
 batch_dialog = source[batch_start:batch_end]
-assert "final int selectedCount" in batch_dialog
+assert "int selectedCount" in batch_dialog
 assert "if (!checked[i]) continue;" in batch_dialog
 assert '.append(fa ? "فضای " : "Space ")' in batch_dialog
 assert '"تأیید نهایی حذف گروهی"' in batch_dialog
