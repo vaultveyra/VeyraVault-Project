@@ -2627,3 +2627,27 @@ Push run #1905 (run ID 47195296483) passed the Premium Add Apps header test at s
 - The product-shell contract verifies one shared responsive language/quick-lock implementation across Add Apps and Profile Editor.
 - Step 94 proceeds to async persistence, reservation, and later Stage 9.05 checks.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Product shell VPN contract follows the tri-state Android transport observer
+
+### Observed exact-head failure
+Push run #1907 (run ID 47195563603) passed through Stage 93 and failed at step 94 in `scripts/test_ui_shell_collapsible_addapp_performance.py` on the obsolete method marker `isSystemVpnActive()`.
+
+### Current production behavior
+- VpnStatusActivity does not use a boolean `isSystemVpnActive()` API.
+- It uses `readSystemVpnState()` and the explicit `VpnObservation { ACTIVE, INACTIVE, UNKNOWN }` state.
+- The observer reads `ConnectivityManager.getAllNetworks()` and `NetworkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)`.
+- API < 23, a missing service, an empty/unreadable snapshot, or a runtime error returns UNKNOWN rather than falsely reporting INACTIVE.
+- The screen explicitly says the page observes Android's system VPN transport only; there is no dedicated VeyraVault VPN service, server list, or app-controlled connect/disconnect implementation.
+
+### Bounded test correction
+- Replace the old boolean-method expectation with checks for `readSystemVpnState()`, the ACTIVE/INACTIVE/UNKNOWN enum, ConnectivityManager network enumeration, and `NetworkCapabilities.TRANSPORT_VPN`.
+- Preserve the UNKNOWN-on-unreadable/error checks and the explicit absence of `VpnService` / `VpnService.Builder` implementation.
+- Keep the system-only read-only product disclosure, no network mutation, all profile/Settings/Add App/async persistence checks and every other shell contract.
+- Do not change VpnStatusActivity, Android network state, routes, permissions, VPN configuration or any real network setting.
+
+### Acceptance
+- The product shell source contract accurately verifies the tri-state Android VPN transport observer and no dedicated VPN transport implementation.
+- Step 94 passes without weakening the distinction between UNKNOWN and INACTIVE.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
