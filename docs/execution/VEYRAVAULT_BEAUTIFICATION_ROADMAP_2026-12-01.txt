@@ -2488,3 +2488,30 @@ Push run #1892 (run ID 47193093260) passed the Pending Reservations, Clone Ident
 - The focused secondary-detail contract matches the current compatibility card's actual dp-based spacing.
 - Step 90 advances to the Set Location, responsive Spaces grid, and Add App viewport checks.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Set Location and Spaces header contracts follow measured vertical layout and compact typography
+
+### Observed exact-head failure
+Push run #1894 (run ID 47193363019) passed the compatibility card spacing correction and then failed in the Set Location source contract because it expected the one-line substring `new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)`.
+
+### Current production behavior
+- SetLocationActivity places `locationContent` below the branded detail header using a weighted vertical root child. The `LinearLayout.LayoutParams` constructor is formatted across multiple lines.
+- The actual map frame receives its own weighted height (`1.10f)) within locationContent; the bottom location controls share the remaining weighted content region.
+- The Spaces compact header uses 11sp for both the collapsed-count chip and Space-number badge, not the older 10sp assumption.
+- The badge uses a normal multi-line `if (compactHeader) { ... }` block, not the old single-line source spelling.
+- The old `GridLayout actionGrid` contract duplicates the prior action-sheet layout and no longer exists. The current three-section `addSheetActionSection` / GridLayout helper is already covered by the exact Clone Options assertions.
+
+### Bounded test correction
+- Verify the Set Location root attaches `locationContent` with `MATCH_PARENT`, zero fixed height and weight 1 using its actual multiline source markers.
+- Retain the distinct mapFrame weight 1.10f, map dominant layout, exact Clone identity, profile read/save/reset and Engine hook ordering checks.
+- Change the compact count-pill font expectation to 11sp.
+- Replace the one-line badge padding assertion with separate checks for the 11sp badge text and its dp padding inside the compact-header conditional.
+- Remove only the obsolete duplicate `actionGrid` assertions; responsive Clone action sections and grid geometry remain covered by the preceding Clone Options helper checks.
+- Do not change SetLocationActivity, MainActivity, the map layout, Spaces badges, Clone configuration, or any production UI.
+
+### Acceptance
+- The secondary-detail contract matches the exact weighted Location content layout and compact Spaces chip metrics.
+- No duplicate legacy action-grid test remains; the current sectioned action-grid helper remains validated.
+- The workflow continues through Clone tile layout, detail header and the remaining responsive Add App/Spaces checks.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
