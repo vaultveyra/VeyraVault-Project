@@ -674,6 +674,47 @@ public class CloneStore {
         return editor.commit();
     }
 
+    /**
+     * Verifies that a failed-provisioning rollback still owns the exact unconsumed reservation.
+     * This is checked immediately before queued Engine uninstall. A released/consumed token,
+     * committed Clone row, retired identity or cleanup journal must never authorize rollback.
+     */
+    static synchronized void requirePendingReservationForEngineRollback(
+            Context c, CloneReservation supplied) throws Exception {
+        requireDefaultHostProcess(c);
+        if (supplied == null || supplied.packageName == null
+                || supplied.packageName.trim().isEmpty() || supplied.userId < 0
+                || supplied.token == null || supplied.token.trim().isEmpty()) {
+            throw new IllegalArgumentException("Exact Clone reservation is required");
+        }
+        List<CloneEntry> clones = readAllStrict(c);
+        List<CloneReservation> reservations = readPendingReservationsStrict(c);
+        Set<String> retired = readRetiredIdentitiesStrict(c);
+        Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
+        String identity = identityKey(supplied.packageName, supplied.userId);
+        if (retired.contains(identity) || journal.containsKey(identity)) {
+            throw new IllegalStateException("Reserved identity is retired or has cleanup in progress");
+        }
+        boolean owned = false;
+        for (CloneReservation reservation : reservations) {
+            if (supplied.token.equals(reservation.token)
+                    && supplied.packageName.equals(reservation.packageName)
+                    && supplied.userId == reservation.userId) {
+                owned = true;
+                break;
+            }
+        }
+        if (!owned) {
+            throw new IllegalStateException("Exact reservation is no longer pending for this rollback");
+        }
+        for (CloneEntry clone : clones) {
+            if (supplied.packageName.equals(clone.packageName)
+                    && supplied.userId == clone.userId) {
+                throw new IllegalStateException("A committed Clone now owns the reserved identity");
+            }
+        }
+    }
+
     static synchronized boolean releaseReservationAfterEngineAbsence(
             Context c, CloneReservation supplied, boolean engineAbsenceConfirmed) throws Exception {
         requireDefaultHostProcess(c);
