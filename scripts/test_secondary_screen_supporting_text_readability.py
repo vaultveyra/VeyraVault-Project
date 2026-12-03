@@ -20,7 +20,7 @@ assert "mailto:Vaultveyra@gmail.com" in ABOUT
 
 # Clone identity diagnostics: all four supporting-text roles are now 12sp.
 assert IDENTITY.count("setTextSize(12f);") >= 7
-assert "reason.setText((fa ? \"علت: \" : \"Reason: ")" in IDENTITY
+assert 'reason.setText((fa ? "علت: " : "Reason: ")' in IDENTITY
 assert "scopeNote.setTextSize(12f);" in IDENTITY
 assert "detail.setText(detailText);" in IDENTITY
 assert "detail.setTextSize(12f);" in IDENTITY
