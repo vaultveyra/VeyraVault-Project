@@ -2370,3 +2370,25 @@ Push run #1880 (run ID 47191371300) on feature HEAD 6bb66419f95546b35caa6c7b42a9
 - The next checks, including Stage 9.05 after verified workspace preparation, remain enabled.
 - No Clone is uninstalled or any session/account data touched by this source-only correction.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Secondary-detail source contract uses the actual next method boundary
+
+### Follow-up correction discovered during exact-source readback
+The first Stage 90 test correction correctly replaced the stale async release API with `releaseReservationAfterEngineAbsenceOnEngineQueue`, but its added method-slice boundary searched for `private void refreshReservations(` after `confirmAndRelease`. In the actual PendingReservationsActivity, `refreshReservations()` is declared earlier in the class (before `confirmAndRelease`), so it cannot be used as the next method boundary.
+
+### Current production structure
+- `confirmAndRelease(CloneReservation)` is followed by `statusSurface()` in PendingReservationsActivity.
+- The full confirmation method contains the EngineOperationQueue task, exact package/user re-query, UNKNOWN/INSTALLED retain return, and same-FIFO token release.
+- The reservation-release logic itself is unchanged and remains correct.
+
+### Bounded test correction
+- Change only the test's end-of-method locator to the real next declaration `private android.graphics.drawable.GradientDrawable statusSurface()`.
+- Keep the same-FIFO Engine query → ABSENT gate → exact reservation release ordering assertions.
+- Keep the exact release call and all existing Pending Reservations, Clone identity, report, responsive layout, and secondary-detail safety checks unchanged.
+- Do not change PendingReservationsActivity, AsyncCloneRepository, CloneStore, Engine queue or any real Clone/reservation/session/account data.
+
+### Acceptance
+- The focused secondary-detail visual/safety contract passes at exact feature-branch HEAD.
+- Workflow proceeds past step 90 without weakening the fresh ABSENT or exact-token/FIFO guarantees.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
