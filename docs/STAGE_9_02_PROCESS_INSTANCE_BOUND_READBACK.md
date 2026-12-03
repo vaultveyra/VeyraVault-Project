@@ -90,3 +90,27 @@ Bind each Runtime readback to the exact authenticated Binder PID and one fresh C
 - No real Clone/profile/account/session/credential data was accessed or deleted. New tests use only synthetic identities and restore touched preference maps; the binding registry is cleared in test setup/teardown.
 - No Room activation, preference-key migration, force-stop, process restart, broadcast/polling or live-refresh mechanism was added. One latest verified status per Clone remains historical attribution for the latest successful process binding; it is not a full inventory of every process and does not prove liveness.
 - `main` was not modified; PR #4 remains open, Draft, and unmerged.
+
+
+## 2026-12-03 — record parameter assertion scope
+
+### Observed failure
+Push CI run 47155771041 passed Stages 8.96, 8.97 and 9.01, then Stage 9.02 failed in the source-contract script while checking the persisted Worker PID/token fields.
+
+### Source/test comparison
+- ProfileRuntimeStatusStore.record declares processId and processBindingToken as method parameters in its declaration.
+- The Stage 9.02 contract extracts only the method body with body_after(...), then incorrectly searches that body for the parameter declarations "int processId" and "String processBindingToken".
+- Source readback confirms those values are used in the body for positive-PID validation, canonical token validation, latest-binding matching, and additive JSON persistence under processId/processBindingToken.
+- The mismatch is test assertion scope; it does not indicate missing PID/token storage in production source.
+
+### Bounded correction
+- Extract the record method header (from the exact method declaration up to its opening brace) and assert that it contains the int processId and String processBindingToken parameters.
+- Keep the existing body assertions for validation, active binding match, and persisted PID/token JSON properties.
+- Do not change ProfileRuntimeStatusStore production code, Provider authentication, Worker binding lifecycle, or status schema.
+
+### Acceptance and safety
+- Read back this amendment before editing the source-contract script.
+- Read back the contract and confirm PID/token are checked in the signature header while body checks still require active binding validation and persisted PID/token fields.
+- Run the Stage 9.02 source contract in the feature-branch Push workflow.
+- No Clone/profile/account/session/credential/token/cookie/app-private/Engine runtime data is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
