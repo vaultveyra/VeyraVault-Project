@@ -1727,3 +1727,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No production code change; no current-head tests, build, CI, APK, emulator or device validation claimed.
 - PR #4 remains open and Draft; no merge or main change; no user Clone/profile/account/session data accessed or deleted.
 - Status: HISTORICAL_CI_FAILURE_TRIAGED; CURRENT_BRANCH_SOURCE_ASSERTION_CORRECTED; CURRENT_HEAD_CI_NOT_RUN; ACTION_DISPATCH_CAPABILITY_MISSING.
+
+### Stage 8.86 — Clone cleanup test compile review and recovery boundary
+
+- Reviewed the exact Clone cleanup journal and Stage 8.83–8.84 interruption tests.
+- Fixed a Java effectively-final lambda capture issue in the runtime-store retry instrumentation test by using a distinct retry repository instance; this is a test-source correction only and is not yet compiled.
+- Confirmed the app startup path does not automatically replay cleanup journals. Kept automatic replay disabled: every retry must first revalidate the exact Engine package/user absence and all managed data-root postconditions; a journal stage alone is not deletion authority.
+- Existing explicit uninstall and batch-uninstall paths recheck Engine absence before asking the repository to resume the exact cleanup journal. Failed cleanup retains the registry row for retry.
+- Static contract scripts are wired into the workflow, which includes connected Android instrumentation steps; no run exists for the current head, so no test/build success is claimed.
+- No real Clone, Global profile, account, credential, session, app-private or shortcut data was accessed or deleted.
+- Detail: `docs/STAGE_8_86_CLONE_CLEANUP_TEST_COMPILE_REVIEW_AND_RECOVERY_BOUNDARY.md`.
