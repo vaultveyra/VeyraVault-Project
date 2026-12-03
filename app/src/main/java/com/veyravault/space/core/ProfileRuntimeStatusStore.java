@@ -25,21 +25,28 @@ public final class ProfileRuntimeStatusStore {
         public final long profileRevision;
         public final long updatedAt;
         public final String processName;
+        /** Actual host Worker PID obtained from Binder by the Provider, never caller extras. */
+        public final int processId;
+        /** Fresh UUID for one target Application binding within the Worker. */
+        public final String processBindingToken;
         public final Map<String, ProfileFieldRegistry.ApplyStatus> statuses;
 
         private Snapshot(boolean exists, boolean current, long profileRevision,
-                         long updatedAt, String processName,
+                         long updatedAt, String processName, int processId,
+                         String processBindingToken,
                          Map<String, ProfileFieldRegistry.ApplyStatus> statuses) {
             this.exists = exists;
             this.current = current;
             this.profileRevision = profileRevision;
             this.updatedAt = updatedAt;
             this.processName = processName;
+            this.processId = processId;
+            this.processBindingToken = processBindingToken;
             this.statuses = Collections.unmodifiableMap(new LinkedHashMap<>(statuses));
         }
 
         static Snapshot empty(long currentRevision) {
-            return new Snapshot(false, false, currentRevision, 0L, null,
+            return new Snapshot(false, false, currentRevision, 0L, null, -1, null,
                     Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
         }
     }
@@ -48,12 +55,15 @@ public final class ProfileRuntimeStatusStore {
 
     public static synchronized boolean record(Context context, String packageName, int userId,
                                               long profileRevision, String profileFingerprint,
-                                              String processName,
+                                              String processName, int processId,
+                                              String processBindingToken,
                                               Map<String, ProfileFieldRegistry.ApplyStatus> statuses) {
         if (context == null || !validIdentity(packageName, userId) || profileRevision < 0
                 || !ProfileRuntimeFingerprint.isValid(profileFingerprint)
                 || processName == null || processName.trim().isEmpty()
-                || processName.length() > 255 || statuses == null || statuses.isEmpty()) return false;
+                || processName.length() > 255 || processId <= 0
+                || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)
+                || statuses == null || statuses.isEmpty()) return false;
         try {
             long currentRevision = ProfileDocumentStore.readRevisionStrict(context);
             if (currentRevision != profileRevision) return false;
@@ -87,6 +97,8 @@ public final class ProfileRuntimeStatusStore {
             profile.put("profileFingerprint", profileFingerprint);
             profile.put("updatedAt", System.currentTimeMillis());
             profile.put("processName", processName);
+            profile.put("processId", processId);
+            profile.put("processBindingToken", processBindingToken);
             profile.put("fields", fields);
             profiles.put(cloneKey(packageName, userId), profile);
             root.put("schemaVersion", SCHEMA_VERSION);
@@ -153,17 +165,26 @@ public final class ProfileRuntimeStatusStore {
             long revision = profile.optLong("profileRevision", -1L);
             long updatedAt = profile.optLong("updatedAt", 0L);
             String processName = profile.optString("processName", null);
+            int processId = profile.optInt("processId", -1);
+            String processBindingToken = profile.optString("processBindingToken", null);
             String storedFingerprint = profile.optString("profileFingerprint", null);
             JSONObject fields = profile.optJSONObject("fields");
             if (revision < 0 || updatedAt <= 0 || processName == null || fields == null) {
                 return Snapshot.empty(currentRevision);
+            }
+            // Legacy name-only entries cannot prove which Worker PID/Binding produced the readback.
+            if (processId <= 0 || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)) {
+                return new Snapshot(true, false, revision, updatedAt, processName, processId,
+                        processBindingToken,
+                        Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
             }
             // The document revision is global across Global and every Clone. This status only
             // certifies the effective process-scoped Locale/Time Zone values, so an unrelated
             // edit must not invalidate this Clone's readback. Reject impossible future revisions;
             // the fingerprint below determines whether the verified runtime values still match.
             if (revision > currentRevision || !ProfileRuntimeFingerprint.isValid(storedFingerprint)) {
-                return new Snapshot(true, false, revision, updatedAt, processName,
+                return new Snapshot(true, false, revision, updatedAt, processName, processId,
+                        processBindingToken,
                         Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
             }
             String currentFingerprint = currentRuntimeFingerprint(context, packageName, userId);
@@ -197,7 +218,8 @@ public final class ProfileRuntimeStatusStore {
                     return Snapshot.empty(currentRevision);
                 }
             }
-            return new Snapshot(true, true, revision, updatedAt, processName, decoded);
+            return new Snapshot(true, true, revision, updatedAt, processName, processId,
+                    processBindingToken, decoded);
         } catch (Exception invalid) {
             return Snapshot.empty(-1L);
         }
