@@ -134,6 +134,9 @@ jobs:
       - name: Test Stage 8.97 whole-tree Engine call-site inventory and reservation FIFO guards
         run: python3 scripts/test_stage_8_97_engine_callsite_inventory.py
 
+      - name: Test Stage 8.98 single-process CloneStore preference write boundary
+        run: python3 scripts/test_stage_8_98_single_process_preference_write_boundary.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
