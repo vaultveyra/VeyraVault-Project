@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = (ROOT / "app/src/main/java/com/veyravault/space/core/Engine.java").read_text(encoding="utf-8")
+REPO = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java").read_text(encoding="utf-8")
 ACTIVITY = (ROOT / "app/src/main/java/com/veyravault/space/ui/PendingReservationsActivity.java").read_text(encoding="utf-8")
 SETTINGS = (ROOT / "app/src/main/java/com/veyravault/space/ui/SettingsHubActivity.java").read_text(encoding="utf-8")
 MANIFEST = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
@@ -57,11 +58,22 @@ assert "repository.releaseReservationAfterEngineAbsence" not in refresh
 # before the repository release call. INSTALLED and UNKNOWN both retain the reservation.
 release = method_body(ACTIVITY, "private void confirmAndRelease(")
 assert "setPositiveButton" in release
+assert "EngineOperationQueue.execute(() ->" in release
 assert "Engine.getCloneInstallState" in release
 assert "latest != Engine.CloneInstallState.ABSENT" in release
-assert release.index("latest != Engine.CloneInstallState.ABSENT") < release.index(
-    "repository.releaseReservationAfterEngineAbsence(reservation, true"
+queue_task = release.index("EngineOperationQueue.execute(() ->")
+latest_query = release.index("Engine.getCloneInstallState(")
+latest_guard = release.index("latest != Engine.CloneInstallState.ABSENT")
+release_call = release.index("repository.releaseReservationAfterEngineAbsenceOnEngineQueue(")
+assert queue_task < latest_query < latest_guard < release_call
+
+# The repository's queue-only release API preserves the exact token and fails closed.
+release_repository = method_body(
+    REPO, "public boolean releaseReservationAfterEngineAbsenceOnEngineQueue("
 )
+assert "reservation == null" in release_repository
+assert "if (!engineAbsenceConfirmed) return false;" in release_repository
+assert "CloneStore.releaseReservationAfterEngineAbsence(appContext, reservation, true)" in release_repository
 
 # The screen is reachable from Settings and is not externally exported.
 assert "PendingReservationsActivity.class" in SETTINGS
