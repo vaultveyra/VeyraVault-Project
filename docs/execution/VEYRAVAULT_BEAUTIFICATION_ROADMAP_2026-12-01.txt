@@ -2100,3 +2100,6 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 
 
 - **2026-12-03 Stage 8.84 atomic finalizer assertion mismatch:** Run `47123125862` passed Stage 8.70 and Stage 8.83, then failed because Stage 8.84 expected `return editor.commit();`. Current finalizer writes Clone registry, retired tombstone and cleanup journal through one Editor, rejects `!editor.commit()`, then retires exact process-local bindings and returns true. That is the required durable-before-memory ordering. Stage 8.84 spec amended first; approved fix replaces only the stale direct-return token with explicit commit-failure, post-commit exact-retirement and final-success order assertions. Production CloneStore unchanged.
+
+
+- **2026-12-03 Stage 8.91 helper call-site assertion mismatch:** Run `47123448466` passed Stage 8.84 then failed at `single.index("CloneStore.requestCloneCleanup")`: durable intent is now centralized inside `requestExactCloneUninstall`, called by both single and batch queue paths. Stage 8.91 specification already establishes this design; an addendum now directs its test to assert both callers use the helper and the helper persists intent before Engine state query/uninstall. Existing launch, clear-data, provider-lock and instrumentation assertions remain.
