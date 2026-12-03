@@ -125,3 +125,25 @@ The Stage 9.05 contract is wired into the build workflow after the pinned Engine
 - It is limited to `feat/veyra-vault-product-foundation` while PR #4 remains Draft and must not add any other branch to the push allowlist.
 - The Stage 8.32 contract test must validate the exact push allowlist `main` + this feature branch, retain pull requests targeting `main`, and reject any additional branch entries.
 - Do not mark PR #4 ready for review. After the full feature-branch CI run succeeds (including the Stage 9.05 contract and build/audit), remove this temporary feature-branch push entry and restore Stage 8.32's main-only push policy. This avoids duplicate push/PR workflows once the PR leaves Draft.
+
+
+## 2026-12-03 — pinned Engine singleton modifier-order assertion
+
+### Source/test comparison
+- The immutable Engine source is pinned to ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+- Its BNotificationManagerService singleton declaration is exactly: private final static BNotificationManagerService sService = new BNotificationManagerService();
+- The Stage 9.05 source contract currently expects the modifier order private static final, which does not match the pinned source.
+- Java permits both modifier orders, but the audit must assert the actual pinned source spelling rather than imply an Engine code defect.
+
+### Bounded test-contract correction
+- Change only the singleton declaration substring in scripts/test_stage_9_05_clone_notification_badge_audit.py to private final static BNotificationManagerService sService.
+- Retain the package/user-keyed in-memory NotificationRecord map checks, ID-generation collision checks, tag omission, notification enqueue/cancel/delete behavior, manifest listener-permission checks, and the synthetic unread formatting boundaries.
+- Keep the audit read-only. Do not edit the pinned Engine source, add NotificationListenerService, infer unread state from the Android notification shade, or connect any count to Spaces.
+- Keep current Space-number and bottom-right configured-profile markers unchanged; unread count integration remains blocked until source/data completeness and collision semantics are proven.
+
+### Acceptance and safety
+- Read back this amendment before editing the source-contract script.
+- Read back the assertion and confirm it exactly matches the pinned Engine declaration.
+- Run the Stage 9.05 read-only contract only after earlier workflow gates pass; do not mark it executed while its step is skipped.
+- No real Clone, notification, account, credential, session, token, cookie, or app-private data is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
