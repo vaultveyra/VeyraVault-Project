@@ -2050,4 +2050,4 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Added spec first: docs/STAGE_9_05_CLONE_NOTIFICATION_BADGE_FEASIBILITY_AUDIT.md (spec commit 656bf7d945a82bb29ad495db37f3c8e8ac963f64).
 - Scope is strictly read-only synthetic lifecycle/collision tests and a source contract. No real notifications, Clone records, accounts, sessions, credentials, or app-private data may be touched.
 - Do not integrate unread counters into Spaces, add NotificationListenerService/notification access, alter Engine source, or change the existing top-right/bottom-right markers until a separate reviewed design proves identity, lifecycle, dismissal, restart and unread semantics.
-- Status: SPECIFICATION_ADDED_AND_READ_BACK_PENDING; IMPLEMENTATION_NOT_STARTED; NO_TESTS_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
+- Status: SPECIFICATION_ADDED_AND_READ_BACK_PASS; IMPLEMENTATION_NOT_STARTED; NO_TESTS_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
