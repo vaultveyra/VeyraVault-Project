@@ -18,7 +18,7 @@ def method_body(source: str, signature: str) -> str:
         if in_string:
             if escaped:
                 escaped = False
-            elif char == "\\\\":
+            elif char == "\\":
                 escaped = True
             elif char == '"':
                 in_string = False
@@ -49,12 +49,20 @@ engine_launch = launch.index("Engine.launchCloneDetailed(appContext, target)")
 assert journal_check < engine_launch
 assert '"CLONE_CLEANUP_IN_PROGRESS"' in launch
 
+operational = method_body(
+    STORE,
+    "public static synchronized void requireCloneOperational(",
+)
+assert "readCleanupJournalStrict(c).containsKey(identity)" in operational
+assert "readRetiredIdentitiesStrict(c).contains(identity)" in operational
+
 single_start = MAIN.index("private void confirmUninstallClone(")
 single_end = MAIN.index("private void confirmBatchUninstall(", single_start)
 single = MAIN[single_start:single_end]
 single_intent = single.index("CloneStore.requestCloneCleanup")
 single_engine = single.index("Engine.uninstallClone")
 assert single_intent < single_engine
+assert "CloneStore.requireCloneOperational(getApplicationContext()" in single
 
 batch_start = MAIN.index("private void runBatchUninstall(")
 batch_end = MAIN.index("private String formatCloneTargetIdentity(", batch_start)
