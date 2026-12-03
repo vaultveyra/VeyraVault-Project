@@ -2088,3 +2088,6 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 
 
 - **2026-12-03 duplicate profile search empty-state assertion:** Run `47121439519` passed Stage 8.25, 8.48, 8.32 and the preceding profile editor checks, then failed at line 964 because a second assertion still expected the old generic `No profile fields match this search.` copy. Current source displays the Stage 8.83-approved bilingual query+category guidance and retains separate localized accessibility text. The search-filter spec was updated first; approved correction replaces only this second stale exact-copy assertion. Search behavior, visibility and lazy rendering remain unchanged.
+
+
+- **2026-12-03 search/category filter assertion mismatch:** Run `47121825566` passed Stage 8.25, 8.48 and Stage 8.32 and the profile editor progressed through empty-state checks, then failed at line 1326 because the test expected a literal backslash-n inside `boolean matches = categoryMatches\\n &&`. Current Java source has an actual line break before `&&`, and the AND semantics are intact. The profile search/filter spec was amended first; approved fix changes only the source assertion to match the actual two-line expression, retaining all filter/matching/lazy-render checks. Production search code unchanged.
