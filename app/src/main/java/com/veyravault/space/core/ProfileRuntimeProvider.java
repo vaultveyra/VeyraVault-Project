@@ -114,6 +114,9 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                 response.putString("error", "CLONE_NOT_REGISTERED");
                 return response;
             }
+            // Hold the canonical identity lock through profile resolution. This makes
+            // resolution linearizable with cleanup intent: either the full read finishes
+            // before REQUESTED is committed, or it observes REQUESTED and is rejected.
             synchronized (CloneStore.class) {
                 try {
                     CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId);
@@ -122,7 +125,6 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                     response.putString("error", "CLONE_CLEANUP_IN_PROGRESS");
                     return response;
                 }
-            }
             // Read both stores strictly. The five-field ProfileStore remains a live
             // compatibility source until every settings screen has moved to documents.
             ProfileSettings legacyClone = ProfileStore.readCloneOverrideStrict(context, packageName, userId);
@@ -179,6 +181,7 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                 response.putBoolean("ok", true);
                 response.putBundle("clone", encode(clone));
                 response.putBundle("global", encode(global));
+            }
             }
         } catch (Exception error) {
             response.putBoolean("ok", false);
