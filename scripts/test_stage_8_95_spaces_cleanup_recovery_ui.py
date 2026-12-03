@@ -19,7 +19,7 @@ assert "CloneStore.readActiveCloneCleanupStagesStrict(appContext)" in REPO
 assert "repository.loadCloneCleanupStages(cleanupResult ->" in UI
 assert "cleanupJournalUnavailable = !cleanupResult.isSuccess()" in UI
 assert "Cleanup state unknown; actions blocked" in UI
-assert "showPendingCleanupDialog(item, cleanupStage)" in UI
+assert "showPendingCleanupDialog(item, currentCleanupStage)" in UI
 assert "executeCloneUninstall(item)" in UI
 assert "private CloneUninstallDispatch requestExactCloneUninstall" in UI
 dispatch = UI[UI.index("private CloneUninstallDispatch requestExactCloneUninstall"):UI.index("private String formatCloneTargetIdentity")]
