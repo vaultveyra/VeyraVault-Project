@@ -93,7 +93,8 @@ batch_end = source.index("private void runBatchUninstall(", batch_start)
 batch = source[batch_start:batch_end]
 assert "repository.loadClones" in batch
 assert "CloneStore.getAll" not in batch
-assert "runBatchUninstall(all, checked, 0" in batch
+assert "if (selected == 0) return;" in batch
+assert "confirmBatchUninstall(all, checked, selected)" in batch
 
 batch_runner_start = source.index("private void runBatchUninstall(", batch_start)
 batch_runner_end = source.index("private CloneUninstallDispatch requestExactCloneUninstall(", batch_runner_start)
@@ -108,11 +109,11 @@ assert batch_runner.index("EngineOperationQueue.submit(") < batch_runner.index(
 ) < batch_runner.index("repository.resumeCloneCleanup(entry.packageName, entry.userId")
 assert "while (next < all.size() && !checked[next]) next++" in batch_runner
 assert "runBatchUninstall(all, checked, nextIndex, counts)" in batch_runner
+assert "profile/registry cleanup failures" in batch_runner
+assert "counts[2]++" in batch_runner
+assert "counts[2]" in batch_runner
+assert "refreshSpaces();" in batch_runner
 assert source.count("requestExactCloneUninstall(") == 3
-assert "profile/registry cleanup failures" in batch
-assert "counts[2]++" in batch
-assert "counts[2]" in batch
-assert "refreshSpaces();" in batch
 
 assert "Engine.installPackageAsUser(" not in source
 # Direct Engine calls still present in Activity lambdas must remain in the shared queue.
