@@ -6,7 +6,7 @@ Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
 Baseline feature HEAD: 5caea1bbb771dd70c329d1efa974d48fad749213
 Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
 Observed CI: run #1924, ID 47203475793; steps 95–102 PASS; step 103 failed.
-Status: SPEC_RECORDED — implementation not started.
+Status: SPEC_RECORDED_AND_READ_BACK — implementation not started.
 
 1. OBSERVED EXACT-HEAD FAILURE
 The push run #1924 reached scripts/test_hook_isolation_contract.py and failed at line 65:
@@ -60,7 +60,7 @@ If the revised assertions do not match the true bilingual UI copy or weaken the 
 Report source-contract, CI, build, emulator, instrumentation and physical-device validation separately.
 
 8. EXECUTION STATE
-SPEC_RECORDED: pending commit/read-back.
+SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
 IMPLEMENTATION: NOT_STARTED.
 FOCUSED_TEST: NOT_RUN.
 CI_EXACT_HEAD: NOT_RUN.
