@@ -126,7 +126,7 @@ for marker in (
 
 # The fresh ABSENT check and exact token release remain in one Engine FIFO operation.
 release_start = pending.index("    private void confirmAndRelease(")
-release_end = pending.index("    private void refreshReservations(", release_start)
+release_end = pending.index("    private android.graphics.drawable.GradientDrawable statusSurface()", release_start)
 confirm_release = pending[release_start:release_end]
 assert "EngineOperationQueue.execute(() ->" in confirm_release
 assert confirm_release.index("Engine.getCloneInstallState(") < confirm_release.index(
