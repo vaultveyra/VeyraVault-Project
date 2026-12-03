@@ -746,20 +746,44 @@ assert "check.setMinHeight(dp(48));" in editor
 assert "button.setMinHeight(dp(48))" in editor
 
 
-# Long profile-card metadata wraps to the available card width with readable line spacing.
+# Profile card rows use component-specific full-width wrapping helpers.
 metadata_helper = editor.split("private void styleProfileMetadataText(TextView text)", 1)[1].split(
     "private void styleProfileInput(EditText input)", 1
 )[0]
 assert "ViewGroup.LayoutParams.MATCH_PARENT" in metadata_helper
 assert "ViewGroup.LayoutParams.WRAP_CONTENT" in metadata_helper
 assert "text.setLineSpacing(dp(2), 1f);" in metadata_helper
-for metadata_view in (
-    "effectiveText", "sourceText", "configuredLayer", "capability",
-    "observedResult", "stateText", "inheritanceHint", "readOnly",
-):
+for metadata_view in ("sourceText", "capability", "stateText", "inheritanceHint"):
     assert f"styleProfileMetadataText({metadata_view});" in field_card, (
-        f"Profile metadata row is missing full-width wrapping style: {metadata_view}"
+        f"Descriptive metadata row is missing wrapping style: {metadata_view}"
     )
+
+value_panel_helper = editor.split("private void styleProfileValuePanel(TextView text, boolean emphasized)", 1)[1].split(
+    "private void styleProfileInput(EditText input)", 1
+)[0]
+assert "ViewGroup.LayoutParams.MATCH_PARENT" in value_panel_helper
+assert "ViewGroup.LayoutParams.WRAP_CONTENT" in value_panel_helper
+assert "text.setLineSpacing(dp(2), 1f);" in value_panel_helper
+assert "text.setHorizontallyScrolling(false);" in value_panel_helper
+assert "text.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);" in value_panel_helper
+assert "styleProfileValuePanel(effectiveText, true);" in field_card
+assert "styleProfileValuePanel(configuredLayer, false);" in field_card
+
+runtime_status_helper = editor.split("private void styleRuntimeStatusCard(TextView view, String message", 1)[1].split(
+    "private TextView runtimeStatusSummary()", 1
+)[0]
+assert "ViewGroup.LayoutParams.MATCH_PARENT" in runtime_status_helper
+assert "ViewGroup.LayoutParams.WRAP_CONTENT" in runtime_status_helper
+assert "view.setLineSpacing(dp(3), 1f);" in runtime_status_helper
+assert "styleRuntimeStatusCard(observedResult, observedMessage, 56," in field_card
+
+read_only = field_card.split("if (!field.editable || isLocationIdentityField(field.key))", 1)[1].split(
+    "return card;", 1
+)[0]
+assert "readOnly.setLineSpacing(dp(2), 1f);" in read_only
+assert "ViewGroup.LayoutParams.MATCH_PARENT" in read_only
+assert "ViewGroup.LayoutParams.WRAP_CONTENT" in read_only
+assert "readOnly.setContentDescription(" in read_only
 
 
 # Category headers retain their visual identity and expose current expansion state accessibly.
