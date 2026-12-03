@@ -64,3 +64,31 @@ No split-APK installer patch is attempted here: the pinned Engine currently acce
 
 - The profile milestone is named `PROFILE_APPLY_RETURNED`, not `PROFILE_APPLIED`. It confirms that profile resolution completed and the applier returned without throwing; it does not claim a runtime readback or target-app observation of Locale/TimeZone.
 - The human-readable `VeyraCloneProfile` log message uses the same conservative wording.
+
+
+## 2026-12-03 — diagnostics page shared-header contract alignment
+
+### Observed failure
+Push CI run 47156222874 passed Stages 8.96 through 9.04, then the Stage 8.10 diagnostic-screen contract failed because it expected AppCompatibilityDiagnosticsActivity itself to call createLanguageAction(fa) and createImmediateLockSwitch(fa).
+
+### Current architecture
+- AppCompatibilityDiagnosticsActivity now delegates its branded header to BaseActivity.createVeyraDetailHeader(fa, ...).
+- BaseActivity.createVeyraDetailHeader owns the responsive controls row and calls populateResponsiveHeaderActions(controls, fa).
+- BaseActivity.populateResponsiveHeaderActions creates the bilingual createLanguageAction(fa) and the quick-lock control through createQuickLockControl(fa).
+- BaseActivity.createQuickLockControl embeds createImmediateLockSwitch(fa), preserving the real authenticated lock behavior.
+- The shared responsive helper moves the same language and lock View instances between horizontal and compact layouts based on available width/font scaling.
+- Therefore the UI controls still exist on the diagnostics screen through its shared header; they are no longer called directly by the page Activity.
+
+### Bounded test-contract correction
+- Keep the Stage 8.10 read-only report, Engine queue, sharing, manifest and privacy assertions unchanged.
+- Replace only the obsolete direct Activity-call assertions with a check that AppCompatibilityDiagnosticsActivity invokes createVeyraDetailHeader(fa, ...).
+- Add source checks against BaseActivity to prove the shared detail header invokes populateResponsiveHeaderActions, that the responsive helper creates the bilingual language action and quick-lock control, and that the quick-lock control embeds createImmediateLockSwitch.
+- Do not add a bespoke header or duplicate language/lock controls in AppCompatibilityDiagnosticsActivity.
+- Do not change any profile, session, Clone, Engine, notification, or data behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing the source-contract script.
+- Read back the contract and confirm shared header invocation, language action, quick-lock control and stateful switch linkage are protected.
+- Run the Stage 8.10 contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
