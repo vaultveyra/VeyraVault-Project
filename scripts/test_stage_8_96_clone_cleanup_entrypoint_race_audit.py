@@ -4,6 +4,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UI = (ROOT / "app/src/main/java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
 LAUNCH = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneLaunchRepository.java").read_text(encoding="utf-8")
 PROVISION = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneProvisionRepository.java").read_text(encoding="utf-8")
+PENDING = (ROOT / "app/src/main/java/com/veyravault/space/ui/PendingReservationsActivity.java").read_text(encoding="utf-8")
 SHORTCUT = (ROOT / "app/src/main/java/com/veyravault/space/core/ShortcutHelper.java").read_text(encoding="utf-8")
 STORE = (ROOT / "app/src/main/java/com/veyravault/space/core/CloneStore.java").read_text(encoding="utf-8")
 REPO = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java").read_text(encoding="utf-8")
@@ -54,19 +55,31 @@ assert "Engine.CloneInstallState.UNKNOWN" in uninstall_dispatch
 
 # Provisioning rollback may uninstall only while its exact reservation token is still pending
 # and no Clone row/tombstone/cleanup journal owns that identity.
+install_task_start = PROVISION.index("EngineOperationQueue.submit(() -> {")
+install_task = PROVISION[install_task_start:PROVISION.index("}, (attempt, engineFailure)", install_task_start)]
+assert "CloneStore.requirePendingReservationForEngineOperation(appContext, reservation)" in install_task
+assert install_task.index("requirePendingReservationForEngineOperation") < install_task.index("Engine.installPackageAsUser")
 rollback_start = PROVISION.index("Registry failure must not leave an untracked Engine package.")
-rollback_action = PROVISION[PROVISION.index("EngineOperationQueue.submit(", rollback_start):
-                             PROVISION.index("});", PROVISION.index("EngineOperationQueue.submit(", rollback_start))]
-assert "CloneStore.requirePendingReservationForEngineRollback(appContext, reservation)" in rollback_action
-assert rollback_action.index("requirePendingReservationForEngineRollback") < rollback_action.index("Engine.uninstallClone(entry.packageName, entry.userId)")
-reservation_guard = method_body(STORE, "static synchronized void requirePendingReservationForEngineRollback(")
+rollback_submit = PROVISION.index("EngineOperationQueue.submit(", rollback_start)
+rollback_action = PROVISION[rollback_submit:PROVISION.index("});", rollback_submit)]
+assert "CloneStore.requirePendingReservationForEngineOperation(appContext, reservation)" in rollback_action
+assert rollback_action.index("requirePendingReservationForEngineOperation") < rollback_action.index("Engine.uninstallClone(entry.packageName, entry.userId)")
+reservation_guard = method_body(STORE, "static synchronized void requirePendingReservationForEngineOperation(")
 assert "readPendingReservationsStrict(c)" in reservation_guard
 assert "readRetiredIdentitiesStrict(c)" in reservation_guard
 assert "readCleanupJournalStrict(c)" in reservation_guard
 assert "supplied.token.equals(reservation.token)" in reservation_guard
 assert "supplied.packageName.equals(clone.packageName)" in reservation_guard
 assert "supplied.userId == clone.userId" in reservation_guard
-assert "provisioningRollbackRequiresExactUnconsumedReservation" in TEST
+assert "provisioningEngineMutationRequiresExactUnconsumedReservation" in TEST
+
+# Manual reservation release is committed synchronously inside the same Engine FIFO
+# immediately after a fresh ABSENT check, so a queued install cannot race the release.
+pending_release = method_body(PENDING, "private void confirmAndRelease(")
+assert "EngineOperationQueue.execute(" in pending_release
+assert "repository.releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true)" in pending_release
+release_on_queue = method_body(REPO, "public boolean releaseReservationAfterEngineAbsenceOnEngineQueue(")
+assert "CloneStore.releaseReservationAfterEngineAbsence(appContext, reservation, true)" in release_on_queue
 
 # Shortcut creation and shortcut-triggered launches both revalidate exact identity on the FIFO.
 assert "EngineOperationQueue.submit(() -> {" in SHORTCUT
