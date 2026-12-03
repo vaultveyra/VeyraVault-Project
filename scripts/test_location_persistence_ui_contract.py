@@ -82,7 +82,22 @@ for marker in (
 assert "controlsScroll.addView(mapView)" not in source, "Map must remain outside the controls ScrollView."
 assert "mapFrame.addView(mapView);" in source, "MapView must remain inside its map frame."
 assert "targetTv.setText(cloneDisplayName + \" (Space \" + cloneEntry.getSpaceNumber() + \")\");" in source
-assert "cloneDisplayName = cloneEntry.packageName" in source
+display_name_start = source.index("String cloneDisplayName =")
+display_name_end = source.index("String cloneHeaderContext =", display_name_start)
+display_name = source[display_name_start:display_name_end]
+assert "cloneEntry.displayName == null" in display_name
+assert "cloneEntry.displayName.trim().isEmpty()" in display_name
+assert "? cloneEntry.packageName : cloneEntry.displayName.trim();" in display_name
+
+header_context_start = source.index("String cloneHeaderContext =")
+header_context_end = source.index("View detailHeader =", header_context_start)
+header_context = source[header_context_start:header_context_end]
+assert "cloneDisplayName +" in header_context
+assert "cloneEntry.packageName" in header_context
+assert "cloneEntry.getSpaceNumber()" in header_context
+assert "createVeyraDetailHeader(" in source[header_context_end:header_context_end + 300]
+
+assert "targetTv.setText(cloneDisplayName + \\" (Space \\" + cloneEntry.getSpaceNumber() + \\")\\");" in source
 
 print("PASS: Clone location UI uses isolated profile persistence, field-source resolution, and explicit reset-to-Global tombstone.")
 
