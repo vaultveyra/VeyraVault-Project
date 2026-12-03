@@ -72,6 +72,7 @@ Report source-contract, CI, build, emulator, instrumentation and physical-device
 
 8. EXECUTION STATE
 SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
+SPEC_AMENDMENT: COMMITTED_AND_READ_BACK; queue-bound release-name/order requirement added.
 IMPLEMENTATION: NOT_STARTED.
 FOCUSED_TEST: NOT_RUN.
 CI_EXACT_HEAD: NOT_RUN.
