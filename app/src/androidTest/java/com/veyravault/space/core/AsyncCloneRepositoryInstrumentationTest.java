@@ -1297,6 +1297,42 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
 
+    @Test public void profileWritesAreRejectedOnceExactCloneCleanupJournalBegins()
+            throws Exception {
+        String packageName = "com.example.profilewriteblocked";
+        int userId = 12;
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId));
+
+        ProfileDocument global = new ProfileDocument();
+        assertTrue(global.put("localeTag", "en-US"));
+        assertTrue(ProfileDocumentStore.saveGlobalDocument(context, global));
+        ProfileDocument original = new ProfileDocument();
+        assertTrue(original.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, packageName, userId, original));
+
+        CloneStore.beginCloneCleanup(context, packageName, userId);
+
+        ProfileSettings attempted = new ProfileSettings();
+        attempted.localeTag = "de-DE";
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        try {
+            AsyncCloneRepository.Result<Boolean> save = awaitResult(
+                    callback -> repository.saveCloneProfile(packageName, userId, attempted, callback));
+            assertFalse("Profile writes must be rejected after cleanup journal creation", save.isSuccess());
+            assertEquals("The target profile must not be rewritten during cleanup",
+                    "fr-FR", ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
+            assertEquals("Global profile remains independent",
+                    "en-US", ProfileDocumentStore.readGlobalStrict(context).get("localeTag"));
+            assertNotNull("Clone identity remains reserved until cleanup finishes",
+                    CloneStore.getClone(context, packageName, userId));
+            assertEquals(CloneStore.CleanupStage.REQUESTED,
+                    CloneStore.getCloneCleanup(context, packageName, userId).getStage());
+        } finally {
+            repository.close();
+        }
+    }
+
+
     @Test public void concurrentDuplicateCleanupRequestsAreSerializedAndRemainCloneScoped()
             throws Exception {
         String targetPackage = "com.example.concurrentcleanup";
