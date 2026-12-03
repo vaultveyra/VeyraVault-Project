@@ -1508,7 +1508,7 @@ public class MainActivity extends BaseActivity {
                         return;
                     }
                     // Persist Engine-confirmed removal before checking Activity lifecycle.
-                    repository.removeClone(entry.packageName, entry.userId, Boolean.TRUE.equals(removed), result -> {
+                    repository.resumeCloneCleanup(entry.packageName, entry.userId, result -> {
                         if (result.isSuccess()) counts[0]++;
                         else counts[2]++;
                         if (isFinishing() || isDestroyed()) return;
@@ -1584,7 +1584,7 @@ public class MainActivity extends BaseActivity {
                                     return;
                                 }
                                 // Complete the Registry transaction even if the Activity has closed.
-                                repository.removeClone(item.packageName, item.userId, Boolean.TRUE.equals(removed), result -> {
+                                repository.resumeCloneCleanup(item.packageName, item.userId, result -> {
                                     if (isFinishing() || isDestroyed()) return;
                                     if (!result.isSuccess()) {
                                         Toast.makeText(MainActivity.this,
