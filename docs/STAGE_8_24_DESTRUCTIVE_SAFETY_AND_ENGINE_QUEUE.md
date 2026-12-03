@@ -180,3 +180,38 @@ The current batch confirmation starts runBatchUninstall with a five-element coun
 
 ### Acceptance
 The batch confirmation contract verifies five distinct outcome categories, sequential selected-only processing, queue-mediated exact Clone uninstall, and journal cleanup resume. No production behavior changes; PR #4 remains open and Draft; main unchanged.
+
+
+## 2026-12-03 — Spaces destructive-dialog polish contract follows journal uninstall path
+
+### Observed failure
+Push CI run 47162849816 passed the MainActivity asynchronous Spaces persistence contract after its queued uninstall helper call graph was corrected, then step 64 (scripts/test_spaces_confirmation_dialog_polish_contract.py) failed.
+
+### Current source behavior
+- The shared showConfirmationDialog helper still applies the semantic surface, text colors, RTL/LTR direction, and 48dp minimum targets to framework buttons after dialog.show().
+- showBatchUninstallDialog still loads Clone rows asynchronously, lists the selected identities, uses a multi-choice selection, ignores an empty selection, and delegates to confirmBatchUninstall.
+- confirmClearCloneData still requires an explicit warning/confirmation and submits the exact Clone's guarded Engine.clearCloneData call through EngineOperationQueue.
+- confirmUninstallClone is only the dialog boundary. Its affirmative action calls executeCloneUninstall(item); it no longer calls Engine.isCloneConfirmedAbsent, Engine.uninstallClone, or repository.removeClone directly.
+- executeCloneUninstall submits requestExactCloneUninstall(item) to EngineOperationQueue, rejects null/error/UNKNOWN/FAILED outcomes, and only accepted UNINSTALLED/ALREADY_ABSENT outcomes resume repository.resumeCloneCleanup for the exact packageName + userId.
+- requestExactCloneUninstall persists exact cleanup intent, queries Engine state for that identity, rejects UNKNOWN, handles ABSENT idempotently and otherwise dispatches Engine.uninstallClone for that exact identity. The repository independently re-verifies Engine absence and managed data-root absence before cleanup.
+- confirmBatchUninstall now initializes five distinct outcome counters: completed, UNKNOWN, Engine uninstall failure, cleanup-intent/journal failure, and profile/readback/final-registry failure. The old three-counter array is stale.
+
+### Bounded test-contract correction
+- Keep the shared dialog style assertions unchanged: show-before-style, semantic surface/text/error/accent colors, locale layout direction, and 48dp targets.
+- Keep the batch selection assertions unchanged: multi-choice rows, selected-only count, empty selection does nothing, and delegation to the final confirmation.
+- Keep all Clear Data warning, exact Clone identity, Engine queue, guarded clear operation and dispatch-only feedback assertions unchanged.
+- Replace only the outdated single-uninstall assertions:
+  1. confirmUninstallClone must identify the exact target, retain Cancel and Uninstall actions, and delegate its positive action to executeCloneUninstall(item).
+  2. executeCloneUninstall must submit to EngineOperationQueue, call requestExactCloneUninstall(item), reject error/null/UNKNOWN/FAILED and route accepted outcomes to repository.resumeCloneCleanup(item.packageName, item.userId).
+  3. requestExactCloneUninstall must persist exact cleanup intent before Engine state lookup; UNKNOWN blocks dispatch, ABSENT is idempotent, and otherwise only the exact item package/user is uninstalled.
+  4. MainActivity must not call Engine.isCloneConfirmedAbsent or legacy repository.removeClone directly; Stage 8.94 continues to own independent Engine proof and ordered cleanup checks.
+- Change the batch final confirmation counter expectation to the current five-element array {0, 0, 0, 0, 0}; preserve the separate exact selected-entry order assertions in the Spaces and cleanup contracts.
+- Replace any dialog-local direct registry-removal expectation with current journal/resume behavior; preserve the real failure feedback that the Clone record and ID remain reserved if deletion is not confirmed or cleanup is incomplete.
+- Do not move Engine or repository cleanup back into the dialog method, remove warning text, or modify production UI/Engine behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_spaces_confirmation_dialog_polish_contract.py.
+- Read back the contract and confirm shared visual styling, batch selection, Clear Data safeguards, exact single-uninstall helper call graph and five batch outcome counters remain checked.
+- Run the Spaces destructive-dialog polish contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
