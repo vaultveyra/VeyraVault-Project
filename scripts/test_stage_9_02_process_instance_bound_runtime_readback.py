@@ -235,6 +235,9 @@ for token in (
 # UI exposes PID only as historical attribution; it does not claim process liveness.
 assert "Host Worker PID:" in EDITOR
 assert "شناسه پردازه میزبان:" in EDITOR
+assert "Binding ID:" in EDITOR
+assert "شناسه اتصال:" in EDITOR
+assert "processBindingToken.substring(0, 8)" in EDITOR
 assert "Current process liveness is not proven" in EDITOR
 assert "زنده‌بودن فعلی پردازه ثابت نیست" in EDITOR
 
