@@ -91,3 +91,30 @@ No implementation is pre-approved by this specification.
 
 ## Safety
 No main-branch changes. PR #4 remains open, Draft and unmerged. No changes to CloneStore, Global settings, profile documents, runtime binding, accounts, credentials, sessions, tokens, cookies, app-private data or Engine source.
+
+
+## 2026-12-03 — Validation trigger amendment (specification before workflow change)
+
+### Reason
+The Stage 9.05 contract is wired into the build workflow after the pinned Engine workspace is prepared, but the latest feature-branch commit has no associated Actions run. The workflow currently listens for pushes only on `main`, pull requests targeting `main`, and manual `workflow_dispatch`. PR #4 must remain Draft, and the available GitHub connection does not expose a workflow-dispatch action. Therefore, a branch-scoped push trigger is required to validate this feature branch without changing PR review state or touching `main`.
+
+### Approved scope for this amendment
+- Add `feat/veyra-vault-product-foundation` to the workflow's push branch filter while retaining the existing `main` push, PR-to-`main`, and manual-dispatch triggers.
+- A push to the feature branch must run the existing read-only Stage 9.05 contract after `Prepare build workspace` and may run the existing unsigned build/audit job.
+- Do not sign artifacts for a feature-branch push. Preserve signing for manual dispatch and pushes to `main`; pull-request builds remain unsigned.
+- Do not mark PR #4 ready for review, merge it, alter its base, change `main`, or alter upstream Engine files.
+- Keep unread-count integration out of Spaces; do not modify notification listeners, permissions, runtime profiles, CloneStore, Global settings, or user/session data.
+
+### Acceptance criteria
+- Workflow push filter includes only the existing `main` plus this exact feature branch.
+- The Stage 9.05 test step remains present exactly once and after workspace preparation.
+- Feature-branch push runs the audit/build job without executing the signing job.
+- A run on the resulting head commit is inspected; test result, build result, and signing state are reported separately.
+- PR #4 remains open, Draft, and unmerged, and `main` remains unchanged.
+- If the push event does not create an Actions run, report that limitation rather than treating source checks as an executed test.
+
+### Evidence before workflow amendment
+- Corrected the stale singleton-modifier assertion in `scripts/test_stage_9_05_clone_notification_badge_audit.py`; commit `ff24c14ee4c31086f05680891ba1eb36ad9332dc`.
+- GitHub readback confirmed the corrected assertion exactly once and no stale assertion.
+- Twelve deterministic source-contract checks against the pinned Engine/app/workflow sources passed in-session. These checks are a source-readback cross-check, not execution of the Python unittest suite.
+- The Python suite and CI remain NOT RUN at this point.
