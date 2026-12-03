@@ -462,8 +462,10 @@ public final class AsyncCloneRepository implements AutoCloseable {
             return;
         }
         enqueue(() -> {
-            ProfileSettings legacy = ProfileStore.readCloneOverrideStrict(appContext, packageName, userId);
-            ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
+                ProfileSettings legacy = ProfileStore.readCloneOverrideStrict(appContext, packageName, userId);
+                ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
             return ProfileRuntimeProvider.mergeDocumentFields(legacy,
                     ProfileRuntimeProvider.mergeLegacyFields(typed, legacy));
         }, callback);
@@ -491,8 +493,9 @@ public final class AsyncCloneRepository implements AutoCloseable {
             if (snapshot.locationEnabled != null) legacy.locationEnabled = snapshot.locationEnabled;
             if (snapshot.latitude != null) legacy.latitude = snapshot.latitude;
             if (snapshot.longitude != null) legacy.longitude = snapshot.longitude;
-            if (!ProfileStore.saveCloneOverride(appContext, packageName, userId, legacy)) throw new PersistenceFailureException("Typed Clone profile is authoritative, but Legacy mirror failed");
-            return Boolean.TRUE;
+                if (!ProfileStore.saveCloneOverride(appContext, packageName, userId, legacy)) throw new PersistenceFailureException("Typed Clone profile is authoritative, but Legacy mirror failed");
+                return Boolean.TRUE;
+            }
         }, callback);
     }
 
@@ -511,8 +514,10 @@ public final class AsyncCloneRepository implements AutoCloseable {
             return;
         }
         enqueue(() -> {
-            ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
-            for (String field : LOCATION_PROFILE_FIELDS) typed.markInheritGlobal(field);
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
+                ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
+                for (String field : LOCATION_PROFILE_FIELDS) typed.markInheritGlobal(field);
             if (!ProfileDocumentStore.saveCloneDocument(appContext, packageName, userId, typed))
                 throw new PersistenceFailureException("Complete typed Clone location inheritance was not committed");
             try {
@@ -527,7 +532,8 @@ public final class AsyncCloneRepository implements AutoCloseable {
                         "Typed Clone location now inherits Global, but legacy mirror cleanup failed: "
                                 + safeMessage(mirrorFailure));
             }
-            return Boolean.TRUE;
+                return Boolean.TRUE;
+            }
         }, callback);
     }
 
@@ -560,11 +566,14 @@ public final class AsyncCloneRepository implements AutoCloseable {
             return;
         }
         enqueue(() -> {
-            if (!ProfileDocumentStore.clearCloneField(appContext, packageName, userId, field))
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
+                if (!ProfileDocumentStore.clearCloneField(appContext, packageName, userId, field))
                 throw new PersistenceFailureException("Typed Clone inheritance marker was not committed");
-            if (!ProfileStore.clearCloneOverrideField(appContext, packageName, userId, field))
-                throw new PersistenceFailureException("Clone inherits Global safely, but Legacy cleanup is incomplete");
-            return Boolean.TRUE;
+                if (!ProfileStore.clearCloneOverrideField(appContext, packageName, userId, field))
+                    throw new PersistenceFailureException("Clone inherits Global safely, but Legacy cleanup is incomplete");
+                return Boolean.TRUE;
+            }
         }, callback);
     }
 
