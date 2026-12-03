@@ -2392,3 +2392,28 @@ The first Stage 90 test correction correctly replaced the stale async release AP
 - The focused secondary-detail visual/safety contract passes at exact feature-branch HEAD.
 - Workflow proceeds past step 90 without weakening the fresh ABSENT or exact-token/FIFO guarantees.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Clone diagnostics source contract follows the exact CloneEntry data path
+
+### Observed exact-head failure
+Push run #1886 (run ID 47192046720) on feature HEAD 26761f7cc7db09f5f371bb98330d4d2c9842effe passed Settings (79), all app-lock checks (80–87), Dashboard security/Engine summary (88), Launcher/About (89), and advanced through the corrected Pending Reservations same-FIFO release assertions in step 90. It then failed on the stale assertion requiring both `clone.packageName` and `clone.userId` to appear directly inside AppCompatibilityDiagnosticsActivity.
+
+### Current production behavior
+- AppCompatibilityDiagnosticsActivity selects one exact `CloneStore.CloneEntry` from the strict repository snapshot and passes that same object to `createSnapshot(CloneStore.CloneEntry clone)`.
+- The activity submits `CompatibilityManager.formatCloneReport(getApplicationContext(), clone)` to EngineOperationQueue; it does not reconstruct or partially copy the identity.
+- CompatibilityManager.formatCloneReport passes the same object to `collectClone(context, clone)`.
+- CompatibilityManager.collectClone validates the exact packageName and userId, then queries `Engine.getCloneInstallState(clone.packageName, clone.userId)`, GMS by the same `clone.userId`, and host package metadata by `clone.packageName`.
+- Therefore the screen does preserve the exact Clone identity; the identity fields are correctly consumed in the report/core layer rather than redundantly referenced in the Activity.
+
+### Bounded test correction
+- Add the existing CompatibilityManager source as a read-only input to the secondary-detail source contract.
+- Replace the direct Activity-field assertion with the complete identity-propagation chain: `createSnapshot(CloneEntry clone)`, report formatting with that same clone, `collectClone(context, clone)`, Engine package/user query, GMS user query, and PackageManager package query.
+- Preserve all current Activity selection, async queue, Share Intent, redaction, no-account-data, no-Clone-mutation, and report-limitation checks.
+- Do not change AppCompatibilityDiagnosticsActivity, CompatibilityManager, CloneStore, Engine, Clone identity, profile metadata, account/session data, or any app data.
+
+### Acceptance
+- The focused secondary-detail source contract validates exact Clone identity end-to-end through the same CloneEntry object.
+- The workflow proceeds beyond step 90 to the subsequent secondary-page/UI checks and ultimately Workspace/Stage 9.05.
+- No user/session/account data is read, written or exported by this source-only contract correction.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
