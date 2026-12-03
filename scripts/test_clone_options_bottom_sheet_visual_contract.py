@@ -129,7 +129,22 @@ require("test_clone_options_bottom_sheet_visual_contract.py" in WORKFLOW,
         "bottom sheet contract must be wired into build-and-audit workflow")
 require("NotificationListenerService" not in MAIN,
         "visual refinement must not add notification-listener access")
-require("CloneStore" not in method or "save" not in method.lower(),
-        "bottom sheet rendering must not mutate CloneStore")
+# Read-only CloneStore lifecycle/metadata access is allowed during rendering. Direct
+# registry, reservation and cleanup mutation APIs are not allowed in this method.
+for mutator in (
+    "CloneStore.saveAll(",
+    "CloneStore.upsertClone(",
+    "CloneStore.removeClone(",
+    "CloneStore.requestCloneCleanup(",
+    "CloneStore.finalizeCloneCleanup(",
+    "CloneStore.commitReservedClone(",
+):
+    require(mutator not in method,
+            "bottom sheet rendering must not invoke CloneStore mutator: " + mutator)
+
+require("CloneStore.CleanupStage" in method and "getCloneCleanupStage(item)" in method,
+        "sheet may inspect the exact Clone cleanup stage without mutating it")
+require("CloneStore.requireCloneOperational(getApplicationContext()," in method,
+        "queued Stop action must retain its exact Clone operational guard")
 
 print("PASS: Clone Options semantic groups, responsive layout, localization and callback preservation")
