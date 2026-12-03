@@ -82,9 +82,19 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                     if (raw == null) throw new IllegalArgumentException("INVALID_STATUS:" + key);
                     statuses.put(key, ProfileFieldRegistry.ApplyStatus.valueOf(raw));
                 }
-                boolean saved = ProfileRuntimeStatusStore.record(context, packageName, userId,
-                        extras.getLong("revision", -1L), profileFingerprint,
-                        extras.getString("processName"), statuses);
+                boolean saved;
+                synchronized (CloneStore.class) {
+                    try {
+                        CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId);
+                    } catch (Exception cleanupInProgress) {
+                        response.putBoolean("ok", false);
+                        response.putString("error", "CLONE_CLEANUP_IN_PROGRESS");
+                        return response;
+                    }
+                    saved = ProfileRuntimeStatusStore.record(context, packageName, userId,
+                            extras.getLong("revision", -1L), profileFingerprint,
+                            extras.getString("processName"), statuses);
+                }
                 response.putBoolean("ok", saved);
                 if (!saved) response.putString("error", "STALE_OR_INVALID_STATUS");
                 else response.putLong("revision", ProfileDocumentStore.readRevisionStrict(context));
