@@ -44,7 +44,7 @@ launch = method_body(
     LAUNCH,
     "public void launchClone(String packageName, int userId, Callback callback)",
 )
-journal_check = launch.index("CloneStore.getCloneCleanup(appContext, packageName, userId)")
+journal_check = launch.index("CloneStore.requireCloneOperational(appContext, packageName, userId)")
 engine_launch = launch.index("Engine.launchCloneDetailed(appContext, target)")
 assert journal_check < engine_launch
 assert '"CLONE_CLEANUP_IN_PROGRESS"' in launch
