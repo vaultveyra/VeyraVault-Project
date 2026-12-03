@@ -7,6 +7,7 @@ import android.util.Log;
 import com.veyravault.space.core.AsyncLocationHookRepository;
 import com.veyravault.space.core.AppearanceManager;
 import com.veyravault.space.core.Engine;
+import com.veyravault.space.core.CloneStore;
 import com.veyravault.space.core.HostCpuCompatibility;
 import com.veyravault.space.core.NativeAbiPolicy;
 import com.veyravault.space.core.LocaleHelper;
@@ -50,6 +51,16 @@ public class VaultApp extends Application {
         if (ProcessUtils.isMainProcess(this)) {
             // App-lock lifecycle belongs only to the main host process, never clone processes.
             AppLockLifecycleController.initialize(this);
+            try {
+                int recoveredCleanupCompletions = CloneStore.recoverRetiredCloneCleanupCompletions(this);
+                if (recoveredCleanupCompletions > 0) {
+                    Log.i(TAG, "Recovered " + recoveredCleanupCompletions
+                            + " already-retired Clone cleanup completion(s)");
+                }
+            } catch (Exception recoveryFailure) {
+                // Preserve uncertain journal state; earlier stages need an explicit Engine absence check.
+                Log.w(TAG, "Retired Clone cleanup completion recovery deferred: " + recoveryFailure);
+            }
             ProfileStore.migrateLegacyLocationSettings(this);
             AsyncLocationHookRepository.getInstance(this).syncAllCloneLocationHooks((summary, error) -> {
                 if (error != null) {
