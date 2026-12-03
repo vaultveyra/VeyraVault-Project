@@ -94,15 +94,54 @@ query = method_body("private static Boolean queryInstalledAsUser(")
 assert "return null;" in query
 assert "result instanceof Boolean ? (Boolean) result : null" in query
 assert "Boolean.FALSE.equals(queryInstalledAsUser" in uninstall
-single_start = main_ui.index("private void confirmUninstallClone(")
+single_dialog_start = main_ui.index("private void confirmUninstallClone(")
+single_dialog_end = main_ui.index("private void confirmBatchUninstall(", single_dialog_start)
+single_dialog = main_ui[single_dialog_start:single_dialog_end]
+assert "executeCloneUninstall(item)" in single_dialog
+
+single_start = main_ui.index("private void executeCloneUninstall(")
 single_end = main_ui.index("private void confirmBatchUninstall(", single_start)
 single = main_ui[single_start:single_end]
 assert "EngineOperationQueue.submit(" in single
-assert "Engine.uninstallClone(item.packageName, item.userId)" in single
-assert "repository.removeClone(item.packageName, item.userId" in single
-assert single.index("EngineOperationQueue.submit(") < single.index("Engine.uninstallClone(item.packageName, item.userId)") < single.index("repository.removeClone(item.packageName, item.userId")
-assert "EngineOperationQueue.submit(" in main_ui
-print("Clone uninstall requires explicit Engine absence verification and executes off the UI thread: PASS")
+assert "() -> requestExactCloneUninstall(item)" in single
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in single
+assert "CloneUninstallDispatch.ENGINE_FAILED" in single
+assert "return;" in single.split("if (engineFailure != null || dispatch == null", 1)[1].split(
+    "repository.resumeCloneCleanup", 1
+)[0]
+assert "repository.resumeCloneCleanup(item.packageName, item.userId, result ->" in single
+assert single.index("requestExactCloneUninstall(item)") < single.index(
+    "repository.resumeCloneCleanup(item.packageName, item.userId, result ->"
+)
+
+batch_start = main_ui.index("private void runBatchUninstall(")
+batch_end = main_ui.index("private CloneUninstallDispatch requestExactCloneUninstall(", batch_start)
+batch = main_ui[batch_start:batch_end]
+assert "EngineOperationQueue.submit(" in batch
+assert "() -> requestExactCloneUninstall(entry)" in batch
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in batch
+assert "CloneUninstallDispatch.ENGINE_FAILED" in batch
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId, result ->" in batch
+assert batch.index("requestExactCloneUninstall(entry)") < batch.index(
+    "repository.resumeCloneCleanup(entry.packageName, entry.userId, result ->"
+)
+
+request_uninstall = main_ui.split("private CloneUninstallDispatch requestExactCloneUninstall(", 1)[1].split(
+    "private String formatCloneTargetIdentity", 1
+)[0]
+assert "CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId)" in request_uninstall
+assert "Engine.getCloneInstallState(item.packageName, item.userId)" in request_uninstall
+assert "if (state == Engine.CloneInstallState.UNKNOWN)" in request_uninstall
+assert "return CloneUninstallDispatch.ENGINE_UNKNOWN;" in request_uninstall
+assert "if (state == Engine.CloneInstallState.ABSENT)" in request_uninstall
+assert "return CloneUninstallDispatch.ALREADY_ABSENT;" in request_uninstall
+assert "Engine.uninstallClone(item.packageName, item.userId)" in request_uninstall
+assert "CloneUninstallDispatch.UNINSTALLED" in request_uninstall
+
+assert "Boolean.FALSE.equals(queryInstalledAsUser(pkg, userId))" in uninstall
+assert "areCloneDataDirectoriesAbsent(pkg, userId)" in uninstall
+assert "return false;" in uninstall
+print("Single and batch Clone uninstall use exact queued dispatch and verified cleanup resume: PASS")
 
 settings = Path("app/src/main/java/com/veyravault/space/ui/SettingsHubActivity.java").read_text(encoding="utf-8")
 assert "Backup & Restore" in settings
