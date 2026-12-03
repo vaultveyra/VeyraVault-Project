@@ -180,6 +180,13 @@ public final class ProfileRuntimeStatusStore {
                         processBindingToken,
                         Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
             }
+            // A new bind for this PID (or Provider process restart) invalidates the old readback.
+            if (!ProfileRuntimeBindingRegistry.matches(processId, packageName, userId,
+                    processName, processBindingToken)) {
+                return new Snapshot(true, false, revision, updatedAt, processName, processId,
+                        processBindingToken,
+                        Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
+            }
             // The document revision is global across Global and every Clone. This status only
             // certifies the effective process-scoped Locale/Time Zone values, so an unrelated
             // edit must not invalidate this Clone's readback. Reject impossible future revisions;
