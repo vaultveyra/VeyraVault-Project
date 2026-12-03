@@ -7,6 +7,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -17,6 +18,7 @@ public class ProfileRuntimeBindingRegistryInstrumentationTest {
     private static final String TOKEN_ONE = "00000000-0000-0000-0000-000000000001";
     private static final String TOKEN_TWO = "00000000-0000-0000-0000-000000000002";
     private static final String TOKEN_THREE = "00000000-0000-0000-0000-000000000003";
+    private static final String TOKEN_FOUR = "00000000-0000-0000-0000-000000000004";
 
     @Before
     public void clearRegistryBeforeTest() {
@@ -108,6 +110,56 @@ public class ProfileRuntimeBindingRegistryInstrumentationTest {
                 alphaPid, PROCESS_ALPHA, 11, PROCESS_ALPHA, TOKEN_ONE));
         assertTrue(ProfileRuntimeBindingRegistry.matchesLatestForClone(
                 betaPid, PROCESS_BETA, 11, PROCESS_BETA, TOKEN_TWO));
+    }
+
+    @Test
+    public void retiringCloneEvictsEveryTargetPidAndPreservesBothCompositeSiblingForms() {
+        int targetPidOne = 31101;
+        int targetPidTwo = 31102;
+        int samePackageOtherUserPid = 31103;
+        int otherPackageSameUserPid = 31104;
+
+        assertTrue(ProfileRuntimeBindingRegistry.begin(
+                targetPidOne, PROCESS_ALPHA, 12, PROCESS_ALPHA, TOKEN_ONE));
+        assertTrue(ProfileRuntimeBindingRegistry.begin(
+                targetPidTwo, PROCESS_ALPHA, 12, PROCESS_ALPHA + ":remote", TOKEN_TWO));
+        assertTrue(ProfileRuntimeBindingRegistry.begin(
+                samePackageOtherUserPid, PROCESS_ALPHA, 13, PROCESS_ALPHA, TOKEN_THREE));
+        assertTrue(ProfileRuntimeBindingRegistry.begin(
+                otherPackageSameUserPid, PROCESS_BETA, 12, PROCESS_BETA, TOKEN_FOUR));
+
+        assertTrue(ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                targetPidTwo, PROCESS_ALPHA, 12, PROCESS_ALPHA + ":remote", TOKEN_TWO));
+        assertFalse("The older target PID must not be promoted before retirement",
+                ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                        targetPidOne, PROCESS_ALPHA, 12, PROCESS_ALPHA, TOKEN_ONE));
+
+        assertEquals("All target Worker PIDs must be retired", 2,
+                ProfileRuntimeBindingRegistry.retireClone(PROCESS_ALPHA, 12));
+        assertFalse(ProfileRuntimeBindingRegistry.matches(
+                targetPidOne, PROCESS_ALPHA, 12, PROCESS_ALPHA, TOKEN_ONE));
+        assertFalse(ProfileRuntimeBindingRegistry.matches(
+                targetPidTwo, PROCESS_ALPHA, 12, PROCESS_ALPHA + ":remote", TOKEN_TWO));
+        assertFalse(ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                targetPidOne, PROCESS_ALPHA, 12, PROCESS_ALPHA, TOKEN_ONE));
+        assertFalse(ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                targetPidTwo, PROCESS_ALPHA, 12, PROCESS_ALPHA + ":remote", TOKEN_TWO));
+
+        assertTrue("Same-package/different-user sibling must remain active",
+                ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                        samePackageOtherUserPid, PROCESS_ALPHA, 13, PROCESS_ALPHA, TOKEN_THREE));
+        assertTrue("Different-package/same-user sibling must remain active",
+                ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                        otherPackageSameUserPid, PROCESS_BETA, 12, PROCESS_BETA, TOKEN_FOUR));
+
+        assertEquals("Repeated retirement is idempotent", 0,
+                ProfileRuntimeBindingRegistry.retireClone(PROCESS_ALPHA, 12));
+        assertTrue("Repeated retirement must not mutate same-package sibling",
+                ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                        samePackageOtherUserPid, PROCESS_ALPHA, 13, PROCESS_ALPHA, TOKEN_THREE));
+        assertTrue("Repeated retirement must not mutate other-package sibling",
+                ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                        otherPackageSameUserPid, PROCESS_BETA, 12, PROCESS_BETA, TOKEN_FOUR));
     }
 
     @Test
