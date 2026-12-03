@@ -2039,3 +2039,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Stage commits: spec `c5a594973e5f1a5346f5cbd1b6c25d21586f3b24`; Registry `b8f649102e5a065b146e79092b064cbbc5a6aa9f`; CloneStore `9113fae65191f2939e1f2356b6d45f22301b7974`; registry tests `e48151dee23a9d9820075b2360d1cecc3b2bf3a5`; cleanup instrumentation `8d67ec650e8dfcdd8d5ed63bbe3eced5387a8873` / finally restoration `ea9d9bfb0a0ad45e25dc5a19bde5ad0bc1529210`; source contract `ba9dd2054b5ccfab409533d99265389928a2d79b` / wording alignment `924dcec10e4c76bb4daf6d0db3c1d24d571701d2`; workflow `280edd6a261ecfb6ab8e8f0703bd6f0bfe91f9c8`; implementation evidence `55ad8f7bbdfe21035849cb864d778b31b62710fd`.
 - GitHub readback and in-session source assertions passed for the changed source, tests, contract, workflow, and documentation. The Python contract has NOT been executed; Android instrumentation, compilation, Gradle build, CI, APK, emulator, and physical-device validation are NOT verified.
 - Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
+
+
+### Stage 9.05 — Clone notification badge feasibility and lifecycle audit (SPEC FIRST)
+
+- Reviewed the existing Spaces tile implementation: top-right Space-number badge is already present; the bottom-right passive per-Clone configured-profile marker is already present and is not a GPS status. Its current icon is device-themed. MainActivity explicitly avoids inventing an unread count because the Engine does not expose an exact per-Clone unread-message API.
+- Read back the pinned Engine notification implementation at immutable source commit 89b59836c66f173756a4ae258cf379a957649820.
+- Verified that BNotificationManagerService stores a process-local Set<Integer> of generated notification IDs per package/user; enqueue adds IDs, app-side cancel removes IDs, and package cleanup cancels the set. The integer ID is derived from (packageName + userId + notificationId).hashCode(); the notification tag is omitted.
+- This is not a semantic unread-message count: Java hash collisions and tag omission can conflate notifications; system-shade dismissal is not shown to update the set; process restart loses this in-memory inventory; notification presence/absence does not prove message read/unread state.
+- Added spec first: docs/STAGE_9_05_CLONE_NOTIFICATION_BADGE_FEASIBILITY_AUDIT.md (spec commit 656bf7d945a82bb29ad495db37f3c8e8ac963f64).
+- Scope is strictly read-only synthetic lifecycle/collision tests and a source contract. No real notifications, Clone records, accounts, sessions, credentials, or app-private data may be touched.
+- Do not integrate unread counters into Spaces, add NotificationListenerService/notification access, alter Engine source, or change the existing top-right/bottom-right markers until a separate reviewed design proves identity, lifecycle, dismissal, restart and unread semantics.
+- Status: SPECIFICATION_ADDED_AND_READ_BACK_PENDING; IMPLEMENTATION_NOT_STARTED; NO_TESTS_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
