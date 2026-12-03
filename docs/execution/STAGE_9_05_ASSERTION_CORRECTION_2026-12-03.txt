@@ -1,0 +1,53 @@
+VEYRAVAULT — STAGE 9.05 TEST ASSERTION CORRECTION
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+Baseline branch commit: 97bc171115071924088a780734b6942f286a8282
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+
+STATUS: SPEC_RECORDED
+
+1. REQUIREMENT
+Correct only the stale source-contract assertion in scripts/test_stage_9_05_clone_notification_badge_audit.py that checks the declaration order of BNotificationManagerService.sService.
+
+2. VERIFIED ROOT CAUSE
+The immutable pinned Engine source ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 declares:
+  private final static BNotificationManagerService sService = new BNotificationManagerService();
+The test currently expects:
+  private static final BNotificationManagerService sService
+This is an assertion mismatch, not an Engine defect. Java permits the observed modifier order; do not edit or fork the pinned Engine source.
+
+3. EXACT FILE SCOPE
+Implementation change:
+  scripts/test_stage_9_05_clone_notification_badge_audit.py
+Evidence update after implementation:
+  docs/execution/VEYRAVAULT_BEAUTIFICATION_ROADMAP_2026-12-01.txt
+No other source, workflow, manifest, app UI, or Engine file may be changed for this correction.
+
+4. CONSTRAINTS
+- Keep the Stage 9.05 audit read-only and synthetic.
+- Preserve all ten test methods and every unrelated assertion.
+- Do not connect any notification counter to Spaces.
+- Do not change MainActivity, notification lifecycle, notification permissions, Clone data, profiles, sessions, accounts, credentials, or app-private data.
+- Do not modify the pinned upstream Engine.
+- Do not modify main; work only on feat/veyra-vault-product-foundation.
+- Keep PR #4 open, Draft, and unmerged.
+- Do not dispatch CI or claim runtime/build verification; CI access remains deferred until the user regains website access.
+
+5. ACCEPTANCE CRITERIA
+- The assertion matches the exact declaration in the pinned Engine source.
+- A diff confirms only the single stale assertion changed in the test file.
+- The corrected test file is fetched back from GitHub and checked.
+- The Python contract is executed only if a trustworthy local checkout/workspace is available; otherwise report it as NOT RUN.
+- Roadmap records the exact implementation commit and readback result without upgrading test/CI status beyond evidence.
+
+6. ROLLBACK
+Revert only the assertion correction commit on the feature branch if it causes a regression. Do not rewrite history or force-push.
+
+7. EXECUTION ORDER
+A. Commit this specification first.
+B. Fetch this exact specification from GitHub and verify its content.
+C. Change only the stale assertion.
+D. Fetch the changed test file and verify the exact diff and all ten test methods remain.
+E. Update the roadmap evidence and fetch it back.
+F. Report each verification boundary separately.
