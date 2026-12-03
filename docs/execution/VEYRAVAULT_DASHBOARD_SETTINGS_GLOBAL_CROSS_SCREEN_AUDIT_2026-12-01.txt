@@ -95,3 +95,30 @@ Verification
 - Run the Settings/detail visual system contract in the feature-branch Push workflow.
 - No Clone, account, credential, session, network or Engine runtime state is accessed or changed.
 - PR #4 remains open, Draft, and unmerged; main remains unchanged.
+
+
+
+2026-12-03 FOLLOW-UP — About action styling wrapper and source binding
+
+Observed CI result
+- Push run #1860 passed the Settings Hub, Global Environment, Security Settings and Permissions sections of scripts/test_settings_detail_visual_system_contract.py.
+- The script then failed at its final shared action-role tuple with NameError: about is not defined.
+
+Source/test comparison
+- AboutActivity.java was not loaded into a variable by the test at the top of the file.
+- AboutActivity routes its diagnostics, Telegram and email buttons through the private helper styleAboutAction(button).
+- styleAboutAction delegates to BaseActivity.styleVeyraSecondaryAction(button).
+- The old tuple referenced an undefined variable about and also expected the BaseActivity method to be called directly from the About source, which is not the current encapsulation.
+
+Bounded test correction
+- Load AboutActivity.java into a named about variable next to the other screen source bindings.
+- Replace the direct styleVeyraSecondaryAction tuple marker with an actual caller marker, such as styleAboutAction(telegram), in AboutActivity.
+- Add a scoped helper check proving styleAboutAction(Button button) delegates to styleVeyraSecondaryAction(button).
+- Keep all About route/feature-disclosure assertions and the cross-screen semantic action-role checks unchanged.
+- Do not change AboutActivity or BaseActivity production code.
+
+Verification
+- Re-read AboutActivity.java and the updated test after the change.
+- Run the Settings/detail visual system contract in the feature-branch Push workflow.
+- No Clone, account, credential, session, network or Engine runtime state is accessed or changed.
+- PR #4 remains open, Draft, and unmerged; main remains unchanged.
