@@ -1297,6 +1297,103 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
 
+    @Test public void concurrentDuplicateCleanupRequestsAreSerializedAndRemainCloneScoped()
+            throws Exception {
+        String targetPackage = "com.example.concurrentcleanup";
+        int targetUser = 7;
+        String siblingPackage = targetPackage;
+        int siblingUser = 8;
+        String neighborPackage = "com.example.concurrentneighbor";
+
+        TestCloneStoreFixtures.seedClones(context,
+                cloneEntry(targetPackage, targetUser),
+                cloneEntry(siblingPackage, siblingUser),
+                cloneEntry(neighborPackage, targetUser));
+
+        ProfileDocument global = new ProfileDocument();
+        assertTrue(global.put("localeTag", "en-US"));
+        assertTrue(ProfileDocumentStore.saveGlobalDocument(context, global));
+        ProfileDocument target = new ProfileDocument();
+        assertTrue(target.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, targetPackage, targetUser, target));
+        ProfileDocument sibling = new ProfileDocument();
+        assertTrue(sibling.put("localeTag", "de-DE"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, siblingPackage, siblingUser, sibling));
+        ProfileDocument neighbor = new ProfileDocument();
+        assertTrue(neighbor.put("localeTag", "ja-JP"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, neighborPackage, targetUser, neighbor));
+
+        AsyncCloneRepository firstRepository = new AsyncCloneRepository(context);
+        AsyncCloneRepository secondRepository = new AsyncCloneRepository(context);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        CountDownLatch completed = new CountDownLatch(2);
+        AtomicReference<AsyncCloneRepository.Result<Boolean>> firstResult = new AtomicReference<>();
+        AtomicReference<AsyncCloneRepository.Result<Boolean>> secondResult = new AtomicReference<>();
+        AtomicReference<Throwable> launchFailure = new AtomicReference<>();
+
+        Thread firstRequest = new Thread(() -> {
+            ready.countDown();
+            try {
+                start.await();
+                firstRepository.removeClone(targetPackage, targetUser, true, result -> {
+                    firstResult.set(result);
+                    completed.countDown();
+                });
+            } catch (Throwable failure) {
+                launchFailure.compareAndSet(null, failure);
+                completed.countDown();
+            }
+        }, "cleanup-request-one");
+        Thread secondRequest = new Thread(() -> {
+            ready.countDown();
+            try {
+                start.await();
+                secondRepository.removeClone(targetPackage, targetUser, true, result -> {
+                    secondResult.set(result);
+                    completed.countDown();
+                });
+            } catch (Throwable failure) {
+                launchFailure.compareAndSet(null, failure);
+                completed.countDown();
+            }
+        }, "cleanup-request-two");
+
+        try {
+            firstRequest.start();
+            secondRequest.start();
+            assertTrue("Both duplicate requests must reach the start gate",
+                    ready.await(10, TimeUnit.SECONDS));
+            start.countDown();
+            assertTrue("Both duplicate cleanup callbacks must finish",
+                    completed.await(20, TimeUnit.SECONDS));
+            assertNull("Request submission must not throw", launchFailure.get());
+            assertNotNull(firstResult.get());
+            assertNotNull(secondResult.get());
+            assertTrue("First duplicate request must complete successfully", firstResult.get().isSuccess());
+            assertTrue("Second duplicate request must observe the same completed cleanup",
+                    secondResult.get().isSuccess());
+            assertEquals(Boolean.TRUE, firstResult.get().getValue());
+            assertEquals(Boolean.TRUE, secondResult.get().getValue());
+
+            assertNull(CloneStore.getClone(context, targetPackage, targetUser));
+            assertNotNull(CloneStore.getClone(context, siblingPackage, siblingUser));
+            assertNotNull(CloneStore.getClone(context, neighborPackage, targetUser));
+            assertEquals(CloneStore.CleanupStage.COMPLETE,
+                    CloneStore.getCloneCleanup(context, targetPackage, targetUser).getStage());
+            assertEquals("en-US", ProfileDocumentStore.readGlobalStrict(context).get("localeTag"));
+            assertEquals("de-DE", ProfileDocumentStore.readCloneStrict(
+                    context, siblingPackage, siblingUser).get("localeTag"));
+            assertEquals("ja-JP", ProfileDocumentStore.readCloneStrict(
+                    context, neighborPackage, targetUser).get("localeTag"));
+        } finally {
+            start.countDown();
+            firstRepository.close();
+            secondRepository.close();
+        }
+    }
+
+
     @Test public void removeCloneCleansExactTypedLegacyAndReadbackDataBeforeRegistryRelease()
             throws Exception {
         String targetPackage = "com.example.cleanup";
