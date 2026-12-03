@@ -2199,3 +2199,24 @@ After the shared header, null-safe metadata and card renderer source boundaries 
 
 ### Acceptance
 Premium Spaces contract validates strict reads + staged batched render + generation-safe atomic view replacement + last-known UI preservation. PR #4 remains open and Draft; main unchanged.
+
+
+## 2026-12-03 — Settings detail visual contract: read-only permission row interaction assertion
+
+### Observed exact-head failure
+Push run #1868 (run ID 47189173278) on feature HEAD e30444aa4ea384a714f05f6b32e4c8aa34428eb7 passed Stages 8.96/8.97, 9.00–9.04 and all source-contract checks through Dashboard date formatting, appearance/quick-lock and bilingual resources. It failed at workflow step 79, `scripts/test_settings_detail_visual_system_contract.py`, on the assertion `assert "row.setEnabled(false);" in permissions`.
+
+### Current production behavior
+The exact current `PermissionsActivity` constructs each read-only permission row with `row.setClickable(false);` and `row.setFocusable(true);`, plus an accessibility description. It does not call `row.setEnabled(false);`. The visual state is presented by a non-interactive TextView chip through `stylePermissionStateChip`. Disabling the entire row is not required for read-only behavior and would incorrectly gray/disable its child text and state chip. The source also confirms the screen performs PackageManager reads or exact-Clone saved-metadata reads only; it has no permission mutation route.
+
+### Bounded correction approved
+- Change only the stale source-contract assertion to require `row.setClickable(false);` and preserve `row.setFocusable(true);`, accessibility importance and content description checks.
+- Assert that the read-only row does not install an `OnClickListener` or `OnLongClickListener` and that the status chip remains a passive TextView styled by `stylePermissionStateChip`.
+- Preserve exact Clone identity validation, host-vs-Clone source separation, PackageManager read-only semantics, saved-denied metadata, async generation guard, bilingual copy, all Security/Global/Location/Spaces/Dashboard contracts and all semantic action-role checks.
+- Do not change production `PermissionsActivity`, permission state, Android grants, Clone metadata, app data, or any UI interaction behavior.
+
+### Acceptance
+- The corrected Settings/detail visual source contract passes at exact feature-branch HEAD.
+- All preceding contracts remain passing; later contracts including Stage 9.05 proceed.
+- PR #4 remains open, Draft and unmerged; `main` remains untouched.
+- Report CI, build, emulator, APK and signing outcomes separately; no physical-device claim without device evidence.
