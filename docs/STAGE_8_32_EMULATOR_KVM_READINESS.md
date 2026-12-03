@@ -30,3 +30,10 @@ A new contract test verifies that KVM preparation precedes all three emulator st
 ## Scope
 
 Only CI workflow orchestration, emulator readiness checks, a static contract test, and documentation change. App runtime code, the pinned Engine source, CloneStore, user Clone data, accounts, credentials, and sessions are untouched. No PR merge or main-branch modification is performed.
+
+
+## 2026-12-03 — Temporary Stage 9.05 validation exception
+
+Stage 8.32 originally avoids duplicate feature-branch Push and Pull Request workflows by validating feature commits through the PR event and reserving push builds for `main`. PR #4 is required to remain Draft while Stage 9.05 and its existing regression gates are validated, and the available GitHub connection cannot dispatch `workflow_dispatch`. A temporary exception therefore adds only `feat/veyra-vault-product-foundation` to the push branch allowlist while retaining PR-to-`main`.
+
+This exception is valid only while PR #4 remains Draft. The updated contract must assert exactly two push branches (`main` and `feat/veyra-vault-product-foundation`), exactly one PR base (`main`), and no other branch entries. Feature-branch push runs remain unsigned. After the full feature-branch workflow succeeds, remove the feature branch from the push allowlist and restore the original main-only push policy before any PR ready-for-review transition. No PR state or main branch change is authorized by this amendment.
