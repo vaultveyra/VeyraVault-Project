@@ -20,6 +20,7 @@ dashboard_ui = (ui / "DashboardActivity.java").read_text(encoding="utf-8")
 launcher_ui = (ui / "AppIconNameActivity.java").read_text(encoding="utf-8")
 profile_editor_ui = (ui / "ProfileDocumentEditorActivity.java").read_text(encoding="utf-8")
 vpn_ui = (ui / "VpnStatusActivity.java").read_text(encoding="utf-8")
+about = (ui / "AboutActivity.java").read_text(encoding="utf-8")
 
 # Shared detail shell reuses real language/lock authorities and only finishes the current detail page.
 for marker in (
@@ -591,7 +592,7 @@ for source, marker in (
     (app_diag, "styleVeyraSecondaryAction(item);"),
     (identity, "styleVeyraSecondaryAction(refresh);"),
     (app_diag, "styleVeyraSecondaryAction(cloneDiagnostics);"),
-    (about, "styleVeyraSecondaryAction(button);"),
+    (about, "styleAboutAction(telegram);"),
     (launcher, "selected.setButtonTintList(veyraSelectionTint());"),
     (permissions, "row.setButtonTintList(veyraSelectionTint());"),
     (location, "styleVeyraPrimaryAction(saveButton);"),
@@ -621,6 +622,11 @@ for source, forbidden in (
 assert 'fa ? "انتخاب سریع شهر / مختصات" : "Quick Cities / Coordinates"' in location
 assert 'String.format("%.4f, %.4f", selectedLat, selectedLng)' in location
 assert 'fa ? "پروفایل ذخیره‌شده: " : "Saved profile: "' in main
+assert "private void styleAboutAction(Button button)" in about
+assert "styleVeyraSecondaryAction(button);" in about
+assert "styleAboutAction(diagnostics);" in about
+assert "styleAboutAction(telegram);" in about
+assert "styleAboutAction(email);" in about
 print("PASS: security card headings use bundled vector icons; Spaces and Location metadata labels remain clean and behavior-preserving.")
 
 
