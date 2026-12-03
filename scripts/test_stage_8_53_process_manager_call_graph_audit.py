@@ -209,12 +209,66 @@ PROCESS_FIXTURE = """class BProcessManagerService {
         return null;
     }
 
+    private static boolean isSafeProcDirectory(File root, File directory) {
+        if (root == null || directory == null) return false;
+        try {
+            if (FileUtils.isSymlink(root)) return false;
+            File canonicalRoot = root.getCanonicalFile();
+            File canonicalDirectory = directory.getCanonicalFile();
+            if (!canonicalRoot.isDirectory() || !canonicalRoot.canRead()) return false;
+            String rootPrefix = canonicalRoot.getPath() + File.separator;
+            if (!canonicalDirectory.getPath().startsWith(rootPrefix)) return false;
+            if (FileUtils.isSymlink(directory)) return false;
+
+            File ancestor = directory.getParentFile();
+            while (ancestor != null) {
+                File canonicalAncestor = ancestor.getCanonicalFile();
+                if (FileUtils.isSymlink(ancestor)) return false;
+                if (canonicalAncestor.equals(canonicalRoot)) return true;
+                if (canonicalAncestor.exists()
+                        && (!canonicalAncestor.isDirectory() || !canonicalAncestor.canRead())) {
+                    return false;
+                }
+                ancestor = ancestor.getParentFile();
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+        return false;
+    }
+
     private static void createProc(ProcessRecord record) {
-        File cmdline = new File(BEnvironment.getProcDir(record.bpid), "cmdline");
+        File root = BEnvironment.getVirtualRoot();
+        File procDirectory = BEnvironment.getProcDir(record.bpid);
+        File cmdline = new File(procDirectory, "cmdline");
+        if (!isSafeProcDirectory(root, cmdline)) {
+            return;
+        }
         FileUtils.writeToFile(record.processName.getBytes(), cmdline);
     }
+
     private static void removeProc(ProcessRecord record) {
-        FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));
+        File root = BEnvironment.getVirtualRoot();
+        File procDirectory = BEnvironment.getProcDir(record.bpid);
+        if (!isSafeProcDirectory(root, procDirectory)) {
+            return;
+        }
+        FileUtils.deleteDir(procDirectory);
+        if (procDirectory.exists()) {
+            return;
+        }
+    }
+
+    public void systemReady() {
+        File root = BEnvironment.getVirtualRoot();
+        File procDirectory = BEnvironment.getProcDir();
+        if (!isSafeProcDirectory(root, procDirectory)) {
+            return;
+        }
+        FileUtils.deleteDir(procDirectory);
+        if (procDirectory.exists()) {
+            return;
+        }
     }
     public static int getPid(Context context, String processName) {
         ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
@@ -525,6 +579,44 @@ class ProcessManagerCallGraphAuditTests(unittest.TestCase):
         )
         self.write(PROCESS_PATH, changed)
         with self.assertRaisesRegex(RuntimeError, "external/Binder/process boundary"):
+            self.audit()
+
+
+    def test_per_process_proc_delete_cannot_bypass_path_guard(self):
+        changed = self.read(PROCESS_PATH).replace(
+            "if (!isSafeProcDirectory(root, procDirectory)) {\n"
+            "            return;\n"
+            "        }",
+            "if (true) {\n            return;\n        }",
+            1,
+        )
+        self.assertNotEqual(changed, self.read(PROCESS_PATH))
+        self.write(PROCESS_PATH, changed)
+        with self.assertRaises(RuntimeError):
+            self.audit()
+
+    def test_system_ready_proc_root_delete_requires_path_guard(self):
+        changed = self.read(PROCESS_PATH).replace(
+            "if (!isSafeProcDirectory(root, procDirectory)) {\n"
+            "            return;\n"
+            "        }",
+            "if (true) {\n            return;\n        }",
+            2,
+        )
+        self.assertNotEqual(changed, self.read(PROCESS_PATH))
+        self.write(PROCESS_PATH, changed)
+        with self.assertRaises(RuntimeError):
+            self.audit()
+
+    def test_ancestor_symlink_rejection_is_required(self):
+        changed = self.read(PROCESS_PATH).replace(
+            "if (FileUtils.isSymlink(ancestor)) return false;",
+            "if (ancestor == null) return false;",
+            1,
+        )
+        self.assertNotEqual(changed, self.read(PROCESS_PATH))
+        self.write(PROCESS_PATH, changed)
+        with self.assertRaisesRegex(RuntimeError, "canonical containment and symlink guard"):
             self.audit()
 
 
