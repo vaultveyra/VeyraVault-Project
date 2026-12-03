@@ -72,24 +72,37 @@ operational = method_body(
 assert "readCleanupJournalStrict(c).containsKey(identity)" in operational
 assert "readRetiredIdentitiesStrict(c).contains(identity)" in operational
 
-single_start = MAIN.index("private void confirmUninstallClone(")
-single_end = MAIN.index("private void confirmBatchUninstall(", single_start)
-single = MAIN[single_start:single_end]
-single_intent = single.index("CloneStore.requestCloneCleanup")
-single_engine = single.index("Engine.uninstallClone")
-assert single_intent < single_engine
+single_dialog = method_body(MAIN, "private void confirmUninstallClone(")
+assert "executeCloneUninstall(item)" in single_dialog
 
-clear_start = MAIN.index("private void confirmClearCloneData(")
-clear_end = MAIN.index("private void confirmUninstallClone(", clear_start)
-clear_data = MAIN[clear_start:clear_end]
+single = method_body(MAIN, "private void executeCloneUninstall(")
+assert "EngineOperationQueue.submit(" in single
+assert "requestExactCloneUninstall(item)" in single
+assert "repository.resumeCloneCleanup(item.packageName, item.userId, result ->" in single
+assert single.index("requestExactCloneUninstall(item)") < single.index(
+    "repository.resumeCloneCleanup(item.packageName, item.userId, result ->"
+)
+
+batch = method_body(MAIN, "private void runBatchUninstall(")
+assert "EngineOperationQueue.submit(" in batch
+assert "requestExactCloneUninstall(entry)" in batch
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId, result ->" in batch
+assert batch.index("requestExactCloneUninstall(entry)") < batch.index(
+    "repository.resumeCloneCleanup(entry.packageName, entry.userId, result ->"
+)
+
+request = method_body(MAIN, "private CloneUninstallDispatch requestExactCloneUninstall(")
+intent = request.index("CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId)")
+engine_state = request.index("Engine.getCloneInstallState(item.packageName, item.userId)")
+unknown_gate = request.index("if (state == Engine.CloneInstallState.UNKNOWN)")
+absent_gate = request.index("if (state == Engine.CloneInstallState.ABSENT)")
+engine_uninstall = request.index("Engine.uninstallClone(item.packageName, item.userId)")
+assert intent < engine_state < unknown_gate < absent_gate < engine_uninstall
+assert "return CloneUninstallDispatch.ENGINE_UNKNOWN;" in request
+assert "return CloneUninstallDispatch.ALREADY_ABSENT;" in request[absent_gate:engine_uninstall]
+
+clear_data = method_body(MAIN, "private void confirmClearCloneData(")
 assert "CloneStore.requireCloneOperational(getApplicationContext()" in clear_data
-
-batch_start = MAIN.index("private void runBatchUninstall(")
-batch_end = MAIN.index("private String formatCloneTargetIdentity(", batch_start)
-batch = MAIN[batch_start:batch_end]
-batch_intent = batch.index("CloneStore.requestCloneCleanup")
-batch_engine = batch.index("Engine.uninstallClone")
-assert batch_intent < batch_engine
 
 assert "cleanupIntentIsDurableIdempotentAndScopedBeforeEngineRemoval" in TESTS
 assert "queuedLaunchIsRejectedAfterEarlierCleanupIntentOnEngineQueue" in TESTS
