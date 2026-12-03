@@ -52,3 +52,30 @@ pending-reservation inspection.
   forensic secure erasure.
 - Room remains inactive and opt-in only. CloneStore remains the active runtime source of truth.
 - Work remains confined to `feat/veyra-vault-product-foundation`; PR #4 stays Open and Draft.
+
+
+## 2026-12-03 — Clear Data queue lambda source-contract alignment
+
+### Observed failure
+Push CI run 47158407519 passed the serialized asynchronous Clone provisioning contract, then scripts/test_stage_8_24_destructive_safety_engine_queue.py failed because it expected a compact same-line Engine.clearCloneData call-plus-callback spelling.
+
+### Current source behavior
+- confirmClearCloneData displays the explicit destructive-data warning and submits work through EngineOperationQueue.
+- Its queue worker is a block lambda, not a single expression. Before Engine dispatch it calls CloneStore.requireCloneOperational with the exact selected item.packageName and item.userId.
+- The worker then returns Engine.clearCloneData(item.packageName, item.userId) to the queue callback.
+- The callback treats only failure == null && Boolean.TRUE.equals(dispatched) as accepted dispatch and explicitly says forensic erasure is not independently verified. False/exception outcomes remain non-success.
+- The queue and exact Clone operational guard are present; only the source-contract string layout expectation is stale.
+
+### Bounded test-contract correction
+- Replace the compact call-plus-callback text assertion with source checks that the confirmClearCloneData method contains EngineOperationQueue.submit.
+- Assert that the queue worker performs CloneStore.requireCloneOperational(getApplicationContext(), item.packageName, item.userId) before Engine.clearCloneData(item.packageName, item.userId).
+- Assert that the queue callback receives (dispatched, failure) and accepts only failure == null && Boolean.TRUE.equals(dispatched).
+- Keep the destructive confirmation wording, Engine dispatch-only semantics, stop behavior, uninstall confirmations, and diagnostics queue checks unchanged.
+- Do not move Clear Data outside the queue, remove the exact Clone operational guard, or change production behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing the source-contract script.
+- Read back the contract and confirm queue submission, exact Clone guard-before-clear ordering, and conservative callback handling.
+- Run the Stage 8.24 source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
