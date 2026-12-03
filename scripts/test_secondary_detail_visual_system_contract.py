@@ -574,7 +574,15 @@ assert "nameTv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);" in clone_ce
 assert "new LinearLayout.LayoutParams(\n                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)" in clone_cell
 assert "nameTv.setSingleLine(true);" not in clone_cell
 assert "labelRow.setOnClickListener" in clone_cell
-assert "overflowTarget.setOnClickListener(v -> showCloneConfigBottomSheet(item));" in clone_cell
+# Overflow always honors the exact Clone cleanup journal before opening ordinary options.
+overflow_handler_start = clone_cell.index("overflowTarget.setOnClickListener(v -> {")
+overflow_handler_end = clone_cell.index("labelRow.addView(overflowTarget", overflow_handler_start)
+overflow_handler = clone_cell[overflow_handler_start:overflow_handler_end]
+assert "if (cleanupJournalUnavailable) showCleanupJournalUnavailable(item);" in overflow_handler
+assert "CloneStore.CleanupStage currentCleanupStage = getCloneCleanupStage(item);" in overflow_handler
+assert "if (currentCleanupStage != null) showPendingCleanupDialog(item, currentCleanupStage);" in overflow_handler
+assert "else showCloneConfigBottomSheet(item);" in overflow_handler
+assert overflow_handler.index("cleanupJournalUnavailable") < overflow_handler.index("getCloneCleanupStage(item)") < overflow_handler.index("showPendingCleanupDialog(item, currentCleanupStage)") < overflow_handler.index("showCloneConfigBottomSheet(item)")
 assert "launchRepository.launchClone(item.packageName, item.userId, outcome ->" in clone_cell
 
 # Shared detail-header back affordance is a bundled vector in a 48dp accessible target.
