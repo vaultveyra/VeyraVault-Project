@@ -1,0 +1,69 @@
+VEYRAVAULT — HOOK ISOLATION / PROFILE METADATA DISCLOSURE TEST ALIGNMENT
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: 5caea1bbb771dd70c329d1efa974d48fad749213
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Observed CI: run #1924, ID 47203475793; steps 95–102 PASS; step 103 failed.
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED EXACT-HEAD FAILURE
+The push run #1924 reached scripts/test_hook_isolation_contract.py and failed at line 65:
+  assert "Saved profile:" in main_ui
+The source contract had already passed its previous assertions in this exact CI execution, including the location service call ordering, process boundary, worker process gating, CloneStore synchronization, and metadata-only disclosure checks.
+
+2. CURRENT SOURCE BEHAVIOR READBACK
+MainActivity.java currently shows the exact save-success message after persisting per-Clone device-profile metadata:
+  English: "Profile metadata saved; the current engine does not apply it to this clone."
+  Persian: "اطلاعات پروفایل ذخیره شد؛ موتور فعلی آن را روی کلون اعمال نمی‌کند."
+The source also exposes the separate failure message "Profile metadata was not saved:" and the Global button "Use Saved Global Profile". There is no current success copy beginning "Saved profile:".
+GlobalEnvironmentActivity explicitly labels the device profile as Metadata Only and explains that device model/country/operator are stored as metadata and are not applied to clones.
+Thus requiring the obsolete substring "Saved profile:" is stale. The actual user-visible wording is more precise and preserves the critical boundary between durable metadata persistence and confirmed Engine runtime application.
+
+3. PURPOSE
+Keep the hook isolation and user-facing truthfulness contract, while aligning the source test to the exact current bilingual save-success disclosure. Do not remove or weaken the disclosure that the current Engine does not apply this metadata to the Clone.
+
+4. STRICT SCOPE
+Only modify:
+- scripts/test_hook_isolation_contract.py
+- this execution specification
+No Java/Kotlin production source, MainActivity, GlobalEnvironmentActivity, VirtualHookManager, CloneStore, ProcessUtils, runtime profile binding, Engine, Android manifest, workflow ordering, dependencies, preferences, Clone data, app-private data, accounts, credentials, sessions, tokens, cookies, media or device settings may be modified.
+No real Clone or user/session data may be read or changed by tests. Keep all checks source-only.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+5. REQUIRED TEST ALIGNMENT
+- Preserve every prior assertion in scripts/test_hook_isolation_contract.py except the obsolete final "Saved profile:" success-copy marker.
+- Keep the existing "Profile metadata saved" assertion.
+- Replace "Saved profile:" with exact English and Persian save-success disclosures:
+  * "Profile metadata saved; the current engine does not apply it to this clone."
+  * "اطلاعات پروفایل ذخیره شد؛ موتور فعلی آن را روی کلون اعمال نمی‌کند."
+- Explicitly require the current-Engine "does not apply it" disclosure so a future UI change cannot accidentally overstate runtime application.
+- Preserve the Global "Metadata Only" / "not applied" checks.
+- Do not change the location hook order, process identity checks, failure handling or any production UI.
+
+6. ACCEPTANCE CRITERIA
+- The focused Python script is syntactically valid and passes.
+- The script protects location write order, fail-closed behavior, worker process boundary and metadata-only messaging.
+- The success copy is checked against the exact currently displayed English and Persian text.
+- The test still rejects a UI claim that device/SIM metadata is applied when no supported Engine adapter exists.
+- No production source blob changes.
+- Updated test is fetched back from GitHub and all expected assertions are read back.
+- Push-triggered CI on the new exact branch HEAD reports step 103 PASS. Do not count run #1924's preceding steps as full validation.
+- Investigate any next CI failure from its exact log before any further edit.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main HEAD stays unchanged.
+
+7. VERIFICATION AND ROLLBACK
+Commit this specification first and fetch/read it back before editing the test.
+After implementation, fetch the exact test back and record commit/blob evidence.
+If the revised assertions do not match the true bilingual UI copy or weaken the metadata-only warning, revert only the test file to its pre-change blob; never modify production source to satisfy a stale string assertion.
+Report source-contract, CI, build, emulator, instrumentation and physical-device validation separately.
+
+8. EXECUTION STATE
+SPEC_RECORDED: pending commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+FOCUSED_TEST: NOT_RUN.
+CI_EXACT_HEAD: NOT_RUN.
+PRODUCTION_SOURCE_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after commit.
