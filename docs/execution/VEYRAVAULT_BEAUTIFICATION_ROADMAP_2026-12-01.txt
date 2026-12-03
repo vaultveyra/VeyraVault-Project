@@ -2559,3 +2559,26 @@ Push run #1899 (run ID 47194312475) passed the complete secondary detail/safety 
 - The script parses and executes on CI, with all existing semantic readability/source checks intact.
 - Stage 90 remains green; Stage 91 completes and the workflow continues toward Workspace/Stage 9.05.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Add App grid width contract uses measured viewport before screen fallback
+
+### Observed exact-head failure
+Push run #1901 (run ID 47194682235) passed Stage 90 and Stage 91, then failed at step 92 in `scripts/test_add_app_picker_ui_contract.py` on the obsolete marker `getResources().getDisplayMetrics().widthPixels - dp(28)`.
+
+### Current production behavior
+- `calculateAppGridAvailableWidth()` first reads `appScrollView.getWidth()`.
+- When the ScrollView has not yet been measured, it falls back to `getResources().getDisplayMetrics().widthPixels`.
+- It returns `Math.max(dp(112), viewportWidth - dp(28))`, preserving a minimum tile width after subtracting the horizontal content inset.
+- This measured-viewport-first behavior supports split/windowed layouts and avoids using the whole display width after the view has already been measured.
+
+### Bounded test correction
+- Replace the direct one-expression screen-width marker with separate assertions for measured ScrollView width, the non-positive/unmeasured fallback to display metrics, and `Math.max(dp(112), viewportWidth - dp(28))`.
+- Keep the 112dp minimum tile contract, 1–4 column bound, measured Grid width, incremental 18-item rendering batches, stale generation guard, loading/retry state, launcher-only app enumeration and reservation → Engine install → commit ordering.
+- Preserve the existing card selection indicator, batch selection, semantic surfaces and accessibility checks.
+- Do not change AddAppActivity, AsyncCloneProvisionRepository, grid sizing, package enumeration, Clone identity, or app data.
+
+### Acceptance
+- The Add App picker source contract validates measured viewport sizing plus safe pre-layout screen fallback.
+- Step 92 proceeds through all picker and selected-card assertions to the responsive Add Apps/Workspace checks.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
