@@ -7,7 +7,7 @@ Baseline feature HEAD: 0b5416e210116bc6090be525991ce07638e639d7
 Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
 Observed CI: run #1939, ID 47205795737; steps 112–114 PASS; step 115 failed.
 Pinned Engine: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
-Status: SPEC_RECORDED — implementation not started.
+Status: SPEC_RECORDED_AND_READ_BACK — implementation not started.
 
 1. OBSERVED EXACT-HEAD FAILURE
 Workflow step 115, scripts/test_stage_8_17_install_transaction_recovery.py, ran seven isolated transaction harness tests successfully, then failed in audit_known_production_blockers():
@@ -87,7 +87,7 @@ If the checks do not match the transformed workspace or misstate the transaction
 Report source-contract, prepare-workspace, Stage 9.05, NEON probe, instrumentation, APK build and physical-device validation separately.
 
 8. EXECUTION STATE
-SPEC_RECORDED: pending commit/read-back.
+SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
 IMPLEMENTATION: NOT_STARTED.
 SYNTHETIC_HARNESS: PASSED_7_TESTS_ON_CI_BEFORE_BLOCKER_AUDIT.
 FOCUSED_BLOCKER_AUDIT: BLOCKED_BY_STALE_EXPECTED_SOURCE_MARKER.
