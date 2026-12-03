@@ -54,3 +54,31 @@ In Push CI run 47175050821, the Premium Spaces design contract reached its final
 - Run the Premium Spaces source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Spaces grid contract Python syntax correction
+
+### Observed failure
+Push CI run 47175452564 passed the Premium Spaces design contract after the vector resource path correction, then scripts/test_spaces_cards_ui_contract.py failed to parse with a Python SyntaxError: unterminated string literal at line 158.
+
+### Source/test comparison
+- The affected assertion intends to verify that the expanded GridLayout is assigned LinearLayout.LayoutParams with MATCH_PARENT width and WRAP_CONTENT height.
+- Current MainActivity source contains exactly that constructor call; the two constructor arguments are wrapped across Java source lines.
+- The Python assertion placed a literal newline inside a normal double-quoted string. Python therefore fails during parsing before any Spaces card assertions execute.
+- This is a source-contract syntax defect, not a production UI defect or a failure of the actual responsive grid.
+
+### Bounded test-contract correction
+- Import Python re.
+- Replace only the malformed multi-line exact-string assertion with a whitespace-tolerant regular expression matching:
+  - new LinearLayout.LayoutParams(
+  - ViewGroup.LayoutParams.MATCH_PARENT
+  - ViewGroup.LayoutParams.WRAP_CONTENT
+- Keep the surrounding assertions for card padding, no redundant grid bottom gap, minimum tile width, responsive column count, computed cell width and Clone-cell padding unchanged.
+- Do not change MainActivity production source or alter Space grid sizing behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_spaces_cards_ui_contract.py.
+- Read back the contract and confirm Python syntax is valid and the same constructor argument contract remains checked.
+- Run the Spaces cards source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
