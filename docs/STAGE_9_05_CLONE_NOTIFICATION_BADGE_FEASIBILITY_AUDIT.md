@@ -118,3 +118,10 @@ The Stage 9.05 contract is wired into the build workflow after the pinned Engine
 - GitHub readback confirmed the corrected assertion exactly once and no stale assertion.
 - Twelve deterministic source-contract checks against the pinned Engine/app/workflow sources passed in-session. These checks are a source-readback cross-check, not execution of the Python unittest suite.
 - The Python suite and CI remain NOT RUN at this point.
+
+
+### Temporary compatibility with the Stage 8.32 anti-duplicate trigger contract
+- This feature-branch push is a temporary validation exception to Stage 8.32's original policy of validating feature-branch commits through the PR event only.
+- It is limited to `feat/veyra-vault-product-foundation` while PR #4 remains Draft and must not add any other branch to the push allowlist.
+- The Stage 8.32 contract test must validate the exact push allowlist `main` + this feature branch, retain pull requests targeting `main`, and reject any additional branch entries.
+- Do not mark PR #4 ready for review. After the full feature-branch CI run succeeds (including the Stage 9.05 contract and build/audit), remove this temporary feature-branch push entry and restore Stage 8.32's main-only push policy. This avoids duplicate push/PR workflows once the PR leaves Draft.
