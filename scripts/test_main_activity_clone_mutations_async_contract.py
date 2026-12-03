@@ -49,7 +49,7 @@ assert "VirtualHookManager.syncCloneHooks" not in profile
 
 # The uninstall dialog is a confirmation boundary; the serialized transaction is separate.
 single_start = source.index("private void confirmUninstallClone(")
-single_end = source.index("private void confirmBatchUninstall(", single_start)
+single_end = source.index("private void executeCloneUninstall(", single_start)
 single = source[single_start:single_end]
 assert "executeCloneUninstall(item)" in single
 assert "EngineOperationQueue.submit(" not in single
