@@ -108,6 +108,9 @@ public final class AsyncCloneProvisionRepository {
 
                 try {
                     EngineOperationQueue.submit(() -> {
+                        // A pending-reservation screen may release an ID while this task waits.
+                        // Revalidate the exact token inside the shared FIFO before Engine install.
+                        CloneStore.requirePendingReservationForEngineOperation(appContext, reservation);
                         boolean installed = Engine.installPackageAsUser(
                                 appContext, entry.packageName, entry.userId, preflight);
                         String diagnostic = Engine.getLastInstallDiagnostic();
@@ -158,7 +161,7 @@ public final class AsyncCloneProvisionRepository {
                                             // rollback waited in the Engine FIFO. Never uninstall
                                             // unless this exact unconsumed token still owns the
                                             // package/user identity and no Clone row has committed.
-                                            CloneStore.requirePendingReservationForEngineRollback(
+                                            CloneStore.requirePendingReservationForEngineOperation(
                                                     appContext, reservation);
                                             return Engine.uninstallClone(entry.packageName, entry.userId);
                                         },
