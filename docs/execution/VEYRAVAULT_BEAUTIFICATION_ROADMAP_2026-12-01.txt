@@ -2582,3 +2582,26 @@ Push run #1901 (run ID 47194682235) passed Stage 90 and Stage 91, then failed at
 - The Add App picker source contract validates measured viewport sizing plus safe pre-layout screen fallback.
 - Step 92 proceeds through all picker and selected-card assertions to the responsive Add Apps/Workspace checks.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Premium Add Apps header contract follows the shared responsive header helper
+
+### Observed exact-head failure
+Push run #1903 (run ID 47194986108) passed the Add App picker contract at step 92, then failed at step 93 in `scripts/test_add_app_premium_design_contract.py` on the requirement that `createLanguageAction(fa)` appear directly inside AddAppActivity.onCreate.
+
+### Current production behavior
+- AddAppActivity creates the shared `utilityRow` and calls `populateResponsiveHeaderActions(utilityRow, fa)`.
+- BaseActivity.populateResponsiveHeaderActions creates the real `createLanguageAction(fa)` and `createQuickLockControl(fa)` controls, then uses measured width/font scale to switch between horizontal and compact vertical layouts.
+- The quick-lock control reuses the authenticated immediate-lock authority; the Activity intentionally does not duplicate or independently construct those controls.
+- Therefore the missing direct call in AddAppActivity is correct shared-component reuse, not a missing language or lock control.
+
+### Bounded test correction
+- Replace the direct Activity expectations for `createLanguageAction(fa)` and `createQuickLockControl(fa)` with `populateResponsiveHeaderActions(utilityRow, fa)`.
+- Add explicit source assertions against BaseActivity.populateResponsiveHeaderActions showing it constructs both shared controls.
+- Retain the existing BaseActivity quick-lock/security authority checks and all brand/back/search, app enumeration, loading/retry, grid, batch selection, selected-card accessibility, reservation → Engine install → commit and no-remote-work assertions.
+- Do not change AddAppActivity, BaseActivity, language state, quick-lock state, SecurityManager, or any authentication/Clone behavior.
+
+### Acceptance
+- The Premium Add Apps source contract confirms the shared responsive header is used and contains both real controls.
+- Step 93 passes without duplicating language/lock implementation inside AddAppActivity.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
