@@ -466,8 +466,9 @@ public final class AsyncCloneRepository implements AutoCloseable {
                 CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
                 ProfileSettings legacy = ProfileStore.readCloneOverrideStrict(appContext, packageName, userId);
                 ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
-            return ProfileRuntimeProvider.mergeDocumentFields(legacy,
-                    ProfileRuntimeProvider.mergeLegacyFields(typed, legacy));
+                return ProfileRuntimeProvider.mergeDocumentFields(legacy,
+                        ProfileRuntimeProvider.mergeLegacyFields(typed, legacy));
+            }
         }, callback);
     }
 
@@ -480,19 +481,21 @@ public final class AsyncCloneRepository implements AutoCloseable {
         }
         final ProfileSettings snapshot = settings.copy();
         enqueue(() -> {
-            ProfileSettings legacy = ProfileStore.readCloneOverrideStrict(appContext, packageName, userId);
-            ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
-            if (snapshot.localeTag != null && !typed.put("localeTag", snapshot.localeTag)) throw new IllegalArgumentException("Clone locale is invalid");
-            if (snapshot.timeZoneId != null && !typed.put("timeZoneId", snapshot.timeZoneId)) throw new IllegalArgumentException("Clone time zone is invalid");
-            if (snapshot.locationEnabled != null && !typed.put("locationEnabled", snapshot.locationEnabled)) throw new IllegalArgumentException("Clone location gate is invalid");
-            if (snapshot.latitude != null && !typed.put("latitude", snapshot.latitude)) throw new IllegalArgumentException("Clone latitude is invalid");
-            if (snapshot.longitude != null && !typed.put("longitude", snapshot.longitude)) throw new IllegalArgumentException("Clone longitude is invalid");
-            if (!ProfileDocumentStore.saveCloneDocument(appContext, packageName, userId, typed)) throw new PersistenceFailureException("Typed Clone profile was not committed");
-            if (snapshot.localeTag != null) legacy.localeTag = snapshot.localeTag;
-            if (snapshot.timeZoneId != null) legacy.timeZoneId = snapshot.timeZoneId;
-            if (snapshot.locationEnabled != null) legacy.locationEnabled = snapshot.locationEnabled;
-            if (snapshot.latitude != null) legacy.latitude = snapshot.latitude;
-            if (snapshot.longitude != null) legacy.longitude = snapshot.longitude;
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
+                ProfileSettings legacy = ProfileStore.readCloneOverrideStrict(appContext, packageName, userId);
+                ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
+                if (snapshot.localeTag != null && !typed.put("localeTag", snapshot.localeTag)) throw new IllegalArgumentException("Clone locale is invalid");
+                if (snapshot.timeZoneId != null && !typed.put("timeZoneId", snapshot.timeZoneId)) throw new IllegalArgumentException("Clone time zone is invalid");
+                if (snapshot.locationEnabled != null && !typed.put("locationEnabled", snapshot.locationEnabled)) throw new IllegalArgumentException("Clone location gate is invalid");
+                if (snapshot.latitude != null && !typed.put("latitude", snapshot.latitude)) throw new IllegalArgumentException("Clone latitude is invalid");
+                if (snapshot.longitude != null && !typed.put("longitude", snapshot.longitude)) throw new IllegalArgumentException("Clone longitude is invalid");
+                if (!ProfileDocumentStore.saveCloneDocument(appContext, packageName, userId, typed)) throw new PersistenceFailureException("Typed Clone profile was not committed");
+                if (snapshot.localeTag != null) legacy.localeTag = snapshot.localeTag;
+                if (snapshot.timeZoneId != null) legacy.timeZoneId = snapshot.timeZoneId;
+                if (snapshot.locationEnabled != null) legacy.locationEnabled = snapshot.locationEnabled;
+                if (snapshot.latitude != null) legacy.latitude = snapshot.latitude;
+                if (snapshot.longitude != null) legacy.longitude = snapshot.longitude;
                 if (!ProfileStore.saveCloneOverride(appContext, packageName, userId, legacy)) throw new PersistenceFailureException("Typed Clone profile is authoritative, but Legacy mirror failed");
                 return Boolean.TRUE;
             }
@@ -518,43 +521,22 @@ public final class AsyncCloneRepository implements AutoCloseable {
                 CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
                 ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
                 for (String field : LOCATION_PROFILE_FIELDS) typed.markInheritGlobal(field);
-            if (!ProfileDocumentStore.saveCloneDocument(appContext, packageName, userId, typed))
-                throw new PersistenceFailureException("Complete typed Clone location inheritance was not committed");
-            try {
-                if (!ProfileStore.clearCloneLocationOverrides(appContext, packageName, userId))
-                    throw new IllegalStateException("Legacy Clone location tombstone cleanup returned false");
-                for (String field : new String[]{"localeTag", "timeZoneId"}) {
-                    if (!ProfileStore.clearCloneOverrideField(appContext, packageName, userId, field))
-                        throw new IllegalStateException("Legacy Clone preference cleanup returned false: " + field);
+                if (!ProfileDocumentStore.saveCloneDocument(appContext, packageName, userId, typed))
+                    throw new PersistenceFailureException("Complete typed Clone location inheritance was not committed");
+                try {
+                    if (!ProfileStore.clearCloneLocationOverrides(appContext, packageName, userId))
+                        throw new IllegalStateException("Legacy Clone location tombstone cleanup returned false");
+                    for (String field : new String[]{"localeTag", "timeZoneId"}) {
+                        if (!ProfileStore.clearCloneOverrideField(appContext, packageName, userId, field))
+                            throw new IllegalStateException("Legacy Clone preference cleanup returned false: " + field);
+                    }
+                } catch (Exception mirrorFailure) {
+                    throw new PersistenceFailureException(
+                            "Typed Clone location now inherits Global, but legacy mirror cleanup failed: "
+                                    + safeMessage(mirrorFailure));
                 }
-            } catch (Exception mirrorFailure) {
-                throw new PersistenceFailureException(
-                        "Typed Clone location now inherits Global, but legacy mirror cleanup failed: "
-                                + safeMessage(mirrorFailure));
-            }
                 return Boolean.TRUE;
             }
-        }, callback);
-    }
-
-    /** Resets the complete Global location tuple to registry Safe Isolated Defaults in one revision. */
-    public void resetGlobalLocationProfileToSafeDefaults(Callback<Boolean> callback) {
-        enqueue(() -> {
-            ProfileDocument typed = ProfileDocumentStore.readGlobalStrict(appContext);
-            for (String field : LOCATION_PROFILE_FIELDS) typed.markSafeDefault(field);
-            if (!ProfileDocumentStore.saveGlobalDocument(appContext, typed))
-                throw new PersistenceFailureException("Complete Global Safe Default location tuple was not committed");
-            try {
-                for (String field : new String[]{"locationEnabled", "latitude", "longitude", "localeTag", "timeZoneId"}) {
-                    if (!ProfileStore.clearGlobalField(appContext, field))
-                        throw new IllegalStateException("Legacy Global field cleanup returned false: " + field);
-                }
-            } catch (Exception mirrorFailure) {
-                throw new PersistenceFailureException(
-                        "Global typed location now uses Safe Isolated Defaults, but legacy mirror cleanup failed: "
-                                + safeMessage(mirrorFailure));
-            }
-            return Boolean.TRUE;
         }, callback);
     }
 
@@ -569,7 +551,7 @@ public final class AsyncCloneRepository implements AutoCloseable {
             synchronized (CloneStore.class) {
                 CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
                 if (!ProfileDocumentStore.clearCloneField(appContext, packageName, userId, field))
-                throw new PersistenceFailureException("Typed Clone inheritance marker was not committed");
+                    throw new PersistenceFailureException("Typed Clone inheritance marker was not committed");
                 if (!ProfileStore.clearCloneOverrideField(appContext, packageName, userId, field))
                     throw new PersistenceFailureException("Clone inherits Global safely, but Legacy cleanup is incomplete");
                 return Boolean.TRUE;
