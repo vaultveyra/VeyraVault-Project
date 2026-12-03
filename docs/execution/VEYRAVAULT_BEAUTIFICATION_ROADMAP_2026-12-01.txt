@@ -1935,4 +1935,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - The new gap is simultaneous Provider resolution for composite identities. The implementation target is a synthetic three-identity concurrency test: same package/different user, and different package/same numeric user, each with a distinct Locale/Time Zone pair.
 - The test and source-contract requirements include synchronized concurrent starts, exact response identity/value/source assertions, lifecycle safe-default boundaries, and complete restoration of touched SharedPreferences maps.
 - Changing a profile while a third-party app process is already active is not treated as a live-refresh feature: current Locale/Time Zone application occurs at the next valid `beforeCreateApplication` boundary. No broadcast/observer, process kill, or active-app restart is authorized in this stage.
-- Status at specification time: SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
+- Spec-first status: the specification was committed and read back before the new instrumentation, contract and Workflow wiring were added.
+
+
+### Stage 9.00 — Implementation evidence and validation boundary
+
+- Added `ProfileRuntimeConcurrentCloneResolutionInstrumentationTest` (commit `2b46b69a79a51a03d958d3f1fc04afea95ba1a67`): three synchronized requests use composite identity collision forms (same package/different user; different package/same numeric user) and three distinct Locale/Time Zone settings. Each result must match exact package, user, values and CLONE source. The full CloneStore, typed profile and legacy profile preference maps are restored in `finally`.
+- Added `scripts/test_stage_9_00_concurrent_clone_profile_resolution.py` (commit `7bb614accec59e24efdc67befd36ded54887b73c`) to guard Provider snapshot lock scope, exact Client identity, Worker safe-default lifecycle, exact host-worker process naming, existing sequential-reset/fingerprint invalidation tests, and concurrent identity assertions.
+- Wired the Stage 9.00 contract after Stage 8.99 in `.github/workflows/build-and-audit.yml` (commit `6e340ebbc442937da705e77f06ff2496dcb6fb05`).
+- Stage specification commit: `3c386fe6162fa81af4c6943069c468a61ce06eaa`; initial roadmap specification commit: `0c09363bf8c46d13574d863c7dcabb319bf0fa77`.
+- GitHub readback and in-session source assertions passed for the new class, contract and Workflow wiring. The Python contract has NOT been executed; Android instrumentation has NOT been run; no Java compilation, Gradle build, CI, APK, emulator or physical-device validation is claimed.
+- Existing sequential Worker safe-default reset and runtime-status fingerprint invalidation tests were retained; no redundant replacement was added. Profile edits are not hot-applied into an already-running third-party process by this stage; the current apply boundary remains the next valid `beforeCreateApplication` call.
+- No production Java runtime behavior changed. No real Clone/profile/account/session/credential data was accessed or deleted. `main` remains unchanged; PR #4 remains open, Draft, and unmerged.
+- Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
