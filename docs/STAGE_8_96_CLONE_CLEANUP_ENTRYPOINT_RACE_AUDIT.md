@@ -34,12 +34,17 @@ The handler now requires both extras and defaults the UID to `-1`. Missing or in
 - Permissions: read-only report requires one exact package/user registry match and does not substitute host permissions when Clone identity is invalid or missing.
 - Duplicate: creates a new Clone from the package name and does not mutate the source Clone's data or identity; no existing source record is deleted or rewritten by this action.
 - GMS chip: this is a Space/virtual-user-level Engine control keyed by `userId = spaceNumber - 1`, not a package-scoped Clone action. It remains distinct from package-scoped cleanup. This stage does not convert it into a per-package control and does not invoke whole-user deletion.
+- Provisioning rollback: `AsyncCloneProvisionRepository` may call Engine uninstall only after a new Clone's reservation was committed but its registry write failed. This is a rollback of the exact newly reserved package/user identity, submitted to EngineOperationQueue; it is not a cleanup action against an existing sibling Clone.
 
 ### 4. Queue and process-death boundaries
 
 `EngineOperationQueue` is a process-local single-thread FIFO. It orders submitted Engine actions in the host process; it cannot preempt an action already executing and does not provide cross-process global serialization.
 
 Startup recovery remains deliberately narrow: only `REGISTRY_RETIRED` can advance to `COMPLETE` after exact registry-absence and tombstone rechecks. `REQUESTED` and intermediate cleanup stages are not automatically replayed at startup. Manual resume must independently verify Engine ABSENT and exact managed data-root absence before continuing the persisted journal.
+
+## Audit scope limitation
+
+This stage completed a targeted source audit of the high-risk user-visible and runtime paths listed above, including the direct Engine calls in MainActivity, the strict launch repository, shortcut publisher, provisioning rollback, and location-hook repository. It did **not** complete an exhaustive search of every Java source file in the 88-file app source tree. The remaining whole-tree direct-Engine-call inventory is explicitly deferred to the next audit stage; this document does not claim that every possible caller has been proven safe.
 
 ## Tests added
 
