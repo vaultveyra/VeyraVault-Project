@@ -1,0 +1,91 @@
+VEYRAVAULT — STAGE 8.35 CLONE SESSION / ACCOUNT ISOLATION AUDIT ALIGNMENT
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: 1caf151b1a3f4ee1db66182c536fb350aa787cb6
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Observed CI: run #1947, ID 47207215413; steps 112–118 PASS; step 119 failed.
+Current CloneStore.java blob: 4dc3dac31953cd44c8db32f9722c273799b3b7eb
+Current test_stage_8_35_session_data_isolation_audit.py blob: 0f0ff986fb8791cf2f59d75bae0e3aae34e72b44
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED EXACT-HEAD FAILURE
+Workflow step 119, scripts/test_stage_8_35_session_data_isolation_audit.py, failed at line 68:
+  assert "writeRegistryEntries(c, kept)" in remove_body
+The source-level test had already passed all preceding checks: package/user directory keying, composite Clone identity, package-scoped reservation allocation, sibling package isolation, and per-Clone cleanup lifecycle read markers. Only the obsolete registry-writer assertion failed.
+
+2. CURRENT CloneStore.removeClone SOURCE BEHAVIOR
+The current static synchronized method:
+- rejects null Context, blank packageName and negative userId;
+- requires the default host process;
+- reads the registry strictly;
+- builds a kept list, removing only the exact row whose packageName equals pkg AND whose userId equals userId;
+- adds every nonmatching entry to kept, preserving same-package sibling user IDs and same-user different-package rows;
+- refuses when the exact identity was not found;
+- strictly reads pending reservations;
+- reads retired identities and adds only identityKey(pkg, userId);
+- creates one SharedPreferences.Editor that writes KEY_CLONES with serializeEntries(kept) and KEY_RETIRED_IDENTITIES with serializeRetiredIdentities(retired);
+- returns editor.commit(), atomically persisting both registry removal and exact tombstone;
+- catches failures and returns false.
+It intentionally no longer calls writeRegistryEntries(c, kept); that helper is for the ordinary registry writer path, while Clone removal must commit the tombstone and filtered registry together.
+This behavior enforces exact Clone identity isolation and prevents sibling Clone records being removed by package-only matching.
+
+3. PURPOSE
+Align Stage 8.35's read-only audit with the current exact-identity, tombstone-bound atomic preference commit. Do not weaken any of its account/session isolation blocker checks or claim that AccountManager package isolation has been fixed. The script's current docstring correctly describes a recognized known blocker, not proof of completed session isolation.
+
+4. STRICT SCOPE
+Only modify:
+- scripts/test_stage_8_35_session_data_isolation_audit.py
+- this execution specification
+No CloneStore.java, other Java/Kotlin production source, scripts/prepare_workspace.py, pinned upstream Engine source/repository/commit, VeyraVault app behavior, Clone cleanup/runtime/profile logic, Android manifest, Room schema, preferences, Clone data, AccountManager data, app-private data, accounts, credentials, sessions, tokens, cookies, media or physical-device state may be modified.
+No real Clone or user/session data may be read or changed. The audit remains source-only and reads prepared source text only.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+5. REQUIRED TEST ALIGNMENT
+- Preserve every existing Stage 8.35 audit assertion except the obsolete writeRegistryEntries(c, kept) marker.
+- Keep the packageName + userId composite key, package-scoped allocator and instrumentation marker checks unchanged.
+- Replace the single writer-helper assertion with method-scoped assertions for the current removeClone implementation:
+  * exact packageName AND userId match determines which row is removed;
+  * nonmatching rows are appended to kept;
+  * no exact match returns false;
+  * readPendingReservationsStrict(c) is required;
+  * readRetiredIdentitiesStrict(c) is read and only identityKey(pkg, userId) is added;
+  * one Editor writes KEY_CLONES using serializeEntries(kept) and KEY_RETIRED_IDENTITIES using serializeRetiredIdentities(retired);
+  * return editor.commit() is the durable atomic boundary;
+  * no writeRegistryEntries(c, kept) call is required or expected.
+- Add an ordering assertion that exact identity filtering precedes retired identity mutation, both preference writes precede commit, and no broad package-only deletion is accepted.
+- Preserve AccountManager userId-keyed storage, token userId reconstruction, package visibility limitation, credential routing, package uninstall not purging accounts, user-wide delete distinction, WebView process suffix ordering, and NOT_IMPLEMENTED storage/session profile capability assertions unchanged.
+- Keep the current script wording that this is a read-only audit recognizing a known blocker, not certification of session isolation.
+
+6. ACCEPTANCE CRITERIA
+- Stage 8.35 script reads the current exact removeClone method and passes its CloneStore source assertions.
+- Test explicitly proves exact composite identity isolation and atomic tombstone + registry commit.
+- No production source blob changes.
+- Updated script is fetched back from GitHub and all assertions are read back.
+- Push CI on the exact new HEAD passes step 119 and advances to step 120 or later. Do not count run #1947's earlier steps as Stage 8.35 validation.
+- Investigate later failures from their exact logs before any new changes.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main HEAD stays unchanged.
+
+7. VERIFICATION AND ROLLBACK
+Commit this specification first and fetch/read it back before editing the test.
+After implementation, fetch the exact test back and record blob/commit evidence.
+If the new assertions do not match CloneStore.removeClone or permit broad package-only deletion, revert only the Stage 8.35 test to its pre-change blob; never rewrite production removal semantics to satisfy a stale marker.
+Report source audit, CI, instrumentation, APK build and physical-device validation separately.
+
+8. EXECUTION STATE
+SPEC_RECORDED: pending commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+STAGE_8_35_AUDIT: BLOCKED_BY_OBSOLETE_GENERIC_WRITER_MARKER.
+CI_EXACT_HEAD_STEP_112: PASS.
+CI_EXACT_HEAD_STEP_113: PASS.
+CI_EXACT_HEAD_STEP_114: PASS.
+CI_EXACT_HEAD_STEP_115: PASS.
+CI_EXACT_HEAD_STEP_116: PASS.
+CI_EXACT_HEAD_STEP_117: PASS.
+CI_EXACT_HEAD_STEP_118: PASS.
+CI_EXACT_HEAD_STEP_119: FAIL.
+PRODUCTION_SOURCE_CHANGES: NONE.
+PINNED_UPSTREAM_SOURCE_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after commit.
