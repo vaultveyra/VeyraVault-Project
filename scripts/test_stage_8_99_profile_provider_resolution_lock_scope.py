@@ -125,7 +125,7 @@ assert any(
         "CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId)",
         "ProfileStore.readCloneOverrideStrict(context, packageName, userId)",
         "ProfileDocumentStore.readCloneStrict(context, packageName, userId)",
-        "ProfileDocumentResolver.resolveDocuments(mergedClone, mergedGlobal)",
+        "ProfileResolver.resolveDocuments(mergedClone, mergedGlobal)",
     ))
     for block in direct_blocks
 ), "Direct Engine hook resolution must remain entirely under the exact identity monitor"
