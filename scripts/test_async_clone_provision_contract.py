@@ -46,8 +46,50 @@ assert "Engine.isCloneConfirmedAbsent(" not in add_app
 assert "provisionRepository.createClone(item.packageName, item.displayName, fa" in main
 assert "Engine.installPackageAsUser(" not in main
 
-# Remaining synchronous Engine calls in MainActivity are enclosed in queue submissions.
-for call in ("Engine.uninstallClone(", "Engine.isCloneConfirmedAbsent(", "Engine.stopClone(", "Engine.clearCloneData(",
+# Uninstall is deliberately delegated through a private helper. Verify every call site
+# is inside the shared queue instead of relying on a false lexical nesting assumption.
+request_start = main.index("private CloneUninstallDispatch requestExactCloneUninstall(")
+request_end = main.index("private String formatCloneTargetIdentity(", request_start)
+request_uninstall = main[request_start:request_end]
+assert main.count("Engine.uninstallClone(") == 1
+assert main.count("Engine.getCloneInstallState(") == 1
+assert "Engine.isCloneConfirmedAbsent(" not in main
+assert "CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId)" in request_uninstall
+assert "Engine.getCloneInstallState(item.packageName, item.userId)" in request_uninstall
+assert "if (state == Engine.CloneInstallState.UNKNOWN) return CloneUninstallDispatch.ENGINE_UNKNOWN;" in request_uninstall
+assert "if (state == Engine.CloneInstallState.ABSENT) return CloneUninstallDispatch.ALREADY_ABSENT;" in request_uninstall
+assert "Engine.uninstallClone(item.packageName, item.userId)" in request_uninstall
+assert request_uninstall.index("CloneStore.requestCloneCleanup(") < request_uninstall.index(
+    "Engine.getCloneInstallState("
+) < request_uninstall.index("Engine.uninstallClone(")
+
+execute_start = main.index("private void executeCloneUninstall(")
+execute_end = main.index("private void confirmBatchUninstall(", execute_start)
+execute_single = main[execute_start:execute_end]
+assert "EngineOperationQueue.submit(" in execute_single
+assert "requestExactCloneUninstall(item)" in execute_single
+assert "repository.resumeCloneCleanup(item.packageName, item.userId" in execute_single
+assert execute_single.index("EngineOperationQueue.submit(") < execute_single.index(
+    "requestExactCloneUninstall(item)"
+)
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in execute_single
+assert "CloneUninstallDispatch.ENGINE_FAILED" in execute_single
+
+batch_start = main.index("private void runBatchUninstall(")
+batch_end = main.index("private CloneUninstallDispatch requestExactCloneUninstall(", batch_start)
+batch = main[batch_start:batch_end]
+assert "EngineOperationQueue.submit(" in batch
+assert "requestExactCloneUninstall(entry)" in batch
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId" in batch
+assert batch.index("EngineOperationQueue.submit(") < batch.index(
+    "requestExactCloneUninstall(entry)"
+)
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in batch
+assert "CloneUninstallDispatch.ENGINE_FAILED" in batch
+assert main.count("requestExactCloneUninstall(") == 3  # declaration + exactly two queued callers
+
+# Remaining directly invoked synchronous Engine calls stay lexically inside queue submissions.
+for call in ("Engine.stopClone(", "Engine.clearCloneData(",
              "Engine.isGmsInstalled(", "Engine.setGmsEnabled("):
     positions = [m.start() for m in re.finditer(re.escape(call), main)]
     assert positions, f"Expected queued Engine operation missing: {call}"
