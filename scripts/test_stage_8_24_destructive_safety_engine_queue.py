@@ -62,7 +62,26 @@ assert "CompatibilityManager.collect(this)" not in compat_report
 assert "EngineOperationQueue.submit" in dashboard
 assert "Engine.getCore()" in dashboard
 assert "dashboardStatusExecutor" not in dashboard
-assert "ExecutorService" not in dashboard
+# Dashboard keeps a separate worker only for host-network observation (no virtual Engine calls).
+assert "private final ExecutorService dashboardNetworkExecutor" in dashboard
+network_start = dashboard.index("private void loadHostNetworkSummary(")
+network_end = dashboard.index("private String describeHostNetwork(", network_start)
+network_observation = dashboard[network_start:network_end]
+assert "dashboardNetworkExecutor.execute(" in network_observation
+assert "describeHostNetwork(appContext, fa)" in network_observation
+assert "Engine." not in network_observation
+assert "dashboardStatusExecutor" not in dashboard
+
+# Security, Device Admin and Engine diagnostic reads stay inside the shared queue worker.
+status_start = dashboard.index("private void refreshReadOnlyPlatformStatus(")
+status_end = dashboard.index("private String describeProfileLifecycle(", status_start)
+status_method = dashboard[status_start:status_end]
+assert "EngineOperationQueue.submit(() -> {" in status_method
+worker_start = status_method.index("EngineOperationQueue.submit(() -> {")
+worker_end = status_method.index("}, (summary, failure) ->", worker_start)
+status_worker = status_method[worker_start:worker_end]
+assert "Engine.getCore()" in status_worker
+assert "Engine.getProfileLifecycleDiagnostic()" in status_worker
 assert "private static final ExecutorService ENGINE" in queue
 
 print("PASS: Clear Data and single/batch uninstall require explicit, data-loss-aware confirmation.")
