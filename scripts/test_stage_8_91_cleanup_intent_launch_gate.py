@@ -60,9 +60,9 @@ engine_install_state = engine_method.index("getCloneInstallState(entry.packageNa
 assert engine_guard < engine_install_state
 
 provider_call = method_body(PROVIDER, "public Bundle call(String method, String arg, Bundle extras)")
-provider_lock_start = provider_call.index("synchronized (CloneStore.class)", provider_call.index("CLONE_NOT_REGISTERED"))
+provider_lock_start = provider_call.index("synchronized (CloneStore.class)", provider_call.rindex("CLONE_NOT_REGISTERED"))
 provider_profile_read = provider_call.index("ProfileDocumentStore.readCloneStrict(context, packageName, userId)")
-provider_lock_close = provider_call.index("            }\\n        } catch (Exception error)", provider_profile_read)
+provider_lock_close = provider_call.index("        } catch (Exception error)", provider_profile_read)
 assert provider_lock_start < provider_profile_read < provider_lock_close
 
 operational = method_body(
