@@ -17,6 +17,8 @@ The current PendingReservationsActivity.confirmAndRelease(...) source does apply
       UiPalette.surface(this)));
 This is a whitespace/layout-only source-contract mismatch, not a missing semantic surface background.
 
+A source re-read of the same visual-contract test also found a second stale assertion in its release-order check: it still names repository.releaseReservationAfterEngineAbsence(reservation, true), while the exact current Activity calls repository.releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true) inside the same EngineOperationQueue task. The Stage 7.9.9 test already aligned this production API; the Stage 7.9.10 visual test must use the same current method name and retain the queue/query/ABSENT/release ordering.
+
 2. CURRENT DIALOG BEHAVIOR READBACK
 - The dialog preserves bilingual title, explanatory safety message, positive confirmation and negative cancel labels.
 - Dialog is created, shown, then styled.
@@ -47,7 +49,9 @@ Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, 
   new android.graphics.drawable.ColorDrawable(
   UiPalette.surface(this)
 - Keep semantic primary/secondary text, RTL/LTR direction, 48dp action heights, and positive/accent + negative/muted style checks unchanged.
-- Keep explicit confirmation, EngineOperationQueue, fresh Engine query, ABSENT-only gate, UNKNOWN preservation, refresh and Activity lifecycle guards unchanged.
+- Align the release-order marker with repository.releaseReservationAfterEngineAbsenceOnEngineQueue(...), not the obsolete unqueued method name.
+- Require the EngineOperationQueue task and fresh ABSENT-only state check to precede the queue-bound repository release call.
+- Keep explicit confirmation, UNKNOWN preservation, refresh and Activity lifecycle guards unchanged.
 - Do not weaken or remove unrelated assertions.
 
 6. ACCEPTANCE CRITERIA
