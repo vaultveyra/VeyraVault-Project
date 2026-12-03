@@ -42,7 +42,10 @@ assert "Reservation journal conflicts with the clone registry" in reserve
 assert "prefs(c).edit().putString(KEY_PENDING_RESERVATIONS" in reserve
 assert ".commit()" in reserve
 assert "throw new PersistenceException(\"Reservation journal commit failed\")" in reserve
-assert "CloneStore.PersistenceException) return Failure.PERSISTENCE_FAILURE" in REPO
+classify = method_body(REPO, "static Failure classify(Throwable error)")
+assert "error instanceof PersistenceFailureException" in classify
+assert "error instanceof CloneStore.PersistenceException" in classify
+assert "return Failure.PERSISTENCE_FAILURE;" in classify
 assert "reservationJournalCommitFailureIsClassifiedAsPersistenceFailure" in TEST
 
 commit = method_body(STORE, "static synchronized boolean commitReservedClone(")
@@ -60,9 +63,25 @@ assert "reservation.token.equals(supplied.token)" in release
 assert "return editor.commit();" in release
 
 upsert = method_body(STORE, "public static synchronized boolean upsertClone(")
-assert "containsReservation(reservations, entry.packageName, entry.userId)" in upsert
+assert "current.packageName.equals(entry.packageName) && current.userId == entry.userId" in upsert
+assert "all.set(i, entry);" in upsert
+assert "if (!found) return false;" in upsert
+assert "readPendingReservationsStrict(c)" in upsert
+assert "isRetired(readRetiredIdentitiesStrict(c), entry.packageName, entry.userId)" in upsert
+assert "readCleanupJournalStrict(c).containsKey(identityKey(entry.packageName, entry.userId))" in upsert
+assert "return writeRegistryEntries(c, all);" in upsert
+
 save_all = method_body(STORE, "public static synchronized boolean saveAll(")
-assert "reserved.contains(identityKey(entry.packageName, entry.userId))" in save_all
+assert "List<CloneEntry> existing = readAllStrict(c);" in save_all
+assert "readPendingReservationsStrict(c)" in save_all
+assert "Set<String> retired = readRetiredIdentitiesStrict(c);" in save_all
+assert "Map<String, CleanupJournalEntry> cleanupJournal = readCleanupJournalStrict(c);" in save_all
+assert "if (existing.size() != list.size()) return false;" in save_all
+assert "identities.add(identityKey(entry.packageName, entry.userId));" in save_all
+assert "entry == null || !identities.contains(identityKey(entry.packageName, entry.userId))" in save_all
+assert "isRetired(retired, entry.packageName, entry.userId)" in save_all
+assert "cleanupJournal.containsKey(identityKey(entry.packageName, entry.userId))" in save_all
+assert "return writeRegistryEntries(c, list);" in save_all
 
 # Engine absence is a positive-only check; reflection/query uncertainty cannot free a reservation.
 absence = method_body(ENGINE, "public static boolean isCloneConfirmedAbsent(")
