@@ -56,3 +56,11 @@ Implementation record
 - Source change is presentation-only: semantic accent/secondary panels and an explicit unsaved editable-value label; resolver and persistence paths were not modified.
 - Contract extended with helper, insertion-order, bilingual copy, read-only exclusion and renderer-preservation assertions.
 - Status: IMPLEMENTED_NOT_VERIFIED. The Python contract has not been executed; no CI run, APK build, screenshot, TalkBack or physical-device validation has been performed for this head.
+
+
+FINAL VALUE-PANEL PADDING OWNERSHIP — 2026-12-03
+- The later long-value wrapping implementation moved effective and configured value panel padding into the shared `styleProfileValuePanel` helper. Its final internal padding is `dp(12), dp(10), dp(12), dp(10)`, with MATCH_PARENT × WRAP_CONTENT, 2dp line spacing, and horizontal scrolling disabled.
+- Effective value retains 12.5sp bold primary text; configured layer retains 11.5sp secondary text. Source and capability rows retain their prior explicit padding and metadata helper.
+- The earlier direct effective-row padding target `0/8/0/4` and configured-layer direct bottom-only padding are superseded by the value-panel helper.
+- Approved contract correction: assert the helper call in each value row and assert the shared padding values in the helper. Preserve typography, semantic colors, content, row order and value formatting. No production source change.
+- Acceptance: effective/configured rows retain their hierarchy while using the shared wrapping panel's internal padding; no visual/runtime behavior is inferred until rendered validation.
