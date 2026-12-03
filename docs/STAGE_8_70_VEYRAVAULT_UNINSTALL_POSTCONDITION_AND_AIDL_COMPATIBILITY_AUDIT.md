@@ -100,3 +100,29 @@ Wired the contract test into `.github/workflows/build-and-audit.yml` after the e
 - PR #4 remains open and Draft; `main` remains unchanged.
 
 Status: `VEYRA_VAULT_FALSE_SUCCESS_CLAIM_WITHDRAWN`; `PER_USER_UNINSTALL_POSTCONDITION_VERIFIED_IN_SOURCE`; `REGISTRY_RELEASE_GATED_ON_CONFIRMED_ENGINE_ABSENCE`; `AIDL_CHANGE_DEFERRED_AS_UNNECESSARY_FOR_CURRENT_VEYRA_FLOW`; `STATIC_REGRESSION_TEST_ADDED_NOT_RUN`.
+
+
+## 2026-12-03 — Journal-based uninstall caller migration
+
+### Current implementation
+The UI uninstall flow now records a durable exact-identity cleanup intent before Engine IPC and uses one shared helper for single and batch deletion:
+- Single confirmation dispatches to `executeCloneUninstall`; batch uses `runBatchUninstall`.
+- Both use `EngineOperationQueue` and `requestExactCloneUninstall`.
+- The helper calls `CloneStore.requestCloneCleanup` for the exact `packageName + userId` identity before querying Engine.
+- UNKNOWN stops without Engine uninstall or profile/registry cleanup.
+- ABSENT returns an idempotent `ALREADY_ABSENT` outcome without a duplicate uninstall.
+- Other states dispatch `Engine.uninstallClone` for the same exact identity.
+- Only UNINSTALLED/ALREADY_ABSENT proceed to `AsyncCloneRepository.resumeCloneCleanup`. Engine failure, exception, null dispatch, or UNKNOWN retain the registry and cleanup journal.
+- `Engine.uninstallClone` requires Engine metadata to explicitly report absence AND all managed data roots to be absent.
+- `resumeCloneCleanup` independently confirms absence outside `CloneStore.class`, then removes typed profile, legacy Clone override and runtime readback status before final exact registry retirement.
+- Deprecated `removeClone(..., engineAbsenceAcknowledged, ...)` is only a compatibility bridge: false is rejected; true is an acknowledgement, not proof, and delegates to the independently verified resume method.
+
+### Regression contract correction
+The original Stage 8.70 static test still expected direct Engine calls in `confirmUninstallClone` / `runBatchUninstall` and direct cleanup in `removeClone`. Those expectations predate the durable Stage 8.91/8.94 cleanup journal. Update the test to check the current UI → queue → exact helper → Engine outcome → independently verified cleanup resume chain. Keep checks for exact per-user Engine absence, managed-data absence, failure closed, ordered profile cleanup, and registry-last retirement. Do not move Engine calls back into dialog methods or restore the legacy direct cleanup body.
+
+### Acceptance
+- Stage 8.70 contract passes against current code.
+- Stage 8.91/8.94 contracts remain independently wired and continue to validate durable intent, lock boundaries, journal stages, and exact Clone identity isolation.
+- Failed/UNKNOWN outcomes do not resume profile cleanup or release registry identity.
+- No production source, Engine/AIDL signature, real Clone data or account/session data changes.
+- PR #4 remains open and Draft; `main` unchanged.
