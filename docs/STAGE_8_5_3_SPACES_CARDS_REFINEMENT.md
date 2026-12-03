@@ -29,3 +29,28 @@ Added `scripts/test_spaces_cards_ui_contract.py` and wired it into CI. It checks
 ## Verification status
 
 Source contract added; CI outcome pending. No physical-device visual review or clone interaction validation has been performed. The preceding CI runs failed at Android Emulator boot (device `emulator-5554` not found / boot timeout), not at the source-contract steps. A passing emulator run is still required before the UI slice is fully verified.
+
+
+## 2026-12-03 — premium Spaces vector asset source-path correction
+
+### Observed failure
+In Push CI run 47175050821, the Premium Spaces design contract reached its final vector-icon assertion and raised FileNotFoundError for drawable/ic_vv_nav_more_vertical.xml.
+
+### Source/path comparison
+- scripts/test_spaces_premium_design_contract.py sets root to the repository root using Path(__file__).resolve().parents[1].
+- The referenced icon exists at app/src/main/res/drawable/ic_vv_nav_more_vertical.xml.
+- The current vector asset is 24dp × 24dp and contains the expected pathData.
+- The assertion omitted app/src/main/res from the repository-relative path. This is a test path error; the icon asset is present and must not be duplicated or moved.
+
+### Bounded test-contract correction
+- Change only the icon read path to root / "app/src/main/res/drawable/ic_vv_nav_more_vertical.xml".
+- Keep the 24dp width/height and pathData assertions.
+- Keep the Spaces brand header, real Space cards, canonical IDs, collapse persistence, async refresh, GMS, launch, Clone settings, provisioning/uninstall, responsive performance and no-blocking-work assertions unchanged.
+- Do not move or duplicate the vector drawable, edit production MainActivity, or alter any UI behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_spaces_premium_design_contract.py.
+- Read back the contract and confirm the corrected repository-relative path points to the existing vector asset.
+- Run the Premium Spaces source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
