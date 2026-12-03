@@ -1,7 +1,7 @@
 # Stage 9.02 — Worker process-instance-bound Runtime readback
 
 ## Status
-SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
+IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
 
 ## Objective
 Bind each Runtime readback to the exact authenticated Binder PID and one fresh Clone-to-Worker Application binding instance. A stale callback from an earlier binding must not be accepted after the same Worker PID is reused for another Clone binding or a newer Application creation.
@@ -70,3 +70,20 @@ Bind each Runtime readback to the exact authenticated Binder PID and one fresh C
 - main SHA last recorded by prior stage: `891f34d6aef19843aa80f0b89826a1755345d958`.
 - PR #4: open, Draft, unmerged.
 - No tests, build, CI, APK, emulator or physical-device checks are claimed by this specification.
+
+## Implementation evidence — 2026-12-03
+
+- Spec-first commit: `4f3eaad13d8766d5220147df06001aacd04fd4cf`; initial roadmap specification commit: `a9c80d0f16b01018b2ad171046456ff534396b9b`.
+- Added `ProfileRuntimeBindingRegistry` (commit `bb916a6919bcec36a86b6042ad2051ca4bc224d9`). It is a host-Provider-process in-memory map keyed by the actual Binder PID. Every entry binds that PID to exact packageName, userId, Engine processName and a canonical UUID. A new binding replaces the prior binding for that PID; separate PIDs remain independent, including multiple processes for one Clone.
+- Provider begin-binding API and status guard added (commits `cde5b28d3b9f96f0cc946d63db07a5ad0a3781a8`, `ffed33c4efe0821df2ec94975dee548a9039d0d7`). Both requests authenticate Binder UID/PID against the pinned Engine ProcessRecord. Begin-binding also requires the exact registered and operational Clone. Status writes recheck the active token under `CloneStore.class` immediately before persistence. PID is always obtained from `Binder.getCallingPid()`; no PID extra is accepted.
+- Client and lifecycle integration (commits `890ac4fe84ae799219cfe53aa5586d79e6b91242`, `1402d7202119057709a967144e85a0e98a49300b`). Each target Application callback mints a fresh UUID, applies safe defaults, registers the exact Worker binding, and only then resolves/applies the profile and submits readback with the same token. Client verifies the Provider acknowledgement PID equals its own `Process.myPid()`.
+- Status metadata extended additively (commits `6dbc90d199fc4d26b174fd70ede46b62f5d5b499`, `9b76a247163aa4ed91cd34021ebca547585ca27b`, `91c41c745adc8820d7a3af2837f7a74d6bf46ae3`). Persisted status now includes the actual Worker PID and binding UUID; the status store independently requires the matching active in-memory binding. Preference name, key, schema version, profile revision and profile fingerprint are unchanged. Old name-only records without PID/token return `current=false` with an empty status map until a fresh verified binding replaces them.
+- Added instrumentation `ProfileRuntimeBindingRegistryInstrumentationTest` (commit `94b5c14ed3def3d4b22b7d038a3aa9a590e1a44f`): same-PID token replacement, same-PID different-Clone replacement, independent PIDs for two processes of one Clone, and invalid PID/identity/token rejection.
+- Expanded `ProfileRuntimeStatusStoreInstrumentationTest` (commits `b7ba5858bb6593c8005bc964d6d623160e5fa4f7`, `ead91d3f5ab43032619cc668a1c577de5ee50f52`) to supply synthetic registered bindings, assert stored PID/token attribution, and prove that old name-only status is not current and yields no APPLIED fields. Test binding state is cleared in setup/teardown; touched preference maps are restored in `finally`.
+- Runtime Editor now shows historical Host Worker PID plus the first eight characters of the binding ID, alongside the process name and timestamp. It continues to state that process liveness is not proven. UI commits: `3dbc248e2e5de950de3a8fd430ad3869fb04264d`, `3ccde9ccf7b3f198379591d985068453b28bed8f`.
+- Added `scripts/test_stage_9_02_process_instance_bound_runtime_readback.py` (commits `2e52f66354444ea1df6dfc1b1167d0b6223f6e94`, `a2b59464745c74ab28eea066d087079a25b3694a`, `66643ba9c09e878c2f7b06bd1e2a90c02c714ad5`) and wired it after Stage 9.01 in Workflow commit `4aaa389acfaf5c8fe0c3fdaf4b300925c121be9a`.
+- GitHub readback and in-session source assertions were performed for Provider, Client, lifecycle callback, binding registry, status store, both instrumentation classes, UI, contract script and Workflow. The contract script itself has NOT been executed. An attempt to obtain a local shallow checkout for execution could not resolve `github.com`; no local Python test execution is claimed.
+- Android instrumentation has NOT been run. No Java compilation, Gradle build, GitHub Actions run, APK, emulator or physical-device validation is claimed.
+- No real Clone/profile/account/session/credential data was accessed or deleted. New tests use only synthetic identities and restore touched preference maps; the binding registry is cleared in test setup/teardown.
+- No Room activation, preference-key migration, force-stop, process restart, broadcast/polling or live-refresh mechanism was added. One latest verified status per Clone remains historical attribution for the latest successful process binding; it is not a full inventory of every process and does not prove liveness.
+- `main` was not modified; PR #4 remains open, Draft, and unmerged.
