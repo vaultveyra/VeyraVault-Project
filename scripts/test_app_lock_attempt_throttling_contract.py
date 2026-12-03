@@ -60,7 +60,7 @@ assert "isPersistedAttemptStateConsistent" in policy
 assert "currentElapsedDeadline != ELAPSED_DEADLINE_UNINITIALIZED" in policy
 assert "return ELAPSED_DEADLINE_NONE" in policy
 
-assert "showCredentialFailure(fa)" in activity
+assert "showCredentialFailure(fa, lockoutRemaining)" in activity
 assert "Too many incorrect attempts. Try again in " in activity
 assert "ثانیه دیگر دوباره امتحان کنید" in activity
 assert "pinInput.setText(\"\")" in activity
