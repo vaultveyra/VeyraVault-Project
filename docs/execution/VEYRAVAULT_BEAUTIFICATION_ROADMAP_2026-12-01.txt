@@ -1714,3 +1714,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No automatic startup recovery; no real user Clone/profile/account/session/credential/shortcut data accessed or deleted.
 - No main changes or PR merge.
 - Status: FAILURE_BOUNDARY_TESTS_ADDED_NOT_RUN; AUTOMATIC_RECOVERY_PENDING.
+
+
+153. STAGE 8.85 — CI FAILURE TRIAGE AND CURRENT-HEAD VALIDATION BLOCKER — 2026-12-03
+- Inspected historical Actions run 46668992709 (workflow_dispatch, head 36aca1df4794ec0db98ace06333fd42ba41258c7), which failed at scripts/test_profile_document_editor_contract.py line 583.
+- Failure: stale assertion required "Effective: " while the UI rendered "Resolved: " / Persian "مقدار حل‌شده:" plus "Source:" / Persian "منبع:".
+- Verified current feature-branch script already accepts the actual English/Persian UI labels and checks effective.value/effective.source; the current UI implementation matches.
+- Historical run stopped at this assertion; later Stage 8.83/8.84 steps and Android emulator tests were skipped.
+- Current head 9404ea551a8aa06e5753bc5610968de9583260eb has zero associated Actions runs in the queried API; old run is not current-head evidence.
+- Available GitHub integration exposes workflow/run reads and existing-job reruns, but no workflow dispatch/create-run action. Did not rerun the old SHA and did not broaden push triggers because push on a non-PR event could start the signing job.
+- Added docs/STAGE_8_85_CI_FAILURE_TRIAGE_AND_CURRENT_HEAD_VALIDATION.md.
+- No production code change; no current-head tests, build, CI, APK, emulator or device validation claimed.
+- PR #4 remains open and Draft; no merge or main change; no user Clone/profile/account/session data accessed or deleted.
+- Status: HISTORICAL_CI_FAILURE_TRIAGED; CURRENT_BRANCH_SOURCE_ASSERTION_CORRECTED; CURRENT_HEAD_CI_NOT_RUN; ACTION_DISPATCH_CAPABILITY_MISSING.
