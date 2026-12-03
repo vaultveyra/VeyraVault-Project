@@ -1813,3 +1813,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No real Clone/profile/account/session/credential/shortcut data was accessed or deleted; no main change or PR merge.
 - Detail: `docs/STAGE_8_92_ACTIVE_LAUNCH_MARKER_AND_SHORTCUT_LIFECYCLE.md`.
 - Status: ACTIVE_MARKER_WRITE_GUARDED; ACTIVE_MARKER_READ_HIDES_CLEANUP; SHORTCUT_CREATION_FIFO_GUARDED; STALE_SHORTCUT_LAUNCH_BLOCKED_BY_8_91; PHYSICAL_PINNED_TILE_REMOVAL_NOT_GUARANTEED; TESTS_ADDED_NOT_RUN.
+
+### Stage 8.93 — Safe startup recovery for retired Clone cleanup
+
+- Audited cleanup-journal restart boundaries. Intermediate stages cannot be replayed automatically because they require a fresh exact Engine-absence and managed-data-root proof.
+- Added CloneStore.recoverRetiredCloneCleanupCompletions: it processes only REGISTRY_RETIRED entries, revalidates exact registry absence and exact tombstone presence, and commits only COMPLETE.
+- VaultApp invokes this narrow recovery in the default host process. Corrupt/unsupported journals are preserved and logged; startup does not infer Engine absence.
+- REQUESTED and intermediate stages remain untouched. No Engine IPC, profile deletion, account/session deletion, or shortcut operation is performed by startup recovery.
+- Added instrumentation for REGISTRY_RETIRED beside REQUESTED, same-package sibling and same-user/different-package neighbor; repeated recovery is asserted idempotent. Added corrupt-journal preservation test.
+- Added `scripts/test_stage_8_93_safe_cleanup_startup_recovery.py` and wired it into build-and-audit.yml.
+- Source changes and tests are committed; tests are added/wired but not executed. No Java compilation, Gradle build, CI, APK, emulator, or device validation.
+- No real Clone/profile/account/session/credential data accessed or deleted; PR #4 remains Draft and main unchanged.
+- Detail: `docs/STAGE_8_93_SAFE_STARTUP_CLEANUP_RECOVERY.md`.
+- Status: ONLY_REGISTRY_RETIRED_AUTO_RECOVERY; INTERMEDIATE_STAGES_REQUIRE_FRESH_ENGINE_PROOF; CORRUPT_JOURNAL_FAIL_CLOSED; TESTS_ADDED_NOT_RUN.
