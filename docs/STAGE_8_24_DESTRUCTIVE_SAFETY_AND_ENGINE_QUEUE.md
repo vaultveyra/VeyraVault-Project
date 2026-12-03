@@ -215,3 +215,21 @@ Push CI run 47162849816 passed the MainActivity asynchronous Spaces persistence 
 - Run the Spaces destructive-dialog polish contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Spaces uninstall feedback fragment casing
+
+### Observed follow-up failure
+Push CI run 47163341789 passed the MainActivity Spaces async persistence contract and advanced through the revised Spaces destructive-dialog contract until its first failure-feedback fragment assertion.
+
+### Source/test comparison
+- executeCloneUninstall preserves the Clone registry row and reserved ID on cleanup-intent, UNKNOWN, and Engine failure paths.
+- The English messages contain these lower-case fragments after the preceding sentence clause: "the Clone record was preserved.", "the Clone record and ID were preserved.", and "the Clone record remains reserved to prevent ID reuse."
+- The contract incorrectly asserted the same fragments with an uppercase initial "The", which is not the literal source substring at those mid-sentence positions.
+- No failure-message behavior or safety semantics are missing; this is only an exact-case expectation mismatch.
+
+### Bounded test correction
+Change only those three expected substrings to their exact lower-case source spelling. Keep the tests for durable cleanup intent, UNKNOWN/ABSENT gating, queue/helper/resume order, five batch counters, explicit destructive warnings, and pending-reservation fail-closed behavior unchanged. No production text or behavior changes.
+
+### Acceptance
+The Spaces destructive-dialog polish contract passes on exact-head Push CI, with all current failure feedback and registry/ID preservation checks intact. PR #4 remains open and Draft; main unchanged.
