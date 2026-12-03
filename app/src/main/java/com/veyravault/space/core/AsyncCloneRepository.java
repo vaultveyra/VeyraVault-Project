@@ -626,10 +626,13 @@ public final class AsyncCloneRepository implements AutoCloseable {
             return;
         }
         enqueue(() -> {
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
             ProfileSettings legacy = ProfileStore.readCloneOverrideStrict(appContext, packageName, userId);
             ProfileDocument typed = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
             ProfileDocument merged = ProfileRuntimeProvider.mergeLegacyFields(typed, legacy);
             return ProfileLegacyEnvironmentBridge.mergeClone(appContext, packageName, userId, merged);
+            }
         }, callback);
     }
 
@@ -669,10 +672,13 @@ public final class AsyncCloneRepository implements AutoCloseable {
         }
         ProfileDocument snapshot = document.copy();
         enqueue(() -> {
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
             ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
             if (!ProfileDocumentStore.saveCloneDocument(appContext, packageName, userId, snapshot))
                 throw new PersistenceFailureException("Clone profile document was not committed");
             return Boolean.TRUE;
+            }
         }, callback);
     }
 
@@ -696,9 +702,12 @@ public final class AsyncCloneRepository implements AutoCloseable {
             return;
         }
         enqueue(() -> {
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
             if (!ProfileDocumentStore.saveCloneField(appContext, packageName, userId, field, value))
                 throw new PersistenceFailureException("Clone profile field was not committed");
             return Boolean.TRUE;
+            }
         }, callback);
     }
 
@@ -740,6 +749,8 @@ public final class AsyncCloneRepository implements AutoCloseable {
         Map<String, Object> snapshot = new java.util.LinkedHashMap<String, Object>();
         for (Map.Entry<String, ?> entry : fields.entrySet()) snapshot.put(entry.getKey(), entry.getValue());
         enqueue(() -> {
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
             if (!ProfileDocumentStore.saveCloneFields(appContext, packageName, userId, snapshot))
                 throw new PersistenceFailureException("Clone profile field set was not committed");
             if (containsLegacyRuntimeFields(snapshot)) {
@@ -755,6 +766,7 @@ public final class AsyncCloneRepository implements AutoCloseable {
                 }
             }
             return Boolean.TRUE;
+            }
         }, callback);
     }
 
@@ -809,6 +821,8 @@ public final class AsyncCloneRepository implements AutoCloseable {
             return;
         }
         enqueue(() -> {
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
             if (!ProfileDocumentStore.clearCloneField(appContext, packageName, userId, field))
                 throw new PersistenceFailureException("Clone profile field reset was not committed");
             if (isLegacyRuntimeProfileField(field)
@@ -816,6 +830,7 @@ public final class AsyncCloneRepository implements AutoCloseable {
                 throw new PersistenceFailureException(
                         "Typed Clone inheritance is saved, but legacy override cleanup failed");
             return Boolean.TRUE;
+            }
         }, callback);
     }
 
@@ -831,6 +846,8 @@ public final class AsyncCloneRepository implements AutoCloseable {
             return;
         }
         enqueue(() -> {
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
             ProfileDocument document = ProfileDocumentStore.readCloneStrict(appContext, packageName, userId);
             document.markSafeDefault(field);
             if (!ProfileDocumentStore.saveCloneDocument(appContext, packageName, userId, document))
@@ -841,6 +858,7 @@ public final class AsyncCloneRepository implements AutoCloseable {
                         "Typed Clone Safe Default is saved, but legacy override cleanup failed");
             }
             return Boolean.TRUE;
+            }
         }, callback);
     }
 
