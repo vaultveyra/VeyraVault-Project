@@ -1319,6 +1319,41 @@ public class AsyncCloneRepositoryInstrumentationTest {
             AsyncCloneRepository.Result<Boolean> save = awaitResult(
                     callback -> repository.saveCloneProfile(packageName, userId, attempted, callback));
             assertFalse("Profile writes must be rejected after cleanup journal creation", save.isSuccess());
+
+            ProfileDocument replacementDocument = new ProfileDocument();
+            assertTrue(replacementDocument.put("localeTag", "it-IT"));
+            AsyncCloneRepository.Result<Boolean> documentSave = awaitResult(
+                    callback -> repository.saveCloneProfileDocument(
+                            packageName, userId, replacementDocument, callback));
+            assertFalse("Whole-document replacement must be rejected", documentSave.isSuccess());
+
+            AsyncCloneRepository.Result<Boolean> fieldSave = awaitResult(
+                    callback -> repository.saveCloneProfileField(
+                            packageName, userId, "localeTag", "it-IT", callback));
+            assertFalse("Single-field write must be rejected", fieldSave.isSuccess());
+
+            java.util.Map<String, Object> fieldSet = new java.util.LinkedHashMap<>();
+            fieldSet.put("localeTag", "it-IT");
+            AsyncCloneRepository.Result<Boolean> fieldsSave = awaitResult(
+                    callback -> repository.saveCloneProfileFields(packageName, userId, fieldSet, callback));
+            assertFalse("Multi-field write must be rejected", fieldsSave.isSuccess());
+
+            AsyncCloneRepository.Result<Boolean> clearField = awaitResult(
+                    callback -> repository.clearCloneProfileDocumentField(
+                            packageName, userId, "localeTag", callback));
+            assertFalse("Field clear must be rejected", clearField.isSuccess());
+
+            AsyncCloneRepository.Result<Boolean> safeDefault = awaitResult(
+                    callback -> repository.setCloneProfileFieldSafeDefault(
+                            packageName, userId, "localeTag", callback));
+            assertFalse("Safe-default mutation must be rejected", safeDefault.isSuccess());
+
+            CloneStore.CloneEntry metadata = CloneStore.getClone(context, packageName, userId);
+            metadata.displayName = "Should Not Be Written";
+            AsyncCloneRepository.Result<Boolean> metadataWrite = awaitResult(
+                    callback -> repository.upsertClone(metadata, callback));
+            assertFalse("Clone metadata mutation must be rejected", metadataWrite.isSuccess());
+
             assertEquals("The target profile must not be rewritten during cleanup",
                     "fr-FR", ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
             assertEquals("Global profile remains independent",
