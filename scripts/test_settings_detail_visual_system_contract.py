@@ -682,5 +682,5 @@ for marker in (
 ):
     assert marker in row_builder, f"Settings row interaction contract missing: {marker}"
 assert "if (featured)" not in row_builder, "Featured row surface must be selected before attachment, not overwritten later"
-assert "addRow(root, com.veyravault.space.R.drawable.ic_vv_settings_global" in hub
+assert "addRow(section, com.veyravault.space.R.drawable.ic_vv_settings_global" in hub
 assert "ProfileDocumentEditorActivity.class, true);" in hub
