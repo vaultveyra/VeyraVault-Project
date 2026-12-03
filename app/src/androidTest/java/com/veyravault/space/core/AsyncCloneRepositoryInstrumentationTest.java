@@ -825,6 +825,47 @@ public class AsyncCloneRepositoryInstrumentationTest {
                         Engine.CloneInstallState.UNKNOWN, true));
     }
 
+    @Test public void provisioningRollbackRequiresExactUnconsumedReservation() throws Exception {
+        CloneStore.CloneReservation target =
+                CloneStore.reserveNextUserId(context, "com.example.rollbackguard");
+        CloneStore.CloneReservation samePackageSibling =
+                CloneStore.reserveNextUserId(context, "com.example.rollbackguard");
+        CloneStore.CloneReservation sameUserOtherPackage =
+                CloneStore.reserveNextUserId(context, "com.example.rollbackguard.other");
+
+        CloneStore.requirePendingReservationForEngineRollback(context, target);
+        CloneStore.requirePendingReservationForEngineRollback(context, samePackageSibling);
+        CloneStore.requirePendingReservationForEngineRollback(context, sameUserOtherPackage);
+
+        assertTrue(CloneStore.releaseReservationAfterEngineAbsence(context, target, true));
+        try {
+            CloneStore.requirePendingReservationForEngineRollback(context, target);
+            fail("A released reservation must not authorize Engine uninstall");
+        } catch (IllegalStateException expected) {
+            assertNotNull(expected);
+        }
+
+        // Releasing one exact token must not consume sibling package/user reservations.
+        CloneStore.requirePendingReservationForEngineRollback(context, samePackageSibling);
+        CloneStore.requirePendingReservationForEngineRollback(context, sameUserOtherPackage);
+
+        CloneStore.CloneReservation replacement =
+                CloneStore.reserveNextUserId(context, "com.example.rollbackguard");
+        assertEquals(target.getUserId(), replacement.getUserId());
+        CloneStore.CloneEntry committed = cloneEntry(
+                replacement.getPackageName(), replacement.getUserId());
+        assertTrue(CloneStore.commitReservedClone(context, committed, replacement));
+        try {
+            CloneStore.requirePendingReservationForEngineRollback(context, replacement);
+            fail("A committed Clone row must not be uninstalled by stale provisioning rollback");
+        } catch (IllegalStateException expected) {
+            assertNotNull(expected);
+        }
+
+        CloneStore.requirePendingReservationForEngineRollback(context, samePackageSibling);
+        CloneStore.requirePendingReservationForEngineRollback(context, sameUserOtherPackage);
+    }
+
     @Test public void pendingReservationDiagnosticsAreStrictAndReadOnly() throws Exception {
         String clones = "[{\"pkg\":\"com.example.existing\",\"uid\":0}]";
         String journal = "{\"schemaVersion\":1,\"reservations\":[{\"token\":\"read-only-token\",\"pkg\":\"com.example.pending\",\"uid\":1}]}";
