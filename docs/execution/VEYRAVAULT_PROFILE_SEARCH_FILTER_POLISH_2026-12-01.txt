@@ -108,3 +108,15 @@ FINAL PROFILE APPLY-STATUS ASSERTION ALIGNMENT — 2026-12-03
 - Approved correction: replace the two stale `displayStatus(displayStatus)` literals in `scripts/test_profile_document_editor_contract.py` with exact source assertions for the chip renderer/call site and localized field-help Status row.
 - Do not change ProfileDocumentEditorActivity, runtime status computation, resolver precedence, stored profile values, or lazy rendering behavior.
 - Acceptance: profile editor contract passes while the exact chip call, status conversion, help status row and lazy-materialization boundary remain covered.
+
+
+FINAL PROFILE SEARCH ACCESSIBLE EMPTY-STATE CONTRACT — 2026-12-03
+- The final empty-state text shown when no profile fields match both the query and category is:
+  - English: `No fields match this search and category. Clear the query or select All.`
+  - Persian: `فیلدی با این عبارت و فیلتر انتخاب‌شده پیدا نشد. عبارت را پاک کنید یا «همه» را انتخاب کنید.`
+- The accessibility description remains separate and query-oriented:
+  - English: `Search status: no profile fields match the entered query`
+  - Persian: `وضعیت جست‌وجو: هیچ فیلدی با عبارت واردشده پیدا نشد`
+- The empty state is set up hidden and shown only when `searching && matchedCount == 0`; matching/filtering/lazy materialization logic is unchanged.
+- The previous duplicate assertion in the search-controls section still expected the pre-category generic text. Approved update replaces only that stale exact-copy assertion and keeps the contentDescription, visibility, palette, padding, wrapping and top-margin assertions.
+- No production editor code or search/filter semantics change.
