@@ -3,6 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STORE = (ROOT / "app/src/main/java/com/veyravault/space/core/CloneStore.java").read_text(encoding="utf-8")
 LAUNCH = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneLaunchRepository.java").read_text(encoding="utf-8")
+ENGINE = (ROOT / "app/src/main/java/com/veyravault/space/core/Engine.java").read_text(encoding="utf-8")
+PROVIDER = (ROOT / "app/src/main/java/com/veyravault/space/core/ProfileRuntimeProvider.java").read_text(encoding="utf-8")
 MAIN = (ROOT / "app/src/main/java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
 TESTS = (ROOT / "app/src/androidTest/java/com/veyravault/space/core/CloneStoreSafetyInstrumentationTest.java").read_text(encoding="utf-8")
 
@@ -48,6 +50,20 @@ journal_check = launch.index("CloneStore.requireCloneOperational(appContext, pac
 engine_launch = launch.index("Engine.launchCloneDetailed(appContext, target)")
 assert journal_check < engine_launch
 assert '"CLONE_CLEANUP_IN_PROGRESS"' in launch
+
+engine_method = method_body(
+    ENGINE,
+    "public static CloneLaunchResult launchCloneDetailed(Context ctx, CloneStore.CloneEntry entry)",
+)
+engine_guard = engine_method.index("CloneStore.requireCloneOperational(ctx, entry.packageName, entry.userId)")
+engine_install_state = engine_method.index("getCloneInstallState(entry.packageName, entry.userId)")
+assert engine_guard < engine_install_state
+
+provider_call = method_body(PROVIDER, "public Bundle call(String method, String arg, Bundle extras)")
+provider_lock_start = provider_call.index("synchronized (CloneStore.class)", provider_call.index("CLONE_NOT_REGISTERED"))
+provider_profile_read = provider_call.index("ProfileDocumentStore.readCloneStrict(context, packageName, userId)")
+provider_lock_close = provider_call.index("            }\\n        } catch (Exception error)", provider_profile_read)
+assert provider_lock_start < provider_profile_read < provider_lock_close
 
 operational = method_body(
     STORE,
