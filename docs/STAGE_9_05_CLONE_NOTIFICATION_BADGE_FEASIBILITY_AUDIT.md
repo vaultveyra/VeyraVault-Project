@@ -1,7 +1,7 @@
 # Stage 9.05 — Clone notification badge feasibility and lifecycle audit (SPEC FIRST)
 
 ## Status
-Specification only. No production implementation or Spaces badge integration is authorized in this stage.
+Read-only audit contract and CI wiring are implemented at source level. No production notification counter or Spaces badge integration has been added.
 
 ## User requirement
 Each Clone tile should eventually show:
@@ -29,6 +29,19 @@ The user explicitly requires read-only notification lifecycle and identity tests
 5. The notification records are process-local and are lost when the Engine process restarts.
 6. Counting active Android notifications would still not equal unread messages for all apps, and Android versions/OEMs may limit visibility.
 7. No generic API can infer unread counts for apps that do not expose them through a supported integration.
+
+## Measurement decision table
+
+| Candidate source | What it actually measures | Available in current project | Equivalent to unread messages? | Spaces badge decision |
+|---|---|---:|---:|---|
+| Per-app semantic unread API | Messages an app itself considers unread | No generic Engine/API contract found | Yes, only when that app exposes a supported exact value | Not available today |
+| Android active-notification inventory | Notifications currently visible/active in the OS | No NotificationListenerService or listener binding is declared in the app manifest | No; a notification can exist for a read message, or unread content can exist without a notification | Do not use |
+| Engine-tracked notification IDs | Integer IDs submitted through Engine enqueue and removed through Engine cancel/package cleanup | Internal process-local Set only; no durable or supported exact unread-count API | No | Do not use |
+| Unknown / unavailable | No source can prove a per-Clone unread value or exact zero | This is the current state | No | Leave the badge blank; do not fabricate 0 |
+
+A future proven exact count of zero should also render blank per the requested visual rule. The UI/accessibility state must nevertheless distinguish a proven zero from an unavailable count so the product does not imply that missing data means there are no unread messages.
+
+The current Engine set may also undercount or misattribute because it stores only generated integer IDs: updates to the same ID coalesce, Java hash collisions and omitted tags can merge different logical notifications, system-shade dismissal is not represented by the app-side cancel method, and the set is lost on Engine process restart.
 
 ## Stage scope — read-only only
 - Add synthetic, deterministic tests/contracts to characterize the current notification ID derivation and its collision surface, tag omission, Set add/remove semantics, package/user record scoping, and lack of durable/system-dismissal/unread semantics.
@@ -60,6 +73,21 @@ Only after the read-only audit is reviewed may a separate specification propose 
 - exact Clone isolation and API 27 compatibility review.
 
 No implementation is pre-approved by this specification.
+
+## Implementation and source-readback evidence
+
+- Added `scripts/test_stage_9_05_clone_notification_badge_audit.py` with 10 read-only unit/source-contract tests. It reads the pinned Engine files from `build_workspace` after the verified workspace preparation step, plus the app's MainActivity and manifest. It imports only Python standard-library `unittest` and `pathlib`; it does not create, post, cancel, enumerate, or listen for real notifications.
+- Synthetic collision case 1 proves delimiter-free concatenation collision: same package, (user 1, notification 23) and (user 12, notification 3) produce the same concatenated input.
+- Synthetic collision case 2 proves the standard Java String hash collision for distinct package names `com.synthetic.Aa` and `com.synthetic.BB`, with the same synthetic user and notification ID.
+- The tests verify the production ID method excludes `tag`; verify the package/user-scoped in-memory record and `Set<Integer>`; characterize enqueue/add, app cancel/remove, and exact package cleanup behavior; reject assumptions of OS dismissal/unread callbacks or durable storage; and preserve both existing Spaces markers.
+- A pure, unconnected presentation helper is tested for the requested thresholds: 1–99 render numerically, values above 99 render `∞`, and zero/unknown render blank. This helper is not called by MainActivity and does not connect any notification source to Spaces.
+- Wired the Stage 9.05 contract exactly once in `.github/workflows/build-and-audit.yml`, immediately after `Prepare build workspace`, when the immutable pinned Engine source is available. It runs before build/test stages.
+- Spec commit: `656bf7d945a82bb29ad495db37f3c8e8ac963f64`; source contract commits: `163e35eb59e98b471981a7aa7352a12ab141f412` and `c7688dfd356d60ee73889ef852e5e5e42d64aeaf`; workflow wiring commit: `9a6efe266a849fa9fe0d85999f82aad6c8f84507`.
+- GitHub readback confirmed the test source contains the synthetic collision cases, tag-omission check, 1/99/100 threshold cases, ten test methods, and no integration into MainActivity. Workflow readback confirms exactly one test step after workspace preparation.
+- The Python contract has NOT been executed. CI has NOT been dispatched. Java compilation, Gradle build, APK, emulator, and physical-device validation are NOT claimed.
+
+## Current status
+`SPECIFICATION_ADDED_AND_READ_BACK_PASS; TEST_CONTRACT_ADDED_AND_READ_BACK_PASS; WORKFLOW_WIRED_ONCE_AND_READ_BACK_PASS; CONTRACT_NOT_RUN; CI_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.`
 
 ## Safety
 No main-branch changes. PR #4 remains open, Draft and unmerged. No changes to CloneStore, Global settings, profile documents, runtime binding, accounts, credentials, sessions, tokens, cookies, app-private data or Engine source.
