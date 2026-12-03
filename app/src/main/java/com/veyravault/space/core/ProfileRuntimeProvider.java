@@ -131,7 +131,7 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                         response.putString("error", "CLONE_CLEANUP_IN_PROGRESS");
                         return response;
                     }
-                    if (!ProfileRuntimeBindingRegistry.matches(callingPid, packageName, userId,
+                    if (!ProfileRuntimeBindingRegistry.matchesLatestForClone(callingPid, packageName, userId,
                             expectedProcessName, bindingToken)) {
                         response.putBoolean("ok", false);
                         response.putString("error", "PROCESS_BINDING_MISMATCH");
