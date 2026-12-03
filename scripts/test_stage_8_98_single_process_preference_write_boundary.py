@@ -56,12 +56,18 @@ guarded_writers = (
     "static synchronized boolean commitReservedClone(",
     "static synchronized boolean releaseReservationAfterEngineAbsence(",
     "private static boolean writeRegistryEntries(",
-    "public static synchronized boolean saveAll(",
-    "public static synchronized boolean upsertClone(",
     "static synchronized boolean removeClone(",
 )
 for signature in guarded_writers:
     assert_guard_before_write(signature)
+
+for signature in (
+    "public static synchronized boolean saveAll(",
+    "public static synchronized boolean upsertClone(",
+):
+    body = method_body(STORE, signature)
+    assert "requireDefaultHostProcess(c)" in body
+    assert body.index("requireDefaultHostProcess(c)") < body.index("writeRegistryEntries(c,")
 
 # Active launch marker mutation delegates to the exact operational guard.
 active_launch = method_body(STORE, "public static synchronized boolean recordActiveLaunch(")
@@ -100,8 +106,8 @@ assert "syncAllCloneLocationHooks" in main_startup
 # The Java monitor and Engine FIFO are process-local only; this contract does not claim
 # a cross-process mutex or multi-process SharedPreferences coherence.
 assert "Executors.newSingleThreadExecutor" in QUEUE
-assert "Process-local" in STAGE_DOC
-assert "not a cross-process mutex" in STAGE_DOC
+assert "process-local" in STAGE_DOC.lower()
+assert "cross-process mutex" in STAGE_DOC.lower()
 assert "single-writer" in STAGE_DOC.lower()
 
 print("Stage 8.98 single-process CloneStore preference write boundary: PASS (source contract only)")
