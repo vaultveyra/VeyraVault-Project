@@ -33,8 +33,8 @@ A source-level correction was also made to keep the Stage 8.83 static script sco
 ## 4. What is not claimed
 
 - Android instrumentation tests have been added but not executed.
-- Static contract scripts have been wired but not run locally or in CI during this stage.
-- No Java compilation, Gradle build, GitHub Actions run, APK, emulator or physical-device validation is claimed.
+- Static contract scripts have been wired but not run as Python scripts locally or in CI during this stage. Their required source assertions were separately cross-checked in memory against the fetched branch files; all checked tokens were present.
+- The current workflow Gradle command assembles the debug APK and AndroidTest APK; it does not invoke connectedAndroidTest or execute instrumentation cases. No Java compilation, Gradle build, GitHub Actions run, APK, emulator or physical-device validation is claimed.
 - Recreating an `AsyncCloneRepository` worker exercises persisted preference recovery across repository instances; it is not a literal Android process-kill/restart test.
 - SharedPreferences commit failure itself is not deterministically injected; tests exercise corrupt-root rejection and retry boundaries instead.
 - No automatic startup recovery worker is implemented.
