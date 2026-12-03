@@ -591,7 +591,6 @@ for source, marker in (
     (app_diag, "styleVeyraPrimaryAction(shareButton);"),
     (app_diag, "styleVeyraSecondaryAction(item);"),
     (identity, "styleVeyraSecondaryAction(refresh);"),
-    (app_diag, "styleVeyraSecondaryAction(cloneDiagnostics);"),
     (about, "styleAboutAction(telegram);"),
     (launcher_ui, "selected.setButtonTintList(veyraSelectionTint());"),
     (permissions, "row.setButtonTintList(veyraSelectionTint());"),
