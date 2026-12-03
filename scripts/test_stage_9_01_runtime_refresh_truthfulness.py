@@ -123,7 +123,8 @@ assert "Engine.stopClone(" not in mutation
 assert "Engine.stopClone(" not in EDITOR
 
 # Stored verification is current only when exact effective runtime fingerprint still matches.
-record = body_after(STATUS_STORE, "public static synchronized boolean record(")
+record = body_after(STATUS_STORE, "public static boolean record(")
+assert "synchronized (CloneStore.class)" in record
 for token in (
     "currentRevision != profileRevision",
     "currentRuntimeFingerprint(context, packageName, userId)",
@@ -131,7 +132,8 @@ for token in (
 ):
     assert token in record, token
 
-read = body_after(STATUS_STORE, "public static synchronized Snapshot read(")
+read = body_after(STATUS_STORE, "public static Snapshot read(")
+assert "synchronized (CloneStore.class)" in read
 for token in (
     "currentRuntimeFingerprint(context, packageName, userId)",
     "!ProfileRuntimeFingerprint.matches(storedFingerprint, currentFingerprint)",
