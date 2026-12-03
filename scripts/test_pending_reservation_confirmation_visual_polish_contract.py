@@ -63,12 +63,14 @@ for marker in (
 
 # Consent, queue, fresh Engine check, fail-closed gate and explicit repository consent remain.
 assert "setPositiveButton" in release
-assert "EngineOperationQueue.execute" in release
+assert "EngineOperationQueue.execute(() ->" in release
 assert "Engine.getCloneInstallState(" in release
 assert "latest != Engine.CloneInstallState.ABSENT" in release
-assert release.index("latest != Engine.CloneInstallState.ABSENT") < release.index(
-    "repository.releaseReservationAfterEngineAbsence(reservation, true"
-)
+queue_task = release.index("EngineOperationQueue.execute(() ->")
+latest_query = release.index("Engine.getCloneInstallState(")
+latest_guard = release.index("latest != Engine.CloneInstallState.ABSENT")
+release_call = release.index("repository.releaseReservationAfterEngineAbsenceOnEngineQueue(")
+assert queue_task < latest_query < latest_guard < release_call
 assert "Engine.CloneInstallState.UNKNOWN" in release
 assert "refreshReservations();" in release
 assert "isFinishing() || isDestroyed()" in release
