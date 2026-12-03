@@ -61,3 +61,29 @@ No change to `main`; no PR merge. PR #4 is intended to remain open and Draft.
 - AUTOMATIC_STARTUP_RECOVERY_NOT_IMPLEMENTED
 
 Next: run the static contracts and Android instrumentation in an authorized CI/device environment; if they pass, consider an explicit startup recovery design that never guesses Engine absence and never deletes a Clone solely because a journal entry exists.
+
+
+## 2026-12-03 — Atomic finalizer post-commit memory-retirement assertion
+
+### Observed mismatch
+Run `47123125862` passed Stage 8.70 and the Stage 8.83 exact cleanup journal static contract, then Stage 8.84 failed because the test expected the finalizer to contain `return editor.commit();`.
+
+### Current finalizer behavior
+`CloneStore.finalizeCloneCleanup` builds one SharedPreferences Editor containing:
+- the exact Clone registry without the target `packageName + userId` row;
+- the retired-identity tombstone;
+- the cleanup journal advanced to `REGISTRY_RETIRED`;
+- removal of the active-launch marker only if it matches the exact target identity.
+
+It then uses `if (!editor.commit()) return false;`. Only after the durable commit succeeds does it call `ProfileRuntimeBindingRegistry.retireClone(packageName, userId)` to prune process-local bindings, and finally returns true. This prevents memory retirement from preceding durable registry/tombstone/journal persistence.
+
+### Bounded contract correction
+Replace only the stale `return editor.commit();` token with assertions that:
+1. all three durable keys are written by the same editor;
+2. failed commit returns false;
+3. exact in-memory retirement is strictly after the successful commit guard;
+4. true is returned only after retirement.
+Keep the existing interruption/failure-boundary instrumentation coverage unchanged. No production source change.
+
+### Acceptance
+The finalizer contract proves one atomic durable commit followed by exact Clone memory retirement, and the complete Stage 8.84 static contract passes. PR #4 remains open and Draft; `main` unchanged.
