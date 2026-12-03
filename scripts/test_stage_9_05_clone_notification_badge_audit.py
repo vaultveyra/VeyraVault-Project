@@ -10,6 +10,7 @@ WORKSPACE = ROOT / "build_workspace"
 ENGINE = WORKSPACE / "Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification"
 NOTIFICATION_MANAGER = ENGINE / "BNotificationManagerService.java"
 NOTIFICATION_RECORD = ENGINE / "NotificationRecord.java"
+ENGINE_MANIFEST = WORKSPACE / "Bcore/src/main/AndroidManifest.xml"
 MAIN_ACTIVITY = ROOT / "app/src/main/java/com/veyravault/space/ui/MainActivity.java"
 MANIFEST = ROOT / "app/src/main/AndroidManifest.xml"
 
@@ -96,6 +97,7 @@ class Stage905ReadOnlyNotificationAudit(unittest.TestCase):
     def setUpClass(cls):
         cls.manager = read_required(NOTIFICATION_MANAGER)
         cls.record = read_required(NOTIFICATION_RECORD)
+        cls.engine_manifest = read_required(ENGINE_MANIFEST)
         cls.main = read_required(MAIN_ACTIVITY)
         cls.manifest = read_required(MANIFEST)
 
@@ -193,8 +195,9 @@ class Stage905ReadOnlyNotificationAudit(unittest.TestCase):
         for unsupported in ("NotificationListenerService", "onNotificationRemoved(",
                             "onNotificationPosted(", "onMessageRead(", "unreadCount"):
             self.assertNotIn(unsupported, combined)
-        self.assertNotIn("android.service.notification.BIND_NOTIFICATION_LISTENER_SERVICE", self.manifest)
-        self.assertNotIn("NotificationListenerService", self.manifest)
+        for manifest in (self.manifest, self.engine_manifest):
+            self.assertNotIn("android.service.notification.BIND_NOTIFICATION_LISTENER_SERVICE", manifest)
+            self.assertNotIn("NotificationListenerService", manifest)
 
     def test_spaces_retains_existing_markers_and_does_not_fake_unread_zero(self):
         self.assertIn("final boolean hasCustomProfile = cloneProfileConfiguredIdentities.contains(cloneIdentity);", self.main)
