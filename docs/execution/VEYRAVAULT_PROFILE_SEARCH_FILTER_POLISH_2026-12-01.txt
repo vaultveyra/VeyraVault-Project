@@ -89,3 +89,13 @@ FINAL CONTRACT ASSERTION ALIGNMENT
 - Contract assertion now matches the exact source line break between `boolean matches = categoryMatches` and `&&`.
 - Final contract commit: 9f25cc50993a680bc9bfce037bf79949992ae1ec
 - Final contract blob: 0443e0eddf785a132da81d55ceb1048e5023223c
+
+
+FINAL SEARCH EMPTY-STATE COPY ALIGNMENT — 2026-12-03
+- The current implementation's localized empty-state copy includes the active category filter and the next-step guidance:
+  - English: `No fields match this search and category. Clear the query or select All.`
+  - Persian: `فیلدی با این عبارت و فیلتر انتخاب‌شده پیدا نشد. عبارت را پاک کنید یا «همه» را انتخاب کنید.`
+- English accessibility description remains `Search status: no profile fields match the entered query`; Persian accessibility description states that no field matched the entered query.
+- The existing `scripts/test_profile_document_editor_contract.py` still asserted the earlier generic copy `No profile fields match this search.`. This is a stale test literal after the later Stage 8.83 search/category guidance refinement, not a reason to roll back the improved UI text.
+- Approved correction: update the contract to assert the exact current English and Persian copy and the English accessibility description. Do not modify the production editor or search/filter semantics.
+- Acceptance: profile-editor contract passes; exact search copy, localized accessibility, AND filtering, category order, count and bounded lazy materialization assertions remain in place. PR #4 stays open/Draft/unmerged; `main` unchanged.
