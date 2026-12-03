@@ -43,3 +43,30 @@ Verification gaps
 - No test contract execution, Android build, CI, screenshot capture, accessibility scanner or physical-device validation performed.
 - All three pages remain IMPLEMENTED_NOT_VERIFIED until evidence is collected in Light/Dark x Persian/English.
 - Next: page inventory and source audit for remaining secondary pages; then run tests/build and visual matrix when GitHub workflow/site access is available.
+
+
+
+2026-12-03 FOLLOW-UP — Global Environment semantic input surface source contract
+
+Observed CI result
+- Push run 47185039131 passed appearance/quick-lock and three-locale resource parity.
+- The Settings/detail visual contract then failed at an exact one-line substring check for roundEnvironmentSurface(UiPalette.surfaceSecondary(this), UiPalette.border(this)).
+
+Current source comparison
+- GlobalEnvironmentActivity does call roundEnvironmentSurface for its inputs.
+- The invocation is intentionally formatted across Java lines:
+  input.setBackground(roundEnvironmentSurface(
+          UiPalette.surfaceSecondary(this), UiPalette.border(this)));
+- The helper returns a GradientDrawable with the supplied fill, 14dp corner radius, and semantic border stroke.
+- This remains consistent with the previously audited shared UiPalette and Light/Dark behavior; no production visual defect was identified.
+
+Bounded test correction
+- Replace the brittle one-line substring with a whitespace-tolerant regex matching the same helper and exact semantic fill/border arguments.
+- Retain the separate UiPalette.border, surfaceElevated, and card hierarchy assertions.
+- Do not change GlobalEnvironmentActivity or weaken the semantic color requirements.
+
+Verification
+- Re-read the test and source after editing.
+- Run the Settings/detail visual contract in CI.
+- This is a source contract alignment only; no real user, Clone, account, profile, location, permission, or Engine state is touched.
+- PR #4 remains open, Draft, and unmerged; main remains unchanged.
