@@ -3,6 +3,8 @@ package com.veyravault.space.core;
 import android.content.Context;
 import android.util.Log;
 
+import java.util.UUID;
+
 import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback;
 
 /**
@@ -86,6 +88,12 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
             // Never expose a previously bound Clone while this target process is being prepared.
             // The host main process has already been excluded by the worker-process gate above.
             ProfileRuntimeApplier.applySafeDefaults(packageContext);
+            // A fresh token is minted for every target Application binding, including Worker reuse.
+            String processBindingToken = UUID.randomUUID().toString();
+            if (!ProfileRuntimeClient.beginRuntimeBinding(
+                    appContext, packageName, userId, processName, processBindingToken)) {
+                throw new IllegalStateException("PROFILE_PROCESS_BINDING_REJECTED");
+            }
             ProfileRuntimeClient.ResolvedDocument document =
                     ProfileRuntimeClient.resolveDocument(appContext, packageName, userId);
             ProfileResolver.ResolvedProfile resolved = document.toRuntimeProfile();
@@ -94,7 +102,7 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
             document = document.withRuntimeVerification(verification);
             boolean statusPersisted = ProfileRuntimeClient.recordRuntimeVerification(
                     appContext, packageName, userId, document.revision,
-                    document.runtimeFingerprint, processName, verification);
+                    document.runtimeFingerprint, processName, processBindingToken, verification);
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.PROFILE_DOCUMENT_RESOLVED,
                     packageName, processName, userId,
                     hostProcessName, statusSummary(document) + "_status_persisted_" + statusPersisted);
