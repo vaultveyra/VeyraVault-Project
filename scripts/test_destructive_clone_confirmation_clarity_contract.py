@@ -20,9 +20,9 @@ require("item.displayName == null" in helper and "item.displayName.trim().isEmpt
         "single Clone display-name fallback missing")
 require("item.packageName" in helper and "item.getSpaceNumber()" in helper,
         "single Clone identity must include package and Space number")
-require('"App: "' in helper and '"Package: "' in helper and '"Space: "' in helper,
+require('"App: "' in helper and '"\\nPackage: "' in helper and '"\\nSpace: "' in helper,
         "English identity labels missing")
-require('"برنامه: "' in helper and '"شناسه بسته: "' in helper and '"شماره فضا: "' in helper,
+require('"برنامه: "' in helper and '"\\nشناسه بسته: "' in helper and '"\\nشماره فضا: "' in helper,
         "Persian identity labels missing")
 
 clear_start = MAIN.index("private void confirmClearCloneData")
