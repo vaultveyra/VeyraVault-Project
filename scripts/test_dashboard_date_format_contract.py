@@ -12,8 +12,8 @@ assert "Math.floorMod(" not in (root / "app/src/main/java/com/veyravault/space/c
 
 for marker in (
     'clock.setTimeZone(zoneId)',
-    'clock.setFormat24Hour("hh:mm:ss a")',
-    'clock.setFormat12Hour("hh:mm:ss a")',
+    'clock.setFormat24Hour("HH:mm:ss")',
+    'clock.setFormat12Hour("h:mm:ss a")',
     'dateRefreshHandler.postDelayed(this, 60_000L)',
     'dateRefreshHandler.removeCallbacks(task)',
     'dateRefreshTasks.clear()',
