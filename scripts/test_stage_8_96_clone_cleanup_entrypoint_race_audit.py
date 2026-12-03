@@ -60,6 +60,10 @@ assert launch_method.index("requireCloneOperational") < launch_method.index("Eng
 assert 'android:name=".ui.MainActivity"' in MANIFEST
 assert 'android:exported="true"' in MANIFEST[MANIFEST.index('android:name=".ui.MainActivity"'):]
 assert 'intent.hasExtra("shortcut_pkg")' in UI
+shortcut_handler = method_body(UI, "private void handleShortcutLaunch(")
+assert 'intent.hasExtra("shortcut_uid")' in shortcut_handler
+assert 'getIntExtra("shortcut_uid", -1)' in shortcut_handler
+assert 'getIntExtra("shortcut_uid", 0)' not in shortcut_handler
 assert "launchRepository.launchClone(pkg, uid" in UI
 
 # Profile repository read/write entry points retain CloneStore lock across the full operation.
