@@ -126,63 +126,64 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                     response.putString("error", "CLONE_CLEANUP_IN_PROGRESS");
                     return response;
                 }
-            // Read both stores strictly. The five-field ProfileStore remains a live
-            // compatibility source until every settings screen has moved to documents.
-            ProfileSettings legacyClone = ProfileStore.readCloneOverrideStrict(context, packageName, userId);
-            ProfileSettings legacyGlobal = ProfileStore.readGlobalStrict(context);
-            ProfileDocument documentClone = ProfileDocumentStore.readCloneStrict(context, packageName, userId);
-            ProfileDocument documentGlobal = ProfileDocumentStore.readGlobalStrict(context);
-
-            // Explicit document values win field-by-field; missing document fields inherit
-            // the previously saved legacy value. No migration write or destructive rewrite occurs.
-            ProfileDocument mergedClone = mergeLegacyFields(documentClone, legacyClone);
-            ProfileDocument mergedGlobal = mergeLegacyFields(documentGlobal, legacyGlobal);
-
-            if (documentRequest) {
-                // Older per-Clone and Global device metadata remains a lower-priority,
-                // read-only profile source until the typed editor replaces it. Explicit
-                // typed values and reset/inherit states always take precedence.
-                mergedClone = ProfileLegacyEnvironmentBridge.mergeClone(
-                        context, packageName, userId, mergedClone);
-                mergedGlobal = ProfileLegacyEnvironmentBridge.mergeGlobal(context, mergedGlobal);
-                java.util.Map<String, ProfileDocumentResolver.FieldResult> resolved =
-                        ProfileDocumentResolver.resolveAll(mergedClone, mergedGlobal);
-                Bundle fields = new Bundle();
-                for (ProfileDocumentResolver.FieldResult field : resolved.values()) {
-                    Bundle item = new Bundle();
-                    ProfileFieldRegistry.Field definition = ProfileFieldRegistry.get(field.key);
-                    if (definition == null) {
-                        throw new IllegalStateException("PROFILE_REGISTRY_FIELD_MISSING:" + field.key);
+                // Read both stores strictly. The five-field ProfileStore remains a live
+                // compatibility source until every settings screen has moved to documents.
+                ProfileSettings legacyClone = ProfileStore.readCloneOverrideStrict(context, packageName, userId);
+                ProfileSettings legacyGlobal = ProfileStore.readGlobalStrict(context);
+                ProfileDocument documentClone = ProfileDocumentStore.readCloneStrict(context, packageName, userId);
+                ProfileDocument documentGlobal = ProfileDocumentStore.readGlobalStrict(context);
+    
+                // Explicit document values win field-by-field; missing document fields inherit
+                // the previously saved legacy value. No migration write or destructive rewrite occurs.
+                ProfileDocument mergedClone = mergeLegacyFields(documentClone, legacyClone);
+                ProfileDocument mergedGlobal = mergeLegacyFields(documentGlobal, legacyGlobal);
+    
+                if (documentRequest) {
+                    // Older per-Clone and Global device metadata remains a lower-priority,
+                    // read-only profile source until the typed editor replaces it. Explicit
+                    // typed values and reset/inherit states always take precedence.
+                    mergedClone = ProfileLegacyEnvironmentBridge.mergeClone(
+                            context, packageName, userId, mergedClone);
+                    mergedGlobal = ProfileLegacyEnvironmentBridge.mergeGlobal(context, mergedGlobal);
+                    java.util.Map<String, ProfileDocumentResolver.FieldResult> resolved =
+                            ProfileDocumentResolver.resolveAll(mergedClone, mergedGlobal);
+                    Bundle fields = new Bundle();
+                    for (ProfileDocumentResolver.FieldResult field : resolved.values()) {
+                        Bundle item = new Bundle();
+                        ProfileFieldRegistry.Field definition = ProfileFieldRegistry.get(field.key);
+                        if (definition == null) {
+                            throw new IllegalStateException("PROFILE_REGISTRY_FIELD_MISSING:" + field.key);
+                        }
+                        item.putString("source", field.source.name());
+                        item.putString("status", field.status.name());
+                        item.putString("capability", definition.capability.name());
+                        item.putString("type", definition.type.name());
+                        item.putString("scope", definition.scope);
+                        item.putString("label", definition.label);
+                        item.putString("category", definition.category);
+                        item.putString("validationRule", definition.validationRule);
+                        item.putString("adapterId", definition.adapterId);
+                        item.putString("apiSupport", definition.apiSupport);
+                        item.putString("privacyClass", definition.privacyClass);
+                        item.putBoolean("editable", definition.editable);
+                        item.putString("readbackMethod", definition.readbackMethod);
+                        item.putString("unsupportedReason", definition.unsupportedReason);
+                        putTypedValue(item, field.value);
+                        fields.putBundle(field.key, item);
                     }
-                    item.putString("source", field.source.name());
-                    item.putString("status", field.status.name());
-                    item.putString("capability", definition.capability.name());
-                    item.putString("type", definition.type.name());
-                    item.putString("scope", definition.scope);
-                    item.putString("label", definition.label);
-                    item.putString("category", definition.category);
-                    item.putString("validationRule", definition.validationRule);
-                    item.putString("adapterId", definition.adapterId);
-                    item.putString("apiSupport", definition.apiSupport);
-                    item.putString("privacyClass", definition.privacyClass);
-                    item.putBoolean("editable", definition.editable);
-                    item.putString("readbackMethod", definition.readbackMethod);
-                    item.putString("unsupportedReason", definition.unsupportedReason);
-                    putTypedValue(item, field.value);
-                    fields.putBundle(field.key, item);
+                    response.putBoolean("ok", true);
+                    response.putBundle("fields", fields);
+                    response.putLong("revision", ProfileDocumentStore.readRevisionStrict(context));
+                } else {
+                    // Existing ProfileRuntimeClient and lifecycle callback now receive the
+                    // merged supported fields without changing their established IPC contract.
+                    ProfileSettings clone = mergeDocumentFields(legacyClone, documentClone);
+                    ProfileSettings global = mergeDocumentFields(legacyGlobal, documentGlobal);
+                    response.putBoolean("ok", true);
+                    response.putBundle("clone", encode(clone));
+                    response.putBundle("global", encode(global));
                 }
-                response.putBoolean("ok", true);
-                response.putBundle("fields", fields);
-                response.putLong("revision", ProfileDocumentStore.readRevisionStrict(context));
-            } else {
-                // Existing ProfileRuntimeClient and lifecycle callback now receive the
-                // merged supported fields without changing their established IPC contract.
-                ProfileSettings clone = mergeDocumentFields(legacyClone, documentClone);
-                ProfileSettings global = mergeDocumentFields(legacyGlobal, documentGlobal);
-                response.putBoolean("ok", true);
-                response.putBundle("clone", encode(clone));
-                response.putBundle("global", encode(global));
-            }
+    
             }
         } catch (Exception error) {
             response.putBoolean("ok", false);
