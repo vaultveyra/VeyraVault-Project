@@ -33,7 +33,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     private SharedPreferences profileRuntimeStatusPreferences;
 
     private AsyncCloneRepository newRepositoryWithEngineAbsent() {
-        return newRepositoryWithEngineAbsent();
+        return new AsyncCloneRepository(context, (packageName, userId) -> true);
     }
 
     @Before public void setUp() {
