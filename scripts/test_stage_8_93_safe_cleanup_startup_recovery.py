@@ -17,3 +17,4 @@ assert "Earlier stages need an explicit Engine absence check" in startup or "ear
 assert "startupRecoveryCompletesOnlyAlreadyRetiredCleanupJournals" in TEST
 assert "startupRecoveryPreservesCorruptCleanupJournalBytes" in TEST
 print("Stage 8.93 safe startup cleanup recovery source contract: PASS")
+print("Stage 8.93 safe startup recovery source contract: PASS")
