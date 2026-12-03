@@ -1905,3 +1905,11 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Source readback only; static scripts and instrumentation have not been executed. No Java compilation, Gradle build, CI, APK, emulator, or physical-device validation claimed. No real Clone/profile/account/credential/session data accessed or deleted.
 - `main` unchanged; PR #4 remains open, Draft and unmerged.
 - Status: 88_JAVA_FILES_ENUMERATED; 9_DIRECT_ENGINE_CALLSITE_FILES_CLASSIFIED; RESERVATION_INSTALL_ROLLBACK_GUARD_ADDED; MANUAL_RELEASE_SERIALIZED_WITH_ENGINE_FIFO; PROCESS_DEATH_STAGES_AUDITED; MANIFEST_ENTRYPOINTS_AUDITED; INSTRUMENTATION_ADDED_NOT_RUN; STATIC_INVENTORY_WIRED_NOT_RUN; NO_RUNTIME_VALIDATION.
+
+
+### Stage 8.98 — Single-process SharedPreferences write boundary (spec recorded)
+
+- Spec-first commit: `4b9ae533ecf9a1976e9f3d8fcd144f2b022e769e`; document `docs/STAGE_8_98_SINGLE_PROCESS_PREFERENCE_WRITE_BOUNDARY.md` was fetched back and its requirements/acceptance/validation-boundary sections were verified.
+- Source inspection found three public CloneStore preference writers without an explicit default-host-process gate: `setSpaceCollapsed`, `setMasterMockGpsEnabled`, and `saveGlobalEnv`. Existing Clone registry/reservation/cleanup writers already have the gate; `recordActiveLaunch` delegates to `requireCloneOperational` which has it.
+- Planned change: require the default host process in those three methods before any preference read/write, preserving normal default-process behavior and failing closed elsewhere. Add a focused source-contract test and wire it after Stage 8.97.
+- Status: SPEC_RECORDED; IMPLEMENTATION_NOT_STARTED; CONTRACT_NOT_ADDED; NO_RUNTIME_VALIDATION.
