@@ -598,7 +598,8 @@ for source, marker in (
     assert marker in source, f"Missing semantic action role: {marker}"
 
 # Permission rows remain non-interactive and the launcher option indicator remains non-clickable except for its existing parent route.
-assert "row.setEnabled(false);" in permissions
+assert "row.setClickable(false);" in permissions
+assert "row.setFocusable(true);" in permissions
 assert "selected.setClickable(false);" in launcher_ui
 assert "selected.setFocusable(false);" in launcher_ui
 assert "VaultDeviceAdminReceiver.isAntiUninstallActive(this)" in security
