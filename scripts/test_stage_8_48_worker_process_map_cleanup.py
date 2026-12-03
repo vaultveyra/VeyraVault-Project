@@ -25,6 +25,7 @@ import top.niunaijun.blackbox.core.system.user.BUserHandle;
 import top.niunaijun.blackbox.core.env.BEnvironment;
 import top.niunaijun.blackbox.utils.FileUtils;
 import java.io.File;
+import java.io.IOException;
 
 public class BProcessManagerService {
     private final Map<Integer, Map<String, ProcessRecord>> mProcessMap = new HashMap<>();
@@ -76,6 +77,14 @@ public class BProcessManagerService {
     }
 
     private int getAppId(String packageName) { return 10042; }
+    private static void createProc(ProcessRecord record) {
+        File cmdline = new File(BEnvironment.getProcDir(record.bpid), "cmdline");
+        try {
+            FileUtils.writeToFile(record.processName.getBytes(), cmdline);
+        } catch (IOException ignored) {
+        }
+    }
+
     private static void removeProc(ProcessRecord record) {
         FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));
     }
@@ -142,6 +151,11 @@ class WorkerProcessMapCleanupTests(unittest.TestCase):
         before = self.read()
         prepare.harden_worker_process_map_cleanup(str(self.root))
         self.assertEqual(before, self.read())
+
+    def test_fixture_includes_pinned_proc_creation_anchor(self):
+        self.assertEqual(FIXTURE.count("import java.io.IOException;"), 1)
+        self.assertEqual(FIXTURE.count("private static void createProc(ProcessRecord record)"), 1)
+        self.assertEqual(FIXTURE.count("FileUtils.writeToFile(record.processName.getBytes(), cmdline);"), 1)
 
     def test_proc_cleanup_validates_root_and_ancestors_before_recursive_delete(self):
         prepare.harden_worker_proc_directory_cleanup(str(self.root))
