@@ -2,52 +2,57 @@ VEYRAVAULT — STAGE 9.05 TEST ASSERTION CORRECTION
 Date: 2026-12-03
 Repository: vaultveyra/VeyraVault-Project
 Branch: feat/veyra-vault-product-foundation
-Baseline branch commit: 97bc171115071924088a780734b6942f286a8282
+Historical reference used during initial handoff: 97bc171115071924088a780734b6942f286a8282
 PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
 
-STATUS: SPEC_RECORDED
+STATUS: SUPERSEDED_BY_CURRENT_BRANCH_READBACK — NO IMPLEMENTATION CHANGE REQUIRED
 
-1. REQUIREMENT
-Correct only the stale source-contract assertion in scripts/test_stage_9_05_clone_notification_badge_audit.py that checks the declaration order of BNotificationManagerService.sService.
+1. ORIGINAL HANDOFF REQUIREMENT
+The previous conversation summary reported a stale assertion in scripts/test_stage_9_05_clone_notification_badge_audit.py:
+  expected: private static final BNotificationManagerService sService
+  pinned Engine: private final static BNotificationManagerService sService
 
 2. VERIFIED ROOT CAUSE
 The immutable pinned Engine source ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 declares:
   private final static BNotificationManagerService sService = new BNotificationManagerService();
-The test currently expects:
-  private static final BNotificationManagerService sService
-This is an assertion mismatch, not an Engine defect. Java permits the observed modifier order; do not edit or fork the pinned Engine source.
+The historical test source at ref 97bc171115071924088a780734b6942f286a8282 did contain the stale expected string.
 
-3. EXACT FILE SCOPE
-Implementation change:
-  scripts/test_stage_9_05_clone_notification_badge_audit.py
-Evidence update after implementation:
-  docs/execution/VEYRAVAULT_BEAUTIFICATION_ROADMAP_2026-12-01.txt
-No other source, workflow, manifest, app UI, or Engine file may be changed for this correction.
+3. CURRENT-BRANCH RECONCILIATION
+After recording this specification, the current branch snapshot at commit b7b64d947a29940089004ddf4908750466041844 was fetched again. It already contains the corrected assertion:
+  self.assertIn("private final static BNotificationManagerService sService", self.manager)
+The obsolete assertion is absent. The fetched test blob is e83abbb9985352e130b4d26ba199b5ab13176b13.
+All ten test methods remain present:
+- test_notification_record_is_process_local_package_user_inventory
+- test_engine_id_formula_omits_tag
+- test_distinct_user_and_notification_tuples_can_have_identical_input
+- test_distinct_package_names_can_also_collide_under_java_hashcode
+- test_distinct_tags_for_same_tuple_are_not_distinguished
+- test_post_and_app_cancel_only_mutate_the_integer_id_set
+- test_package_cleanup_cancels_only_tracked_ids_then_drops_record
+- test_source_has_no_os_dismissal_or_semantic_unread_callback
+- test_spaces_retains_existing_markers_and_does_not_fake_unread_zero
+- test_unread_badge_formatting_thresholds_without_ui_integration
 
-4. CONSTRAINTS
-- Keep the Stage 9.05 audit read-only and synthetic.
-- Preserve all ten test methods and every unrelated assertion.
-- Do not connect any notification counter to Spaces.
-- Do not change MainActivity, notification lifecycle, notification permissions, Clone data, profiles, sessions, accounts, credentials, or app-private data.
+Therefore, DO NOT edit the test again. The earlier baseline reference was stale relative to the branch tip used for the specification commit. This note supersedes the stale implementation instruction below.
+
+4. PINNED ENGINE READBACK
+The pinned source was fetched directly from ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 and independently confirms the exact private final static declaration. No upstream Engine edit is needed or allowed.
+
+5. SAFETY / SCOPE
+- No additional test-source change is made in this continuation.
+- Keep the Stage 9.05 audit read-only and synthetic; do not connect notification counters to Spaces.
+- Do not change MainActivity, notification lifecycle, permissions, Clone data, profiles, sessions, accounts, credentials, or app-private data.
 - Do not modify the pinned upstream Engine.
 - Do not modify main; work only on feat/veyra-vault-product-foundation.
 - Keep PR #4 open, Draft, and unmerged.
-- Do not dispatch CI or claim runtime/build verification; CI access remains deferred until the user regains website access.
+- CI/workflow dispatch remains deferred until the user regains website access.
 
-5. ACCEPTANCE CRITERIA
-- The assertion matches the exact declaration in the pinned Engine source.
-- A diff confirms only the single stale assertion changed in the test file.
-- The corrected test file is fetched back from GitHub and checked.
-- The Python contract is executed only if a trustworthy local checkout/workspace is available; otherwise report it as NOT RUN.
-- Roadmap records the exact implementation commit and readback result without upgrading test/CI status beyond evidence.
+6. VALIDATION BOUNDARY
+- GitHub readback: PASS for the current test source and pinned Engine declaration.
+- Test inventory: 10 methods confirmed by source inspection.
+- Python contract execution: NOT RUN.
+- CI/build/APK/emulator/physical-device validation: NOT RUN / NOT CLAIMED.
+- No implementation commit is attributed to this continuation; the correction was already present in the current branch snapshot.
 
-6. ROLLBACK
-Revert only the assertion correction commit on the feature branch if it causes a regression. Do not rewrite history or force-push.
-
-7. EXECUTION ORDER
-A. Commit this specification first.
-B. Fetch this exact specification from GitHub and verify its content.
-C. Change only the stale assertion.
-D. Fetch the changed test file and verify the exact diff and all ten test methods remain.
-E. Update the roadmap evidence and fetch it back.
-F. Report each verification boundary separately.
+7. ORIGINAL EXECUTION ORDER (SUPERSEDED)
+The original plan was to commit this spec, then correct one assertion, fetch it back, and update the roadmap. The re-readback showed the correction already exists, so repeating it would violate the no-duplicate-work rule. Stop here until the actual latest validation result or next authorized bounded task is established.
