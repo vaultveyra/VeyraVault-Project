@@ -279,20 +279,35 @@ public class PendingReservationsActivity extends BaseActivity {
                                 return;
                             }
 
-                            repository.releaseReservationAfterEngineAbsence(reservation, true, result -> {
-                                if (isFinishing() || isDestroyed()) return;
-                                if (result.isSuccess()) {
-                                    Toast.makeText(PendingReservationsActivity.this,
-                                            fa ? "رزرو با موفقیت آزاد شد." : "Reservation released.",
-                                            Toast.LENGTH_SHORT).show();
-                                } else {
+                            // Commit the reservation release before this FIFO task ends.
+                            // A queued install cannot slip between the fresh ABSENT check and
+                            // release of the exact token.
+                            try {
+                                boolean released = repository.releaseReservationAfterEngineAbsenceOnEngineQueue(
+                                        reservation, true);
+                                runOnUiThread(() -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    if (released) {
+                                        Toast.makeText(PendingReservationsActivity.this,
+                                                fa ? "رزرو با موفقیت آزاد شد." : "Reservation released.",
+                                                Toast.LENGTH_SHORT).show();
+                                    } else {
+                                        Toast.makeText(PendingReservationsActivity.this,
+                                                fa ? "رزرو آزاد نشد؛ وضعیت حفظ شد." : "Reservation was not released; state retained.",
+                                                Toast.LENGTH_LONG).show();
+                                    }
+                                    refreshReservations();
+                                });
+                            } catch (Throwable releaseFailure) {
+                                runOnUiThread(() -> {
+                                    if (isFinishing() || isDestroyed()) return;
                                     Toast.makeText(PendingReservationsActivity.this,
                                             (fa ? "آزادسازی ناموفق بود: " : "Could not release reservation: ")
-                                                    + result.getMessage(),
+                                                    + releaseFailure.getClass().getSimpleName(),
                                             Toast.LENGTH_LONG).show();
-                                }
-                                refreshReservations();
-                            });
+                                    refreshReservations();
+                                });
+                            }
                         });
                     } catch (RuntimeException rejected) {
                         status.setText(fa
