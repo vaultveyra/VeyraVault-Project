@@ -577,7 +577,12 @@ public class CloneStore {
             else kept.add(entry);
         }
         if (current.stage.ordinal() >= CleanupStage.REGISTRY_RETIRED.ordinal()) {
-            return !found && retired.contains(identity);
+            boolean alreadyRetired = !found && retired.contains(identity);
+            if (alreadyRetired) {
+                // Idempotently reconcile host-process memory after a durable retirement.
+                ProfileRuntimeBindingRegistry.retireClone(packageName, userId);
+            }
+            return alreadyRetired;
         }
         if (current.stage != CleanupStage.RUNTIME_STATUS_REMOVED || !found || retired.contains(identity))
             return false;
@@ -589,7 +594,10 @@ public class CloneStore {
                 .putString(KEY_RETIRED_IDENTITIES, serializeRetiredIdentities(retired))
                 .putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal));
         if (activeLaunchMarkerMatches(c, packageName, userId)) editor.remove(KEY_ACTIVE_LAUNCH);
-        return editor.commit();
+        if (!editor.commit()) return false;
+        // Durable registry row + tombstone + journal retirement must win before memory is pruned.
+        ProfileRuntimeBindingRegistry.retireClone(packageName, userId);
+        return true;
     }
 
     static synchronized boolean completeCloneCleanup(Context c, String packageName, int userId) throws Exception {
@@ -601,8 +609,14 @@ public class CloneStore {
         for (CloneEntry entry : readAllStrict(c))
             if (packageName.equals(entry.packageName) && userId == entry.userId) return false;
         if (!readRetiredIdentitiesStrict(c).contains(identity)) return false;
-        if (current.stage == CleanupStage.COMPLETE) return true;
+        if (current.stage == CleanupStage.COMPLETE) {
+            // A repeated completion must also clear any stale in-memory residue for this exact identity.
+            ProfileRuntimeBindingRegistry.retireClone(packageName, userId);
+            return true;
+        }
         if (current.stage != CleanupStage.REGISTRY_RETIRED) return false;
+        // REGISTRY_RETIRED already proves the exact row/tombstone transition is durable.
+        ProfileRuntimeBindingRegistry.retireClone(packageName, userId);
         journal.put(identity, new CleanupJournalEntry(current.operationId, packageName, userId,
                 CleanupStage.COMPLETE, System.currentTimeMillis(), null));
         return prefs(c).edit().putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal)).commit();
