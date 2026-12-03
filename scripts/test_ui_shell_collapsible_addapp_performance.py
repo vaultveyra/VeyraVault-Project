@@ -32,7 +32,9 @@ for category in ("Personalization","Environment Profiles","Security & Privacy","
 assert "addFutureBackupSection(section, fa)" in settings
 
 # Profile editor must retain exact Clone identity and lazy registry behavior while showing new header controls.
-assert 'createLanguageAction(fa)' in profile and 'createQuickLockControl(fa)' in profile
+assert "populateResponsiveHeaderActions(headerActions, fa);" in profile
+assert "final View language = createLanguageAction(fa);" in base
+assert "final LinearLayout quickLock = (LinearLayout) createQuickLockControl(fa);" in base
 assert "cloneDisplayName = entry.displayName" in profile
 assert "cloneSpaceNumber = entry.getSpaceNumber()" in profile
 assert "materializeCategory(categoryKey)" in profile
