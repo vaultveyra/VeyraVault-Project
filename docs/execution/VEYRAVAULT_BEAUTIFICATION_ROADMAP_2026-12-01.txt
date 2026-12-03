@@ -2160,3 +2160,18 @@ Push CI run 47168417552 passed the corrected shared-header assertions and advanc
 
 ### Acceptance
 Premium Spaces source contract verifies guarded, resource-localized Saved Clone metadata and passes the subsequent exact-head Push CI. No production MainActivity or string-resource changes. PR #4 remains open and Draft; main unchanged.
+
+
+## 2026-12-03 — Spaces premium card method boundary and background ownership
+
+### Additional source/test mismatch found before re-run
+The Premium Spaces contract uses a source slice for buildSpaceCard that expects the old return type private View buildSpaceCard(. Current MainActivity declares private SpaceCardRender buildSpaceCard(...). The test also checks spaceCardBackground() in the broader buildDashboardUi-to-loadGlobalProfileSummary slice, even though the card builder owns that visual background; the source has a second occurrence because the broader slice spans intervening helper methods, but the proper assertion belongs to the actual card builder body.
+
+### Bounded test correction
+- Extract the card method using its exact current declaration private SpaceCardRender buildSpaceCard( and end at private View buildCloneCell(.
+- Remove spaceCardBackground() from the broad screen-header marker set and assert it inside the extracted card builder.
+- Keep the shared header, Global card, card visual styling, compact layout, GMS Engine queue, Clone tile builder, and all downstream accessible vector/icon checks unchanged.
+- Do not change the production SpaceCardRender return type or card rendering implementation.
+
+### Acceptance
+Premium Spaces contract uses actual current method boundaries and verifies card background within the card renderer. PR #4 remains open and Draft; main unchanged.
