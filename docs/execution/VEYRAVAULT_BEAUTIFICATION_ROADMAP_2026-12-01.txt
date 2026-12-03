@@ -1948,3 +1948,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Existing sequential Worker safe-default reset and runtime-status fingerprint invalidation tests were retained; no redundant replacement was added. Profile edits are not hot-applied into an already-running third-party process by this stage; the current apply boundary remains the next valid `beforeCreateApplication` call.
 - No production Java runtime behavior changed. No real Clone/profile/account/session/credential data was accessed or deleted. `main` remains unchanged; PR #4 remains open, Draft, and unmerged.
 - Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
+
+### Stage 9.01 — Truthful Runtime profile refresh and active-process status (SPEC FIRST)
+
+- Added the specification before implementation: `docs/STAGE_9_01_RUNTIME_REFRESH_TRUTHFULNESS.md`.
+- Baseline verification: after an effective Locale/Time Zone change, ProfileRuntimeStatusStore returns stale evidence with an empty status map; a stale snapshot cannot be recorded again as current. The Profile Document Editor reloads status after successful mutations.
+- Existing instrumentation already covers Clone-only and Global effective runtime changes, sibling Clone isolation, unrelated-field tolerance, and stale re-record rejection. Do not duplicate these tests.
+- Important Engine boundary: `Engine.stopClone` confirms only that a stop method was invoked; it explicitly does not confirm process termination. No automatic stop/restart is permitted after profile saves.
+- UI gap: existing stale/no-record guidance does not clearly state that a running third-party app is not hot-refreshed and may keep previously applied process-scoped values until a new Application lifecycle and readback.
+- Planned change: bilingual Clone Runtime summary and per-field readback copy will explain the limitation without claiming a forced restart or touching sessions/processes. A source contract will protect the status/lifecycle invariants and be wired into CI.
+- Status at specification time: SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
