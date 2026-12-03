@@ -59,7 +59,7 @@ public class MainActivity extends BaseActivity {
     private TextView globalProfileSummary;
     private Set<String> cloneProfileConfiguredIdentities = java.util.Collections.emptySet();
     private Map<String, CloneStore.CleanupStage> cloneCleanupStages = java.util.Collections.emptyMap();
-    private boolean cleanupJournalUnavailable;
+    private boolean cleanupJournalUnavailable = true;
 
     private static final int SPACE_CARDS_PER_BATCH = 1;
     private static final int CLONE_TILES_PER_BATCH = 8;
@@ -426,6 +426,8 @@ public class MainActivity extends BaseActivity {
 
     private void refreshSpaces() {
         if (spacesContainer == null) return;
+        cleanupJournalUnavailable = true;
+        cloneCleanupStages = java.util.Collections.emptyMap();
         final long request = ++refreshGeneration;
         repository.loadClones(cloneResult -> {
             if (!isCurrentRefresh(request)) return;
@@ -970,12 +972,13 @@ public class MainActivity extends BaseActivity {
         iconFrame.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (cleanupStatusUnknown) {
+                if (cleanupJournalUnavailable) {
                     showCleanupJournalUnavailable(item);
                     return;
                 }
-                if (cleanupPending) {
-                    showPendingCleanupDialog(item, cleanupStage);
+                CloneStore.CleanupStage currentCleanupStage = getCloneCleanupStage(item);
+                if (currentCleanupStage != null) {
+                    showPendingCleanupDialog(item, currentCleanupStage);
                     return;
                 }
                 iconFrame.setEnabled(false);
@@ -1019,9 +1022,12 @@ public class MainActivity extends BaseActivity {
                 ? ("تنظیمات " + item.displayName + "، فضای " + item.getSpaceNumber())
                 : ("Options for " + item.displayName + ", Space " + item.getSpaceNumber()));
         overflowTarget.setOnClickListener(v -> {
-            if (cleanupStatusUnknown) showCleanupJournalUnavailable(item);
-            else if (cleanupPending) showPendingCleanupDialog(item, cleanupStage);
-            else showCloneConfigBottomSheet(item);
+            if (cleanupJournalUnavailable) showCleanupJournalUnavailable(item);
+            else {
+                CloneStore.CleanupStage currentCleanupStage = getCloneCleanupStage(item);
+                if (currentCleanupStage != null) showPendingCleanupDialog(item, currentCleanupStage);
+                else showCloneConfigBottomSheet(item);
+            }
         });
         labelRow.addView(overflowTarget, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
@@ -1041,9 +1047,12 @@ public class MainActivity extends BaseActivity {
         labelRow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (cleanupStatusUnknown) showCleanupJournalUnavailable(item);
-                else if (cleanupPending) showPendingCleanupDialog(item, cleanupStage);
-                else showCloneConfigBottomSheet(item);
+                if (cleanupJournalUnavailable) showCleanupJournalUnavailable(item);
+                else {
+                    CloneStore.CleanupStage currentCleanupStage = getCloneCleanupStage(item);
+                    if (currentCleanupStage != null) showPendingCleanupDialog(item, currentCleanupStage);
+                    else showCloneConfigBottomSheet(item);
+                }
             }
         });
         cell.addView(labelRow, new LinearLayout.LayoutParams(
@@ -1722,6 +1731,7 @@ public class MainActivity extends BaseActivity {
                                                   : "Engine uninstall was not confirmed; the Clone record was preserved. Some data may already have been removed."),
                                     Toast.LENGTH_LONG).show();
                         }
+                        refreshSpaces();
                         return;
                     }
                     // Complete the Registry transaction even if the Activity has closed.
