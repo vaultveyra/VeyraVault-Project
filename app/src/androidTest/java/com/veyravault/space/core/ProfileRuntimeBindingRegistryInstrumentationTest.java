@@ -96,6 +96,21 @@ public class ProfileRuntimeBindingRegistryInstrumentationTest {
     }
 
     @Test
+    public void bindingSiblingCloneDoesNotChangeOtherClonesLatestAuthority() {
+        int alphaPid = 31031;
+        int betaPid = 31032;
+        assertTrue(ProfileRuntimeBindingRegistry.begin(
+                alphaPid, PROCESS_ALPHA, 11, PROCESS_ALPHA, TOKEN_ONE));
+        assertTrue(ProfileRuntimeBindingRegistry.begin(
+                betaPid, PROCESS_BETA, 11, PROCESS_BETA, TOKEN_TWO));
+
+        assertTrue(ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                alphaPid, PROCESS_ALPHA, 11, PROCESS_ALPHA, TOKEN_ONE));
+        assertTrue(ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                betaPid, PROCESS_BETA, 11, PROCESS_BETA, TOKEN_TWO));
+    }
+
+    @Test
     public void invalidPidIdentityAndNonCanonicalTokensAreRejected() {
         assertFalse(ProfileRuntimeBindingRegistry.begin(
                 0, PROCESS_ALPHA, 1, PROCESS_ALPHA, TOKEN_ONE));
