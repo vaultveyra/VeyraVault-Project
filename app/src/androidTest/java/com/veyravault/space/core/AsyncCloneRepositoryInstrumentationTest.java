@@ -1579,14 +1579,18 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
             // Recreate the repository worker to exercise persisted-state recovery across instances.
             repository.close();
-            repository = new AsyncCloneRepository(context);
             assertTrue(profileRuntimeStatusPreferences.edit()
                     .putString("runtime_status_json", validRuntimeRoot).commit());
-            AsyncCloneRepository.Result<Boolean> retry = awaitResult(
-                    callback -> repository.removeClone(packageName, userId, true, callback));
-            assertTrue("Retry should resume at runtime readback removal", retry.isSuccess());
-            assertNull(CloneStore.getClone(context, packageName, userId));
-            assertFalse(ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+            AsyncCloneRepository retryRepository = new AsyncCloneRepository(context);
+            try {
+                AsyncCloneRepository.Result<Boolean> retry = awaitResult(
+                        callback -> retryRepository.removeClone(packageName, userId, true, callback));
+                assertTrue("Retry should resume at runtime readback removal", retry.isSuccess());
+                assertNull(CloneStore.getClone(context, packageName, userId));
+                assertFalse(ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+            } finally {
+                retryRepository.close();
+            }
         } finally {
             repository.close();
         }
