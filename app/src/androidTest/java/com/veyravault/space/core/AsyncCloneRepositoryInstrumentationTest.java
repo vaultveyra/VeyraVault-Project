@@ -1428,6 +1428,9 @@ public class AsyncCloneRepositoryInstrumentationTest {
         AsyncCloneRepository.Result<Boolean> firstAttempt = awaitResult(
                 callback -> repository.removeClone(packageName, userId, true, callback));
         assertFalse("Corrupt legacy profile data must stop cleanup", firstAttempt.isSuccess());
+        assertEquals("Typed profile commit is recorded before legacy cleanup is attempted",
+                CloneStore.CleanupStage.TYPED_PROFILE_REMOVED,
+                CloneStore.getCloneCleanup(context, packageName, userId).getStage());
         assertNotNull("CloneStore row remains as an identity reservation",
                 CloneStore.getClone(context, packageName, userId));
         assertEquals("The allocator must not reuse the still-registered user ID",
@@ -1470,6 +1473,45 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertEquals("The user ID becomes available only after successful cleanup",
                 0, CloneStore.nextFreeUserIdForPackage(context, packageName));
         repository.close();
+    }
+
+    @Test public void typedStoreFailureRetainsAllLaterStoresAndResumesAfterRepair() throws Exception {
+        String packageName = "com.example.typedfailure";
+        int userId = 10;
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId));
+        ProfileDocument typed = new ProfileDocument();
+        assertTrue(typed.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, packageName, userId, typed));
+        String validTypedRoot = profileDocumentPreferences.getString("documents_json", null);
+        assertNotNull(validTypedRoot);
+        ProfileSettings legacy = new ProfileSettings();
+        legacy.localeTag = "fr-FR";
+        assertTrue(ProfileStore.saveCloneOverride(context, packageName, userId, legacy));
+        recordReadbackStatus(packageName, userId);
+
+        assertTrue(profileDocumentPreferences.edit().putString("documents_json", "{not-json").commit());
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        try {
+            AsyncCloneRepository.Result<Boolean> failed = awaitResult(
+                    callback -> repository.removeClone(packageName, userId, true, callback));
+            assertFalse("Corrupt typed profile root must stop cleanup before any profile mutation", failed.isSuccess());
+            assertEquals(CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED,
+                    CloneStore.getCloneCleanup(context, packageName, userId).getStage());
+            assertNotNull(CloneStore.getClone(context, packageName, userId));
+            assertEquals("{not-json", profileDocumentPreferences.getString("documents_json", null));
+            assertEquals("fr-FR", ProfileStore.readCloneOverrideStrict(context, packageName, userId).localeTag);
+            assertTrue(ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+
+            assertTrue(profileDocumentPreferences.edit().putString("documents_json", validTypedRoot).commit());
+            AsyncCloneRepository.Result<Boolean> retry = awaitResult(
+                    callback -> repository.removeClone(packageName, userId, true, callback));
+            assertTrue("Retry should resume from typed profile removal", retry.isSuccess());
+            assertNull(CloneStore.getClone(context, packageName, userId));
+            assertNull(ProfileStore.readCloneOverrideStrict(context, packageName, userId).localeTag);
+            assertFalse(ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+        } finally {
+            repository.close();
+        }
     }
 
     @Test public void retryAfterTypedStoreCommitBeforeJournalAdvanceIsIdempotent() throws Exception {
