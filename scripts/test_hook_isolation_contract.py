@@ -62,7 +62,8 @@ assert "applyDeviceProperties" not in store
 assert "Metadata Only" in global_ui
 assert "not applied" in global_ui
 assert "Profile metadata saved" in main_ui
-assert "Saved profile:" in main_ui
+assert "Profile metadata saved; the current engine does not apply it to this clone." in main_ui
+assert "اطلاعات پروفایل ذخیره شد؛ موتور فعلی آن را روی کلون اعمال نمی‌کند." in main_ui
 
 print("Host-global hook isolation contract: PASS")
 print("Package/user-scoped engine location contract: PASS")
