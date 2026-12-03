@@ -2605,3 +2605,25 @@ Push run #1903 (run ID 47194986108) passed the Add App picker contract at step 9
 - The Premium Add Apps source contract confirms the shared responsive header is used and contains both real controls.
 - Step 93 passes without duplicating language/lock implementation inside AddAppActivity.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Product shell contract: Profile Editor uses the shared responsive header helper
+
+### Observed exact-head failure
+Push run #1905 (run ID 47195296483) passed the Premium Add Apps header test at step 93, then failed at step 94 in `scripts/test_ui_shell_collapsible_addapp_performance.py` on the assertion that `createLanguageAction(fa)` and `createQuickLockControl(fa)` appear directly inside ProfileDocumentEditorActivity.
+
+### Current production behavior
+- ProfileDocumentEditorActivity creates its shared header-actions container and calls `populateResponsiveHeaderActions(headerActions, fa)`.
+- BaseActivity.populateResponsiveHeaderActions constructs the existing language and quick-lock controls, then applies the measured-width/font-scale responsive layout.
+- This is the same shared architecture now verified by the Premium Add Apps contract; duplicating those controls in ProfileDocumentEditorActivity would create unnecessary second implementations.
+
+### Bounded test correction
+- Replace the direct Profile Activity expectations for `createLanguageAction(fa)` and `createQuickLockControl(fa)` with `populateResponsiveHeaderActions(headerActions, fa)`.
+- Add/retain explicit BaseActivity assertions for the shared helper constructing both controls; retain the quick-lock's existing SecurityManager authentication authority checks.
+- Preserve exact Clone identity resolution, lazy profile-category materialization, async mutation/save behavior, five-destination navigation, collapsible Settings disclosures, Add App worker-only enumeration, incremental rendering, VPN read-only truthfulness and all other shell checks.
+- Do not change ProfileDocumentEditorActivity, BaseActivity, profile data, Clone settings, authentication state or VPN behavior.
+
+### Acceptance
+- The product-shell contract verifies one shared responsive language/quick-lock implementation across Add Apps and Profile Editor.
+- Step 94 proceeds to async persistence, reservation, and later Stage 9.05 checks.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
