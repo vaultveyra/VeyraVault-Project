@@ -70,3 +70,28 @@ Verification
 - Run the Settings/detail visual contract in CI.
 - This is a source contract alignment only; no real user, Clone, account, profile, location, permission, or Engine state is touched.
 - PR #4 remains open, Draft, and unmerged; main remains unchanged.
+
+
+
+2026-12-03 FOLLOW-UP — detail visual test diagnostic source binding
+
+Observed CI result
+- Push run 47186137696 passed Settings Hub, Global Environment and security/permissions presentation checks through the remaining cross-screen action-role table.
+- The script then raised NameError for the identifier compat.
+
+Source/test comparison
+- scripts/test_settings_detail_visual_system_contract.py loads AppCompatibilityDiagnosticsActivity.java into the variable app_diag.
+- The later cross-screen action-role tuple refers to compat, which is not declared anywhere in the script.
+- The intended marker styleVeyraSecondaryAction(cloneDiagnostics) belongs to the already-loaded AppCompatibilityDiagnosticsActivity source represented by app_diag.
+- This is a Python source-contract variable-name error, not a missing production action style.
+
+Bounded test correction
+- Replace only the tuple's undefined compat identifier with app_diag.
+- Keep the marker and all adjacent style/action route assertions.
+- Do not change AppCompatibilityDiagnosticsActivity or BaseActivity.
+
+Verification
+- Re-read the test and confirm app_diag is declared and the tuple references that same variable.
+- Run the Settings/detail visual system contract in the feature-branch Push workflow.
+- No Clone, account, credential, session, network or Engine runtime state is accessed or changed.
+- PR #4 remains open, Draft, and unmerged; main remains unchanged.
