@@ -246,7 +246,8 @@ assert "فیلدی با این عبارت و فیلتر انتخاب‌شده پ
 assert "Search status: no profile fields match the entered query" in editor
 assert "نمایش " in editor
 assert 'case STORED_ONLY: return "فقط ذخیره‌شده"' in editor
-assert "displayStatus(displayStatus)" in editor, "Field rows must render the localized runtime-application status."
+assert "String statusText = displayStatus(status);" in editor
+assert "card.addView(buildFieldStatusChip(field, displayStatus));" in editor, "Field rows must render the localized runtime-application status.", "Field rows must render the localized runtime-application status."
 assert "field.category" in editor
 assert "field.label" in editor
 assert "field.validationRule" in editor
@@ -271,7 +272,7 @@ assert "case \"localeTag\": return \"زبان برنامه\"" in editor
 assert "case \"tlsNetworkStackProfile\": return \"پروفایل پشته شبکه TLS\"" in editor
 assert "displayCapability(field.capability)" in editor
 assert "displaySource(effective.source)" in editor
-assert "displayStatus(displayStatus)" in editor
+assert 'details.append(fa ? "وضعیت: " : "Status: ").append(displayStatus(status)).append("\\n");' in editor
 assert "displayValidation(field)" in editor
 assert "displayPrivacyClass(field.privacyClass)" in editor
 assert "displayReadbackMethod(field.readbackMethod)" in editor
