@@ -238,6 +238,18 @@ public final class AsyncCloneRepository implements AutoCloseable {
         }, callback);
     }
 
+    /**
+     * Synchronous reservation release for use only inside EngineOperationQueue, immediately
+     * after a fresh Engine ABSENT + managed-data-root absence result. Keeping the durable
+     * token release in the same FIFO prevents a queued install from racing a manual release.
+     */
+    public boolean releaseReservationAfterEngineAbsenceOnEngineQueue(
+            CloneStore.CloneReservation reservation, boolean engineAbsenceConfirmed) throws Exception {
+        if (reservation == null) throw new IllegalArgumentException("Reservation is required");
+        if (!engineAbsenceConfirmed) return false;
+        return CloneStore.releaseReservationAfterEngineAbsence(appContext, reservation, true);
+    }
+
     public void loadPendingReservations(Callback<List<CloneStore.CloneReservation>> callback) {
         enqueue(() -> new ArrayList<CloneStore.CloneReservation>(
                 CloneStore.readPendingReservationsStrict(appContext)), callback);
