@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
@@ -320,7 +321,7 @@ for marker in (
     "styleEnvironmentInput(simOpEt)",
     "styleEnvironmentInput(globalLatitudeEt)",
     "styleEnvironmentInput(globalLongitudeEt)",
-    "roundEnvironmentSurface(UiPalette.surfaceSecondary(this), UiPalette.border(this))",
+    "roundEnvironmentSurface(",
     "saveButton.setOnClickListener(v -> saveSettings())",
     "resetGlobalLocationButton.setOnClickListener(v -> resetGlobalLocation())",
     "globalLocationInherit.setOnCheckedChangeListener(",
@@ -329,6 +330,10 @@ for marker in (
     "UiPalette.border(this)",
 ):
     assert marker in global_env, f"Global Environment card layout/behavior missing: {marker}"
+assert re.search(
+    r"roundEnvironmentSurface\\(\\s*UiPalette\\.surfaceSecondary\\(this\\),\\s*UiPalette\\.border\\(this\\)\\)",
+    global_env,
+), "Global Environment inputs must use a semantic surface fill and border."
 for marker in (
     "metadataCard.addView(enableGlobal)",
     "metadataCard.addView(brandEt, environmentInputParams())",
