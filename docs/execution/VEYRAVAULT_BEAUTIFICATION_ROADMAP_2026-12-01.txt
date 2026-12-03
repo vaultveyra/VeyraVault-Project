@@ -1842,3 +1842,18 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No real Clone/profile/account/session/credential data accessed or deleted; PR #4 remains Draft and main unchanged.
 - Detail: `docs/STAGE_8_94_VERIFIED_CLONE_CLEANUP_RESUME.md`.
 - Status: CALLER_BOOLEAN_NOT_TRUSTED; ENGINE_ABSENCE_RECHECK_OUTSIDE_LOCK; EXACT_JOURNAL_RESUME; UNKNOWN_FAIL_CLOSED; TESTS_ADDED_NOT_RUN.
+
+### Stage 8.95 — Spaces UI for interrupted Clone cleanup
+
+- Added strict `CloneStore.readActiveCloneCleanupStagesStrict` snapshot that validates each in-progress journal row against the exact registry identity and retirement tombstone; malformed or contradictory state fails closed.
+- Added `AsyncCloneRepository.loadCloneCleanupStages` and integrated it into Spaces refresh.
+- Pending Clone tiles show the precise cleanup stage; tapping the tile/name/options opens an exact package + Space retry confirmation rather than launching or opening normal Clone settings.
+- If journal status cannot be validated, Clone launch/actions and batch uninstall are blocked pending a Spaces reload.
+- Single and batch uninstall now distinguish Engine INSTALLED / ABSENT / UNKNOWN. UNKNOWN dispatches no uninstall IPC; the existing journal and registry reservation remain. ABSENT resumes the same journal; INSTALLED dispatches uninstall then requires the Engine's post-uninstall proof.
+- Batch results distinguish unknown Engine state from dispatch and host cleanup failures.
+- Added exact-identity, COMPLETE exclusion, corrupt-journal and registry/tombstone contradiction instrumentation tests.
+- Added `scripts/test_stage_8_95_spaces_cleanup_recovery_ui.py` and wired it into build-and-audit.yml.
+- Source changes committed; tests are added/wired but not executed. No Java compilation, Gradle build, CI, APK, emulator or device validation.
+- No real Clone/profile/account/session/credential data accessed or deleted; PR #4 remains Draft and main unchanged.
+- Detail: `docs/STAGE_8_95_SPACES_CLEANUP_RECOVERY_UI.md`.
+- Status: PENDING_STAGE_VISIBLE; EXACT_IDENTITY_VALIDATED; JOURNAL_CONFLICT_FAIL_CLOSED; ENGINE_UNKNOWN_NO_UNINSTALL; RETRY_REUSES_JOURNAL; TESTS_ADDED_NOT_RUN.
