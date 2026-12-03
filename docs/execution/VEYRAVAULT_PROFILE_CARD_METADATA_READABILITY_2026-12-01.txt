@@ -40,3 +40,14 @@ Implementation record
 - Added a shared metadata TextView helper applying MATCH_PARENT width, WRAP_CONTENT height and 2dp line spacing to all eight metadata row types.
 - Existing text content, localization, text sizes, colors, padding, row order, actions and profile behavior are preserved.
 - Contract execution, CI/build, rendered screenshots and device/accessibility validation have not yet been performed.
+
+
+FINAL COMPONENT-SPECIFIC WRAPPING ALIGNMENT — 2026-12-03
+- The original shared metadata-helper requirement preceded later, more specific profile-card value/runtime presentation work. The final implementation intentionally uses separate helpers for semantic component types:
+  - Descriptive metadata: `sourceText`, `capability`, `stateText`, and `inheritanceHint` use `styleProfileMetadataText` (MATCH_PARENT × WRAP_CONTENT, 2dp line spacing).
+  - Effective and configured value panels: `effectiveText` and `configuredLayer` use `styleProfileValuePanel`, which also provides MATCH_PARENT × WRAP_CONTENT, 2dp line spacing, disables horizontal scrolling, and uses the simple line-break strategy.
+  - Observed per-Clone Runtime result: `observedResult` uses `styleRuntimeStatusCard` (MATCH_PARENT × WRAP_CONTENT, 3dp line spacing and explicit accessible status label).
+  - Read-only explanation: `readOnly` sets MATCH_PARENT × WRAP_CONTENT, 2dp line spacing, semantic surface and localized accessibility text directly in its conditional branch.
+- This is a refinement of component responsibilities, not a missing styling call. Do not force all rows through the generic metadata helper or alter production UI.
+- Approved contract correction: assert the correct helper and call site for each component group, plus the direct read-only layout properties. Keep assertions that all rows wrap and that no profile/search/runtime behavior changes.
+- Acceptance: each of the eight rows has its correct full-width wrapping path verified by the source contract. Rendered Day/Night, narrow-width, large-font, TalkBack and physical-device validation remain separate requirements.
