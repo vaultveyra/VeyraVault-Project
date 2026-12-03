@@ -135,16 +135,6 @@ assert confirm_release.index("Engine.getCloneInstallState(") < confirm_release.i
 release_call = confirm_release.index("repository.releaseReservationAfterEngineAbsenceOnEngineQueue(")
 assert "reservation, true);" in confirm_release[release_call:release_call + 180]
 
-# The fresh ABSENT check and exact token release remain in one Engine FIFO operation.
-release_start = pending.index("    private void confirmAndRelease(")
-release_end = pending.index("    private void refreshReservations(", release_start)
-confirm_release = pending[release_start:release_end]
-assert "EngineOperationQueue.execute(() ->" in confirm_release
-assert confirm_release.index("Engine.getCloneInstallState(") < confirm_release.index(
-    "if (latest != Engine.CloneInstallState.ABSENT)"
-) < confirm_release.index("repository.releaseReservationAfterEngineAbsenceOnEngineQueue(")
-
-
 # Pending reservation state chips are visual-only and preserve the three truthful Engine states.
 chip_start = pending.index("    private TextView buildStateChip(Engine.CloneInstallState state)")
 chip_end = pending.index("    private void confirmAndRelease", chip_start)
