@@ -12,14 +12,27 @@ screen = main[start:end]
 for marker in (
     "R.drawable.ic_veyra_shield_mark",
     "VeyraVault",
-    "createLanguageAction(fa)",
-    "createQuickLockControl(fa)",
+    "populateResponsiveHeaderActions(actions, fa);",
     'fa ? "فضاهای من" : "My Spaces"',
     "createVeyraBottomNavigation(fa, \"spaces\")",
     "spaceCardBackground()",
     "globalProfileCardBackground()",
 ):
     assert marker in screen, f"Spaces redesign missing required element: {marker}"
+
+# The shared BaseActivity helper owns the bilingual language and authenticated quick-lock controls.
+responsive_start = base.index("protected void populateResponsiveHeaderActions(")
+responsive_end = base.index("protected View createVeyraDetailHeader(", responsive_start)
+responsive_header = base[responsive_start:responsive_end]
+assert "createLanguageAction(fa)" in responsive_header
+assert "createQuickLockControl(fa)" in responsive_header
+assert "useCompactLayout.run()" in responsive_header
+assert "fontScale >= 1.25f" in responsive_header
+
+quick_lock_start = base.index("protected View createQuickLockControl(")
+quick_lock_end = base.index("protected View createVeyraBottomNavigation(", quick_lock_start)
+quick_lock_control = base[quick_lock_start:quick_lock_end]
+assert "createImmediateLockSwitch(fa)" in quick_lock_control
 
 # The Global App Settings card remains the sole shortcut to the canonical Global editor.
 assert 'fa ? "تنظیمات اصلی VeyraVault" : "Global App Settings"' in screen
@@ -99,12 +112,15 @@ assert "Engine.setGmsEnabled(uid, next)" in space_card
 for marker in (
     "launchRepository.launchClone(item.packageName, item.userId",
     "provisionRepository",
-    "repository.removeClone(",
+    "private CloneUninstallDispatch requestExactCloneUninstall(",
     "repository.setSpaceCollapsed(",
     "confirmUninstallClone(",
     "confirmBatchUninstall(",
 ):
     assert marker in main, f"Existing Clone/Space behavior missing: {marker}"
+assert "repository.resumeCloneCleanup(item.packageName, item.userId" in main
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId" in main
+assert "repository.removeClone(" not in main
 
 # Visual work may not add heavier first-frame work or remote assets.
 for forbidden in (
