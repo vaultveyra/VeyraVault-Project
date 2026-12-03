@@ -108,3 +108,36 @@ Push CI run 47157885978 passed the safe CloneStore mutation contract, then scrip
 - Run the async provisioning source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — MainActivity Clone mutation contract follows resource-backed actions and journal cleanup
+
+### Observed failure
+Push CI run 47164384156 passed through Stage 8.24, Location, Global/Clone environment, Spaces persistence and the Spaces destructive-dialog polish contract, then step 65 failed in scripts/test_main_activity_clone_mutations_async_contract.py.
+
+### Current source behavior
+- The Clone Options sheet now creates Duplicate using the resource-backed action makeSheetActionBtn(item, R.drawable.ic_vv_action_duplicate, getString(R.string.duplicate), ...). The old text/emoji selector makeSheetActionBtn("⊞+") is no longer present.
+- The Duplicate action still delegates to duplicateCloneWithPreflight(item), which delegates to the application-scoped provisionRepository.createClone(item.packageName, item.displayName, fa, ...). It does not call Engine.installPackageAsUser or uninstall directly.
+- Rename and per-Clone device-profile metadata edits remain commit-aware through repository.upsertClone; the in-memory values are restored on persistence failure. Profile edits do not trigger immediate Engine hook synchronization.
+- confirmUninstallClone is only a confirmation boundary and delegates to executeCloneUninstall(item).
+- Single uninstall submits requestExactCloneUninstall(item) to EngineOperationQueue and, only for accepted UNINSTALLED/ALREADY_ABSENT outcomes, resumes repository.resumeCloneCleanup for the exact packageName + userId. Failure/UNKNOWN outcomes retain the record and reserved ID.
+- Batch selection reads the registry through repository.loadClones, then runBatchUninstall processes selected rows sequentially through the same Engine queue/helper and resumes journal cleanup per exact package/user.
+- requestExactCloneUninstall is the only MainActivity call site for Engine.uninstallClone. It persists exact cleanup intent first, rejects UNKNOWN, handles ABSENT idempotently and otherwise dispatches only the exact identity.
+- MainActivity no longer calls Engine.isCloneConfirmedAbsent or the legacy repository.removeClone path directly; the repository resume operation independently verifies Engine absence/data-root absence before retirement.
+
+### Bounded test-contract correction
+- Replace the old Duplicate selector based on the visible text symbol with the current resource-backed drawable action call; continue to assert its listener delegates to duplicateCloneWithPreflight(item).
+- Keep provisioning coordinator, native ABI preflight/reservation/install/commit ordering, and absence of direct Activity Engine install/uninstall calls in the creation path.
+- Keep commit-aware rename and per-Clone device identity upsert/revert assertions unchanged.
+- Replace direct single-uninstall assertions in confirmUninstallClone with a confirmation-boundary assertion; test executeCloneUninstall and requestExactCloneUninstall separately for queue, exact cleanup intent, UNKNOWN/ABSENT gates, exact Engine call and exact resumeCloneCleanup ordering.
+- Replace batch direct Engine and legacy removeClone assertions with the current runBatchUninstall queue/helper/resume sequence while retaining selected-only processing, per-outcome counters, and refresh after completion.
+- Keep lexical queue checks for direct Engine.stopClone, Engine.clearCloneData, Engine.isGmsInstalled and Engine.setGmsEnabled calls. Do not treat the helper's exact Engine.uninstallClone call as lexically nested inside a queue lambda; prove both callers are queue workers instead.
+- Assert MainActivity does not call Engine.isCloneConfirmedAbsent or repository.removeClone directly.
+- Do not change production MainActivity, the action-sheet visuals, profile persistence, CloneStore, Engine, or data behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_main_activity_clone_mutations_async_contract.py.
+- Read back the contract and confirm resource-backed Duplicate, application-scoped provisioning, commit-aware rename/profile edits, and single/batch journal-driven uninstall all remain protected.
+- Run the MainActivity clone mutation contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
