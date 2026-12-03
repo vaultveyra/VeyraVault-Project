@@ -1471,6 +1471,43 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
 
+    @Test public void runtimeProfileResolutionRejectsOnlyExactCloneAfterCleanupIntent()
+            throws Exception {
+        String targetPackage = "com.example.runtimecleanup";
+        int targetUser = 61;
+        String samePackageSibling = targetPackage;
+        int siblingUser = targetUser + 1;
+        String sameUserNeighbor = "com.example.runtimecleanup.neighbor";
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, targetUser));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(samePackageSibling, siblingUser));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(sameUserNeighbor, targetUser));
+
+        ProfileDocument targetProfile = new ProfileDocument();
+        assertTrue(targetProfile.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, targetPackage, targetUser, targetProfile));
+        ProfileDocument siblingProfile = new ProfileDocument();
+        assertTrue(siblingProfile.put("localeTag", "de-DE"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, samePackageSibling, siblingUser, siblingProfile));
+        ProfileDocument neighborProfile = new ProfileDocument();
+        assertTrue(neighborProfile.put("localeTag", "ja-JP"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, sameUserNeighbor, targetUser, neighborProfile));
+
+        CloneStore.requestCloneCleanup(context, targetPackage, targetUser);
+        try {
+            ProfileRuntimeProvider.resolveMergedProfile(context, targetPackage, targetUser, null);
+            fail("Runtime profile resolution must reject the exact Clone after REQUESTED");
+        } catch (IllegalStateException expected) {
+            assertNotNull(expected);
+        }
+
+        assertEquals("de-DE", ProfileRuntimeProvider.resolveMergedProfile(
+                context, samePackageSibling, siblingUser, null).localeTag);
+        assertEquals("ja-JP", ProfileRuntimeProvider.resolveMergedProfile(
+                context, sameUserNeighbor, targetUser, null).localeTag);
+        assertEquals("fr-FR", ProfileDocumentStore.readCloneStrict(
+                context, targetPackage, targetUser).get("localeTag"));
+    }
+
     @Test public void operationalGuardRejectsOnlyExactCloneAfterCleanupIntent() throws Exception {
         String targetPackage = "com.example.stopguard";
         int targetUser = 51;
