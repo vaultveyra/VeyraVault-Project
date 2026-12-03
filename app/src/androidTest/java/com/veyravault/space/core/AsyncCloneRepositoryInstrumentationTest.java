@@ -33,7 +33,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     private SharedPreferences profileRuntimeStatusPreferences;
 
     private AsyncCloneRepository newRepositoryWithEngineAbsent() {
-        return new AsyncCloneRepository(context, (packageName, userId) -> true);
+        return newRepositoryWithEngineAbsent();
     }
 
     @Before public void setUp() {
@@ -60,7 +60,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void queuedUpsertThenReadPreservesSubmissionOrder() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(2);
         AtomicReference<AsyncCloneRepository.Result<Boolean>> write = new AtomicReference<>();
         AtomicReference<AsyncCloneRepository.Result<List<CloneStore.CloneEntry>>> read = new AtomicReference<>();
@@ -80,7 +80,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void callbacksAreDispatchedOnMainLooper() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Boolean> mainThread = new AtomicReference<>(false);
         repository.loadClones(result -> {
@@ -93,7 +93,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void returnedMutableRecordsDoNotMutatePersistedState() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch first = new CountDownLatch(1);
         CloneStore.CloneEntry copyEntry = cloneEntry("com.example.copy", 1);
         TestCloneStoreFixtures.seedClone(context, copyEntry);
@@ -124,7 +124,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
     @Test public void corruptRegistryIsReturnedAsTypedFailure() throws Exception {
         preferences.edit().putString("clones_json", "{not-json").commit();
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<List<CloneStore.CloneEntry>>> resultRef = new AtomicReference<>();
         repository.loadClones(result -> { resultRef.set(result); done.countDown(); });
@@ -136,7 +136,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void closedRepositoryRejectsNewWorkExplicitly() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         repository.close();
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<List<CloneStore.CloneEntry>>> resultRef = new AtomicReference<>();
@@ -156,7 +156,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
 
     @Test public void collapsedSpacesAndMasterGpsRoundTripThroughRepository() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch writes = new CountDownLatch(2);
         AtomicReference<AsyncCloneRepository.Result<Boolean>> collapsedWrite = new AtomicReference<>();
         AtomicReference<AsyncCloneRepository.Result<Boolean>> masterWrite = new AtomicReference<>();
@@ -180,7 +180,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void globalEnvironmentAndProfilesRoundTrip() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CloneStore.GlobalEnvConfig config = new CloneStore.GlobalEnvConfig();
         config.brand = "google";
         config.manufacturer = "Google";
@@ -223,7 +223,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
 
     @Test public void globalLocaleAndTimeZoneDefaultsAreFieldScopedAndPreserveCloneOverrides() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         try {
             ProfileSettings cloneOverride = new ProfileSettings();
             cloneOverride.localeTag = "de-DE";
@@ -336,7 +336,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         neighborLegacy.longitude = Double.valueOf(neighborCity.longitude);
         assertTrue(ProfileStore.saveCloneOverride(context, neighborPackage, neighborUser, neighborLegacy));
 
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         try {
             AsyncCloneRepository.Result<Boolean> reset = awaitResult(
                     callback -> repository.clearCloneLocationOverrides(targetPackage, targetUser, callback));
@@ -442,7 +442,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertTrue(ProfileStore.saveCloneOverride(context, clonePackage, cloneUser, cloneLegacy));
 
         long revisionBeforeReset = ProfileDocumentStore.readRevisionStrict(context);
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         try {
             AsyncCloneRepository.Result<Boolean> reset =
                     awaitResult(repository::resetGlobalLocationProfileToSafeDefaults);
@@ -505,7 +505,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
                 + "\"latitude\":999.0,\"longitude\":45.0,\"locationEnabled\":false}}}")
                 .commit();
 
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch loaded = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<ProfileSettings>> cloneResult = new AtomicReference<>();
         repository.loadCloneProfile("com.example.profile", 7,
@@ -539,7 +539,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void activeLaunchMarkerRequiresAndReturnsExistingClone() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CloneStore.CloneEntry entry = cloneEntry("com.example.active", 2);
         TestCloneStoreFixtures.seedClone(context, entry);
         entry.displayName = "Updated active";
@@ -569,7 +569,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         preferences.edit().putString("collapsed_spaces", "not-a-set")
                 .putString("global_device_json", "{broken")
                 .putString("master_mock_gps", "not-a-boolean").commit();
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(3);
         AtomicReference<AsyncCloneRepository.Result<java.util.Set<Integer>>> collapsed = new AtomicReference<>();
         AtomicReference<AsyncCloneRepository.Result<CloneStore.GlobalEnvConfig>> global = new AtomicReference<>();
@@ -589,7 +589,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
     @Test public void unsupportedProfileSchemaIsNotReportedAsEmptySuccess() throws Exception {
         profilePreferences.edit().putString("profiles_json", "{\"schemaVersion\":999}").commit();
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<ProfileSettings>> resultRef = new AtomicReference<>();
         repository.loadGlobalProfile(result -> { resultRef.set(result); done.countDown(); });
@@ -600,7 +600,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void unsupportedProfileFieldClearIsRejectedAsInvalidInput() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(2);
         AtomicReference<AsyncCloneRepository.Result<Boolean>> global = new AtomicReference<>();
         AtomicReference<AsyncCloneRepository.Result<Boolean>> clone = new AtomicReference<>();
@@ -628,8 +628,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
 
     @Test public void independentRepositoriesCannotReserveSamePackageUserId() throws Exception {
-        AsyncCloneRepository first = new AsyncCloneRepository(context, (packageName, userId) -> true);
-        AsyncCloneRepository second = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository first = newRepositoryWithEngineAbsent();
+        AsyncCloneRepository second = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(2);
         AtomicReference<AsyncCloneRepository.Result<CloneStore.CloneReservation>> a = new AtomicReference<>();
         AtomicReference<AsyncCloneRepository.Result<CloneStore.CloneReservation>> b = new AtomicReference<>();
@@ -648,7 +648,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void reservationSurvivesRepositoryRecreationAndCommitConsumesOnlyItsToken() throws Exception {
-        AsyncCloneRepository first = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository first = newRepositoryWithEngineAbsent();
         CountDownLatch reserved = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<CloneStore.CloneReservation>> reservationRef = new AtomicReference<>();
         first.reserveNextUserId("com.example.durable", result -> {
@@ -660,7 +660,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         CloneStore.CloneReservation reservation = reservationRef.get().getValue();
         first.close();
 
-        AsyncCloneRepository restarted = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository restarted = newRepositoryWithEngineAbsent();
         CountDownLatch nextReserved = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<CloneStore.CloneReservation>> nextRef = new AtomicReference<>();
         restarted.reserveNextUserId("com.example.durable", result -> {
@@ -699,7 +699,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void reservationReleaseRequiresExplicitEngineAbsenceAndAllowsSafeReuse() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch reserved = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<CloneStore.CloneReservation>> reservationRef = new AtomicReference<>();
         repository.reserveNextUserId("com.example.release", result -> {
@@ -743,7 +743,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void reservationReleaseRefusesRegistryConflictAndPreservesJournal() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch reserved = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<CloneStore.CloneReservation>> reservationRef = new AtomicReference<>();
         repository.reserveNextUserId("com.example.releaseconflict", result -> {
@@ -776,7 +776,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void pendingReservationCannotBeStolenByOrdinaryCloneUpsert() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch reserved = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<CloneStore.CloneReservation>> reservationRef = new AtomicReference<>();
         repository.reserveNextUserId("com.example.steal", result -> {
@@ -831,7 +831,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertTrue(preferences.edit().putString("clones_json", clones)
                 .putString("pending_clone_reservations_json", journal).commit());
 
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<List<CloneStore.CloneReservation>>> loaded =
                 new AtomicReference<>();
@@ -861,7 +861,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     @Test public void malformedReservationJournalBlocksAllocationWithoutOverwritingIt() throws Exception {
         String malformed = "{\"schemaVersion\":999,\"reservations\":[]}";
         assertTrue(preferences.edit().putString("pending_clone_reservations_json", malformed).commit());
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<CloneStore.CloneReservation>> result = new AtomicReference<>();
         repository.reserveNextUserId("com.example.badjournal", value -> {
@@ -879,7 +879,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         String journal = "{\"schemaVersion\":1,\"reservations\":[{\"token\":\"fixture-token\",\"pkg\":\"com.example.conflict\",\"uid\":0}]}";
         assertTrue(preferences.edit().putString("clones_json", clones)
                 .putString("pending_clone_reservations_json", journal).commit());
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<AsyncCloneRepository.Result<CloneStore.CloneReservation>> result = new AtomicReference<>();
         repository.reserveNextUserId("com.example.conflict", value -> {
@@ -1045,7 +1045,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
     @Test public void repositoryPersistsAndResolvesTypedCloneAndGlobalDocumentsAsynchronously()
             throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         ProfileDocument global = new ProfileDocument();
         assertTrue(global.put("localeTag", "en-US"));
         assertTrue(global.put("timeZoneId", "America/New_York"));
@@ -1124,7 +1124,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void legacyUiRepositoryMethodsPersistTypedValuesAndResetMarkers() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         ProfileSettings global = new ProfileSettings();
         global.localeTag = "en-GB";
         assertTrue(awaitResult((AsyncRepositoryOperation<Boolean>) cb -> repository.saveGlobalProfile(global, cb)).isSuccess());
@@ -1142,7 +1142,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void repositoryRejectsInvalidTypedProfileFieldWithoutWriting() throws Exception {
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         AsyncCloneRepository.Result<Boolean> result = awaitResult((AsyncCloneRepository.Callback<Boolean> cb) ->
                 repository.saveCloneProfileField("com.example.invaliddoc", 1, "imei",
                         "000000000000000", cb));
@@ -1318,7 +1318,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
         ProfileSettings attempted = new ProfileSettings();
         attempted.localeTag = "de-DE";
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         try {
             AsyncCloneRepository.Result<Boolean> save = awaitResult(
                     callback -> repository.saveCloneProfile(packageName, userId, attempted, callback));
@@ -1398,8 +1398,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertTrue(neighbor.put("localeTag", "ja-JP"));
         assertTrue(ProfileDocumentStore.saveCloneDocument(context, neighborPackage, targetUser, neighbor));
 
-        AsyncCloneRepository firstRepository = new AsyncCloneRepository(context, (packageName, userId) -> true);
-        AsyncCloneRepository secondRepository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository firstRepository = newRepositoryWithEngineAbsent();
+        AsyncCloneRepository secondRepository = newRepositoryWithEngineAbsent();
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         CountDownLatch completed = new CountDownLatch(2);
@@ -1612,7 +1612,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         recordReadbackStatus(samePackageNeighbor, neighborUser);
         recordReadbackStatus(otherPackageNeighbor, otherPackageUser);
 
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         AsyncCloneRepository.Result<Boolean> removed = awaitResult(
                 callback -> repository.resumeCloneCleanup(targetPackage, targetUser, callback));
         assertTrue("Exact Clone profile cleanup should succeed", removed.isSuccess());
@@ -1658,7 +1658,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         assertTrue(document.put("localeTag", "fr-FR"));
         assertTrue(ProfileDocumentStore.saveCloneDocument(context, packageName, userId, document));
 
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         AsyncCloneRepository.Result<Boolean> result = awaitResult(
                 callback -> repository.removeClone(packageName, userId, false, callback));
         assertFalse("Cleanup must be rejected without confirmed Engine absence", result.isSuccess());
@@ -1694,7 +1694,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
                 "{\"schemaVersion\":1,\"global\":{},\"clones\":\"not-an-object\"}")
                 .commit());
 
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         AsyncCloneRepository.Result<Boolean> firstAttempt = awaitResult(
                 callback -> repository.resumeCloneCleanup(packageName, userId, callback));
         assertFalse("Corrupt legacy profile data must stop cleanup", firstAttempt.isSuccess());
@@ -1760,7 +1760,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         recordReadbackStatus(packageName, userId);
 
         assertTrue(profileDocumentPreferences.edit().putString("documents_json", "{not-json").commit());
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         try {
             AsyncCloneRepository.Result<Boolean> failed = awaitResult(
                     callback -> repository.resumeCloneCleanup(packageName, userId, callback));
@@ -1804,7 +1804,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
                 CloneStore.getCloneCleanup(context, packageName, userId).getStage());
         assertNull(ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
 
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         try {
             AsyncCloneRepository.Result<Boolean> retry = awaitResult(
                     callback -> repository.resumeCloneCleanup(packageName, userId, callback));
@@ -1835,7 +1835,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         // A corrupt readback root must stop cleanup after typed and legacy stages only.
         assertTrue(profileRuntimeStatusPreferences.edit()
                 .putString("runtime_status_json", "{not-json").commit());
-        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+        AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         try {
             AsyncCloneRepository.Result<Boolean> failed = awaitResult(
                     callback -> repository.resumeCloneCleanup(packageName, userId, callback));
@@ -1851,7 +1851,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
             repository.close();
             assertTrue(profileRuntimeStatusPreferences.edit()
                     .putString("runtime_status_json", validRuntimeRoot).commit());
-            AsyncCloneRepository retryRepository = new AsyncCloneRepository(context, (packageName, userId) -> true);
+            AsyncCloneRepository retryRepository = newRepositoryWithEngineAbsent();
             try {
                 AsyncCloneRepository.Result<Boolean> retry = awaitResult(
                         callback -> retryRepository.resumeCloneCleanup(packageName, userId, callback));
