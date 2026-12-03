@@ -1,7 +1,7 @@
 # Stage 8.98 — Single-process SharedPreferences write boundary
 
 ## Status
-SPEC_RECORDED; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
+IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; STATIC_CONTRACT_ADDED_AND_WIRED_NOT_RUN; NO_RUNTIME_VALIDATION.
 
 ## Objective
 Make the default host process the explicit sole writer for every CloneStore SharedPreferences mutation. The Android virtual workers use separate process-local class monitors and Engine queues; neither `static synchronized` nor EngineOperationQueue is a cross-process mutex. The app already routes Clone-registry, reservation and cleanup-journal writes through the default host process. This stage closes the remaining public global/Space preference mutation entry points that did not enforce that boundary themselves.
@@ -56,3 +56,17 @@ The UI callers are in the default host process, but the methods are public stati
 - Current main SHA: `891f34d6aef19843aa80f0b89826a1755345d958`.
 - PR #4: open, Draft, unmerged.
 - No tests, build, CI, APK, emulator or physical-device checks are claimed by this specification.
+
+## Implementation evidence — 2026-12-03
+
+- Source change commit: `1dbea6da3624037b432af9fa391b2617d6c8abbb`; added `requireDefaultHostProcess(c)` inside `setSpaceCollapsed`, `setMasterMockGpsEnabled`, and `saveGlobalEnv`, before their preference reads/writes. Public signatures, preference keys, schemas, and default-process success path are unchanged.
+- Contract commit: `a7c06a44d91909e8eb65a366a153b4113a7107df`; added `scripts/test_stage_8_98_single_process_preference_write_boundary.py`. The contract checks the three new gates, existing registry/reservation/cleanup writers, active-launch delegation, process-name fail-closed behavior, provider-mediated runtime profile reads, and the explicit process-local (not cross-process) queue/lock boundary.
+- Workflow commit: `9e9f9bbf9bc0125ea3f9425fd416eb02265031ec`; contract step wired immediately after Stage 8.97.
+- GitHub readback: CloneStore, test script, workflow, this document, and roadmap were fetched again. Source-level checks confirmed all three guards precede preference writes; existing critical mutation guards remain present; workflow reference exists; roadmap/spec records exist.
+- The Python contract itself has NOT been executed. No Android instrumentation, Java compilation, Gradle build, GitHub Actions run, APK, emulator, or physical-device validation is claimed. Current source evidence is readback and in-session assertions only.
+- No persisted preference values, Clone registry rows, reservations, app data, account/session/credential data, or user profile data were read for mutation or changed by this patch. No migration or schema/key change.
+- `main` remains unchanged; PR #4 remains open, Draft, and unmerged.
+
+## Status
+
+IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
