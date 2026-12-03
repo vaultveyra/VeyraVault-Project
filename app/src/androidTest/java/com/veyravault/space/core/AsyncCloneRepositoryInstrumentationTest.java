@@ -1377,6 +1377,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
             assertEquals(Boolean.TRUE, secondResult.get().getValue());
 
             assertNull(CloneStore.getClone(context, targetPackage, targetUser));
+            assertNull("Only the target Clone typed profile is removed",
+                    ProfileDocumentStore.readCloneStrict(context, targetPackage, targetUser).get("localeTag"));
             assertNotNull(CloneStore.getClone(context, siblingPackage, siblingUser));
             assertNotNull(CloneStore.getClone(context, neighborPackage, targetUser));
             assertEquals(CloneStore.CleanupStage.COMPLETE,
