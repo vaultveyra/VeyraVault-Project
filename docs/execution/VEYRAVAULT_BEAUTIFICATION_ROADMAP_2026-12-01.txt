@@ -1979,4 +1979,20 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Status writes must reauthenticate Binder PID/Engine ProcessRecord and match the active binding token under the cleanup synchronization boundary. Caller-provided PID is never accepted.
 - Historical readback metadata will add actual Binder PID and binding token. Old name-only metadata will become unattributed/not-current until a fresh verified binding writes the new metadata.
 - No liveness guarantee, automatic stop/restart, hot refresh, session/account change, Room cutover or preference-key migration is included.
-- Status at specification time: SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
+- The process-bound binding registry, Provider/Client/lifecycle integration, status metadata, instrumentation, contract and Workflow are now committed; see implementation evidence below.
+
+### Stage 9.02 — Implementation evidence and validation boundary
+
+- Added `ProfileRuntimeBindingRegistry` (commit `bb916a6919bcec36a86b6042ad2051ca4bc224d9`): one latest binding per actual Binder PID, exact packageName/userId/Engine processName, and fresh canonical UUID. Rebinding the same PID invalidates the previous identity/token; different PIDs are independent.
+- Provider begin-binding and status branches authenticate Binder PID/UID through the pinned Engine ProcessRecord. Begin requires exact registered/operational Clone. Status requires the same active per-PID token under the `CloneStore.class` cleanup boundary. No caller-supplied PID is accepted.
+- Client/lifecycle commits `890ac4fe84ae799219cfe53aa5586d79e6b91242` and `1402d7202119057709a967144e85a0e98a49300b`: safe defaults → fresh binding UUID → Provider begin → profile resolve → runtime apply/readback → status record using the same token. Client checks the Provider-returned PID against its own PID.
+- Status Store now persists actual Binder PID and binding token. Old name-only metadata is historical but not current and yields no APPLIED fields until a new binding completes readback. The existing status preference name/key and profile revision/fingerprint are unchanged. Metadata/guard commits: `6dbc90d199fc4d26b174fd70ede46b62f5d5b499`, `9b76a247163aa4ed91cd34021ebca547585ca27b`, `91c41c745adc8820d7a3af2837f7a74d6bf46ae3`.
+- Instrumentation added: `ProfileRuntimeBindingRegistryInstrumentationTest` verifies same-PID token/identity replacement, multiple PIDs for the same Clone, and invalid input rejection. `ProfileRuntimeStatusStoreInstrumentationTest` verifies stored PID/token attribution and fail-closed handling of old name-only status. Tests are added, not run.
+- Runtime Editor shows process name, historical Host Worker PID and a shortened binding identifier, while continuing to state that process liveness is not proven.
+- Added `scripts/test_stage_9_02_process_instance_bound_runtime_readback.py` and wired it after Stage 9.01 in Workflow. Source contract and Workflow commits: `2e52f66354444ea1df6dfc1b1167d0b6223f6e94`, `a2b59464745c74ab28eea066d087079a25b3694a`, `66643ba9c09e878c2f7b06bd1e2a90c02c714ad5`, `4aaa389acfaf5c8fe0c3fdaf4b300925c121be9a`.
+- Spec-first commit: `4f3eaad13d8766d5220147df06001aacd04fd4cf`; implementation evidence document commit: `da576d2f97b7be8e136c2888a9d61d295de3d974`.
+- GitHub readback and in-session source assertions were performed for all changed source/test/contract/Workflow files. The Python contract has NOT been executed. A local shallow checkout attempt failed because the container could not resolve `github.com`.
+- Android instrumentation has NOT been run; no Java compilation, Gradle build, GitHub Actions run, APK, emulator or physical-device validation is claimed.
+- No real Clone/profile/account/session/credential data was accessed or deleted. Test identities are synthetic; preference snapshots are restored, and the process-binding registry is cleared in setup/teardown.
+- No live-refresh, force-stop, process restart, broadcast/polling, Room cutover or preference-key migration was added. One latest verified status per Clone remains historical attribution for the latest successful binding, not a complete list of all processes or a liveness guarantee.
+- Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
