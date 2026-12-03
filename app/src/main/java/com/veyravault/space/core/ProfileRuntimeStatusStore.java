@@ -53,7 +53,7 @@ public final class ProfileRuntimeStatusStore {
 
     private ProfileRuntimeStatusStore() { }
 
-    public static synchronized boolean record(Context context, String packageName, int userId,
+    public static boolean record(Context context, String packageName, int userId,
                                               long profileRevision, String profileFingerprint,
                                               String processName, int processId,
                                               String processBindingToken,
@@ -116,7 +116,7 @@ public final class ProfileRuntimeStatusStore {
     }
 
     /** Removes only one exact Clone's readback metadata; does not affect any other identity. */
-    public static synchronized boolean remove(Context context, String packageName, int userId) {
+    public static boolean remove(Context context, String packageName, int userId) {
         synchronized (CloneStore.class) {
         if (context == null || !validIdentity(packageName, userId)) return false;
         try {
@@ -155,7 +155,7 @@ public final class ProfileRuntimeStatusStore {
         }
     }
 
-    public static synchronized Snapshot read(Context context, String packageName, int userId) {
+    public static Snapshot read(Context context, String packageName, int userId) {
         synchronized (CloneStore.class) {
         if (context == null || !validIdentity(packageName, userId)) {
             return Snapshot.empty(-1L);
