@@ -7,6 +7,10 @@ SHORTCUT = (ROOT / "app/src/main/java/com/veyravault/space/core/ShortcutHelper.j
 STORE = (ROOT / "app/src/main/java/com/veyravault/space/core/CloneStore.java").read_text(encoding="utf-8")
 REPO = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java").read_text(encoding="utf-8")
 RUNTIME = (ROOT / "app/src/main/java/com/veyravault/space/core/ProfileRuntimeProvider.java").read_text(encoding="utf-8")
+HOOK_REPO = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncLocationHookRepository.java").read_text(encoding="utf-8")
+HOOK_MANAGER = (ROOT / "app/src/main/java/com/veyravault/space/core/VirtualHookManager.java").read_text(encoding="utf-8")
+LIFECYCLE = (ROOT / "app/src/main/java/com/veyravault/space/core/CloneProfileLifecycleCallback.java").read_text(encoding="utf-8")
+VAULT_APP = (ROOT / "app/src/main/java/com/veyravault/space/VaultApp.java").read_text(encoding="utf-8")
 PERMISSIONS = (ROOT / "app/src/main/java/com/veyravault/space/ui/PermissionsActivity.java").read_text(encoding="utf-8")
 MANIFEST = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 TEST = (ROOT / "app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java").read_text(encoding="utf-8")
@@ -84,6 +88,17 @@ assert "synchronized (CloneStore.class)" in RUNTIME
 assert "CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId)" in RUNTIME
 assert "CLONE_CLEANUP_IN_PROGRESS" in RUNTIME
 
+# Startup hook reconciliation is serialized with Engine work. A pending Clone cannot
+# resolve its active profile; fail-closed disable remains scoped to the same package/user.
+assert "EngineOperationQueue.execute(" in HOOK_REPO
+assert "CloneStore.readAllStrict(appContext)" in HOOK_REPO
+assert "VirtualHookManager.syncCloneHooks(appContext, target)" in HOOK_REPO
+assert "ProfileRuntimeProvider.resolveMergedProfile(context, entry.packageName" in HOOK_MANAGER
+assert "disableEngineLocationHook(entry.packageName, entry.userId" in HOOK_MANAGER
+assert "Engine.registerCloneProfileLifecycleCallback(this)" in VAULT_APP
+assert "ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)" in LIFECYCLE
+assert "ProfileRuntimeClient.recordRuntimeVerification(" in LIFECYCLE
+
 # Permission report validates the exact package + user pair and never falls back to host data.
 assert "requestedPackage.equals(entry.packageName)" in PERMISSIONS
 assert "requestedUserId == entry.userId" in PERMISSIONS
@@ -97,5 +112,6 @@ assert "Engine.setGmsEnabled(uid, next)" in UI
 assert "Engine.stopClone(item.packageName, item.userId)" in UI
 assert "Engine.uninstallClone(item.packageName, item.userId)" in UI
 assert "operationalGuardRejectsOnlyExactCloneAfterCleanupIntent" in TEST
+assert "runtimeProfileResolutionRejectsOnlyExactCloneAfterCleanupIntent" in TEST
 
 print("Stage 8.96 Clone cleanup entry-point and queued-operation source contract: PASS")
