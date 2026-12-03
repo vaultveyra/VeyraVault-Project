@@ -85,8 +85,20 @@ assert "showConfirmationDialog(dialog, true)" in batch_final
 
 # The safety-critical reservation release dialog remains separate and unchanged by this item.
 reservations = (root / "app/src/main/java/com/veyravault/space/ui/PendingReservationsActivity.java").read_text(encoding="utf-8")
-assert "releaseReservationAfterEngineAbsence(reservation, true" in reservations
-assert "latest != Engine.CloneInstallState.ABSENT" in reservations
+release_start = reservations.index("private void confirmAndRelease(")
+release_end = reservations.index("private android.graphics.drawable.GradientDrawable statusSurface(", release_start)
+release_dialog = reservations[release_start:release_end]
+assert "EngineOperationQueue.execute(() -> {" in release_dialog
+assert "Engine.getCloneInstallState(" in release_dialog
+assert "reservation.getPackageName(), reservation.getUserId()" in release_dialog
+assert "if (latest != Engine.CloneInstallState.ABSENT)" in release_dialog
+assert "repository.releaseReservationAfterEngineAbsenceOnEngineQueue(" in release_dialog
+assert "reservation, true" in release_dialog
+assert release_dialog.index("EngineOperationQueue.execute(") < release_dialog.index(
+    "Engine.getCloneInstallState("
+) < release_dialog.index("if (latest != Engine.CloneInstallState.ABSENT)") < release_dialog.index(
+    "repository.releaseReservationAfterEngineAbsenceOnEngineQueue("
+)
 
 print("PASS: Spaces selection and destructive confirmation dialogs use semantic, bilingual-aware styling.")
 print("PASS: Clone data-loss warnings, Engine queueing, absence checks and registry retention remain guarded.")
