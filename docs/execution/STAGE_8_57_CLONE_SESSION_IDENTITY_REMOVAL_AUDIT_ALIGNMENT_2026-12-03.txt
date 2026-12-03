@@ -8,7 +8,7 @@ Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
 Observed CI: run #1947, ID 47207215413; steps 112–118 PASS; step 119 failed.
 Current CloneStore.java blob: 4dc3dac31953cd44c8db32f9722c273799b3b7eb
 Current test_stage_8_35_session_data_isolation_audit.py blob: 0f0ff986fb8791cf2f59d75bae0e3aae34e72b44
-Status: SPEC_RECORDED — implementation not started.
+Status: SPEC_RECORDED_AND_READ_BACK — implementation not started.
 
 1. OBSERVED EXACT-HEAD FAILURE
 Workflow step 119, scripts/test_stage_8_35_session_data_isolation_audit.py, failed at line 68:
@@ -74,7 +74,7 @@ If the new assertions do not match CloneStore.removeClone or permit broad packag
 Report source audit, CI, instrumentation, APK build and physical-device validation separately.
 
 8. EXECUTION STATE
-SPEC_RECORDED: pending commit/read-back.
+SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
 IMPLEMENTATION: NOT_STARTED.
 STAGE_8_35_AUDIT: BLOCKED_BY_OBSOLETE_GENERIC_WRITER_MARKER.
 CI_EXACT_HEAD_STEP_112: PASS.
