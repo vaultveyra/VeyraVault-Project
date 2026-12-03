@@ -28,9 +28,20 @@ for token in (
     ".putString(KEY_CLONES, serializeEntries(kept))",
     ".putString(KEY_RETIRED_IDENTITIES, serializeRetiredIdentities(retired))",
     ".putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal))",
-    "return editor.commit();",
 ):
     assert token in finalizer, f"Atomic finalization is missing: {token}"
+
+# A failed durable commit must stop before process-local bindings are retired.
+# After a successful commit, retire the exact identity and only then return success.
+commit_guard = "if (!editor.commit()) return false;"
+retirement = "ProfileRuntimeBindingRegistry.retireClone(packageName, userId);"
+assert commit_guard in finalizer, "Atomic finalization must reject a failed Editor commit"
+assert finalizer.count(retirement) == 2, "Retry reconciliation and post-commit retirement must both remain present"
+first_retirement = finalizer.index(retirement)
+post_commit_retirement = finalizer.index(retirement, finalizer.index(commit_guard))
+assert first_retirement < finalizer.index(commit_guard) < post_commit_retirement
+assert post_commit_retirement < finalizer.rindex("return true;")
+assert "return editor.commit();" not in finalizer
 
 # Stage 8.83 identity, corruption, ordering and callback-loss coverage remains present.
 for token in (
