@@ -7,7 +7,7 @@ source = Path("app/src/main/java/com/veyravault/space/ui/MainActivity.java").rea
 assert "repository.setSpaceCollapsed(spaceNum, !collapsed" in source
 assert "Engine.isGmsInstalled(uid)" in source
 assert "Engine.setGmsEnabled(uid, next)" in source
-assert "private View buildSpaceCard(" in source
+assert "private SpaceCardRender buildSpaceCard(" in source
 
 # GMS status chips map pending, enabled and disabled states to semantic theme roles.
 gms_start = source.index("    private void applyGmsChipAppearance(TextView chip, int state)")
@@ -98,7 +98,11 @@ for marker in (
     "spaceBadge.setPadding(dp(8), dp(3), dp(8), dp(3));",
 ):
     assert marker in badge, f"Clone Space-number badge contract missing: {marker}"
-assert "Gravity.TOP | Gravity.START" in clone_cell
+assert "Gravity.TOP | Gravity.RIGHT" in clone_cell
+assert "Gravity.BOTTOM | Gravity.RIGHT" in clone_cell
+assert "if (hasCustomProfile)" in clone_cell
+assert "profileBadge.setImageResource(R.drawable.ic_vv_action_device);" in clone_cell
+assert "Exact per-Clone unread-message counts are not exposed by the current Engine contract." in clone_cell
 assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_cell
 assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
 assert "launchRepository.launchClone(item.packageName, item.userId" in clone_cell
@@ -106,7 +110,7 @@ print("PASS: Clone Space-number badge has readable typography and preserves them
 
 
 # Compact collapsed-Space clone count remains legible without changing preview layout.
-space_card_start = source.index("    private View buildSpaceCard(")
+space_card_start = source.index("    private SpaceCardRender buildSpaceCard(")
 space_card_end = source.index("    private void applyGmsChipAppearance(", space_card_start)
 space_card = source[space_card_start:space_card_end]
 count_start = space_card.index("            TextView countPill = makePillChip(clones.size() + \"+\", \"#E5E7EB\", \"#4B5563\");")
@@ -127,7 +131,7 @@ print("PASS: Compact collapsed-Space clone count uses 11sp while preview, margin
 
 
 # Space header title uses explicit locale-aware layout spacing instead of literal whitespace.
-space_header_start = source.index("    private View buildSpaceCard(")
+space_header_start = source.index("    private SpaceCardRender buildSpaceCard(")
 space_header_end = source.index("    private void applyGmsChipAppearance(", space_header_start)
 space_header = source[space_header_start:space_header_end]
 title_start = space_header.index("        TextView spaceTitle = new TextView(this);")
@@ -250,23 +254,27 @@ assert "BottomSheetDialog sheet = new BottomSheetDialog(this);" in sheet_block
 assert "ScrollView sheetScroll = new ScrollView(this);" in sheet_block
 assert "sheetScroll.setClipToPadding(false);" in sheet_block
 assert "root.setBackgroundResource(R.drawable.bg_card_rounded);" in sheet_block
-assert "root.setPadding(dp(16), dp(16), dp(16), dp(24));" in sheet_block
+assert "root.setPadding(dp(20), dp(16), dp(20), dp(24));" in sheet_block
 assert "btnSetLoc.setMinHeight(dp(48));" in sheet_block
-assert "int minimumActionTileWidth = dp(112);" in sheet_block
-assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in sheet_block
-assert "actionGrid.setColumnCount(actionColumns);" in sheet_block
-assert "int btnW = Math.max(dp(1), availableActionWidth / actionColumns);" in sheet_block
+# Responsive action grids are composed by the shared section helper.
+assert "int availableWidth = Math.max(dp(1), getAvailableSpacesContentWidth(48));" in sheet_block
+assert "int minimumActionTileWidth = dp(136);" in sheet_block
+assert "int columns = Math.max(1, Math.min(3, availableWidth / minimumActionTileWidth));" in sheet_block
+assert "int tileWidth = Math.max(dp(112), availableWidth / columns);" in sheet_block
+assert "grid.setColumnCount(columns);" in sheet_block
+assert "grid.addView(action);" in sheet_block
+assert "((GridLayout.LayoutParams) raw).width = Math.max(dp(1), tileWidth - dp(8));" in sheet_block
 assert "sheetScroll.addView(root" in sheet_block
 assert "sheet.setContentView(sheetScroll);" in sheet_block
 
 action_start = source.index("    private View makeSheetActionBtn(CloneStore.CloneEntry item, int iconResource, String label,\n                                    int width, View.OnClickListener listener, boolean warning)")
 action_end = source.index("\n    private ", action_start + 20)
 action_block = source[action_start:action_end]
-assert "wrap.setMinimumHeight(dp(104));" in action_block
+assert "wrap.setMinimumHeight(dp(112));" in action_block
 assert "tileParams.width = Math.max(dp(1), width - dp(8));" in action_block
 assert "new LinearLayout.LayoutParams(dp(54), dp(54))" in action_block
 assert "tv.setMinHeight(dp(36));" in action_block
-assert "wrap.setContentDescription(label + \\" — \\" + cloneName" in action_block
+assert 'wrap.setContentDescription(label + " — " + cloneName + " — "' in action_block
 assert "wrap.setOnClickListener(listener);" in action_block
 assert "warning ? UiPalette.errorSurface(this) : UiPalette.surfaceElevated(this)" in action_block
 assert "warning ? UiPalette.error(this) : UiPalette.border(this)" in action_block
@@ -293,8 +301,32 @@ assert "این عملیات قابل بازگشت نیست؛" in uninstall_dialo
 assert "This cannot be undone;" in uninstall_dialog
 assert '.setNegativeButton(fa ? "انصراف" : "Cancel", null)' in uninstall_dialog
 assert '.setPositiveButton(fa ? "حذف Clone" : "Uninstall Clone"' in uninstall_dialog
-assert "Engine.uninstallClone(item.packageName, item.userId)" in uninstall_dialog
-assert "repository.removeClone(item.packageName, item.userId" in uninstall_dialog
+assert "(dialog, which) -> executeCloneUninstall(item)" in uninstall_dialog
+assert "Engine.uninstallClone(" not in uninstall_dialog
+assert "repository.removeClone(" not in uninstall_dialog
+
+# The accepted single-uninstall callback remains serialized and resumes the exact journal.
+execute_start = source.index("    private void executeCloneUninstall(")
+execute_end = source.index("    private void confirmBatchUninstall(", execute_start)
+execute_single = source[execute_start:execute_end]
+assert "EngineOperationQueue.submit(" in execute_single
+assert "requestExactCloneUninstall(item)" in execute_single
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in execute_single
+assert "CloneUninstallDispatch.ENGINE_FAILED" in execute_single
+assert "repository.resumeCloneCleanup(item.packageName, item.userId" in execute_single
+
+# The shared worker persists exact cleanup intent before Engine lookup and fails closed.
+request_start = source.index("    private CloneUninstallDispatch requestExactCloneUninstall(")
+request_end = source.index("    private String formatCloneTargetIdentity(", request_start)
+request_worker = source[request_start:request_end]
+assert "CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId)" in request_worker
+assert "Engine.getCloneInstallState(item.packageName, item.userId)" in request_worker
+assert "if (state == Engine.CloneInstallState.UNKNOWN) return CloneUninstallDispatch.ENGINE_UNKNOWN;" in request_worker
+assert "if (state == Engine.CloneInstallState.ABSENT) return CloneUninstallDispatch.ALREADY_ABSENT;" in request_worker
+assert "Engine.uninstallClone(item.packageName, item.userId)" in request_worker
+assert request_worker.index("CloneStore.requestCloneCleanup(") < request_worker.index(
+    "Engine.getCloneInstallState("
+) < request_worker.index("Engine.uninstallClone(")
 
 batch_start = source.index("    private void confirmBatchUninstall(")
 batch_end = source.index("    private TextView makePillChip(", batch_start)
@@ -308,8 +340,21 @@ assert "این عملیات قابل بازگشت نیست." in batch_dialog
 assert "This action cannot be undone." in batch_dialog
 assert '.setNegativeButton(fa ? "انصراف" : "Cancel", null)' in batch_dialog
 assert '.setPositiveButton(fa ? "تأیید حذف همه" : "Confirm uninstall"' in batch_dialog
-assert "runBatchUninstall(all, checked, 0, new int[]{0, 0, 0});" in batch_dialog
+assert "runBatchUninstall(all, checked, 0, new int[]{0, 0, 0, 0, 0});" in batch_dialog
 print("PASS: Destructive Clone dialogs preserve bilingual warnings, explicit cancel/confirm controls and existing Engine/registry callbacks.")
+
+# Batch worker uses the same serialized helper and exact repository cleanup resume.
+batch_worker_start = source.index("    private void runBatchUninstall(")
+batch_worker_end = source.index("    private CloneUninstallDispatch requestExactCloneUninstall(", batch_worker_start)
+batch_worker = source[batch_worker_start:batch_worker_end]
+assert "EngineOperationQueue.submit(" in batch_worker
+assert "requestExactCloneUninstall(entry)" in batch_worker
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in batch_worker
+assert "CloneUninstallDispatch.ENGINE_FAILED" in batch_worker
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId" in batch_worker
+assert batch_worker.index("EngineOperationQueue.submit(") < batch_worker.index(
+    "requestExactCloneUninstall(entry)"
+) < batch_worker.index("repository.resumeCloneCleanup(entry.packageName, entry.userId")
 
 # Rename and per-Clone device profile forms: compact, localized and accessible inputs.
 rename_start = source.index("    private void showRenameDialog(")
