@@ -1826,3 +1826,19 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No real Clone/profile/account/session/credential data accessed or deleted; PR #4 remains Draft and main unchanged.
 - Detail: `docs/STAGE_8_93_SAFE_STARTUP_CLEANUP_RECOVERY.md`.
 - Status: ONLY_REGISTRY_RETIRED_AUTO_RECOVERY; INTERMEDIATE_STAGES_REQUIRE_FRESH_ENGINE_PROOF; CORRUPT_JOURNAL_FAIL_CLOSED; TESTS_ADDED_NOT_RUN.
+
+### Stage 8.94 — Independently verified resume of interrupted Clone cleanup
+
+- Found a cleanup authorization gap: AsyncCloneRepository.removeClone trusted the caller-supplied `engineAbsenceConfirmed=true` instead of independently verifying the current Engine state.
+- Added `resumeCloneCleanup(packageName, userId, callback)` and production `EngineAbsenceVerifier` defaulting to `Engine.isCloneConfirmedAbsent`.
+- Resume persists/loads the exact cleanup intent under CloneStore lock, releases the lock, rechecks Engine ABSENT plus all package/user managed data roots, then reacquires the lock and resumes the same persisted journal stage.
+- Engine query never runs under CloneStore.class. Unknown/installed/data-root-present results return ENGINE_STATE_UNCONFIRMED and preserve registry, journal, and remaining profile data.
+- REGISTRY_RETIRED/COMPLETE stages only need final journal completion and skip unnecessary Engine IPC.
+- Kept deprecated boolean API only as a compatibility bridge; true delegates to independently verified resume and false is rejected. Caller boolean is never proof.
+- MainActivity single/batch uninstall retry flows now use the explicit resume API. The retained Clone row's Uninstall action is the manual retry entry; it rechecks Engine and resumes the existing journal.
+- Added tests for false proof, exact package/user verification, no CloneStore lock during Engine query, successful stage continuation, and REGISTRY_RETIRED finalization without Engine query.
+- Added `scripts/test_stage_8_94_verified_cleanup_resume.py` and wired it into build-and-audit.yml.
+- Source changes committed; tests are added/wired but not executed. No Java compilation, Gradle build, CI, APK, emulator, or physical-device validation.
+- No real Clone/profile/account/session/credential data accessed or deleted; PR #4 remains Draft and main unchanged.
+- Detail: `docs/STAGE_8_94_VERIFIED_CLONE_CLEANUP_RESUME.md`.
+- Status: CALLER_BOOLEAN_NOT_TRUSTED; ENGINE_ABSENCE_RECHECK_OUTSIDE_LOCK; EXACT_JOURNAL_RESUME; UNKNOWN_FAIL_CLOSED; TESTS_ADDED_NOT_RUN.
