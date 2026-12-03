@@ -61,6 +61,14 @@ public final class AsyncCloneLaunchRepository {
             EngineOperationQueue.execute(() -> {
                 Outcome outcome;
                 try {
+                    // This lookup runs on the same FIFO Engine queue as cleanup intent
+                    // and uninstall. A durable REQUESTED journal blocks stale shortcuts and
+                    // queued launches before Engine is asked to create the virtual process.
+                    if (CloneStore.getCloneCleanup(appContext, packageName, userId) != null) {
+                        outcome = new Outcome(null, null, "CLONE_CLEANUP_IN_PROGRESS");
+                        deliver(callback, outcome);
+                        return;
+                    }
                     List<CloneStore.CloneEntry> entries = CloneStore.readAllStrict(appContext);
                     CloneStore.CloneEntry target = null;
                     for (CloneStore.CloneEntry entry : entries) {
