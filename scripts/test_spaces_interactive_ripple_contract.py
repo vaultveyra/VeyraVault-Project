@@ -51,7 +51,18 @@ assert "overflowTarget.setMinimumWidth(dp(48))" in clone_cell
 assert "overflowTarget.setMinimumHeight(dp(48))" in clone_cell
 assert "overflowTarget.setFocusable(true)" in clone_cell
 assert "overflowTarget.setContentDescription(fa" in clone_cell
-assert "overflowTarget.setOnClickListener(v -> showCloneConfigBottomSheet(item))" in clone_cell
+overflow_handler = method_body(clone_cell, "overflowTarget.setOnClickListener(v ->")
+cleanup_unavailable = overflow_handler.index(
+    "if (cleanupJournalUnavailable) showCleanupJournalUnavailable(item);"
+)
+cleanup_lookup = overflow_handler.index(
+    "CloneStore.CleanupStage currentCleanupStage = getCloneCleanupStage(item);"
+)
+pending_cleanup = overflow_handler.index(
+    "if (currentCleanupStage != null) showPendingCleanupDialog(item, currentCleanupStage);"
+)
+open_options = overflow_handler.index("else showCloneConfigBottomSheet(item);")
+assert cleanup_unavailable < cleanup_lookup < pending_cleanup < open_options
 
 # Existing data, Engine queue, staged rendering and action sheet routing remain present.
 for marker in (
