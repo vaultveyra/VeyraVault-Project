@@ -53,7 +53,7 @@ assert "catch (RuntimeException failure)" in network_observer
 # The Dashboard must not infer or fabricate a public IP.
 assert "Public IP" in source
 assert "Not checked" in source
-assert "has not sent a public-IP lookup request" in source
+assert "Not checked. No public-IP lookup request has been sent to an external service." in source
 assert "api.ipify" not in source.lower()
 assert "8.8.8.8" not in source
 
