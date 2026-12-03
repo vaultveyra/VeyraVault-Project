@@ -146,6 +146,9 @@ jobs:
       - name: Test Stage 9.01 Runtime profile refresh truthfulness
         run: python3 scripts/test_stage_9_01_runtime_refresh_truthfulness.py
 
+      - name: Test Stage 9.02 process-instance-bound Runtime readback
+        run: python3 scripts/test_stage_9_02_process_instance_bound_runtime_readback.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
