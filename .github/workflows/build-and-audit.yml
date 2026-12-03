@@ -137,6 +137,9 @@ jobs:
       - name: Test Stage 8.98 single-process CloneStore preference write boundary
         run: python3 scripts/test_stage_8_98_single_process_preference_write_boundary.py
 
+      - name: Test Stage 8.99 Profile Provider resolution lock-scope and cleanup isolation
+        run: python3 scripts/test_stage_8_99_profile_provider_resolution_lock_scope.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
