@@ -53,3 +53,25 @@ The original pinned source is still verified before the VeyraVault transformatio
 - The shared package APK directory is deliberately excluded from the per-user data check because another Clone user may legitimately retain the same package binary.
 - Filesystem roots must be readable and must not themselves be symlinks; canonical paths must remain beneath the expected virtual root, and symlink escapes or inspection errors fail closed. The build-time `CreateUserExecutor` reset path now enforces the same containment checks before its library deletion and directory creation. Diagnostics never delete orphan data.
 - Uninstall is confirmed only when the Engine reports the package absent and all four package/user data roots are confirmed absent.
+
+
+## 2026-12-03 — Source-drift fixture assertion correction
+
+### Observed failure
+Actions run `47117895653` reached the Stage 8.25 test and reported one failed case:
+`test_unexpected_app_cleanup_source_fails_before_any_fixture_file_is_written`.
+The isolated fixture deliberately replaces `RemoveAppExecutor.java` with an unexpected source shape. `prepare.harden_clone_cleanup_semantics()` correctly rejects the missing pinned `FileUtils` import anchor before modifying the companion fixture, raising:
+`RuntimeError: Pinned Engine import layout changed: Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/RemoveAppExecutor.java`.
+The test's `assertRaisesRegex` accepted `no longer matches|unexpected|verification failed` but omitted the actual fail-closed diagnostic `import layout changed`. The observed failure is therefore a test expectation mismatch; the protective source validation behaved as designed.
+
+### Bounded correction approved
+- Extend only the regex in the failing `test_unexpected_app_cleanup_source_fails_before_any_fixture_file_is_written` assertion to accept `import layout changed`.
+- Leave the separate unexpected-pinned-source assertion unchanged.
+- Do not change `prepare_workspace.py`, Engine cleanup logic, the pinned Engine source or any user Clone data.
+- Keep the assertion that the companion `RemoveUserExecutor.java` fixture remains byte-for-byte unchanged after the rejected source.
+
+### Acceptance
+- Stage 8.25's four unit tests pass in CI.
+- The unexpected app-cleanup fixture still raises before any other fixture is partially written.
+- The next workflow run must continue far enough to execute Stage 9.05; report its result independently.
+- PR #4 remains open and Draft; `main` and upstream Engine remain unchanged.
