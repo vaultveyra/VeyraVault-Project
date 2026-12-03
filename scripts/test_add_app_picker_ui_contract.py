@@ -19,7 +19,8 @@ assert provision.index("persistence.reserveNextUserId(packageName") < provision.
 assert provision.index("Engine.installPackageAsUser(") < provision.index("persistence.commitReservedClone(entry, reservation")
 assert "grid.setColumnCount(calculateAppGridColumnCount());" in source
 assert "private int calculateAppGridAvailableWidth()" in source
-assert "getResources().getDisplayMetrics().widthPixels - dp(28)" in source
+assert "getResources().getDisplayMetrics().widthPixels" in source
+assert "Math.max(dp(112), viewportWidth - dp(28))" in source
 assert "int minimumTileWidth = dp(112);" in source
 assert "Math.max(1, Math.min(4, columns))" in source
 assert "final int cellW = Math.max(dp(1), calculateAppGridAvailableWidth() / columns);" in source
