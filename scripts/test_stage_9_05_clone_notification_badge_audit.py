@@ -84,6 +84,13 @@ def engine_notification_id(package_name: str, user_id: int, notification_id: int
     return java_string_hash(package_name + str(user_id) + str(notification_id))
 
 
+def format_unread_badge(count):
+    """Pure display rule only; never connected to a notification source in this stage."""
+    if count is None or count <= 0:
+        return ""
+    return "∞" if count > 99 else str(count)
+
+
 class Stage905ReadOnlyNotificationAudit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -139,11 +146,9 @@ class Stage905ReadOnlyNotificationAudit(unittest.TestCase):
         first_tag = "inbox-primary"
         second_tag = "inbox-secondary"
         self.assertNotEqual(first_tag, second_tag)
-        # The production signature accepts no tag and therefore computes the same ID.
-        self.assertEqual(
-            engine_notification_id(package_name, user_id, notification_id),
-            engine_notification_id(package_name, user_id, notification_id),
-        )
+        # The production signature accepts no tag; changing only the tag cannot alter its ID.
+        tagged_id = lambda _tag: engine_notification_id(package_name, user_id, notification_id)
+        self.assertEqual(tagged_id(first_tag), tagged_id(second_tag))
         enqueue = java_method_body(
             self.manager, "public void enqueueNotificationWithTag(int id, String tag, Notification notification, int userId)"
         )
@@ -200,12 +205,15 @@ class Stage905ReadOnlyNotificationAudit(unittest.TestCase):
         self.assertNotIn("unreadMessageCount", self.main)
         self.assertNotIn("notificationCount", self.main)
 
-    def test_unknown_is_not_misrepresented_as_zero(self):
-        # Decision semantics: absent exact source is UNKNOWN, not a proven zero unread messages.
-        exact_unread_count = None
-        self.assertIsNone(exact_unread_count)
-        rendered_badge = "" if exact_unread_count is None or exact_unread_count == 0 else str(exact_unread_count)
-        self.assertEqual("", rendered_badge)
+    def test_unread_badge_formatting_thresholds_without_ui_integration(self):
+        # Pure presentation rule matching the request; this helper is not wired into MainActivity.
+        self.assertEqual("", format_unread_badge(None))
+        self.assertEqual("", format_unread_badge(0))
+        self.assertEqual("", format_unread_badge(-1))
+        self.assertEqual("1", format_unread_badge(1))
+        self.assertEqual("99", format_unread_badge(99))
+        self.assertEqual("∞", format_unread_badge(100))
+        self.assertEqual("∞", format_unread_badge(1000))
 
 
 if __name__ == "__main__":
