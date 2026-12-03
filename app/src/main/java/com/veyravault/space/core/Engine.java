@@ -468,6 +468,13 @@ public class Engine {
                 || entry.packageName.trim().isEmpty() || entry.userId < 0) {
             return new CloneLaunchResult(false, "INVALID_CLONE_IDENTITY", null);
         }
+        try {
+            // Defence in depth for any direct caller that bypasses AsyncCloneLaunchRepository.
+            // The complete UI path is additionally serialized with cleanup on EngineOperationQueue.
+            CloneStore.requireCloneOperational(ctx, entry.packageName, entry.userId);
+        } catch (Exception cleanupOrRetirement) {
+            return new CloneLaunchResult(false, "CLONE_CLEANUP_IN_PROGRESS", null);
+        }
         CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_REQUEST,
                 entry.packageName, null, entry.userId, "requested");
 
