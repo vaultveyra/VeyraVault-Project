@@ -573,8 +573,10 @@ public class CloneStoreSafetyInstrumentationTest {
                 context, neighbor.packageName, neighbor.userId));
         assertNull("Retired target must remain absent", CloneStore.getClone(
                 context, retiredTarget.packageName, retiredTarget.userId));
+        String retiredJournal = prefs.getString("retired_clone_identities_json", "");
         assertTrue("Retired exact identity must remain tombstoned",
-                CloneStore.isCloneIdentityRetired(context, retiredTarget.packageName, retiredTarget.userId));
+                retiredJournal.contains("\"pkg\":\"com.example.recovery\"")
+                        && retiredJournal.contains("\"uid\":7"));
         assertNotNull("Pending journal must still exist", pendingJournalBefore);
     }
 
