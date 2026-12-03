@@ -1302,6 +1302,8 @@ private TextView title() {
                 + " · " + (fa ? "پردازه: " : "Process: ") + runtimeStatus.processName
                 + " · " + (fa ? "شناسه پردازه میزبان: " : "Host Worker PID: ")
                 + runtimeStatus.processId
+                + " · " + (fa ? "شناسه اتصال: " : "Binding ID: ")
+                + runtimeStatus.processBindingToken.substring(0, 8)
                 + (fa
                         ? " · زنده‌بودن فعلی پردازه ثابت نیست؛ مقدار خام مشاهده‌شده ذخیره نشده است."
                         : " · Current process liveness is not proven; raw observed values are not stored.");
@@ -1346,6 +1348,8 @@ private TextView title() {
                     + when + " · " + (fa ? "پردازه: " : "Process: ") + runtimeStatus.processName
                     + " · " + (fa ? "شناسه پردازه میزبان: " : "Host Worker PID: ")
                     + runtimeStatus.processId
+                    + " · " + (fa ? "شناسه اتصال: " : "Binding ID: ")
+                    + runtimeStatus.processBindingToken.substring(0, 8)
                     + (fa ? " · این سابقه، زنده‌بودن فعلی پردازه را ثابت نمی‌کند."
                             : " · This is historical evidence, not proof that the process is still alive.");
         }
