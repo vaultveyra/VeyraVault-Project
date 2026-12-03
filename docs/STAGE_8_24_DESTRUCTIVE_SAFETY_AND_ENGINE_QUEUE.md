@@ -106,3 +106,34 @@ After the Clear Data assertion was aligned with the current queued block lambda,
 - Run the Stage 8.24 source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — destructive confirmation identity-label string-boundary contract
+
+### Observed failure
+Push CI run 47160211981 passed the location persistence and manual coordinate contracts, then scripts/test_destructive_clone_confirmation_clarity_contract.py failed with "English identity labels missing".
+
+### Current source behavior
+- formatCloneTargetIdentity builds the English target label from adjacent source string fragments:
+  - "App: " is a standalone string literal;
+  - newline plus "Package: " is one string literal written as "\nPackage: ";
+  - newline plus "Space: " is one string literal written as "\nSpace: ".
+- Persian uses the same intentional layout: standalone "برنامه: ", then "\nشناسه بسته: " and "\nشماره فضا: ".
+- The rendered confirmation contains all three labels in both locales, followed by the exact item.packageName and item.getSpaceNumber().
+- The contract incorrectly expected Package and Space labels to each be separate standalone string literals including a fresh pair of quotes. That lexical boundary does not match the valid adjacent string construction.
+
+### Bounded test-contract correction
+- Keep the display-name fallback checks, exact packageName and Space-number usage, all destructive warnings, explicit Cancel/Confirm actions, serialized dispatch, batch selection/order, and confirmation styling assertions unchanged.
+- Replace only the label-string checks with assertions for the actual source fragments:
+  - standalone App label;
+  - escaped newline + Package label;
+  - escaped newline + Space label;
+  - the corresponding three Persian fragments.
+- Do not change formatCloneTargetIdentity or any production confirmation text.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_destructive_clone_confirmation_clarity_contract.py.
+- Read back the contract and confirm both locales, exact package identity, and exact Space number remain checked.
+- Run the destructive confirmation contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
