@@ -132,16 +132,7 @@ public final class AsyncCloneRepository implements AutoCloseable {
      */
     public void loadCloneCleanupStages(
             Callback<Map<String, CloneStore.CleanupStage>> callback) {
-        enqueue(() -> {
-            Map<String, CloneStore.CleanupStage> active = new java.util.LinkedHashMap<>();
-            for (CloneStore.CleanupJournalEntry entry
-                    : CloneStore.readCleanupJournalStrict(appContext).values()) {
-                if (entry.getStage() != CloneStore.CleanupStage.COMPLETE) {
-                    active.put(entry.getPackageName() + "#" + entry.getUserId(), entry.getStage());
-                }
-            }
-            return java.util.Collections.unmodifiableMap(active);
-        }, callback);
+        enqueue(() -> CloneStore.readActiveCloneCleanupStagesStrict(appContext), callback);
     }
 
     /**
