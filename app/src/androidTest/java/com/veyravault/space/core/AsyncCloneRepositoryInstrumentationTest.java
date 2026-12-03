@@ -1472,6 +1472,123 @@ public class AsyncCloneRepositoryInstrumentationTest {
         repository.close();
     }
 
+    @Test public void retryAfterTypedStoreCommitBeforeJournalAdvanceIsIdempotent() throws Exception {
+        String packageName = "com.example.typedcrash";
+        int userId = 11;
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId));
+        ProfileDocument typed = new ProfileDocument();
+        assertTrue(typed.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, packageName, userId, typed));
+
+        CloneStore.CleanupJournalEntry operation =
+                CloneStore.beginCloneCleanup(context, packageName, userId);
+        assertEquals(CloneStore.CleanupStage.REQUESTED, operation.getStage());
+        assertTrue(CloneStore.advanceCloneCleanup(context, packageName, userId,
+                CloneStore.CleanupStage.REQUESTED, CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED));
+
+        // Simulate process death after the profile store commit but before the journal commit.
+        assertTrue(ProfileDocumentStore.removeCloneDocument(context, packageName, userId));
+        assertEquals(CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED,
+                CloneStore.getCloneCleanup(context, packageName, userId).getStage());
+        assertNull(ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
+
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        try {
+            AsyncCloneRepository.Result<Boolean> retry = awaitResult(
+                    callback -> repository.removeClone(packageName, userId, true, callback));
+            assertTrue("Retry must safely repeat the exact typed-key removal", retry.isSuccess());
+            assertEquals(Boolean.TRUE, retry.getValue());
+            assertNull(CloneStore.getClone(context, packageName, userId));
+            assertEquals(CloneStore.CleanupStage.COMPLETE,
+                    CloneStore.getCloneCleanup(context, packageName, userId).getStage());
+        } finally {
+            repository.close();
+        }
+    }
+
+    @Test public void runtimeStoreFailureRetainsIdentityAndRetryResumesAtRuntimeStage() throws Exception {
+        String packageName = "com.example.runtimecrash";
+        int userId = 12;
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId));
+        ProfileDocument typed = new ProfileDocument();
+        assertTrue(typed.put("localeTag", "fr-FR"));
+        assertTrue(ProfileDocumentStore.saveCloneDocument(context, packageName, userId, typed));
+        ProfileSettings legacy = new ProfileSettings();
+        legacy.localeTag = "fr-FR";
+        assertTrue(ProfileStore.saveCloneOverride(context, packageName, userId, legacy));
+        recordReadbackStatus(packageName, userId);
+        String validRuntimeRoot = profileRuntimeStatusPreferences.getString("runtime_status_json", null);
+        assertNotNull(validRuntimeRoot);
+
+        // A corrupt readback root must stop cleanup after typed and legacy stages only.
+        assertTrue(profileRuntimeStatusPreferences.edit()
+                .putString("runtime_status_json", "{not-json").commit());
+        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        try {
+            AsyncCloneRepository.Result<Boolean> failed = awaitResult(
+                    callback -> repository.removeClone(packageName, userId, true, callback));
+            assertFalse("Corrupt runtime store must stop final registry retirement", failed.isSuccess());
+            assertEquals(CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED,
+                    CloneStore.getCloneCleanup(context, packageName, userId).getStage());
+            assertNotNull("Clone registry identity remains reserved",
+                    CloneStore.getClone(context, packageName, userId));
+            assertNull(ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
+            assertNull(ProfileStore.readCloneOverrideStrict(context, packageName, userId).localeTag);
+
+            assertTrue(profileRuntimeStatusPreferences.edit()
+                    .putString("runtime_status_json", validRuntimeRoot).commit());
+            AsyncCloneRepository.Result<Boolean> retry = awaitResult(
+                    callback -> repository.removeClone(packageName, userId, true, callback));
+            assertTrue("Retry should resume at runtime readback removal", retry.isSuccess());
+            assertNull(CloneStore.getClone(context, packageName, userId));
+            assertFalse(ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+        } finally {
+            repository.close();
+        }
+    }
+
+    @Test public void failedAtomicRetirementCommitKeepsRegistryAndJournalAtRuntimeStage() throws Exception {
+        String packageName = "com.example.finalizecrash";
+        int userId = 13;
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId));
+        CloneStore.beginCloneCleanup(context, packageName, userId);
+        assertTrue(CloneStore.advanceCloneCleanup(context, packageName, userId,
+                CloneStore.CleanupStage.REQUESTED, CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED));
+        assertTrue(ProfileDocumentStore.removeCloneDocument(context, packageName, userId));
+        assertTrue(CloneStore.advanceCloneCleanup(context, packageName, userId,
+                CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED, CloneStore.CleanupStage.TYPED_PROFILE_REMOVED));
+        assertTrue(ProfileStore.removeCloneOverride(context, packageName, userId));
+        assertTrue(CloneStore.advanceCloneCleanup(context, packageName, userId,
+                CloneStore.CleanupStage.TYPED_PROFILE_REMOVED, CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED));
+        assertTrue(ProfileRuntimeStatusStore.remove(context, packageName, userId));
+        assertTrue(CloneStore.advanceCloneCleanup(context, packageName, userId,
+                CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED, CloneStore.CleanupStage.RUNTIME_STATUS_REMOVED));
+
+        String malformedTombstone = "{not-json";
+        assertTrue(preferences.edit().putString("retired_clone_identities_json", malformedTombstone).commit());
+        try {
+            CloneStore.finalizeCloneCleanup(context, packageName, userId);
+            fail("Malformed tombstone journal must prevent final retirement");
+        } catch (org.json.JSONException expected) {
+            assertNotNull(expected);
+        }
+        assertEquals(malformedTombstone, preferences.getString("retired_clone_identities_json", null));
+        assertNotNull("Registry row must survive a failed atomic finalization",
+                CloneStore.getClone(context, packageName, userId));
+        assertEquals(CloneStore.CleanupStage.RUNTIME_STATUS_REMOVED,
+                CloneStore.getCloneCleanup(context, packageName, userId).getStage());
+
+        assertTrue("Repair only the malformed tombstone root",
+                preferences.edit().remove("retired_clone_identities_json").commit());
+        assertTrue(CloneStore.finalizeCloneCleanup(context, packageName, userId));
+        assertEquals(CloneStore.CleanupStage.REGISTRY_RETIRED,
+                CloneStore.getCloneCleanup(context, packageName, userId).getStage());
+        assertNull(CloneStore.getClone(context, packageName, userId));
+        assertTrue(CloneStore.completeCloneCleanup(context, packageName, userId));
+        assertEquals(CloneStore.CleanupStage.COMPLETE,
+                CloneStore.getCloneCleanup(context, packageName, userId).getStage());
+    }
+
     private boolean hasRawRuntimeStatusRecord(String packageName, int userId) throws Exception {
         String raw = profileRuntimeStatusPreferences.getString("runtime_status_json", null);
         if (raw == null || raw.trim().isEmpty()) return false;
