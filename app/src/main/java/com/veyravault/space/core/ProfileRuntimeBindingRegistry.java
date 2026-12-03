@@ -1,6 +1,7 @@
 package com.veyravault.space.core;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
@@ -101,6 +102,29 @@ public final class ProfileRuntimeBindingRegistry {
         return latest != null && latest.processId == processId
                 && latest.binding == active
                 && latest.binding.matches(packageName, userId, processName, bindingToken);
+    }
+
+    /**
+     * Retires every in-memory Worker binding for one exact Clone identity.
+     * The caller coordinates this with durable cleanup under CloneStore.class.
+     * Older PIDs are removed, not promoted; sibling composite identities are untouched.
+     *
+     * @return number of PID bindings removed, or -1 when the identity is invalid
+     */
+    static synchronized int retireClone(String packageName, int userId) {
+        if (!validIdentity(packageName, userId)) return -1;
+        int removed = 0;
+        Iterator<Map.Entry<Integer, Binding>> iterator = ACTIVE_BY_PID.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Binding binding = iterator.next().getValue();
+            if (binding.packageName.equals(packageName) && binding.userId == userId) {
+                iterator.remove();
+                removed++;
+            }
+        }
+        // Never promote an older PID after the exact Clone's authority is retired.
+        LATEST_BY_CLONE.remove(cloneKey(packageName, userId));
+        return removed;
     }
 
     /** Strict canonical UUID validation prevents ambiguous or oversized caller metadata. */
