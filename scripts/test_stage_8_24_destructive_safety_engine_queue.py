@@ -34,7 +34,20 @@ assert "pinned Engine clearPackage call returns normally" in engine
 assert "may still mean partial deletion occurred" in engine
 assert "forensic secure-erasure guarantee" in engine
 assert "process-termination result" in engine
-assert "Engine.clearCloneData(item.packageName, item.userId),\n                            (dispatched, failure)" in main
+# Clear Data runs in a block lambda on the shared queue, guarded for this exact Clone.
+clear_start = main.index("private void confirmClearCloneData(")
+clear_end = main.index("private void confirmUninstallClone(", clear_start)
+clear_method = main[clear_start:clear_end]
+assert "EngineOperationQueue.submit(" in clear_method
+assert "CloneStore.requireCloneOperational(getApplicationContext()," in clear_method
+assert "item.packageName, item.userId" in clear_method
+assert "Engine.clearCloneData(item.packageName, item.userId)" in clear_method
+assert clear_method.index("CloneStore.requireCloneOperational(") < clear_method.index(
+    "Engine.clearCloneData(item.packageName, item.userId)"
+)
+assert "(dispatched, failure) ->" in clear_method
+assert "failure == null && Boolean.TRUE.equals(dispatched)" in clear_method
+assert "forensic erasure is not independently verified" in clear_method
 assert "Boolean.TRUE.equals(dispatched)" in main
 assert "Engine.stopClone(item.packageName, item.userId)" in main
 
