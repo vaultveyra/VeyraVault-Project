@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Test;
+import org.json.JSONObject;
 import org.junit.runner.RunWith;
 
 import java.util.LinkedHashMap;
@@ -47,7 +48,8 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
                     context, packageName, userId, null);
             String fingerprint = ProfileRuntimeFingerprint.compute(before);
             assertTrue(ProfileRuntimeStatusStore.record(context, packageName, userId,
-                    revision, fingerprint, "com.veyravault.space:p0", verifiedStatuses()));
+                    revision, fingerprint, "com.veyravault.space:p0", 12001,
+                    "00000000-0000-0000-0000-000000000001", verifiedStatuses()));
 
             ProfileRuntimeStatusStore.Snapshot current =
                     ProfileRuntimeStatusStore.read(context, packageName, userId);
@@ -57,6 +59,9 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
                     current.statuses.get("localeTag"));
             assertEquals(ProfileFieldRegistry.ApplyStatus.APPLIED,
                     current.statuses.get("timeZoneId"));
+            assertEquals(12001, current.processId);
+            assertEquals("00000000-0000-0000-0000-000000000001",
+                    current.processBindingToken);
 
             String stored = runtime.getString("runtime_status_json", "");
             assertTrue(stored.contains("profileFingerprint"));
@@ -74,7 +79,8 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             assertFalse(stale.current);
             assertTrue(stale.statuses.isEmpty());
             assertFalse(ProfileRuntimeStatusStore.record(context, packageName, userId,
-                    revision, fingerprint, "com.veyravault.space:p0", verifiedStatuses()));
+                    revision, fingerprint, "com.veyravault.space:p0", 12001,
+                    "00000000-0000-0000-0000-000000000001", verifiedStatuses()));
         } finally {
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
@@ -113,13 +119,14 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             ProfileResolver.ResolvedProfile resolvedB =
                     ProfileRuntimeProvider.resolveMergedProfile(context, cloneB, userB, null);
             assertTrue(ProfileRuntimeStatusStore.record(context, cloneA, userA, revision,
-                    ProfileRuntimeFingerprint.compute(resolvedA), "com.veyravault.space:p0",
-                    verifiedStatuses()));
+                    ProfileRuntimeFingerprint.compute(resolvedA), "com.veyravault.space:p0", 12021,
+                    "00000000-0000-0000-0000-000000000021", verifiedStatuses()));
             Map<String, ProfileFieldRegistry.ApplyStatus> failedB = new LinkedHashMap<>();
             failedB.put("localeTag", ProfileFieldRegistry.ApplyStatus.FAILED);
             failedB.put("timeZoneId", ProfileFieldRegistry.ApplyStatus.APPLIED);
             assertTrue(ProfileRuntimeStatusStore.record(context, cloneB, userB, revision,
-                    ProfileRuntimeFingerprint.compute(resolvedB), "com.veyravault.space:p1", failedB));
+                    ProfileRuntimeFingerprint.compute(resolvedB), "com.veyravault.space:p1", 12022,
+                    "00000000-0000-0000-0000-000000000022", failedB));
 
             ProfileRuntimeStatusStore.Snapshot snapshotA =
                     ProfileRuntimeStatusStore.read(context, cloneA, userA);
@@ -127,6 +134,8 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
                     ProfileRuntimeStatusStore.read(context, cloneB, userB);
             assertTrue(snapshotA.current);
             assertTrue(snapshotB.current);
+            assertEquals(12021, snapshotA.processId);
+            assertEquals(12022, snapshotB.processId);
             assertEquals(ProfileFieldRegistry.ApplyStatus.APPLIED, snapshotA.statuses.get("localeTag"));
             assertEquals(ProfileFieldRegistry.ApplyStatus.FAILED, snapshotB.statuses.get("localeTag"));
 
@@ -158,7 +167,8 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             // The stale runtime must not be re-recorded against an older document revision.
             assertFalse(ProfileRuntimeStatusStore.record(context, cloneA, userA, revision,
                     ProfileRuntimeFingerprint.compute(resolvedA),
-                    "com.veyravault.space:p0", verifiedStatuses()));
+                    "com.veyravault.space:p0", 12021,
+                    "00000000-0000-0000-0000-000000000021", verifiedStatuses()));
 
             // Both Clones inherit Global Time Zone, so changing it invalidates both readbacks.
             assertTrue(ProfileDocumentStore.saveGlobalField(
@@ -171,6 +181,62 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             assertFalse(staleAfterGlobalRuntimeEditB.current);
             assertTrue(staleAfterGlobalRuntimeEditA.statuses.isEmpty());
             assertTrue(staleAfterGlobalRuntimeEditB.statuses.isEmpty());
+        } finally {
+            restorePreferences(documents, documentsBefore);
+            restorePreferences(legacy, legacyBefore);
+            restorePreferences(runtime, runtimeBefore);
+        }
+    }
+
+    @Test public void legacyNameOnlyStatusIsNotCurrentWithoutProcessBindingAttribution()
+            throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        SharedPreferences documents = context.getSharedPreferences(
+                "veyravault_profile_documents_v1", Context.MODE_PRIVATE);
+        SharedPreferences legacy = context.getSharedPreferences(
+                "veyravault_profiles_v1", Context.MODE_PRIVATE);
+        SharedPreferences runtime = context.getSharedPreferences(
+                "veyra_profile_runtime_status_v1", Context.MODE_PRIVATE);
+        Map<String, ?> documentsBefore = documents.getAll();
+        Map<String, ?> legacyBefore = legacy.getAll();
+        Map<String, ?> runtimeBefore = runtime.getAll();
+        String packageName = "com.example.clone.legacybinding";
+        int userId = 1234;
+        try {
+            documents.edit().clear().commit();
+            legacy.edit().clear().commit();
+            runtime.edit().clear().commit();
+            assertTrue(ProfileDocumentStore.saveGlobalField(context, "localeTag", "en-GB"));
+            assertTrue(ProfileDocumentStore.saveGlobalField(context, "timeZoneId", "Europe/London"));
+
+            ProfileResolver.ResolvedProfile effective = ProfileRuntimeProvider.resolveMergedProfile(
+                    context, packageName, userId, null);
+            long revision = ProfileDocumentStore.readRevisionStrict(context);
+            JSONObject fields = new JSONObject();
+            fields.put("localeTag", ProfileFieldRegistry.ApplyStatus.APPLIED.name());
+            fields.put("timeZoneId", ProfileFieldRegistry.ApplyStatus.APPLIED.name());
+            JSONObject oldRecord = new JSONObject();
+            oldRecord.put("packageName", packageName);
+            oldRecord.put("userId", userId);
+            oldRecord.put("profileRevision", revision);
+            oldRecord.put("profileFingerprint", ProfileRuntimeFingerprint.compute(effective));
+            oldRecord.put("updatedAt", System.currentTimeMillis());
+            oldRecord.put("processName", "com.veyravault.space:p0");
+            oldRecord.put("fields", fields);
+            JSONObject profiles = new JSONObject();
+            profiles.put(packageName + "#" + userId, oldRecord);
+            JSONObject root = new JSONObject();
+            root.put("schemaVersion", 1);
+            root.put("profiles", profiles);
+            assertTrue(runtime.edit().putString("runtime_status_json", root.toString()).commit());
+
+            ProfileRuntimeStatusStore.Snapshot snapshot =
+                    ProfileRuntimeStatusStore.read(context, packageName, userId);
+            assertTrue(snapshot.exists);
+            assertFalse(snapshot.current);
+            assertTrue(snapshot.statuses.isEmpty());
+            assertEquals(-1, snapshot.processId);
+            assertEquals(null, snapshot.processBindingToken);
         } finally {
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
