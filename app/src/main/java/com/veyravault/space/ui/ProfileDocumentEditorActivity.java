@@ -1260,6 +1260,13 @@ private TextView title() {
         return statuses;
     }
 
+    /** Explains the process boundary without promising that Stop actually terminates a Worker. */
+    private String runtimeRefreshLimitation() {
+        return fa
+                ? "ذخیره پروفایل، Locale/Time Zone را زنده به برنامه‌ای که در حال اجراست منتقل نمی‌کند؛ پردازه فعلی ممکن است مقادیر قبلی را نگه دارد. فقط بازخوانی تازه در چرخه ایجاد Application مقصد می‌تواند تنظیمات جدید را تأیید کند. درخواست Stop موتور نیز پایان واقعی پردازه را ثابت نمی‌کند."
+                : "Saving a profile does not hot-apply Locale/Time Zone to an already-running app; its current process may keep the previous values. Only a fresh readback during target Application creation can verify the new settings. An Engine Stop request does not prove process termination.";
+    }
+
     /**
      * Renders only the persisted readback outcome for this exact Clone and field.
      * The status store intentionally does not retain raw observed Locale/Time Zone values,
@@ -1269,18 +1276,18 @@ private TextView title() {
         String label = fa ? "نتیجه بازخوانی: " : "Observed result: ";
         if (runtimeStatusUnavailable) {
             return label + (fa
-                    ? "در دسترس نیست؛ وضعیت APPLIED ادعا نمی‌شود."
-                    : "UNAVAILABLE; APPLIED is not claimed.");
+                    ? "در دسترس نیست؛ وضعیت APPLIED ادعا نمی‌شود. " + runtimeRefreshLimitation()
+                    : "UNAVAILABLE; APPLIED is not claimed. " + runtimeRefreshLimitation());
         }
         if (runtimeStatus == null || !runtimeStatus.exists) {
             return label + (fa
-                    ? "NOT_TESTED؛ هنوز بازخوانی معتبر از فرایند مقصد ثبت نشده است."
-                    : "NOT_TESTED; no verified target-process readback is recorded.");
+                    ? "NOT_TESTED؛ هنوز بازخوانی معتبر از فرایند مقصد ثبت نشده است. " + runtimeRefreshLimitation()
+                    : "NOT_TESTED; no verified target-process readback is recorded. " + runtimeRefreshLimitation());
         }
         if (!runtimeStatus.current) {
             return label + (fa
-                    ? "STALE / NOT_TESTED؛ سابقه قبلی با پروفایل مؤثر فعلی تطابق ندارد."
-                    : "STALE / NOT_TESTED; prior evidence does not match the current effective profile.");
+                    ? "STALE / NOT_TESTED؛ سابقه قبلی با پروفایل مؤثر فعلی تطابق ندارد. " + runtimeRefreshLimitation()
+                    : "STALE / NOT_TESTED; prior evidence does not match the current effective profile. " + runtimeRefreshLimitation());
         }
         ProfileFieldRegistry.ApplyStatus status = runtimeStatus.statuses.get(fieldKey);
         if (status == null) {
@@ -1320,16 +1327,16 @@ private TextView title() {
         String message;
         if (runtimeStatusUnavailable) {
             message = fa
-                    ? "وضعیت Readback در دسترس نیست؛ هیچ فیلدی به‌عنوان اعمال‌شده نمایش داده نمی‌شود."
-                    : "Runtime readback status is unavailable; no field is presented as applied.";
+                    ? "وضعیت Readback در دسترس نیست؛ هیچ فیلدی به‌عنوان اعمال‌شده نمایش داده نمی‌شود. " + runtimeRefreshLimitation()
+                    : "Runtime readback status is unavailable; no field is presented as applied. " + runtimeRefreshLimitation();
         } else if (runtimeStatus == null || !runtimeStatus.exists) {
             message = fa
-                    ? "هنوز Readback معتبر برای این کلون ثبت نشده است. پس از اجرای کلون و تأیید واقعی Locale/Time Zone وضعیت ثبت می‌شود."
-                    : "No runtime readback has been recorded for this Clone yet. A result is stored only after the Clone runs and Locale/Time Zone are read back.";
+                    ? "هنوز Readback معتبر برای این کلون ثبت نشده است. پس از اجرای کلون و تأیید واقعی Locale/Time Zone وضعیت ثبت می‌شود. " + runtimeRefreshLimitation()
+                    : "No runtime readback has been recorded for this Clone yet. A result is stored only after the Clone runs and Locale/Time Zone are read back. " + runtimeRefreshLimitation();
         } else if (!runtimeStatus.current) {
             message = fa
-                    ? "Readback قبلی با پروفایل مؤثر فعلی تطابق ندارد؛ وضعیت فیلدهای Runtime اکنون NOT_TESTED است."
-                    : "The previous readback no longer matches the effective profile; Runtime fields are now NOT_TESTED.";
+                    ? "Readback قبلی با پروفایل مؤثر فعلی تطابق ندارد؛ وضعیت فیلدهای Runtime اکنون NOT_TESTED است. " + runtimeRefreshLimitation()
+                    : "The previous readback no longer matches the effective profile; Runtime fields are now NOT_TESTED. " + runtimeRefreshLimitation();
         } else {
             String when = DateFormat.getDateTimeInstance(
                     DateFormat.SHORT, DateFormat.MEDIUM).format(new Date(runtimeStatus.updatedAt));
