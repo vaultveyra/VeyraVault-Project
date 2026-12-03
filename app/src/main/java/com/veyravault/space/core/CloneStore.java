@@ -675,11 +675,11 @@ public class CloneStore {
     }
 
     /**
-     * Verifies that a failed-provisioning rollback still owns the exact unconsumed reservation.
-     * This is checked immediately before queued Engine uninstall. A released/consumed token,
+     * Verifies that a queued Engine mutation still owns the exact unconsumed reservation.
+     * This is checked immediately before queued Engine install or rollback uninstall. A released/consumed token,
      * committed Clone row, retired identity or cleanup journal must never authorize rollback.
      */
-    static synchronized void requirePendingReservationForEngineRollback(
+    static synchronized void requirePendingReservationForEngineOperation(
             Context c, CloneReservation supplied) throws Exception {
         requireDefaultHostProcess(c);
         if (supplied == null || supplied.packageName == null
@@ -705,7 +705,7 @@ public class CloneStore {
             }
         }
         if (!owned) {
-            throw new IllegalStateException("Exact reservation is no longer pending for this rollback");
+            throw new IllegalStateException("Exact reservation is no longer pending for this Engine operation");
         }
         for (CloneEntry clone : clones) {
             if (supplied.packageName.equals(clone.packageName)
