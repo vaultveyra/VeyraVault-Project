@@ -58,7 +58,7 @@ for marker in (
     "System VPN & network status",
     "final TextView globalMetadataSummary = addSummaryCard",
     "final TextView profileSummary = addSummaryCard",
-    "root.addView(stats)",
+    "root.addView(stats, new LinearLayout.LayoutParams(",
     "Security & Engine status (read-only)",
     'createVeyraBottomNavigation(fa, "dashboard")',
     "AsyncCloneRepository.getInstance(getApplicationContext()).loadClones(",
@@ -70,7 +70,7 @@ ordered = (
     "final TextView deviceInfo = addSummaryCard",
     "hostNetworkSummary = addSummaryCard",
     "final TextView globalMetadataSummary = addSummaryCard",
-    "root.addView(stats)",
+    "root.addView(stats, new LinearLayout.LayoutParams(",
     "platformSecuritySummary = addSummaryCard",
     'addSectionHeading(root, fa ? "دسترسی سریع" : "Quick actions")',
 )
