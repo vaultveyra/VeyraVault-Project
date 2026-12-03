@@ -1917,9 +1917,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No Java compile, Android instrumentation, Gradle build, CI run, APK, emulator or physical-device validation is claimed. No persisted Clone, reservation, profile, account/session/credential data was modified; no key/schema/migration change.
 - Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
 
-### Stage 8.99 — Profile Provider resolution lock scope (spec recorded)
+### Stage 8.99 — Profile Provider resolution lock scope
 
-- Spec-first commit: `529215eb0f8d18b836f431502576aa24e27c95d4`; `docs/STAGE_8_99_PROFILE_PROVIDER_RESOLUTION_LOCK_SCOPE.md` fetched back and its requirements/acceptance/validation sections verified.
-- Source finding: `ProfileRuntimeProvider.call` checks exact active Clone under `synchronized (CloneStore.class)` but releases the monitor before reading/merging ProfileStore and ProfileDocumentStore data and building the response. The comment promised a full-resolution lock; actual scope was narrower, allowing REQUESTED to begin between the guard and data resolution.
-- Planned correction: extend the same monitor through strict legacy/typed reads, legacy bridge merge, resolver work and response Bundle construction. Keep external Binder/Engine authentication outside the monitor, preserve the separate status-write path, and add synthetic exact-target/sibling instrumentation plus a brace-aware source contract.
-- Status: SPEC_RECORDED; IMPLEMENTATION_NOT_STARTED; CONTRACT_NOT_ADDED; NO_RUNTIME_VALIDATION.
+- Spec-first commit: `529215eb0f8d18b836f431502576aa24e27c95d4`; specification fetched back before implementation.
+- Source fix: `4a2da837f335f4450c582417c68fd2df6e50aeff`; `ProfileRuntimeProvider.call` now holds `CloneStore.class` from exact active-Clone validation through all strict Legacy/Typed reads, legacy bridge merges, resolver work and response Bundle construction. Formatting follow-up: `1b27ca515b41f31f57d59468bdf43d3dca22d25c`.
+- Instrumentation: `3b96cb383365477d43207d8e5c1519174427d5d3`; synthetic exact target, same-package/different-user sibling, and different-package/same-user sibling test. It checks active resolution, exact cleanup rejection, sibling reads and finally restores complete touched preference maps. JUnit4 compatibility fix: `1e3b7c54b19aab2b012330e3212e13aed999cac0`.
+- Source contract: `32dc775959cc1363365b65e36cd73a0968eb6dac`; brace-aware Provider resolution lock-scope, exact Binder identity, fail-closed client and worker fallback contract (26 assertions). Resolver expectation aligned with implementation in `bee79ca7eb61ad6ca71d501f12425de542414558`.
+- Workflow wiring: `74bc33763f7e8003329738e0deaeebe9d1fd9ade`; contract placed immediately after Stage 8.98.
+- GitHub source readback and in-session structural checks passed. The Python contract and Android instrumentation are ADDED/WIRED but NOT RUN; no Java compile, Gradle build, CI, APK, emulator or device validation is claimed. No user Clone/profile/account/session data was accessed or deleted.
+- Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
