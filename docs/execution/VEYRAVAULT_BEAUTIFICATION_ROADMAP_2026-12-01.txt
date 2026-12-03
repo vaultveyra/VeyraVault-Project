@@ -1997,3 +1997,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - No real Clone/profile/account/session/credential data was accessed or deleted. Test identities are synthetic; preference snapshots are restored, and the process-binding registry is cleared in setup/teardown.
 - No live-refresh, force-stop, process restart, broadcast/polling, Room cutover or preference-key migration was added. One latest verified status per Clone remains historical attribution for the latest successful binding, not a complete list of all processes or a liveness guarantee.
 - Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
+
+### Stage 9.03 — Latest per-Clone Worker binding wins Runtime status (SPEC FIRST)
+
+- Added the specification before implementation: `docs/STAGE_9_03_LATEST_CLONE_BINDING_STATUS.md`.
+- Baseline finding: Stage 9.02 correctly retains independently active per-PID bindings, but the per-Clone Status Store contains one record per exact `packageName#userId`. Two different PIDs for the same Clone may both match their own active binding; if the older Worker completes readback later, its status can overwrite the newer Worker status.
+- New rule: preserve all exact per-PID bindings, but track the latest accepted binding separately per Clone. Only that latest PID/token may update or yield a current value for the single per-Clone Runtime summary.
+- An older Worker is not assumed to be stopped or dead; it simply cannot replace the newer binding's one-record status.
+- The implementation must retire only the previous latest pointer when a PID is rebound away from a Clone; never auto-promote an older Worker as authoritative. Uncertain pointer state is fail-closed.
+- No process termination, profile schema change, status preference-key migration, session/account changes or real Clone data mutation is allowed.
+- Status at specification time: SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
