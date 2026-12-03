@@ -1,0 +1,111 @@
+VEYRAVAULT — STAGE 8.58 ANDROID JAVA COMPILE BLOCKERS
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: 6ea49b1dbfc2c3b6399d11a6f100a2569f57bab6
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Observed CI: run #1951, ID 47207854344; step 126 failed during :app:compileDebugJavaWithJavac before Android Room instrumentation started.
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED COMPILER FAILURE
+Javac reports 100 errors (the build output includes repeated diagnostics). The errors cluster into seven Java source files and the following distinct compile-time problems:
+A. GlobalEnvironmentActivity.java — numerous calls to dp(int), but BaseActivity exposes only the private lockActionDp(int) helper.
+B. SetLocationActivity.java — same missing dp(int) helper.
+C. MainActivity.java — android.R.id.alertTitle is not accessible from the compile SDK; additionally lambda parameters named dialog shadow the enclosing AlertDialog local variable in confirmClearCloneData, confirmUninstallClone and confirmBatchUninstall.
+D. PendingReservationsActivity.java — same inaccessible android.R.id.alertTitle reference.
+E. PermissionsActivity.java — exactClone is undefined; the local exact route flag is cloneContext.
+F. DashboardActivity.java — LinearLayout has no setMinHeight(int); the View API method is setMinimumHeight(int).
+G. ProfileDocumentEditorActivity.java — calls AsyncCloneRepository.resetGlobalLocationProfileToSafeDefaults(Callback<Boolean>), which does not exist. AsyncCloneRepository already exposes clearGlobalLocationOverrides(Callback<Boolean>), which marks the typed Global location fields (locationEnabled, latitude, longitude) as safe defaults and clears the legacy mirror.
+Source blob baselines:
+- BaseActivity.java: 63992f16f92241c9a59e22e57b7d0efa9cf1000e
+- GlobalEnvironmentActivity.java: b11d02008384a925294a5fed0f95c4b4c7148fdc
+- SetLocationActivity.java: 7554040c074a3aa6365d671261f8c538fab32987
+- MainActivity.java: b72ab4eb5b0ecd5347b6bd8e6147897bf87cff7d
+- PendingReservationsActivity.java: dcd37ea5599ac22979d50c810e84d82013ac5321
+- PermissionsActivity.java: 2c2eefbfd5632a38dd05eb03e494032afae1dff2
+- DashboardActivity.java: 5b8c46e3b57ad85a69b37b0b1ea8b2cd09b8dbf9
+- ProfileDocumentEditorActivity.java: ef7ef5a5ffbe3dc8752e3fbbdf1313e35c07db36
+- AsyncCloneRepository.java (read-only API reference): df74f6197632229ec0d02db3f051e5785244faf0
+
+2. PURPOSE
+Fix only the compiler blockers identified above while preserving the UI and the current data semantics. This is a build repair, not a feature change or a claim that runtime profile application has been implemented.
+
+3. STRICT SCOPE
+Only modify these eight app source files:
+- app/src/main/java/com/veyravault/space/ui/BaseActivity.java
+- app/src/main/java/com/veyravault/space/ui/GlobalEnvironmentActivity.java (only if needed; prefer the shared BaseActivity helper)
+- app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java (only if needed; prefer the shared BaseActivity helper)
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java
+- app/src/main/java/com/veyravault/space/ui/PendingReservationsActivity.java
+- app/src/main/java/com/veyravault/space/ui/PermissionsActivity.java
+- app/src/main/java/com/veyravault/space/ui/DashboardActivity.java
+- app/src/main/java/com/veyravault/space/ui/ProfileDocumentEditorActivity.java
+No AsyncCloneRepository, CloneStore, Engine, pinned upstream Engine, manifest, dependencies, Room schema, Clone identity/cleanup/reservation logic, profile data model, account/session data, app-private data, credentials, cookies, tokens, media or physical-device state may be modified.
+No real Clone/account/session data may be read or changed. This stage uses only source changes and the CI's synthetic test environment.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+4. REQUIRED SOURCE CORRECTIONS
+A. Shared dp helper:
+- BaseActivity already owns private lockActionDp(int value), which multiplies by display density and rounds to pixels.
+- Add a protected final int dp(int value) helper that delegates directly to lockActionDp(value), allowing subclasses to use the established density conversion without duplicating conversion logic.
+- Do not change lockActionDp semantics, dimensions or UI spacing.
+- Confirm GlobalEnvironmentActivity and SetLocationActivity inherit BaseActivity and have no conflicting local dp implementation.
+
+B. Android AlertDialog title lookup:
+- In MainActivity.showConfirmationDialog and PendingReservationsActivity's dialog styling, replace the compile-time reference android.R.id.alertTitle with a runtime resource lookup:
+  int alertTitleId = getResources().getIdentifier("alertTitle", "id", "android");
+  TextView title = alertTitleId == 0 ? null : dialog.findViewById(alertTitleId);
+- Preserve null safety and existing text color behavior. Do not use the inaccessible android.R.id.alertTitle or invent a new resource ID.
+- Keep android.R.id.message unchanged if it compiles.
+
+C. MainActivity lambda variable shadowing:
+- Rename only the lambda DialogInterface parameter from dialog to dialogInterface (or another non-conflicting identifier) in the positive-button callbacks inside:
+  confirmClearCloneData,
+  confirmUninstallClone,
+  confirmBatchUninstall.
+- Preserve callback bodies, button semantics and the captured AlertDialog local variable.
+
+D. PermissionsActivity exact Clone scope:
+- Replace the undefined exactClone reference with the already-declared cloneContext flag in scopeNote.setText(...).
+- Preserve the existing validRequestedIdentity guard and asynchronous exact packageName + userId registry validation. This is not permission-grant logic; do not broaden PackageManager queries.
+
+E. Dashboard minimum touch target:
+- Replace LinearLayout.setMinHeight(dp(64)) with the supported View.setMinimumHeight(dp(64)).
+- Preserve the exact 64dp minimum-height target and all ripple/card styling.
+
+F. Global location safe-default reset:
+- Replace the nonexistent repository.resetGlobalLocationProfileToSafeDefaults(callback) call in ProfileDocumentEditorActivity.locationResetButton with the existing repository.clearGlobalLocationOverrides(callback) API.
+- Verified existing implementation marks locationEnabled, latitude and longitude as typed Global safe-default fields, then clears the legacy location override mirror; any typed/legacy persistence failure remains reported through the callback.
+- Do not add a speculative new repository API, pass fabricated coordinate values, or change Clone reset routing (clearCloneLocationOverrides remains unchanged).
+
+5. ACCEPTANCE CRITERIA
+- All seven identified Java compile-error families are fixed at source level, with no unrelated refactor.
+- BaseActivity.dp delegates to the existing lockActionDp density conversion.
+- Both AlertDialog title lookups are nullable runtime lookups; no compile-time android.R.id.alertTitle remains in the two files.
+- All three MainActivity callback bodies retain their behavior and no lambda shadows the local AlertDialog variable.
+- PermissionsActivity uses cloneContext and still requires valid exact packageName + userId before reading Clone permission flags.
+- Dashboard card retains exactly dp(64) minimum height using setMinimumHeight.
+- Global reset invokes clearGlobalLocationOverrides; Clone reset still invokes clearCloneLocationOverrides(packageName,userId,...).
+- Updated source files are fetched back from GitHub and inspected; only the eight scoped Java files may have source changes.
+- A push-triggered CI on the exact new HEAD must compile the app and successfully run step 126 Room Android instrumentation (not merely source-contract tests). Subsequent steps 127–135 should be examined, including API 21/27 tests and release APK compilation.
+- If javac reveals additional errors, address each from its exact diagnostic and source review, using a new spec when the next correction exceeds this scope.
+- Do not claim APK/instrumentation/device success unless those stages actually pass.
+
+6. VERIFICATION AND ROLLBACK
+Commit this specification first and fetch/read it back before source changes.
+After implementation, fetch all changed source files back, record each blob SHA, and verify no unscoped file changed.
+The focused validation is the exact-head CI build and Android Room instrumentation. Previous CI run #1951 only proves source steps through 125; it does not prove instrumentation or APK compilation.
+If a correction changes layout, reset semantics, or Clone isolation beyond this specification, revert only the offending scoped file and reassess; never weaken Clone identity guards or invent repository methods.
+Report source-contract, javac, Room instrumentation, API 21/API 27, release APK and physical-device validation separately.
+
+7. EXECUTION STATE
+SPEC_RECORDED: pending commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+JAVAC: BLOCKED_ON_SEVEN_DISTINCT_SOURCE_ERROR_FAMILIES.
+ROOM_INSTRUMENTATION: NOT_RUN; compilation failed first.
+RELEASE_APK: NOT_RUN.
+PRODUCTION_ENGINE_CHANGES: NONE.
+PINNED_UPSTREAM_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after commit.
