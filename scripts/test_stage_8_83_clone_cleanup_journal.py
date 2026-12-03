@@ -56,6 +56,14 @@ assert "corruptCleanupJournalBlocksNewOperationWithoutChangingRegistryOrJournalB
 assert "cleanupJournalRejectsSkippedOrBackwardStageTransitions" in INSTRUMENTATION
 assert "cleanupJournalRejectsNonUuidOperationIdsWithoutOverwritingBytes" in INSTRUMENTATION
 assert "asyncRepositoryRetryAfterCompletedCleanupReturnsSuccessWithoutTouchingSiblings" in INSTRUMENTATION
+assert "typedStoreFailureRetainsAllLaterStoresAndResumesAfterRepair" in INSTRUMENTATION
+assert "retryAfterTypedStoreCommitBeforeJournalAdvanceIsIdempotent" in INSTRUMENTATION
+assert "runtimeStoreFailureRetainsIdentityAndRetryResumesAtRuntimeStage" in INSTRUMENTATION
+assert "failedAtomicRetirementCommitKeepsRegistryAndJournalAtRuntimeStage" in INSTRUMENTATION
+assert "CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED" in INSTRUMENTATION
+assert "CloneStore.CleanupStage.TYPED_PROFILE_REMOVED" in INSTRUMENTATION
+assert "CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED" in INSTRUMENTATION
+assert "CloneStore.CleanupStage.RUNTIME_STATUS_REMOVED" in INSTRUMENTATION
 assert "A different Clone's active-launch marker must be preserved" in INSTRUMENTATION
 assert "The exact target's active-launch marker must be retired with it" in INSTRUMENTATION
 print("Stage 8.83 exact Clone cleanup journal static contract: PASS")
