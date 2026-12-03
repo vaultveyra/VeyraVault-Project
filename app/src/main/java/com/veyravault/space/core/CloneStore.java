@@ -448,6 +448,26 @@ public class CloneStore {
         return readCleanupJournalStrict(c).get(identityKey(packageName, userId));
     }
 
+    /** Rejects new Engine mutations once exact Clone cleanup has been requested. */
+    public static synchronized void requireCloneOperational(
+            Context c, String packageName, int userId) throws Exception {
+        requireDefaultHostProcess(c);
+        if (packageName == null || packageName.trim().isEmpty() || userId < 0)
+            throw new IllegalArgumentException("Clone identity is invalid");
+        String identity = identityKey(packageName, userId);
+        if (readRetiredIdentitiesStrict(c).contains(identity)
+                || readCleanupJournalStrict(c).containsKey(identity))
+            throw new IllegalStateException("Clone is retired or cleanup is in progress");
+        boolean found = false;
+        for (CloneEntry entry : readAllStrict(c)) {
+            if (packageName.equals(entry.packageName) && userId == entry.userId) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) throw new IllegalStateException("Exact Clone identity is not registered");
+    }
+
     /** Rejects profile writes once exact Clone cleanup has begun or the identity is retired. */
     static synchronized void requireActiveCloneForProfileWrite(
             Context c, String packageName, int userId) throws Exception {
