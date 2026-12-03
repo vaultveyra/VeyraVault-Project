@@ -40,18 +40,47 @@ assert "showConfirmationDialog(dialog, true)" in clear
 
 single = method("confirmUninstallClone", "confirmBatchUninstall")
 assert "Permanently uninstall this Clone?" in single
-assert "Engine.isCloneConfirmedAbsent(item.packageName, item.userId)" in single
-assert "Engine.uninstallClone(item.packageName, item.userId)" in single
-assert "EngineOperationQueue.submit(" in single
-assert "repository.removeClone(item.packageName, item.userId" in single
-assert single.index("EngineOperationQueue.submit(") < single.index("Engine.uninstallClone(") < single.index("repository.removeClone(")
-assert "The Space record was preserved" in single
+assert "formatCloneTargetIdentity(item)" in single
+assert ".setNegativeButton(" in single and ".setPositiveButton(" in single
+assert "executeCloneUninstall(item)" in single
+assert "Engine.isCloneConfirmedAbsent(" not in single
+assert "Engine.uninstallClone(" not in single
+assert "repository.removeClone(" not in single
 assert "showConfirmationDialog(dialog, true)" in single
+
+# The dialog delegates into the durable, serialized exact-identity cleanup transaction.
+execute_single = method("executeCloneUninstall", "confirmBatchUninstall")
+assert "EngineOperationQueue.submit(" in execute_single
+assert "requestExactCloneUninstall(item)" in execute_single
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in execute_single
+assert "CloneUninstallDispatch.ENGINE_FAILED" in execute_single
+assert "engineFailure != null || dispatch == null" in execute_single
+assert "repository.resumeCloneCleanup(item.packageName, item.userId" in execute_single
+assert execute_single.index("EngineOperationQueue.submit(") < execute_single.index(
+    "requestExactCloneUninstall(item)"
+) < execute_single.index("repository.resumeCloneCleanup(item.packageName, item.userId")
+assert "The Clone record was preserved." in execute_single
+assert "The Clone record and ID were preserved." in execute_single
+assert "The Clone record remains reserved to prevent ID reuse." in execute_single
+
+# Intent, state check, UNKNOWN/ABSENT gates and exact Engine dispatch live in one helper.
+request_start = source.index("private CloneUninstallDispatch requestExactCloneUninstall(")
+request_end = source.index("private String formatCloneTargetIdentity(", request_start)
+request_uninstall = source[request_start:request_end]
+assert "CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId)" in request_uninstall
+assert "Engine.getCloneInstallState(item.packageName, item.userId)" in request_uninstall
+assert "if (state == Engine.CloneInstallState.UNKNOWN) return CloneUninstallDispatch.ENGINE_UNKNOWN;" in request_uninstall
+assert "if (state == Engine.CloneInstallState.ABSENT) return CloneUninstallDispatch.ALREADY_ABSENT;" in request_uninstall
+assert "Engine.uninstallClone(item.packageName, item.userId)" in request_uninstall
+assert request_uninstall.index("CloneStore.requestCloneCleanup(") < request_uninstall.index(
+    "Engine.getCloneInstallState("
+) < request_uninstall.index("Engine.uninstallClone(")
+assert "Engine.isCloneConfirmedAbsent(" not in source
 
 batch_final = method("confirmBatchUninstall", None)
 assert "Final confirmation for batch uninstall" in batch_final
 assert "Confirm uninstall" in batch_final
-assert "runBatchUninstall(all, checked, 0, new int[]{0, 0, 0})" in batch_final
+assert "runBatchUninstall(all, checked, 0, new int[]{0, 0, 0, 0, 0})" in batch_final
 assert "showConfirmationDialog(dialog, true)" in batch_final
 
 # The safety-critical reservation release dialog remains separate and unchanged by this item.
