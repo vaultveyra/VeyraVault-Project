@@ -143,6 +143,9 @@ jobs:
       - name: Test Stage 9.00 concurrent Clone profile resolution identity isolation
         run: python3 scripts/test_stage_9_00_concurrent_clone_profile_resolution.py
 
+      - name: Test Stage 9.01 Runtime profile refresh truthfulness
+        run: python3 scripts/test_stage_9_01_runtime_refresh_truthfulness.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
