@@ -1,0 +1,87 @@
+VEYRAVAULT — STAGE 7.9.8 ATOMIC CLONE ID RESERVATION TEST ALIGNMENT
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: 9833caec7c788b7368d87d988e871851a30d5256
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED FAILURE
+The exact-head CI run #1909 (run ID 47195934336) reached the atomic Clone ID reservation source-contract step (step 96) after steps 70–95 passed. It failed because the test requires a direct containsReservation(reservations, packageName, userId) call inside CloneStore.upsertClone.
+The current production API has a stricter update-only contract. A new identity cannot be inserted by upsertClone or saveAll; new Clone insertion is reserved for commitReservedClone after validating the exact reservation token. The production implementation must not be weakened or changed to satisfy stale assertions.
+Source files read from baseline HEAD 9833cae:
+- CloneStore.java blob 4dc3dac31953cd44c8db32f9722c273799b3b7eb
+- AsyncCloneRepository.java blob df74f6197632229ec0d02db3f051e5785244faf0
+- EngineOperationQueue.java blob fe857bcf2e34c4ab64247e9fda826198709b3eb0
+- AsyncCloneProvisionRepository.java blob baa8b723248c8d629a18abbda57c443b44142e9a
+- AsyncCloneRepositoryInstrumentationTest.java blob f7d5fe1acdd3b0d377c9e7f233b097c1bdd77aa0
+- test_clone_id_reservation_contract.py blob b5cf136275a36358c591553a3446e9469409d2f7
+- build-and-audit.yml blob 1e26a55ea88c012d4d2dafa762036607220d61cb
+
+2. PURPOSE AND RATIONALE
+Align the source-contract test with the actual production invariants without changing production behavior. The contract must protect against bypassing the reservation-token commit boundary, accepting new identities through generic update APIs, overwriting malformed reservation journals, retired Clones, or Clones with pending cleanup.
+
+3. STRICT SCOPE
+Only modify:
+- scripts/test_clone_id_reservation_contract.py
+- this execution specification
+No Java/Kotlin production source, Android manifest, workflow ordering, dependencies, Clone data, preferences, Engine state, AccountManager data, app-private data, accounts, credentials, tokens, cookies, sessions, media, or runtime settings may be modified.
+Do not add real Clone IDs or touch any real Clone/account/session data. Tests remain source-only and must not perform Android/Engine operations.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+4. REQUIRED TEST ALIGNMENT
+A. upsertClone update-only invariant:
+- Require an exact existing identity match by packageName AND userId.
+- Require the method to replace the matched entry in the existing registry list and reject when no exact entry was found.
+- Require strict pending-reservation journal read/validation before persistence.
+- Require retired-identity and exact cleanup-journal guards.
+- Require persistence to write the updated existing list.
+- Remove only the obsolete direct containsReservation assertion. Do not change CloneStore.
+
+B. saveAll update-only invariant:
+- Require strict existing-registry, pending-reservation-journal, retired-identity and cleanup-journal reads.
+- Require existing registry size to equal incoming list size.
+- Require the allowed identity set to be derived from the existing registry.
+- Require every incoming entry to be non-null, already present in the existing identity set, not retired, and not cleanup-pending.
+- Require the final write to persist the incoming updated list.
+- Remove only the obsolete reserved.contains assertion. Do not weaken the update-only and exact-identity checks.
+
+C. Persistence exception classification:
+- Inspect AsyncCloneRepository.classify(Throwable).
+- Require both CloneStore.PersistenceException and PersistenceFailureException to map to Failure.PERSISTENCE_FAILURE.
+- Replace the brittle one-line test marker with method-scoped assertions against the actual classifier body.
+
+D. Preserve all remaining reservation contracts:
+- Versioned, strict reservation journal and UUID token generation.
+- Durable reserve commit, exact token/package/user-bound commit and release.
+- Positive-only Engine absence confirmation before release; unknown Engine state keeps the reservation blocked.
+- One Engine operation queue and centralized preflight → reserve → Engine install → confirmation → commit ordering.
+- UI delegation with no direct Engine installation in Activities.
+- Existing instrumentation test names for concurrency, recreation, safe release, conflict protection, token isolation and persistence failure.
+- Keep the Stage 9.05 read-only notification audit separate; no notification count may be wired into Spaces by this change.
+
+5. ACCEPTANCE CRITERIA
+- The updated Python test remains syntactically valid and passes its focused local/source-contract execution.
+- The test protects the actual update-only semantics of upsertClone and saveAll.
+- The test protects the real method-scoped typed persistence exception mapping.
+- No production source blob changes.
+- Updated test is fetched back from GitHub and compared against the intended assertions.
+- Push-triggered CI on the new exact branch HEAD reports step 96 PASS. Do not count the previous SHA's run as validation.
+- Any later failure is investigated from its own exact log; do not make unrelated or speculative changes.
+- PR #4 stays OPEN + DRAFT + UNMERGED, base main; main HEAD stays unchanged.
+
+6. VERIFICATION AND ROLLBACK
+Before implementation: fetch the committed spec back from GitHub and confirm its content.
+After implementation: fetch the changed test back, inspect the full relevant source, and record exact commit/blob SHAs.
+If the revised test does not accurately express production behavior, revert only the test file to its pre-change blob; never "fix" a stale test by weakening production guards.
+CI/build/emulator/physical-device verification must be reported separately. A source-contract pass is not an Android build or device test.
+
+7. EXECUTION STATE
+SPEC_RECORDED: pending GitHub commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+FOCUSED_TEST: NOT_RUN.
+CI_EXACT_HEAD: NOT_RUN.
+PRODUCTION_SOURCE_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after the commit.
