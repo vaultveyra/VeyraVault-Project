@@ -196,10 +196,14 @@ assert "ProfileRuntimeApplier.applySafeDefaults(packageContext);" in lifecycle[
 ]
 
 # Persisted status is attributed to the actual Provider-supplied PID and binding token.
-record_store = body_after(STATUS_STORE, "public static boolean record(")
+record_signature = "public static boolean record("
+record_start = STATUS_STORE.index(record_signature)
+record_header = STATUS_STORE[record_start:STATUS_STORE.index("{", record_start)]
+for token in ("int processId", "String processBindingToken"):
+    assert token in record_header, token
+
+record_store = body_after(STATUS_STORE, record_signature)
 for token in (
-    "int processId",
-    "String processBindingToken",
     "processId <= 0",
     "ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)",
     "ProfileRuntimeBindingRegistry.matchesLatestForClone(processId, packageName, userId,",
