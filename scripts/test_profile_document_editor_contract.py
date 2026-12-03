@@ -764,6 +764,7 @@ value_panel_helper = editor.split("private void styleProfileValuePanel(TextView 
 assert "ViewGroup.LayoutParams.MATCH_PARENT" in value_panel_helper
 assert "ViewGroup.LayoutParams.WRAP_CONTENT" in value_panel_helper
 assert "text.setLineSpacing(dp(2), 1f);" in value_panel_helper
+assert "text.setPadding(dp(12), dp(10), dp(12), dp(10));" in value_panel_helper
 assert "text.setHorizontallyScrolling(false);" in value_panel_helper
 assert "text.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);" in value_panel_helper
 assert "styleProfileValuePanel(effectiveText, true);" in field_card
@@ -854,19 +855,21 @@ capability_row = field_card.split("TextView capability = new TextView(this);", 1
 assert "effectiveText.setTextSize(12.5f);" in effective_row
 assert "effectiveText.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);" in effective_row
 assert "effectiveText.setTextColor(UiPalette.textPrimary(this));" in effective_row
-assert "effectiveText.setPadding(0, dp(8), 0, dp(4));" in effective_row
+assert "styleProfileValuePanel(effectiveText, true);" in effective_row
 assert "sourceText.setTextSize(11.5f);" in source_row
 assert "sourceText.setTextColor(UiPalette.textSecondary(this));" in source_row
 assert "sourceText.setPadding(0, 0, 0, dp(8));" in source_row
 assert "configuredLayer.setTextSize(11.5f);" in configured_row
 assert "configuredLayer.setTextColor(UiPalette.textSecondary(this));" in configured_row
-assert "configuredLayer.setPadding(0, 0, 0, dp(8));" in configured_row
+assert "styleProfileValuePanel(configuredLayer, false);" in configured_row
 assert "capability.setTextSize(11.5f);" in capability_row
 assert "capability.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);" in capability_row
 assert "capability.setTextColor(UiPalette.textPrimary(this));" in capability_row
 assert "capability.setPadding(0, dp(4), 0, dp(6));" in capability_row
-for metadata_view in ("effectiveText", "sourceText", "configuredLayer", "capability"):
-    assert f"styleProfileMetadataText({metadata_view});" in field_card
+assert "styleProfileValuePanel(effectiveText, true);" in effective_row
+assert "styleProfileMetadataText(sourceText);" in source_row
+assert "styleProfileValuePanel(configuredLayer, false);" in configured_row
+assert "styleProfileMetadataText(capability);" in capability_row
 
 
 # Field actions expose localized, field-aware accessibility descriptions.
