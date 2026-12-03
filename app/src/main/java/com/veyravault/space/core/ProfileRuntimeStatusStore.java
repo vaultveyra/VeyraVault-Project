@@ -191,7 +191,8 @@ public final class ProfileRuntimeStatusStore {
             long verifiedRevision = ProfileDocumentStore.readRevisionStrict(context);
             if (verifiedRevision != currentRevision
                     || !ProfileRuntimeFingerprint.matches(storedFingerprint, currentFingerprint)) {
-                return new Snapshot(true, false, revision, updatedAt, processName,
+                return new Snapshot(true, false, revision, updatedAt, processName, processId,
+                        processBindingToken,
                         Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
             }
 
