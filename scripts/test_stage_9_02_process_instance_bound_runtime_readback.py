@@ -94,8 +94,10 @@ def synchronized_blocks(source: str, token: str):
         cursor = closing + 1
 
 
-# Binding registry is keyed by the authoritative Binder PID, not caller-supplied extras.
+# Binding registry keeps every authenticated PID binding, plus one latest status authority per Clone.
 assert "Map<Integer, Binding> ACTIVE_BY_PID" in REGISTRY
+assert "Map<String, PidBinding> LATEST_BY_CLONE" in REGISTRY
+assert "matchesLatestForClone(" in REGISTRY
 begin_registry = body_after(REGISTRY, "public static synchronized boolean begin(")
 for token in (
     "processId <= 0",
@@ -137,7 +139,7 @@ for token in (
     "ProfileRuntimeBindingRegistry.isValidBindingToken(bindingToken)",
     "synchronized (CloneStore.class)",
     "CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId)",
-    "ProfileRuntimeBindingRegistry.matches(callingPid, packageName, userId,",
+    "ProfileRuntimeBindingRegistry.matchesLatestForClone(callingPid, packageName, userId,",
     "ProfileRuntimeStatusStore.record(context, packageName, userId,",
     "expectedProcessName, callingPid, bindingToken, statuses",
     'response.putInt("processId", callingPid)',
@@ -200,7 +202,7 @@ for token in (
     "String processBindingToken",
     "processId <= 0",
     "ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)",
-    "ProfileRuntimeBindingRegistry.matches(processId, packageName, userId,",
+    "ProfileRuntimeBindingRegistry.matchesLatestForClone(processId, packageName, userId,",
     'profile.put("processId", processId)',
     'profile.put("processBindingToken", processBindingToken)',
 ):
