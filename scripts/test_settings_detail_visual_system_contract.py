@@ -593,7 +593,7 @@ for source, marker in (
     (identity, "styleVeyraSecondaryAction(refresh);"),
     (app_diag, "styleVeyraSecondaryAction(cloneDiagnostics);"),
     (about, "styleAboutAction(telegram);"),
-    (launcher, "selected.setButtonTintList(veyraSelectionTint());"),
+    (launcher_ui, "selected.setButtonTintList(veyraSelectionTint());"),
     (permissions, "row.setButtonTintList(veyraSelectionTint());"),
     (location, "styleVeyraPrimaryAction(saveButton);"),
 ):
@@ -601,8 +601,8 @@ for source, marker in (
 
 # Permission rows remain non-interactive and the launcher option indicator remains non-clickable except for its existing parent route.
 assert "row.setEnabled(false);" in permissions
-assert "selected.setClickable(false);" in launcher
-assert "selected.setFocusable(false);" in launcher
+assert "selected.setClickable(false);" in launcher_ui
+assert "selected.setFocusable(false);" in launcher_ui
 assert "VaultDeviceAdminReceiver.isAntiUninstallActive(this)" in security
 assert "AppLockPolicy.getBackgroundTimeoutSeconds(this)" in security
 
