@@ -62,6 +62,7 @@ public class ProfileRuntimeBindingCleanupInstrumentationTest {
 
     @Test
     public void durableExactCloneRetirementPrunesBindingsAndRetryIsIdempotent() throws Exception {
+        try {
         CloneStore.CloneEntry target = entry(TARGET_PACKAGE, TARGET_USER);
         CloneStore.CloneEntry samePackageSibling = entry(
                 SAME_PACKAGE_SIBLING, SAME_PACKAGE_SIBLING_USER);
@@ -161,6 +162,10 @@ public class ProfileRuntimeBindingCleanupInstrumentationTest {
         assertTrue(ProfileRuntimeBindingRegistry.matchesLatestForClone(
                 otherPackageSiblingPid, OTHER_PACKAGE_SIBLING,
                 OTHER_PACKAGE_SIBLING_USER, OTHER_PROCESS, TOKEN_FOUR));
+        } finally {
+            restorePreferences(clonePreferences, clonePreferencesBefore);
+            ProfileRuntimeBindingRegistry.clearForTest();
+        }
     }
 
     private static CloneStore.CloneEntry entry(String packageName, int userId) {
