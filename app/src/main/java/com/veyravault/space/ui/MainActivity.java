@@ -1605,9 +1605,9 @@ public class MainActivity extends BaseActivity {
                             + "، خطای پاک‌سازی پروفایل/ثبت فهرست: " + counts[3])
                     : ("Batch uninstall finished. Completed: " + counts[0]
                             + ", unknown Engine state (no uninstall dispatched): " + counts[1]
-                            + ", Engine uninstall failures: " + counts[2]
+                            + ", Engine/journal dispatch failures: " + counts[2]
                             + ", profile/registry cleanup failures: " + counts[3]);
-            if (counts[1] > 0) {
+            if (counts[2] > 0) {
                 summary += fa
                         ? " در حذف‌های ناموفق ممکن است بخشی از فایل‌ها حذف شده باشد؛ پیش از تلاش دوباره هر Clone را بررسی کنید."
                         : " Failed removals may have partially removed files; inspect each Clone before retrying.";
@@ -1626,14 +1626,14 @@ public class MainActivity extends BaseActivity {
                             || removed == CloneUninstallDispatch.ENGINE_FAILED) {
                         if (isFinishing() || isDestroyed()) return;
                         if (removed == CloneUninstallDispatch.ENGINE_UNKNOWN) counts[1]++;
-                        else counts[3]++;
+                        else counts[2]++;
                         runBatchUninstall(all, checked, nextIndex, counts);
                         return;
                     }
                     // Persist Engine-confirmed removal before checking Activity lifecycle.
                     repository.resumeCloneCleanup(entry.packageName, entry.userId, result -> {
                         if (result.isSuccess()) counts[0]++;
-                        else counts[2]++;
+                        else counts[3]++;
                         if (isFinishing() || isDestroyed()) return;
                         runBatchUninstall(all, checked, nextIndex, counts);
                     });
