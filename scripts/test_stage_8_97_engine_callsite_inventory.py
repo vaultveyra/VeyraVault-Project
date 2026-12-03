@@ -79,7 +79,7 @@ assert install_task.index("requirePendingReservationForEngineOperation") < insta
 rollback_start = provision.index("Registry failure must not leave an untracked Engine package.")
 rollback_submit = provision.index("EngineOperationQueue.submit(", rollback_start)
 rollback_task = provision[rollback_submit:provision.index("});", rollback_submit)]
-assert "CloneStore.requirePendingReservationForEngineOperation(appContext, reservation)" in rollback_task
+assert re.search(r"CloneStore\.requirePendingReservationForEngineOperation\(\s*appContext,\s*reservation\s*\)", rollback_task)
 assert rollback_task.index("requirePendingReservationForEngineOperation") < rollback_task.index("Engine.uninstallClone")
 
 reservation_guard_start = store.index("static synchronized void requirePendingReservationForEngineOperation(")
