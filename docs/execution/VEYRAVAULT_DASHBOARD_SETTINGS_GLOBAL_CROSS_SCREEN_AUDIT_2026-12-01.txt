@@ -122,3 +122,30 @@ Verification
 - Run the Settings/detail visual system contract in the feature-branch Push workflow.
 - No Clone, account, credential, session, network or Engine runtime state is accessed or changed.
 - PR #4 remains open, Draft, and unmerged; main remains unchanged.
+
+
+
+2026-12-03 FOLLOW-UP — launcher UI source binding
+
+Observed CI result
+- After the About wrapper source binding was corrected, Push run #1862 passed Settings Hub, Global Environment, Security Settings, Permissions and About action styling.
+- The cross-screen action-role table then raised NameError: launcher is not defined.
+
+Source/test comparison
+- The script loads AppIconNameActivity.java into launcher_ui.
+- The cross-screen style tuple and two subsequent read-only indicator assertions incorrectly use launcher.
+- AppIconNameActivity's selected option indicator is intentionally styled with veyraSelectionTint and is made non-clickable/non-focusable; the row/parent retains its existing interaction semantics.
+
+Bounded test correction
+- Replace the three undefined launcher references with the already-loaded launcher_ui binding:
+  - selected.setButtonTintList(veyraSelectionTint()) tuple source
+  - selected.setClickable(false) assertion
+  - selected.setFocusable(false) assertion
+- Keep the existing tint and interaction assertions unchanged.
+- Do not change AppIconNameActivity.
+
+Verification
+- Re-read the test and confirm every launcher source reference uses launcher_ui.
+- Run the Settings/detail visual system contract in CI.
+- No Clone, account, credential, session, network or Engine runtime state is accessed or changed.
+- PR #4 remains open, Draft, and unmerged; main remains unchanged.
