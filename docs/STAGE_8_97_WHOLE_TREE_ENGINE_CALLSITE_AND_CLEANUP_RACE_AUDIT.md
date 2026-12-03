@@ -6,6 +6,7 @@ Complete a whole-tree source inventory of every Java source under app/src/main/j
 ## Required audit
 - Enumerate every direct Engine method invocation and every Engine API wrapper use across the complete app Java tree; classify as read-only, package+user Clone mutation, Space/user-scoped mutation, provisioning rollback, diagnostics, or unrelated.
 - For every Clone-scoped Engine mutation, prove that it is submitted through EngineOperationQueue and checks exact packageName + userId operational state inside the queued task immediately before Engine IPC.
+- Provisioning rollback is a separate reserved-identity case: before its queued Engine uninstall, revalidate the exact reservation token and confirm that the identity is not committed in the Clone registry, not retired, and not present in the cleanup journal. If the reservation was released/consumed or state is ambiguous, do not uninstall; preserve state for manual recovery.
 - For Space/user-scoped operations (for example GMS), explicitly preserve their Space scope; do not broaden them into package cleanup or whole-user deletion.
 - Inspect all direct Engine read paths that may run during cleanup. Reads must not authorize later mutations without revalidation inside the queued mutation.
 - Inspect every external/implicit intent, receiver, exported activity/provider/service, shortcut, notification/deep-link entry point, and stale UI callback that can trigger Clone actions.
