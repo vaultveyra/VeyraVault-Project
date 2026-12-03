@@ -141,3 +141,26 @@ Push CI run 47164384156 passed through Stage 8.24, Location, Global/Clone enviro
 - Run the MainActivity clone mutation contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — confirmation dialog and queued execution method boundaries
+
+### Observed follow-up failure
+Push CI run 47165084316 reached the updated MainActivity Clone mutation contract and failed at the assertion that confirmUninstallClone must not contain EngineOperationQueue.submit.
+
+### Exact source/test boundary mismatch
+- Production MainActivity order is confirmUninstallClone -> executeCloneUninstall -> confirmBatchUninstall.
+- The test extracted a text slice from confirmUninstallClone up to confirmBatchUninstall, unintentionally including the entire executeCloneUninstall method located between those declarations.
+- Consequently the dialog-only slice contained EngineOperationQueue.submit even though the confirmUninstallClone method itself only configures the warning and delegates the positive button to executeCloneUninstall(item).
+- This is a source-contract method-boundary bug, not an unwanted queue call in the confirmation method.
+
+### Bounded test correction
+- End the confirmUninstallClone source slice at the next method declaration, executeCloneUninstall.
+- Extract executeCloneUninstall separately, ending at confirmBatchUninstall.
+- Keep the confirmation assertion limited to exact target, Cancel/Uninstall buttons, and the executeCloneUninstall(item) delegate; assert no Engine, repository cleanup, or queue call is performed inside the dialog method.
+- Keep the separate executeCloneUninstall assertions for EngineOperationQueue, exact helper, UNKNOWN/FAILED handling, and exact resumeCloneCleanup.
+- Keep requestExactCloneUninstall and runBatchUninstall independently extracted and all their exact identity/order assertions unchanged.
+- Do not change production MainActivity or move queue work.
+
+### Acceptance
+The source contract proves the confirmation boundary is UI-only while execution is separately queued. Rename/profile commit-aware updates, resource-backed Duplicate and exact single/batch cleanup journal behavior remain covered. PR #4 remains open and Draft; main unchanged.
