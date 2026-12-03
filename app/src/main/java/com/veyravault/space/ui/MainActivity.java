@@ -65,6 +65,13 @@ public class MainActivity extends BaseActivity {
     private static final int CLONE_TILES_PER_BATCH = 8;
     private static final long SPACES_RENDER_FRAME_DELAY_MS = 16L;
 
+    private enum CloneUninstallDispatch {
+        ALREADY_ABSENT,
+        UNINSTALLED,
+        ENGINE_UNKNOWN,
+        ENGINE_FAILED
+    }
+
     private static final class SpaceCardRender {
         final View card;
         final GridLayout grid;
@@ -895,7 +902,7 @@ public class MainActivity extends BaseActivity {
                                 + cleanupStageLabel(stage)
                                 + "\n\nContinuing rechecks Engine and managed data paths for this exact Clone. If the state is unknown, its registry row and ID remain reserved."))
                 .setPositiveButton(fa ? "ادامهٔ حذف" : "Continue uninstall",
-                        (dialog, which) -> confirmUninstallClone(item))
+                        (dialog, which) -> executeCloneUninstall(item))
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
                 .show();
     }
@@ -1602,14 +1609,11 @@ public class MainActivity extends BaseActivity {
         CloneStore.CloneEntry entry = all.get(next);
         final int nextIndex = next + 1;
         EngineOperationQueue.submit(
-                () -> {
-                    // FIFO with launch requests: persist exact cleanup intent before Engine IPC.
-                    CloneStore.requestCloneCleanup(getApplicationContext(), entry.packageName, entry.userId);
-                    return Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)
-                            || Engine.uninstallClone(entry.packageName, entry.userId);
-                },
+                () -> requestExactCloneUninstall(entry),
                 (removed, engineFailure) -> {
-                    if (engineFailure != null || !Boolean.TRUE.equals(removed)) {
+                    if (engineFailure != null || removed == null
+                            || removed == CloneUninstallDispatch.ENGINE_UNKNOWN
+                            || removed == CloneUninstallDispatch.ENGINE_FAILED) {
                         if (isFinishing() || isDestroyed()) return;
                         counts[1]++;
                         runBatchUninstall(all, checked, nextIndex, counts);
@@ -1623,6 +1627,17 @@ public class MainActivity extends BaseActivity {
                         runBatchUninstall(all, checked, nextIndex, counts);
                     });
                 });
+    }
+
+    private CloneUninstallDispatch requestExactCloneUninstall(CloneStore.CloneEntry item)
+            throws Exception {
+        // Persist the exact identity before any Engine operation; this is also idempotent on retry.
+        CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId);
+        Engine.CloneInstallState state = Engine.getCloneInstallState(item.packageName, item.userId);
+        if (state == Engine.CloneInstallState.UNKNOWN) return CloneUninstallDispatch.ENGINE_UNKNOWN;
+        if (state == Engine.CloneInstallState.ABSENT) return CloneUninstallDispatch.ALREADY_ABSENT;
+        return Engine.uninstallClone(item.packageName, item.userId)
+                ? CloneUninstallDispatch.UNINSTALLED : CloneUninstallDispatch.ENGINE_FAILED;
     }
 
     private String formatCloneTargetIdentity(CloneStore.CloneEntry item) {
@@ -1672,45 +1687,49 @@ public class MainActivity extends BaseActivity {
                         ? (formatCloneTargetIdentity(item) + "\n\nبرنامهٔ مجازی از این Space حذف می‌شود و داده‌های اختصاصی آن، از جمله اطلاعات ورود، نشست‌ها، پایگاه‌های داده و فایل‌های مسیرهای Android/data و Android/obb ممکن است برای همیشه از دست بروند. نبودن پوشه‌های دادهٔ مدیریت‌شده بررسی می‌شود، اما این بررسی تضمین پاک‌سازی امن و غیرقابل‌بازیابی نیست. این عملیات قابل بازگشت نیست؛ پیش از ادامه از اطلاعات ضروری نسخهٔ پشتیبان مستقل تهیه کنید.")
                         : (formatCloneTargetIdentity(item) + "\n\nThe virtual app will be removed from this Space. Its private data, including sign-ins, sessions, databases, Android/data files, and potential Android/obb expansion files, may be permanently lost. The Engine checks the managed data directories but does not provide a forensic secure-erasure guarantee. This cannot be undone; independently back up important information before continuing."))
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
-                .setPositiveButton(fa ? "حذف Clone" : "Uninstall Clone", (dialog, which) -> {
-                    EngineOperationQueue.submit(
-                            () -> {
-                                // FIFO with launch requests: persist exact cleanup intent before Engine IPC.
-                                CloneStore.requestCloneCleanup(getApplicationContext(),
-                                        item.packageName, item.userId);
-                                return Engine.isCloneConfirmedAbsent(item.packageName, item.userId)
-                                        || Engine.uninstallClone(item.packageName, item.userId);
-                            },
-                            (removed, engineFailure) -> {
-                                if (engineFailure != null || !Boolean.TRUE.equals(removed)) {
-                                    if (!isFinishing() && !isDestroyed()) {
-                                        Toast.makeText(MainActivity.this,
-                                                fa ? "حذف کامل از موتور تأیید نشد؛ رکورد فضا حفظ شد و ممکن است بخشی از فایل‌ها قبلاً حذف شده باشد."
-                                                   : "Engine uninstall was not confirmed; the Space record was preserved. Some Clone files may already have been removed; inspect before retrying.",
-                                                Toast.LENGTH_LONG).show();
-                                    }
-                                    return;
-                                }
-                                // Complete the Registry transaction even if the Activity has closed.
-                                repository.resumeCloneCleanup(item.packageName, item.userId, result -> {
-                                    if (isFinishing() || isDestroyed()) return;
-                                    if (!result.isSuccess()) {
-                                        boolean engineUnconfirmed = result.getFailure()
-                                                == AsyncCloneRepository.Failure.ENGINE_STATE_UNCONFIRMED;
-                                        Toast.makeText(MainActivity.this,
-                                                engineUnconfirmed
-                                                        ? (fa ? "وضعیت Engine و نبودن همهٔ مسیرهای داده دوباره تأیید نشد؛ رکورد کلون و شناسه حفظ شده‌اند. پس از بررسی وضعیت، حذف را دوباره امتحان کنید."
-                                                              : "Engine absence and all managed data paths could not be re-confirmed; the Clone record and ID remain reserved. Inspect the state, then retry uninstall.")
-                                                        : (fa ? "پاک‌سازی تنظیمات اختصاصی یا ثبت نهایی حذف کامل نشد؛ رکورد کلون برای جلوگیری از تخصیص دوباره شناسه حفظ شده است."
-                                                              : "Clone profile/readback cleanup or final retirement is incomplete; the Clone record remains reserved to prevent ID reuse."),
-                                                Toast.LENGTH_LONG).show();
-                                    }
-                                    refreshSpaces();
-                                });
-                            });
-                })
+                .setPositiveButton(fa ? "حذف Clone" : "Uninstall Clone",
+                        (dialog, which) -> executeCloneUninstall(item))
                 .create();
         showConfirmationDialog(dialog, true);
+    }
+
+    private void executeCloneUninstall(final CloneStore.CloneEntry item) {
+        EngineOperationQueue.submit(
+                () -> requestExactCloneUninstall(item),
+                (dispatch, engineFailure) -> {
+                    if (engineFailure != null || dispatch == null
+                            || dispatch == CloneUninstallDispatch.ENGINE_UNKNOWN
+                            || dispatch == CloneUninstallDispatch.ENGINE_FAILED) {
+                        if (!isFinishing() && !isDestroyed()) {
+                            boolean unknown = engineFailure == null
+                                    && dispatch == CloneUninstallDispatch.ENGINE_UNKNOWN;
+                            Toast.makeText(MainActivity.this,
+                                    unknown
+                                            ? (fa ? "وضعیت Engine نامشخص است؛ هیچ حذف جدیدی اجرا نشد و رکورد کلون و شناسه حفظ شدند."
+                                                  : "Engine state is unknown; no uninstall was dispatched and the Clone record and ID were preserved.")
+                                            : (fa ? "حذف از موتور تأیید نشد؛ رکورد کلون حفظ شد. ممکن است بخشی از داده‌ها قبلاً حذف شده باشد."
+                                                  : "Engine uninstall was not confirmed; the Clone record was preserved. Some data may already have been removed."),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                        return;
+                    }
+                    // Complete the Registry transaction even if the Activity has closed.
+                    repository.resumeCloneCleanup(item.packageName, item.userId, result -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (!result.isSuccess()) {
+                            boolean engineUnconfirmed = result.getFailure()
+                                    == AsyncCloneRepository.Failure.ENGINE_STATE_UNCONFIRMED;
+                            Toast.makeText(MainActivity.this,
+                                    engineUnconfirmed
+                                            ? (fa ? "وضعیت Engine و نبودن همهٔ مسیرهای داده دوباره تأیید نشد؛ رکورد کلون و شناسه حفظ شده‌اند. پس از بررسی وضعیت، حذف را دوباره امتحان کنید."
+                                                  : "Engine absence and all managed data paths could not be re-confirmed; the Clone record and ID remain reserved. Inspect the state, then retry uninstall.")
+                                            : (fa ? "پاک‌سازی تنظیمات اختصاصی یا ثبت نهایی حذف کامل نشد؛ رکورد کلون برای جلوگیری از تخصیص دوباره شناسه حفظ شده است."
+                                                  : "Clone profile/readback cleanup or final retirement is incomplete; the Clone record remains reserved to prevent ID reuse."),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                        refreshSpaces();
+                    });
+                });
     }
 
     private void confirmBatchUninstall(final List<CloneStore.CloneEntry> all,
