@@ -74,3 +74,19 @@ This stage completed a targeted source audit of the high-risk user-visible and r
 - No Java compilation, Gradle build, GitHub Actions run, APK, emulator, or physical-device validation is claimed.
 - No real Clone, profile, account, credential, or session data was accessed or deleted.
 - `main` is unchanged. PR #4 remains open, Draft, and unmerged.
+
+
+## 2026-12-03 — Provisioning rollback guard formatting assertion
+
+### Observed failure
+Run `47123781828` passed Stage 8.95, then Stage 8.96 failed because the contract searched for a single-line literal:
+`CloneStore.requirePendingReservationForEngineOperation(appContext, reservation)`.
+
+### Current source
+The rollback Engine FIFO action contains the exact required guard split across two lines:
+`CloneStore.requirePendingReservationForEngineOperation(`
+then `appContext, reservation);`
+The guard executes before `Engine.uninstallClone(entry.packageName, entry.userId)`. Its implementation verifies the exact unconsumed reservation token, packageName and userId, and rejects an identity if a Clone row, retired tombstone or cleanup journal now owns it. This prevents a delayed rollback from uninstalling a package after another operation has consumed/released the reservation.
+
+### Bounded correction
+Update only the Stage 8.96 static assertion to use a whitespace-tolerant regular expression for the exact method and arguments, retaining the ordering assertion before Engine uninstall. Do not remove the guard, simplify token checks, or modify provisioning/rollback production logic.
