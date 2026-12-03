@@ -295,12 +295,11 @@ public final class AsyncCloneRepository implements AutoCloseable {
      * Engine ABSENT and all managed package/user data roots absent. The boolean argument is
      * retained as a caller-side acknowledgement for compatibility; it is not trusted as proof.
      */
-    public void removeClone(String packageName, int userId, boolean engineAbsenceAcknowledged,
-                            Callback<Boolean> callback) {
-        if (packageName == null || packageName.trim().isEmpty() || userId < 0
-                || !engineAbsenceAcknowledged) {
+    /** Public retry entry point; Engine absence is verified internally for this exact identity. */
+    public void resumeCloneCleanup(String packageName, int userId, Callback<Boolean> callback) {
+        if (packageName == null || packageName.trim().isEmpty() || userId < 0) {
             deliver(callback, Result.<Boolean>failure(
-                    Failure.INVALID_INPUT, "A valid Clone identity and Engine absence acknowledgement are required"));
+                    Failure.INVALID_INPUT, "A valid Clone identity is required"));
             return;
         }
         enqueue(() -> {
@@ -383,6 +382,22 @@ public final class AsyncCloneRepository implements AutoCloseable {
             }
         }, callback);
     }
+
+    /**
+     * Compatibility bridge. The caller flag is only an acknowledgement, never proof;
+     * true delegates to the independently verified retry path.
+     */
+    @Deprecated
+    public void removeClone(String packageName, int userId, boolean engineAbsenceAcknowledged,
+                            Callback<Boolean> callback) {
+        if (!engineAbsenceAcknowledged) {
+            deliver(callback, Result.<Boolean>failure(
+                    Failure.INVALID_INPUT, "Engine absence acknowledgement is required"));
+            return;
+        }
+        resumeCloneCleanup(packageName, userId, callback);
+    }
+
     public void loadCollapsedSpaces(Callback<Set<Integer>> callback) {
         enqueue(() -> new HashSet<Integer>(CloneStore.readCollapsedSpaceNumbersStrict(appContext)), callback);
     }
