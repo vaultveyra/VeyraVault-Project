@@ -2294,3 +2294,29 @@ Push run #1874 (run ID 47190431196) on feature HEAD ab67062e8391f8d89f24feff2114
 - The workflow continues past step 83; later lock lifecycle and downstream UI checks remain enabled.
 - No real credential or preference data is read or changed by the source-contract script.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Dashboard read-only security contract scopes executor checks to the security loader
+
+### Observed exact-head failure
+Push run #1876 (run ID 47190720952) on feature HEAD 61e0bfd6ee7e8728094eef4f2b27c1ee1785da50 passed Settings/detail (step 79), Light/Dark palette (80), all lock checks (81–87), including the corrected countdown-aware attempt-throttling contract. It then failed at step 88 in scripts/test_dashboard_read_only_security_engine_contract.py on the broad assertion `assert "ExecutorService" not in source`.
+
+### Current production behavior
+- DashboardActivity has a separate `dashboardNetworkExecutor` for host network-information work.
+- The security/Device Admin/Engine summary loader itself is submitted through `EngineOperationQueue.submit(...)`; it does not create or own a separate ExecutorService.
+- The existing `dashboardStatusExecutor` absence check already guards against a dedicated executor for the status loader.
+- Therefore, banning the ExecutorService type from the entire DashboardActivity incorrectly rejects the unrelated network executor and is broader than the intended security-summary contract.
+- Exact-source comparison also found that the Dashboard English status-card heading is currently `Security & Engine status (read-only)`, with lowercase “status” and “read-only”. The test expects an older capitalization; the Persian heading and read-only behavior remain present.
+
+### Bounded test correction
+- Remove the file-wide `ExecutorService` absence check and enforce that `ExecutorService` and `Executors.newSingleThreadExecutor` are absent specifically from the extracted `refreshReadOnlyPlatformStatus()` loader.
+- Retain the source-wide `dashboardStatusExecutor` absence assertion and the positive `EngineOperationQueue.submit(...)` assertions.
+- Match the existing English heading exactly as `Security & Engine status (read-only)`.
+- Preserve all lock-state gating, lifecycle hiding, generation checks, read-only Engine/Device Admin sources, forbidden mutation checks, bounded diagnostic-label mapping, Persian/English descriptions, and main-thread callback checks.
+- Do not change DashboardActivity, its network executor, security state, Device Admin state, Engine behavior, credentials, or user data.
+
+### Acceptance
+- The focused Dashboard read-only security/Engine source contract passes at exact feature-branch HEAD.
+- The workflow continues beyond step 88; later Dashboard/UI, Workspace, and Stage 9.05 checks stay enabled.
+- No notification counter is integrated into Spaces.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
