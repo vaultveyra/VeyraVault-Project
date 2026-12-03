@@ -397,6 +397,15 @@ public class CloneStore {
         return root.toString();
     }
 
+    /**
+     * Persists the exact cleanup intent before any Engine uninstall IPC is queued.
+     * Call from EngineOperationQueue so launch and uninstall requests share FIFO ordering.
+     */
+    public static synchronized void requestCloneCleanup(Context c, String packageName, int userId)
+            throws Exception {
+        beginCloneCleanup(c, packageName, userId);
+    }
+
     static synchronized CleanupJournalEntry beginCloneCleanup(Context c, String packageName, int userId)
             throws Exception {
         requireDefaultHostProcess(c);
