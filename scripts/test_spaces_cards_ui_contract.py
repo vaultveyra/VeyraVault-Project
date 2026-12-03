@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 source = Path("app/src/main/java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
 
@@ -155,8 +156,10 @@ assert "grid.setPadding(0, dp(16), 0, dp(6));" not in grid_block
 assert "int minimumTileWidth = dp(112);" in grid_block
 assert "int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));" in grid_block
 assert "int cellWidth = Math.max(dp(1), availableWidth / columnCount);" in grid_block
-assert "new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)" in grid_block
+assert re.search(
+    r"new LinearLayout\.LayoutParams\(\s*ViewGroup\.LayoutParams\.MATCH_PARENT,\s*ViewGroup\.LayoutParams\.WRAP_CONTENT\)",
+    grid_block,
+), "Expanded Space GridLayout must use MATCH_PARENT width and WRAP_CONTENT height."
 assert "cell.setPadding(dp(6), dp(10), dp(6), dp(10));" in source
 print("PASS: Expanded Space grid uses balanced bottom spacing while preserving card inset, responsive columns and Clone cell padding.")
 
