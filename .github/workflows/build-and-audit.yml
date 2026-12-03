@@ -152,6 +152,9 @@ jobs:
       - name: Test Stage 9.03 latest per-Clone Worker status ordering
         run: python3 scripts/test_stage_9_03_latest_clone_binding_status.py
 
+      - name: Test Stage 9.03 latest per-Clone Worker status ordering
+        run: python3 scripts/test_stage_9_03_latest_clone_binding_status.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
