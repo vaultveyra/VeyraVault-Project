@@ -92,3 +92,29 @@ Push CI run 47156222874 passed Stages 8.96 through 9.04, then the Stage 8.10 dia
 - Run the Stage 8.10 contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — lifecycle trace host-process-name helper assertion
+
+### Observed failure
+In Push CI run 47156685436, the Stage 8.10 Clone runtime lifecycle trace contract failed after the previous per-Clone diagnostics contract was corrected.
+
+### Source/test comparison
+- CloneProfileLifecycleCallback.beforeCreateApplication obtains the host process identity by calling currentHostProcessName().
+- The private currentHostProcessName() helper performs the guarded ProcessUtils.currentProcessName(appContext) lookup and normalizes missing/blank/exceptional results to "unknown".
+- The source contract incorrectly expected ProcessUtils.currentProcessName(appContext) to appear directly inside beforeCreateApplication, although the helper boundary is intentional and the result is still used for the BlackBox Worker-process gate and trace metadata.
+- All other assertions in the lifecycle trace contract were compared with current source; the host-process-name location is the only stale expectation identified.
+
+### Bounded test-contract correction
+- Keep the existing beforeCreateApplication checks for the Worker-process boundary, trace events, safe-default ordering, profile readback and outcomes.
+- Assert that beforeCreateApplication calls currentHostProcessName().
+- Extract the currentHostProcessName() helper and assert that it calls ProcessUtils.currentProcessName(appContext).
+- Do not inline the helper or change process detection, sanitization, trace output, or callback gating in production code.
+- Preserve the negative assertion that the trace never emits the ambiguous PROFILE_APPLIED event.
+
+### Acceptance and safety
+- Read back this amendment before editing the source-contract script.
+- Read back the contract and confirm both helper invocation and helper implementation are protected.
+- Run the Stage 8.10 lifecycle trace contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
