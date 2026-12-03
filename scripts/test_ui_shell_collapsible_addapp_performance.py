@@ -58,7 +58,12 @@ assert "gridRenderGeneration" in add
 
 # VPN UI remains strictly read-only and does not fake connection/provider state.
 assert 'createVeyraBottomNavigation(fa, "vpn")' in vpn
-assert "isSystemVpnActive()" in vpn and "TRANSPORT_VPN" in vpn
+assert "private enum VpnObservation { ACTIVE, INACTIVE, UNKNOWN }" in vpn
+assert "readSystemVpnState()" in vpn
+assert "ConnectivityManager" in vpn
+assert "cm.getAllNetworks()" in vpn
+assert "NetworkCapabilities.TRANSPORT_VPN" in vpn
+assert "return VpnObservation.UNKNOWN" in vpn
 assert "This release does not implement a dedicated VeyraVault VPN service" in vpn
 assert "new VpnService" not in vpn and "VpnService.Builder" not in vpn
 print("PASS: common navigation, Settings disclosures, scoped profile header, async Add App and truthful VPN screen.");
