@@ -102,7 +102,7 @@ assert clone_safety_test.is_file(), "CloneStore safety instrumentation test sour
 clone_safety_source = clone_safety_test.read_text(encoding="utf-8")
 for marker in ("malformedRegistryBlocksMutationAndUserIdAllocationWithoutChangingBytes",
                "duplicateCompositeIdentityBlocksMutationAndAllocation",
-               "invalidEnabledCoordinatesAreNotPersisted",
+               "invalidEnabledCoordinatesCannotOverwriteAnExistingClone",
                "validRegistryMutationsReturnCommitStatusAndPreserveCompositeIdentity"):
     assert marker in clone_safety_source, f"Missing CloneStore safety instrumentation scenario: {marker}"
 
