@@ -58,6 +58,7 @@ public final class ProfileRuntimeStatusStore {
                                               String processName, int processId,
                                               String processBindingToken,
                                               Map<String, ProfileFieldRegistry.ApplyStatus> statuses) {
+        synchronized (CloneStore.class) {
         if (context == null || !validIdentity(packageName, userId) || profileRevision < 0
                 || !ProfileRuntimeFingerprint.isValid(profileFingerprint)
                 || processName == null || processName.trim().isEmpty()
@@ -110,10 +111,13 @@ public final class ProfileRuntimeStatusStore {
         } catch (Exception invalid) {
             return false;
         }
+    
+        }
     }
 
     /** Removes only one exact Clone's readback metadata; does not affect any other identity. */
     public static synchronized boolean remove(Context context, String packageName, int userId) {
+        synchronized (CloneStore.class) {
         if (context == null || !validIdentity(packageName, userId)) return false;
         try {
             JSONObject root = readRoot(context);
@@ -147,9 +151,12 @@ public final class ProfileRuntimeStatusStore {
         } catch (Exception invalidOrCorrupt) {
             return false;
         }
+    
+        }
     }
 
     public static synchronized Snapshot read(Context context, String packageName, int userId) {
+        synchronized (CloneStore.class) {
         if (context == null || !validIdentity(packageName, userId)) {
             return Snapshot.empty(-1L);
         }
@@ -232,6 +239,8 @@ public final class ProfileRuntimeStatusStore {
                     processBindingToken, decoded);
         } catch (Exception invalid) {
             return Snapshot.empty(-1L);
+        }
+    
         }
     }
 
