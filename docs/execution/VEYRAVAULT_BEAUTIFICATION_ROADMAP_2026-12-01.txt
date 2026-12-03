@@ -1770,3 +1770,17 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Source changes and test were committed/read back; no Java compilation, test execution, Gradle build, CI, APK, emulator or device validation.
 - No real user Clone/profile/account/session data accessed or deleted; PR #4 remains Draft and main unchanged.
 - Status: PROFILE_WRITE_RACE_IDENTIFIED_SOURCE_LEVEL; HOST_REPOSITORY_WRITE_GUARD_ADDED; METADATA_MUTATION_GUARD_ADDED; INSTRUMENTATION_TEST_ADDED_NOT_RUN.
+
+
+### Stage 8.90 — All Clone mutation paths audit and cleanup guard
+
+- Audited app-owned Clone creation, metadata, profile editor, runtime status IPC, and startup legacy migration paths.
+- Added cleanup-journal active-identity guard to remaining Clone profile document, field, field-set, clear, Safe Default, and runtime-status repository methods.
+- ProfileRuntimeProvider now rejects Clone profile resolution and runtime readback writes after exact cleanup REQUESTED; lock order remains CloneStore -> profile/readback store.
+- CloneStore.commitReservedClone now rejects exact identities with any cleanup journal entry, in addition to retired tombstones.
+- VaultApp startup legacy location migration now holds CloneStore -> ProfileStore locks and skips exact journaled Clone identities, preventing legacy profile re-materialization during cleanup.
+- Expanded profileWritesAreRejectedOnceExactCloneCleanupJournalBegins to cover document, field, multi-field, clear, Safe Default, and metadata upsert rejection while preserving target prior value and Global profile.
+- Added docs/STAGE_8_90_ALL_CLONE_MUTATION_PATHS_AUDIT.md.
+- Source readback and structural brace scan completed; no Java compilation, instrumentation execution, Gradle build, CI, APK, emulator or device validation.
+- No real user Clone/profile/account/session data accessed or deleted; PR #4 remains Draft and main unchanged.
+- Status: APP_OWNED_CLONE_MUTATION_PATHS_AUDITED; PROFILE_EDITOR_GUARDS_EXPANDED; RUNTIME_STATUS_AND_RESOLUTION_GUARDED; LEGACY_MIGRATION_SKIP_CLEANUP_IDENTITIES; INSTRUMENTATION_TEST_EXPANDED_NOT_RUN.
