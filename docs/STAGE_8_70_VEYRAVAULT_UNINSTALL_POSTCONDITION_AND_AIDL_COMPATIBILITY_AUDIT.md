@@ -126,3 +126,34 @@ The original Stage 8.70 static test still expected direct Engine calls in `confi
 - Failed/UNKNOWN outcomes do not resume profile cleanup or release registry identity.
 - No production source, Engine/AIDL signature, real Clone data or account/session data changes.
 - PR #4 remains open and Draft; `main` unchanged.
+
+
+## 2026-12-03 — safe-mutation contract follows journal-driven uninstall callers
+
+### Observed failure
+In Push CI run 47157506383, the updated atomic CloneStore registry/tombstone assertions passed, then scripts/test_clone_store_safe_mutations.py failed because it still expected confirmUninstallClone itself to call Engine.uninstallClone and repository.removeClone.
+
+### Current source behavior
+- confirmUninstallClone is a confirmation/UI boundary only; on confirmation it calls executeCloneUninstall(item).
+- executeCloneUninstall submits to EngineOperationQueue, invokes requestExactCloneUninstall(item), rejects unknown/failed/error outcomes, and only accepted UNINSTALLED/ALREADY_ABSENT outcomes proceed to repository.resumeCloneCleanup(packageName, userId).
+- requestExactCloneUninstall first writes the durable cleanup intent for the exact packageName + userId. It then reads Engine.getCloneInstallState for that exact identity. UNKNOWN returns ENGINE_UNKNOWN without dispatching uninstall; ABSENT returns ALREADY_ABSENT without a duplicate uninstall; otherwise it calls Engine.uninstallClone for that exact package/user.
+- AsyncCloneRepository.resumeCloneCleanup independently re-verifies Engine absence and all managed data-root absence outside CloneStore.class before performing exact profile/readback cleanup and final retirement.
+- runBatchUninstall submits the same requestExactCloneUninstall helper for each selected Clone, then routes accepted outcomes through resumeCloneCleanup for that exact identity.
+- Therefore direct Engine calls in confirmUninstallClone and direct repository.removeClone calls are stale assumptions; moving them back into the dialog method would bypass the current durable journal boundary.
+
+### Bounded test-contract correction
+- Keep the Engine.uninstallClone source postcondition assertions unchanged.
+- Replace only the obsolete single-uninstall caller assertions with:
+  1. confirmUninstallClone delegates to executeCloneUninstall(item) and performs no Engine or repository removal itself;
+  2. executeCloneUninstall serializes through EngineOperationQueue, calls requestExactCloneUninstall(item), preserves UNKNOWN/FAILED/error outcomes, and calls resumeCloneCleanup only for accepted dispatch outcomes;
+  3. requestExactCloneUninstall writes the exact cleanup intent before Engine state lookup, returns UNKNOWN without uninstall, treats confirmed ABSENT idempotently, and otherwise uninstalls only the exact packageName + userId;
+  4. runBatchUninstall uses the same queue/helper/resume sequence for the selected exact entry.
+- Keep the existing identity isolation, provisioning order, reservation, failure-closed, and Android instrumentation assertions unchanged.
+- Do not restore direct Engine or legacy removeClone calls to Activity dialog methods. Do not modify production uninstall or cleanup logic.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_clone_store_safe_mutations.py.
+- Read back the contract and confirm single and batch deletion preserve the exact journal -> Engine check -> independently verified resume chain.
+- Run the safe-mutation contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
