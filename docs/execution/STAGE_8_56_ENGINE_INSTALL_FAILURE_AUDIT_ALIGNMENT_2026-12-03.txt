@@ -1,0 +1,87 @@
+VEYRAVAULT — STAGE 8.18 PINNED ENGINE INSTALL FAILURE AUDIT ALIGNMENT
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: 087441e1c13459a8d9058658eadef42f11075bc1
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Observed CI: run #1943, ID 47206543737; steps 112–115 PASS; step 116 failed.
+Pinned Engine: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED EXACT-HEAD FAILURE
+Workflow step 116, scripts/test_stage_8_18_engine_install_failure_semantics.py, passed and printed the first three known production hazards, then failed at line 124:
+  assert "FileUtils.deleteDir(BEnvironment.getAppDir(ps.pkg.packageName));" in package_exec
+The script reads the already-prepared build_workspace. The earlier harden_clone_cleanup_semantics(WORKSPACE) transform intentionally replaces this unguarded source literal before this test executes.
+
+2. CURRENT TRANSFORMED SOURCE FACTS
+Prepared CreatePackageExecutor.exec(...) now:
+- contains VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP;
+- selects BEnvironment.getVirtualRoot() and BEnvironment.getAppDir(ps.pkg.packageName);
+- rejects null/unsafe paths via isSafeAppDirectory(root, appDirectory), returning -1 before mutation;
+- confines the canonical target to the virtual root and rejects symlinks in root, leaf and every ancestor;
+- treats file-inspection exceptions as unsafe;
+- only then calls FileUtils.deleteDir(appDirectory);
+- verifies appDirectory no longer exists, otherwise returns -1;
+- recreates appDirectory and the APK lib directory only after successful guarded deletion.
+The Stage 8.55 audit also verifies that BPackageInstallerService schedules CreatePackageExecutor before CopyExecutor. Thus the active APK directory is still deleted before copying the replacement payload. The path is safer, but the operation remains non-transactional and can leave the prior APK unavailable after a failure.
+Other source hazards verified by this run and intentionally preserved:
+- BPackageSettings.save() returns boolean but the install caller ignores it and continues to scan/notify/return a default-success InstallResult.
+- Settings.updatePackageLP catch still deletes app files and removes package settings without removing components from ComponentResolver.
+- CreateUserExecutor removes the selected user's data lib directory during installation.
+The Stage 8.18 audit is a blocker inventory and source audit, not a production fix or end-to-end Engine transaction safety test.
+
+3. PURPOSE
+Align only the package-executor assertion with the guarded source that exists in build_workspace. Retain all other source hazard checks, and keep the distinction between path containment and transaction atomicity.
+
+4. STRICT SCOPE
+Only modify:
+- scripts/test_stage_8_18_engine_install_failure_semantics.py
+- this execution specification
+No scripts/prepare_workspace.py, Stage 8.55 test, Java/Kotlin production source, pinned upstream Engine source/repository/commit, VeyraVault app source, Engine install behavior, CloneStore, Android manifest, Room database, Clone data, profiles, preferences, AccountManager data, app-private data, accounts, credentials, sessions, tokens, cookies, media or physical-device state may be modified.
+No real Clone or user/session data may be read or changed. This remains a read-only source audit over the ephemeral build_workspace plus synthetic fixtures elsewhere.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+5. REQUIRED TEST ALIGNMENT
+- Preserve every existing Stage 8.18 assertion for userState map aliasing, unchecked save result, scan catch deletion/removal and FLAG_SYSTEM package-name install semantics.
+- Preserve the CreateUserExecutor data-library deletion marker and its existing verification markers.
+- Replace only the obsolete direct CreatePackageExecutor delete marker with checks against the actual post-hardening exec method:
+  * VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP
+  * File root = BEnvironment.getVirtualRoot()
+  * File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName)
+  * isSafeAppDirectory(root, appDirectory)
+  * return -1 on unsafe path before FileUtils.deleteDir(appDirectory)
+  * delete then residual appDirectory.exists() check and return -1
+  * recreate appDirectory and its lib directory only after that check
+- Extract the exact isSafeAppDirectory(File root, File directory) method and require null rejection, symlink rejection for root/leaf/ancestors, canonical root/directory containment, readable root/ancestors and fail-closed exception handling.
+- Keep the Stage 8.55 assertion proving CreatePackageExecutor precedes CopyExecutor; do not describe the guarded deletion as atomic publication.
+- Keep the final "Production transaction safety: BLOCKED" status and no-runtime-patch declaration.
+
+6. ACCEPTANCE CRITERIA
+- Stage 8.18 runs through all source checks on the already-prepared workspace.
+- The four previously observed facts remain truthfully reported: userState aliasing, unchecked settings save, destructive scan catch, and pre-copy package removal with path containment but without transactional atomicity.
+- The user-specific lib deletion marker and system-source install flag assertions remain unchanged.
+- Updated script is fetched back from GitHub and all new assertions are read back.
+- Push CI on the exact new HEAD passes step 116 and reaches subsequent steps. Do not count run #1943's prior step 115 as step116 validation.
+- Investigate later failures using exact-head logs before any further change.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main HEAD stays unchanged.
+
+7. VERIFICATION AND ROLLBACK
+Commit this specification first and fetch/read it back before editing the test.
+After implementation, fetch the exact test back and record blob/commit evidence.
+If the new assertions misstate the prepared path guard or erase a remaining transaction hazard, revert only this Stage 8.18 test file to its pre-change blob; never weaken the workspace path guard or change upstream Engine source.
+Report source-audit, workspace preparation, Stage 9.05, instrumentation, APK compilation and physical-device validation separately.
+
+8. EXECUTION STATE
+SPEC_RECORDED: pending commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+STAGE_8_18_SOURCE_AUDIT: BLOCKED_BY_OBSOLETE_EXPECTED_DELETE_MARKER.
+CI_EXACT_HEAD_STEP_112: PASS.
+CI_EXACT_HEAD_STEP_113: PASS.
+CI_EXACT_HEAD_STEP_114: PASS.
+CI_EXACT_HEAD_STEP_115: PASS.
+CI_EXACT_HEAD_STEP_116: FAIL.
+PRODUCTION_SOURCE_CHANGES: NONE.
+PINNED_UPSTREAM_SOURCE_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after commit.
