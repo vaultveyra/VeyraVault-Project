@@ -48,7 +48,16 @@ assert "readPendingReservationsStrict(c)" in upsert
 assert "requireDefaultHostProcess(c)" in upsert
 assert "readAllStrict(c)" in remove and "return false;" in remove
 assert "readPendingReservationsStrict(c)" in remove
-assert "writeRegistryEntries(c, kept)" in remove
+# Registry retirement and the exact permanent tombstone share one durable preference commit.
+assert "if (entry.packageName.equals(pkg) && entry.userId == userId) found = true;" in remove
+assert "else kept.add(entry);" in remove
+assert "if (!found) return false;" in remove
+assert "retired.add(identityKey(pkg, userId))" in remove
+assert "SharedPreferences.Editor editor = prefs(c).edit()" in remove
+assert '.putString(KEY_CLONES, serializeEntries(kept))' in remove
+assert '.putString(KEY_RETIRED_IDENTITIES, serializeRetiredIdentities(retired))' in remove
+assert "return editor.commit();" in remove
+assert "writeRegistryEntries(c, kept)" not in remove
 assert "requireDefaultHostProcess(c)" in remove
 assert "readAllStrict(c)" in next_id and "readReservationsStrict(c)" in next_id and "return -1;" in next_id
 reserve = body(store, "static synchronized CloneReservation reserveNextUserId(")
