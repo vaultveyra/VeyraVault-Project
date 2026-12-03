@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.json.JSONObject;
 import org.junit.runner.RunWith;
@@ -19,6 +21,16 @@ import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
 public class ProfileRuntimeStatusStoreInstrumentationTest {
+    @Before
+    public void clearProcessBindingsBeforeTest() {
+        ProfileRuntimeBindingRegistry.clearForTest();
+    }
+
+    @After
+    public void clearProcessBindingsAfterTest() {
+        ProfileRuntimeBindingRegistry.clearForTest();
+    }
+
     @Test public void legacyProfileEditsInvalidateReadbackWithoutTypedRevisionChange() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         SharedPreferences documents = context.getSharedPreferences(
@@ -47,6 +59,8 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             ProfileResolver.ResolvedProfile before = ProfileRuntimeProvider.resolveMergedProfile(
                     context, packageName, userId, null);
             String fingerprint = ProfileRuntimeFingerprint.compute(before);
+            assertTrue(ProfileRuntimeBindingRegistry.begin(12001, packageName, userId,
+                    "com.veyravault.space:p0", "00000000-0000-0000-0000-000000000001"));
             assertTrue(ProfileRuntimeStatusStore.record(context, packageName, userId,
                     revision, fingerprint, "com.veyravault.space:p0", 12001,
                     "00000000-0000-0000-0000-000000000001", verifiedStatuses()));
@@ -118,6 +132,10 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
                     ProfileRuntimeProvider.resolveMergedProfile(context, cloneA, userA, null);
             ProfileResolver.ResolvedProfile resolvedB =
                     ProfileRuntimeProvider.resolveMergedProfile(context, cloneB, userB, null);
+            assertTrue(ProfileRuntimeBindingRegistry.begin(12021, cloneA, userA,
+                    "com.veyravault.space:p0", "00000000-0000-0000-0000-000000000021"));
+            assertTrue(ProfileRuntimeBindingRegistry.begin(12022, cloneB, userB,
+                    "com.veyravault.space:p1", "00000000-0000-0000-0000-000000000022"));
             assertTrue(ProfileRuntimeStatusStore.record(context, cloneA, userA, revision,
                     ProfileRuntimeFingerprint.compute(resolvedA), "com.veyravault.space:p0", 12021,
                     "00000000-0000-0000-0000-000000000021", verifiedStatuses()));
