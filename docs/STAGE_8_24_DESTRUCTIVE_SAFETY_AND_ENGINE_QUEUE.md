@@ -79,3 +79,30 @@ Push CI run 47158407519 passed the serialized asynchronous Clone provisioning co
 - Run the Stage 8.24 source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Dashboard network observation executor boundary
+
+### Observed failure
+After the Clear Data assertion was aligned with the current queued block lambda, Push CI run 47158804437 reached the next stale assertion in scripts/test_stage_8_24_destructive_safety_engine_queue.py: it expected the entire DashboardActivity source to contain no ExecutorService.
+
+### Current source behavior
+- DashboardActivity still owns dashboardNetworkExecutor, a single-thread worker used only by loadHostNetworkSummary -> describeHostNetwork.
+- That path reads Android ConnectivityManager / NetworkCapabilities host-network observations and posts a summary back to the UI. It does not call the virtual Engine.
+- Security, Device Admin and Engine diagnostic reads in refreshReadOnlyPlatformStatus run through EngineOperationQueue.submit.
+- Engine.getCore and Engine.getProfileLifecycleDiagnostic are inside that shared queue worker.
+- Therefore banning every ExecutorService from DashboardActivity is broader than the Stage 8.24 Engine-serialization requirement and would incorrectly ban an independent host-network observation worker.
+
+### Bounded test-contract correction
+- Replace the blanket assertion that ExecutorService is absent from DashboardActivity.
+- Assert the existing dashboardNetworkExecutor is only used by loadHostNetworkSummary and that its worker calls describeHostNetwork, not Engine.
+- Assert refreshReadOnlyPlatformStatus submits to EngineOperationQueue and that Engine.getCore plus Engine.getProfileLifecycleDiagnostic are inside that queued method.
+- Preserve the assertions that dashboardStatusExecutor is absent and that the shared EngineOperationQueue is process-wide.
+- Do not move host-network observation into EngineOperationQueue, remove its generation/lifecycle cancellation, or change Dashboard production behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_stage_8_24_destructive_safety_engine_queue.py.
+- Read back the contract and confirm all Dashboard Engine status reads are queued while the distinct host-network worker remains scoped to host network observation only.
+- Run the Stage 8.24 source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
