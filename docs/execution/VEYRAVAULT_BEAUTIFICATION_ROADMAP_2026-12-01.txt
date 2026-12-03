@@ -1926,3 +1926,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Workflow wiring: `74bc33763f7e8003329738e0deaeebe9d1fd9ade`; contract placed immediately after Stage 8.98.
 - GitHub source readback and in-session structural checks passed. The Python contract and Android instrumentation are ADDED/WIRED but NOT RUN; no Java compile, Gradle build, CI, APK, emulator or device validation is claimed. No user Clone/profile/account/session data was accessed or deleted.
 - Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
+
+### Stage 9.00 — Concurrent Clone profile resolution and Worker identity isolation (SPEC FIRST)
+
+- Added the specification before implementation: `docs/STAGE_9_00_CONCURRENT_CLONE_PROFILE_RESOLUTION.md`.
+- Baseline review confirmed Stage 8.99 already protects complete Provider snapshot resolution with the exact CloneStore monitor.
+- Existing instrumentation already covers sequential Clone switching through deterministic safe defaults and invalidation of runtime readback when the effective Locale/Time Zone fingerprint changes. These tests are retained rather than duplicated.
+- The new gap is simultaneous Provider resolution for composite identities. The implementation target is a synthetic three-identity concurrency test: same package/different user, and different package/same numeric user, each with a distinct Locale/Time Zone pair.
+- The test and source-contract requirements include synchronized concurrent starts, exact response identity/value/source assertions, lifecycle safe-default boundaries, and complete restoration of touched SharedPreferences maps.
+- Changing a profile while a third-party app process is already active is not treated as a live-refresh feature: current Locale/Time Zone application occurs at the next valid `beforeCreateApplication` boundary. No broadcast/observer, process kill, or active-app restart is authorized in this stage.
+- Status at specification time: SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
