@@ -62,7 +62,11 @@ single = MAIN[single_start:single_end]
 single_intent = single.index("CloneStore.requestCloneCleanup")
 single_engine = single.index("Engine.uninstallClone")
 assert single_intent < single_engine
-assert "CloneStore.requireCloneOperational(getApplicationContext()" in single
+
+clear_start = MAIN.index("private void confirmClearCloneData(")
+clear_end = MAIN.index("private void confirmUninstallClone(", clear_start)
+clear_data = MAIN[clear_start:clear_end]
+assert "CloneStore.requireCloneOperational(getApplicationContext()" in clear_data
 
 batch_start = MAIN.index("private void runBatchUninstall(")
 batch_end = MAIN.index("private String formatCloneTargetIdentity(", batch_start)
