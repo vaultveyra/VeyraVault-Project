@@ -1,7 +1,7 @@
 # Stage 9.04 — Exact Clone Worker-binding retirement and lifecycle safety
 
 ## Status
-SPECIFICATION ADDED FIRST. Implementation has not started. No source, test, or workflow file is changed by this specification commit.
+Specification was committed before implementation. The source and test changes below follow this recorded scope.
 
 ## Verified baseline
 - `ProfileRuntimeBindingRegistry` holds in-memory `ACTIVE_BY_PID` bindings and one `LATEST_BY_CLONE` status-authority pointer per exact `packageName#userId`.
@@ -49,3 +49,19 @@ After an exact Clone reaches durable registry retirement, one or more old Worker
 - Existing cleanup journal, persisted status removal, tombstone, and registry-row ordering remain intact.
 - Test and workflow wiring are present and read back from the feature branch.
 - Final status clearly separates implemented source, source-readback, tests added, tests run, CI/build, and runtime validation. No unperformed verification is claimed.
+
+## Implementation evidence
+
+- Added `ProfileRuntimeBindingRegistry.retireClone(packageName, userId)`: synchronized exact composite-identity eviction across every matching PID binding, plus removal of only that Clone's latest-authority pointer. It never promotes an older PID.
+- Updated `CloneStore.finalizeCloneCleanup`: in-memory eviction occurs only after the combined exact Clone row/tombstone/`REGISTRY_RETIRED` SharedPreferences commit succeeds. A failed commit leaves the PID bindings untouched. Repeated finalization at an already-retired stage reconciles the exact in-memory identity.
+- Updated `CloneStore.completeCloneCleanup`: both a `REGISTRY_RETIRED` retry and an already-`COMPLETE` retry idempotently clear the exact Clone's process-local bindings after exact row-absence and tombstone checks.
+- Lock order remains CloneStore monitor first, then the registry monitor; no inverse call path was added.
+- Extended `ProfileRuntimeBindingRegistryInstrumentationTest` to cover two PIDs for one target, both sibling collision forms, latest-authority behavior, idempotent retirement, and no sibling mutation.
+- Added `ProfileRuntimeBindingCleanupInstrumentationTest` using synthetic identities only. It proves corrupt tombstone state prevents retirement and preserves the target binding; successful durable retirement removes the target bindings; a synthetic leftover at `REGISTRY_RETIRED` is removed on retry before `COMPLETE`; both sibling identities remain intact. The touched CloneStore preference map is snapshotted/restored in `finally` and teardown.
+- Added `scripts/test_stage_9_04_exact_clone_worker_binding_retirement.py` and wired it once after the Stage 9.03 source contract in `.github/workflows/build-and-audit.yml`.
+- GitHub readback was performed for the changed Java source, instrumentation, Python contract, workflow, this specification, and the project roadmap. In-session source assertions passed for the exact eviction, commit-before-retire ordering, retry cleanup, sibling isolation test presence, and one-time workflow wiring.
+- The Python contract has NOT been executed. Android instrumentation, Java compilation, Gradle build, GitHub Actions, APK, emulator, and physical-device validation have NOT been run/verified in this stage. No runtime process-death behavior is claimed.
+- No real Clone/profile/app-private/account/credential/token/session data was accessed or deleted. No Global settings, sibling Clone data, Engine API, status schema, preference key, or main-branch content was changed.
+
+## Current status
+`IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.`
