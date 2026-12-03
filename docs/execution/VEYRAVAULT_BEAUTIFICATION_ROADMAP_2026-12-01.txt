@@ -1970,3 +1970,13 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - GitHub readback and in-session source assertions passed for the UI, contract, Workflow, Engine Stop contract and existing status instrumentation. The Python contract has NOT been executed. No Java compilation, Gradle build, CI, APK, emulator or physical-device validation is claimed.
 - No Runtime status/fingerprint schema or active process/session behavior changed; no real Clone/profile/account/session/credential data was accessed or deleted.
 - Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
+
+### Stage 9.02 — Worker process-instance-bound Runtime readback (SPEC FIRST)
+
+- Added the specification before implementation: `docs/STAGE_9_02_PROCESS_INSTANCE_BOUND_READBACK.md`.
+- Baseline finding: Provider authenticates the real Binder PID against Engine ProcessRecord, exact Clone package/user and processName, but persisted status currently records only processName. The actual PID and a per-Application-binding identity are not retained.
+- Stage target: a host-process in-memory registry binds each live Binder PID to one exact Clone identity, Engine processName and fresh UUID for each Application lifecycle. Rebinding the same PID replaces and invalidates the previous token; different PIDs may remain separately bound to the same Clone.
+- Status writes must reauthenticate Binder PID/Engine ProcessRecord and match the active binding token under the cleanup synchronization boundary. Caller-provided PID is never accepted.
+- Historical readback metadata will add actual Binder PID and binding token. Old name-only metadata will become unattributed/not-current until a fresh verified binding writes the new metadata.
+- No liveness guarantee, automatic stop/restart, hot refresh, session/account change, Room cutover or preference-key migration is included.
+- Status at specification time: SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
