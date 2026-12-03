@@ -145,3 +145,27 @@ A complete read-only comparison of scripts/test_spaces_cards_ui_contract.py with
 - Run the Spaces cards source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real notification or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — batch confirmation selected-count parameter assertion
+
+### Observed failure
+Push CI run 47177926646 (run #1825) passed the previously failing Spaces card, grid, Clone tile, badge, title, preview, GMS, configuration sheet and action-tile assertions. The updated contract then stopped at its assertion for "final int selectedCount".
+
+### Source/test comparison
+- Current MainActivity declares confirmBatchUninstall(final List<CloneStore.CloneEntry> all, final boolean[] checked, int selectedCount).
+- selectedCount is a plain int parameter; the source does not mark it final.
+- The count is only read to render the selected-count confirmation message. There is no need to change the production method signature.
+
+### Bounded test-contract correction
+- Change only the test's signature marker from final int selectedCount to int selectedCount.
+- Retain the checked-selection loop, bilingual Space/package target list, final destructive warning, cancel/confirm controls, and five-counter runBatchUninstall dispatch.
+- Keep the separate batch worker assertion for EngineOperationQueue -> exact requestExactCloneUninstall(entry) -> repository.resumeCloneCleanup(entry.packageName, entry.userId).
+- Do not change MainActivity or batch-uninstall behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_spaces_cards_ui_contract.py.
+- Read back the assertion and confirm it matches the current Java method signature exactly.
+- Run the Spaces cards source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real notification or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
