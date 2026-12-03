@@ -1,0 +1,56 @@
+# Stage 9.01 — Truthful Runtime profile refresh and active-process status
+
+## Status
+SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
+
+## Objective
+Make the profile editor truthful when a user changes process-scoped Locale or Time Zone while a Clone may already be running. Do not imply that saving a profile hot-updates an existing third-party app process, and do not imply that an Engine Stop request proves the process has terminated.
+
+## Baseline findings
+- `ProfileRuntimeStatusStore.read` recomputes the exact Clone's effective Locale/Time Zone fingerprint. A changed effective value returns `current=false` and an empty status map; old APPLIED evidence is not displayed as current.
+- `ProfileRuntimeStatusStore.record` checks the profile revision and effective fingerprint before persisting new readback evidence. A stale snapshot cannot be recorded as current after a profile change.
+- `ProfileDocumentEditorActivity.performMutation` reloads the document and runtime status after a successful save, so the stale fingerprint state is re-evaluated.
+- Existing instrumentation `cloneReadbacksRemainScopedAndOnlyEffectiveRuntimeChangesInvalidate` already verifies Clone-only changes stale only that Clone, Global Locale/Time Zone changes stale inheriting Clones, unrelated fields do not invalidate runtime proof, and stale evidence cannot be re-recorded. Do not duplicate this test.
+- `CloneProfileLifecycleCallback.beforeCreateApplication` is the current apply point: safe defaults are applied, the current profile is resolved, Locale/Time Zone are applied and read back, then status is recorded.
+- `Engine.stopClone` only proves that a supported stop method was invoked. Its own contract explicitly says process termination is not verified. Do not describe Stop as a guaranteed process restart or automatically issue it after profile save.
+- The current UI stale/no-record text does not explicitly explain that already-running Clone processes are not hot-refreshed and may retain their prior process values until a fresh Application creation and new readback occur.
+
+## Required changes
+1. Add a visible bilingual explanation to the Clone Runtime readback summary for the no-record and stale cases:
+   - profile save changes persisted settings but does not hot-apply Locale/Time Zone into an already-running third-party process;
+   - an existing process may continue with the values applied when it was created;
+   - do not treat the new profile as applied until a newly created target Application performs fresh Locale/Time Zone readback;
+   - a historical readback is not proof that the corresponding process is still alive.
+2. Add the same concise stale/no-readback explanation to the per-field observed result so users cannot mistake an old result for a live update.
+3. Preserve existing status-store semantics, field statuses, profile revision/fingerprint format, callback timing, Clone process lifetime and active third-party sessions.
+4. Add a focused Python source-contract check that verifies the truthful bilingual UI copy, status stale behavior, lifecycle safe-default/readback order, and the Engine Stop non-guarantee remains explicit.
+5. Wire the contract into `.github/workflows/build-and-audit.yml` after the Stage 9.00 contract.
+6. Update this document and the execution roadmap with implementation/readback evidence and precise validation boundaries.
+
+## Constraints / non-goals
+- Do not add a broadcast, ContentObserver, polling loop, cross-process signal, new runtime cache, or hot-reload path.
+- Do not force-stop, kill, relaunch, or uninstall a real Clone after profile save.
+- Do not claim that Engine Stop proves process termination.
+- Do not modify session/account/package data, Clone identity, profile storage schema, fingerprint schema, status schema, or Binder authentication.
+- Do not convert a stale readback into APPLIED or NOT_TESTED claims into success.
+- Keep the existing per-Clone -> Global -> Safe Default precedence.
+- Do not modify `main`, merge PR #4, or change its open/Draft/unmerged status.
+
+## Acceptance criteria
+- After saving a changed effective Locale/Time Zone, the reloaded UI presents old evidence as STALE / NOT_TESTED and explains that an existing app process may continue with its earlier values.
+- No-record/unavailable states never claim the new setting is applied.
+- A fresh Application lifecycle readback is the only existing supported path that can record new process-scoped verification.
+- Existing instrumentation covers fingerprint invalidation and stale re-record rejection; no redundant replacement test is added.
+- The source contract protects both language versions and the existing status/lifecycle invariants.
+- GitHub readback confirms source, contract, Workflow and docs. Distinguish source checks from executed Python, Java, Gradle, CI, APK, emulator and physical-device validation.
+
+## Regression / rollback
+- UI copy only clarifies existing behavior. No session or app process is stopped.
+- If the message claims too much, revise copy rather than weakening status-store validation.
+- Roll back only UI copy, contract, workflow and Stage 9.01 docs if incorrect. Preserve Stage 8.99 provider locking and Stage 9.00 concurrency coverage.
+
+## Validation boundary at specification time
+- Feature branch HEAD: `5fafaaa16dfaaba9390e6d34999caac7e207b272`.
+- main SHA last recorded by prior stage: `891f34d6aef19843aa80f0b89826a1755345d958`.
+- PR #4: open, Draft, unmerged.
+- No tests, build, CI, APK, emulator or physical-device checks are claimed by this specification.
