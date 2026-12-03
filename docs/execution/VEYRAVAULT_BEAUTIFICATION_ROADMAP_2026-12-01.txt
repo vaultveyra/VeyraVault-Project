@@ -2103,3 +2103,6 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 
 
 - **2026-12-03 Stage 8.91 helper call-site assertion mismatch:** Run `47123448466` passed Stage 8.84 then failed at `single.index("CloneStore.requestCloneCleanup")`: durable intent is now centralized inside `requestExactCloneUninstall`, called by both single and batch queue paths. Stage 8.91 specification already establishes this design; an addendum now directs its test to assert both callers use the helper and the helper persists intent before Engine state query/uninstall. Existing launch, clear-data, provider-lock and instrumentation assertions remain.
+
+
+- **2026-12-03 Stage 8.96 rollback guard source-format mismatch:** Run `47123781828` passed Stage 8.95 and then failed because the test expected `CloneStore.requirePendingReservationForEngineOperation(appContext, reservation)` on one line. The production rollback guard is present and executes before exact Engine uninstall, but is formatted across two lines; its body verifies the exact unconsumed token and rejects committed Clone/tombstone/journal identities. The Stage 8.96 spec was amended first; approved fix changes only the assertion to whitespace-tolerant matching, retaining the ordering check and all reservation-ownership protections.
