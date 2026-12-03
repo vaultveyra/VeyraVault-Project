@@ -17,7 +17,8 @@ import java.util.concurrent.RejectedExecutionException;
 /**
  * Serialized asynchronous compatibility facade over the existing CloneStore.
  *
- * This class deliberately does not use Room and has no Engine or UI side effects.
+ * This class deliberately does not use Room or perform Engine install/uninstall operations.
+ * Cleanup resume performs a read-only exact Engine absence check before host-side cleanup.
  * Existing synchronous CloneStore callers are not serialized with this queue.
  */
 public final class AsyncCloneRepository implements AutoCloseable {
