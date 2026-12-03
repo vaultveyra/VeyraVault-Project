@@ -961,7 +961,10 @@ assert "searchCount.setContentDescription(fa" in search_controls
 assert "searchCount.setContentDescription((fa" in search_count_update
 assert '"نمایش " + visible + " از " + total + " فیلد"' in search_count_update
 assert '"Showing " + visible + " of " + total + " fields"' in search_count_update
-assert "searchEmpty.setText(fa ? \"فیلدی با این عبارت پیدا نشد.\" : \"No profile fields match this search.\");" in empty_state_setup
+assert "فیلدی با این عبارت و فیلتر انتخاب‌شده پیدا نشد. عبارت را پاک کنید یا «همه» را انتخاب کنید." in empty_state_setup
+assert "No fields match this search and category. Clear the query or select All." in empty_state_setup
+assert "وضعیت جست‌وجو: هیچ فیلدی با عبارت واردشده پیدا نشد" in empty_state_setup
+assert "Search status: no profile fields match the entered query" in empty_state_setup
 assert "searchEmpty.setTextColor(UiPalette.textPrimary(this));" in empty_state_setup
 assert "searchEmpty.setBackground(editorSurface(UiPalette.surfaceSecondary(this)));" in empty_state_setup
 assert "searchEmpty.setTextSize(13f);" in empty_state_setup
