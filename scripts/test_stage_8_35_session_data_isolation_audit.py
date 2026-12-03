@@ -65,7 +65,33 @@ remove_end = clone_store.index("\n    }", remove_start)
 remove_body = clone_store[remove_start:remove_end]
 assert "requireDefaultHostProcess(c)" in remove_body
 assert "readPendingReservationsStrict(c)" in remove_body
-assert "writeRegistryEntries(c, kept)" in remove_body
+assert "static synchronized boolean removeClone(Context c, String pkg, int userId)" in remove_body
+identity_match = remove_body.index(
+    "if (entry.packageName.equals(pkg) && entry.userId == userId) found = true;"
+)
+preserve_sibling = remove_body.index("else kept.add(entry);", identity_match)
+not_found_guard = remove_body.index("if (!found) return false;")
+pending_reservations = remove_body.index("readPendingReservationsStrict(c)")
+retired_read = remove_body.index("readRetiredIdentitiesStrict(c)")
+retire_exact_clone = remove_body.index("retired.add(identityKey(pkg, userId));")
+editor_start = remove_body.index("SharedPreferences.Editor editor = prefs(c).edit()")
+registry_write = remove_body.index(
+    ".putString(KEY_CLONES, serializeEntries(kept))", editor_start
+)
+retired_write = remove_body.index(
+    ".putString(KEY_RETIRED_IDENTITIES, serializeRetiredIdentities(retired))",
+    registry_write,
+)
+commit = remove_body.index("return editor.commit();", retired_write)
+assert (
+    identity_match < preserve_sibling < not_found_guard < pending_reservations
+    < retired_read < retire_exact_clone < editor_start < registry_write
+    < retired_write < commit
+), "Clone removal must isolate exact packageName + userId and atomically commit registry/tombstone"
+assert "writeRegistryEntries(c, kept)" not in remove_body
+assert "entry.packageName.equals(pkg) && entry.userId == userId" in remove_body
+assert "retired.add(identityKey(pkg, userId));" in remove_body
+assert "catch (Exception ignored)" in remove_body
 assert "legacyAllocatorRemainsPackageScopedUntilEngineInventoryPatch" in clone_id_instrumentation
 assert "legacyCandidateIsOnlyAReadOnlyPackageScopedHint" in clone_id_instrumentation
 assert "CloneStore.removeClone(context, packageName, 0)" not in clone_id_instrumentation
