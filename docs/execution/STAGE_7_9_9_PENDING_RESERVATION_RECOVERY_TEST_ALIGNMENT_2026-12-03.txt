@@ -1,0 +1,83 @@
+VEYRAVAULT — STAGE 7.9.9 PENDING RESERVATION RECOVERY TEST ALIGNMENT
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: f971c8d7d3a928ebbd98c1011facc960db00b143
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Observed CI: run #1912, ID 47202156077; step 96 PASS; step 97 failed.
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED EXACT-HEAD FAILURE
+The push-triggered CI run #1912 on feature HEAD f971c8d7d3a928ebbd98c1011facc960db00b143 passed:
+- Step 95: AddApp and Dashboard async persistence contract.
+- Step 96: Atomic clone ID reservation source contract.
+Step 97, scripts/test_pending_reservation_recovery_contract.py, failed at line 62:
+  ValueError: substring not found
+The failing test searches for the obsolete call marker:
+  repository.releaseReservationAfterEngineAbsence(reservation, true
+The current Activity uses the queue-bound method:
+  repository.releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true
+The failure is a stale source-contract marker; the production flow performs a stricter same-queue check and release.
+
+2. CURRENT SOURCE BEHAVIOR READBACK
+- PendingReservationsActivity.confirmAndRelease(...) schedules one EngineOperationQueue.execute(...) task.
+- Within that same serialized task it freshly calls Engine.getCloneInstallState(packageName, userId).
+- If the latest state is anything except ABSENT, the reservation is retained and the task returns.
+- Only after the ABSENT check does it call releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true), before the FIFO task ends.
+- AsyncCloneRepository.releaseReservationAfterEngineAbsenceOnEngineQueue(...) rejects a null reservation, rejects engineAbsenceConfirmed=false, and delegates to CloneStore.releaseReservationAfterEngineAbsence(appContext, reservation, true).
+- Existing Engine tri-state mapping keeps null/unreadable states as UNKNOWN; the diagnostics screen remains read-only except the explicitly confirmed manual release operation.
+Source blob evidence at baseline:
+- PendingReservationsActivity.java: dcd37ea5599ac22979d50c810e84d82013ac5321
+- AsyncCloneRepository.java: df74f6197632229ec0d02db3f051e5785244faf0
+- EngineOperationQueue.java: fe857bcf2e34c4ab64247e9fda826198709b3eb0
+- Engine.java: 045c19f5816edac24166e35f52f412dd8bfead21
+- test_pending_reservation_recovery_contract.py: 27ca911e2ab784bd19cc25b884343c86107d84fb
+
+3. PURPOSE
+Align the test to the exact serialized release method without weakening the fail-closed, user-confirmed, non-destructive reservation lifecycle.
+
+4. STRICT SCOPE
+Only modify:
+- scripts/test_pending_reservation_recovery_contract.py
+- this execution specification
+No Java/Kotlin production source, Android manifest, workflow ordering, dependencies, Engine methods, CloneStore, reservation journal, Clone data, preferences, Engine state, AccountManager data, app-private data, accounts, credentials, tokens, cookies, sessions, media, or runtime settings may be modified.
+No real Clone IDs or real Clone/account/session data may be read or changed by tests. Keep all checks source-only.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+5. REQUIRED TEST ALIGNMENT
+- Preserve the Engine INSTALLED / ABSENT / UNKNOWN tri-state assertions.
+- Preserve read-only diagnostics checks and all forbidden destructive-operation checks.
+- Preserve explicit positive-button confirmation and the fresh Engine state query.
+- Require the release flow to execute inside EngineOperationQueue.execute(...).
+- Require ordering within confirmAndRelease:
+  queue task submission → fresh Engine.getCloneInstallState(...) → reject/retain when latest != ABSENT → releaseReservationAfterEngineAbsenceOnEngineQueue(...).
+- Replace only the obsolete repository.releaseReservationAfterEngineAbsence(...) call marker with the actual ...OnEngineQueue(...) method marker.
+- Add a method-scoped assertion for AsyncCloneRepository.releaseReservationAfterEngineAbsenceOnEngineQueue(...): reject null reservation, reject false absence confirmation, and delegate to CloneStore.releaseReservationAfterEngineAbsence(appContext, reservation, true).
+- Keep Settings reachability, manifest exported=false and existing instrumentation names unchanged.
+- No automatic release, repair, uninstall, clear-data, Engine mutation, or notification badge wiring is introduced.
+
+6. ACCEPTANCE CRITERIA
+- The focused Python script is syntactically valid and passes source-contract execution.
+- The test protects same-FIFO-task query/release ordering and only allows exact-token release after fresh ABSENT confirmation.
+- Both test and production method names are compared against fetched source, not guessed.
+- No production source blob changes.
+- The updated test is fetched back from GitHub and all new assertions are verified.
+- Push-triggered CI on the new exact branch HEAD reports step 97 PASS. Do not count run #1912's other steps or prior SHA as full validation.
+- Investigate any next CI failure from its exact log without unrelated edits.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main HEAD remains unchanged.
+
+7. VERIFICATION AND ROLLBACK
+Commit this specification first and fetch/read it back before editing the test.
+After implementation, fetch the exact test back and record commit/blob evidence.
+If the new assertion fails to reflect current source, revert only the test file to its pre-change blob; never weaken production guards.
+Report source-contract, CI, build, emulator, instrumentation and physical-device validation separately.
+
+8. EXECUTION STATE
+SPEC_RECORDED: pending commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+FOCUSED_TEST: NOT_RUN.
+CI_EXACT_HEAD: NOT_RUN.
+PRODUCTION_SOURCE_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after commit.
