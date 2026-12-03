@@ -573,6 +573,22 @@ public class CloneStore {
         return prefs(c).edit().putString(KEY_CLEANUP_JOURNAL, serializeCleanupJournal(journal)).commit();
     }
 
+    /**
+     * Recovers only the non-destructive final journal transition after process death.
+     * Earlier stages require a fresh Engine absence/data-root proof and are never replayed here.
+     */
+    public static synchronized int recoverRetiredCloneCleanupCompletions(Context c) throws Exception {
+        requireDefaultHostProcess(c);
+        Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
+        int completed = 0;
+        for (CleanupJournalEntry entry : new ArrayList<CleanupJournalEntry>(journal.values())) {
+            if (entry.getStage() != CleanupStage.REGISTRY_RETIRED) continue;
+            // completeCloneCleanup independently rechecks exact registry absence and tombstone.
+            if (completeCloneCleanup(c, entry.getPackageName(), entry.getUserId())) completed++;
+        }
+        return completed;
+    }
+
     static synchronized List<CloneReservation> readPendingReservationsStrict(Context c) throws Exception {
         List<CloneEntry> clones = readAllStrict(c);
         List<CloneReservation> reservations = readReservationsStrict(c);
