@@ -2246,3 +2246,27 @@ Push run #1870 (run ID 47189796046) on feature HEAD 728eedf7840ac61e82a85a5fe130
 - The subsequent workflow proceeds past step 79 to Workspace preparation and the Stage 9.05 read-only notification contract.
 - No notification counter is integrated into Spaces.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Settings detail visual contract: Global Settings row is nested in its collapsible section
+
+### Observed exact-head failure
+Push run #1872 (run ID 47190076890) on feature HEAD 87b6b1dc436dbbf15b80ad4a31fdaaf8d687909a passed the Spaces cards contract (step 70), Clone Options bottom-sheet contract (step 71), Permissions read-only contract and localized Spaces saved-location checks. It then failed at step 79 in scripts/test_settings_detail_visual_system_contract.py on the assertion requiring `addRow(root, ...ic_vv_settings_global...)`.
+
+### Current production behavior
+- SettingsHubActivity builds the Environment Profiles section through `addCollapsibleSection(..., section -> { ... })`.
+- Its Global App Settings row is intentionally attached to that section's child container using `addRow(section, ...ic_vv_settings_global...)`, not directly to the page root.
+- The row is still the featured Global Settings route to ProfileDocumentEditorActivity, with its existing visual priority and click behavior.
+- This is correct nested-layout ownership, not a missing Settings row or navigation defect.
+
+### Bounded test correction
+- Change only the source-contract expectation from `addRow(root, ...ic_vv_settings_global...)` to `addRow(section, ...ic_vv_settings_global...)`.
+- Preserve the exact featured Global Settings row, ProfileDocumentEditorActivity destination and featured=true argument.
+- Keep all disclosure, ripple/background, focus, accessibility, navigation, Clone/Global profile, backup placeholder and all other Settings/detail assertions unchanged.
+- Do not change SettingsHubActivity, Settings navigation, layout hierarchy, Clone settings, Global profile values or any runtime behavior.
+
+### Acceptance
+- The focused Settings/detail visual source contract passes against the exact feature-branch sources.
+- The workflow proceeds beyond step 79 to Workspace preparation and the Stage 9.05 read-only notification contract.
+- No notification counter is integrated into Spaces.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
