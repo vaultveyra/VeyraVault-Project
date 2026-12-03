@@ -1471,6 +1471,35 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
 
+    @Test public void operationalGuardRejectsOnlyExactCloneAfterCleanupIntent() throws Exception {
+        String targetPackage = "com.example.stopguard";
+        int targetUser = 51;
+        String samePackageSibling = targetPackage;
+        int siblingUser = targetUser + 1;
+        String sameUserNeighbor = "com.example.stopguard.neighbor";
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, targetUser));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(samePackageSibling, siblingUser));
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(sameUserNeighbor, targetUser));
+
+        CloneStore.requestCloneCleanup(context, targetPackage, targetUser);
+
+        try {
+            CloneStore.requireCloneOperational(context, targetPackage, targetUser);
+            fail("The exact Clone must be blocked as soon as cleanup is journaled");
+        } catch (IllegalStateException expected) {
+            assertNotNull(expected);
+        }
+
+        // Exact identity isolation: neither same-package/different-user nor
+        // different-package/same-user siblings are implicitly retired.
+        CloneStore.requireCloneOperational(context, samePackageSibling, siblingUser);
+        CloneStore.requireCloneOperational(context, sameUserNeighbor, targetUser);
+        assertEquals(CloneStore.CleanupStage.REQUESTED,
+                CloneStore.getCloneCleanup(context, targetPackage, targetUser).getStage());
+        assertNotNull(CloneStore.getClone(context, samePackageSibling, siblingUser));
+        assertNotNull(CloneStore.getClone(context, sameUserNeighbor, targetUser));
+    }
+
     @Test public void cleanupResumeRequiresIndependentEngineAbsenceProofOutsideCloneStoreLock()
             throws Exception {
         String packageName = "com.example.engineproof";
