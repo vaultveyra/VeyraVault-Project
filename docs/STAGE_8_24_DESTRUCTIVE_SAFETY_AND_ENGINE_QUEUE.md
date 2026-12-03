@@ -137,3 +137,32 @@ Push CI run 47160211981 passed the location persistence and manual coordinate co
 - Run the destructive confirmation contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — uninstall confirmation contract follows exact journal helper
+
+### Observed failure
+After the destructive identity-label assertions were corrected, Push CI run 47160532540 advanced to the next assertion in scripts/test_destructive_clone_confirmation_clarity_contract.py and failed with "uninstall Engine call changed".
+
+### Current source behavior
+- confirmUninstallClone is a confirmation boundary; its positive action delegates to executeCloneUninstall(item).
+- executeCloneUninstall submits to EngineOperationQueue, invokes requestExactCloneUninstall(item), rejects null/error/UNKNOWN/FAILED outcomes, and only accepted UNINSTALLED/ALREADY_ABSENT outcomes continue to AsyncCloneRepository.resumeCloneCleanup(item.packageName, item.userId).
+- requestExactCloneUninstall persists the exact CloneStore cleanup intent before reading Engine.getCloneInstallState for the same packageName + userId. UNKNOWN returns without uninstall; ABSENT is treated idempotently; otherwise Engine.uninstallClone is invoked for that exact identity.
+- resumeCloneCleanup independently rechecks Engine absence and managed data-root absence outside CloneStore.class before exact profile/readback cleanup and final retirement. MainActivity no longer calls Engine.isCloneConfirmedAbsent or the deprecated repository.removeClone path directly.
+- The test's direct Engine/legacy repository assertions inside the old confirmation-method slice no longer describe the current durable journal path.
+
+### Bounded test-contract correction
+- Keep the confirmation warning, exact target identity labels, explicit Cancel/Confirm buttons, and batch target list assertions.
+- Assert confirmUninstallClone delegates to executeCloneUninstall(item).
+- Assert executeCloneUninstall serializes requestExactCloneUninstall(item) through EngineOperationQueue, keeps UNKNOWN/FAILED/error outcomes fail-closed, and routes only accepted outcomes to resumeCloneCleanup for the exact item package/user.
+- Assert requestExactCloneUninstall persists exact cleanup intent before Engine state lookup, rejects UNKNOWN without uninstall, treats ABSENT idempotently, and otherwise dispatches only Engine.uninstallClone(item.packageName, item.userId).
+- Assert single and batch paths invoke the same helper only from EngineOperationQueue submissions; retain sequential selected-entry handling and exact identity.
+- Assert MainActivity does not call Engine.isCloneConfirmedAbsent or repository.removeClone directly; Stage 8.94 remains responsible for the independent verifier and cleanup ordering checks.
+- Do not move Engine calls back into dialog methods, bypass the journal, or change production confirmation/uninstall behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_destructive_clone_confirmation_clarity_contract.py.
+- Read back the contract and confirm confirmation warnings, single/batch queue helper, exact cleanup intent, UNKNOWN/ABSENT handling, independent cleanup resume, and batch selection/order remain protected.
+- Run the destructive confirmation contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
