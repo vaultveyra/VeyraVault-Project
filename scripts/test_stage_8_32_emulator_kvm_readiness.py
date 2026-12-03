@@ -6,11 +6,15 @@ ROOT = Path(__file__).resolve().parents[1]
 workflow = (ROOT / ".github/workflows/build-and-audit.yml").read_text(encoding="utf-8")
 doc = ROOT / "docs/STAGE_8_32_EMULATOR_KVM_READINESS.md"
 
-# Feature branch commits are validated by the PR event; main pushes retain their own build.
-assert 'push:\n    branches: [ "main" ]' in workflow
+# Temporary Draft-PR validation path: allow exactly main and the designated feature branch.
+assert 'push:\n    branches: [ "main", "feat/veyra-vault-product-foundation" ]' in workflow
 assert 'pull_request:\n    branches: [ "main" ]' in workflow
 trigger_section = workflow.split("on:", 1)[1].split("permissions:", 1)[0]
-assert '"feat/veyra-vault-product-foundation"' not in trigger_section
+assert trigger_section.count("branches:") == 2
+assert trigger_section.count('"main"') == 2
+assert trigger_section.count('"feat/veyra-vault-product-foundation"') == 1
+# Feature-branch push runs the unsigned build only; signing remains manual or main-push only.
+assert "if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')" in workflow
 
 kvm_step = workflow.find("- name: Enable KVM for Android Emulator")
 api34_step = workflow.find("- name: Run Room Android instrumentation tests")
