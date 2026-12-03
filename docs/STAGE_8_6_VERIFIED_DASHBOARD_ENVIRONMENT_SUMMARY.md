@@ -24,3 +24,31 @@
 - Existing Dashboard clock/device-info contract remains enabled.
 - CI Android Instrumentation and release build/audit are required before declaring this stage CI-verified.
 - Physical-device checks remain required for display accuracy and network transport behavior.
+
+
+## 2026-12-03 — host network refresh lifecycle contract
+
+### Observed failure
+Push CI run 47178604256 passed the Spaces cards and Clone Options visual contracts, then scripts/test_dashboard_verified_environment_summary.py failed because it expected loadHostNetworkSummary(hostNetworkSummary, fa) inside onCreate.
+
+### Current source behavior
+- onCreate constructs and assigns hostNetworkSummary after the Dashboard view hierarchy is built.
+- onResume checks that hostNetworkSummary is non-null and then calls loadHostNetworkSummary(hostNetworkSummary, LocaleHelper.isPersian(this)).
+- loadHostNetworkSummary performs the host ConnectivityManager observation on the dedicated dashboardNetworkExecutor, then posts its result to the UI only if the Activity/view still exists and the generation token is current.
+- onPause/onDestroy lifecycle cancellation and generation invalidation prevent stale results from being applied.
+- The host network worker is deliberately separate from EngineOperationQueue because it performs Android host-network observation only; Engine-backed diagnostics use the shared EngineOperationQueue in refreshReadOnlyPlatformStatus.
+- This is a lifecycle placement change, not loss of the host-network summary.
+
+### Bounded test-contract correction
+- Assert that onCreate initializes hostNetworkSummary and does not directly invoke loadHostNetworkSummary or describeHostNetwork.
+- Extract onResume and assert it calls loadHostNetworkSummary(hostNetworkSummary, LocaleHelper.isPersian(this)) only after hostNetworkSummary != null.
+- Keep the existing asynchronous loader, WeakReference, generation guard, executor shutdown/rejection, and observed ConnectivityManager source assertions.
+- Keep the explicit host-only/VPN disclaimer, no-public-IP fabrication, metadata-only Global profile disclosure, exact last-launch Clone identity validation, supported-field resolver precedence, and no data mutation assertions.
+- Do not move network observation back into onCreate or into EngineOperationQueue, and do not change Dashboard production lifecycle behavior.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_dashboard_verified_environment_summary.py.
+- Read back the contract and confirm host-network refresh is tested at onResume while view construction stays non-blocking.
+- Run the Stage 8.6 Dashboard source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
