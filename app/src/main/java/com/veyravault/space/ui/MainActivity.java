@@ -1587,9 +1587,14 @@ public class MainActivity extends BaseActivity {
                                 repository.resumeCloneCleanup(item.packageName, item.userId, result -> {
                                     if (isFinishing() || isDestroyed()) return;
                                     if (!result.isSuccess()) {
+                                        boolean engineUnconfirmed = result.getFailure()
+                                                == AsyncCloneRepository.Failure.ENGINE_STATE_UNCONFIRMED;
                                         Toast.makeText(MainActivity.this,
-                                                fa ? "نبودن برنامه در موتور تأیید شد، اما پاک‌سازی تنظیمات اختصاصی یا حذف رکورد فضا کامل نشد؛ رکورد فضا برای جلوگیری از تخصیص دوباره شناسه حفظ شده است."
-                                                   : "The Engine confirms the app is absent, but Clone profile/readback cleanup or registry removal is incomplete; the Space record was retained to prevent ID reuse.",
+                                                engineUnconfirmed
+                                                        ? (fa ? "وضعیت Engine و نبودن همهٔ مسیرهای داده دوباره تأیید نشد؛ رکورد کلون و شناسه حفظ شده‌اند. پس از بررسی وضعیت، حذف را دوباره امتحان کنید."
+                                                              : "Engine absence and all managed data paths could not be re-confirmed; the Clone record and ID remain reserved. Inspect the state, then retry uninstall.")
+                                                        : (fa ? "پاک‌سازی تنظیمات اختصاصی یا ثبت نهایی حذف کامل نشد؛ رکورد کلون برای جلوگیری از تخصیص دوباره شناسه حفظ شده است."
+                                                              : "Clone profile/readback cleanup or final retirement is incomplete; the Clone record remains reserved to prevent ID reuse."),
                                                 Toast.LENGTH_LONG).show();
                                     }
                                     refreshSpaces();
