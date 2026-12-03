@@ -164,3 +164,23 @@ Push CI run 47165084316 reached the updated MainActivity Clone mutation contract
 
 ### Acceptance
 The source contract proves the confirmation boundary is UI-only while execution is separately queued. Rename/profile commit-aware updates, resource-backed Duplicate and exact single/batch cleanup journal behavior remain covered. PR #4 remains open and Draft; main unchanged.
+
+
+## 2026-12-03 — batch selection dialog source boundary
+
+### Observed follow-up failure
+After the single-uninstall dialog/execution method slices were separated, Push CI run 47165642177 advanced to the batch mutation assertions and raised ValueError because the contract still tried to end showBatchUninstallDialog at a removed private Drawable loadAppIcon declaration.
+
+### Current source structure
+- showBatchUninstallDialog is the selection/confirmation boundary. It loads Clone rows through the repository, builds the selected labels, and its positive action calls confirmBatchUninstall.
+- runBatchUninstall is a separate method immediately after the selection/confirmation method and owns sequential Engine queue/helper/resume work.
+- requestExactCloneUninstall and the remaining Clone action methods follow the batch runner. MainActivity no longer owns the old loadAppIcon method because icon loading was delegated to AppIconLoader.
+
+### Bounded test correction
+- End the showBatchUninstallDialog source slice at the declaration of private void runBatchUninstall(, not at the removed loadAppIcon helper.
+- Keep the separate runBatchUninstall slice ending at requestExactCloneUninstall and preserve all current selected-only, queue/helper/resume ordering assertions.
+- Keep the resource-backed Duplicate selector and its transaction coordinator assertions unchanged.
+- Do not restore loadAppIcon or modify production MainActivity/AppIconLoader.
+
+### Acceptance
+The mutation contract independently verifies the batch selection dialog and the sequential batch runner using actual current method boundaries. PR #4 remains open and Draft; main unchanged.
