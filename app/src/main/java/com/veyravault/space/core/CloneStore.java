@@ -448,6 +448,41 @@ public class CloneStore {
         return readCleanupJournalStrict(c).get(identityKey(packageName, userId));
     }
 
+    /**
+     * Returns only in-progress cleanup stages after validating every journal entry against
+     * the exact registry row and retirement tombstone. Contradictions fail closed.
+     */
+    static synchronized Map<String, CleanupStage> readActiveCloneCleanupStagesStrict(Context c)
+            throws Exception {
+        requireDefaultHostProcess(c);
+        List<CloneEntry> clones = readAllStrict(c);
+        Set<String> retired = readRetiredIdentitiesStrict(c);
+        Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(c);
+        Map<String, CleanupStage> active = new LinkedHashMap<String, CleanupStage>();
+        for (Map.Entry<String, CleanupJournalEntry> item : journal.entrySet()) {
+            CleanupJournalEntry entry = item.getValue();
+            String identity = identityKey(entry.packageName, entry.userId);
+            if (!identity.equals(item.getKey()))
+                throw new IllegalStateException("Cleanup journal key does not match its exact identity");
+            boolean found = false;
+            for (CloneEntry clone : clones) {
+                if (entry.packageName.equals(clone.packageName) && entry.userId == clone.userId) {
+                    found = true;
+                    break;
+                }
+            }
+            boolean isRetired = retired.contains(identity);
+            if (entry.stage.ordinal() < CleanupStage.REGISTRY_RETIRED.ordinal()) {
+                if (!found || isRetired)
+                    throw new IllegalStateException("In-progress cleanup journal conflicts with exact registry/tombstone state");
+                active.put(identity, entry.stage);
+            } else if (found || !isRetired) {
+                throw new IllegalStateException("Retired cleanup journal conflicts with exact registry/tombstone state");
+            }
+        }
+        return java.util.Collections.unmodifiableMap(active);
+    }
+
     /** Rejects new Engine mutations once exact Clone cleanup has been requested. */
     public static synchronized void requireCloneOperational(
             Context c, String packageName, int userId) throws Exception {
