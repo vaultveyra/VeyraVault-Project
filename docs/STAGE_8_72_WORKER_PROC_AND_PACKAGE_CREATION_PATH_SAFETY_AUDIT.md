@@ -68,3 +68,27 @@ No upstream Engine source or pin was modified. Only VeyraVault's build-time prep
 PR #4 remains open and Draft; `main` remains unchanged.
 
 Status: `WORKER_PROC_WRITE_AND_DELETE_PATHS_GUARDED_IN_PREPARATION`; `CREATE_PACKAGE_SHARED_APK_CLEANUP_GUARDED`; `RECURSIVE_DELETE_INVENTORY_EXPANDED`; `USER_ROOT_AND_SETTINGS_RECOVERY_CLEANUP_DEFERRED_FOR_SEPARATE_STATEFUL_AUDIT`; `TESTS_ADDED_NOT_RUN`.
+
+
+## 2026-12-03 — Worker proc-creation fixture completeness correction
+
+### Observed CI failure
+Actions run `47118184140` passed Stage 8.25 (4/4 tests) and then failed two Stage 8.48 cases:
+- `test_proc_cleanup_validates_root_and_ancestors_before_recursive_delete`
+- `test_proc_cleanup_patch_is_idempotent`
+
+Both stop at `prepare.harden_worker_proc_directory_cleanup()` with `RuntimeError: Pinned Worker proc creation method changed; refusing partial patch`.
+
+### Source comparison
+The immutable Engine source `ALEX5402/NewBlackbox` at `89b59836c66f173756a4ae258cf379a957649820` contains exactly one `createProc(ProcessRecord)` method with the expected `File cmdline`, `FileUtils.writeToFile`, and `IOException` catch. The synthetic `FIXTURE` in `scripts/test_stage_8_48_worker_process_map_cleanup.py` already contains the matching `removeProc` and `systemReady` fragments but omitted `createProc` and its `java.io.IOException` import. The helper correctly rejects the incomplete fixture before applying a partial patch.
+
+### Bounded correction approved
+- Add `import java.io.IOException;` and the exact pinned `createProc(ProcessRecord)` method to the synthetic fixture only.
+- Add a dedicated source-fixture assertion that the expected import and method anchor occur exactly once.
+- Do not change `prepare_workspace.py`, Worker cleanup implementation, pinned Engine files, process identity semantics or user Clone data.
+
+### Acceptance
+- Stage 8.48 fixture suite passes all 10 tests.
+- Existing process-map composite-key, process identity, safe proc-root, ancestor/symlink and fail-closed tests remain intact.
+- Workflow proceeds to the Stage 9.05 read-only notification audit; its result is reported separately.
+- PR #4 remains open and Draft; `main` and upstream Engine remain unchanged.
