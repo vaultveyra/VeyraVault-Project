@@ -119,7 +119,7 @@ assert "CloneStore.requireCloneOperational" not in gms_body
 release_start = pending.index("private void confirmAndRelease(")
 release_body = pending[release_start:pending.index("\n    }", release_start) + 6]
 assert "EngineOperationQueue.execute(" in release_body
-assert "repository.releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true)" in release_body
+assert re.search(r"repository\\.releaseReservationAfterEngineAbsenceOnEngineQueue\\s*\\(\\s*reservation\\s*,\\s*true\\s*\\)", release_body)
 release_method = repository[repository.index("public boolean releaseReservationAfterEngineAbsenceOnEngineQueue("):]
 assert "CloneStore.releaseReservationAfterEngineAbsence(appContext, reservation, true)" in release_method
 
