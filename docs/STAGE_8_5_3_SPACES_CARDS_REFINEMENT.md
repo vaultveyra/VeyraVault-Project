@@ -82,3 +82,25 @@ Push CI run 47175452564 passed the Premium Spaces design contract after the vect
 - Run the Spaces cards source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Spaces Clone label font-size contract consistency
+
+### Observed contract inconsistency
+After the malformed Python string assertion is corrected, scripts/test_spaces_cards_ui_contract.py still contains two conflicting expectations for the same Clone name TextView:
+- The scoped name-label block expects nameTv.setTextSize(12f).
+- A later assertion in the same buildCloneCell method requires nameTv.setTextSize(13f) and explicitly rejects 12f.
+- Current MainActivity.buildCloneCell source sets the Clone name label to 13f, with two-line truncation, END ellipsizing and 2dp line spacing.
+
+### Bounded test-contract correction
+- Change only the stale 12f marker in the scoped name_label marker tuple to 13f.
+- Retain the later whole-cell assertion requiring 13f and rejecting 12f.
+- Keep the remaining label properties (item.displayName, semantic text color, line spacing, max lines, ellipsize and gravity) unchanged.
+- Do not change MainActivity, lower the production label size, or weaken accessibility/truncation assertions.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_spaces_cards_ui_contract.py.
+- Read back the source contract and confirm all label-size checks consistently require 13f and no longer require 12f.
+- Run the Spaces cards source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
