@@ -13,6 +13,8 @@
     <string name="set_location">تنظیم موقعیت</string>
     <string name="set_mock_location">ثبت موقعیت مجازی (Set mock location)</string>
     <string name="no_location_set">بدون موقعیت مجازی</string>
+    <string name="clone_saved_location">موقعیت ذخیره‌شده: %1$s</string>
+    <string name="clone_saved_device_identity">هویت دستگاه ذخیره‌شده: %1$s</string>
     <string name="configuration">تنظیمات کلون</string>
     <string name="add_to_home">افزودن به صفحه اصلی</string>
     <string name="rename">تغییر نام</string>
