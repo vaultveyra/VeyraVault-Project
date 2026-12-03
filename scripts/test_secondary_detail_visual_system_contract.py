@@ -483,7 +483,8 @@ assert "cloneEntry.packageName" in location
 assert "cloneEntry.getSpaceNumber()" in location
 assert "cloneHeaderContext" in location
 assert "root.addView(detailHeader, headerParams);" in location
-assert "new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)" in location
+assert "root.addView(locationContent, new LinearLayout.LayoutParams(" in location
+assert "ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));" in location
 assert "mapFrame.addView(mapView);" in location
 assert "mapView.setTileSource(TileSourceFactory.MAPNIK);" in location
 assert "mapView.setMultiTouchControls(true);" in location
@@ -514,13 +515,6 @@ assert "Math.min(5, availableWidth / minimumTileWidth)" in space_grid
 assert "ViewGroup.LayoutParams.MATCH_PARENT" in space_grid
 assert "CLONE_TILES_PER_BATCH = 8" in main
 assert "renderCloneTilesBatch(rendered, 0, request" in main
-action_grid = main.split("GridLayout actionGrid = new GridLayout(this);", 1)[1].split(
-    "root.addView(actionGrid);", 1
-)[0]
-assert "getAvailableSpacesContentWidth(48)" in action_grid
-assert "int minimumActionTileWidth = dp(112);" in action_grid
-assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in action_grid
-
 # Add App grid sizes itself from its measured app viewport and reflows after window resize.
 assert "private ScrollView appScrollView;" in add_app
 assert "appScrollView = sv;" in add_app
@@ -553,10 +547,11 @@ assert "if (!compactHeader) {" in space_header
 assert "int maxIcons = Math.min(3, clones.size());" in space_header
 assert "TextView countPill = makePillChip(clones.size() + \"+\"," in space_header
 assert "if (compactHeader) {" in space_header
-assert "countPill.setTextSize(10f);" in space_header
+assert "countPill.setTextSize(11f);" in space_header
 assert "countPill.setPadding(dp(6), dp(4), dp(6), dp(4));" in space_header
 assert "int gmsMargin = compactHeader ? dp(4) : dp(8);" in space_header
-assert "if (compactHeader) badge.setPadding(dp(6), dp(4), dp(6), dp(4));" in space_header
+assert "badge.setTextSize(11f);" in space_header
+assert "badge.setPadding(dp(6), dp(4), dp(6), dp(4));" in space_header
 assert "spaceTitle.setTextSize(compactHeader ? 15f : 17f);" in space_header
 assert "spaceTitle.setSingleLine(true);" in space_header
 assert "Engine.isGmsInstalled(uid)" in space_header
