@@ -1916,6 +1916,20 @@ public class AsyncCloneRepositoryInstrumentationTest {
         TestCloneStoreFixtures.seedClone(context, cloneEntry("com.example.neighbor", targetUser));
         CloneStore.requestCloneCleanup(context, targetPackage, targetUser);
 
+        int completedUser = targetUser + 2;
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(targetPackage, completedUser));
+        CloneStore.requestCloneCleanup(context, targetPackage, completedUser);
+        assertTrue(CloneStore.advanceCloneCleanup(context, targetPackage, completedUser,
+                CloneStore.CleanupStage.REQUESTED, CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, targetPackage, completedUser,
+                CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED, CloneStore.CleanupStage.TYPED_PROFILE_REMOVED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, targetPackage, completedUser,
+                CloneStore.CleanupStage.TYPED_PROFILE_REMOVED, CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, targetPackage, completedUser,
+                CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED, CloneStore.CleanupStage.RUNTIME_STATUS_REMOVED));
+        assertTrue(CloneStore.finalizeCloneCleanup(context, targetPackage, completedUser));
+        assertTrue(CloneStore.completeCloneCleanup(context, targetPackage, completedUser));
+
         AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         try {
             AsyncCloneRepository.Result<Map<String, CloneStore.CleanupStage>> result =
@@ -1926,6 +1940,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
                     result.getValue().get(targetPackage + "#" + targetUser));
             assertFalse(result.getValue().containsKey(targetPackage + "#" + (targetUser + 1)));
             assertFalse(result.getValue().containsKey("com.example.neighbor#" + targetUser));
+            assertFalse("Completed journal entries are not pending UI state",
+                    result.getValue().containsKey(targetPackage + "#" + completedUser));
         } finally {
             repository.close();
         }
