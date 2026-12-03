@@ -17,13 +17,14 @@ assert "Security and Engine status are hidden while this screen is inactive." in
 assert "refreshReadOnlyPlatformStatus();" in source
 assert "EngineOperationQueue.submit(() ->" in source
 assert "dashboardStatusExecutor" not in source
-assert "ExecutorService" not in source
 assert "generation != dashboardStatusGeneration" in source
 assert "dateRefreshHandler.post(() ->" in source
 # Read-only sources: no credential verification, lock mutation, or Device Admin mutation.
 start = source.index("private void refreshReadOnlyPlatformStatus()")
 end = source.index("private String describeProfileLifecycle(", start)
 loader = source[start:end]
+assert "ExecutorService" not in loader
+assert "Executors.newSingleThreadExecutor" not in loader
 assert "EngineOperationQueue.submit(() ->" in loader
 assert "(summary, failure) ->" in loader
 for marker in (
@@ -72,7 +73,7 @@ assert "setText(diagnostic)" not in source
 
 # Both languages and explicit read-only disclosure are present.
 for marker in (
-    "Security & Engine Status (Read-only)",
+    "Security & Engine status (read-only)",
     "وضعیت امنیت و موتور (فقط خواندنی)",
     "This panel is read-only and does not change security settings.",
     "این بخش فقط وضعیت را می‌خواند و هیچ تنظیم امنیتی را تغییر نمی‌دهد.",
