@@ -2085,3 +2085,6 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 
 
 - **2026-12-03 profile value hierarchy assertion mismatch:** Run `47121060258` passed the revised helper-ownership checks, then stopped at old direct padding expectation `effectiveText.setPadding(0, dp(8), 0, dp(4))`. The current value-panel helper owns `dp(12), dp(10), dp(12), dp(10)` and both effective/configured rows use it; typography and semantic colors remain unchanged. The field-value hierarchy spec was amended first. Approved update replaces old direct padding expectations and generic-helper loop with exact value-panel helper calls and shared padding assertion. Production UI unchanged.
+
+
+- **2026-12-03 duplicate profile search empty-state assertion:** Run `47121439519` passed Stage 8.25, 8.48, 8.32 and the preceding profile editor checks, then failed at line 964 because a second assertion still expected the old generic `No profile fields match this search.` copy. Current source displays the Stage 8.83-approved bilingual query+category guidance and retains separate localized accessibility text. The search-filter spec was updated first; approved correction replaces only this second stale exact-copy assertion. Search behavior, visibility and lazy rendering remain unchanged.
