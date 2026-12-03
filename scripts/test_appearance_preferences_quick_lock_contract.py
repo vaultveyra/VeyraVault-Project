@@ -91,7 +91,20 @@ assert "content.setImportantForAccessibility" in settings
 assert "chevron.setRotation(fa" in settings
 assert "ic_vv_nav_chevron_right" in settings
 assert "addFutureBackupSection(section, fa)" in settings
-assert "bg_settings_wave" in settings
+# Settings header backdrop is currently built from the semantic Day/Night palette.
+header_backdrop_start = settings.index("private android.graphics.drawable.Drawable headerBackdrop()")
+header_backdrop_end = settings.index("private android.graphics.drawable.Drawable rowSurface(", header_backdrop_start)
+header_backdrop = settings[header_backdrop_start:header_backdrop_end]
+for marker in (
+    "android.graphics.drawable.GradientDrawable.Orientation.BL_TR",
+    "UiPalette.accentSurface(this)",
+    "UiPalette.surface(this)",
+    "UiPalette.surfaceSecondary(this)",
+    "backdrop.setCornerRadius(dp(22));",
+    "backdrop.setStroke(dp(1), UiPalette.border(this));",
+):
+    assert marker in header_backdrop, f"Missing semantic Settings header backdrop marker: {marker}"
+assert "header.setBackground(headerBackdrop());" in settings
 assert "createLanguageAction(fa)" in settings
 assert "createQuickLockControl(fa)" in settings
 assert "ic_veyra_shield_mark" in settings
