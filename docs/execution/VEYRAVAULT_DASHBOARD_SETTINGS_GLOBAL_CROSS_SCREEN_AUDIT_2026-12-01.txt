@@ -175,3 +175,29 @@ Verification
 - Run the Settings/detail visual system contract in CI.
 - No Clone, account, credential, session, network or Engine runtime state is accessed or changed.
 - PR #4 remains open, Draft, and unmerged; main remains unchanged.
+
+
+
+2026-12-03 FOLLOW-UP — read-only Permissions rows are informational cards
+
+Observed CI result
+- Push run #1866 passed Settings Hub, Global Environment, Security Settings, About, and launcher source-role checks.
+- It then failed because the shared style-role tuple expected row.setButtonTintList(veyraSelectionTint()) in PermissionsActivity.
+
+Current source behavior and existing safety contract
+- PermissionsActivity renders each Android permission observation as a non-clickable informational card row, with its descriptive label and a semantic state chip.
+- The same test explicitly prohibits CheckBox rows, disabled checkbox styling, row.setChecked(...), and row.setButtonTintList(veyraSelectionTint()) to avoid implying a disabled control.
+- The row is explicitly non-interactive; the state chip uses stylePermissionStateChip for the host Android grant or exact-Clone saved-metadata state.
+- Therefore, the separate tuple entry demanding row.setButtonTintList is contradictory to the stronger read-only presentation contract and does not describe the current intended UI.
+
+Bounded test correction
+- Remove only the tuple entry (permissions, "row.setButtonTintList(veyraSelectionTint());").
+- Keep the explicit semantic state-chip tint assertions and all read-only row/accessibility assertions.
+- Keep the forbidden-presentation checks that reject CheckBox, disabled controls, setChecked and setButtonTintList on permission rows.
+- Do not change PermissionsActivity or make permission rows look interactive.
+
+Verification
+- Re-read the test and PermissionsActivity after the change.
+- Run the Settings/detail visual system contract in CI.
+- No OS permission, Clone permission, account, credential, session, network or Engine runtime state is accessed or changed.
+- PR #4 remains open, Draft, and unmerged; main remains unchanged.
