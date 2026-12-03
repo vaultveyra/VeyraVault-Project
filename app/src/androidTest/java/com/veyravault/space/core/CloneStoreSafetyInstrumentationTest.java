@@ -359,6 +359,43 @@ public class CloneStoreSafetyInstrumentationTest {
         assertNotNull(CloneStore.getClone(context, neighbor.packageName, neighbor.userId));
     }
 
+    @Test public void queuedLaunchIsRejectedAfterEarlierCleanupIntentOnEngineQueue() throws Exception {
+        CloneStore.CloneEntry target = new CloneStore.CloneEntry();
+        target.packageName = "com.example.launch-blocked";
+        target.userId = 19;
+        target.displayName = "Launch Blocked";
+        TestCloneStoreFixtures.seedClone(context, target);
+
+        CountDownLatch intentComplete = new CountDownLatch(1);
+        AtomicReference<Throwable> intentFailure = new AtomicReference<>();
+        EngineOperationQueue.submit(() -> {
+            CloneStore.requestCloneCleanup(context, target.packageName, target.userId);
+            return Boolean.TRUE;
+        }, (value, failure) -> {
+            intentFailure.set(failure);
+            intentComplete.countDown();
+        });
+        assertTrue("Cleanup intent must complete on the shared Engine queue",
+                intentComplete.await(10, TimeUnit.SECONDS));
+        assertNull("Cleanup intent persistence must succeed", intentFailure.get());
+
+        CountDownLatch launchComplete = new CountDownLatch(1);
+        AtomicReference<AsyncCloneLaunchRepository.Outcome> launchOutcome = new AtomicReference<>();
+        AsyncCloneLaunchRepository.getInstance(context).launchClone(
+                target.packageName, target.userId, outcome -> {
+                    launchOutcome.set(outcome);
+                    launchComplete.countDown();
+                });
+        assertTrue("Queued launch callback must complete",
+                launchComplete.await(10, TimeUnit.SECONDS));
+        assertNotNull(launchOutcome.get());
+        assertEquals("CLONE_CLEANUP_IN_PROGRESS", launchOutcome.get().error);
+        assertNull("Launch must be rejected before Engine launch is attempted",
+                launchOutcome.get().launchResult);
+        assertNotNull("Registry row remains until Engine absence is confirmed",
+                CloneStore.getClone(context, target.packageName, target.userId));
+    }
+
     @Test public void cleanupJournalRejectsSkippedOrBackwardStageTransitions() throws Exception {
         CloneStore.CloneEntry target = new CloneStore.CloneEntry();
         target.packageName = "com.example.stages";
