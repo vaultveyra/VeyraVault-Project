@@ -1784,3 +1784,19 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Source readback and structural brace scan completed; no Java compilation, instrumentation execution, Gradle build, CI, APK, emulator or device validation.
 - No real user Clone/profile/account/session data accessed or deleted; PR #4 remains Draft and main unchanged.
 - Status: APP_OWNED_CLONE_MUTATION_PATHS_AUDITED; PROFILE_EDITOR_GUARDS_EXPANDED; RUNTIME_STATUS_AND_RESOLUTION_GUARDED; LEGACY_MIGRATION_SKIP_CLEANUP_IDENTITIES; INSTRUMENTATION_TEST_EXPANDED_NOT_RUN.
+
+
+### Stage 8.91 — Cleanup intent before Engine uninstall and launch gate
+
+- Found an ordering gap: the cleanup journal was previously committed only after Engine uninstall, leaving a window for a stale/queued launch to pass the old registry row.
+- Added CloneStore.requestCloneCleanup to persist or resume the exact REQUESTED journal before Engine uninstall IPC.
+- Single and batch uninstall now persist the intent and run Engine absence/uninstall inside the same FIFO EngineOperationQueue task used by launch.
+- AsyncCloneLaunchRepository and Engine.launchCloneDetailed both reject exact identities with a cleanup journal, retired tombstone, malformed strict state or missing registry row before Engine launch/install.
+- Clear Clone Data now checks the exact operational identity before Engine mutation.
+- ProfileRuntimeProvider holds CloneStore.class through complete profile resolution, linearizing reads with cleanup intent while preserving CloneStore -> profile-store lock order.
+- Added cleanupIntentIsDurableIdempotentAndScopedBeforeEngineRemoval and queuedLaunchIsRejectedAfterEarlierCleanupIntentOnEngineQueue.
+- Added scripts/test_stage_8_91_cleanup_intent_launch_gate.py and wired it into build-and-audit.yml.
+- Source readback and structural brace scan completed. Static script and Android instrumentation tests were added/wired but not executed; no Java compilation, Gradle build, CI, APK, emulator or device validation.
+- EngineOperationQueue only orders calls submitted to its process-local FIFO; already executing operations are not preempted. Failed/indeterminate Engine uninstall leaves exact REQUESTED state and registry identity retained for safe retry.
+- No real user Clone/profile/account/session data accessed or deleted; PR #4 remains Draft and main unchanged.
+- Status: CLEANUP_INTENT_PERSISTED_BEFORE_ENGINE_IPC; FIFO_LAUNCH_UNINSTALL_ORDERING_ADDED; DIRECT_ENGINE_LAUNCH_GUARD_ADDED; CLEAR_DATA_GUARD_ADDED; RUNTIME_PROFILE_RESOLUTION_LINEARIZED; TESTS_ADDED_NOT_RUN.
