@@ -47,3 +47,27 @@ Push CI run 47182887955 passed the Dashboard date/calendar contract and reached 
 - Run the Appearance/Quick Lock source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — shared header helper extraction boundary
+
+### Observed failure
+Push CI run 47183479617 passed Dashboard date verification, then scripts/test_appearance_preferences_quick_lock_contract.py failed while extracting the shared header-action helper from BaseActivity.
+
+### Source/test comparison
+- BaseActivity declares the next method after populateResponsiveHeaderActions as protected View createVeyraBottomNavigation(boolean fa, String selectedTab).
+- The source contract used the shorter marker protected View createVeyraBottomNavigation, which did not match the complete declaration string used by its exact source slicing.
+- The Settings header itself and shared language/quick-lock behavior are present; the failure is only a method-boundary locator mismatch.
+
+### Bounded test-contract correction
+- Change only the end-boundary string used to extract populateResponsiveHeaderActions from BaseActivity so it includes the complete createVeyraBottomNavigation signature, including boolean fa and String selectedTab.
+- Keep assertions that Settings delegates to populateResponsiveHeaderActions, and the helper constructs language + authenticated Quick Lock controls, preserves the same View instances, and supports horizontal/compact responsive reflow.
+- Keep the existing PIN/Pattern-only unlock, lockSession authority, no-unlock-on-OFF, Settings collapsible section, Appearance persistence, future Backup & Restore, theme palette, and five-route navigation assertions unchanged.
+- Do not change BaseActivity or SettingsHubActivity production code.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_appearance_preferences_quick_lock_contract.py.
+- Read back the source-contract locator and confirm it matches the full Java method signature exactly.
+- Run the Appearance and authenticated quick-lock source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
