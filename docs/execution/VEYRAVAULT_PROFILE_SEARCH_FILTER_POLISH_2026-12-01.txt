@@ -99,3 +99,12 @@ FINAL SEARCH EMPTY-STATE COPY ALIGNMENT — 2026-12-03
 - The existing `scripts/test_profile_document_editor_contract.py` still asserted the earlier generic copy `No profile fields match this search.`. This is a stale test literal after the later Stage 8.83 search/category guidance refinement, not a reason to roll back the improved UI text.
 - Approved correction: update the contract to assert the exact current English and Persian copy and the English accessibility description. Do not modify the production editor or search/filter semantics.
 - Acceptance: profile-editor contract passes; exact search copy, localized accessibility, AND filtering, category order, count and bounded lazy materialization assertions remain in place. PR #4 stays open/Draft/unmerged; `main` unchanged.
+
+
+FINAL PROFILE APPLY-STATUS ASSERTION ALIGNMENT — 2026-12-03
+- CI run `47119248234` passed the Profile Document / registry / resolver contract but the Profile Editor contract then failed at an obsolete assertion expecting `displayStatus(displayStatus)`.
+- The current implementation's actual method parameter is named `status`, not `displayStatus`. Each field card passes its resolved display status into `buildFieldStatusChip(field, displayStatus)`; the chip computes `String statusText = displayStatus(status);` and renders that text. The field-help dialog likewise appends `displayStatus(status)` to its localized Status row.
+- The lazy-materialization assertion confirms `buildFieldCard(` is absent from the `buildEditor()` construction segment before `prepareFieldPresentationIndex`; retain this check.
+- Approved correction: replace the two stale `displayStatus(displayStatus)` literals in `scripts/test_profile_document_editor_contract.py` with exact source assertions for the chip renderer/call site and localized field-help Status row.
+- Do not change ProfileDocumentEditorActivity, runtime status computation, resolver precedence, stored profile values, or lazy rendering behavior.
+- Acceptance: profile editor contract passes while the exact chip call, status conversion, help status row and lazy-materialization boundary remain covered.
