@@ -1483,13 +1483,13 @@ public class AsyncCloneRepositoryInstrumentationTest {
         TestCloneStoreFixtures.seedClone(context, cloneEntry(sameUserNeighbor, targetUser));
 
         ProfileDocument targetProfile = new ProfileDocument();
-        assertTrue(targetProfile.put("localeTag", "fr-FR"));
+        assertTrue(targetProfile.put("timeZoneId", "Europe/Paris"));
         assertTrue(ProfileDocumentStore.saveCloneDocument(context, targetPackage, targetUser, targetProfile));
         ProfileDocument siblingProfile = new ProfileDocument();
-        assertTrue(siblingProfile.put("localeTag", "de-DE"));
+        assertTrue(siblingProfile.put("timeZoneId", "Europe/Berlin"));
         assertTrue(ProfileDocumentStore.saveCloneDocument(context, samePackageSibling, siblingUser, siblingProfile));
         ProfileDocument neighborProfile = new ProfileDocument();
-        assertTrue(neighborProfile.put("localeTag", "ja-JP"));
+        assertTrue(neighborProfile.put("timeZoneId", "Asia/Tokyo"));
         assertTrue(ProfileDocumentStore.saveCloneDocument(context, sameUserNeighbor, targetUser, neighborProfile));
 
         CloneStore.requestCloneCleanup(context, targetPackage, targetUser);
@@ -1500,12 +1500,12 @@ public class AsyncCloneRepositoryInstrumentationTest {
             assertNotNull(expected);
         }
 
-        assertEquals("de-DE", ProfileRuntimeProvider.resolveMergedProfile(
-                context, samePackageSibling, siblingUser, null).localeTag);
-        assertEquals("ja-JP", ProfileRuntimeProvider.resolveMergedProfile(
-                context, sameUserNeighbor, targetUser, null).localeTag);
-        assertEquals("fr-FR", ProfileDocumentStore.readCloneStrict(
-                context, targetPackage, targetUser).get("localeTag"));
+        assertEquals("Europe/Berlin", ProfileRuntimeProvider.resolveMergedProfile(
+                context, samePackageSibling, siblingUser, null).timeZoneId);
+        assertEquals("Asia/Tokyo", ProfileRuntimeProvider.resolveMergedProfile(
+                context, sameUserNeighbor, targetUser, null).timeZoneId);
+        assertEquals("Europe/Paris", ProfileDocumentStore.readCloneStrict(
+                context, targetPackage, targetUser).get("timeZoneId"));
     }
 
     @Test public void operationalGuardRejectsOnlyExactCloneAfterCleanupIntent() throws Exception {
