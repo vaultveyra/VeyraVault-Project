@@ -273,7 +273,7 @@ class EngineCleanupHardeningTests(unittest.TestCase):
         original_remove_user = self.read("core/system/pm/installer/RemoveUserExecutor.java")
         changed = self.root / BASE / "core/system/pm/installer/RemoveAppExecutor.java"
         changed.write_text("package unexpected; class ChangedAppCleanup {}", encoding="utf-8")
-        with self.assertRaisesRegex(RuntimeError, "no longer matches|unexpected|verification failed"):
+        with self.assertRaisesRegex(RuntimeError, "import layout changed|no longer matches|unexpected|verification failed"):
             prepare.harden_clone_cleanup_semantics(str(self.root))
         self.assertEqual(self.read("core/system/pm/installer/RemoveUserExecutor.java"), original_remove_user)
 
