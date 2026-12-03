@@ -52,3 +52,27 @@ Push CI run 47178604256 passed the Spaces cards and Clone Options visual contrac
 - Run the Stage 8.6 Dashboard source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — exact Public IP disclosure wording
+
+### Observed failure
+After the host-network lifecycle assertion was corrected, Push CI run 47179147825 reached the privacy assertions and failed because the contract expected the phrase "has not sent a public-IP lookup request".
+
+### Current source behavior
+- Dashboard currently labels the field "Public IP".
+- The displayed value is exactly: "Not checked. No public-IP lookup request has been sent to an external service."
+- The wording explicitly states that no external lookup request has been sent; it is more precise than the stale reversed-word-order phrase in the test.
+- The existing no-ipify/no hard-coded resolver checks remain valid.
+
+### Bounded test-contract correction
+- Replace only the outdated phrase assertion with the exact current UI disclosure string.
+- Keep the "Public IP" label, "Not checked" state, no external IP-service marker, no fabricated address, host-only network scope and Global metadata-only disclosure checks unchanged.
+- Do not change Dashboard wording or add any external public-IP request.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_dashboard_verified_environment_summary.py.
+- Read back the assertion and confirm it matches the current Dashboard string exactly.
+- Run the Stage 8.6 source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
