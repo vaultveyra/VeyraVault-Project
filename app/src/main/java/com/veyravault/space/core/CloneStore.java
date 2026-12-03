@@ -567,8 +567,11 @@ public class CloneStore {
         List<CloneEntry> clones = readAllStrict(c);
         List<CloneReservation> reservations = readPendingReservationsStrict(c);
         Set<String> retired = readRetiredIdentitiesStrict(c);
-        if (isRetired(retired, supplied.packageName, supplied.userId))
-            throw new IllegalStateException("Retired Clone identity cannot be committed again");
+        Map<String, CleanupJournalEntry> cleanupJournal = readCleanupJournalStrict(c);
+        String exactIdentity = identityKey(supplied.packageName, supplied.userId);
+        if (isRetired(retired, supplied.packageName, supplied.userId)
+                || cleanupJournal.containsKey(exactIdentity))
+            throw new IllegalStateException("Retired or cleanup-in-progress Clone identity cannot be committed");
         CloneReservation owned = null;
         for (CloneReservation reservation : reservations) {
             if (reservation.token.equals(supplied.token)) { owned = reservation; break; }
