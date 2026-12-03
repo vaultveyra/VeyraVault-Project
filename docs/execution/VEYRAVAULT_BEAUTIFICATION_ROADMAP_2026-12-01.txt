@@ -1907,9 +1907,12 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Status: 88_JAVA_FILES_ENUMERATED; 9_DIRECT_ENGINE_CALLSITE_FILES_CLASSIFIED; RESERVATION_INSTALL_ROLLBACK_GUARD_ADDED; MANUAL_RELEASE_SERIALIZED_WITH_ENGINE_FIFO; PROCESS_DEATH_STAGES_AUDITED; MANIFEST_ENTRYPOINTS_AUDITED; INSTRUMENTATION_ADDED_NOT_RUN; STATIC_INVENTORY_WIRED_NOT_RUN; NO_RUNTIME_VALIDATION.
 
 
-### Stage 8.98 — Single-process SharedPreferences write boundary (spec recorded)
+### Stage 8.98 — Single-process SharedPreferences write boundary
 
-- Spec-first commit: `4b9ae533ecf9a1976e9f3d8fcd144f2b022e769e`; document `docs/STAGE_8_98_SINGLE_PROCESS_PREFERENCE_WRITE_BOUNDARY.md` was fetched back and its requirements/acceptance/validation-boundary sections were verified.
-- Source inspection found three public CloneStore preference writers without an explicit default-host-process gate: `setSpaceCollapsed`, `setMasterMockGpsEnabled`, and `saveGlobalEnv`. Existing Clone registry/reservation/cleanup writers already have the gate; `recordActiveLaunch` delegates to `requireCloneOperational` which has it.
-- Planned change: require the default host process in those three methods before any preference read/write, preserving normal default-process behavior and failing closed elsewhere. Add a focused source-contract test and wire it after Stage 8.97.
-- Status: SPEC_RECORDED; IMPLEMENTATION_NOT_STARTED; CONTRACT_NOT_ADDED; NO_RUNTIME_VALIDATION.
+- Spec-first commit: `4b9ae533ecf9a1976e9f3d8fcd144f2b022e769e`; specification was fetched back before implementation.
+- Source commit: `1dbea6da3624037b432af9fa391b2617d6c8abbb`; added the explicit default-host-process gate before preference reads/writes in `CloneStore.setSpaceCollapsed`, `setMasterMockGpsEnabled`, and `saveGlobalEnv`. Existing signatures, preference keys, schemas, values and normal main-process behavior are retained.
+- Contract commit: `a7c06a44d91909e8eb65a366a153b4113a7107df`; added `scripts/test_stage_8_98_single_process_preference_write_boundary.py`. It protects the new gates and existing reservation/registry/cleanup/active-marker boundaries, verifies the exact default-process check and provider-mediated runtime profile path, and explicitly avoids claiming cross-process queue/monitor safety.
+- Workflow commit: `9e9f9bbf9bc0125ea3f9425fd416eb02265031ec`; Stage 8.98 contract wired immediately after Stage 8.97.
+- GitHub readback plus in-session source assertions passed for the three new guards, retained critical writer guards, workflow wiring and stage documentation. The contract script itself has NOT been executed.
+- No Java compile, Android instrumentation, Gradle build, CI run, APK, emulator or physical-device validation is claimed. No persisted Clone, reservation, profile, account/session/credential data was modified; no key/schema/migration change.
+- Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
