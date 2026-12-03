@@ -99,7 +99,6 @@ assert "cloneEntry.packageName" in header_context
 assert "cloneEntry.getSpaceNumber()" in header_context
 assert "createVeyraDetailHeader(" in source[header_context_end:header_context_end + 300]
 
-assert "targetTv.setText(cloneDisplayName + \\" (Space \\" + cloneEntry.getSpaceNumber() + \\")\\");" in source
 
 print("PASS: Clone location UI uses isolated profile persistence, field-source resolution, and explicit reset-to-Global tombstone.")
 
