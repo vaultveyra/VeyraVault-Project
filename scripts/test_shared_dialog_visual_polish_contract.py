@@ -50,7 +50,9 @@ assert ".setItems(names" not in cities, "Default platform city rows must not ret
 
 # Manual coordinates are bilingual while retaining the original comma-split and Double parsing path.
 for marker in (
-    "fa ? \"مثال: 1.3588, 103.8742\" : \"e.g. 1.3588, 103.8742\"",
+    "coordinateExample.setText(fa",
+    '? "نمونه: 1.3588, 103.8742"',
+    ': "Example: 1.3588, 103.8742");',
     "fa ? \"عرض جغرافیایی، طول جغرافیایی\" : \"Latitude, Longitude\"",
     "fa ? \"تأیید\" : \"OK\"",
     "fa ? \"انصراف\" : \"Cancel\"",
