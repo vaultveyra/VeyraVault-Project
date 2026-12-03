@@ -87,6 +87,10 @@ for signature in (
 assert "synchronized (CloneStore.class)" in RUNTIME
 assert "CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId)" in RUNTIME
 assert "CLONE_CLEANUP_IN_PROGRESS" in RUNTIME
+direct_resolver = method_body(RUNTIME, "static ProfileResolver.ResolvedProfile resolveMergedProfile(")
+assert "synchronized (CloneStore.class)" in direct_resolver
+assert "CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId)" in direct_resolver
+assert direct_resolver.index("requireActiveCloneForProfileWrite") < direct_resolver.index("ProfileStore.readCloneOverrideStrict")
 
 # Startup hook reconciliation is serialized with Engine work. A pending Clone cannot
 # resolve its active profile; fail-closed disable remains scoped to the same package/user.
