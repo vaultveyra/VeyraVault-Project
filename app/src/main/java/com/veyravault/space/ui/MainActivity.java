@@ -1494,8 +1494,12 @@ public class MainActivity extends BaseActivity {
         CloneStore.CloneEntry entry = all.get(next);
         final int nextIndex = next + 1;
         EngineOperationQueue.submit(
-                () -> Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)
-                        || Engine.uninstallClone(entry.packageName, entry.userId),
+                () -> {
+                    // FIFO with launch requests: persist exact cleanup intent before Engine IPC.
+                    CloneStore.requestCloneCleanup(getApplicationContext(), entry.packageName, entry.userId);
+                    return Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)
+                            || Engine.uninstallClone(entry.packageName, entry.userId);
+                },
                 (removed, engineFailure) -> {
                     if (engineFailure != null || !Boolean.TRUE.equals(removed)) {
                         if (isFinishing() || isDestroyed()) return;
@@ -1558,8 +1562,13 @@ public class MainActivity extends BaseActivity {
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
                 .setPositiveButton(fa ? "حذف Clone" : "Uninstall Clone", (dialog, which) -> {
                     EngineOperationQueue.submit(
-                            () -> Engine.isCloneConfirmedAbsent(item.packageName, item.userId)
-                                    || Engine.uninstallClone(item.packageName, item.userId),
+                            () -> {
+                                // FIFO with launch requests: persist exact cleanup intent before Engine IPC.
+                                CloneStore.requestCloneCleanup(getApplicationContext(),
+                                        item.packageName, item.userId);
+                                return Engine.isCloneConfirmedAbsent(item.packageName, item.userId)
+                                        || Engine.uninstallClone(item.packageName, item.userId);
+                            },
                             (removed, engineFailure) -> {
                                 if (engineFailure != null || !Boolean.TRUE.equals(removed)) {
                                     if (!isFinishing() && !isDestroyed()) {
