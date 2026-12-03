@@ -6,7 +6,7 @@ Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
 Baseline feature HEAD: 6ea49b1dbfc2c3b6399d11a6f100a2569f57bab6
 Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
 Observed CI: run #1951, ID 47207854344; step 126 failed during :app:compileDebugJavaWithJavac before Android Room instrumentation started.
-Status: SPEC_RECORDED — implementation not started.
+Status: SPEC_RECORDED_AND_READ_BACK — implementation not started.
 
 1. OBSERVED COMPILER FAILURE
 Javac reports 100 errors (the build output includes repeated diagnostics). The errors cluster into seven Java source files and the following distinct compile-time problems:
@@ -100,7 +100,7 @@ If a correction changes layout, reset semantics, or Clone isolation beyond this 
 Report source-contract, javac, Room instrumentation, API 21/API 27, release APK and physical-device validation separately.
 
 7. EXECUTION STATE
-SPEC_RECORDED: pending commit/read-back.
+SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
 IMPLEMENTATION: NOT_STARTED.
 JAVAC: BLOCKED_ON_SEVEN_DISTINCT_SOURCE_ERROR_FAMILIES.
 ROOM_INSTRUMENTATION: NOT_RUN; compilation failed first.
