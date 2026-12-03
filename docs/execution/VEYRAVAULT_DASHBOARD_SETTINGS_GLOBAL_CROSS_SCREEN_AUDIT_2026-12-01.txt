@@ -149,3 +149,29 @@ Verification
 - Run the Settings/detail visual system contract in CI.
 - No Clone, account, credential, session, network or Engine runtime state is accessed or changed.
 - PR #4 remains open, Draft, and unmerged; main remains unchanged.
+
+
+
+2026-12-03 FOLLOW-UP — remove stale cloneDiagnostics action marker
+
+Observed CI result
+- Push run #1864 passed the settings/Global Environment/security/permissions and About wrapper checks.
+- The next shared action-role assertion failed because it expected styleVeyraSecondaryAction(cloneDiagnostics) in AppCompatibilityDiagnosticsActivity.
+
+Source comparison
+- AppCompatibilityDiagnosticsActivity has no variable or Button named cloneDiagnostics.
+- It exposes a shareButton styled with styleVeyraPrimaryAction and creates per-Clone Button item rows styled with styleVeyraSecondaryAction(item).
+- The test already includes the exact real per-Clone item style assertion immediately above the stale cloneDiagnostics tuple.
+- No separate cloneDiagnostics control exists in this Activity's current implementation.
+
+Bounded test correction
+- Remove only the stale duplicate tuple entry (app_diag, "styleVeyraSecondaryAction(cloneDiagnostics);").
+- Keep the existing shareButton and item style assertions.
+- Keep CloneIdentityDiagnosticsActivity's refresh action and every other cross-screen action role unchanged.
+- Do not add a nonexistent control or modify production screens.
+
+Verification
+- Re-read AppCompatibilityDiagnosticsActivity and the test tuple to confirm the retained real actions.
+- Run the Settings/detail visual system contract in CI.
+- No Clone, account, credential, session, network or Engine runtime state is accessed or changed.
+- PR #4 remains open, Draft, and unmerged; main remains unchanged.
