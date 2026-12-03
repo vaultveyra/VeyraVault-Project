@@ -112,7 +112,7 @@ assert "populateResponsiveHeaderActions(actions, fa)" in settings_header
 assert "createLanguageAction(fa)" not in settings_header
 assert "createQuickLockControl(fa)" not in settings_header
 shared_header_start = base.index("protected void populateResponsiveHeaderActions(LinearLayout actions, boolean fa)")
-shared_header_end = base.index("protected View createVeyraBottomNavigation", shared_header_start)
+shared_header_end = base.index("protected View createVeyraDetailHeader", shared_header_start)
 shared_header = base[shared_header_start:shared_header_end]
 assert "createLanguageAction(fa)" in shared_header
 assert "createQuickLockControl(fa)" in shared_header
