@@ -10,7 +10,8 @@ import java.util.UUID;
  *
  * A Worker PID may be reused for another virtual package or a later Application binding.
  * Replacing its entry invalidates every older token for that PID. Different PIDs remain
- * independently bound, including multiple processes belonging to the same Clone.
+ * independently bound, including multiple processes belonging to the same Clone; a separate
+ * latest-per-Clone pointer decides which binding may authoritatively update the single status row.
  */
 public final class ProfileRuntimeBindingRegistry {
     private static final Map<Integer, Binding> ACTIVE_BY_PID = new HashMap<Integer, Binding>();
@@ -51,7 +52,7 @@ public final class ProfileRuntimeBindingRegistry {
         }
     }
 
-    /** Registers/replaces the latest exact binding for a verified positive Worker PID. */
+    /** Registers/replaces a PID binding and atomically makes it the latest status authority for its Clone. */
     public static synchronized boolean begin(int processId, String packageName, int userId,
                                              String processName, String bindingToken) {
         if (processId <= 0 || !validIdentity(packageName, userId)
@@ -89,7 +90,7 @@ public final class ProfileRuntimeBindingRegistry {
 
     /**
      * Matches the exact PID binding and the latest accepted binding for that Clone.
-     * Older PIDs remain independently active, but cannot update the single per-Clone status row.
+     * Older PIDs remain independently active and matchable, but cannot update the single per-Clone status row.
      */
     public static synchronized boolean matchesLatestForClone(
             int processId, String packageName, int userId,
