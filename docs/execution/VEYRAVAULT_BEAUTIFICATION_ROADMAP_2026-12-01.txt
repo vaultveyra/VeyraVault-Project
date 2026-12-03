@@ -1709,6 +1709,7 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Corrected Stage 8.83 static script scope so it checks only its own CloneStore instrumentation suite; Stage 8.84 repository instrumentation is checked by the new script.
 - Added docs/STAGE_8_84_CLONE_CLEANUP_INTERRUPTION_BOUNDARY_TESTS.md.
 - Tests and static scripts added/wired but not executed; no Java compilation, Gradle build, CI, APK, emulator or device validation.
+- The current Gradle workflow command only assembles debug and AndroidTest APKs; it does not execute connectedAndroidTest. Required source tokens were manually cross-checked in memory, but neither Python static script was run.
 - Repository-worker recreation is not a literal process-kill test; SharedPreferences commit failure itself is not deterministically injected.
 - No automatic startup recovery; no real user Clone/profile/account/session/credential/shortcut data accessed or deleted.
 - No main changes or PR merge.
