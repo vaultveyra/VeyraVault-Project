@@ -1,0 +1,76 @@
+VEYRAVAULT — STAGE 7.9.10 PENDING RESERVATION DIALOG CONTRACT ALIGNMENT
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: cd1006f6b2c6aa5ca1454cb67735d5087b97793f
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Observed CI: run #1915, ID 47202583230; steps 95–97 PASS; step 98 failed.
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED EXACT-HEAD FAILURE
+On feature HEAD cd1006f, CI step 98 ran scripts/test_pending_reservation_confirmation_visual_polish_contract.py and failed at line 55:
+  AssertionError: Dialog styling missing: new android.graphics.drawable.ColorDrawable(UiPalette.surface(this))
+The test requires that constructor and surface color expression to be one exact contiguous source string.
+The current PendingReservationsActivity.confirmAndRelease(...) source does apply UiPalette.surface(this) to the dialog Window background, but formats the ColorDrawable constructor across lines:
+  dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
+      UiPalette.surface(this)));
+This is a whitespace/layout-only source-contract mismatch, not a missing semantic surface background.
+
+2. CURRENT DIALOG BEHAVIOR READBACK
+- The dialog preserves bilingual title, explanatory safety message, positive confirmation and negative cancel labels.
+- Dialog is created, shown, then styled.
+- Window background is a ColorDrawable using UiPalette.surface(this).
+- Title and message use semantic primary/secondary text roles.
+- Direction is RTL for Persian and LTR for English.
+- Both actions use at least 48dp height; positive and negative labels use semantic accent/muted colors.
+- Manual release still requires explicit confirmation, a fresh Engine state query, and the ABSENT-only queue-bound release path.
+Source blob evidence:
+- PendingReservationsActivity.java: dcd37ea5599ac22979d50c810e84d82013ac5321
+- test_pending_reservation_confirmation_visual_polish_contract.py: 25c08e4218bf08c32595c282c72d23a499091c69
+
+3. PURPOSE
+Make the source-contract test verify the actual dialog surface-background behavior without depending on a one-line Java formatting choice or changing production dialog behavior.
+
+4. STRICT SCOPE
+Only modify:
+- scripts/test_pending_reservation_confirmation_visual_polish_contract.py
+- this execution specification
+No Java/Kotlin production source, UI behavior, translations, Android manifest, workflow ordering, dependencies, Engine methods, CloneStore, reservation journal, Clone data, preferences, Engine state, AccountManager data, app-private data, accounts, credentials, tokens, cookies, sessions, media or runtime settings may be modified.
+No real Clone or user/session data may be read or changed by tests. This remains a source-only contract.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+5. REQUIRED TEST ALIGNMENT
+- Retain all bilingual safety-copy checks unchanged.
+- Retain create → show → style ordering.
+- Replace only the brittle one-line ColorDrawable marker with checks against the window background setter and a short local source slice containing both:
+  new android.graphics.drawable.ColorDrawable(
+  UiPalette.surface(this)
+- Keep semantic primary/secondary text, RTL/LTR direction, 48dp action heights, and positive/accent + negative/muted style checks unchanged.
+- Keep explicit confirmation, EngineOperationQueue, fresh Engine query, ABSENT-only gate, UNKNOWN preservation, refresh and Activity lifecycle guards unchanged.
+- Do not weaken or remove unrelated assertions.
+
+6. ACCEPTANCE CRITERIA
+- The Python test remains syntactically valid and the focused contract passes.
+- The dialog's Window background is verified as a ColorDrawable backed by UiPalette.surface(this), independent of line wrapping.
+- Existing bilingual copy, accessibility-size actions, semantic colors, locale direction and reservation-release safety remain guarded.
+- No production source blob changes.
+- Updated test is fetched back from GitHub and all assertions are read back.
+- Push-triggered CI on the new exact branch HEAD reports step 98 PASS. Do not count run #1915's earlier successful steps as full validation.
+- Investigate any next CI failure by exact log before any further edit.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main HEAD stays unchanged.
+
+7. VERIFICATION AND ROLLBACK
+Commit this specification first and fetch/read it back before editing the test.
+After implementation, fetch the exact test back and record commit/blob evidence.
+If the revised assertion does not capture the actual background setter and semantic surface color, revert only the test file to its pre-change blob; never change production UI merely to satisfy stale source formatting.
+Report source-contract, CI, build, emulator, instrumentation and physical-device validation separately.
+
+8. EXECUTION STATE
+SPEC_RECORDED: pending commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+FOCUSED_TEST: NOT_RUN.
+CI_EXACT_HEAD: NOT_RUN.
+PRODUCTION_SOURCE_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after commit.
