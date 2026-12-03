@@ -6,7 +6,7 @@ Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
 Baseline feature HEAD: cd1006f6b2c6aa5ca1454cb67735d5087b97793f
 Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
 Observed CI: run #1915, ID 47202583230; steps 95–97 PASS; step 98 failed.
-Status: SPEC_RECORDED — implementation not started.
+Status: SPEC_RECORDED_AND_READ_BACK — implementation not started.
 
 1. OBSERVED EXACT-HEAD FAILURE
 On feature HEAD cd1006f, CI step 98 ran scripts/test_pending_reservation_confirmation_visual_polish_contract.py and failed at line 55:
@@ -67,7 +67,7 @@ If the revised assertion does not capture the actual background setter and seman
 Report source-contract, CI, build, emulator, instrumentation and physical-device validation separately.
 
 8. EXECUTION STATE
-SPEC_RECORDED: pending commit/read-back.
+SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
 IMPLEMENTATION: NOT_STARTED.
 FOCUSED_TEST: NOT_RUN.
 CI_EXACT_HEAD: NOT_RUN.
