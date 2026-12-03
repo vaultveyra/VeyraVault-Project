@@ -191,7 +191,7 @@ assert 'showCloneConfigBottomSheet(item)' in main
 assert 'Options for ' in main and 'item.getSpaceNumber()' in main
 assert 'chevron.setText(collapsed ? "⌄" : "⌃")' not in main
 assert 'dots.setText("⋮")' not in main
-more_icon = (root / "drawable/ic_vv_nav_more_vertical.xml").read_text(encoding="utf-8")
+more_icon = (root / "app/src/main/res/drawable/ic_vv_nav_more_vertical.xml").read_text(encoding="utf-8")
 assert 'android:width="24dp"' in more_icon and 'android:height="24dp"' in more_icon
 assert 'android:pathData=' in more_icon
 print("PASS: Spaces disclosure and Clone overflow use accessible, theme-aware bundled vector controls.")
