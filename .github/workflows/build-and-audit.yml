@@ -113,6 +113,9 @@ jobs:
       - name: Test Stage 8.84 Clone cleanup interruption boundaries
         run: python3 scripts/test_stage_8_84_clone_cleanup_interruption_contract.py
 
+      - name: Test Stage 8.91 cleanup intent and launch gate
+        run: python3 scripts/test_stage_8_91_cleanup_intent_launch_gate.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
