@@ -493,4 +493,34 @@ public class CloneStoreSafetyInstrumentationTest {
         assertEquals(1, CloneStore.getAll(context).size());
         assertEquals(1, CloneStore.getAll(context).get(0).userId);
     }
+    @Test public void activeLaunchMarkerCannotBeWrittenOrReadForExactCloneAfterCleanupIntent()
+            throws Exception {
+        CloneStore.CloneEntry target = new CloneStore.CloneEntry();
+        target.packageName = "com.example.marker";
+        target.userId = 7;
+        target.displayName = "Target";
+        CloneStore.CloneEntry sibling = new CloneStore.CloneEntry();
+        sibling.packageName = "com.example.marker";
+        sibling.userId = 8;
+        sibling.displayName = "Sibling";
+        TestCloneStoreFixtures.seedClones(context, target, sibling);
+
+        assertTrue("Target marker should be writable before cleanup",
+                CloneStore.recordActiveLaunch(context, target));
+        assertEquals("Target", CloneStore.readLastActiveLaunchStrict(context).displayName);
+
+        CloneStore.requestCloneCleanup(context, target.packageName, target.userId);
+        assertFalse("Target marker writes must fail after exact REQUESTED intent",
+                CloneStore.recordActiveLaunch(context, target));
+        assertNull("A journaled Clone must not be surfaced as last active",
+                CloneStore.readLastActiveLaunchStrict(context));
+
+        assertTrue("A sibling Clone remains operational and may become active",
+                CloneStore.recordActiveLaunch(context, sibling));
+        CloneStore.CloneEntry active = CloneStore.readLastActiveLaunchStrict(context);
+        assertNotNull(active);
+        assertEquals(sibling.packageName, active.packageName);
+        assertEquals(sibling.userId, active.userId);
+    }
+
 }
