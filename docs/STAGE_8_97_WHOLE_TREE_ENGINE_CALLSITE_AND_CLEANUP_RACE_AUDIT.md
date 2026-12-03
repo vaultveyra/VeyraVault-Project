@@ -108,3 +108,23 @@ Push CI run 47154605671 passed Stage 8.96 after its whitespace-tolerant rollback
 - Run the Stage 8.97 contract and full push workflow; report every later failure separately rather than marking skipped checks as passed.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state may be accessed or changed by this correction.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Stage 8.97 rollback guard line-wrap assertion
+
+### Source/test comparison
+- Current AsyncCloneProvisionRepository source contains two exact reservation guard calls.
+- The install guard is single-line and the existing install assertion is correct.
+- The rollback guard passes the same appContext and reservation arguments across multiple source lines before Engine.uninstallClone.
+- The Stage 8.97 rollback assertion currently searches for the one-line spelling, so it remains a stale source-format expectation even after the 89-file inventory correction.
+
+### Bounded correction
+- Keep the install assertion unchanged.
+- Change only the rollback-task assertion to a whitespace-tolerant regular expression matching the exact method name and the exact appContext, reservation arguments.
+- Retain the ordering check that the reservation guard occurs before Engine.uninstallClone.
+- Do not change AsyncCloneProvisionRepository, reservation validation, CloneStore, Engine FIFO ordering, or the direct Engine allowlist.
+
+### Acceptance
+- Read back this amendment before editing the source-contract script.
+- Read back the corrected test and confirm the install assertion remains exact, rollback matching accepts line breaks, and rollback guard ordering remains asserted.
+- Run the Stage 8.97 contract in the feature-branch push workflow.
