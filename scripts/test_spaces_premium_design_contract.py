@@ -95,11 +95,41 @@ for marker in (
     "if (!cloneResult.isSuccess())",
     "if (!collapsedResult.isSuccess() || collapsedResult.getValue() == null)",
     "showSpaceLoadFailure(",
-    "spacesContainer.removeAllViews()",
+    "stageSpacesSnapshot(grouped, collapsedSpaces, request)",
 ):
     assert marker in refresh, f"Spaces strict async refresh contract missing: {marker}"
+assert "spacesContainer.removeAllViews()" not in refresh
 assert "private boolean isCurrentRefresh(long request)" in main
 assert "request == refreshGeneration" in main
+
+# Build the replacement tree off-screen in bounded batches; keep the last-known tree intact.
+stage_start = main.index("private void stageSpacesSnapshot(")
+render_start = main.index("private void renderSpaceCardsBatch(", stage_start)
+stage_method = main[stage_start:render_start]
+assert "LinearLayout staged = new LinearLayout(this);" in stage_method
+assert "renderSpaceCardsBatch(entries, collapsedSpaces, staged, 0, request)" in stage_method
+assert "isCurrentRefresh(request)" in stage_method
+
+clone_render_start = main.index("private void renderCloneTilesBatch(", render_start)
+cards_render = main[render_start:clone_render_start]
+assert "SPACE_CARDS_PER_BATCH" in cards_render
+assert "isCurrentRefresh(request)" in cards_render
+assert "commitStagedSpaces(staged, request)" in cards_render
+assert "renderCloneTilesBatch(rendered, 0, request" in cards_render
+
+commit_start = main.index("private void commitStagedSpaces(", clone_render_start)
+failure_start = main.index("private void showSpaceLoadFailure(", commit_start)
+clone_render = main[clone_render_start:commit_start]
+commit = main[commit_start:failure_start]
+assert "CLONE_TILES_PER_BATCH" in clone_render
+assert "isCurrentRefresh(request)" in clone_render
+assert "spacesRenderHandler.postDelayed(" in clone_render
+assert "int previousScrollY = spacesScrollView.getScrollY();" in commit
+assert "spacesScrollView.removeView(spacesContainer);" in commit
+assert "spacesScrollView.addView(staged);" in commit
+assert "spacesContainer = staged;" in commit
+assert "spacesScrollView.scrollTo(0, Math.max(0, previousScrollY));" in commit
+assert "isCurrentRefresh(request)" in commit
 
 # Canonical Space number and Clone package/user identity remain unchanged.
 assert "clone.getSpaceNumber()" in main
