@@ -1,7 +1,7 @@
 # Stage 8.99 — Profile Provider resolution lock scope and exact cleanup isolation
 
 ## Status
-SPEC_RECORDED; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
+IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_RUNTIME_VALIDATION.
 
 ## Objective
 Ensure a profile-resolution request from a virtual Clone is linearized with the exact Clone cleanup journal. The Provider must either finish reading/merging/building the response while the exact Clone is still active, or reject the request after cleanup intent has won the CloneStore monitor. It must not continue profile reads after REQUESTED is committed.
@@ -58,3 +58,19 @@ The status-write request path already holds CloneStore.class through the active-
 - main SHA: `891f34d6aef19843aa80f0b89826a1755345d958`.
 - PR #4: open, Draft, unmerged.
 - No tests, build, CI, APK, emulator or device checks are claimed by this specification.
+
+## Implementation evidence — 2026-12-03
+
+- Spec-first commit: `529215eb0f8d18b836f431502576aa24e27c95d4`; specification was read back before the source change.
+- Provider fix commit: `4a2da837f335f4450c582417c68fd2df6e50aeff`; moved the end of the exact `CloneStore.class` critical section so it now includes strict legacy/typed Clone and Global reads, legacy environment merges, field resolver work, and both typed/legacy response Bundle construction. Formatting-only follow-up: `1b27ca515b41f31f57d59468bdf43d3dca22d25c`.
+- Instrumentation commit: `3b96cb383365477d43207d8e5c1519174427d5d3`; added `ProfileRuntimeProviderCleanupInstrumentationTest` with synthetic target, same-package/different-user sibling, and different-package/same-user sibling. It verifies active resolution, exact cleanup rejection, sibling resolution, and restores complete CloneStore/typed-profile/legacy-profile preference maps in `finally`. Compatibility follow-up replaced JUnit `assertThrows` with a JUnit4-compatible try/catch: `1e3b7c54b19aab2b012330e3212e13aed999cac0`.
+- Source-contract commit: `32dc775959cc1363365b65e36cd73a0968eb6dac`; added `scripts/test_stage_8_99_profile_provider_resolution_lock_scope.py` with 26 source assertions and brace-aware lock-scope parsing. Contract alignment commit: `bee79ca7eb61ad6ca71d501f12425de542414558`.
+- Workflow commit: `74bc33763f7e8003329738e0deaeebe9d1fd9ade`; Stage 8.99 contract wired immediately after Stage 8.98.
+- GitHub readback: Provider, ProfileRuntimeClient, lifecycle callback, instrumentation test, contract script, Workflow, stage document and roadmap fetched. In-session source checks confirmed the Provider resolve monitor encloses all strict reads/merges/resolver/response work; direct `resolveMergedProfile` retains its independent full-read monitor; caller UID/PID/package/user/process checks remain; client failures remain fail-closed; test fixtures cover both sibling forms and restore all touched preference maps; Workflow wiring exists. Changed Java method/test brace structure was checked.
+- The Python contract has NOT been executed. The Android instrumentation test has NOT been executed. No Java compilation, Gradle build, GitHub Actions run, APK, emulator, or physical-device validation is claimed.
+- No real Clone/profile/account/session/credential data was accessed or deleted. Instrumentation is synthetic and designed to restore the complete preference maps it touches; since the test has not run, no claim of runtime cleanup is made.
+- `main` remains unchanged; PR #4 remains open, Draft, and unmerged.
+
+## Status
+
+IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
