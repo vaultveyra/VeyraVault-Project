@@ -1,7 +1,7 @@
 # Stage 9.03 — Latest per-Clone Worker binding wins Runtime status
 
 ## Status
-SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
+IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
 
 ## Objective
 Prevent a delayed Runtime readback from an older Worker process from overwriting the status record of a newer process binding for the same exact Clone, while allowing multiple Worker PIDs to remain independently bound to that Clone.
@@ -68,3 +68,20 @@ Prevent a delayed Runtime readback from an older Worker process from overwriting
 - main SHA: `891f34d6aef19843aa80f0b89826a1755345d958`.
 - PR #4: open, Draft, unmerged.
 - No tests, build, CI, APK, emulator or physical-device checks are claimed by this specification.
+
+## Implementation evidence — 2026-12-03
+
+- Spec-first commit: `448a701cdaad0320a05d8ede6b88ff943440c248`; initial roadmap specification commit: `9a2eff69af10f7206f6d211300ac763a0f2f27b2`.
+- Extended `ProfileRuntimeBindingRegistry` with `LATEST_BY_CLONE` while preserving the original per-PID `ACTIVE_BY_PID` meaning (commit `59f2ef813d0322c791b5db72a75e22e38dff96a7`). `matches` still reports whether a PID has its exact current binding; new `matchesLatestForClone` additionally requires that PID/token to be the latest accepted binding for that exact Clone.
+- Registry begin is atomic under its monitor. When a PID is rebound away from a Clone, only that PID's latest pointer is removed and no older PID is auto-promoted. A new accepted binding for the target Clone becomes its latest status authority. Different PIDs remain independently active.
+- Provider status branch now checks latest per-Clone authority under `CloneStore.class` immediately before persistence (commit `d1ac1d0198327435c287bf026f83c02ca13cf35a`). `ProfileRuntimeStatusStore.record` and `read` independently require the same latest binding; status from an older active Worker is rejected, and an existing snapshot becomes stale as soon as a newer binding begins.
+- Unified Runtime Status Store lock order to `CloneStore.class` for record, read and remove (commits `6601c15b4c95fe6412e99572f3772559d56bdb12`, `069a952c8945189e4442249fe0b7e5cd215dc96a`, `400f1a012ac43351139f54b4b68122b998b73431`). This removes the prior StatusStore-class → CloneStore inversion; Provider and UI status paths now use the same CloneStore-first order as Worker begin-binding and cleanup.
+- Extended `ProfileRuntimeBindingRegistryInstrumentationTest` (commits `cf78a05977f583b6155b2dfa52fbaf3a8dc76a92`, `5814e2a938e2ada6b665b692c10ad5f47f35fee0`): two PIDs for one Clone remain independently `matches`-valid, only the newer is latest, rebinding the latest PID away does not promote the older PID, and a sibling Clone registration leaves the first Clone's latest pointer intact.
+- Added `olderWorkerCannotOverwriteLatestSameCloneReadback` in `ProfileRuntimeStatusStoreInstrumentationTest` (commit `bd9bdf8f7929151ddd5e6e083b720eec9f23c5a9`). It simulates an older Worker reporting after a newer binding: the older record is rejected, the newer record persists with its PID/token, and a third later binding makes that status stale with an empty map. Preference maps are restored in `finally`, and the registry resets in test setup/teardown.
+- Added `scripts/test_stage_9_03_latest_clone_binding_status.py` (commit `3bba9b6ff3ee395e9ed42530bda6a9e438871ede`; sibling isolation assertion commit `25309a0d54a5e51934c93119a3b347cb1295831a`). It verifies dual indexes, atomic latest pointer handling, Provider/Store latest-binding checks, CloneStore-first lock order, multi-PID coverage and rejection of process termination side effects.
+- Updated the Stage 9.02 source contract for the stronger latest-binding checks and the consistent StatusStore lock order (commits `b9023fc3c0b6ead81e34bf94ed742e89a8e70619`, `817863a8e1aac7583254a692a60a546941b0cc8d`).
+- Wired the Stage 9.03 contract after Stage 9.02 in `.github/workflows/build-and-audit.yml` (commit `1e64a4eec2930c68d3aa0d1af178184f9e69875e`); removed an accidental duplicate step so the final workflow contains exactly one Stage 9.03 execution (commit `b3662a0b9a86e1d5872ba99761694b4a88a1316c`).
+- GitHub readback and in-session source assertions were performed for Registry, Provider, StatusStore, both instrumentation classes, Stage 9.02 and 9.03 contracts, Workflow and this document. Python contract files have NOT been executed. No Android instrumentation, Java compilation, Gradle build, GitHub Actions run, APK, emulator or physical-device validation is claimed.
+- The latest per-Clone status policy intentionally represents only the newest accepted Worker binding. Older Worker processes are not terminated or assumed dead; they remain independently registered but their delayed status cannot replace the newest one.
+- No status preference key/schema, profile revision/fingerprint, Clone identity, Binder authentication, cleanup journal or real Clone/profile/account/session/credential data was changed.
+- `main` was not modified; PR #4 remains open, Draft, and unmerged.
