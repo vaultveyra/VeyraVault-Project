@@ -97,13 +97,44 @@ assert "private static final ExecutorService ENGINE" in queue
 uninstall = body(engine, "public static boolean uninstallClone(")
 assert "Boolean.FALSE.equals(queryInstalledAsUser(pkg, userId))" in uninstall
 assert "return false;" in uninstall
-single_start = main_ui.index("private void confirmUninstallClone(")
-single_end = main_ui.index("private void confirmBatchUninstall(", single_start)
-single = main_ui[single_start:single_end]
-assert "EngineOperationQueue.submit(" in single
-assert "Engine.uninstallClone(item.packageName, item.userId)" in single
-assert "repository.removeClone(item.packageName, item.userId" in single
-assert single.index("EngineOperationQueue.submit(") < single.index("Engine.uninstallClone(item.packageName, item.userId)") < single.index("repository.removeClone(item.packageName, item.userId")
+# The confirmation dialog delegates to the journal-driven single-uninstall path.
+single = body(main_ui, "private void confirmUninstallClone(")
+assert "executeCloneUninstall(item)" in single
+assert "Engine.uninstallClone(" not in single
+assert "repository.removeClone(" not in single
+
+execute_single = body(main_ui, "private void executeCloneUninstall(")
+assert "EngineOperationQueue.submit(" in execute_single
+assert "requestExactCloneUninstall(item)" in execute_single
+assert "repository.resumeCloneCleanup(item.packageName, item.userId" in execute_single
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in execute_single
+assert "CloneUninstallDispatch.ENGINE_FAILED" in execute_single
+assert execute_single.index("EngineOperationQueue.submit(") < execute_single.index(
+    "requestExactCloneUninstall(item)"
+) < execute_single.index("repository.resumeCloneCleanup(item.packageName, item.userId")
+
+# One helper persists exact cleanup intent before querying Engine and fails closed on UNKNOWN.
+request_uninstall = body(main_ui, "private CloneUninstallDispatch requestExactCloneUninstall(")
+assert "CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId)" in request_uninstall
+assert "Engine.getCloneInstallState(item.packageName, item.userId)" in request_uninstall
+assert "if (state == Engine.CloneInstallState.UNKNOWN) return CloneUninstallDispatch.ENGINE_UNKNOWN;" in request_uninstall
+assert "if (state == Engine.CloneInstallState.ABSENT) return CloneUninstallDispatch.ALREADY_ABSENT;" in request_uninstall
+assert "Engine.uninstallClone(item.packageName, item.userId)" in request_uninstall
+assert request_uninstall.index("CloneStore.requestCloneCleanup(") < request_uninstall.index(
+    "Engine.getCloneInstallState("
+) < request_uninstall.index("Engine.uninstallClone(")
+
+# Batch uninstall uses the same serialized exact-identity helper and verified cleanup resume.
+batch_uninstall = body(main_ui, "private void runBatchUninstall(")
+assert "EngineOperationQueue.submit(" in batch_uninstall
+assert "requestExactCloneUninstall(entry)" in batch_uninstall
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId" in batch_uninstall
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in batch_uninstall
+assert "CloneUninstallDispatch.ENGINE_FAILED" in batch_uninstall
+assert batch_uninstall.index("EngineOperationQueue.submit(") < batch_uninstall.index(
+    "requestExactCloneUninstall(entry)"
+) < batch_uninstall.index("repository.resumeCloneCleanup(entry.packageName, entry.userId")
+assert "Engine.uninstallClone(" not in batch_uninstall
 for marker in (
     "malformedRegistryBlocksMutationAndUserIdAllocationWithoutChangingBytes",
     "duplicateCompositeIdentityBlocksMutationAndAllocation",
