@@ -1536,7 +1536,11 @@ public class MainActivity extends BaseActivity {
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
                 .setPositiveButton(fa ? "پاک‌سازی داده‌ها" : "Clear Clone data", (dialog, which) -> {
                     EngineOperationQueue.submit(
-                            () -> Engine.clearCloneData(item.packageName, item.userId),
+                            () -> {
+                                CloneStore.requireCloneOperational(getApplicationContext(),
+                                        item.packageName, item.userId);
+                                return Engine.clearCloneData(item.packageName, item.userId);
+                            },
                             (dispatched, failure) -> {
                                 if (isFinishing() || isDestroyed()) return;
                                 boolean accepted = failure == null && Boolean.TRUE.equals(dispatched);
