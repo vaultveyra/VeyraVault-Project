@@ -114,6 +114,15 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                 response.putString("error", "CLONE_NOT_REGISTERED");
                 return response;
             }
+            synchronized (CloneStore.class) {
+                try {
+                    CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId);
+                } catch (Exception cleanupInProgress) {
+                    response.putBoolean("ok", false);
+                    response.putString("error", "CLONE_CLEANUP_IN_PROGRESS");
+                    return response;
+                }
+            }
             // Read both stores strictly. The five-field ProfileStore remains a live
             // compatibility source until every settings screen has moved to documents.
             ProfileSettings legacyClone = ProfileStore.readCloneOverrideStrict(context, packageName, userId);
