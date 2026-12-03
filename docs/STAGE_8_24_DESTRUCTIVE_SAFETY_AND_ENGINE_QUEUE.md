@@ -233,3 +233,29 @@ Change only those three expected substrings to their exact lower-case source spe
 
 ### Acceptance
 The Spaces destructive-dialog polish contract passes on exact-head Push CI, with all current failure feedback and registry/ID preservation checks intact. PR #4 remains open and Draft; main unchanged.
+
+
+## 2026-12-03 — pending-reservation release stays inside Engine FIFO
+
+### Additional stale assertion
+After the exact Clone failure-feedback fragments were aligned, the Spaces destructive-dialog contract still contains a final pending-reservation safety assertion that expects the old method call releaseReservationAfterEngineAbsence(reservation, true).
+
+### Current source behavior
+- PendingReservationsActivity.confirmAndRelease submits one worker task through EngineOperationQueue.execute.
+- Inside that same FIFO task it obtains a fresh Engine.getCloneInstallState for the exact reservation packageName and userId.
+- Any result other than explicit Engine.CloneInstallState.ABSENT posts retained-state feedback and returns without releasing the token.
+- Only after the explicit ABSENT check, still inside the same queue task, does it call AsyncCloneRepository.releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true).
+- The method name was intentionally specialized to communicate that the operation must execute inside the Engine queue immediately after the fresh absence result; a separate asynchronous repository queue would reopen a race with a queued install.
+
+### Bounded test correction
+- Replace the obsolete method-name assertion with the current releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true) call.
+- Extract confirmAndRelease and assert EngineOperationQueue.execute contains the fresh getCloneInstallState call, the explicit latest != Engine.CloneInstallState.ABSENT fail-closed return, and then the OnEngineQueue reservation release in that order.
+- Keep the confirmation warning, exact reservation arguments, retained-state feedback and all destructive dialog style / Clone cleanup checks unchanged.
+- Do not move release outside the Engine FIFO or weaken the explicit ABSENT requirement.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_spaces_confirmation_dialog_polish_contract.py.
+- Read back the contract and confirm fresh ABSENT -> exact token release is atomic with respect to the shared Engine queue.
+- Run the Spaces destructive-dialog polish contract in exact-head Push CI.
+- No reservation, Clone, account, credential, session, token, cookie, app-private data, profile document or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
