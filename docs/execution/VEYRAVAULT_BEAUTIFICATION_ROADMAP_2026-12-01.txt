@@ -1957,4 +1957,16 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Important Engine boundary: `Engine.stopClone` confirms only that a stop method was invoked; it explicitly does not confirm process termination. No automatic stop/restart is permitted after profile saves.
 - UI gap: existing stale/no-record guidance does not clearly state that a running third-party app is not hot-refreshed and may keep previously applied process-scoped values until a new Application lifecycle and readback.
 - Planned change: bilingual Clone Runtime summary and per-field readback copy will explain the limitation without claiming a forced restart or touching sessions/processes. A source contract will protect the status/lifecycle invariants and be wired into CI.
-- Status at specification time: SPECIFICATION_ONLY; IMPLEMENTATION_NOT_STARTED; NO_RUNTIME_VALIDATION.
+- The UI clarification, source contract and Workflow wiring are now committed; see the implementation evidence below.
+
+### Stage 9.01 — Implementation evidence and validation boundary
+
+- UI clarification committed in `02525cb8513792fdebcb124dbb4190cefc2f17e2`. Persian and English Runtime field and summary messages now explain that saving Locale/Time Zone does not hot-apply to an already-running Clone, that the active process may retain previous values, and that fresh target Application creation plus readback is needed before new settings can be claimed as applied.
+- The UI also explicitly warns that an Engine Stop request does not prove process termination. This follows `Engine.stopClone`'s documented boundary; profile saves do not automatically stop, kill, or restart Clones.
+- Added `scripts/test_stage_9_01_runtime_refresh_truthfulness.py` in commit `eb8fa2e59e49b59ddbd3f544b644fc23726bf783`. It checks bilingual UI copy, stale/no-record handling, current profile fingerprint validation, lifecycle safe-default/readback order, post-save reload and the Engine Stop non-guarantee.
+- Wired Stage 9.01 source contract after Stage 9.00 in `.github/workflows/build-and-audit.yml`, commit `7e7838ea7c094941ce150a8fa2f9e2c9061f6b72`.
+- Spec-first commit: `1ff6c1ce1b650ebe536aae0e0b3262597b3a617e`; implementation evidence document commit: `8cc033651d16d299cdfb88ae381d1f9d5c5742df`.
+- Existing instrumentation `cloneReadbacksRemainScopedAndOnlyEffectiveRuntimeChangesInvalidate` was verified to cover Clone-only changes, Global inherited Locale/Time Zone changes, unrelated-field tolerance and stale re-record rejection; no duplicate instrumentation was created.
+- GitHub readback and in-session source assertions passed for the UI, contract, Workflow, Engine Stop contract and existing status instrumentation. The Python contract has NOT been executed. No Java compilation, Gradle build, CI, APK, emulator or physical-device validation is claimed.
+- No Runtime status/fingerprint schema or active process/session behavior changed; no real Clone/profile/account/session/credential data was accessed or deleted.
+- Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
