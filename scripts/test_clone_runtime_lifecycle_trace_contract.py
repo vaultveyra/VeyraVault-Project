@@ -103,7 +103,9 @@ assert "CloneRuntimeTrace.Event.PROFILE_APPLY_RETURNED" in before_create
 assert "CloneRuntimeTrace.Event.PROFILE_READBACK_VERIFIED" in before_create
 assert "CloneRuntimeTrace.Event.PROFILE_READBACK_FAILED" in before_create
 assert "PROFILE_PROCESS_BOUNDARY_REJECTED" in trace
-assert "ProcessUtils.currentProcessName(appContext)" in before_create
+assert "currentHostProcessName()" in before_create
+host_process_name = method_body(callback, "private String currentHostProcessName(")
+assert "ProcessUtils.currentProcessName(appContext)" in host_process_name
 assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())" in before_create
 assert "public static boolean isBlackBoxWorkerProcess(String currentProcessName, String hostPackageName)" in process_utils
 assert before_create.index("isBlackBoxWorkerProcess") < before_create.index("applySafeDefaults(packageContext)")
