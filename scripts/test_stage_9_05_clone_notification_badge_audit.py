@@ -198,6 +198,9 @@ class Stage905ReadOnlyNotificationAudit(unittest.TestCase):
         for manifest in (self.manifest, self.engine_manifest):
             self.assertNotIn("android.service.notification.BIND_NOTIFICATION_LISTENER_SERVICE", manifest)
             self.assertNotIn("NotificationListenerService", manifest)
+        # Existing posting/launcher-badge permissions do not declare an OS notification listener.
+        self.assertIn("android.permission.POST_NOTIFICATIONS", self.engine_manifest)
+        self.assertIn("com.android.launcher.permission.READ_APP_BADGE", self.engine_manifest)
 
     def test_spaces_retains_existing_markers_and_does_not_fake_unread_zero(self):
         self.assertIn("final boolean hasCustomProfile = cloneProfileConfiguredIdentities.contains(cloneIdentity);", self.main)
