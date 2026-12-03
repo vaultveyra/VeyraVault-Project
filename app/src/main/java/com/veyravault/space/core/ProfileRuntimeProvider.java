@@ -114,9 +114,10 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                 response.putString("error", "CLONE_NOT_REGISTERED");
                 return response;
             }
-            // Hold the canonical identity lock through profile resolution. This makes
-            // resolution linearizable with cleanup intent: either the full read finishes
-            // before REQUESTED is committed, or it observes REQUESTED and is rejected.
+            // Hold the canonical identity lock through the complete profile resolution
+            // and response construction. Cleanup intent uses the same CloneStore monitor:
+            // either this full snapshot wins first, or REQUESTED wins and the exact Clone
+            // is rejected before any profile read begins.
             synchronized (CloneStore.class) {
                 try {
                     CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId);
