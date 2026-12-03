@@ -109,9 +109,50 @@ assert "duplicateCloneWithPreflight(item);" in source
 assert "private void duplicateCloneWithPreflight(final CloneStore.CloneEntry item)" in source
 assert "provisionRepository.createClone(item.packageName, item.displayName, fa" in source
 assert "Engine.installPackageAsUser(" not in source
-# MainActivity uninstall/absence checks are valid only inside the shared Engine queue.
-for call in ("Engine.isCloneConfirmedAbsent(", "Engine.uninstallClone(", "Engine.stopClone(",
-             "Engine.clearCloneData(", "Engine.isGmsInstalled(", "Engine.setGmsEnabled("):
+# Uninstall flows use one exact helper whose only callers are queue workers.
+# This is a transitive call graph, not a lexical nested-call relationship.
+request_start = source.index("private CloneUninstallDispatch requestExactCloneUninstall(")
+request_end = source.index("private String formatCloneTargetIdentity(", request_start)
+request_uninstall = source[request_start:request_end]
+assert source.count("Engine.uninstallClone(") == 1
+assert "Engine.isCloneConfirmedAbsent(" not in source
+assert "CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId)" in request_uninstall
+assert "Engine.getCloneInstallState(item.packageName, item.userId)" in request_uninstall
+assert "if (state == Engine.CloneInstallState.UNKNOWN) return CloneUninstallDispatch.ENGINE_UNKNOWN;" in request_uninstall
+assert "if (state == Engine.CloneInstallState.ABSENT) return CloneUninstallDispatch.ALREADY_ABSENT;" in request_uninstall
+assert "Engine.uninstallClone(item.packageName, item.userId)" in request_uninstall
+assert request_uninstall.index("CloneStore.requestCloneCleanup(") < request_uninstall.index(
+    "Engine.getCloneInstallState("
+) < request_uninstall.index("Engine.uninstallClone(")
+
+execute_start = source.index("private void executeCloneUninstall(")
+execute_end = source.index("private void confirmBatchUninstall(", execute_start)
+execute_single = source[execute_start:execute_end]
+assert "EngineOperationQueue.submit(" in execute_single
+assert "requestExactCloneUninstall(item)" in execute_single
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in execute_single
+assert "CloneUninstallDispatch.ENGINE_FAILED" in execute_single
+assert "repository.resumeCloneCleanup(item.packageName, item.userId" in execute_single
+assert execute_single.index("EngineOperationQueue.submit(") < execute_single.index(
+    "requestExactCloneUninstall(item)"
+) < execute_single.index("repository.resumeCloneCleanup(item.packageName, item.userId")
+
+batch_start = source.index("private void runBatchUninstall(")
+batch_end = source.index("private CloneUninstallDispatch requestExactCloneUninstall(", batch_start)
+batch = source[batch_start:batch_end]
+assert "EngineOperationQueue.submit(" in batch
+assert "requestExactCloneUninstall(entry)" in batch
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in batch
+assert "CloneUninstallDispatch.ENGINE_FAILED" in batch
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId" in batch
+assert batch.index("EngineOperationQueue.submit(") < batch.index(
+    "requestExactCloneUninstall(entry)"
+) < batch.index("repository.resumeCloneCleanup(entry.packageName, entry.userId")
+assert source.count("requestExactCloneUninstall(") == 3  # declaration + two queue callers
+
+# Direct Activity Engine calls that remain lexically in queue lambdas are still checked.
+for call in ("Engine.stopClone(", "Engine.clearCloneData(",
+             "Engine.isGmsInstalled(", "Engine.setGmsEnabled("):
     positions = [m.start() for m in re.finditer(re.escape(call), source)]
     assert positions, f"Expected queued Engine operation missing: {call}"
     for pos in positions:
@@ -119,8 +160,6 @@ for call in ("Engine.isCloneConfirmedAbsent(", "Engine.uninstallClone(", "Engine
         close = source.find("});", start)
         assert start >= 0 and close > pos, f"Engine call is not queued: {call}"
 assert "EngineOperationQueue.submit(" in source
-assert "Engine.uninstallClone(item.packageName, item.userId)" in source
-assert "Engine.uninstallClone(entry.packageName, entry.userId)" in source
 
 print("PASS: MainActivity uses strict asynchronous repository reads for Spaces and the complete Global profile status summary.")
 print("PASS: The Spaces Global profile banner opens the registry-driven all-fields editor.")
