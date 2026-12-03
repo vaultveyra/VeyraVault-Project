@@ -1065,7 +1065,8 @@ public class MainActivity extends BaseActivity {
                             : "Removal pending · " + cleanupStageLabel(cleanupStage)));
             cleanupLabel.setTextSize(10f);
             cleanupLabel.setTypeface(Typeface.DEFAULT_BOLD);
-            cleanupLabel.setTextColor(UiPalette.error(this));
+            cleanupLabel.setTextColor(cleanupStatusUnknown
+                    ? UiPalette.error(this) : UiPalette.warning(this));
             cleanupLabel.setGravity(Gravity.CENTER);
             cleanupLabel.setMaxLines(2);
             cleanupLabel.setPadding(dp(3), dp(3), dp(3), dp(3));
@@ -1601,7 +1602,8 @@ public class MainActivity extends BaseActivity {
         });
     }
 
-    // Counts: [completed removals, unknown Engine state (no uninstall dispatched), Engine dispatch failures, profile/registry failures].
+    // Counts: [completed, Engine UNKNOWN (no uninstall dispatched), Engine uninstall failures,
+    //          cleanup-intent/journal failures (no uninstall dispatched), profile/registry failures].
     private void runBatchUninstall(List<CloneStore.CloneEntry> all, boolean[] checked,
                                    int index, int[] counts) {
         if (isFinishing() || isDestroyed()) return;
@@ -1614,12 +1616,13 @@ public class MainActivity extends BaseActivity {
                             + "، خطای پاک‌سازی پروفایل/ثبت فهرست: " + counts[3])
                     : ("Batch uninstall finished. Completed: " + counts[0]
                             + ", unknown Engine state (no uninstall dispatched): " + counts[1]
-                            + ", Engine/journal dispatch failures: " + counts[2]
-                            + ", profile/registry cleanup failures: " + counts[3]);
+                            + ", Engine uninstall failures: " + counts[2]
+                            + ", cleanup-intent/journal failures (no uninstall dispatched): " + counts[3]
+                            + ", profile/registry cleanup failures: " + counts[4]);
             if (counts[2] > 0) {
                 summary += fa
-                        ? " در حذف‌های ناموفق ممکن است بخشی از فایل‌ها حذف شده باشد؛ پیش از تلاش دوباره هر Clone را بررسی کنید."
-                        : " Failed removals may have partially removed files; inspect each Clone before retrying.";
+                        ? " در تلاش‌های ناموفق موتور ممکن است بخشی از داده‌ها حذف شده باشد؛ پیش از تلاش دوباره همان Clone را بررسی کنید."
+                        : " A failed Engine uninstall may have partially removed data; inspect that exact Clone before retrying.";
             }
             Toast.makeText(this, summary, Toast.LENGTH_LONG).show();
             refreshSpaces();
@@ -1634,7 +1637,8 @@ public class MainActivity extends BaseActivity {
                             || removed == CloneUninstallDispatch.ENGINE_UNKNOWN
                             || removed == CloneUninstallDispatch.ENGINE_FAILED) {
                         if (isFinishing() || isDestroyed()) return;
-                        if (removed == CloneUninstallDispatch.ENGINE_UNKNOWN) counts[1]++;
+                        if (engineFailure != null || removed == null) counts[3]++;
+                        else if (removed == CloneUninstallDispatch.ENGINE_UNKNOWN) counts[1]++;
                         else counts[2]++;
                         runBatchUninstall(all, checked, nextIndex, counts);
                         return;
@@ -1642,7 +1646,7 @@ public class MainActivity extends BaseActivity {
                     // Persist Engine-confirmed removal before checking Activity lifecycle.
                     repository.resumeCloneCleanup(entry.packageName, entry.userId, result -> {
                         if (result.isSuccess()) counts[0]++;
-                        else counts[3]++;
+                        else counts[4]++;
                         if (isFinishing() || isDestroyed()) return;
                         runBatchUninstall(all, checked, nextIndex, counts);
                     });
@@ -1721,15 +1725,21 @@ public class MainActivity extends BaseActivity {
                             || dispatch == CloneUninstallDispatch.ENGINE_UNKNOWN
                             || dispatch == CloneUninstallDispatch.ENGINE_FAILED) {
                         if (!isFinishing() && !isDestroyed()) {
-                            boolean unknown = engineFailure == null
-                                    && dispatch == CloneUninstallDispatch.ENGINE_UNKNOWN;
-                            Toast.makeText(MainActivity.this,
-                                    unknown
-                                            ? (fa ? "وضعیت Engine نامشخص است؛ هیچ حذف جدیدی اجرا نشد و رکورد کلون و شناسه حفظ شدند."
-                                                  : "Engine state is unknown; no uninstall was dispatched and the Clone record and ID were preserved.")
-                                            : (fa ? "حذف از موتور تأیید نشد؛ رکورد کلون حفظ شد. ممکن است بخشی از داده‌ها قبلاً حذف شده باشد."
-                                                  : "Engine uninstall was not confirmed; the Clone record was preserved. Some data may already have been removed."),
-                                    Toast.LENGTH_LONG).show();
+                            String message;
+                            if (engineFailure != null || dispatch == null) {
+                                message = fa
+                                        ? "ثبت یا خواندن درخواست حذف ناموفق بود؛ هیچ درخواست حذف تازه‌ای به Engine ارسال نشد و رکورد کلون حفظ شد."
+                                        : "The cleanup intent could not be persisted/read; no new Engine uninstall was dispatched and the Clone record was preserved.";
+                            } else if (dispatch == CloneUninstallDispatch.ENGINE_UNKNOWN) {
+                                message = fa
+                                        ? "وضعیت Engine نامشخص است؛ هیچ حذف جدیدی اجرا نشد و رکورد کلون و شناسه حفظ شدند."
+                                        : "Engine state is unknown; no uninstall was dispatched and the Clone record and ID were preserved.";
+                            } else {
+                                message = fa
+                                        ? "حذف از موتور تأیید نشد؛ رکورد کلون حفظ شد. ممکن است بخشی از داده‌ها قبلاً حذف شده باشد."
+                                        : "Engine uninstall was not confirmed; the Clone record was preserved. Some data may already have been removed.";
+                            }
+                            Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
                         }
                         refreshSpaces();
                         return;
@@ -1776,7 +1786,7 @@ public class MainActivity extends BaseActivity {
                 .setPositiveButton(fa ? "تأیید حذف همه" : "Confirm uninstall", (dialog, which) -> {
                     Toast.makeText(this, fa ? "حذف گروهی آغاز شد..." : "Batch uninstall started...",
                             Toast.LENGTH_SHORT).show();
-                    runBatchUninstall(all, checked, 0, new int[]{0, 0, 0, 0});
+                    runBatchUninstall(all, checked, 0, new int[]{0, 0, 0, 0, 0});
                 })
                 .create();
         showConfirmationDialog(dialog, true);
