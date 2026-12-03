@@ -62,13 +62,8 @@ public final class AsyncCloneLaunchRepository {
                 Outcome outcome;
                 try {
                     // This lookup runs on the same FIFO Engine queue as cleanup intent
-                    // and uninstall. A durable REQUESTED journal blocks stale shortcuts and
-                    // queued launches before Engine is asked to create the virtual process.
-                    if (CloneStore.getCloneCleanup(appContext, packageName, userId) != null) {
-                        outcome = new Outcome(null, null, "CLONE_CLEANUP_IN_PROGRESS");
-                        deliver(callback, outcome);
-                        return;
-                    }
+                    // and uninstall. The strict operational guard checks the registry,
+                    // permanent tombstone and cleanup journal before Engine launch.
                     List<CloneStore.CloneEntry> entries = CloneStore.readAllStrict(appContext);
                     CloneStore.CloneEntry target = null;
                     for (CloneStore.CloneEntry entry : entries) {
@@ -81,6 +76,13 @@ public final class AsyncCloneLaunchRepository {
                     if (target == null) {
                         outcome = new Outcome(null, null, "CLONE_NOT_FOUND_IN_STRICT_REGISTRY");
                     } else {
+                        try {
+                            CloneStore.requireCloneOperational(appContext, packageName, userId);
+                        } catch (IllegalStateException cleanupOrRetirement) {
+                            outcome = new Outcome(null, null, "CLONE_CLEANUP_IN_PROGRESS");
+                            deliver(callback, outcome);
+                            return;
+                        }
                         Engine.CloneLaunchResult result = Engine.launchCloneDetailed(appContext, target);
                         outcome = new Outcome(target, result, null);
                     }
