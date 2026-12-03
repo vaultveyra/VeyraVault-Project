@@ -1,0 +1,75 @@
+VEYRAVAULT — SPACES INTERACTIVE RIPPLE SOURCE-CONTRACT ALIGNMENT
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: d41763c352e13b8d304bfee9fef447895647ddba
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Observed CI: run #1921, ID 47203161999; steps 95–100 PASS; step 101 failed.
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED EXACT-HEAD FAILURE
+CI step 101 ran scripts/test_spaces_interactive_ripple_contract.py and failed at line 54:
+  assert "overflowTarget.setOnClickListener(v -> showCloneConfigBottomSheet(item))" in clone_cell
+The current MainActivity does not route the Clone overflow control directly to the options sheet. It deliberately gates the action through the exact Clone cleanup journal and pending-cleanup state.
+
+2. CURRENT SOURCE BEHAVIOR READBACK
+In MainActivity.buildCloneCell(...), the overflow target:
+- Uses createSpacesInteractionRipple(14).
+- Retains a minimum width and height of 48dp, keyboard focus and the exact localized Clone/Space content description.
+- On click, first checks cleanupJournalUnavailable and shows the journal-unavailable diagnostic for that exact Clone.
+- Otherwise reads getCloneCleanupStage(item); if a stage exists, it shows the pending-cleanup dialog for that exact Clone.
+- Only if no cleanup is pending does it open showCloneConfigBottomSheet(item).
+This ordering is a safety gate against bypassing interrupted Clone cleanup; the ripple test must not weaken it.
+Source blob evidence:
+- MainActivity.java: b72ab4eb5b0ecd5347b6bd8e6147897bf87cff7d
+- test_spaces_interactive_ripple_contract.py: 1620f3f66a24b640ceffea424288e4ef0dcbb68a
+
+3. PURPOSE
+Keep the shared rounded RippleDrawable feedback and 48dp accessibility targets covered while aligning the overflow click assertion with the actual per-Clone cleanup guard.
+
+4. STRICT SCOPE
+Only modify:
+- scripts/test_spaces_interactive_ripple_contract.py
+- this execution specification
+No Java/Kotlin production source, MainActivity behavior, Clone cleanup gates, CloneStore, journal, Engine calls, Clone identities, Android manifest, workflow ordering, dependencies, preferences, app-private data, accounts, credentials, sessions, tokens, cookies, media or runtime profiles may be modified.
+No real Clone or user/session data may be read or changed by tests. Keep all checks source-only.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+5. REQUIRED TEST ALIGNMENT
+- Preserve the exact createSpacesInteractionRipple helper checks: GradientDrawable mask, white mask fill, rounded radius, RippleDrawable, semantic accent surface and transparent content.
+- Preserve outer Space card background and clickable header behavior, 48dp header height, accessibility and collapse persistence callback.
+- Preserve Clone icon-frame RippleDrawable, exact launch routing, disabled/enabled feedback and 48dp overflow target, focusability and localized description.
+- Replace only the obsolete direct overflow-listener assertion.
+- Extract the actual overflowTarget.setOnClickListener(v -> { ... }) block and require strict order:
+  a. cleanupJournalUnavailable → showCleanupJournalUnavailable(item)
+  b. exact current cleanup stage lookup via getCloneCleanupStage(item)
+  c. non-null stage → showPendingCleanupDialog(item, currentCleanupStage)
+  d. only the no-cleanup branch → showCloneConfigBottomSheet(item)
+- Keep the existing GMS, staged rendering, repository read/write, uninstall and clear-data behavior markers unchanged.
+- Do not remove any assertion unrelated to this stale direct-listener marker.
+
+6. ACCEPTANCE CRITERIA
+- The focused Python script remains syntactically valid and passes.
+- The test proves the ripple helper, existing touch targets and interactions remain covered.
+- The overflow menu's exact-Clone cleanup guards are checked in their actual order and cannot be bypassed by the tested click handler.
+- No production source blob changes.
+- Updated test is fetched back from GitHub and all assertions are read back.
+- Push-triggered CI on the new exact branch HEAD reports step 101 PASS. Do not count run #1921's earlier successful steps as full validation.
+- Investigate any next CI failure from its exact log before any further edit.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main HEAD remains unchanged.
+
+7. VERIFICATION AND ROLLBACK
+Commit this specification first and fetch/read it back before editing the test.
+After implementation, fetch the exact test back and record commit/blob evidence.
+If the new handler assertion does not express the current exact-Clone cleanup ordering, revert only the test file to its pre-change blob; never weaken the MainActivity guard.
+Report source-contract, CI, build, emulator, instrumentation and physical-device validation separately.
+
+8. EXECUTION STATE
+SPEC_RECORDED: pending commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+FOCUSED_TEST: NOT_RUN.
+CI_EXACT_HEAD: NOT_RUN.
+PRODUCTION_SOURCE_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after commit.
