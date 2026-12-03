@@ -219,6 +219,8 @@ for token in (
 # Old status entries lacking attribution are retained as historical but cannot surface APPLIED.
 assert "legacyNameOnlyStatusIsNotCurrentWithoutProcessBindingAttribution" in STATUS_TESTS
 assert "newApplicationBindingInvalidatesPriorReadbackUntilFreshVerification" in STATUS_TESTS
+assert "afterProviderRegistryLoss" in STATUS_TESTS
+assert "ProfileRuntimeBindingRegistry.clearForTest()" in STATUS_TESTS
 assert "assertFalse(snapshot.current)" in STATUS_TESTS
 assert "assertTrue(snapshot.statuses.isEmpty())" in STATUS_TESTS
 assert "assertEquals(-1, snapshot.processId)" in STATUS_TESTS
