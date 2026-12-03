@@ -7,7 +7,7 @@ Baseline feature HEAD: 087441e1c13459a8d9058658eadef42f11075bc1
 Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
 Observed CI: run #1943, ID 47206543737; steps 112–115 PASS; step 116 failed.
 Pinned Engine: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
-Status: SPEC_RECORDED — implementation not started.
+Status: SPEC_RECORDED_AND_READ_BACK — implementation not started.
 
 1. OBSERVED EXACT-HEAD FAILURE
 Workflow step 116, scripts/test_stage_8_18_engine_install_failure_semantics.py, passed and printed the first three known production hazards, then failed at line 124:
@@ -73,7 +73,7 @@ If the new assertions misstate the prepared path guard or erase a remaining tran
 Report source-audit, workspace preparation, Stage 9.05, instrumentation, APK compilation and physical-device validation separately.
 
 8. EXECUTION STATE
-SPEC_RECORDED: pending commit/read-back.
+SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
 IMPLEMENTATION: NOT_STARTED.
 STAGE_8_18_SOURCE_AUDIT: BLOCKED_BY_OBSOLETE_EXPECTED_DELETE_MARKER.
 CI_EXACT_HEAD_STEP_112: PASS.
