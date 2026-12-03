@@ -127,6 +127,24 @@ public final class AsyncCloneRepository implements AutoCloseable {
     }
 
     /**
+     * Loads non-COMPLETE cleanup stages by exact packageName#userId identity.
+     * Strict journal parse failures are surfaced so the UI can block ambiguous Clone actions.
+     */
+    public void loadCloneCleanupStages(
+            Callback<Map<String, CloneStore.CleanupStage>> callback) {
+        enqueue(() -> {
+            Map<String, CloneStore.CleanupStage> active = new java.util.LinkedHashMap<>();
+            for (CloneStore.CleanupJournalEntry entry
+                    : CloneStore.readCleanupJournalStrict(appContext).values()) {
+                if (entry.getStage() != CloneStore.CleanupStage.COMPLETE) {
+                    active.put(entry.getPackageName() + "#" + entry.getUserId(), entry.getStage());
+                }
+            }
+            return java.util.Collections.unmodifiableMap(active);
+        }, callback);
+    }
+
+    /**
      * Reads the exact Clone identities that have an explicit per-Clone environment override.
      * All profile IO is performed in one repository worker operation; global-only values do not
      * make a Clone appear customized. A failed/corrupt read fails the whole snapshot closed.
