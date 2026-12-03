@@ -262,6 +262,66 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
         }
     }
 
+    @Test
+    public void newApplicationBindingInvalidatesPriorReadbackUntilFreshVerification() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        SharedPreferences documents = context.getSharedPreferences(
+                "veyravault_profile_documents_v1", Context.MODE_PRIVATE);
+        SharedPreferences legacy = context.getSharedPreferences(
+                "veyravault_profiles_v1", Context.MODE_PRIVATE);
+        SharedPreferences runtime = context.getSharedPreferences(
+                "veyra_profile_runtime_status_v1", Context.MODE_PRIVATE);
+        Map<String, ?> documentsBefore = documents.getAll();
+        Map<String, ?> legacyBefore = legacy.getAll();
+        Map<String, ?> runtimeBefore = runtime.getAll();
+        String packageName = "com.example.clone.bindingrotation";
+        int userId = 1301;
+        int workerPid = 13001;
+        String processName = "com.veyravault.space:p0";
+        String firstToken = "00000000-0000-0000-0000-000000000031";
+        String secondToken = "00000000-0000-0000-0000-000000000032";
+        try {
+            documents.edit().clear().commit();
+            legacy.edit().clear().commit();
+            runtime.edit().clear().commit();
+            assertTrue(ProfileDocumentStore.saveGlobalField(context, "localeTag", "en-US"));
+            assertTrue(ProfileDocumentStore.saveGlobalField(context, "timeZoneId", "UTC"));
+
+            long revision = ProfileDocumentStore.readRevisionStrict(context);
+            ProfileResolver.ResolvedProfile effective = ProfileRuntimeProvider.resolveMergedProfile(
+                    context, packageName, userId, null);
+            String fingerprint = ProfileRuntimeFingerprint.compute(effective);
+            assertTrue(ProfileRuntimeBindingRegistry.begin(
+                    workerPid, packageName, userId, processName, firstToken));
+            assertTrue(ProfileRuntimeStatusStore.record(context, packageName, userId,
+                    revision, fingerprint, processName, workerPid, firstToken, verifiedStatuses()));
+            assertTrue(ProfileRuntimeStatusStore.read(context, packageName, userId).current);
+
+            // A new Application binding within the same Worker PID must invalidate old evidence.
+            assertTrue(ProfileRuntimeBindingRegistry.begin(
+                    workerPid, packageName, userId, processName, secondToken));
+            ProfileRuntimeStatusStore.Snapshot stale =
+                    ProfileRuntimeStatusStore.read(context, packageName, userId);
+            assertTrue(stale.exists);
+            assertFalse(stale.current);
+            assertTrue(stale.statuses.isEmpty());
+            assertEquals(firstToken, stale.processBindingToken);
+
+            // Only a readback submitted under the new token restores current status.
+            assertTrue(ProfileRuntimeStatusStore.record(context, packageName, userId,
+                    revision, fingerprint, processName, workerPid, secondToken, verifiedStatuses()));
+            ProfileRuntimeStatusStore.Snapshot current =
+                    ProfileRuntimeStatusStore.read(context, packageName, userId);
+            assertTrue(current.current);
+            assertEquals(workerPid, current.processId);
+            assertEquals(secondToken, current.processBindingToken);
+        } finally {
+            restorePreferences(documents, documentsBefore);
+            restorePreferences(legacy, legacyBefore);
+            restorePreferences(runtime, runtimeBefore);
+        }
+    }
+
     private static Map<String, ProfileFieldRegistry.ApplyStatus> verifiedStatuses() {
         Map<String, ProfileFieldRegistry.ApplyStatus> statuses = new LinkedHashMap<>();
         statuses.put("localeTag", ProfileFieldRegistry.ApplyStatus.APPLIED);
