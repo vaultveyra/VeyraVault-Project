@@ -166,3 +166,17 @@ After the destructive identity-label assertions were corrected, Push CI run 4716
 - Run the destructive confirmation contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — batch confirmation counter-vector source contract
+
+### Additional source/test mismatch
+The current batch confirmation starts runBatchUninstall with a five-element counter array. The five slots distinguish completed removals, UNKNOWN Engine state, Engine uninstall failure, cleanup-intent/journal failure, and profile/readback/final-registry cleanup failure. The destructive confirmation source contract still expected the earlier three-element array.
+
+### Bounded test correction
+- Assert the exact five-element initial counter vector {0, 0, 0, 0, 0}.
+- Keep the selected-entry-only while-loop, nextIndex progression, and exact packageName + userId helper/resume calls.
+- Do not collapse the five outcome categories or change production counters/UI summary.
+
+### Acceptance
+The batch confirmation contract verifies five distinct outcome categories, sequential selected-only processing, queue-mediated exact Clone uninstall, and journal cleanup resume. No production behavior changes; PR #4 remains open and Draft; main unchanged.
