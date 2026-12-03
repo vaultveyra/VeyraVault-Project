@@ -29,3 +29,57 @@ Complete a whole-tree source inventory of every Java source under app/src/main/j
 
 ## Initial status
 SPEC_RECORDED; WHOLE_TREE_SCAN_NOT_STARTED; NO_RUNTIME_VALIDATION.
+
+## Whole-tree source inventory result
+
+- Enumerated and fetched all **88** Java source files under `app/src/main/java`.
+- Direct `Engine.method(...)` invocations were found in 9 source files, covering 23 distinct Engine methods:
+  - `VaultApp`: Engine process initialization and lifecycle callback registration/diagnostics.
+  - `AsyncCloneLaunchRepository`: queued Clone launch through strict registry + operational guard.
+  - `AsyncCloneProvisionRepository`: queued install and rollback; exact reservation guard added before both Engine calls.
+  - `CompatibilityManager`: read-only Engine availability and package/user install-state diagnostics.
+  - `GmsSupportManager`: read-only core lookup; GMS operations are virtual-user/Space scoped and are invoked by MainActivity through the shared FIFO.
+  - `CloneIdentityDiagnosticsActivity`: queued, read-only numeric virtual-user and AccountManager ID inventories.
+  - `DashboardActivity`: queued, read-only Engine availability/lifecycle diagnostic.
+  - `MainActivity`: queued GMS state/change (Space-scoped), exact Clone Stop, cleanup uninstall, and clear-data.
+  - `PendingReservationsActivity`: queued, read-only package/user install-state inspection.
+- Additional queue-only wrappers with no direct Engine method syntax include `AsyncLocationHookRepository` and `ShortcutHelper`; both delegate to guarded exact-identity operations.
+- Manifest inspection: MainActivity and launcher aliases are exported; MainActivity's external shortcut entry requires both package and virtual-user extras and delegates authorization to the strict launch repository. Internal settings/diagnostic activities and ProfileRuntimeProvider are not exported. The DeviceAdmin receiver is protected by Android's `BIND_DEVICE_ADMIN` permission and is not a Clone mutation entry point. No notification/deep-link receiver or exported service was found in the manifest.
+
+## Confirmed race found and closed: provisioning reservation release vs queued install
+
+The whole-tree pass found a concurrency boundary not covered by the earlier Clone cleanup journal audit. A pending reservation can be manually released after a fresh Engine ABSENT check. Previously the release was handed to the persistence worker asynchronously while the Engine FIFO task returned. A queued install could therefore race that release: it might observe the reservation before release, start installation, and then lose its reservation before registry commit.
+
+The fix makes the reservation itself an authorization token for both install and rollback:
+- `CloneStore.requirePendingReservationForEngineOperation` verifies the exact token + packageName + userId is still pending, and that no matching Clone row, retired tombstone or cleanup journal owns the identity.
+- `AsyncCloneProvisionRepository` performs this check inside the Engine FIFO immediately before both `Engine.installPackageAsUser` and rollback `Engine.uninstallClone`.
+- `PendingReservationsActivity` now performs the synchronous durable reservation release inside the same Engine FIFO task immediately after the fresh Engine ABSENT/data-root check. The next queued install cannot begin between the absence check and token release.
+- The check is fail-closed. If the reservation was released/consumed, the registry conflicts, or journal/tombstone state is corrupt/ambiguous, no rollback uninstall is dispatched. Sibling package/user reservations remain unaffected.
+- Instrumentation `provisioningEngineMutationRequiresExactUnconsumedReservation` verifies a released token cannot authorize an Engine operation, a committed Clone cannot be uninstalled by stale rollback, and same-package/different-user plus different-package/same-user reservations remain valid.
+
+## Process-death and cleanup-stage audit
+
+| Durable stage | Restart behavior |
+|---|---|
+| `REQUESTED` | Remains pending and blocks exact Clone operations. Manual retry must independently prove Engine ABSENT and exact managed data-root absence before advancing. |
+| `ENGINE_ABSENCE_CONFIRMED` | Rechecks Engine absence on every resume; typed profile removal is retried idempotently if the process died before the next stage commit. |
+| `TYPED_PROFILE_REMOVED` | Rechecks absence; legacy profile removal is retried idempotently. |
+| `LEGACY_PROFILE_REMOVED` | Rechecks absence; exact runtime status removal is retried idempotently. |
+| `RUNTIME_STATUS_REMOVED` | Rechecks absence; exact registry row, tombstone and `REGISTRY_RETIRED` journal transition are committed atomically. |
+| `REGISTRY_RETIRED` | Startup recovery may only complete the non-destructive transition to `COMPLETE`, after exact row absence and tombstone rechecks. |
+| `COMPLETE` | Terminal record; not rendered as an active pending cleanup. |
+
+- No startup code automatically advances `REQUESTED` or any intermediate destructive stage.
+- Engine/Binder IPC is not performed while holding `CloneStore.class`. Profile lock order remains CloneStore → typed/legacy profile stores.
+- The Engine FIFO is process-local, single-threaded and non-preemptive. It serializes queued operations in the host process but does not cancel an Engine call already executing and is not a cross-process mutex.
+- Diagnostics that query Engine state are read-only and are queued. Their results are not used as authorization for a later mutation; every mutation revalidates its own exact identity/token inside its queued task.
+
+## Tests and verification boundary
+
+- Added `scripts/test_stage_8_97_engine_callsite_inventory.py`: whole-tree file count, exact direct Engine call-site allowlist, package-scoped mutation guards, reservation token guard, Space-level GMS scope, and restricted startup recovery.
+- Updated Stage 8.96 source-contract script for the new reservation guard and FIFO release.
+- Added instrumentation `provisioningEngineMutationRequiresExactUnconsumedReservation`.
+- Wired Stage 8.97 inventory script into `.github/workflows/build-and-audit.yml`.
+- GitHub readback/source inspection is the only validation performed here. The Python scripts and instrumentation tests have not been executed; no Java compile, Gradle build, CI run, APK, emulator or physical-device validation is claimed.
+- No real Clone, profile, account, credential, or session data was accessed or deleted.
+- `main` remains unchanged; PR #4 remains open, Draft and unmerged.
