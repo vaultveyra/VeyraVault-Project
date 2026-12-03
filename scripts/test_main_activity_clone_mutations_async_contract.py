@@ -22,8 +22,8 @@ assert "launchRepository.launchClone(pkg, uid" in shortcut
 assert "Engine.launchClone(this, entry)" not in shortcut
 
 # Duplication delegates to the app-scoped transaction coordinator.
-duplicate_start = source.index('makeSheetActionBtn("⊞+"')
-duplicate_end = source.index('makeSheetActionBtn("📱"', duplicate_start)
+duplicate_start = source.index("makeSheetActionBtn(item, R.drawable.ic_vv_action_duplicate,")
+duplicate_end = source.index("addSheetActionSection(root, R.string.clone_options_profile_access", duplicate_start)
 duplicate = source[duplicate_start:duplicate_end]
 assert "duplicateCloneWithPreflight(item);" in duplicate
 clone_creation = source[source.index("private void duplicateCloneWithPreflight("):
@@ -47,15 +47,45 @@ assert "item.deviceBrand = previousBrand" in profile
 assert "item.deviceModel = previousModel" in profile
 assert "VirtualHookManager.syncCloneHooks" not in profile
 
-# Single uninstall runs on the shared Engine queue before Registry removal.
+# The uninstall dialog is a confirmation boundary; the serialized transaction is separate.
 single_start = source.index("private void confirmUninstallClone(")
 single_end = source.index("private void confirmBatchUninstall(", single_start)
 single = source[single_start:single_end]
-assert "EngineOperationQueue.submit(" in single
-assert "Engine.uninstallClone(item.packageName, item.userId)" in single
-assert "repository.removeClone(item.packageName, item.userId" in single
-assert single.index("EngineOperationQueue.submit(") < single.index("Engine.uninstallClone(item.packageName, item.userId)") < single.index("repository.removeClone(item.packageName, item.userId")
-assert single.index("repository.removeClone(item.packageName, item.userId") < single.index("if (isFinishing() || isDestroyed()) return;", single.index("repository.removeClone(item.packageName, item.userId"))
+assert "executeCloneUninstall(item)" in single
+assert "EngineOperationQueue.submit(" not in single
+assert "Engine.uninstallClone(" not in single
+assert "repository.removeClone(" not in single
+
+execute_start = source.index("private void executeCloneUninstall(")
+execute_end = source.index("private void confirmBatchUninstall(", execute_start)
+execute_single = source[execute_start:execute_end]
+assert "EngineOperationQueue.submit(" in execute_single
+assert "requestExactCloneUninstall(item)" in execute_single
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in execute_single
+assert "CloneUninstallDispatch.ENGINE_FAILED" in execute_single
+assert "engineFailure != null || dispatch == null" in execute_single
+assert "repository.resumeCloneCleanup(item.packageName, item.userId" in execute_single
+assert execute_single.index("EngineOperationQueue.submit(") < execute_single.index(
+    "requestExactCloneUninstall(item)"
+) < execute_single.index("repository.resumeCloneCleanup(item.packageName, item.userId")
+assert "the Clone record was preserved." in execute_single
+assert "the Clone record and ID were preserved." in execute_single
+assert "the Clone record remains reserved to prevent ID reuse." in execute_single
+
+# Intent, state check, UNKNOWN/ABSENT gates and exact Engine dispatch live in one helper.
+request_start = source.index("private CloneUninstallDispatch requestExactCloneUninstall(")
+request_end = source.index("private String formatCloneTargetIdentity(", request_start)
+request_uninstall = source[request_start:request_end]
+assert "CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId)" in request_uninstall
+assert "Engine.getCloneInstallState(item.packageName, item.userId)" in request_uninstall
+assert "if (state == Engine.CloneInstallState.UNKNOWN) return CloneUninstallDispatch.ENGINE_UNKNOWN;" in request_uninstall
+assert "if (state == Engine.CloneInstallState.ABSENT) return CloneUninstallDispatch.ALREADY_ABSENT;" in request_uninstall
+assert "Engine.uninstallClone(item.packageName, item.userId)" in request_uninstall
+assert request_uninstall.index("CloneStore.requestCloneCleanup(") < request_uninstall.index(
+    "Engine.getCloneInstallState("
+) < request_uninstall.index("Engine.uninstallClone(")
+assert "Engine.isCloneConfirmedAbsent(" not in source
+assert source.count("Engine.uninstallClone(") == 1
 
 # Batch selection is loaded strictly and each Engine removal is followed by an async registry commit.
 batch_start = source.index("private void showBatchUninstallDialog")
@@ -64,19 +94,30 @@ batch = source[batch_start:batch_end]
 assert "repository.loadClones" in batch
 assert "CloneStore.getAll" not in batch
 assert "runBatchUninstall(all, checked, 0" in batch
-assert "Engine.uninstallClone(entry.packageName, entry.userId)" in batch
-assert "repository.removeClone(entry.packageName, entry.userId" in batch
-assert batch.index("Engine.uninstallClone(entry.packageName, entry.userId)") < batch.index("repository.removeClone(entry.packageName, entry.userId")
-assert batch.index("repository.removeClone(entry.packageName, entry.userId") < batch.index("if (isFinishing() || isDestroyed()) return;", batch.index("repository.removeClone(entry.packageName, entry.userId"))
+
+batch_runner_start = source.index("private void runBatchUninstall(", batch_start)
+batch_runner_end = source.index("private CloneUninstallDispatch requestExactCloneUninstall(", batch_runner_start)
+batch_runner = source[batch_runner_start:batch_runner_end]
+assert "EngineOperationQueue.submit(" in batch_runner
+assert "requestExactCloneUninstall(entry)" in batch_runner
+assert "CloneUninstallDispatch.ENGINE_UNKNOWN" in batch_runner
+assert "CloneUninstallDispatch.ENGINE_FAILED" in batch_runner
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId" in batch_runner
+assert batch_runner.index("EngineOperationQueue.submit(") < batch_runner.index(
+    "requestExactCloneUninstall(entry)"
+) < batch_runner.index("repository.resumeCloneCleanup(entry.packageName, entry.userId")
+assert "while (next < all.size() && !checked[next]) next++" in batch_runner
+assert "runBatchUninstall(all, checked, nextIndex, counts)" in batch_runner
+assert source.count("requestExactCloneUninstall(") == 3
 assert "profile/registry cleanup failures" in batch
 assert "counts[2]++" in batch
 assert "counts[2]" in batch
 assert "refreshSpaces();" in batch
 
 assert "Engine.installPackageAsUser(" not in source
-# Engine-confirmed absence checks and uninstall calls must stay on the shared queue.
-for call in ("Engine.isCloneConfirmedAbsent(", "Engine.uninstallClone(", "Engine.stopClone(",
-             "Engine.clearCloneData(", "Engine.isGmsInstalled(", "Engine.setGmsEnabled("):
+# Direct Engine calls still present in Activity lambdas must remain in the shared queue.
+for call in ("Engine.stopClone(", "Engine.clearCloneData(",
+             "Engine.isGmsInstalled(", "Engine.setGmsEnabled("):
     positions = [m.start() for m in re.finditer(re.escape(call), source)]
     assert positions, f"Expected queued Engine operation missing: {call}"
     for pos in positions:
@@ -85,11 +126,12 @@ for call in ("Engine.isCloneConfirmedAbsent(", "Engine.uninstallClone(", "Engine
         assert start >= 0 and close > pos, f"Engine call is not queued: {call}"
 assert "EngineOperationQueue.submit(" in source
 for call in ("Engine.stopClone(item.packageName, item.userId)",
-             "Engine.clearCloneData(item.packageName, item.userId)",
-             "Engine.uninstallClone(item.packageName, item.userId)"):
+             "Engine.clearCloneData(item.packageName, item.userId)"):
     pos = source.find(call)
     assert pos >= 0
     assert source.rfind("EngineOperationQueue.submit(", 0, pos) > source.rfind("});", 0, pos)
+assert "Engine.uninstallClone(entry.packageName, entry.userId)" not in source
+assert "repository.removeClone(" not in source
 
 print("PASS: MainActivity delegates Clone provisioning and serializes synchronous Engine operations.")
 print("PASS: Single and batch uninstall remain Engine-first and Registry-commit-aware.")
