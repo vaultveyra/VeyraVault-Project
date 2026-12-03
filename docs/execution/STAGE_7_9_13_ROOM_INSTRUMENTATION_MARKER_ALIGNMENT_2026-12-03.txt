@@ -1,0 +1,71 @@
+VEYRAVAULT — ROOM / CLONESTORE SAFETY INSTRUMENTATION MARKER ALIGNMENT
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: b65c6a3f598b3155ee82b8d889f9a6f2c58593d2
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Observed CI: run #1927, ID 47203924845; steps 95–109 PASS; step 110 failed.
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED EXACT-HEAD FAILURE
+The workflow step "Test Android Room instrumentation wiring" failed at line 107 of scripts/test_room_instrumentation_wiring.py:
+  AssertionError: Missing CloneStore safety instrumentation scenario: invalidEnabledCoordinatesAreNotPersisted
+The test checks the required method names in:
+  app/src/androidTest/java/com/veyravault/space/core/CloneStoreSafetyInstrumentationTest.java
+
+2. CURRENT SOURCE BEHAVIOR READBACK
+The actual current instrumentation scenario is named:
+  invalidEnabledCoordinatesCannotOverwriteAnExistingClone
+The test seeds one synthetic existing Clone, captures the original KEY_CLONES bytes, constructs an update for the same exact packageName/userId with mockGpsEnabled=true and invalid latitude=91.0, then asserts:
+- CloneStore.upsertClone(context, invalidUpdate) returns false.
+- The previous serialized registry bytes remain unchanged.
+This is stricter and accurately describes the tested update-only API: an invalid coordinate update cannot overwrite an existing registry row. The scenario exists; only the expected method-name marker in the wiring test is stale.
+Source blob evidence:
+- scripts/test_room_instrumentation_wiring.py: 62c7a9aadcc4b9d7c8301aced1a8ce9cbb33f2d
+- CloneStoreSafetyInstrumentationTest.java: 7e1627a6ae1df9625d5ea14129f611307377527d
+
+3. PURPOSE
+Align exactly one stale marker in the instrumentation wiring test with the existing scenario's actual method name while retaining the whole source and Android instrumentation suite unchanged.
+
+4. STRICT SCOPE
+Only modify:
+- scripts/test_room_instrumentation_wiring.py
+- this execution specification
+No Java/Kotlin production source, instrumentation test source, CloneStore, Engine, Android manifest, Room importer/schema, workflow order, dependencies, preferences, Clone data, AccountManager data, app-private data, accounts, credentials, sessions, tokens, cookies, media or runtime profiles may be modified.
+No real Clone or user/session data may be read or changed. The actual instrumentation fixture uses only its test-specific synthetic app-private preferences; do not broaden test scope.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+5. REQUIRED TEST ALIGNMENT
+- Replace the obsolete expected marker "invalidEnabledCoordinatesAreNotPersisted" with the exact current method name "invalidEnabledCoordinatesCannotOverwriteAnExistingClone".
+- Preserve all three other CloneStore safety marker checks unchanged:
+  malformedRegistryBlocksMutationAndUserIdAllocationWithoutChangingBytes
+  duplicateCompositeIdentityBlocksMutationAndAllocation
+  validRegistryMutationsReturnCommitStatusAndPreserveCompositeIdentity
+- Do not modify the current instrumentation method or weaken its synthetic Clone registry byte-preservation assertion.
+- Do not alter any Room/backup/process-death wiring checks.
+
+6. ACCEPTANCE CRITERIA
+- The focused Python wiring script remains syntactically valid and can proceed beyond the CloneStore scenario marker.
+- The test requires the real test method name and the three sibling marker names unchanged.
+- No production source blob and no instrumentation test source blob changes.
+- Updated wiring script is fetched back from GitHub and the new/retained markers are read back.
+- Push-triggered CI on the resulting exact branch HEAD reports step 110 PASS. Do not count run #1927's earlier successful steps as full workflow validation.
+- Investigate any subsequent failure from its own exact log before any further edits.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main HEAD stays unchanged.
+
+7. VERIFICATION AND ROLLBACK
+Commit this specification first and fetch/read it back before editing the test.
+After implementation, fetch the exact test back and record commit/blob evidence.
+If the new marker does not correspond to the real instrumentation method, revert only the wiring test to its pre-change blob; never rewrite or delete an instrumentation safety test to satisfy the marker.
+Report source-contract, CI, build, emulator, instrumentation and physical-device verification separately.
+
+8. EXECUTION STATE
+SPEC_RECORDED: pending commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+FOCUSED_TEST: NOT_RUN.
+CI_EXACT_HEAD: NOT_RUN.
+PRODUCTION_SOURCE_CHANGES: NONE.
+INSTRUMENTATION_SOURCE_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after commit.
