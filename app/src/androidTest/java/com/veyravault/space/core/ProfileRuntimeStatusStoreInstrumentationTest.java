@@ -117,9 +117,12 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
                 "veyravault_profiles_v1", Context.MODE_PRIVATE);
         SharedPreferences runtime = context.getSharedPreferences(
                 "veyra_profile_runtime_status_v1", Context.MODE_PRIVATE);
+        SharedPreferences clones = context.getSharedPreferences(
+                "veyravault_clones_v2", Context.MODE_PRIVATE);
         Map<String, ?> documentsBefore = documents.getAll();
         Map<String, ?> legacyBefore = legacy.getAll();
         Map<String, ?> runtimeBefore = runtime.getAll();
+        Map<String, ?> clonesBefore = clones.getAll();
         String cloneA = "com.example.clone.alpha";
         String cloneB = "com.example.clone.beta";
         int userA = 21;
@@ -128,6 +131,7 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             documents.edit().clear().commit();
             legacy.edit().clear().commit();
             runtime.edit().clear().commit();
+            assertTrue(clones.edit().clear().commit());
 
             assertTrue(TestCloneStoreFixtures.seedClones(context,
                     cloneEntry(cloneA, userA), cloneEntry(cloneB, userB)));
@@ -211,6 +215,7 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
         } finally {
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
+            restorePreferences(clones, clonesBefore);
             restorePreferences(runtime, runtimeBefore);
         }
     }
@@ -224,15 +229,19 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
                 "veyravault_profiles_v1", Context.MODE_PRIVATE);
         SharedPreferences runtime = context.getSharedPreferences(
                 "veyra_profile_runtime_status_v1", Context.MODE_PRIVATE);
+        SharedPreferences clones = context.getSharedPreferences(
+                "veyravault_clones_v2", Context.MODE_PRIVATE);
         Map<String, ?> documentsBefore = documents.getAll();
         Map<String, ?> legacyBefore = legacy.getAll();
         Map<String, ?> runtimeBefore = runtime.getAll();
+        Map<String, ?> clonesBefore = clones.getAll();
         String packageName = "com.example.clone.legacybinding";
         int userId = 1234;
         try {
             documents.edit().clear().commit();
             legacy.edit().clear().commit();
             runtime.edit().clear().commit();
+            assertTrue(clones.edit().clear().commit());
             assertTrue(TestCloneStoreFixtures.seedClone(
                     context, cloneEntry(packageName, userId)));
             assertTrue(ProfileDocumentStore.saveGlobalField(context, "localeTag", "en-GB"));
@@ -269,6 +278,7 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
         } finally {
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
+            restorePreferences(clones, clonesBefore);
             restorePreferences(runtime, runtimeBefore);
         }
     }
@@ -282,9 +292,12 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
                 "veyravault_profiles_v1", Context.MODE_PRIVATE);
         SharedPreferences runtime = context.getSharedPreferences(
                 "veyra_profile_runtime_status_v1", Context.MODE_PRIVATE);
+        SharedPreferences clones = context.getSharedPreferences(
+                "veyravault_clones_v2", Context.MODE_PRIVATE);
         Map<String, ?> documentsBefore = documents.getAll();
         Map<String, ?> legacyBefore = legacy.getAll();
         Map<String, ?> runtimeBefore = runtime.getAll();
+        Map<String, ?> clonesBefore = clones.getAll();
         String packageName = "com.example.clone.bindingrotation";
         int userId = 1301;
         int workerPid = 13001;
@@ -295,6 +308,7 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             documents.edit().clear().commit();
             legacy.edit().clear().commit();
             runtime.edit().clear().commit();
+            assertTrue(clones.edit().clear().commit());
             assertTrue(TestCloneStoreFixtures.seedClone(
                     context, cloneEntry(packageName, userId)));
             assertTrue(ProfileDocumentStore.saveGlobalField(context, "localeTag", "en-US"));
@@ -340,6 +354,7 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
         } finally {
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
+            restorePreferences(clones, clonesBefore);
             restorePreferences(runtime, runtimeBefore);
         }
     }
@@ -353,9 +368,12 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
                 "veyravault_profiles_v1", Context.MODE_PRIVATE);
         SharedPreferences runtime = context.getSharedPreferences(
                 "veyra_profile_runtime_status_v1", Context.MODE_PRIVATE);
+        SharedPreferences clones = context.getSharedPreferences(
+                "veyravault_clones_v2", Context.MODE_PRIVATE);
         Map<String, ?> documentsBefore = documents.getAll();
         Map<String, ?> legacyBefore = legacy.getAll();
         Map<String, ?> runtimeBefore = runtime.getAll();
+        Map<String, ?> clonesBefore = clones.getAll();
         String packageName = "com.example.clone.concurrentworkers";
         int userId = 1401;
         int olderPid = 14011;
@@ -368,6 +386,7 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             documents.edit().clear().commit();
             legacy.edit().clear().commit();
             runtime.edit().clear().commit();
+            assertTrue(clones.edit().clear().commit());
             assertTrue(TestCloneStoreFixtures.seedClone(
                     context, cloneEntry(packageName, userId)));
             assertTrue(ProfileDocumentStore.saveGlobalField(context, "localeTag", "en-US"));
@@ -421,6 +440,7 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
         } finally {
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
+            restorePreferences(clones, clonesBefore);
             restorePreferences(runtime, runtimeBefore);
         }
     }
