@@ -121,11 +121,56 @@ assert "FileUtils.deleteDir(dataLibraryDirectory);" in user_exec
 assert "if (dataLibraryDirectory.exists())" in user_exec
 assert "VEYRAVAULT_VERIFY_CLONE_DATA_RESET" in user_exec
 package_exec = method_body(create_package, "public int exec(BPackageSettings ps, InstallOption option, int userId)")
-assert "FileUtils.deleteDir(BEnvironment.getAppDir(ps.pkg.packageName));" in package_exec
+assert "VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP" in package_exec
+root_pos = package_exec.index("File root = BEnvironment.getVirtualRoot();")
+app_directory_pos = package_exec.index(
+    "File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);"
+)
+guard_pos = package_exec.index("if (!isSafeAppDirectory(root, appDirectory))")
+guard_return_pos = package_exec.index("return -1;", guard_pos)
+delete_pos = package_exec.index("FileUtils.deleteDir(appDirectory);")
+residual_pos = package_exec.index("if (appDirectory.exists())", delete_pos)
+residual_return_pos = package_exec.index("return -1;", residual_pos)
+recreate_pos = package_exec.index("FileUtils.mkdirs(appDirectory);", residual_return_pos)
+lib_recreate_pos = package_exec.index(
+    "FileUtils.mkdirs(BEnvironment.getAppLibDir(ps.pkg.packageName));", recreate_pos
+)
+assert (
+    root_pos < app_directory_pos < guard_pos < guard_return_pos
+    < delete_pos < residual_pos < residual_return_pos
+    < recreate_pos < lib_recreate_pos
+), "Prepared package APK directory safety/replace order changed"
+
+safe_package_directory = method_body(
+    create_package, "private static boolean isSafeAppDirectory(File root, File directory)"
+)
+for fragment in (
+    "if (root == null || directory == null) return false;",
+    "if (FileUtils.isSymlink(root)) return false;",
+    "File canonicalRoot = root.getCanonicalFile();",
+    "File canonicalDirectory = directory.getCanonicalFile();",
+    "if (!canonicalRoot.isDirectory() || !canonicalRoot.canRead()) return false;",
+    "String rootPrefix = canonicalRoot.getPath() + File.separator;",
+    "if (!canonicalDirectory.getPath().startsWith(rootPrefix)) return false;",
+    "if (FileUtils.isSymlink(directory)) return false;",
+    "File ancestor = directory.getParentFile();",
+    "while (ancestor != null)",
+    "File canonicalAncestor = ancestor.getCanonicalFile();",
+    "if (FileUtils.isSymlink(ancestor)) return false;",
+    "if (canonicalAncestor.equals(canonicalRoot)) return true;",
+    "catch (Exception ignored)",
+    "return false;",
+):
+    assert fragment in safe_package_directory, (
+        "Prepared package APK path guard changed: " + fragment
+    )
 assert "CreateUserExecutor" in manager or "CreateUserExecutor" in (
     ENGINE_ROOT / "core/system/pm/BPackageInstallerService.java"
 ).read_text(encoding="utf-8")
-print("CONFIRMED: selected user's lib child and shared package directory are deleted by install executors.")
+print(
+    "CONFIRMED: selected user's lib child is deleted; active package path is guarded, "
+    "but still removed before replacement copy."
+)
 
 # 5. VeyraVault's current two-argument package-name path uses system-source install flags.
 core_install = method_body(
