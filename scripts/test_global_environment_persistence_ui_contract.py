@@ -89,7 +89,7 @@ assert global_field_builder.count("styleEnvironmentInput(input);") == 1, \
     "Locale and Time Zone must share one input-style call site in their common builder"
 assert "buildGlobalProfileField(true)" in source
 assert "buildGlobalProfileField(false)" in source
-assert global_field_builder.index("input.setHint(locale ?") < global_field_builder.index("styleEnvironmentInput(input);")
+assert global_field_builder.index("input.setHint(locale") < global_field_builder.index("styleEnvironmentInput(input);")
 assert global_field_builder.index("styleEnvironmentInput(input);") < global_field_builder.index("card.addView(input);")
 assert "private void styleEnvironmentInput(EditText input)" in source
 assert "UiPalette.textPrimary(this)" in source[source.index("private void styleEnvironmentInput(EditText input)"):source.index("private LinearLayout.LayoutParams environmentInputParams")]
