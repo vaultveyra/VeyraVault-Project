@@ -6,7 +6,7 @@ JAVA_ROOT = ROOT / "app/src/main/java"
 JAVA_FILES = sorted(JAVA_ROOT.rglob("*.java"))
 ENGINE_CALL = re.compile(r"\bEngine\s*\.\s*([A-Za-z_$][\w$]*)\s*\(")
 
-assert len(JAVA_FILES) == 88, f"Expected the audited 88 Java files, found {len(JAVA_FILES)}"
+assert len(JAVA_FILES) == 89, f"Expected the audited 89 Java files, found {len(JAVA_FILES)}"
 
 calls = {}
 sources = {}
@@ -17,6 +17,13 @@ for path in JAVA_FILES:
     methods = sorted(set(ENGINE_CALL.findall(source)))
     if methods:
         calls[relative] = set(methods)
+
+# Stage 9.02 added this Runtime binding registry after the original 88-file inventory.
+# It remains inside the whole-tree scan and must not introduce direct Engine API calls.
+binding_registry = "com/veyravault/space/core/ProfileRuntimeBindingRegistry.java"
+assert binding_registry in sources, "Runtime binding registry missing from whole-tree scan"
+assert binding_registry not in calls, "Runtime binding registry unexpectedly adds a direct Engine call site"
+assert not ENGINE_CALL.search(sources[binding_registry]), "Runtime binding registry contains a direct Engine invocation"
 
 # Exact direct Engine API surface found by the Stage 8.97 whole-tree inventory.
 expected = {
