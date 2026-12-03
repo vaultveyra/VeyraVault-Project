@@ -67,3 +67,23 @@ Make the profile editor truthful when a user changes process-scoped Locale or Ti
 - The Stage 9.01 Python contract has NOT been executed. Existing Android instrumentation has NOT been executed during this stage. No Java compilation, Gradle build, GitHub Actions run, APK, emulator or physical-device validation is claimed.
 - No automatic Engine Stop, force-stop, process restart, broadcast/observer, polling, or live-refresh mechanism was added. No real Clone/profile/account/session/credential data was accessed or deleted.
 - `main` was not modified; PR #4 remains open, Draft, and unmerged.
+
+
+## 2026-12-03 — status-store source-contract method signature correction
+
+### Observed failure
+Push CI run 47155483006 passed Stage 9.00 and then Stage 9.01 failed while locating the ProfileRuntimeStatusStore.record method. The source contract expected the signature to include the synchronized method modifier, but the current Java source declares record and read as public static methods and performs synchronization inside each method body with synchronized (CloneStore.class).
+
+### Bounded correction
+- Update the record signature used by the source-contract body extractor to the exact source declaration: public static boolean record(.
+- Update the read signature to the exact source declaration: public static Snapshot read(.
+- Add explicit assertions that both extracted method bodies contain synchronized (CloneStore.class), preserving the actual locking invariant.
+- Keep the revision/fingerprint checks, stale snapshot behavior, status schema, Clone identity and lifecycle ordering assertions unchanged.
+- Do not change ProfileRuntimeStatusStore production code or move/remove synchronization.
+
+### Acceptance and safety
+- Read back this amendment before editing the source-contract script.
+- Read back the contract and confirm exact method signatures plus in-body CloneStore.class synchronization checks for both methods.
+- Run the Stage 9.01 source contract in the feature-branch Push workflow.
+- No Clone/profile/account/session/credential/token/cookie/app-private/Engine runtime data is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
