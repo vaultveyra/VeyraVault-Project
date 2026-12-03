@@ -6,6 +6,7 @@ root = Path(__file__).resolve().parents[1]
 manager = (root / "app/src/main/java/com/veyravault/space/core/CompatibilityManager.java").read_text(encoding="utf-8")
 gms = (root / "app/src/main/java/com/veyravault/space/core/GmsSupportManager.java").read_text(encoding="utf-8")
 activity = (root / "app/src/main/java/com/veyravault/space/ui/AppCompatibilityDiagnosticsActivity.java").read_text(encoding="utf-8")
+base = (root / "app/src/main/java/com/veyravault/space/ui/BaseActivity.java").read_text(encoding="utf-8")
 entry_activity = (root / "app/src/main/java/com/veyravault/space/ui/CompatibilityReportActivity.java").read_text(encoding="utf-8")
 manifest = (root / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
 doc = (root / "docs/STAGE_8_10_APP_COMPATIBILITY_DIAGNOSTICS.md").read_text(encoding="utf-8")
@@ -47,8 +48,14 @@ assert "ExecutorService diagnosticsWorker" not in activity
 assert "Intent.ACTION_SEND" in activity
 assert "Intent.EXTRA_TEXT" in activity
 assert "Intent.createChooser" in activity
-assert "createLanguageAction(fa)" in activity
-assert "createImmediateLockSwitch(fa)" in activity
+# The diagnostics screen inherits bilingual language and authenticated quick-lock controls
+# through the shared responsive detail header rather than duplicating them locally.
+assert "createVeyraDetailHeader(fa," in activity
+assert "populateResponsiveHeaderActions(controls, fa);" in base
+assert "final View language = createLanguageAction(fa);" in base
+assert "final LinearLayout quickLock = (LinearLayout) createQuickLockControl(fa);" in base
+assert "control.addView(createImmediateLockSwitch(fa));" in base
+assert "container.addView(controls);" in base
 report_formatter = manager[manager.index("public static String formatCloneReport"):]
 assert 'report.append("Space:")' not in report_formatter
 assert "clone.userId" not in report_formatter
