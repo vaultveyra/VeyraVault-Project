@@ -1612,8 +1612,9 @@ public class MainActivity extends BaseActivity {
         if (next >= all.size()) {
             String summary = fa
                     ? ("حذف گروهی پایان یافت. حذف کامل: " + counts[0] + "، وضعیت نامشخص موتور (بدون اجرای حذف): "
-                            + counts[1] + "، خطای اجرای حذف موتور: " + counts[2]
-                            + "، خطای پاک‌سازی پروفایل/ثبت فهرست: " + counts[3])
+                            + counts[1] + "، خطای حذف موتور: " + counts[2]
+                            + "، خطای ثبت درخواست حذف (بدون اجرای حذف): " + counts[3]
+                            + "، خطای پاک‌سازی پروفایل/ثبت فهرست: " + counts[4])
                     : ("Batch uninstall finished. Completed: " + counts[0]
                             + ", unknown Engine state (no uninstall dispatched): " + counts[1]
                             + ", Engine uninstall failures: " + counts[2]
