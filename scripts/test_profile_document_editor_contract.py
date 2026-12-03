@@ -571,9 +571,9 @@ assert "Boolean.TRUE.equals(removed), result ->" in batch_uninstall
 # The partial-cleanup retry test proves that the registry identity is retained
 # until typed, legacy, and readback cleanup all succeed on a later attempt.
 retry_test = Path("app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java").read_text(encoding="utf-8")
-retry_test = retry_test.split("failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair", 1)[1].split(
-    "private void recordReadbackStatus", 1
-)[0]
+retry_start = retry_test.index("failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair")
+retry_end = retry_test.index("@Test", retry_start)
+retry_test = retry_test[retry_start:retry_end]
 assert retry_test.count("repository.resumeCloneCleanup(") == 2
 assert "Retry should finish the earlier partial cleanup" in retry_test
 assert "CloneStore.nextFreeUserIdForPackage(context, packageName)" in retry_test
