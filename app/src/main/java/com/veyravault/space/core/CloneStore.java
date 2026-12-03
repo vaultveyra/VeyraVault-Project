@@ -439,6 +439,27 @@ public class CloneStore {
         return readCleanupJournalStrict(c).get(identityKey(packageName, userId));
     }
 
+    /** Rejects profile writes once exact Clone cleanup has begun or the identity is retired. */
+    static synchronized void requireActiveCloneForProfileWrite(
+            Context c, String packageName, int userId) throws Exception {
+        requireDefaultHostProcess(c);
+        if (packageName == null || packageName.trim().isEmpty() || userId < 0)
+            throw new IllegalArgumentException("Clone identity is invalid");
+        String identity = identityKey(packageName, userId);
+        if (readRetiredIdentitiesStrict(c).contains(identity))
+            throw new IllegalStateException("Retired Clone identity cannot receive profile writes");
+        if (readCleanupJournalStrict(c).containsKey(identity))
+            throw new IllegalStateException("Clone profile writes are blocked while cleanup is journaled");
+        boolean found = false;
+        for (CloneEntry entry : readAllStrict(c)) {
+            if (packageName.equals(entry.packageName) && userId == entry.userId) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) throw new IllegalStateException("Clone profile write target is not registered");
+    }
+
     static synchronized boolean advanceCloneCleanup(Context c, String packageName, int userId,
                                                      CleanupStage expected, CleanupStage next) throws Exception {
         requireDefaultHostProcess(c);
