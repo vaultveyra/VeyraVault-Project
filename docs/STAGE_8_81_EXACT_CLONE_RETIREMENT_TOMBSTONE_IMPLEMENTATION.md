@@ -81,3 +81,33 @@ Status:
 - INSTRUMENTATION_AND_STATIC_CONTRACT_ADDED_NOT_RUN
 - NO_BUILD_CI_APK_OR_DEVICE_VERIFICATION
 - FULL_CLEANUP_JOURNAL_AND_SHORTCUT_RETIREMENT_PENDING
+
+
+## 2026-12-03 — safe-mutation contract follows atomic tombstone Editor
+
+### Observed failure
+In Push CI run 47157064746, the lifecycle trace contract passed, then scripts/test_clone_store_safe_mutations.py failed because it expected removeClone to call writeRegistryEntries(c, kept).
+
+### Current source behavior
+- CloneStore.removeClone strictly reads the Clone registry and pending reservation journal, filters only the exact packageName + userId row, and rejects a missing target identity.
+- It strictly reads retired identities and adds only identityKey(pkg, userId) to the retired set.
+- It creates one SharedPreferences.Editor that writes both KEY_CLONES using serializeEntries(kept) and KEY_RETIRED_IDENTITIES using serializeRetiredIdentities(retired).
+- It returns editor.commit(), making registry-row retirement and the exact permanent tombstone one atomic preference commit.
+- The previous writeRegistryEntries(c, kept) assertion is stale and would permit the test to miss the tombstone half of the atomic retirement operation.
+
+### Bounded test-contract correction
+- Keep the strict registry read, exact identity match, found-target guard, pending-reservation read, retired-journal validation, and default-host-process guard assertions.
+- Replace only the obsolete writeRegistryEntries assertion with checks that:
+  1. the exact identity is added to the retired set;
+  2. one editor writes KEY_CLONES with serializeEntries(kept);
+  3. the same editor writes KEY_RETIRED_IDENTITIES with serializeRetiredIdentities(retired);
+  4. commit success is returned from that same editor.
+- Do not change CloneStore production source or route this low-level helper back through a non-atomic registry-only writer.
+- Do not weaken the journal-driven production cleanup path in AsyncCloneRepository.resumeCloneCleanup / CloneStore.finalizeCloneCleanup.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_clone_store_safe_mutations.py.
+- Read back the contract and confirm both durable keys and the shared Editor commit are checked.
+- Run the safe-mutation contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
