@@ -58,6 +58,8 @@ public class MainActivity extends BaseActivity {
     private View toggleAllButton;
     private TextView globalProfileSummary;
     private Set<String> cloneProfileConfiguredIdentities = java.util.Collections.emptySet();
+    private Map<String, CloneStore.CleanupStage> cloneCleanupStages = java.util.Collections.emptyMap();
+    private boolean cleanupJournalUnavailable;
 
     private static final int SPACE_CARDS_PER_BATCH = 1;
     private static final int CLONE_TILES_PER_BATCH = 8;
@@ -430,16 +432,24 @@ public class MainActivity extends BaseActivity {
                     showSpaceLoadFailure(collapsedResult.getMessage());
                     return; // Do not silently expand every Space when collapsed-state data is unreadable.
                 }
-                repository.loadCloneProfileConfiguredIdentities(cloneResult.getValue(), profileResult -> {
+                repository.loadCloneCleanupStages(cleanupResult -> {
                     if (!isCurrentRefresh(request)) return;
-                    // A corrupt/unknown per-Clone profile must never create a false-positive marker.
-                    cloneProfileConfiguredIdentities = profileResult.isSuccess()
-                            && profileResult.getValue() != null
-                            ? profileResult.getValue() : java.util.Collections.<String>emptySet();
-                    Map<Integer, List<CloneStore.CloneEntry>> grouped =
-                            groupClonesBySpace(cloneResult.getValue());
-                    Set<Integer> collapsedSpaces = new HashSet<Integer>(collapsedResult.getValue());
-                    stageSpacesSnapshot(grouped, collapsedSpaces, request);
+                    cleanupJournalUnavailable = !cleanupResult.isSuccess()
+                            || cleanupResult.getValue() == null;
+                    cloneCleanupStages = cleanupJournalUnavailable
+                            ? java.util.Collections.<String, CloneStore.CleanupStage>emptyMap()
+                            : cleanupResult.getValue();
+                    repository.loadCloneProfileConfiguredIdentities(cloneResult.getValue(), profileResult -> {
+                        if (!isCurrentRefresh(request)) return;
+                        // A corrupt/unknown per-Clone profile must never create a false-positive marker.
+                        cloneProfileConfiguredIdentities = profileResult.isSuccess()
+                                && profileResult.getValue() != null
+                                ? profileResult.getValue() : java.util.Collections.<String>emptySet();
+                        Map<Integer, List<CloneStore.CloneEntry>> grouped =
+                                groupClonesBySpace(cloneResult.getValue());
+                        Set<Integer> collapsedSpaces = new HashSet<Integer>(collapsedResult.getValue());
+                        stageSpacesSnapshot(grouped, collapsedSpaces, request);
+                    });
                 });
             });
         });
@@ -837,12 +847,68 @@ public class MainActivity extends BaseActivity {
         return Math.max(dp(1), windowWidth - dp(horizontalInsetDp));
     }
 
+    private String cloneCleanupIdentity(CloneStore.CloneEntry item) {
+        return item.packageName + "#" + item.userId;
+    }
+
+    private CloneStore.CleanupStage getCloneCleanupStage(CloneStore.CloneEntry item) {
+        return cloneCleanupStages.get(cloneCleanupIdentity(item));
+    }
+
+    private String cleanupStageLabel(CloneStore.CleanupStage stage) {
+        if (stage == null) return "";
+        switch (stage) {
+            case REQUESTED: return fa ? "درخواست حذف ثبت شده" : "Removal requested";
+            case ENGINE_ABSENCE_CONFIRMED: return fa ? "حذف موتور تأیید شده" : "Engine absence confirmed";
+            case TYPED_PROFILE_REMOVED: return fa ? "پروفایل ساختاری حذف شده" : "Typed profile removed";
+            case LEGACY_PROFILE_REMOVED: return fa ? "پروفایل قدیمی حذف شده" : "Legacy profile removed";
+            case RUNTIME_STATUS_REMOVED: return fa ? "وضعیت اجرا پاک شده" : "Runtime status removed";
+            case REGISTRY_RETIRED: return fa ? "ثبت کلون بازنشسته شده" : "Clone registry retired";
+            case COMPLETE: return fa ? "حذف کامل شده" : "Cleanup complete";
+            default: return fa ? "وضعیت حذف نامشخص" : "Cleanup state unknown";
+        }
+    }
+
+    private void showCleanupJournalUnavailable(CloneStore.CloneEntry item) {
+        new AlertDialog.Builder(this)
+                .setTitle(fa ? "وضعیت حذف قابل خواندن نیست" : "Cleanup status unavailable")
+                .setMessage(fa
+                        ? ("وضعیت Journal برای این کلون قابل تأیید نیست. برای جلوگیری از تغییر اشتباه، اجرای برنامه و تنظیمات این کلون موقتاً مسدود است. ابتدا فهرست فضاها را دوباره بارگذاری کنید.\n\n"
+                                + formatCloneTargetIdentity(item))
+                        : ("The cleanup journal cannot be verified. Launch and Clone actions are temporarily blocked to avoid changing the wrong state. Reload Spaces before retrying.\n\n"
+                                + formatCloneTargetIdentity(item)))
+                .setPositiveButton(fa ? "بارگذاری دوباره" : "Reload Spaces",
+                        (dialog, which) -> refreshSpaces())
+                .setNegativeButton(fa ? "بستن" : "Close", null)
+                .show();
+    }
+
+    private void showPendingCleanupDialog(CloneStore.CloneEntry item,
+                                          CloneStore.CleanupStage stage) {
+        new AlertDialog.Builder(this)
+                .setTitle(fa ? "حذف نیمه‌تمام این کلون" : "Clone removal is incomplete")
+                .setMessage(fa
+                        ? (formatCloneTargetIdentity(item) + "\nمرحلهٔ ثبت‌شده: "
+                                + cleanupStageLabel(stage)
+                                + "\n\nبرای ادامه، وضعیت Engine و مسیرهای دادهٔ همین کلون دوباره بررسی می‌شود. اگر وضعیت نامشخص باشد، رکورد و شناسه حفظ خواهند شد.")
+                        : (formatCloneTargetIdentity(item) + "\nRecorded stage: "
+                                + cleanupStageLabel(stage)
+                                + "\n\nContinuing rechecks Engine and managed data paths for this exact Clone. If the state is unknown, its registry row and ID remain reserved."))
+                .setPositiveButton(fa ? "ادامهٔ حذف" : "Continue uninstall",
+                        (dialog, which) -> confirmUninstallClone(item))
+                .setNegativeButton(fa ? "انصراف" : "Cancel", null)
+                .show();
+    }
+
     private View buildCloneCell(final CloneStore.CloneEntry item, int width) {
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
         cell.setPadding(dp(6), dp(10), dp(6), dp(10));
-        final String cloneIdentity = item.packageName + "#" + item.userId;
+        final String cloneIdentity = cloneCleanupIdentity(item);
+        final CloneStore.CleanupStage cleanupStage = getCloneCleanupStage(item);
+        final boolean cleanupStatusUnknown = cleanupJournalUnavailable;
+        final boolean cleanupPending = cleanupStage != null;
         final boolean hasCustomProfile = cloneProfileConfiguredIdentities.contains(cloneIdentity);
         cell.setContentDescription(fa
                 ? (item.displayName + "؛ فضای " + item.getSpaceNumber()
@@ -897,6 +963,14 @@ public class MainActivity extends BaseActivity {
         iconFrame.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (cleanupStatusUnknown) {
+                    showCleanupJournalUnavailable(item);
+                    return;
+                }
+                if (cleanupPending) {
+                    showPendingCleanupDialog(item, cleanupStage);
+                    return;
+                }
                 iconFrame.setEnabled(false);
                 launchRepository.launchClone(item.packageName, item.userId, outcome -> {
                     if (isFinishing() || isDestroyed()) return;
@@ -937,7 +1011,11 @@ public class MainActivity extends BaseActivity {
         overflowTarget.setContentDescription(fa
                 ? ("تنظیمات " + item.displayName + "، فضای " + item.getSpaceNumber())
                 : ("Options for " + item.displayName + ", Space " + item.getSpaceNumber()));
-        overflowTarget.setOnClickListener(v -> showCloneConfigBottomSheet(item));
+        overflowTarget.setOnClickListener(v -> {
+            if (cleanupStatusUnknown) showCleanupJournalUnavailable(item);
+            else if (cleanupPending) showPendingCleanupDialog(item, cleanupStage);
+            else showCloneConfigBottomSheet(item);
+        });
         labelRow.addView(overflowTarget, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         TextView nameTv = new TextView(this);
@@ -956,15 +1034,45 @@ public class MainActivity extends BaseActivity {
         labelRow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showCloneConfigBottomSheet(item);
+                if (cleanupStatusUnknown) showCleanupJournalUnavailable(item);
+                else if (cleanupPending) showPendingCleanupDialog(item, cleanupStage);
+                else showCloneConfigBottomSheet(item);
             }
         });
         cell.addView(labelRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (cleanupStatusUnknown || cleanupPending) {
+            TextView cleanupLabel = new TextView(this);
+            cleanupLabel.setText(cleanupStatusUnknown
+                    ? (fa ? "وضعیت حذف نامشخص؛ اقدامات مسدود" : "Cleanup state unknown; actions blocked")
+                    : (fa ? "حذف نیمه‌تمام · " + cleanupStageLabel(cleanupStage)
+                            : "Removal pending · " + cleanupStageLabel(cleanupStage)));
+            cleanupLabel.setTextSize(10f);
+            cleanupLabel.setTypeface(Typeface.DEFAULT_BOLD);
+            cleanupLabel.setTextColor(UiPalette.error(this));
+            cleanupLabel.setGravity(Gravity.CENTER);
+            cleanupLabel.setMaxLines(2);
+            cleanupLabel.setPadding(dp(3), dp(3), dp(3), dp(3));
+            cell.addView(cleanupLabel, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            cell.setContentDescription(cell.getContentDescription() + (cleanupStatusUnknown
+                    ? (fa ? "؛ وضعیت حذف نامشخص و اقدامات مسدود" : "; cleanup state unknown and actions blocked")
+                    : (fa ? "؛ حذف نیمه‌تمام: " + cleanupStageLabel(cleanupStage)
+                            : "; removal pending: " + cleanupStageLabel(cleanupStage))));
+        }
         return cell;
     }
 
     private void showCloneConfigBottomSheet(final CloneStore.CloneEntry item) {
+        if (cleanupJournalUnavailable) {
+            showCleanupJournalUnavailable(item);
+            return;
+        }
+        CloneStore.CleanupStage pending = getCloneCleanupStage(item);
+        if (pending != null) {
+            showPendingCleanupDialog(item, pending);
+            return;
+        }
         final BottomSheetDialog sheet = new BottomSheetDialog(this);
         ScrollView sheetScroll = new ScrollView(this);
         sheetScroll.setFillViewport(true);
