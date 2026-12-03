@@ -351,6 +351,17 @@ public class CloneStoreSafetyInstrumentationTest {
                 first.getOperationId(), retry.getOperationId());
         assertEquals(CloneStore.CleanupStage.REQUESTED, retry.getStage());
 
+        boolean targetBlocked = false;
+        try {
+            CloneStore.requireCloneOperational(context, target.packageName, target.userId);
+        } catch (IllegalStateException expected) {
+            targetBlocked = true;
+        }
+        assertTrue("Target Engine mutations must be blocked as soon as cleanup is requested",
+                targetBlocked);
+        CloneStore.requireCloneOperational(context, sibling.packageName, sibling.userId);
+        CloneStore.requireCloneOperational(context, neighbor.packageName, neighbor.userId);
+
         assertNull("Sibling Clone must not receive the target cleanup journal",
                 CloneStore.getCloneCleanup(context, sibling.packageName, sibling.userId));
         assertNull("Same user ID under another package must remain untouched",
