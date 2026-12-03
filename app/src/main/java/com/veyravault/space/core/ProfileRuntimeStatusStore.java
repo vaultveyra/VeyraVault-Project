@@ -12,6 +12,8 @@ import java.util.Map;
 
 /**
  * Stores only verified per-Clone runtime status metadata.
+ * All public status operations serialize on CloneStore.class so Worker begin-binding, status writes,
+ * cleanup, and UI reads share one lock order and cannot invert Provider/Store locks.
  * No profile values, credentials, accounts, sessions, package data or network identifiers are stored.
  */
 public final class ProfileRuntimeStatusStore {
