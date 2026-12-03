@@ -117,7 +117,17 @@ for marker in (
 
 assert "100% data" not in about
 assert "zero-telemetry" not in about.lower()
-assert "hide" not in selector.lower(), "Launcher selector must not market stealth/concealment."
+# The selector explicitly says it does NOT hide identity; only affirmative hide claims are forbidden.
+selector_lower = selector.lower()
+truthful_nonconcealment_disclosure = "does not hide app identity"
+assert truthful_nonconcealment_disclosure in selector_lower
+assert "it is not a security or concealment feature" in selector_lower
+selector_without_negated_disclosure = selector_lower.replace(
+    truthful_nonconcealment_disclosure, "", 1
+)
+assert "hide" not in selector_without_negated_disclosure, (
+    "Launcher selector must not promote app hiding or stealth."
+)
 
 assert "scripts/test_launcher_icon_and_about_contract.py" in workflow
 print("PASS: Launcher selector exposes only manifest-backed aliases, validates and rolls back transitions, and About reports package-derived build/permission data with honest feature limits.")
