@@ -2270,3 +2270,27 @@ Push run #1872 (run ID 47190076890) on feature HEAD 87b6b1dc436dbbf15b80ad4a31fd
 - The workflow proceeds beyond step 79 to Workspace preparation and the Stage 9.05 read-only notification contract.
 - No notification counter is integrated into Spaces.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — App-lock attempt-throttling contract follows countdown-aware failure feedback
+
+### Observed exact-head failure
+Push run #1874 (run ID 47190431196) on feature HEAD ab67062e8391f8d89f24feff21149a159b108919 passed Settings and detail visual safety (step 79), shared Light/Dark contrast (80), main-process lock lifecycle (81), and app-lock deadline math (82). It failed at step 83 in scripts/test_app_lock_attempt_throttling_contract.py on the obsolete source marker `showCredentialFailure(fa)`.
+
+### Current production behavior
+- SecurityLockActivity submits verification on its single credential worker and obtains the remaining cooldown from SecurityManager after an unsuccessful verification.
+- The main-thread callback invokes `showCredentialFailure(fa, lockoutRemaining)`, passing the exact remaining lockout duration.
+- The current presentation method is `showCredentialFailure(boolean fa, long remaining)`. It displays the remaining number of seconds when a cooldown is active and the ordinary incorrect-credential message otherwise.
+- SecurityManager checks the cooldown before running credential hashing/verification, records only invalid credential attempts, and resets attempt state after successful authentication or successful credential replacement.
+- This is a stale one-argument source assertion, not evidence that the actual cooldown or credential verification path is broken.
+
+### Bounded test correction
+- Replace only the old `showCredentialFailure(fa)` marker with `showCredentialFailure(fa, lockoutRemaining)` in `scripts/test_app_lock_attempt_throttling_contract.py`.
+- Retain the localized cooldown text assertions, the activity's countdown parameter, and all SecurityManager policy, persistence, monotonic deadline, corrupt-state fail-closed, and instrumentation-isolation assertions.
+- Do not change SecurityManager, AppLockAttemptPolicy, SecurityLockActivity, PIN/Pattern behavior, credentials, preference contents, or any real user lock state.
+
+### Acceptance
+- The app-lock attempt-throttling source contract passes at exact feature-branch HEAD.
+- The workflow continues past step 83; later lock lifecycle and downstream UI checks remain enabled.
+- No real credential or preference data is read or changed by the source-contract script.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
