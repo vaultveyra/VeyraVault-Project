@@ -2021,3 +2021,14 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Updated the Stage 9.02 source contract for latest-per-Clone checks and lock-order changes (commits `b9023fc3c0b6ead81e34bf94ed742e89a8e70619`, `817863a8e1aac7583254a692a60a546941b0cc8d`). Wired one Stage 9.03 contract step after 9.02 and removed an accidental duplicate (commits `1e64a4eec2930c68d3aa0d1af178184f9e69875e`, `b3662a0b9a86e1d5872ba99761694b4a88a1316c`).
 - GitHub readback and in-session source assertions passed for modified source, tests, contracts, Workflow and documentation. Python contracts have NOT been executed. No Android instrumentation, Java compilation, Gradle build, GitHub Actions run, APK, emulator or physical-device validation is claimed.
 - Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION. No real Clone/profile/account/session/credential data was accessed or deleted; `main` remains unchanged and PR #4 remains open, Draft, and unmerged.
+
+
+### Stage 9.04 — Exact Clone Worker-binding retirement and lifecycle safety (SPEC FIRST)
+
+- Baseline source read identified a precise gap: `ProfileRuntimeStatusStore.remove` deletes the persisted readback for an exact Clone, but `ProfileRuntimeBindingRegistry` has no exact Clone retirement method for its in-memory PID bindings and latest-per-Clone pointer.
+- The durable Clone cleanup transaction commits exact registry-row removal, tombstone and `REGISTRY_RETIRED` journal stage in `CloneStore.finalizeCloneCleanup`; the active in-memory Worker bindings are not currently retired at that boundary.
+- Added first: `docs/STAGE_9_04_EXACT_CLONE_WORKER_BINDING_RETIREMENT.md` (spec commit `c5a594973e5f1a5346f5cbd1b6c25d21586f3b24`). The specification requires exact `packageName + userId` removal of every matching PID binding and only that Clone's latest pointer, after durable retirement succeeds; retry from `REGISTRY_RETIRED` must be idempotent.
+- Required isolation tests cover multiple target PIDs, same-package/different-user and different-package/same-user siblings, no older-PID promotion, lock order, and complete synthetic preference restoration.
+- The app-owned lifecycle callback currently exposes Application creation callbacks; a reliable Worker-death notification API has not been established. This stage explicitly does not invent a death callback, TTL, idle timeout, process polling, or a process-liveness guarantee. PID reuse continues to be handled by the existing fresh-token binding replacement, and Provider restart continues to clear its process-local registry.
+- Scope excludes process stop/kill/restart, sessions/accounts/credentials, app-private data, Global settings, schema/key migration, Room, UI, and changes to `main`.
+- Status at spec commit: SPECIFICATION_ADDED_AND_READ_BACK; IMPLEMENTATION_NOT_STARTED; TESTS_NOT_ADDED; WORKFLOW_NOT_CHANGED; NO_BUILD_OR_RUNTIME_VALIDATION.
