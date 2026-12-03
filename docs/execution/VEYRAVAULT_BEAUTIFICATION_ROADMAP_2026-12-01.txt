@@ -1916,3 +1916,10 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - GitHub readback plus in-session source assertions passed for the three new guards, retained critical writer guards, workflow wiring and stage documentation. The contract script itself has NOT been executed.
 - No Java compile, Android instrumentation, Gradle build, CI run, APK, emulator or physical-device validation is claimed. No persisted Clone, reservation, profile, account/session/credential data was modified; no key/schema/migration change.
 - Status: IMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.
+
+### Stage 8.99 — Profile Provider resolution lock scope (spec recorded)
+
+- Spec-first commit: `529215eb0f8d18b836f431502576aa24e27c95d4`; `docs/STAGE_8_99_PROFILE_PROVIDER_RESOLUTION_LOCK_SCOPE.md` fetched back and its requirements/acceptance/validation sections verified.
+- Source finding: `ProfileRuntimeProvider.call` checks exact active Clone under `synchronized (CloneStore.class)` but releases the monitor before reading/merging ProfileStore and ProfileDocumentStore data and building the response. The comment promised a full-resolution lock; actual scope was narrower, allowing REQUESTED to begin between the guard and data resolution.
+- Planned correction: extend the same monitor through strict legacy/typed reads, legacy bridge merge, resolver work and response Bundle construction. Keep external Binder/Engine authentication outside the monitor, preserve the separate status-write path, and add synthetic exact-target/sibling instrumentation plus a brace-aware source contract.
+- Status: SPEC_RECORDED; IMPLEMENTATION_NOT_STARTED; CONTRACT_NOT_ADDED; NO_RUNTIME_VALIDATION.
