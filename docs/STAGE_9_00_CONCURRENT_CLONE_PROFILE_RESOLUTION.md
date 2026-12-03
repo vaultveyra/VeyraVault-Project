@@ -60,3 +60,18 @@ Add an executable regression test for simultaneous runtime-profile requests from
 - PR #4: open, Draft, unmerged.
 - Current-head GitHub Actions lookup: no push or pull_request run was returned for the Stage 8.99 head.
 - No tests, build, CI, APK, emulator, or physical-device checks are claimed by this specification.
+
+## Implementation evidence — 2026-12-03
+
+- No production runtime code change was necessary after source review: the existing Worker lifecycle already applies deterministic safe defaults before Provider resolution and again on failure; the exact Provider snapshot remains protected by the Stage 8.99 CloneStore monitor.
+- Added `ProfileRuntimeConcurrentCloneResolutionInstrumentationTest` in commit `2b46b69a79a51a03d958d3f1fc04afea95ba1a67`. It starts three Provider resolution requests behind one CountDownLatch gate. Test identities cover same-package/different-user and different-package/same-user collisions, with distinct Locale/Time Zone settings and exact source/identity assertions. Complete maps for CloneStore, typed profile and legacy profile preferences are restored in `finally`; the executor is always shut down.
+- Added `scripts/test_stage_9_00_concurrent_clone_profile_resolution.py` in commit `7bb614accec59e24efdc67befd36ded54887b73c`. It verifies Stage 8.99's full Provider lock scope, exact request identity, fail-closed Worker lifecycle, sequential reset/stale-fingerprint regression coverage, three concurrent synthetic identity shapes and preference restoration.
+- Wired the Stage 9.00 source contract immediately after the Stage 8.99 contract in `.github/workflows/build-and-audit.yml`, commit `6e340ebbc442937da705e77f06ff2496dcb6fb05`.
+- Spec-first evidence: specification commit `3c386fe6162fa81af4c6943069c468a61ce06eaa`; roadmap specification commit `0c09363bf8c46d13574d863c7dcabb319bf0fa77`.
+- GitHub readback confirmed the specification, instrumentation class, source contract, Workflow and the Provider/Client/Lifecycle/DocumentStore source files. In-session source assertions passed for all three concurrent submissions, the shared start gate, exact composite identity and Locale/Time Zone/source assertions, complete preference restoration, executor shutdown, contract contents and Workflow wiring.
+- The Stage 9.00 Python contract has NOT been executed. The Android instrumentation test has NOT been executed. No Java compilation, Gradle build, GitHub Actions run, APK, emulator or physical-device validation is claimed.
+- Existing tests for sequential Clone switching and runtime fingerprint invalidation were inspected and retained without duplication. Profile edits while a third-party app is already active are not hot-applied by this stage; changed process-scoped values are read on the next valid `beforeCreateApplication` boundary. No broadcast/observer, process restart, or force-stop behavior was added.
+- The new instrumentation touches only synthetic Clone identities and restores the complete preference maps it snapshots. No real Clone/profile/account/session/credential data was accessed or deleted.
+- `main` was not modified; PR #4 remains open, Draft, and unmerged.
+
+\n## Status\n\nIMPLEMENTED_NOT_VERIFIED; SOURCE_READBACK_PASS; INSTRUMENTATION_ADDED_NOT_RUN; CONTRACT_WIRED_NOT_RUN; NO_BUILD_OR_RUNTIME_VALIDATION.\n
