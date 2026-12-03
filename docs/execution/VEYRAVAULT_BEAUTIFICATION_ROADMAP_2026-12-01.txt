@@ -2515,3 +2515,26 @@ Push run #1894 (run ID 47193363019) passed the compatibility card spacing correc
 - No duplicate legacy action-grid test remains; the current sectioned action-grid helper remains validated.
 - The workflow continues through Clone tile layout, detail header and the remaining responsive Add App/Spaces checks.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Spaces Clone overflow contract preserves cleanup-journal routing
+
+### Exact-source mismatch found during the Stage 90 readback
+The secondary-detail test still expected a direct `overflowTarget.setOnClickListener(v -> showCloneConfigBottomSheet(item))` on each Clone tile. The current MainActivity deliberately gates this click through the per-Clone cleanup journal first.
+
+### Current production behavior
+- If the cleanup journal is unavailable, the click opens the read-only journal-unavailable diagnostic for that exact Clone.
+- If an exact cleanup stage exists, the click opens the pending-cleanup confirmation flow for that exact Clone.
+- Only when no cleanup is pending does the click open the Clone Options sheet.
+- This is required to prevent profile/options/launch actions from bypassing a partially completed exact-Clone cleanup.
+
+### Bounded test correction
+- Replace the direct-listener marker with a source slice for the current `overflowTarget.setOnClickListener(v -> { ... })` handler.
+- Assert the strict order: journal-unavailable guard → exact pending cleanup stage lookup → pending-cleanup confirmation → ordinary Clone Options sheet.
+- Keep the 48dp target, accessible exact Clone/Space content description, responsive tile labels, launch exact package/user route, and all other card/layout checks.
+- Do not change MainActivity, Clone cleanup gates, journal contents, Clone data, Engine calls or UI behavior.
+
+### Acceptance
+- The secondary-detail test verifies the actual guarded overflow lifecycle and passes without bypassing pending cleanup.
+- Clone tile and destructive-action protections remain unchanged.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
