@@ -1745,3 +1745,15 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 - Available GitHub integration supports reading runs and rerunning existing failed jobs, but does not expose a new workflow-dispatch action. Reason later commits did not trigger runs remains unconfirmed; do not infer Actions disabled or a token cause.
 - Current-head CI/Build/APK validation remains blocked until an authorized Actions dispatch is available. PR #4 stays Draft/unmerged and main unchanged.
 - Detail: `docs/STAGE_8_87_CURRENT_HEAD_CI_TRIGGER_BLOCKER_AND_VALIDATION_PLAN.md`.
+
+
+### Stage 8.88 — Concurrent Clone cleanup serialization audit
+
+- Audited duplicate cleanup requests across independent AsyncCloneRepository instances.
+- Confirmed source-level serialization by the shared CloneStore.class monitor around the complete journal/profile/registry saga; exact duplicate requests resume the existing journal and observe COMPLETE after the first request finishes.
+- Confirmed supported cleanup is restricted to the main host process; no cross-process SharedPreferences locking guarantee is claimed.
+- Added concurrentDuplicateCleanupRequestsAreSerializedAndRemainCloneScoped to AsyncCloneRepositoryInstrumentationTest. It asserts duplicate request success and preservation of same-package sibling, different-package same-user Clone, and Global profile values.
+- Added docs/STAGE_8_88_CONCURRENT_CLONE_CLEANUP_SERIALIZATION_AUDIT.md.
+- Test added but not compiled or executed; no Gradle build, CI, APK, emulator or device validation.
+- No real user Clone/profile/account/session data accessed or deleted; PR #4 remains Draft and main unchanged.
+- Status: SOURCE_AUDIT_COMPLETE; DUPLICATE_REQUEST_CONCURRENCY_TEST_ADDED_NOT_RUN; RUNTIME_VALIDATION_PENDING.
