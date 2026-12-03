@@ -25,6 +25,14 @@ release = method_body(
     "private void confirmAndRelease(CloneStore.CloneReservation reservation)",
 )
 
+# Verify the actual Window background expression while ignoring Java line wrapping.
+assert "dialog.getWindow().setBackgroundDrawable(" in release
+background_start = release.index("dialog.getWindow().setBackgroundDrawable(")
+background_end = release.index(";", background_start)
+background_expression = release[background_start:background_end]
+assert "new android.graphics.drawable.ColorDrawable(" in background_expression
+assert "UiPalette.surface(this)" in background_expression
+
 # The user-facing safety explanation and action labels remain exact and bilingual.
 for copy in (
     "آزادسازی رزرو شناسه؟",
@@ -43,8 +51,7 @@ assert ".create();" in release
 assert release.index(".create();") < release.index("dialog.show();")
 assert release.index("dialog.show();") < release.index("dialog.getWindow()")
 for marker in (
-    "new android.graphics.drawable.ColorDrawable(UiPalette.surface(this))",
-    "UiPalette.textPrimary(this)",
+        "UiPalette.textPrimary(this)",
     "UiPalette.textSecondary(this)",
     "fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR",
     "positive.setMinHeight(dp(48))",
