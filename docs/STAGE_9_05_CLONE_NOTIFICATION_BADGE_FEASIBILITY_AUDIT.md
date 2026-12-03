@@ -127,23 +127,19 @@ The Stage 9.05 contract is wired into the build workflow after the pinned Engine
 - Do not mark PR #4 ready for review. After the full feature-branch CI run succeeds (including the Stage 9.05 contract and build/audit), remove this temporary feature-branch push entry and restore Stage 8.32's main-only push policy. This avoids duplicate push/PR workflows once the PR leaves Draft.
 
 
-## 2026-12-03 — pinned Engine singleton modifier-order assertion
+## 2026-12-03 — pinned Engine singleton modifier-order re-read correction
 
-### Source/test comparison
-- The immutable Engine source is pinned to ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
-- Its BNotificationManagerService singleton declaration is exactly: private final static BNotificationManagerService sService = new BNotificationManagerService();
-- The Stage 9.05 source contract currently expects the modifier order private static final, which does not match the pinned source.
-- Java permits both modifier orders, but the audit must assert the actual pinned source spelling rather than imply an Engine code defect.
+### Correction to the preceding note
+A direct re-read of the current feature-branch contract confirms that scripts/test_stage_9_05_clone_notification_badge_audit.py already expects the exact pinned source declaration:
+private final static BNotificationManagerService sService
 
-### Bounded test-contract correction
-- Change only the singleton declaration substring in scripts/test_stage_9_05_clone_notification_badge_audit.py to private final static BNotificationManagerService sService.
-- Retain the package/user-keyed in-memory NotificationRecord map checks, ID-generation collision checks, tag omission, notification enqueue/cancel/delete behavior, manifest listener-permission checks, and the synthetic unread formatting boundaries.
-- Keep the audit read-only. Do not edit the pinned Engine source, add NotificationListenerService, infer unread state from the Android notification shade, or connect any count to Spaces.
-- Keep current Space-number and bottom-right configured-profile markers unchanged; unread count integration remains blocked until source/data completeness and collision semantics are proven.
+The immutable Engine source at ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 uses that same modifier order. The earlier note claiming the test still expected private static final was incorrect and is withdrawn.
 
-### Acceptance and safety
-- Read back this amendment before editing the source-contract script.
-- Read back the assertion and confirm it exactly matches the pinned Engine declaration.
-- Run the Stage 9.05 read-only contract only after earlier workflow gates pass; do not mark it executed while its step is skipped.
-- No real Clone, notification, account, credential, session, token, cookie, or app-private data is accessed or changed.
-- Keep main untouched and PR #4 open, Draft, and unmerged.
+### Result
+- No test change was necessary or made for this assertion.
+- The Stage 9.05 source contract is already aligned for this singleton declaration.
+- Keep the notification inventory, collision, listener-manifest and unread-formatting checks unchanged.
+- The contract remains a read-only audit; it has not been executed until Workflow step 113 explicitly reports success.
+- No unread counter has been connected to Spaces. Existing Space-number and configured-profile markers remain untouched.
+- No real Clone/notification/session/account state is accessed or changed.
+- PR #4 remains open, Draft, and unmerged; main remains untouched.
