@@ -31,3 +31,27 @@
 - Physical-device rendering in Light/Dark/System, including Persian RTL and English LTR, has not been reviewed.
 - Quick-lock user-flow validation on a physical device has not yet been performed.
 - This is a functional foundation, not a complete visual redesign of every widget or third-party app screen.
+
+## 2026-12-03 — semantic primary-blue resource values
+
+### Observed failure
+Push CI run 47179477550 (run #1833) passed the Dashboard navigation and environment-summary contracts, then scripts/test_dashboard_premium_design_contract.py failed because it expected Light primary_blue #245CF7.
+
+### Current source of truth
+- app/src/main/res/values/colors.xml defines primary_blue as #1D4ED8.
+- app/src/main/res/values-night/colors.xml defines primary_blue as #9CB2FF.
+- UiPalette.accent(Context) returns those same Light/Dark values (0xFF1D4ED8 / 0xFF9CB2FF).
+- UiPalette.fromLegacyHex maps #245CF7 to the semantic accent for compatibility, but that alias is not the current resource value.
+- The rest of the tested page/card/violet values remain aligned with the current resources.
+
+### Bounded test-contract correction
+- Update only the two primary_blue resource assertions to the actual Light/Dark resource values #1D4ED8 and #9CB2FF.
+- Retain the Light/Dark page, card and violet colors, full light/dark resource parity, semantic UiPalette token coverage, Dashboard hierarchy ordering, clocks, profile/network/security behavior, quick-lock authority and first-frame performance/privacy assertions.
+- Do not change colors.xml, values-night/colors.xml, UiPalette, or Dashboard styling to satisfy a stale test value.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_dashboard_premium_design_contract.py.
+- Read back both expected primary-blue values and confirm they match resources and UiPalette.accent exactly.
+- Run the premium Dashboard design contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
