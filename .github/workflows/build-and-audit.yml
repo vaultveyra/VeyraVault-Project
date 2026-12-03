@@ -2,7 +2,7 @@ name: Build and audit VeyraVault APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feat/veyra-vault-product-foundation" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -512,7 +512,7 @@ jobs:
   sign-release:
     name: Sign APK in isolated job
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - name: Download unsigned build
