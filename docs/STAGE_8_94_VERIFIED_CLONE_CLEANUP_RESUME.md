@@ -59,3 +59,19 @@ Update only the cleanup assertions in `scripts/test_profile_document_editor_cont
 
 ### Acceptance
 The profile editor contract and Stage 8.94 source/instrumentation contracts must both remain aligned with the same cleanup journal semantics. No real Clone or user account/session data is touched. PR #4 remains open and Draft; `main` and upstream Engine remain unchanged.
+
+
+## 2026-12-03 — MainActivity uninstall caller contract alignment
+
+### Current caller boundary
+- Single uninstall UI delegates dispatch to `executeCloneUninstall(item)`, which persists exact cleanup intent and calls `requestExactCloneUninstall(item)` on the Engine operation queue.
+- Batch uninstall calls the same `requestExactCloneUninstall(entry)` helper for each selected identity.
+- `requestExactCloneUninstall` checks `Engine.getCloneInstallState(packageName, userId)`: UNKNOWN stops without uninstall; ABSENT is treated as already absent; otherwise it dispatches `Engine.uninstallClone` for that exact identity.
+- Only a successful/known-absent dispatch proceeds to `repository.resumeCloneCleanup(packageName, userId, callback)`. That repository path performs the independent `Engine.isCloneConfirmedAbsent` proof outside `CloneStore.class` before host profile/status cleanup.
+- MainActivity must not duplicate the verifier or move it back under an Activity caller/CloneStore lock. The dedicated Stage 8.94 contract already validates the exact repository caller and proof boundary.
+
+### Bounded caller-test correction
+The older `scripts/test_profile_document_editor_contract.py` assertions still expect MainActivity to call `Engine.isCloneConfirmedAbsent` and directly combine it with `Engine.uninstallClone`. Update only these caller assertions to verify the shared exact helper, UNKNOWN/ABSENT handling, single/batch dispatch and subsequent `resumeCloneCleanup` call. Keep exact `packageName + userId` identity assertions and leave production source unchanged.
+
+### Acceptance
+Single and batch UI paths both dispatch the exact Clone identity through the shared Engine helper, then route successful/already-absent outcomes to the independently verified cleanup resume. Unknown or failed dispatch never reaches profile cleanup. The Stage 8.94 contract remains the source-level check for the verifier-outside-lock invariant.
