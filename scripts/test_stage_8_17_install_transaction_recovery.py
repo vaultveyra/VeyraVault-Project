@@ -679,7 +679,8 @@ def audit_known_production_blockers() -> None:
     manager_file = root / "core" / "system" / "pm" / "BPackageManagerService.java"
     package_settings_file = root / "core" / "system" / "pm" / "BPackageSettings.java"
     create_executor_file = root / "core" / "system" / "pm" / "installer" / "CreatePackageExecutor.java"
-    for source in (settings_file, manager_file, package_settings_file, create_executor_file):
+    installer_file = root / "core" / "system" / "pm" / "BPackageInstallerService.java"
+    for source in (settings_file, manager_file, package_settings_file, create_executor_file, installer_file):
         if not source.is_file():
             raise AssertionError("Pinned Engine source missing; transaction blocker audit requires review: " + str(source))
 
@@ -687,6 +688,7 @@ def audit_known_production_blockers() -> None:
     manager = manager_file.read_text(encoding="utf-8")
     package_settings = package_settings_file.read_text(encoding="utf-8")
     create_executor = create_executor_file.read_text(encoding="utf-8")
+    installer = installer_file.read_text(encoding="utf-8")
 
     assert "public boolean save()" in package_settings
     assert "return false;" in package_settings
@@ -699,14 +701,86 @@ def audit_known_production_blockers() -> None:
     assert "FileUtils.deleteDir(app);" in settings, (
         "Engine scan cleanup changed; re-audit quarantine and recovery semantics"
     )
-    assert "FileUtils.deleteDir(BEnvironment.getAppDir(ps.pkg.packageName));" in create_executor, (
-        "Engine package replacement deletion changed; re-audit commit ordering"
+    assert create_executor.count("VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP") == 1, (
+        "Prepared Engine package replacement cleanup marker missing or duplicated"
     )
+    exec_start = create_executor.index(
+        "public int exec(BPackageSettings ps, InstallOption option, int userId)"
+    )
+    helper_start = create_executor.index(
+        "private static boolean isSafeAppDirectory(File root, File directory)"
+    )
+    assert helper_start > exec_start, "Prepared package path helper moved before executor entry"
+    create_exec = create_executor[exec_start:helper_start]
+
+    root_pos = create_exec.index("File root = BEnvironment.getVirtualRoot();")
+    directory_pos = create_exec.index(
+        "File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);"
+    )
+    guard_pos = create_exec.index("if (!isSafeAppDirectory(root, appDirectory))")
+    guard_return_pos = create_exec.index("return -1;", guard_pos)
+    delete_pos = create_exec.index("FileUtils.deleteDir(appDirectory);")
+    residual_pos = create_exec.index("if (appDirectory.exists())", delete_pos)
+    residual_return_pos = create_exec.index("return -1;", residual_pos)
+    mkdir_pos = create_exec.index("FileUtils.mkdirs(appDirectory);", residual_return_pos)
+    lib_mkdir_pos = create_exec.index(
+        "FileUtils.mkdirs(BEnvironment.getAppLibDir(ps.pkg.packageName));", mkdir_pos
+    )
+    assert (
+        root_pos < directory_pos < guard_pos < guard_return_pos
+        < delete_pos < residual_pos < residual_return_pos < mkdir_pos < lib_mkdir_pos
+    ), "Prepared package directory deletion/recreation order changed; re-audit transaction semantics"
+    assert "FileUtils.deleteDir(BEnvironment.getAppDir(ps.pkg.packageName));" not in create_exec
+
+    safe_helper = create_executor[helper_start:]
+    for fragment in (
+        "if (root == null || directory == null) return false;",
+        "if (FileUtils.isSymlink(root)) return false;",
+        "File canonicalRoot = root.getCanonicalFile();",
+        "File canonicalDirectory = directory.getCanonicalFile();",
+        "if (!canonicalRoot.isDirectory() || !canonicalRoot.canRead()) return false;",
+        "String rootPrefix = canonicalRoot.getPath() + File.separator;",
+        "if (!canonicalDirectory.getPath().startsWith(rootPrefix)) return false;",
+        "if (FileUtils.isSymlink(directory)) return false;",
+        "File ancestor = directory.getParentFile();",
+        "while (ancestor != null)",
+        "File canonicalAncestor = ancestor.getCanonicalFile();",
+        "if (FileUtils.isSymlink(ancestor)) return false;",
+        "if (canonicalAncestor.equals(canonicalRoot)) return true;",
+        "catch (Exception ignored)",
+        "return false;",
+    ):
+        assert fragment in safe_helper, (
+            "Prepared Engine package path guard weakened or changed: " + fragment
+        )
+
+    install_start = installer.index(
+        "public int installPackageAsUser(BPackageSettings ps, int userId)"
+    )
+    uninstall_start = installer.index(
+        "public int uninstallPackageAsUser(BPackageSettings ps, boolean removeApp, int userId)",
+        install_start,
+    )
+    install_method = installer[install_start:uninstall_start]
+    create_executor_pos = install_method.index("executors.add(new CreatePackageExecutor());")
+    copy_executor_pos = install_method.index("executors.add(new CopyExecutor());")
+    loop_pos = install_method.index("for (Executor executor : executors)")
+    execute_pos = install_method.index("int exec = executor.exec(ps, option, userId);", loop_pos)
+    stop_pos = install_method.index("if (exec != 0)", execute_pos)
+    error_return_pos = install_method.index("return exec;", stop_pos)
+    assert (
+        create_executor_pos < copy_executor_pos < loop_pos < execute_pos
+        < stop_pos < error_return_pos
+    ), "Package installer no longer deletes/recreates the active app directory before replacement copy"
+
 
     print("Production Engine integration status: BLOCKED by known source-level hazards.")
     print("  - package settings save result is still ignored by install caller")
     print("  - package scan catch path still deletes the package directory")
-    print("  - package installer still deletes the active package directory before publication")
+    print(
+        "  - package installer still removes the active package directory before copying the "
+        "replacement payload; the path guard is present, but replacement is not transactionally atomic"
+    )
     print("This is a blocker inventory, not a passing production-safety test.")
 
 
