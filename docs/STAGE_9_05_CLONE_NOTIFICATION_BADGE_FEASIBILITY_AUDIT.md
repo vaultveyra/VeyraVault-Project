@@ -15,7 +15,7 @@ The user explicitly requires read-only notification lifecycle and identity tests
 - MainActivity already renders the Space number at top-right.
 - MainActivity already renders a passive bottom-right per-Clone custom-profile marker only when the exact Clone identity is present in cloneProfileConfiguredIdentities. Its current icon is ic_vv_action_device, not a GPS indicator. This marker is based on configuration presence, not proof that runtime values were applied.
 - MainActivity explicitly documents that exact per-Clone unread-message counts are not exposed by the current Engine contract and does not fabricate a zero count.
-- The main app manifest does not declare a NotificationListenerService or notification-listener binding.
+- Neither the app manifest nor the pinned Engine Bcore manifest declares a NotificationListenerService or BIND_NOTIFICATION_LISTENER_SERVICE binding. The Engine manifest does contain POST_NOTIFICATIONS and launcher badge permissions such as READ_APP_BADGE; those are not a listener implementation.
 - The pinned Engine source is ALEX5402/NewBlackbox commit 89b59836c66f173756a4ae258cf379a957649820.
 - Its BNotificationManagerService keeps a process-local NotificationRecord keyed by package and user. NotificationRecord.mIds is a Set<Integer>; enqueue adds a generated ID, cancel removes it, and package cleanup cancels tracked IDs then removes the record.
 - The pinned Engine computes the platform notification ID as (packageName + userId + notificationId).hashCode(); the supplied notification tag is not included in this key.
@@ -76,13 +76,13 @@ No implementation is pre-approved by this specification.
 
 ## Implementation and source-readback evidence
 
-- Added `scripts/test_stage_9_05_clone_notification_badge_audit.py` with 10 read-only unit/source-contract tests. It reads the pinned Engine files from `build_workspace` after the verified workspace preparation step, plus the app's MainActivity and manifest. It imports only Python standard-library `unittest` and `pathlib`; it does not create, post, cancel, enumerate, or listen for real notifications.
+- Added `scripts/test_stage_9_05_clone_notification_badge_audit.py` with 10 read-only unit/source-contract tests. It reads the pinned Engine files from `build_workspace` after the verified workspace preparation step, plus the app's MainActivity and both app/Engine manifests. It imports only Python standard-library `unittest` and `pathlib`; it does not create, post, cancel, enumerate, or listen for real notifications.
 - Synthetic collision case 1 proves delimiter-free concatenation collision: same package, (user 1, notification 23) and (user 12, notification 3) produce the same concatenated input.
 - Synthetic collision case 2 proves the standard Java String hash collision for distinct package names `com.synthetic.Aa` and `com.synthetic.BB`, with the same synthetic user and notification ID.
-- The tests verify the production ID method excludes `tag`; verify the package/user-scoped in-memory record and `Set<Integer>`; characterize enqueue/add, app cancel/remove, and exact package cleanup behavior; reject assumptions of OS dismissal/unread callbacks or durable storage; and preserve both existing Spaces markers.
+- The tests verify the production ID method excludes `tag`; verify the package/user-scoped in-memory record and `Set<Integer>`; characterize enqueue/add, app cancel/remove, and exact package cleanup behavior; verify both manifests contain no notification-listener service/binding despite existing posting/launcher-badge permissions; reject assumptions of OS dismissal/unread callbacks or durable storage; and preserve both existing Spaces markers.
 - A pure, unconnected presentation helper is tested for the requested thresholds: 1–99 render numerically, values above 99 render `∞`, and zero/unknown render blank. This helper is not called by MainActivity and does not connect any notification source to Spaces.
 - Wired the Stage 9.05 contract exactly once in `.github/workflows/build-and-audit.yml`, immediately after `Prepare build workspace`, when the immutable pinned Engine source is available. It runs before build/test stages.
-- Spec commit: `656bf7d945a82bb29ad495db37f3c8e8ac963f64`; source contract commits: `163e35eb59e98b471981a7aa7352a12ab141f412` and `c7688dfd356d60ee73889ef852e5e5e42d64aeaf`; workflow wiring commit: `9a6efe266a849fa9fe0d85999f82aad6c8f84507`.
+- Spec commit: `656bf7d945a82bb29ad495db37f3c8e8ac963f64`; source contract commits: `163e35eb59e98b471981a7aa7352a12ab141f412`, `c7688dfd356d60ee73889ef852e5e5e42d64aeaf`, `b24abededbdf90f293cd6c0b8479a44100309cdd` and `6320571fd50b83a9ccc07e37eb620d2d03388036`; workflow wiring commit: `9a6efe266a849fa9fe0d85999f82aad6c8f84507`.
 - GitHub readback confirmed the test source contains the synthetic collision cases, tag-omission check, 1/99/100 threshold cases, ten test methods, and no integration into MainActivity. Workflow readback confirms exactly one test step after workspace preparation.
 - The Python contract has NOT been executed. CI has NOT been dispatched. Java compilation, Gradle build, APK, emulator, and physical-device validation are NOT claimed.
 
