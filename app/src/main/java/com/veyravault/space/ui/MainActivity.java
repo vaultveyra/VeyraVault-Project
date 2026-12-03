@@ -1555,6 +1555,13 @@ public class MainActivity extends BaseActivity {
     }
 
     private void showBatchUninstallDialog() {
+        if (cleanupJournalUnavailable) {
+            Toast.makeText(this,
+                    fa ? "وضعیت Journal حذف قابل تأیید نیست؛ حذف گروهی مسدود شد."
+                       : "Cleanup journal state is unavailable; batch uninstall is blocked.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
         repository.loadClones(result -> {
             if (isFinishing() || isDestroyed()) return;
             if (!result.isSuccess() || result.getValue() == null) {
@@ -1585,7 +1592,7 @@ public class MainActivity extends BaseActivity {
         });
     }
 
-    // Counts: [Engine-confirmed absences, Engine uninstall failures, registry commit failures].
+    // Counts: [completed removals, unknown Engine state (no uninstall dispatched), Engine dispatch failures, profile/registry failures].
     private void runBatchUninstall(List<CloneStore.CloneEntry> all, boolean[] checked,
                                    int index, int[] counts) {
         if (isFinishing() || isDestroyed()) return;
@@ -1593,10 +1600,13 @@ public class MainActivity extends BaseActivity {
         while (next < all.size() && !checked[next]) next++;
         if (next >= all.size()) {
             String summary = fa
-                    ? ("حذف گروهی پایان یافت. حذف موفق: " + counts[0] + "، خطای موتور: " + counts[1]
-                            + "، خطای پاک‌سازی پروفایل/ثبت فهرست: " + counts[2])
-                    : ("Batch uninstall finished. Removed: " + counts[0] + ", engine failures: " + counts[1]
-                            + ", profile/registry cleanup failures: " + counts[2]);
+                    ? ("حذف گروهی پایان یافت. حذف کامل: " + counts[0] + "، وضعیت نامشخص موتور (بدون اجرای حذف): "
+                            + counts[1] + "، خطای اجرای حذف موتور: " + counts[2]
+                            + "، خطای پاک‌سازی پروفایل/ثبت فهرست: " + counts[3])
+                    : ("Batch uninstall finished. Completed: " + counts[0]
+                            + ", unknown Engine state (no uninstall dispatched): " + counts[1]
+                            + ", Engine uninstall failures: " + counts[2]
+                            + ", profile/registry cleanup failures: " + counts[3]);
             if (counts[1] > 0) {
                 summary += fa
                         ? " در حذف‌های ناموفق ممکن است بخشی از فایل‌ها حذف شده باشد؛ پیش از تلاش دوباره هر Clone را بررسی کنید."
@@ -1615,7 +1625,8 @@ public class MainActivity extends BaseActivity {
                             || removed == CloneUninstallDispatch.ENGINE_UNKNOWN
                             || removed == CloneUninstallDispatch.ENGINE_FAILED) {
                         if (isFinishing() || isDestroyed()) return;
-                        counts[1]++;
+                        if (removed == CloneUninstallDispatch.ENGINE_UNKNOWN) counts[1]++;
+                        else counts[3]++;
                         runBatchUninstall(all, checked, nextIndex, counts);
                         return;
                     }
@@ -1755,7 +1766,7 @@ public class MainActivity extends BaseActivity {
                 .setPositiveButton(fa ? "تأیید حذف همه" : "Confirm uninstall", (dialog, which) -> {
                     Toast.makeText(this, fa ? "حذف گروهی آغاز شد..." : "Batch uninstall started...",
                             Toast.LENGTH_SHORT).show();
-                    runBatchUninstall(all, checked, 0, new int[]{0, 0, 0});
+                    runBatchUninstall(all, checked, 0, new int[]{0, 0, 0, 0});
                 })
                 .create();
         showConfirmationDialog(dialog, true);
