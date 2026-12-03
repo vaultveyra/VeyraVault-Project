@@ -241,7 +241,9 @@ assert "cloneSpaceNumber > 0" in editor
 assert "userId + 1" not in editor
 assert "تنظیمات اصلی VeyraVault" in editor
 assert "App-specific Clone Settings" in editor
-assert "No profile fields match this search." in editor
+assert "No fields match this search and category. Clear the query or select All." in editor
+assert "فیلدی با این عبارت و فیلتر انتخاب‌شده پیدا نشد. عبارت را پاک کنید یا «همه» را انتخاب کنید." in editor
+assert "Search status: no profile fields match the entered query" in editor
 assert "نمایش " in editor
 assert 'case STORED_ONLY: return "فقط ذخیره‌شده"' in editor
 assert "displayStatus(displayStatus)" in editor, "Field rows must render the localized runtime-application status."
