@@ -77,3 +77,26 @@ After the palette and wrapped New York clock expectations were corrected, Push C
 - Run the premium Dashboard design contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Dashboard clock container layout-parameter contract
+
+### Observed failure
+After the stats-row marker was corrected, Push CI run 47181151567 passed the preceding Premium Dashboard palette, clock-city, privacy and component markers, then failed while checking the ordered hierarchy because it expected a bare root.addView(clocks).
+
+### Current source behavior
+- The paired Tehran/New York clock container is inserted with root.addView(clocks, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)).
+- The explicit width/height parameters preserve the Dashboard's full-width responsive pair layout.
+- The clocks remain the first major content row before device information, host network, Global metadata, stats, read-only security/Engine summary, and Quick actions.
+
+### Bounded test-contract correction
+- Replace the bare root.addView(clocks) order marker with the exact source prefix root.addView(clocks, new LinearLayout.LayoutParams(.
+- Keep the order assertion for every following Dashboard section unchanged.
+- Do not remove the LayoutParams, change responsive clock layout, or modify DashboardActivity.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_dashboard_premium_design_contract.py.
+- Read back the marker and confirm it matches the actual Java layout call.
+- Run the premium Dashboard design contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
