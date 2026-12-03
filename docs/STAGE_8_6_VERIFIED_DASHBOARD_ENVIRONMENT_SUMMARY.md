@@ -76,3 +76,30 @@ After the host-network lifecycle assertion was corrected, Push CI run 4717914782
 - Run the Stage 8.6 source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Persian saved-metadata string parity
+
+### Observed failure
+Push CI run 47183839971 passed Dashboard date/calendar and Appearance/Quick Lock contracts, then the three-locale resource parity test failed because the Persian file lacked clone_saved_location and clone_saved_device_identity.
+
+### Source comparison
+- Default resources already define both keys with Persian text and the %1$s value placeholder.
+- English resources define the same keys with English labels and the same %1$s placeholder.
+- values-fa/strings.xml lacked both keys, so Persian screens could fall back to the default resource instead of using an explicit locale entry.
+- Dashboard and Clone Options both call getString with these keys to display stored metadata.
+
+### Bounded localization correction
+- Add both keys to values-fa/strings.xml using the same Persian text as the default resource:
+  - clone_saved_location: موقعیت ذخیره‌شده: %1$s
+  - clone_saved_device_identity: هویت دستگاه ذخیره‌شده: %1$s
+- Keep the exact resource names and %1$s positional placeholder.
+- Do not change default/English wording, coordinate formatting, saved device metadata, location policy or Engine behavior.
+- Keep the full default/Persian/English identical-key-set test and XML duplicate checks enabled.
+
+### Acceptance and safety
+- Read back this amendment before editing values-fa/strings.xml.
+- Read back all three resource files and verify identical key sets, no duplicates, and matching positional placeholders for both keys.
+- Run the bilingual resource parity contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
