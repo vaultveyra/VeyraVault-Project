@@ -2344,3 +2344,29 @@ Push run #1878 (run ID 47191047921) on feature HEAD ead831820d4323744308fcaf0595
 - The workflow continues beyond step 89 into downstream UI contracts and eventually Workspace/Stage 9.05.
 - No stealth, concealment, or identity-hiding feature is added or advertised.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Pending reservation visual contract follows same-FIFO exact release API
+
+### Observed exact-head failure
+Push run #1880 (run ID 47191371300) on feature HEAD 6bb66419f95546b35caa6c7b42a9f27666f1c17e passed through Settings (79), all app-lock checks (80–87), Dashboard read-only security/Engine summary (88), and Launcher/About (89). It failed at step 90 in scripts/test_secondary_detail_visual_system_contract.py because the Pending Reservations test expected the obsolete asynchronous call `repository.releaseReservationAfterEngineAbsence(reservation, true, result -> ...)`.
+
+### Current production behavior
+- PendingReservationsActivity re-queries the exact packageName + userId on EngineOperationQueue immediately after user confirmation.
+- UNKNOWN and INSTALLED outcomes retain the reservation and return without releasing it.
+- Only a fresh ABSENT result reaches `repository.releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true)`.
+- The synchronous token release is performed inside that same EngineOperationQueue FIFO task, preventing a queued install from interleaving between the fresh Engine ABSENT check and the exact reservation release.
+- AsyncCloneRepository documents this API as restricted to use inside EngineOperationQueue and delegates the exact reservation/token to CloneStore's confirmed-absence release.
+- Existing state-chip presentation, exact identity display, manual user confirmation, and no-delete/no-session-data guarantees remain unchanged.
+
+### Bounded test correction
+- Replace the stale expected async API marker with the exact current `releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true)` call.
+- Strengthen the local source-contract slice for `confirmAndRelease` to assert that the fresh `Engine.getCloneInstallState` query and ABSENT gate occur before the release call, all inside the same `EngineOperationQueue.execute` task.
+- Keep the INSTALLED/UNKNOWN retain paths, strict token-bound CloneStore release, generation guards, tri-state chips, identity order, and all other secondary detail assertions unchanged.
+- Do not change PendingReservationsActivity, AsyncCloneRepository, CloneStore, Engine queue, reservation tokens, Clone records, app data, or session/account state.
+
+### Acceptance
+- The focused secondary-detail visual/safety contract passes at exact feature-branch HEAD.
+- The next checks, including Stage 9.05 after verified workspace preparation, remain enabled.
+- No Clone is uninstalled or any session/account data touched by this source-only correction.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
