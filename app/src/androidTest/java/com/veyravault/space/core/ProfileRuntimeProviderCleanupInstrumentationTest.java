@@ -15,7 +15,6 @@ import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
@@ -48,11 +47,14 @@ public class ProfileRuntimeProviderCleanupInstrumentationTest {
             // A durable REQUESTED journal blocks only the exact packageName + userId pair.
             CloneStore.requestCloneCleanup(context, target.packageName, target.userId);
 
-            IllegalStateException rejected = assertThrows(IllegalStateException.class,
-                    () -> ProfileRuntimeClient.resolveDocument(
-                            context, target.packageName, target.userId));
-            assertTrue(rejected.getMessage().contains(
-                    "PROFILE_PROVIDER_FAILURE:CLONE_CLEANUP_IN_PROGRESS"));
+            boolean rejected = false;
+            try {
+                ProfileRuntimeClient.resolveDocument(context, target.packageName, target.userId);
+            } catch (IllegalStateException expected) {
+                rejected = expected.getMessage().contains(
+                        "PROFILE_PROVIDER_FAILURE:CLONE_CLEANUP_IN_PROGRESS");
+            }
+            assertTrue("The exact journaled Clone must be rejected by the Provider", rejected);
 
             // Same package with a different virtual user remains independently readable.
             assertResolved(samePackageOtherUser);
