@@ -734,13 +734,15 @@ public class CloneStore {
             List<CloneEntry> existing = readAllStrict(c);
             readPendingReservationsStrict(c);
             Set<String> retired = readRetiredIdentitiesStrict(c);
+            Map<String, CleanupJournalEntry> cleanupJournal = readCleanupJournalStrict(c);
             if (existing.size() != list.size()) return false;
             Set<String> identities = new HashSet<String>();
             for (CloneEntry entry : existing)
                 identities.add(identityKey(entry.packageName, entry.userId));
             for (CloneEntry entry : list) {
                 if (entry == null || !identities.contains(identityKey(entry.packageName, entry.userId))
-                        || isRetired(retired, entry.packageName, entry.userId))
+                        || isRetired(retired, entry.packageName, entry.userId)
+                        || cleanupJournal.containsKey(identityKey(entry.packageName, entry.userId)))
                     return false;
             }
             return writeRegistryEntries(c, list);
@@ -786,7 +788,9 @@ public class CloneStore {
             }
             if (!found) return false;
             readPendingReservationsStrict(c);
-            if (isRetired(readRetiredIdentitiesStrict(c), entry.packageName, entry.userId)) return false;
+            if (isRetired(readRetiredIdentitiesStrict(c), entry.packageName, entry.userId)
+                    || readCleanupJournalStrict(c).containsKey(identityKey(entry.packageName, entry.userId)))
+                return false;
             return writeRegistryEntries(c, all);
         } catch (Exception ignored) {
             return false;
