@@ -315,6 +315,15 @@ public class ProfileRuntimeStatusStoreInstrumentationTest {
             assertTrue(current.current);
             assertEquals(workerPid, current.processId);
             assertEquals(secondToken, current.processBindingToken);
+
+            // Losing the host Provider's in-memory registry (for example after process restart)
+            // invalidates historical APPLIED metadata until a new binding is established.
+            ProfileRuntimeBindingRegistry.clearForTest();
+            ProfileRuntimeStatusStore.Snapshot afterProviderRegistryLoss =
+                    ProfileRuntimeStatusStore.read(context, packageName, userId);
+            assertTrue(afterProviderRegistryLoss.exists);
+            assertFalse(afterProviderRegistryLoss.current);
+            assertTrue(afterProviderRegistryLoss.statuses.isEmpty());
         } finally {
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
