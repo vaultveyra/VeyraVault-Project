@@ -7,7 +7,7 @@ Baseline feature HEAD: a4903266f34443482ced8e3d3cd8f90672fa92ab
 Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
 Observed CI: run #1934, ID 47204551001; step 110 PASS; step 112 failed before Stage 9.05 step 113.
 Pinned Engine: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
-Status: SPEC_RECORDED — implementation not started.
+Status: SPEC_RECORDED_AND_READ_BACK — implementation not started.
 
 1. OBSERVED EXACT-HEAD FAILURE
 Workflow step 112, Prepare build workspace, failed in scripts/prepare_workspace.py with:
@@ -70,7 +70,7 @@ If the audit starts accepting unguarded deletion or fails to model the transform
 Report source-contract, build workspace, NEON probe, Stage 9.05, emulator/instrumentation, APK compilation and physical-device validation separately.
 
 8. EXECUTION STATE
-SPEC_RECORDED: pending commit/read-back.
+SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
 IMPLEMENTATION: NOT_STARTED.
 FOCUSED_STAGE_8_48_AND_8_53_TESTS: NOT_RUN.
 CI_EXACT_HEAD_STEP_112: NOT_RUN.
