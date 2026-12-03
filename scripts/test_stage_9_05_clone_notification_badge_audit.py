@@ -102,7 +102,7 @@ class Stage905ReadOnlyNotificationAudit(unittest.TestCase):
         cls.manifest = read_required(MANIFEST)
 
     def test_notification_record_is_process_local_package_user_inventory(self):
-        self.assertIn("private static final BNotificationManagerService sService", self.manager)
+        self.assertIn("private final static BNotificationManagerService sService", self.manager)
         self.assertIn("private final Map<String, NotificationRecord> mNotificationRecords", self.manager)
         self.assertIn("private final Map<String, NotificationRecord> mNotificationRecords = new HashMap<>()", self.manager)
         key_body = java_method_body(
