@@ -2220,3 +2220,29 @@ The exact current `PermissionsActivity` constructs each read-only permission row
 - All preceding contracts remain passing; later contracts including Stage 9.05 proceed.
 - PR #4 remains open, Draft and unmerged; `main` remains untouched.
 - Report CI, build, emulator, APK and signing outcomes separately; no physical-device claim without device evidence.
+
+
+## 2026-12-03 — Settings detail visual contract: Spaces saved-location label follows localized resource
+
+### Observed exact-head failure
+Push run #1870 (run ID 47189796046) on feature HEAD 728eedf7840ac61e82a85a5fe1302ec848210c57 passed the Spaces cards contract (step 70) and Clone Options bottom-sheet contract (step 71), then failed at step 79 in scripts/test_settings_detail_visual_system_contract.py on the obsolete assertion for the inline literal `fa ? "پروفایل ذخیره‌شده: " : "Saved profile: "`.
+
+### Current production behavior
+- MainActivity no longer contains that inline label.
+- The Clone card builds a resolved `savedLocationValue`: when mock GPS is enabled it formats the exact stored latitude/longitude with Locale.US; otherwise it uses the localized `no_location_set` resource.
+- It renders the label with `getString(R.string.clone_saved_location, savedLocationValue)`.
+- The localized resource owns the visible copy; the source contract must not require the removed inline Persian/English literal.
+- The separate saved device identity remains guarded by `item.customDeviceEnabled && item.deviceModel != null && !item.deviceModel.isEmpty()` and is rendered through `clone_saved_device_identity`.
+
+### Bounded test correction
+- Replace only the obsolete inline saved-profile literal assertion in `scripts/test_settings_detail_visual_system_contract.py`.
+- Assert the current `savedLocationValue` branch: enabled Mock GPS formats `item.latitude` and `item.longitude` with `java.util.Locale.US`; disabled Mock GPS uses `R.string.no_location_set`.
+- Assert the label uses `getString(R.string.clone_saved_location, savedLocationValue)`.
+- Preserve the exact Clone identity, profile metadata, location editor, device identity null guard, accessibility, semantic colors, responsive layout and all other Settings/detail assertions.
+- Do not change MainActivity, location/profile values, resource copy, Clone state, or any production UI behavior.
+
+### Acceptance
+- The focused Settings/detail visual source contract passes against the exact feature-branch sources.
+- The subsequent workflow proceeds past step 79 to Workspace preparation and the Stage 9.05 read-only notification contract.
+- No notification counter is integrated into Spaces.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
