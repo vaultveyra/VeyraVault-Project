@@ -142,8 +142,12 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                             expectedProcessName, callingPid, bindingToken, statuses);
                 }
                 response.putBoolean("ok", saved);
-                if (!saved) response.putString("error", "STALE_OR_INVALID_STATUS");
-                else response.putLong("revision", ProfileDocumentStore.readRevisionStrict(context));
+                if (!saved) {
+                    response.putString("error", "STALE_OR_INVALID_STATUS");
+                } else {
+                    response.putLong("revision", ProfileDocumentStore.readRevisionStrict(context));
+                    response.putInt("processId", callingPid);
+                }
                 return response;
             }
             // The host main process is trusted internal code. A virtual worker must be
