@@ -14,6 +14,8 @@ import java.util.UUID;
  */
 public final class ProfileRuntimeBindingRegistry {
     private static final Map<Integer, Binding> ACTIVE_BY_PID = new HashMap<Integer, Binding>();
+    /** The one Worker binding currently authorized to represent the per-Clone status summary. */
+    private static final Map<String, PidBinding> LATEST_BY_CLONE = new HashMap<String, PidBinding>();
 
     private ProfileRuntimeBindingRegistry() { }
 
@@ -39,6 +41,16 @@ public final class ProfileRuntimeBindingRegistry {
         }
     }
 
+    private static final class PidBinding {
+        final int processId;
+        final Binding binding;
+
+        PidBinding(int processId, Binding binding) {
+            this.processId = processId;
+            this.binding = binding;
+        }
+    }
+
     /** Registers/replaces the latest exact binding for a verified positive Worker PID. */
     public static synchronized boolean begin(int processId, String packageName, int userId,
                                              String processName, String bindingToken) {
@@ -47,8 +59,21 @@ public final class ProfileRuntimeBindingRegistry {
                 || processName.length() > 255 || !isValidBindingToken(bindingToken)) {
             return false;
         }
-        ACTIVE_BY_PID.put(processId,
-                new Binding(packageName, userId, processName, bindingToken));
+        Binding previous = ACTIVE_BY_PID.get(processId);
+        if (previous != null) {
+            String previousCloneKey = cloneKey(previous.packageName, previous.userId);
+            PidBinding previousLatest = LATEST_BY_CLONE.get(previousCloneKey);
+            // Retire only this PID's latest pointer. Never promote another older PID implicitly.
+            if (previousLatest != null && previousLatest.processId == processId
+                    && previousLatest.binding == previous) {
+                LATEST_BY_CLONE.remove(previousCloneKey);
+            }
+        }
+
+        Binding binding = new Binding(packageName, userId, processName, bindingToken);
+        ACTIVE_BY_PID.put(processId, binding);
+        // Provider serializes begin-binding with Status writes under CloneStore.class.
+        LATEST_BY_CLONE.put(cloneKey(packageName, userId), new PidBinding(processId, binding));
         return true;
     }
 
@@ -60,6 +85,21 @@ public final class ProfileRuntimeBindingRegistry {
         Binding binding = ACTIVE_BY_PID.get(processId);
         return binding != null
                 && binding.matches(packageName, userId, processName, bindingToken);
+    }
+
+    /**
+     * Matches the exact PID binding and the latest accepted binding for that Clone.
+     * Older PIDs remain independently active, but cannot update the single per-Clone status row.
+     */
+    public static synchronized boolean matchesLatestForClone(
+            int processId, String packageName, int userId,
+            String processName, String bindingToken) {
+        if (!matches(processId, packageName, userId, processName, bindingToken)) return false;
+        PidBinding latest = LATEST_BY_CLONE.get(cloneKey(packageName, userId));
+        Binding active = ACTIVE_BY_PID.get(processId);
+        return latest != null && latest.processId == processId
+                && latest.binding == active
+                && latest.binding.matches(packageName, userId, processName, bindingToken);
     }
 
     /** Strict canonical UUID validation prevents ambiguous or oversized caller metadata. */
@@ -85,7 +125,12 @@ public final class ProfileRuntimeBindingRegistry {
     }
 
     /** Test-only reset; not used by the production Provider. */
+    private static String cloneKey(String packageName, int userId) {
+        return packageName + "#" + userId;
+    }
+
     static synchronized void clearForTest() {
         ACTIVE_BY_PID.clear();
+        LATEST_BY_CLONE.clear();
     }
 }
