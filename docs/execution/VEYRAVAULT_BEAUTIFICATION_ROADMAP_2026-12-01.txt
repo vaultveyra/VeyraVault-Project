@@ -2497,7 +2497,7 @@ Push run #1894 (run ID 47193363019) passed the compatibility card spacing correc
 
 ### Current production behavior
 - SetLocationActivity places `locationContent` below the branded detail header using a weighted vertical root child. The `LinearLayout.LayoutParams` constructor is formatted across multiple lines.
-- The actual map frame receives its own weighted height (`1.10f)) within locationContent; the bottom location controls share the remaining weighted content region.
+- The actual map frame receives its own weighted height (`1.10f`) within locationContent; the bottom location controls share the remaining weighted content region.
 - The Spaces compact header uses 11sp for both the collapsed-count chip and Space-number badge, not the older 10sp assumption.
 - The badge uses a normal multi-line `if (compactHeader) { ... }` block, not the old single-line source spelling.
 - The old `GridLayout actionGrid` contract duplicates the prior action-sheet layout and no longer exists. The current three-section `addSheetActionSection` / GridLayout helper is already covered by the exact Clone Options assertions.
