@@ -82,3 +82,35 @@ Push CI run 47182201873 passed the Dashboard date/calendar contract and reached 
 - Run the Appearance/Quick Lock source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Settings header semantic-gradient source contract
+
+### Observed failure
+Push CI run 47182201873 (run #1843) passed Dashboard date-format verification, then scripts/test_appearance_preferences_quick_lock_contract.py failed because it expected the literal bg_settings_wave drawable name inside SettingsHubActivity.
+
+### Current source behavior
+- SettingsHubActivity.addBrandHeader attaches headerBackdrop() to the brand header.
+- headerBackdrop() builds a GradientDrawable at runtime with the current semantic palette colors:
+  UiPalette.accentSurface(this), UiPalette.surface(this), and UiPalette.surfaceSecondary(this).
+- The gradient uses bottom-left to top-right orientation, a 22dp corner radius, and a 1dp semantic border via UiPalette.border(this).
+- This runtime construction responds to Light/Dark theme changes and replaces a legacy fixed resource-name expectation. The bg_settings_wave and veyra_settings_wave_overlay resource files still exist, but SettingsHubActivity no longer directly references that drawable.
+- The Settings page itself uses UiPalette.page(this), while section and row cards use theme-aware semantic surfaces.
+- Appearance preferences, language/quick-lock controls, collapsible Settings categories and future Backup & Restore placeholder remain in the current Settings page.
+
+### Bounded test-contract correction
+- Replace the stale assertion that SettingsHubActivity contains bg_settings_wave with assertions that addBrandHeader applies headerBackdrop() and that headerBackdrop():
+  1. creates a GradientDrawable;
+  2. uses GradientDrawable.Orientation.BL_TR;
+  3. includes UiPalette.accentSurface, UiPalette.surface, and UiPalette.surfaceSecondary;
+  4. sets the 22dp corner radius;
+  5. sets the 1dp UiPalette border.
+- Keep the existing theme resource, UiPalette, AppearanceManager, language action, authenticated quick-lock, five-destination navigation, collapsible section accessibility, Backup & Restore placeholder, instrumentation, and no CloneStore/Engine mutation assertions unchanged.
+- Do not reintroduce the old static wave drawable or change SettingsHubActivity production styling to satisfy the stale source assertion.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_appearance_preferences_quick_lock_contract.py.
+- Read back the contract and confirm all semantic gradient components and Light/Dark palette bindings are checked.
+- Run the Appearance and authenticated quick-lock source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request, or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
