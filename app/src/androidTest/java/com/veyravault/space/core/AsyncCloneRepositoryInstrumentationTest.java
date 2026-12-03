@@ -1535,6 +1535,38 @@ public class AsyncCloneRepositoryInstrumentationTest {
         }
     }
 
+    @Test public void alreadyRetiredCleanupCompletesWithoutEngineRecheck() throws Exception {
+        String packageName = "com.example.retiredresume";
+        int userId = 23;
+        TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId));
+        CloneStore.beginCloneCleanup(context, packageName, userId);
+        assertTrue(CloneStore.advanceCloneCleanup(context, packageName, userId,
+                CloneStore.CleanupStage.REQUESTED, CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, packageName, userId,
+                CloneStore.CleanupStage.ENGINE_ABSENCE_CONFIRMED, CloneStore.CleanupStage.TYPED_PROFILE_REMOVED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, packageName, userId,
+                CloneStore.CleanupStage.TYPED_PROFILE_REMOVED, CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED));
+        assertTrue(CloneStore.advanceCloneCleanup(context, packageName, userId,
+                CloneStore.CleanupStage.LEGACY_PROFILE_REMOVED, CloneStore.CleanupStage.RUNTIME_STATUS_REMOVED));
+        assertTrue(CloneStore.finalizeCloneCleanup(context, packageName, userId));
+
+        AtomicReference<Boolean> verifierCalled = new AtomicReference<>(false);
+        AsyncCloneRepository repository = new AsyncCloneRepository(context, (pkg, uid) -> {
+            verifierCalled.set(true);
+            return false;
+        });
+        try {
+            AsyncCloneRepository.Result<Boolean> result = awaitResult(
+                    callback -> repository.resumeCloneCleanup(packageName, userId, callback));
+            assertTrue(result.isSuccess());
+            assertFalse("REGISTRY_RETIRED only needs final journal completion", verifierCalled.get());
+            assertEquals(CloneStore.CleanupStage.COMPLETE,
+                    CloneStore.getCloneCleanup(context, packageName, userId).getStage());
+        } finally {
+            repository.close();
+        }
+    }
+
     @Test public void removeCloneCleansExactTypedLegacyAndReadbackDataBeforeRegistryRelease()
             throws Exception {
         String targetPackage = "com.example.cleanup";
@@ -1822,7 +1854,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
             AsyncCloneRepository retryRepository = new AsyncCloneRepository(context, (packageName, userId) -> true);
             try {
                 AsyncCloneRepository.Result<Boolean> retry = awaitResult(
-                        callback -> retryRepository.removeClone(packageName, userId, true, callback));
+                        callback -> retryRepository.resumeCloneCleanup(packageName, userId, callback));
                 assertTrue("Retry should resume at runtime readback removal", retry.isSuccess());
                 assertNull(CloneStore.getClone(context, packageName, userId));
                 assertFalse(ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
