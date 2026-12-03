@@ -53,3 +53,29 @@
 - The process-isolation instrumentation fixture now snapshots and restores the entire original credential preference map as well as the host process unlock and throttle state.
 - These fixtures preserve pre-test state exactly, including the case where attempt-throttling keys did not exist before the test. The first CI failures were cleanup assertions in these older fixtures, not failures in the new attempt-throttling behavior assertions.
 - CI must pass both Push and PR runs on the final commit before this stage's automated verification is considered complete.
+
+
+## 2026-12-03 — lockout remaining-time query uses worker application context
+
+### Observed failure
+Push CI run 47184390607 passed bilingual string-resource parity and then the Settings/detail visual contract failed because it expected SecurityManager.getCredentialLockoutRemainingMillis(this) in SecurityLockActivity.
+
+### Current source behavior
+- SecurityLockActivity captures getApplicationContext() before scheduling credential work.
+- Credential set/verify and the remaining-lockout query all use appContext inside credentialExecutor.
+- The worker posts only primitive result values back to mainHandler; UI rendering and Toast feedback remain on the Activity thread.
+- SecurityManager.getCredentialLockoutRemainingMillis is therefore intentionally called with appContext, not the Activity instance.
+- This is consistent with the Stage 8.11 requirement that credential preference and PBKDF operations run off the UI thread and do not retain the Activity context in the worker.
+
+### Bounded test-contract correction
+- Replace the stale SecurityLockActivity marker from getCredentialLockoutRemainingMillis(this) to getCredentialLockoutRemainingMillis(appContext).
+- Keep the explicit worker-scope assertion requiring the same appContext call.
+- Retain the single-thread executor, appContext capture, lockout read following unsuccessful verification, generation check, UI-thread result dispatch, disabled controls while pending, credential reset/feedback, and executor shutdown assertions.
+- Do not move credential/lockout queries to the UI thread or alter SecurityManager throttling.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_settings_detail_visual_system_contract.py.
+- Read back the source contract and confirm lockout feedback is read on credentialExecutor using appContext.
+- Run the Settings/detail visual system contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
