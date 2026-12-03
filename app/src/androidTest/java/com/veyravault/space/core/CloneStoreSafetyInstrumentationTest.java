@@ -321,6 +321,44 @@ public class CloneStoreSafetyInstrumentationTest {
         assertNotNull(CloneStore.getClone(context, target.packageName, target.userId));
     }
 
+    @Test public void cleanupIntentIsDurableIdempotentAndScopedBeforeEngineRemoval() throws Exception {
+        CloneStore.CloneEntry target = new CloneStore.CloneEntry();
+        target.packageName = "com.example.delete-target";
+        target.userId = 7;
+        target.displayName = "Delete Target";
+        CloneStore.CloneEntry sibling = new CloneStore.CloneEntry();
+        sibling.packageName = "com.example.delete-target";
+        sibling.userId = 8;
+        sibling.displayName = "Keep Sibling";
+        CloneStore.CloneEntry neighbor = new CloneStore.CloneEntry();
+        neighbor.packageName = "com.example.delete-neighbor";
+        neighbor.userId = 7;
+        neighbor.displayName = "Keep Neighbor";
+        TestCloneStoreFixtures.seedClones(context, target, sibling, neighbor);
+
+        CloneStore.requestCloneCleanup(context, target.packageName, target.userId);
+        CloneStore.CleanupJournalEntry first =
+                CloneStore.getCloneCleanup(context, target.packageName, target.userId);
+        assertNotNull("Cleanup intent must be durable before Engine uninstall starts", first);
+        assertEquals(CloneStore.CleanupStage.REQUESTED, first.getStage());
+        assertNotNull("Target registry identity remains until Engine absence is confirmed",
+                CloneStore.getClone(context, target.packageName, target.userId));
+
+        CloneStore.requestCloneCleanup(context, target.packageName, target.userId);
+        CloneStore.CleanupJournalEntry retry =
+                CloneStore.getCloneCleanup(context, target.packageName, target.userId);
+        assertEquals("Repeated delete requests resume the same operation",
+                first.getOperationId(), retry.getOperationId());
+        assertEquals(CloneStore.CleanupStage.REQUESTED, retry.getStage());
+
+        assertNull("Sibling Clone must not receive the target cleanup journal",
+                CloneStore.getCloneCleanup(context, sibling.packageName, sibling.userId));
+        assertNull("Same user ID under another package must remain untouched",
+                CloneStore.getCloneCleanup(context, neighbor.packageName, neighbor.userId));
+        assertNotNull(CloneStore.getClone(context, sibling.packageName, sibling.userId));
+        assertNotNull(CloneStore.getClone(context, neighbor.packageName, neighbor.userId));
+    }
+
     @Test public void cleanupJournalRejectsSkippedOrBackwardStageTransitions() throws Exception {
         CloneStore.CloneEntry target = new CloneStore.CloneEntry();
         target.packageName = "com.example.stages";
