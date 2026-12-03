@@ -5,7 +5,7 @@ Working branch: feat/veyra-vault-product-foundation
 Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
 Baseline feature HEAD: 9833caec7c788b7368d87d988e871851a30d5256
 Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
-Status: SPEC_RECORDED — implementation not started.
+Status: SPEC_RECORDED_AND_READ_BACK — implementation not started.
 
 1. OBSERVED FAILURE
 The exact-head CI run #1909 (run ID 47195934336) reached the atomic Clone ID reservation source-contract step (step 96) after steps 70–95 passed. It failed because the test requires a direct containsReservation(reservations, packageName, userId) call inside CloneStore.upsertClone.
@@ -78,7 +78,7 @@ If the revised test does not accurately express production behavior, revert only
 CI/build/emulator/physical-device verification must be reported separately. A source-contract pass is not an Android build or device test.
 
 7. EXECUTION STATE
-SPEC_RECORDED: pending GitHub commit/read-back.
+SPEC_RECORDED: COMMITTED_AND_READ_BACK; implementation may now begin.
 IMPLEMENTATION: NOT_STARTED.
 FOCUSED_TEST: NOT_RUN.
 CI_EXACT_HEAD: NOT_RUN.
