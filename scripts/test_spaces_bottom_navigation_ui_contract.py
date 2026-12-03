@@ -10,7 +10,13 @@ for icon in ("ic_vv_nav_dashboard","ic_vv_nav_spaces","ic_vv_nav_add","ic_vv_nav
     assert icon in base
 assert "refreshSpaces();" in source
 assert "EngineOperationQueue.submit(" in source
-assert "repository.removeClone(" in source
+# Spaces remains wired to the unified nav while Clone cleanup uses the durable journal path.
+assert "private CloneUninstallDispatch requestExactCloneUninstall(" in source
+assert "requestExactCloneUninstall(item)" in source
+assert "repository.resumeCloneCleanup(item.packageName, item.userId" in source
+assert "requestExactCloneUninstall(entry)" in source
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId" in source
+assert "repository.removeClone(" not in source
 assert "AsyncCloneLaunchRepository" in source
 assert "private int dp(int value)" in source
 print("PASS: Spaces shares the unified five-destination nav and retains all async/queued Clone actions.")
