@@ -29,3 +29,26 @@ Added `scripts/test_dashboard_clocks_device_info_contract.py` and wired it into 
 ## Verification status
 
 Static source contract is added; CI and Android Emulator results are pending. The preceding workflow runs failed while starting the hosted emulator (emulator-5554 missing / boot timeout). No physical-device rendering or clock accuracy review has yet been completed.
+
+
+## 2026-12-03 — New York clock declaration line-wrap contract
+
+### Observed failure
+After the semantic primary-blue values were aligned, Push CI run 47180020772 passed the palette assertions and failed while locating the New York clock declaration in scripts/test_dashboard_premium_design_contract.py.
+
+### Current source behavior
+- DashboardActivity creates the New York card as View newYorkClock = clockCard(fa ? "نیویورک" : "New York", followed on the next source line by "America/New_York", fa, false);.
+- The city label and exact America/New_York time-zone ID are unchanged.
+- The test stored the complete invocation as one single-line marker. Its source search therefore failed only because Java wraps the argument list across lines.
+
+### Bounded test-contract correction
+- Replace the one-line New York invocation marker with two exact markers: the declaration/city prefix and the subsequent "America/New_York", fa, false); argument line.
+- Keep the Tehran clock exact marker, both time-zone IDs, TextClock usage, 12/24-hour formatting, Jalali/Gregorian date formatters and ordered Dashboard hierarchy checks unchanged.
+- Do not change DashboardActivity clock city, time-zone, label, date or layout.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_dashboard_premium_design_contract.py.
+- Read back the contract and confirm both New York marker fragments are present and the exact timezone is still checked.
+- Run the premium Dashboard design contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
