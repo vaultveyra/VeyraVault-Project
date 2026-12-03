@@ -15,7 +15,6 @@ for marker in (
     "populateResponsiveHeaderActions(actions, fa);",
     'fa ? "فضاهای من" : "My Spaces"',
     "createVeyraBottomNavigation(fa, \"spaces\")",
-    "spaceCardBackground()",
     "globalProfileCardBackground()",
 ):
     assert marker in screen, f"Spaces redesign missing required element: {marker}"
@@ -111,9 +110,10 @@ assert "launchRepository.launchClone(item.packageName, item.userId" in main
 assert "Intent intent = new Intent(MainActivity.this, CloneEnvironmentProfileActivity.class)" in main
 
 # Engine-backed GMS and all mutation/launch flows remain queued and repository-owned.
-space_card_start = main.index("    private View buildSpaceCard(")
+space_card_start = main.index("    private SpaceCardRender buildSpaceCard(")
 space_card_end = main.index("    private View buildCloneCell(", space_card_start)
 space_card = main[space_card_start:space_card_end]
+assert "spaceCardBackground()" in space_card
 assert "EngineOperationQueue.submit(() -> Engine.isGmsInstalled(uid)" in space_card
 assert "Engine.setGmsEnabled(uid, next)" in space_card
 for marker in (
