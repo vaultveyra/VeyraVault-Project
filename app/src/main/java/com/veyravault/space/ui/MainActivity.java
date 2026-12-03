@@ -113,8 +113,15 @@ public class MainActivity extends BaseActivity {
 
     private void handleShortcutLaunch(Intent intent) {
         if (intent != null && intent.hasExtra("shortcut_pkg")) {
+            // MainActivity is exported for launcher compatibility. Never infer Space 1
+            // when an external or stale intent omits the virtual-user identity.
+            if (!intent.hasExtra("shortcut_uid")) {
+                Toast.makeText(this, fa ? "شناسه فضای میانبر ارسال نشده است." : "Shortcut Space identity is missing.",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
             String pkg = intent.getStringExtra("shortcut_pkg");
-            int uid = intent.getIntExtra("shortcut_uid", 0);
+            int uid = intent.getIntExtra("shortcut_uid", -1);
             if (pkg == null || pkg.trim().isEmpty() || uid < 0) {
                 Toast.makeText(this, fa ? "اطلاعات میانبر معتبر نیست." : "Shortcut identity is invalid.",
                         Toast.LENGTH_LONG).show();
