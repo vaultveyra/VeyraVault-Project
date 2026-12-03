@@ -181,7 +181,7 @@ public final class ProfileRuntimeStatusStore {
                         Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
             }
             // A new bind for this PID (or Provider process restart) invalidates the old readback.
-            if (!ProfileRuntimeBindingRegistry.matches(processId, packageName, userId,
+            if (!ProfileRuntimeBindingRegistry.matchesLatestForClone(processId, packageName, userId,
                     processName, processBindingToken)) {
                 return new Snapshot(true, false, revision, updatedAt, processName, processId,
                         processBindingToken,
