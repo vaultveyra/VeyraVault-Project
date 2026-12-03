@@ -1494,16 +1494,16 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
         CloneStore.requestCloneCleanup(context, targetPackage, targetUser);
         try {
-            ProfileRuntimeProvider.resolveMergedProfile(context, targetPackage, targetUser, null);
+            ProfileRuntimeProvider.resolveMergedProfile(context, targetPackage, targetUser, ProfileRuntimeApplier.systemFallback());
             fail("Runtime profile resolution must reject the exact Clone after REQUESTED");
         } catch (IllegalStateException expected) {
             assertNotNull(expected);
         }
 
         assertEquals("Europe/Berlin", ProfileRuntimeProvider.resolveMergedProfile(
-                context, samePackageSibling, siblingUser, null).timeZoneId);
+                context, samePackageSibling, siblingUser, ProfileRuntimeApplier.systemFallback()).timeZoneId);
         assertEquals("Asia/Tokyo", ProfileRuntimeProvider.resolveMergedProfile(
-                context, sameUserNeighbor, targetUser, null).timeZoneId);
+                context, sameUserNeighbor, targetUser, ProfileRuntimeApplier.systemFallback()).timeZoneId);
         assertEquals("Europe/Paris", ProfileDocumentStore.readCloneStrict(
                 context, targetPackage, targetUser).get("timeZoneId"));
     }
