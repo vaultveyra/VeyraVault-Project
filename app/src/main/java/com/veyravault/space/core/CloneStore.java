@@ -1051,7 +1051,7 @@ public class CloneStore {
         } catch (Exception ignored) { return false; }
     }
 
-    static CloneEntry readLastActiveLaunchStrict(Context c) throws Exception {
+    static synchronized CloneEntry readLastActiveLaunchStrict(Context c) throws Exception {
         if (c == null) throw new IllegalArgumentException("Context is required");
         Map<String, ?> values = prefs(c).getAll();
         if (!values.containsKey(KEY_ACTIVE_LAUNCH)) return null;
@@ -1066,23 +1066,26 @@ public class CloneStore {
                 || !(uid instanceof Number) || ((Number) uid).intValue() < 0
                 || ((Number) uid).doubleValue() != ((Number) uid).intValue())
             throw new IllegalStateException("Active launch marker identity is invalid");
+        String packageName = (String) pkg;
+        int userId = ((Number) uid).intValue();
+        String identity = identityKey(packageName, userId);
+        // A REQUESTED cleanup hides the stale marker immediately, before the registry row
+        // is finally retired. Corrupt journals/tombstones remain strict read failures.
+        if (readRetiredIdentitiesStrict(c).contains(identity)
+                || readCleanupJournalStrict(c).containsKey(identity)) return null;
         for (CloneEntry entry : readAllStrict(c)) {
-            if (entry.packageName.equals(pkg) && entry.userId == ((Number) uid).intValue()) return entry;
+            if (entry.packageName.equals(packageName) && entry.userId == userId) return entry;
         }
         return null;
     }
 
-    public static boolean recordActiveLaunch(Context c, CloneEntry entry) {
+    public static synchronized boolean recordActiveLaunch(Context c, CloneEntry entry) {
         if (c == null || entry == null || entry.packageName == null
                 || entry.packageName.trim().isEmpty() || entry.userId < 0) return false;
         try {
-            boolean exists = false;
-            for (CloneEntry current : readAllStrict(c)) {
-                if (current.packageName.equals(entry.packageName) && current.userId == entry.userId) {
-                    exists = true; break;
-                }
-            }
-            if (!exists) return false;
+            // Share the CloneStore monitor with cleanup intent/finalization. If marker
+            // persistence wins, cleanup later removes it; if REQUESTED wins, this is denied.
+            requireCloneOperational(c, entry.packageName, entry.userId);
             JSONObject o = new JSONObject();
             o.put("pkg", entry.packageName);
             o.put("uid", entry.userId);
