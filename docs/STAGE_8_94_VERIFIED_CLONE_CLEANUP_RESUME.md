@@ -39,3 +39,23 @@ AsyncCloneRepository.removeClone previously accepted `engineAbsenceConfirmed=tru
 - No Java compilation, Gradle build, CI, APK, emulator, or physical-device validation is claimed.
 - No real Clone/profile/account/session/credential data was accessed or deleted.
 - PR #4 remains open and Draft; no merge or direct main modification.
+
+
+## 2026-12-03 — Legacy Profile Editor contract alignment
+
+### Observed stale assertion
+The current feature-branch CI reached `scripts/test_profile_document_editor_contract.py` and failed its legacy cleanup section, which still expects the deprecated `removeClone(..., engineAbsenceConfirmed, ...)` method itself to perform CloneStore-locking and profile-store deletion. That cleanup body has been moved into the journal-driven `resumeCloneCleanup(packageName, userId, callback)` path. The current deprecated `removeClone` overload only rejects a false caller acknowledgement and delegates to that verified retry path.
+
+### Current safety contract to assert
+- Production defaults the verifier to `Engine::isCloneConfirmedAbsent`.
+- `resumeCloneCleanup` persists/loads the exact cleanup journal intent under `CloneStore.class`, releases the monitor for `engineAbsenceVerifier.isConfirmedAbsent(packageName, userId)`, and reacquires the monitor only after a positive result.
+- `REGISTRY_RETIRED` and `COMPLETE` short-circuit without unnecessary Engine re-query.
+- Exact cleanup order is typed profile document, legacy Clone override, per-Clone runtime readback status, then `CloneStore.finalizeCloneCleanup` (which performs exact registry retirement/tombstone/journal commit).
+- Deprecated `removeClone` accepts only an acknowledgement flag; false is rejected and true delegates to `resumeCloneCleanup`. The acknowledgement is not proof.
+- Retry instrumentation uses `resumeCloneCleanup` for the first attempt and retry, preserving the exact identity until all stores succeed.
+
+### Bounded contract correction
+Update only the cleanup assertions in `scripts/test_profile_document_editor_contract.py` to target the current resume method and compatibility bridge. Keep checks for exact per-Clone key removal, ordering, Engine proof outside the lock, retained registry identity until final retirement, unchanged Global/sibling records, and successful retry. Do not modify production cleanup code or weaken the guards.
+
+### Acceptance
+The profile editor contract and Stage 8.94 source/instrumentation contracts must both remain aligned with the same cleanup journal semantics. No real Clone or user account/session data is touched. PR #4 remains open and Draft; `main` and upstream Engine remain unchanged.
