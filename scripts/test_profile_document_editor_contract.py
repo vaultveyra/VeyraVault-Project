@@ -556,17 +556,25 @@ single_uninstall = spaces.split("private void confirmUninstallClone", 1)[1].spli
 batch_uninstall = spaces.split("private void runBatchUninstall", 1)[1].split(
     "private void confirmClearCloneData", 1
 )[0]
-assert "Engine.isCloneConfirmedAbsent(item.packageName, item.userId)" in single_uninstall
-assert "Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)" in batch_uninstall
-single_absent_check = single_uninstall.index("Engine.isCloneConfirmedAbsent(item.packageName, item.userId)")
-single_uninstall_fallback = single_uninstall.index("|| Engine.uninstallClone(item.packageName, item.userId)")
-assert single_uninstall_fallback > single_absent_check
-
-batch_absent_check = batch_uninstall.index("Engine.isCloneConfirmedAbsent(entry.packageName, entry.userId)")
-batch_uninstall_fallback = batch_uninstall.index("|| Engine.uninstallClone(entry.packageName, entry.userId)")
-assert batch_uninstall_fallback > batch_absent_check
-assert "Boolean.TRUE.equals(removed), result ->" in single_uninstall
-assert "Boolean.TRUE.equals(removed), result ->" in batch_uninstall
+request_uninstall = spaces.split("private CloneUninstallDispatch requestExactCloneUninstall(", 1)[1].split(
+    "private String formatCloneTargetIdentity", 1
+)[0]
+assert "requestExactCloneUninstall(item)" in single_uninstall
+assert "repository.resumeCloneCleanup(item.packageName, item.userId, result ->" in single_uninstall
+assert single_uninstall.index("requestExactCloneUninstall(item)") < single_uninstall.index(
+    "repository.resumeCloneCleanup(item.packageName, item.userId, result ->"
+)
+assert "requestExactCloneUninstall(entry)" in batch_uninstall
+assert "repository.resumeCloneCleanup(entry.packageName, entry.userId, result ->" in batch_uninstall
+assert batch_uninstall.index("requestExactCloneUninstall(entry)") < batch_uninstall.index(
+    "repository.resumeCloneCleanup(entry.packageName, entry.userId, result ->"
+)
+assert "CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName, item.userId)" in request_uninstall
+assert "Engine.getCloneInstallState(item.packageName, item.userId)" in request_uninstall
+assert "if (state == Engine.CloneInstallState.UNKNOWN)" in request_uninstall
+assert "if (state == Engine.CloneInstallState.ABSENT)" in request_uninstall
+assert "Engine.uninstallClone(item.packageName, item.userId)" in request_uninstall
+assert "Engine.isCloneConfirmedAbsent" not in request_uninstall
 
 # The partial-cleanup retry test proves that the registry identity is retained
 # until typed, legacy, and readback cleanup all succeed on a later attempt.
