@@ -2175,3 +2175,27 @@ The Premium Spaces contract uses a source slice for buildSpaceCard that expects 
 
 ### Acceptance
 Premium Spaces contract uses actual current method boundaries and verifies card background within the card renderer. PR #4 remains open and Draft; main unchanged.
+
+
+## 2026-12-03 — Premium Spaces refresh contract uses staged atomic view replacement
+
+### Observed failure
+After the shared header, null-safe metadata and card renderer source boundaries were aligned, Push CI run 47169981520 advanced to the strict async refresh assertion and failed because the contract expected spacesContainer.removeAllViews() inside refreshSpaces.
+
+### Current source behavior
+- refreshSpaces performs strict asynchronous registry, collapsed-space, cleanup-journal and Clone-profile configured identity reads. Any failed/unknown registry or collapsed-state result returns through showSpaceLoadFailure without clearing the currently displayed tree.
+- On successful reads it calls stageSpacesSnapshot to build a separate off-screen LinearLayout.
+- renderSpaceCardsBatch and renderCloneTilesBatch build the new card/tile tree in bounded batches and verify the current refresh generation at every continuation.
+- Only after the entire new tree is complete does commitStagedSpaces remove the old spacesContainer from the ScrollView, add the staged view, replace the reference, and restore the previous scroll position.
+- Therefore the old tree remains visible and interactive until a fully built, still-current replacement is ready; there is no spacesContainer.removeAllViews() in the refresh path.
+
+### Bounded test correction
+- Keep the strict async repository reads, load-failure return, isCurrentRefresh generation guard, and prior UI preservation assertions.
+- Replace the stale removeAllViews marker with checks for stageSpacesSnapshot(grouped, collapsedSpaces, request), bounded renderSpaceCardsBatch / renderCloneTilesBatch, and commitStagedSpaces only after rendering completes.
+- Assert commitStagedSpaces removes the old container from the ScrollView, attaches the staged tree, updates spacesContainer, and restores previousScrollY.
+- Assert refreshSpaces itself does not clear spacesContainer during loading or on failure.
+- Preserve card count/tile batching, 48dp controls, identity markers, GMS Engine queue and all responsive design checks.
+- Do not change production refresh/render behavior; do not reintroduce an early blank/loading state over the last good Spaces tree.
+
+### Acceptance
+Premium Spaces contract validates strict reads + staged batched render + generation-safe atomic view replacement + last-known UI preservation. PR #4 remains open and Draft; main unchanged.
