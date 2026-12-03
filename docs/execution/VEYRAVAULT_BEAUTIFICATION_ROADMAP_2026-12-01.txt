@@ -2139,3 +2139,24 @@ The Premium Spaces contract also treats the deprecated repository.removeClone ca
 
 ### Acceptance
 Premium Spaces source contract verifies the same shared bilingual/quick-lock controls and the journal-based cleanup architecture already used by the app. PR #4 remains open and Draft; main unchanged.
+
+
+## 2026-12-03 — Saved Clone device metadata Premium Spaces assertion follows null-safe resource rendering
+
+### Observed failure
+Push CI run 47168417552 passed the corrected shared-header assertions and advanced to the Saved Clone device metadata section, then failed because the contract expected the older condition item.customDeviceEnabled && !item.deviceModel.isEmpty() and an inline Persian/English text ternary.
+
+### Current source behavior
+- MainActivity guards the saved device label with item.customDeviceEnabled && item.deviceModel != null && !item.deviceModel.isEmpty().
+- The source contract begins its device_meta slice at the TextView declaration, which is after the conditional guard, so searching for the condition inside that slice is structurally incorrect.
+- The label is localized through getString(R.string.clone_saved_device_identity, item.deviceBrand + " " + item.deviceModel), not an inline fa ternary. The actual resource owns the translated copy.
+- The label retains the existing 12sp size, semantic success color, line spacing and padding.
+
+### Bounded test correction
+- Start the source slice at the full null-safe if guard, then include the devSub declaration and infoCol.addView(devSub).
+- Assert the exact null-safe guard, 12sp text, UiPalette.success color, line spacing, the clone_saved_device_identity resource call and both deviceBrand/deviceModel arguments.
+- Do not inline the translation or weaken the null guard.
+- Preserve all shared header, Global route, Clone card, identity, collapse, retry, refresh, bottom navigation, GMS queue, accessibility and performance assertions unchanged.
+
+### Acceptance
+Premium Spaces source contract verifies guarded, resource-localized Saved Clone metadata and passes the subsequent exact-head Push CI. No production MainActivity or string-resource changes. PR #4 remains open and Draft; main unchanged.
