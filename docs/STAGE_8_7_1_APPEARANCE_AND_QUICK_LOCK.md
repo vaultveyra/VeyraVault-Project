@@ -55,3 +55,30 @@ Push CI run 47179477550 (run #1833) passed the Dashboard navigation and environm
 - Run the premium Dashboard design contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — Settings header backdrop contract follows semantic theme gradient
+
+### Observed failure
+Push CI run 47182201873 passed the Dashboard date/calendar contract and reached scripts/test_appearance_preferences_quick_lock_contract.py, then failed because the test expected the SettingsHubActivity source to contain the resource name bg_settings_wave.
+
+### Current source behavior
+- SettingsHubActivity defines headerBackdrop() as a programmatic GradientDrawable.
+- The gradient uses Orientation.BL_TR and semantic UiPalette.accentSurface(this), UiPalette.surface(this), and UiPalette.surfaceSecondary(this), so the header responds to the selected Light/Dark/System theme.
+- The header applies that drawable using header.setBackground(headerBackdrop()).
+- The repository still contains bg_settings_wave.xml and veyra_settings_wave_overlay.xml resources, but SettingsHubActivity does not currently reference those drawable resources. Their presence does not mean they are part of the rendered Settings header.
+
+### Bounded test-contract correction
+- Replace the stale assertion for the string bg_settings_wave with scoped assertions on the current headerBackdrop() method:
+  - programmatic GradientDrawable with Orientation.BL_TR;
+  - all three semantic UiPalette color roles;
+  - header.setBackground(headerBackdrop()).
+- Keep the DayNight colors, card/ripple resources, semantic palette, collapsible Settings categories, accessibility, language control, authenticated quick-lock, shared navigation, backup placeholder and no-CloneStore/no-Engine mutation checks.
+- Do not change the Settings UI, remove the existing wave drawable resources, or claim those assets are currently rendered.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_appearance_preferences_quick_lock_contract.py.
+- Read back the assertion and confirm it is scoped to the current headerBackdrop implementation and theme tokens.
+- Run the Appearance/Quick Lock source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real network request or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
