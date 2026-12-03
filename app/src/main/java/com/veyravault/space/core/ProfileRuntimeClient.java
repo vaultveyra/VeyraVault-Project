@@ -3,6 +3,7 @@ package com.veyravault.space.core;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Process;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -211,14 +212,40 @@ public final class ProfileRuntimeClient {
                 response.getLong("revision", -1L), decoded);
     }
 
-    /** Persists only readback outcomes from the package/user-matched runtime applier. */
+    /**
+     * Registers this exact target Application binding with the authoritative Provider.
+     * The Provider obtains PID from Binder and binds it to this fresh per-bind UUID.
+     */
+    public static boolean beginRuntimeBinding(Context context, String packageName, int userId,
+                                              String processName, String processBindingToken) {
+        if (context == null || packageName == null || packageName.trim().isEmpty()
+                || userId < 0 || processName == null || processName.trim().isEmpty()
+                || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)) return false;
+        try {
+            Bundle request = new Bundle();
+            request.putString("packageName", packageName);
+            request.putInt("userId", userId);
+            request.putString("processName", processName);
+            request.putString("processBindingToken", processBindingToken);
+            Uri endpoint = Uri.parse("content://" + context.getPackageName() + ".profile-runtime");
+            Bundle response = context.getContentResolver().call(
+                    endpoint, ProfileRuntimeProvider.METHOD_BEGIN_CLONE_PROFILE_BINDING, null, request);
+            return response != null && response.getBoolean("ok", false)
+                    && response.getInt("processId", -1) == Process.myPid();
+        } catch (RuntimeException failure) {
+            return false;
+        }
+    }
+
+    /** Persists readback only for the same authenticated Worker PID and binding token. */
     public static boolean recordRuntimeVerification(Context context, String packageName, int userId,
                                                     long revision, String profileFingerprint,
-                                                    String processName,
+                                                    String processName, String processBindingToken,
                                                     ProfileRuntimeApplier.RuntimeApplyResult result) {
         if (context == null || packageName == null || packageName.trim().isEmpty()
                 || userId < 0 || revision < 0 || !ProfileRuntimeFingerprint.isValid(profileFingerprint)
-                || processName == null || result == null || !result.targetIdentityMatches
+                || processName == null || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)
+                || result == null || !result.targetIdentityMatches
                 || !packageName.equals(result.targetPackageName)) return false;
         try {
             Bundle request = new Bundle();
@@ -227,6 +254,7 @@ public final class ProfileRuntimeClient {
             request.putLong("revision", revision);
             request.putString("profileFingerprint", profileFingerprint);
             request.putString("processName", processName);
+            request.putString("processBindingToken", processBindingToken);
             Bundle statuses = new Bundle();
             statuses.putString("localeTag", result.localeStatus.name());
             statuses.putString("timeZoneId", result.timeZoneStatus.name());
@@ -235,7 +263,8 @@ public final class ProfileRuntimeClient {
             Bundle response = context.getContentResolver().call(
                     endpoint, ProfileRuntimeProvider.METHOD_RECORD_CLONE_PROFILE_STATUS, null, request);
             return response != null && response.getBoolean("ok", false)
-                    && response.getLong("revision", -1L) == revision;
+                    && response.getLong("revision", -1L) == revision
+                    && response.getInt("processId", -1) == Process.myPid();
         } catch (RuntimeException failure) {
             return false;
         }
