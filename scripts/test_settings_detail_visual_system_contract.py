@@ -75,7 +75,7 @@ for marker in (
     "styleVeyraPrimaryAction(btn)",
     "SecurityManager.setLockCredential(",
     "SecurityManager.verifyCredential(",
-    "SecurityManager.getCredentialLockoutRemainingMillis(this)",
+    "SecurityManager.getCredentialLockoutRemainingMillis(appContext)",
     "if (getIntent().getIntExtra(\"setup_mode\", -1) != -1)",
     "moveTaskToBack(true)",
 ):
