@@ -2538,3 +2538,24 @@ The secondary-detail test still expected a direct `overflowTarget.setOnClickList
 - The secondary-detail test verifies the actual guarded overflow lifecycle and passes without bypassing pending cleanup.
 - Clone tile and destructive-action protections remain unchanged.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Secondary supporting-text readability contract: Python string literal syntax
+
+### Observed exact-head failure
+Push run #1899 (run ID 47194312475) passed the complete secondary detail/safety contract at step 90. Step 91, `scripts/test_secondary_screen_supporting_text_readability.py`, stopped before running its assertions with a Python `SyntaxError: unmatched ')'` at the `reason.setText(...)` source-marker line.
+
+### Current production behavior
+- About, Clone Identity Diagnostics, Launcher Options and Pending Reservations source readback confirms their supporting text uses the expected semantic 12sp styles and current behavior markers.
+- CloneIdentityDiagnosticsActivity contains the localized line beginning `reason.setText((fa ? "علت: " : "Reason: ")`.
+- The failing script's double-quoted Python marker has unbalanced embedded quote/parenthesis syntax; this is a test parse error, not a production UI defect.
+
+### Bounded test correction
+- Replace only the malformed marker literal with a valid single-quoted Python string that exactly represents the source prefix.
+- Keep every About 12sp/line-spacing/padding check, all Clone Identity 12sp checks, collision inventory and user-ID source checks, Launcher selection/action checks, and Pending Reservations chip/read-only safety checks unchanged.
+- Do not change any production Activity, text size, translation, Clone data, Engine/notification behavior or accessibility behavior.
+
+### Acceptance
+- The script parses and executes on CI, with all existing semantic readability/source checks intact.
+- Stage 90 remains green; Stage 91 completes and the workflow continues toward Workspace/Stage 9.05.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
