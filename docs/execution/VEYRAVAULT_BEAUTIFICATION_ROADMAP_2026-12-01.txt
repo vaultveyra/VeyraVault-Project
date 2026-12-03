@@ -2124,3 +2124,18 @@ No auto-release, auto-repair, uninstall, fake live data, or silent conversion of
 
 
 - **2026-12-03 Stage 8.68 Spaces Premium header contract follows shared responsive controls:** Push CI run 47166986203 passed the corrected compact Spaces navigation contract and the shared five-destination navigation visual contract, then failed at step 68 (scripts/test_spaces_premium_design_contract.py) because the test expected createLanguageAction(fa) and createQuickLockControl(fa) directly inside the MainActivity Spaces screen slice. Current MainActivity builds its header using populateResponsiveHeaderActions(actions, fa), a shared BaseActivity helper. BaseActivity's helper creates the bilingual language action and quick-lock control, then places the same controls into its responsive row; the quick-lock control embeds createImmediateLockSwitch(fa). This matches the shared-header architecture already audited in Stage 8.10. Bounded correction: replace only the direct MainActivity call expectations with populateResponsiveHeaderActions(actions, fa) in the screen method, then verify BaseActivity's helper actually creates both createLanguageAction(fa) and createQuickLockControl(fa) and that the quick-lock control contains the stateful immediate-lock switch. Preserve every brand/header, Global shortcut, saved Global profile, Clone metadata, collapse/expand, retry/loading, strict refresh, identity badge, GMS queue, icon/resource, accessibility and performance guard in the Premium Spaces test. Do not duplicate language/lock controls in MainActivity or change production layout. Acceptance: Premium Spaces contract passes exact-head Push CI; subsequent VPN, cards, Clone Options, Dashboard and Stage 9.05 steps continue; PR #4 remains open+Draft+unmerged; main unchanged.
+
+
+## 2026-12-03 — Spaces premium test also follows journal cleanup call graph
+
+### Additional stale expectation found during full assertion comparison
+The Premium Spaces contract also treats the deprecated repository.removeClone call as a required MainActivity behavior. Current MainActivity intentionally has no such call; exact single/batch cleanup proceeds through requestExactCloneUninstall and repository.resumeCloneCleanup for the selected packageName + userId. This is the same journal-driven flow already protected by Stages 8.23/8.24 and the MainActivity clone-mutation contract.
+
+### Bounded test correction
+- Keep the MainActivity screen's brand/Global shortcut/Spaces cards/space number/collapse/retry/refresh/GMS/launch/queue/accessibility/performance checks.
+- In the Spaces header, assert MainActivity calls populateResponsiveHeaderActions(actions, fa). Extract BaseActivity.populateResponsiveHeaderActions and assert it creates createLanguageAction(fa) and createQuickLockControl(fa); extract createQuickLockControl and assert it embeds createImmediateLockSwitch(fa). Preserve the shared responsive layout behavior rather than duplicating controls in MainActivity.
+- Replace repository.removeClone as a required marker with the exact requestExactCloneUninstall helper and repository.resumeCloneCleanup calls for both single and batch deletion; assert the legacy direct remove path is absent.
+- Do not change production MainActivity, BaseActivity, layout, lock behavior, Clone cleanup or profile data.
+
+### Acceptance
+Premium Spaces source contract verifies the same shared bilingual/quick-lock controls and the journal-based cleanup architecture already used by the app. PR #4 remains open and Draft; main unchanged.
