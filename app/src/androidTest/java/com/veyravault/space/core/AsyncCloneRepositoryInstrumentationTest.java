@@ -1577,6 +1577,9 @@ public class AsyncCloneRepositoryInstrumentationTest {
             assertNull(ProfileDocumentStore.readCloneStrict(context, packageName, userId).get("localeTag"));
             assertNull(ProfileStore.readCloneOverrideStrict(context, packageName, userId).localeTag);
 
+            // Recreate the repository worker to exercise persisted-state recovery across instances.
+            repository.close();
+            repository = new AsyncCloneRepository(context);
             assertTrue(profileRuntimeStatusPreferences.edit()
                     .putString("runtime_status_json", validRuntimeRoot).commit());
             AsyncCloneRepository.Result<Boolean> retry = awaitResult(
