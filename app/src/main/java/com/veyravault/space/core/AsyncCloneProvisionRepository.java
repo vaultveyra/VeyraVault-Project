@@ -152,7 +152,16 @@ public final class AsyncCloneProvisionRepository {
                             // Registry failure must not leave an untracked Engine package.
                             try {
                                 EngineOperationQueue.submit(
-                                        () -> Engine.uninstallClone(entry.packageName, entry.userId),
+                                        () -> {
+                                            // Registry commit may have failed or an external/manual
+                                            // recovery may have changed the reservation while this
+                                            // rollback waited in the Engine FIFO. Never uninstall
+                                            // unless this exact unconsumed token still owns the
+                                            // package/user identity and no Clone row has committed.
+                                            CloneStore.requirePendingReservationForEngineRollback(
+                                                    appContext, reservation);
+                                            return Engine.uninstallClone(entry.packageName, entry.userId);
+                                        },
                                         (cleanupConfirmed, cleanupFailure) -> {
                                             String message = (persian
                                                     ? "ثبت کلون در فهرست ناموفق بود. "
