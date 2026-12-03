@@ -93,3 +93,14 @@ Keep existing install/launch preflight, create transaction, queue, and active-la
 - Single and batch use identical exact identity logic on EngineOperationQueue.
 - Cleanup resume remains separate and independently Engine-verified.
 - No production source changes. PR #4 remains open and Draft; `main` unchanged.
+
+
+### 2026-12-03 — Stage 8.91 static caller assertion migration
+The dedicated `test_stage_8_91_cleanup_intent_launch_gate.py` must assert the same current implementation boundary as the shared uninstall specification:
+- `confirmUninstallClone` routes to `executeCloneUninstall`;
+- `executeCloneUninstall` and `runBatchUninstall` both queue `requestExactCloneUninstall`;
+- the helper writes `CloneStore.requestCloneCleanup` before querying install state or calling Engine;
+- UNKNOWN returns without uninstall; ABSENT returns idempotently; installed identity calls `Engine.uninstallClone`;
+- only accepted dispatch continues to `resumeCloneCleanup`;
+- keep existing launch guard, clear-data operational guard, provider lock scope and instrumentation assertions.
+Do not require the durable intent call to be textually duplicated in the single and batch caller methods.
