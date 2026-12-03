@@ -21,6 +21,12 @@ The test seeds one synthetic existing Clone, captures the original KEY_CLONES by
 - CloneStore.upsertClone(context, invalidUpdate) returns false.
 - The previous serialized registry bytes remain unchanged.
 This is stricter and accurately describes the tested update-only API: an invalid coordinate update cannot overwrite an existing registry row. The scenario exists; only the expected method-name marker in the wiring test is stale.
+
+A second CI execution after the first marker correction passed that corrected marker, then failed at the next obsolete expected method name:
+  validRegistryMutationsReturnCommitStatusAndPreserveCompositeIdentity
+The current instrumentation test instead contains:
+  genericMutationApisUpdateExistingRowsButCannotInsertOrDelete
+That method seeds two synthetic identities; verifies upsertClone updates one existing row; verifies saveAll updates metadata with the complete identity set unchanged; rejects generic upsert of a new identity, saveAll omission/deletion, and saveAll insertion; confirms rejected updates preserve registry bytes; and confirms the internal guarded removal primitive remains available. This is the actual current coverage and must replace the obsolete expected name.
 Source blob evidence:
 - scripts/test_room_instrumentation_wiring.py: 62c7a9aadcc4b9d7c8301aced1a8ce9cbb33f2d
 - CloneStoreSafetyInstrumentationTest.java: 7e1627a6ae1df9625d5ea14129f611307377527d
@@ -38,11 +44,11 @@ Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, 
 
 5. REQUIRED TEST ALIGNMENT
 - Replace the obsolete expected marker "invalidEnabledCoordinatesAreNotPersisted" with the exact current method name "invalidEnabledCoordinatesCannotOverwriteAnExistingClone".
-- Preserve all three other CloneStore safety marker checks unchanged:
+- Preserve these existing CloneStore safety marker checks unchanged:
   malformedRegistryBlocksMutationAndUserIdAllocationWithoutChangingBytes
   duplicateCompositeIdentityBlocksMutationAndAllocation
-  validRegistryMutationsReturnCommitStatusAndPreserveCompositeIdentity
-- Do not modify the current instrumentation method or weaken its synthetic Clone registry byte-preservation assertion.
+- Replace the obsolete expected marker "validRegistryMutationsReturnCommitStatusAndPreserveCompositeIdentity" with the actual method "genericMutationApisUpdateExistingRowsButCannotInsertOrDelete".
+- Do not modify the current instrumentation method or weaken its synthetic Clone registry byte-preservation and update-only assertions.
 - Do not alter any Room/backup/process-death wiring checks.
 
 6. ACCEPTANCE CRITERIA
