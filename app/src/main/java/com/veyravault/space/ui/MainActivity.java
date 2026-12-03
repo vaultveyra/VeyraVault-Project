@@ -1221,7 +1221,14 @@ public class MainActivity extends BaseActivity {
                 makeSheetActionBtn(item, R.drawable.ic_vv_action_stop, getString(R.string.stop_app), 0, v -> {
                     sheet.dismiss();
                     EngineOperationQueue.submit(
-                            () -> Engine.stopClone(item.packageName, item.userId),
+                            () -> {
+                                // A previously opened options sheet is not authorization.
+                                // Recheck the exact identity inside the shared FIFO immediately
+                                // before Engine IPC so a later Stop cannot cross REQUESTED.
+                                CloneStore.requireCloneOperational(getApplicationContext(),
+                                        item.packageName, item.userId);
+                                return Engine.stopClone(item.packageName, item.userId);
+                            },
                             (dispatched, failure) -> {
                                 if (isFinishing() || isDestroyed()) return;
                                 boolean accepted = failure == null && Boolean.TRUE.equals(dispatched);
