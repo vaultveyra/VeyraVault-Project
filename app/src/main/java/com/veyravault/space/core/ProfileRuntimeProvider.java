@@ -201,16 +201,22 @@ public final class ProfileRuntimeProvider extends ContentProvider {
         if (context == null || packageName == null || packageName.trim().isEmpty() || userId < 0) {
             throw new IllegalArgumentException("Clone identity and context are required");
         }
-        ProfileSettings legacyClone = ProfileStore.readCloneOverrideStrict(context, packageName, userId);
-        ProfileSettings legacyGlobal = ProfileStore.readGlobalStrict(context);
-        ProfileDocument typedClone = ProfileDocumentStore.readCloneStrict(context, packageName, userId);
-        ProfileDocument typedGlobal = ProfileDocumentStore.readGlobalStrict(context);
-        ProfileDocument mergedClone = mergeLegacyFields(typedClone, legacyClone);
-        ProfileDocument mergedGlobal = mergeLegacyFields(typedGlobal, legacyGlobal);
-        // The typed resolver preserves explicit Clone SAFE_DEFAULT and INHERIT_GLOBAL
-        // states. Flattening those states into nullable legacy fields would incorrectly
-        // allow a Global value to override an explicit Clone Safe Default.
-        return ProfileResolver.resolveDocuments(mergedClone, mergedGlobal);
+        // This helper is also called directly by VirtualHookManager, outside call().
+        // Keep the exact REQUESTED/tombstone check and every profile read linearized
+        // with cleanup intent so bulk hook reconciliation cannot apply a retiring Clone.
+        synchronized (CloneStore.class) {
+            CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId);
+            ProfileSettings legacyClone = ProfileStore.readCloneOverrideStrict(context, packageName, userId);
+            ProfileSettings legacyGlobal = ProfileStore.readGlobalStrict(context);
+            ProfileDocument typedClone = ProfileDocumentStore.readCloneStrict(context, packageName, userId);
+            ProfileDocument typedGlobal = ProfileDocumentStore.readGlobalStrict(context);
+            ProfileDocument mergedClone = mergeLegacyFields(typedClone, legacyClone);
+            ProfileDocument mergedGlobal = mergeLegacyFields(typedGlobal, legacyGlobal);
+            // The typed resolver preserves explicit Clone SAFE_DEFAULT and INHERIT_GLOBAL
+            // states. Flattening those states into nullable legacy fields would incorrectly
+            // allow a Global value to override an explicit Clone Safe Default.
+            return ProfileResolver.resolveDocuments(mergedClone, mergedGlobal);
+        }
     }
 
     /**
