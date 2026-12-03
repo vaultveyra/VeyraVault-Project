@@ -596,14 +596,28 @@ class ProcessManagerCallGraphAuditTests(unittest.TestCase):
             self.audit()
 
     def test_system_ready_proc_root_delete_requires_path_guard(self):
-        changed = self.read(PROCESS_PATH).replace(
-            "if (!isSafeProcDirectory(root, procDirectory)) {\n"
+        source = self.read(PROCESS_PATH)
+        old_ready_prefix = (
+            "File procDirectory = BEnvironment.getProcDir();\n"
+            "        if (!isSafeProcDirectory(root, procDirectory)) {\n"
             "            return;\n"
-            "        }",
-            "if (true) {\n            return;\n        }",
-            2,
+            "        }"
         )
-        self.assertNotEqual(changed, self.read(PROCESS_PATH))
+        new_ready_prefix = (
+            "File procDirectory = BEnvironment.getProcDir();\n"
+            "        if (true) {\n"
+            "            return;\n"
+            "        }"
+        )
+        self.assertEqual(source.count(old_ready_prefix), 1)
+        changed = source.replace(old_ready_prefix, new_ready_prefix, 1)
+        self.assertNotEqual(changed, source)
+        # Keep the per-Clone removeProc guard intact; only systemReady is mutated.
+        self.assertIn(
+            "File procDirectory = BEnvironment.getProcDir(record.bpid);\n"
+            "        if (!isSafeProcDirectory(root, procDirectory)) {",
+            changed,
+        )
         self.write(PROCESS_PATH, changed)
         with self.assertRaises(RuntimeError):
             self.audit()
