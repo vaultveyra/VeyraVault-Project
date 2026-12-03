@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 UI = (ROOT / "app/src/main/java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
 LAUNCH = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneLaunchRepository.java").read_text(encoding="utf-8")
+PROVISION = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneProvisionRepository.java").read_text(encoding="utf-8")
 SHORTCUT = (ROOT / "app/src/main/java/com/veyravault/space/core/ShortcutHelper.java").read_text(encoding="utf-8")
 STORE = (ROOT / "app/src/main/java/com/veyravault/space/core/CloneStore.java").read_text(encoding="utf-8")
 REPO = (ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java").read_text(encoding="utf-8")
@@ -50,6 +51,22 @@ assert "CloneStore.requestCloneCleanup(getApplicationContext(), item.packageName
 assert uninstall_dispatch.index("requestCloneCleanup") < uninstall_dispatch.index("Engine.getCloneInstallState")
 assert uninstall_dispatch.index("Engine.getCloneInstallState") < uninstall_dispatch.index("Engine.uninstallClone")
 assert "Engine.CloneInstallState.UNKNOWN" in uninstall_dispatch
+
+# Provisioning rollback may uninstall only while its exact reservation token is still pending
+# and no Clone row/tombstone/cleanup journal owns that identity.
+rollback_start = PROVISION.index("Registry failure must not leave an untracked Engine package.")
+rollback_action = PROVISION[PROVISION.index("EngineOperationQueue.submit(", rollback_start):
+                             PROVISION.index("});", PROVISION.index("EngineOperationQueue.submit(", rollback_start))]
+assert "CloneStore.requirePendingReservationForEngineRollback(appContext, reservation)" in rollback_action
+assert rollback_action.index("requirePendingReservationForEngineRollback") < rollback_action.index("Engine.uninstallClone(entry.packageName, entry.userId)")
+reservation_guard = method_body(STORE, "static synchronized void requirePendingReservationForEngineRollback(")
+assert "readPendingReservationsStrict(c)" in reservation_guard
+assert "readRetiredIdentitiesStrict(c)" in reservation_guard
+assert "readCleanupJournalStrict(c)" in reservation_guard
+assert "supplied.token.equals(reservation.token)" in reservation_guard
+assert "supplied.packageName.equals(clone.packageName)" in reservation_guard
+assert "supplied.userId == clone.userId" in reservation_guard
+assert "provisioningRollbackRequiresExactUnconsumedReservation" in TEST
 
 # Shortcut creation and shortcut-triggered launches both revalidate exact identity on the FIFO.
 assert "EngineOperationQueue.submit(() -> {" in SHORTCUT
