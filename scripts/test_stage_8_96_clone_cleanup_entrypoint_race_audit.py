@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = (ROOT / "app/src/main/java/com/veyravault/space/ui/MainActivity.java").read_text(encoding="utf-8")
@@ -77,7 +78,7 @@ assert "provisioningEngineMutationRequiresExactUnconsumedReservation" in TEST
 # immediately after a fresh ABSENT check, so a queued install cannot race the release.
 pending_release = method_body(PENDING, "private void confirmAndRelease(")
 assert "EngineOperationQueue.execute(" in pending_release
-assert "repository.releaseReservationAfterEngineAbsenceOnEngineQueue(reservation, true)" in pending_release
+assert re.search(r"repository\\.releaseReservationAfterEngineAbsenceOnEngineQueue\\s*\\(\\s*reservation\\s*,\\s*true\\s*\\)", pending_release)
 release_on_queue = method_body(REPO, "public boolean releaseReservationAfterEngineAbsenceOnEngineQueue(")
 assert "CloneStore.releaseReservationAfterEngineAbsence(appContext, reservation, true)" in release_on_queue
 
