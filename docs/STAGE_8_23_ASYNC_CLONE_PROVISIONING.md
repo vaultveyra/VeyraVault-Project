@@ -184,3 +184,18 @@ After the single-uninstall dialog/execution method slices were separated, Push C
 
 ### Acceptance
 The mutation contract independently verifies the batch selection dialog and the sequential batch runner using actual current method boundaries. PR #4 remains open and Draft; main unchanged.
+
+
+## 2026-12-03 — batch selection assertions stay separate from runner outcome assertions
+
+### Source/test scope clarification
+The Clone mutation source contract now extracts showBatchUninstallDialog only up to the following runBatchUninstall declaration. Therefore selection-only assertions (repository.loadClones, selected labels, and starting the runner after non-empty selection) belong to the dialog slice. The five outcome counters, partial Engine/profile failure categories, sequential selected-only cursor and final refresh belong to the separate runBatchUninstall slice.
+
+### Bounded test correction
+- Assert the dialog passes only after a non-empty selection and starts runBatchUninstall with the five-element counter vector.
+- Assert in the runner slice that the summary retains the profile/registry cleanup category, Engine failure counter increments, and refreshSpaces runs on terminal completion.
+- Keep the separate helper invocation and exact journal resume ordering assertions unchanged.
+- Do not move runner logic back into the selection dialog or change production behavior.
+
+### Acceptance
+The source contract assigns each assertion to the method that actually owns the behavior. PR #4 remains open and Draft; main unchanged.
