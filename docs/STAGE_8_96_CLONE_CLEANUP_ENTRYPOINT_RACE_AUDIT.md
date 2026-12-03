@@ -14,13 +14,19 @@ A Stop App action could be selected from an options sheet that had been opened b
 
 The queued task now calls `CloneStore.requireCloneOperational` for the exact package/user identity immediately before `Engine.stopClone`. Because Stop and cleanup share the process FIFO, a Stop queued after REQUESTED is rejected before Engine IPC. A Stop already ahead of cleanup in the FIFO may complete first; operations are not preempted.
 
+### 3. Direct runtime profile resolver bypass — fixed
+
+A deeper audit found that `ProfileRuntimeProvider.resolveMergedProfile` was called directly by `VirtualHookManager`, outside the guarded ContentProvider `call()` path. The helper itself did not check the cleanup journal, so startup or manual location-hook reconciliation could read a Clone profile after REQUESTED.
+
+The helper now checks `CloneStore.requireActiveCloneForProfileWrite` and holds `CloneStore.class` across the complete legacy/typed profile read and resolution. This preserves the canonical CloneStore → profile-store lock order and linearizes direct resolution against cleanup intent. The location-hook fail-closed fallback remains package/user scoped.
+
 ### 2. Exported shortcut-intent identity fallback — fixed
 
 `MainActivity` is exported for launcher compatibility. Previously, when an intent supplied `shortcut_pkg` but omitted `shortcut_uid`, parsing defaulted the UID to `0`. That could silently select Space 1 for that package.
 
 The handler now requires both extras and defaults the UID to `-1`. Missing or invalid identity fails closed. A valid pair is still passed to `AsyncCloneLaunchRepository`, which strictly reads the registry and checks the exact operational identity inside `EngineOperationQueue` before launch.
 
-### 3. Other Clone action paths audited
+### 4. Other Clone action paths audited
 
 - Tile launch: cleanup-state UI check plus strict asynchronous launch repository guard.
 - Shortcut creation: same FIFO as launch/uninstall; exact operational guard runs before launcher IPC.
@@ -36,7 +42,7 @@ The handler now requires both extras and defaults the UID to `-1`. Missing or in
 - GMS chip: this is a Space/virtual-user-level Engine control keyed by `userId = spaceNumber - 1`, not a package-scoped Clone action. It remains distinct from package-scoped cleanup. This stage does not convert it into a per-package control and does not invoke whole-user deletion.
 - Provisioning rollback: `AsyncCloneProvisionRepository` may call Engine uninstall only after a new Clone's reservation was committed but its registry write failed. This is a rollback of the exact newly reserved package/user identity, submitted to EngineOperationQueue; it is not a cleanup action against an existing sibling Clone.
 
-### 4. Queue and process-death boundaries
+### 5. Queue and process-death boundaries
 
 `EngineOperationQueue` is a process-local single-thread FIFO. It orders submitted Engine actions in the host process; it cannot preempt an action already executing and does not provide cross-process global serialization.
 
@@ -48,7 +54,7 @@ This stage completed a targeted source audit of the high-risk user-visible and r
 
 ## Tests added
 
-- Instrumentation: `operationalGuardRejectsOnlyExactCloneAfterCleanupIntent`
+- Instrumentation: `operationalGuardRejectsOnlyExactCloneAfterCleanupIntent` and `runtimeProfileResolutionRejectsOnlyExactCloneAfterCleanupIntent`
   - The exact journaled identity is rejected.
   - Same package/different user remains operational.
   - Different package/same user remains operational.
@@ -57,7 +63,7 @@ This stage completed a targeted source audit of the high-risk user-visible and r
   - Checks the Stop guard is inside the queued task and precedes Engine IPC.
   - Checks clear-data and uninstall guards/order.
   - Checks shortcut publication/launch FIFO guards and mandatory package + UID extras.
-  - Checks profile repository/runtime guards and exact permission-report behavior.
+  - Checks profile repository/runtime guards, direct resolver locking, startup location-hook behavior, and exact permission-report behavior.
   - Documents the Space-level GMS scope.
 - Workflow: static contract is wired into `.github/workflows/build-and-audit.yml`.
 
