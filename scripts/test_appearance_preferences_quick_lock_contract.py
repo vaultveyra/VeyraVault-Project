@@ -105,8 +105,19 @@ for marker in (
 ):
     assert marker in header_backdrop, f"Missing semantic Settings header backdrop marker: {marker}"
 assert "header.setBackground(headerBackdrop());" in settings
-assert "createLanguageAction(fa)" in settings
-assert "createQuickLockControl(fa)" in settings
+settings_header_start = settings.index("private void addBrandHeader(LinearLayout root, boolean fa)")
+settings_header_end = settings.index("private interface SectionContentBuilder", settings_header_start)
+settings_header = settings[settings_header_start:settings_header_end]
+assert "populateResponsiveHeaderActions(actions, fa)" in settings_header
+assert "createLanguageAction(fa)" not in settings_header
+assert "createQuickLockControl(fa)" not in settings_header
+shared_header_start = base.index("protected void populateResponsiveHeaderActions(LinearLayout actions, boolean fa)")
+shared_header_end = base.index("protected View createVeyraBottomNavigation", shared_header_start)
+shared_header = base[shared_header_start:shared_header_end]
+assert "createLanguageAction(fa)" in shared_header
+assert "createQuickLockControl(fa)" in shared_header
+assert "useHorizontalLayout.run();" in shared_header
+assert "useCompactLayout.run();" in shared_header
 assert "ic_veyra_shield_mark" in settings
 assert "AboutActivity.class" in settings
 assert "repository." not in settings and "CloneStore." not in settings and "Engine." not in settings
