@@ -211,12 +211,14 @@ for token in (
     'profile.optInt("processId", -1)',
     'profile.optString("processBindingToken", null)',
     "if (processId <= 0 || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken))",
+    "ProfileRuntimeBindingRegistry.matches(processId, packageName, userId,",
     "Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap()",
 ):
     assert token in read_store, token
 
 # Old status entries lacking attribution are retained as historical but cannot surface APPLIED.
 assert "legacyNameOnlyStatusIsNotCurrentWithoutProcessBindingAttribution" in STATUS_TESTS
+assert "newApplicationBindingInvalidatesPriorReadbackUntilFreshVerification" in STATUS_TESTS
 assert "assertFalse(snapshot.current)" in STATUS_TESTS
 assert "assertTrue(snapshot.statuses.isEmpty())" in STATUS_TESTS
 assert "assertEquals(-1, snapshot.processId)" in STATUS_TESTS
