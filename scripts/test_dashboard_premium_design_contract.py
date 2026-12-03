@@ -66,7 +66,7 @@ for marker in (
     assert marker in on_create, f"Dashboard missing required design/behavior marker: {marker}"
 
 ordered = (
-    "root.addView(clocks)",
+    "root.addView(clocks, new LinearLayout.LayoutParams(",
     "final TextView deviceInfo = addSummaryCard",
     "hostNetworkSummary = addSummaryCard",
     "final TextView globalMetadataSummary = addSummaryCard",
