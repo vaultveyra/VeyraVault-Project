@@ -644,7 +644,12 @@ public final class AsyncCloneRepository implements AutoCloseable {
                     Failure.INVALID_INPUT, "Clone identity is invalid"));
             return;
         }
-        enqueue(() -> ProfileRuntimeStatusStore.read(appContext, packageName, userId), callback);
+        enqueue(() -> {
+            synchronized (CloneStore.class) {
+                CloneStore.requireActiveCloneForProfileWrite(appContext, packageName, userId);
+                return ProfileRuntimeStatusStore.read(appContext, packageName, userId);
+            }
+        }, callback);
     }
 
     /** Replaces editable Global fields only; storage I/O remains off the UI thread. */
