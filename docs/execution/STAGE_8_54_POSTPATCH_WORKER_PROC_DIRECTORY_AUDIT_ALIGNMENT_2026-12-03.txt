@@ -1,0 +1,81 @@
+VEYRAVAULT — POST-HARDENING WORKER PROC-DIRECTORY AUDIT ALIGNMENT
+Date: 2026-12-03
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: a4903266f34443482ced8e3d3cd8f90672fa92ab
+Baseline main HEAD: 891f34d6aef19843aa80f0b89826a1755345d958
+Observed CI: run #1934, ID 47204551001; step 110 PASS; step 112 failed before Stage 9.05 step 113.
+Pinned Engine: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+Status: SPEC_RECORDED — implementation not started.
+
+1. OBSERVED EXACT-HEAD FAILURE
+Workflow step 112, Prepare build workspace, failed in scripts/prepare_workspace.py with:
+  RuntimeError: Pinned Worker stale-record source contract changed in virtual proc-directory deletion reached under onProcessDie: missing ['FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));']
+
+2. SOURCE AND CALL-ORDER READBACK
+- main() calls harden_worker_proc_directory_cleanup(WORKSPACE) before audit_process_manager_call_graph(WORKSPACE).
+- harden_worker_proc_directory_cleanup deliberately transforms the pinned Engine's original removeProc(ProcessRecord) into a guarded implementation:
+  * obtains BEnvironment.getVirtualRoot() and BEnvironment.getProcDir(record.bpid)
+  * rejects paths failing isSafeProcDirectory(root, procDirectory)
+  * only then calls FileUtils.deleteDir(procDirectory)
+  * checks for a residual directory after deletion
+- It also replaces createProc with a root/containment/symlink guard before writing cmdline and replaces systemReady stale-proc cleanup with a guarded proc-root deletion.
+- The later audit_process_manager_call_graph still requires the pre-transform literal FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid)); inside removeProc. This is self-contradictory: the earlier transformation correctly removes that unsafe direct deletion, then the later audit rejects the intended hardened form.
+- At the pinned upstream commit, BProcessManagerService originally calls removeProc(record) from onProcessDie; the private removeProc method contains the direct unguarded FileUtils.deleteDir(BEnvironment.getProcDir(record.bpid));. The local workspace transform replaces that implementation before the call-graph audit.
+Relevant source evidence at baseline:
+- scripts/prepare_workspace.py: 3987eff6060d8ae47ab1a7070780ea6bbf928116
+- scripts/test_stage_8_53_process_manager_call_graph_audit.py: 869c2ba368b6bb06884190a49369cf49222a4fe1
+- Pinned BProcessManagerService.java at upstream 89b59836: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+
+3. PURPOSE
+Make the post-transform Process Manager call-graph audit verify the guarded deletion that the workspace preparation step intentionally installs. Do not remove the safety patch, weaken symlink/canonical-path protection, alter the pinned Engine commit, or claim runtime validation.
+
+4. STRICT SCOPE
+Only modify:
+- scripts/prepare_workspace.py
+- scripts/test_stage_8_53_process_manager_call_graph_audit.py
+- this execution specification
+No VeyraVault Java/Kotlin production source, upstream Engine source/repository/commit, Android manifests, CloneStore, Engine runtime, Room schema, app profile data, Clone data, preferences, credentials, sessions, tokens, cookies, media, or actual device/runtime settings may be modified.
+No real Clone or user/session data may be read or changed. The Stage 8.53 test remains a synthetic source-only fixture.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+5. REQUIRED AUDIT CORRECTION
+A. Update audit_process_manager_call_graph in prepare_workspace.py to verify the post-hardening state:
+- extract the unique isSafeProcDirectory(File root, File directory) helper.
+- require null checks, symlink rejection for root, leaf directory and every ancestor, canonical root/directory resolution, root-prefix containment, existing ancestor directory/readability checks and fail-closed catch path.
+- extract createProc and require root/procDirectory/cmdline selection, isSafeProcDirectory(root, cmdline), rejection return before write, and the intended FileUtils.writeToFile call.
+- extract removeProc and require virtual root + per-BPID proc directory, isSafeProcDirectory(root, procDirectory), fail-closed return before deletion, FileUtils.deleteDir(procDirectory) only after the guard, and residual-directory check after deletion.
+- extract systemReady and require virtual root + proc root, the same safety guard, return before delete when unsafe, FileUtils.deleteDir(procDirectory) after the guard, and residual-directory check.
+- Preserve the existing onProcessDie requirement that it calls removeProc(record), as well as every Process Manager map/PID/lock/ProcessRecord/call-graph assertion.
+- Do not accept the original unguarded deletion as a successful post-transform audit.
+B. Update the Stage 8.53 PROCESS_FIXTURE to represent the state after harden_worker_proc_directory_cleanup, including the guarded helper, guarded createProc, guarded removeProc, and guarded systemReady.
+C. Keep the Stage 8.53 audit read-only: inventory tests compare all fixture bytes before and after the audit.
+D. Add focused negative fixtures proving that removing/bypassing the removeProc guard, the systemReady guard, or an ancestor symlink check fails closed.
+
+6. ACCEPTANCE CRITERIA
+- Stage 8.48 patch transformation tests still pass and remain idempotent.
+- Stage 8.53 post-patch call-graph audit passes using the already-hardened fixture without mutating its bytes.
+- Negative fixtures fail closed when any proc-directory deletion guard or ancestor symlink check is removed/bypassed.
+- No production VeyraVault source and no upstream Engine source changes.
+- Updated prepare_workspace.py and Stage 8.53 test are fetched back from GitHub and all new assertions/fixtures are read back.
+- Push CI on the exact new HEAD passes Prepare build workspace (step 112), then runs Stage 9.05 read-only notification audit (step 113). Do not count run #1934's preceding tests as proof of workspace preparation.
+- Any further failure is investigated from its own exact log, without unrelated edits.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main HEAD stays unchanged.
+
+7. VERIFICATION AND ROLLBACK
+Commit this specification first and fetch/read it back before editing either source file.
+After the changes, fetch both exact files back and inspect the method bodies and fixture.
+If the audit starts accepting unguarded deletion or fails to model the transformed Engine source, revert only these two scoped Python files to their pre-change blobs; do not weaken the actual Engine safety patch.
+Report source-contract, build workspace, NEON probe, Stage 9.05, emulator/instrumentation, APK compilation and physical-device validation separately.
+
+8. EXECUTION STATE
+SPEC_RECORDED: pending commit/read-back.
+IMPLEMENTATION: NOT_STARTED.
+FOCUSED_STAGE_8_48_AND_8_53_TESTS: NOT_RUN.
+CI_EXACT_HEAD_STEP_112: NOT_RUN.
+CI_EXACT_HEAD_STEP_113: NOT_RUN.
+PRODUCTION_SOURCE_CHANGES: NONE.
+PINNED_UPSTREAM_SOURCE_CHANGES: NONE.
+MAIN_CHANGES: NONE.
+PR #4: expected OPEN + DRAFT + UNMERGED; recheck after commit.
