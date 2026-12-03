@@ -321,69 +321,79 @@ public final class ProfileStore {
      * The old preferences remain untouched; repeated calls are safe.
      */
     public static boolean migrateLegacyLocationSettings(Context context) {
-        // Strictly validate the entire legacy registry before importing anything.
-        final List<CloneStore.CloneEntry> legacy;
-        try {
-            legacy = CloneStore.readAllStrict(context);
-        } catch (Exception invalidLegacyData) {
-            return false;
+        synchronized (CloneStore.class) {
+            // Strictly validate the entire legacy registry before importing anything.
+            final List<CloneStore.CloneEntry> legacy;
+            try {
+                legacy = CloneStore.readAllStrict(context);
+            } catch (Exception invalidLegacyData) {
+                return false;
+            }
+            return importLegacyLocationSettings(context, legacy);
         }
-        return importLegacyLocationSettings(context, legacy);
     }
 
     /**
      * Applies an already validated legacy snapshot. Package-private for instrumentation so
      * migration semantics can be tested without writing to the CloneStore preference namespace.
      */
-    static synchronized boolean importLegacyLocationSettings(
+    static boolean importLegacyLocationSettings(
             Context context, List<CloneStore.CloneEntry> legacy) {
-        if (context == null || legacy == null) return false;
-        SharedPreferences p = prefs(context);
-        JSONObject root = readRoot(context);
-        if (!isCompatibleRoot(root)) return false;
-        try {
-            JSONObject clones = root.optJSONObject("clones");
-            if (clones == null) clones = new JSONObject();
-            boolean changed = false;
-            for (CloneStore.CloneEntry entry : legacy) {
-                if (entry == null || entry.packageName == null || entry.packageName.trim().isEmpty()
-                        || entry.userId < 0 || !entry.mockGpsEnabled) continue;
-                String key = cloneKey(entry.packageName, entry.userId);
-                Object existingValue = clones.opt(key);
-                if (existingValue != null && !(existingValue instanceof JSONObject)) return false;
-                if (existingValue instanceof JSONObject) {
-                    Object tombstone = ((JSONObject) existingValue).opt(KEY_LEGACY_LOCATION_CLEARED);
-                    if (tombstone != null && !(tombstone instanceof Boolean)) return false;
-                    if (Boolean.TRUE.equals(tombstone)) continue;
-                }
-                JSONObject existing = existingValue instanceof JSONObject
-                        ? (JSONObject) existingValue : null;
-                JSONObject imported = existing == null ? new JSONObject() : new JSONObject(existing.toString());
-                boolean entryChanged = false;
-                if (!imported.has("locationEnabled")) {
-                    imported.put("locationEnabled", true);
-                    entryChanged = true;
-                }
-                if (!imported.has("latitude") && validLatitude(entry.latitude)) {
-                    imported.put("latitude", entry.latitude);
-                    entryChanged = true;
-                }
-                if (!imported.has("longitude") && validLongitude(entry.longitude)) {
-                    imported.put("longitude", entry.longitude);
-                    entryChanged = true;
-                }
-                if (entryChanged) {
-                    clones.put(key, imported);
-                    changed = true;
+        synchronized (CloneStore.class) {
+            synchronized (ProfileStore.class) {
+                if (context == null || legacy == null) return false;
+                SharedPreferences p = prefs(context);
+                JSONObject root = readRoot(context);
+                if (!isCompatibleRoot(root)) return false;
+                try {
+                    JSONObject clones = root.optJSONObject("clones");
+                    if (clones == null) clones = new JSONObject();
+                    boolean changed = false;
+                    for (CloneStore.CloneEntry entry : legacy) {
+                        if (entry == null || entry.packageName == null || entry.packageName.trim().isEmpty()
+                                || entry.userId < 0 || !entry.mockGpsEnabled) continue;
+                        // Startup migration must never recreate a profile for an identity whose
+                        // durable cleanup journal has already begun.
+                        if (CloneStore.getCloneCleanup(context, entry.packageName, entry.userId) != null)
+                            continue;
+                        String key = cloneKey(entry.packageName, entry.userId);
+                        Object existingValue = clones.opt(key);
+                        if (existingValue != null && !(existingValue instanceof JSONObject)) return false;
+                        if (existingValue instanceof JSONObject) {
+                            Object tombstone = ((JSONObject) existingValue).opt(KEY_LEGACY_LOCATION_CLEARED);
+                            if (tombstone != null && !(tombstone instanceof Boolean)) return false;
+                            if (Boolean.TRUE.equals(tombstone)) continue;
+                        }
+                        JSONObject existing = existingValue instanceof JSONObject
+                                ? (JSONObject) existingValue : null;
+                        JSONObject imported = existing == null ? new JSONObject() : new JSONObject(existing.toString());
+                        boolean entryChanged = false;
+                        if (!imported.has("locationEnabled")) {
+                            imported.put("locationEnabled", true);
+                            entryChanged = true;
+                        }
+                        if (!imported.has("latitude") && validLatitude(entry.latitude)) {
+                            imported.put("latitude", entry.latitude);
+                            entryChanged = true;
+                        }
+                        if (!imported.has("longitude") && validLongitude(entry.longitude)) {
+                            imported.put("longitude", entry.longitude);
+                            entryChanged = true;
+                        }
+                        if (entryChanged) {
+                            clones.put(key, imported);
+                            changed = true;
+                        }
+                    }
+                    if (changed) {
+                        root.put("clones", clones);
+                        if (!writeRoot(context, root)) return false;
+                    }
+                    return p.edit().putBoolean(KEY_MIGRATED, true).commit();
+                } catch (Exception ignored) {
+                    return false;
                 }
             }
-            if (changed) {
-                root.put("clones", clones);
-                if (!writeRoot(context, root)) return false;
-            }
-            return p.edit().putBoolean(KEY_MIGRATED, true).commit();
-        } catch (Exception ignored) {
-            return false;
         }
     }
 
