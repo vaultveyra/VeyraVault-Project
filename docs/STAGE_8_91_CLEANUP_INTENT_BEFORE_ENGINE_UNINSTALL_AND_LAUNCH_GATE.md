@@ -64,3 +64,32 @@ That left a race window: after Engine uninstall returned but before the REQUESTE
 ## Status
 
 `CLEANUP_INTENT_PERSISTED_BEFORE_ENGINE_IPC`; `FIFO_LAUNCH_UNINSTALL_ORDERING_ADDED`; `DIRECT_ENGINE_LAUNCH_GUARD_ADDED`; `CLEAR_DATA_GUARD_ADDED`; `RUNTIME_PROFILE_RESOLUTION_LINEARIZED`; `INSTRUMENTATION_AND_STATIC_TESTS_ADDED_NOT_RUN`.
+
+
+## 2026-12-03 — Shared exact-uninstall helper caller contract
+
+### Current implementation boundary
+- Single UI confirmation delegates to `executeCloneUninstall(item)`; it does not call Engine directly.
+- Batch UI path delegates each selected entry to `runBatchUninstall`; it does not call Engine directly.
+- Both paths submit `requestExactCloneUninstall(item)` to `EngineOperationQueue`.
+- The shared helper durably records the exact `packageName + userId` cleanup intent before Engine IPC, obtains `Engine.getCloneInstallState` for that identity, stops on UNKNOWN, treats confirmed ABSENT as already absent, and otherwise calls `Engine.uninstallClone` for that exact identity.
+- `Engine.uninstallClone` returns true only when the Engine query explicitly reports package absence and all managed package/user data directories are absent. Unknown/query/inspection errors return false.
+- Only a successful uninstall or confirmed-already-absent result proceeds to `repository.resumeCloneCleanup`; the latter performs its independent Engine absence verification and host-side ordered cleanup. Failed/unknown dispatch never reaches resume.
+- The deprecated `removeClone` path is not used by these current MainActivity UI flows.
+
+### Contract update
+The older `scripts/test_engine_contract.py` still searches for direct `Engine.uninstallClone` and `repository.removeClone` calls inside `confirmUninstallClone`, which is now only the confirmation-dialog builder. Replace only this obsolete caller block with assertions over:
+- dialog → `executeCloneUninstall` routing;
+- single and batch queue submission through the shared helper;
+- helper's exact durable intent, install-state UNKNOWN/ABSENT gates and exact Engine uninstall identity;
+- failed/unknown dispatch returning before `resumeCloneCleanup`;
+- successful/already-absent dispatch proceeding to exact-identity `resumeCloneCleanup`;
+- Engine uninstall's explicit absent postcondition and managed-data-directory postcondition.
+Keep existing install/launch preflight, create transaction, queue, and active-launch marker assertions unchanged.
+
+### Acceptance
+- No Engine uninstall or profile/registry cleanup runs for UNKNOWN or failed dispatch.
+- Confirmed ABSENT is handled idempotently without a second uninstall.
+- Single and batch use identical exact identity logic on EngineOperationQueue.
+- Cleanup resume remains separate and independently Engine-verified.
+- No production source changes. PR #4 remains open and Draft; `main` unchanged.
