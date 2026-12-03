@@ -145,7 +145,7 @@ for token in (
     'response.putInt("processId", callingPid)',
 ):
     assert token in status_branch, token
-assert status_branch.index("ProfileRuntimeBindingRegistry.matches(") < status_branch.index(
+assert status_branch.index("ProfileRuntimeBindingRegistry.matchesLatestForClone(") < status_branch.index(
     "ProfileRuntimeStatusStore.record("
 )
 
@@ -196,7 +196,7 @@ assert "ProfileRuntimeApplier.applySafeDefaults(packageContext);" in lifecycle[
 ]
 
 # Persisted status is attributed to the actual Provider-supplied PID and binding token.
-record_store = body_after(STATUS_STORE, "public static synchronized boolean record(")
+record_store = body_after(STATUS_STORE, "public static boolean record(")
 for token in (
     "int processId",
     "String processBindingToken",
@@ -208,12 +208,12 @@ for token in (
 ):
     assert token in record_store, token
 
-read_store = body_after(STATUS_STORE, "public static synchronized Snapshot read(")
+read_store = body_after(STATUS_STORE, "public static Snapshot read(")
 for token in (
     'profile.optInt("processId", -1)',
     'profile.optString("processBindingToken", null)',
     "if (processId <= 0 || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken))",
-    "ProfileRuntimeBindingRegistry.matches(processId, packageName, userId,",
+    "ProfileRuntimeBindingRegistry.matchesLatestForClone(processId, packageName, userId,",
     "Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap()",
 ):
     assert token in read_store, token
