@@ -620,7 +620,16 @@ for source, forbidden in (
         assert glyph not in source, f"Device-dependent emoji remains in UI: {glyph}"
 assert 'fa ? "انتخاب سریع شهر / مختصات" : "Quick Cities / Coordinates"' in location
 assert 'String.format("%.4f, %.4f", selectedLat, selectedLng)' in location
-assert 'fa ? "پروفایل ذخیره‌شده: " : "Saved profile: "' in main
+# Spaces Clone cards render the saved-location label through the localized resource.
+saved_location_start = main.index("String savedLocationValue = item.mockGpsEnabled")
+saved_location_end = main.index("locSub.setLineSpacing", saved_location_start)
+saved_location = main[saved_location_start:saved_location_end]
+assert "String.format(java.util.Locale.US, \"%.4f, %.4f\", item.latitude, item.longitude)" in saved_location
+assert "getString(R.string.no_location_set)" in saved_location
+assert "locSub.setText(getString(R.string.clone_saved_location, savedLocationValue));" in saved_location
+assert saved_location.index("String savedLocationValue = item.mockGpsEnabled") < saved_location.index(
+    "locSub.setText(getString(R.string.clone_saved_location, savedLocationValue));"
+)
 assert "private void styleAboutAction(Button button)" in about
 assert "styleVeyraSecondaryAction(button);" in about
 assert "styleAboutAction(diagnostics);" in about
