@@ -2320,3 +2320,27 @@ Push run #1876 (run ID 47190720952) on feature HEAD 61e0bfd6ee7e8728094eef4f2b27
 - The workflow continues beyond step 88; later Dashboard/UI, Workspace, and Stage 9.05 checks stay enabled.
 - No notification counter is integrated into Spaces.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Launcher disclosure contract accepts explicit anti-concealment wording
+
+### Observed exact-head failure
+Push run #1878 (run ID 47191047921) on feature HEAD ead831820d4323744308fcaf059514d0397b24b9 passed the corrected Dashboard security/Engine summary contract (step 88), then failed at step 89 in scripts/test_launcher_icon_and_about_contract.py on the broad assertion `assert "hide" not in selector.lower()`.
+
+### Current production behavior
+- AppIconNameActivity offers only the five launcher aliases declared in AndroidManifest.xml.
+- Its user-facing copy explicitly says the selected action changes the launcher entry only and does not hide app identity or change security; it also says this is not a security or concealment feature.
+- The only matched `hide` occurrence is inside this explicit negative disclosure, not a claim that the app can be concealed.
+- This truthful disclaimer is required product copy and must not be removed to satisfy a raw substring test.
+
+### Bounded test correction
+- Replace the broad ban on every occurrence of `hide` with an assertion that the explicit negative disclosure `does not hide app identity` is present.
+- Remove that exact negated disclosure from the text before checking for any remaining `hide` wording; reject any remaining occurrence.
+- Retain the five manifest-backed alias checks, truthful “launcher entry only” copy, non-security/concealment disclaimer, validation/rollback requirements, instrumentation coverage, and About's capability disclosures.
+- Do not change AppIconNameActivity, launcher aliases, icons, app identity, manifest, About copy, installed component state, or any security behavior.
+
+### Acceptance
+- The focused launcher icon/About source contract passes at exact feature-branch HEAD.
+- The workflow continues beyond step 89 into downstream UI contracts and eventually Workspace/Stage 9.05.
+- No stealth, concealment, or identity-hiding feature is added or advertised.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
