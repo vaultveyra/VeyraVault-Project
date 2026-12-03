@@ -173,6 +173,6 @@ assert WORKFLOW.count(stage_904) == 1
 assert WORKFLOW.index(stage_903) < WORKFLOW.index(stage_904)
 assert "Stage 9.04 — Exact Clone Worker-binding retirement" in ROADMAP
 assert "SPECIFICATION_ADDED_AND_READ_BACK" in ROADMAP
-assert "No reliable Worker-death notification" in SPEC or "reliable Worker-death" in SPEC
+assert "No reliable death callback/API is established" in SPEC
 
 print("Stage 9.04 exact Clone Worker-binding retirement contract: PASS (source contract only)")
