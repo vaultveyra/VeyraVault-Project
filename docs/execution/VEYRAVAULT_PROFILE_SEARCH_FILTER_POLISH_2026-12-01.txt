@@ -120,3 +120,13 @@ FINAL PROFILE SEARCH ACCESSIBLE EMPTY-STATE CONTRACT — 2026-12-03
 - The empty state is set up hidden and shown only when `searching && matchedCount == 0`; matching/filtering/lazy materialization logic is unchanged.
 - The previous duplicate assertion in the search-controls section still expected the pre-category generic text. Approved update replaces only that stale exact-copy assertion and keeps the contentDescription, visibility, palette, padding, wrapping and top-margin assertions.
 - No production editor code or search/filter semantics change.
+
+
+FINAL SEARCH AND CATEGORY FILTER SOURCE-FORMAT ALIGNMENT — 2026-12-03
+- The active category filter and metadata query remain combined with logical AND:
+  `boolean matches = categoryMatches && (!searching || presentation.searchableText.contains(normalized));`
+- The source now formats the Java boolean expression across physical lines:
+  `boolean matches = categoryMatches` followed by a new line containing `&& (!searching || presentation.searchableText.contains(normalized));`
+- The contract assertion incorrectly expected a literal backslash-n sequence in the Java source rather than an actual line break. This is only a source-format mismatch; matching semantics are unchanged.
+- Approved correction: assert the two adjacent source lines (or normalize line endings) while retaining the exact category equality, query containment, metadata index iteration, bounded materialization/cancellation and match-count checks.
+- No production code, matching semantics, category ordering, search result count or renderer scheduling changes.
