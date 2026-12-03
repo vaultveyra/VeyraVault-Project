@@ -122,6 +122,9 @@ jobs:
       - name: Test Stage 8.93 safe startup cleanup recovery
         run: python3 scripts/test_stage_8_93_safe_cleanup_startup_recovery.py
 
+      - name: Test Stage 8.94 independently verified cleanup resume
+        run: python3 scripts/test_stage_8_94_verified_cleanup_resume.py
+
       - name: Test Stage 8.10 Clone install-state diagnostics contract
         run: python3 scripts/test_stage_8_10_compatibility_diagnostics.py
 
