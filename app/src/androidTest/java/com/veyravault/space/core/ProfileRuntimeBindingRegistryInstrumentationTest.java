@@ -62,9 +62,15 @@ public class ProfileRuntimeBindingRegistryInstrumentationTest {
         assertTrue(ProfileRuntimeBindingRegistry.begin(
                 secondPid, PROCESS_ALPHA, 9, PROCESS_ALPHA + ":remote", TOKEN_TWO));
 
+        // Both PIDs remain independently active for this Clone.
         assertTrue(ProfileRuntimeBindingRegistry.matches(
                 firstPid, PROCESS_ALPHA, 9, PROCESS_ALPHA, TOKEN_ONE));
         assertTrue(ProfileRuntimeBindingRegistry.matches(
+                secondPid, PROCESS_ALPHA, 9, PROCESS_ALPHA + ":remote", TOKEN_TWO));
+        // Only the most recently accepted begin-binding is authoritative for the single status row.
+        assertFalse(ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                firstPid, PROCESS_ALPHA, 9, PROCESS_ALPHA, TOKEN_ONE));
+        assertTrue(ProfileRuntimeBindingRegistry.matchesLatestForClone(
                 secondPid, PROCESS_ALPHA, 9, PROCESS_ALPHA + ":remote", TOKEN_TWO));
         assertFalse(ProfileRuntimeBindingRegistry.matches(
                 secondPid, PROCESS_ALPHA, 9, PROCESS_ALPHA + ":remote", TOKEN_ONE));
@@ -76,6 +82,17 @@ public class ProfileRuntimeBindingRegistryInstrumentationTest {
                 firstPid, PROCESS_ALPHA, 9, PROCESS_BETA, TOKEN_ONE));
         assertFalse(ProfileRuntimeBindingRegistry.matches(
                 31999, PROCESS_ALPHA, 9, PROCESS_ALPHA, TOKEN_ONE));
+
+        // Rebinding the latest PID to another Clone removes only its old latest pointer.
+        // The older PID remains active but is not silently promoted to status authority.
+        assertTrue(ProfileRuntimeBindingRegistry.begin(
+                secondPid, PROCESS_BETA, 10, PROCESS_BETA, TOKEN_THREE));
+        assertTrue(ProfileRuntimeBindingRegistry.matches(
+                firstPid, PROCESS_ALPHA, 9, PROCESS_ALPHA, TOKEN_ONE));
+        assertFalse(ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                firstPid, PROCESS_ALPHA, 9, PROCESS_ALPHA, TOKEN_ONE));
+        assertTrue(ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                secondPid, PROCESS_BETA, 10, PROCESS_BETA, TOKEN_THREE));
     }
 
     @Test
