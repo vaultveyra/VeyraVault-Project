@@ -2446,3 +2446,23 @@ Push run #1888 (run ID 47192325484) passed the previously corrected Settings, ap
 - The workflow continues beyond step 90 to remaining UI checks and then Workspace/Stage 9.05.
 - No Clone action is invoked by this source-only test change.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Clone Options safety contract checks each warning action, not one closing-token spelling
+
+### Observed exact-head failure
+Push run #1890 (run ID 47192796690) passed the updated Clone Options padding, ScrollView, sectioned responsive-grid and ten-vector-action assertions in step 90. It then failed because the contract expected four literal occurrences of `}, true));`.
+
+### Current production behavior
+The four caution actions are correctly created with `warning=true`: Stop, Clear Data, Uninstall and Batch Uninstall. Their surrounding call syntax differs because three calls are comma-separated arguments within the caution section (`}, true),`) while the final call closes the section (`}, true));`). Therefore only one exact `}, true));` substring exists even though all four actions are warning-styled.
+
+### Bounded test correction
+- Remove the raw count of the one closing-token spelling.
+- After extracting the current Clone Options source slice, inspect each of the four exact caution-action call sites independently and require its `warning=true` argument.
+- Retain the distinct action identities/icons, section membership, vector assets, warning semantic palette, exact Clone identity, destructive confirmation routes and all existing data-safety checks.
+- Do not change any Clone action, warning styling, action listener, confirmation behavior, Clone data or production MainActivity.
+
+### Acceptance
+- The source contract proves all four caution actions individually use the warning style.
+- Step 90 continues without changing action order, destructive guards or UI behavior.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
