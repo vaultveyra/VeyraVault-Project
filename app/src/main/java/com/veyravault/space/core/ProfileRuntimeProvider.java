@@ -17,6 +17,7 @@ import android.os.Process;
 public final class ProfileRuntimeProvider extends ContentProvider {
     public static final String METHOD_RESOLVE_CLONE_PROFILE = "resolveCloneProfile";
     public static final String METHOD_RESOLVE_CLONE_PROFILE_DOCUMENT = "resolveCloneProfileDocument";
+    public static final String METHOD_BEGIN_CLONE_PROFILE_BINDING = "beginCloneProfileRuntimeBinding";
     public static final String METHOD_RECORD_CLONE_PROFILE_STATUS = "recordCloneProfileStatus";
 
     @Override public boolean onCreate() { return getContext() != null; }
@@ -25,8 +26,9 @@ public final class ProfileRuntimeProvider extends ContentProvider {
         Bundle response = new Bundle();
         boolean legacyRequest = METHOD_RESOLVE_CLONE_PROFILE.equals(method);
         boolean documentRequest = METHOD_RESOLVE_CLONE_PROFILE_DOCUMENT.equals(method);
+        boolean beginBindingRequest = METHOD_BEGIN_CLONE_PROFILE_BINDING.equals(method);
         boolean statusRequest = METHOD_RECORD_CLONE_PROFILE_STATUS.equals(method);
-        if (!legacyRequest && !documentRequest && !statusRequest) {
+        if (!legacyRequest && !documentRequest && !beginBindingRequest && !statusRequest) {
             response.putBoolean("ok", false);
             response.putString("error", "UNSUPPORTED_METHOD");
             return response;
@@ -50,9 +52,47 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                 response.putString("error", "INVALID_CLONE_IDENTITY");
                 return response;
             }
+            if (beginBindingRequest) {
+                String expectedProcessName = extras.getString("processName");
+                String bindingToken = extras.getString("processBindingToken");
+                int callingPid = Binder.getCallingPid();
+                if (expectedProcessName == null || expectedProcessName.trim().isEmpty()
+                        || !ProfileRuntimeBindingRegistry.isValidBindingToken(bindingToken)
+                        || !isAuthorizedCaller(context, packageName, userId, expectedProcessName)) {
+                    response.putBoolean("ok", false);
+                    response.putString("error", "CALLER_CLONE_IDENTITY_MISMATCH");
+                    return response;
+                }
+                if (!isRegisteredClone(context, packageName, userId)) {
+                    response.putBoolean("ok", false);
+                    response.putString("error", "CLONE_NOT_REGISTERED");
+                    return response;
+                }
+                synchronized (CloneStore.class) {
+                    try {
+                        CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId);
+                    } catch (Exception cleanupInProgress) {
+                        response.putBoolean("ok", false);
+                        response.putString("error", "CLONE_CLEANUP_IN_PROGRESS");
+                        return response;
+                    }
+                    if (!ProfileRuntimeBindingRegistry.begin(callingPid, packageName, userId,
+                            expectedProcessName, bindingToken)) {
+                        response.putBoolean("ok", false);
+                        response.putString("error", "PROCESS_BINDING_REJECTED");
+                        return response;
+                    }
+                }
+                response.putBoolean("ok", true);
+                response.putInt("processId", callingPid);
+                return response;
+            }
             if (statusRequest) {
                 String expectedProcessName = extras.getString("processName");
+                String bindingToken = extras.getString("processBindingToken");
+                int callingPid = Binder.getCallingPid();
                 if (expectedProcessName == null || expectedProcessName.trim().isEmpty()
+                        || !ProfileRuntimeBindingRegistry.isValidBindingToken(bindingToken)
                         || !isAuthorizedCaller(context, packageName, userId, expectedProcessName)) {
                     response.putBoolean("ok", false);
                     response.putString("error", "CALLER_CLONE_IDENTITY_MISMATCH");
@@ -91,9 +131,15 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                         response.putString("error", "CLONE_CLEANUP_IN_PROGRESS");
                         return response;
                     }
+                    if (!ProfileRuntimeBindingRegistry.matches(callingPid, packageName, userId,
+                            expectedProcessName, bindingToken)) {
+                        response.putBoolean("ok", false);
+                        response.putString("error", "PROCESS_BINDING_MISMATCH");
+                        return response;
+                    }
                     saved = ProfileRuntimeStatusStore.record(context, packageName, userId,
                             extras.getLong("revision", -1L), profileFingerprint,
-                            extras.getString("processName"), statuses);
+                            expectedProcessName, callingPid, bindingToken, statuses);
                 }
                 response.putBoolean("ok", saved);
                 if (!saved) response.putString("error", "STALE_OR_INVALID_STATUS");
