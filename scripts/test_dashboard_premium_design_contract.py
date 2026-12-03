@@ -19,11 +19,11 @@ dark = colors(dark_root)
 # The shared resources and UiPalette must implement the approved dual visual identity.
 assert light["bg_page"] == "#F4F2FF"
 assert light["bg_card"] == "#FFFFFF"
-assert light["primary_blue"] == "#245CF7"
+assert light["primary_blue"] == "#1D4ED8"
 assert light["brand_violet"] == "#7048D8"
 assert dark["bg_page"] == "#080D2B"
 assert dark["bg_card"] == "#151D49"
-assert dark["primary_blue"] == "#6D91FF"
+assert dark["primary_blue"] == "#9CB2FF"
 assert dark["brand_violet"] == "#AD8BFF"
 for key in light:
     assert key in dark, f"Light color {key} has no dark-theme counterpart"
