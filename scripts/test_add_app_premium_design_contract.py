@@ -14,8 +14,6 @@ on_create = source[start:end]
 for marker in (
     "R.drawable.ic_veyra_shield_mark",
     "VeyraVault",
-    "createLanguageAction(fa)",
-    "createQuickLockControl(fa)",
     "getString(R.string.my_apps)",
     "Launchable apps available on this device",
     "Select multiple",
@@ -24,6 +22,12 @@ for marker in (
     'createVeyraBottomNavigation(fa, "add")',
 ):
     assert marker in on_create, f"Add Apps redesign missing: {marker}"
+
+# The Activity reuses BaseActivity's shared responsive language/quick-lock row.
+assert "populateResponsiveHeaderActions(utilityRow, fa);" in on_create
+assert "final View language = createLanguageAction(fa);" in base
+assert "final LinearLayout quickLock = (LinearLayout) createQuickLockControl(fa);" in base
+assert "createImmediateLockSwitch(fa)" in base
 
 assert 'fa ? "لغو انتخاب" : "Cancel selection"' in on_create
 assert "searchFieldBackground()" in on_create
