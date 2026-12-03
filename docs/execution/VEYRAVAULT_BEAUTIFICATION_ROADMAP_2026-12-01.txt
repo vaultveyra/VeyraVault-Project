@@ -2466,3 +2466,25 @@ The four caution actions are correctly created with `warning=true`: Stop, Clear 
 - The source contract proves all four caution actions individually use the warning style.
 - Step 90 continues without changing action order, destructive guards or UI behavior.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-03 — Compatibility report spacing contract follows current card layout parameter
+
+### Observed exact-head failure
+Push run #1892 (run ID 47193093260) passed the Pending Reservations, Clone Identity, compatibility-report data-flow, Launcher/About, Clone Options geometry, vector-icon, and per-action warning assertions. It then failed in the secondary-detail spacing contract on the stale marker `lp.bottomMargin = dp(16);`.
+
+### Current production behavior
+- CompatibilityReportActivity renders each diagnostic card with a `LinearLayout.LayoutParams cardParams`.
+- The current card spacing is `cardParams.bottomMargin = dp(12);`; there is no `lp` variable or 16dp footer margin.
+- The report footer still has the expected dp-based vertical padding.
+- This is a stale variable/value expectation in the source-contract test, not a missing margin or density-independence regression.
+
+### Bounded test correction
+- Replace only the obsolete `lp.bottomMargin = dp(16);` marker with `cardParams.bottomMargin = dp(12);`.
+- Keep the footer padding, card surface padding, status chip, detail text and all other secondary detail spacing assertions unchanged.
+- Do not change CompatibilityReportActivity, report ordering, diagnostic data, read-only behavior, Clone identity, or app data.
+
+### Acceptance
+- The focused secondary-detail contract matches the current compatibility card's actual dp-based spacing.
+- Step 90 advances to the Set Location, responsive Spaces grid, and Add App viewport checks.
+- PR #4 remains open, Draft and unmerged; `main` remains unchanged.
