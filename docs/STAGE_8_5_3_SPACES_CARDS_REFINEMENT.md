@@ -104,3 +104,44 @@ After the malformed Python string assertion is corrected, scripts/test_spaces_ca
 - Run the Spaces cards source contract in the feature-branch Push workflow.
 - No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, or Engine runtime state is accessed or changed.
 - Keep main untouched and PR #4 open, Draft, and unmerged.
+
+
+## 2026-12-03 — full Spaces cards contract alignment with current source
+
+### Observed failure and source drift
+Push CI run 47176753519 (run #1823) passed the Premium Spaces design contract but failed at Stage 8.5.3's Spaces cards test before executing its assertions because the accessibility content-description assertion for the Clone overflow tile used invalid Python escaping around the em-dash separator.
+
+A complete read-only comparison of scripts/test_spaces_cards_ui_contract.py with the current MainActivity source identified additional stale assumptions in the same test. The production UI behavior is present; these are source-contract drift from later refactors.
+
+### Current implementation facts
+- The Space card renderer is the method "private SpaceCardRender buildSpaceCard(...)"; it does not return View. It returns the card plus an optional GridLayout and a cloned entry snapshot for batched tile rendering.
+- Clone name is rendered at 13sp with 2dp line spacing, max two lines and END ellipsizing. Both label assertions must consistently require 13sp.
+- The existing Space number badge on each Clone icon is placed at physical top-right (Gravity.TOP | Gravity.RIGHT) so Persian RTL and English LTR keep the same physical placement.
+- The passive configured-profile marker, when present, is placed at physical bottom-right (Gravity.BOTTOM | Gravity.RIGHT). It is a device/profile marker, not GPS status.
+- The current exact per-Clone unread-message count remains unavailable; the source deliberately does not render a fabricated unread badge. The existing Space number and configured-profile markers must remain unchanged.
+- The Clone configuration sheet uses a ScrollView and a root padding of 20dp, 16dp, 20dp, 24dp. Its sections are rendered by the separate addSheetActionSection helper, which owns a responsive GridLayout. That helper uses a 136dp minimum action-tile width, a 1–3 column calculation, and the computed tileWidth; action buttons are then inserted with GridLayout.LayoutParams.
+- makeSheetActionBtn uses a 112dp minimum tile height, a 54dp icon, a 36dp minimum text height, accessible content description containing the action, Clone name and Space number, and warning-specific semantic colors.
+- confirmUninstallClone is intentionally a confirmation-only boundary. It delegates to executeCloneUninstall(item). The executor submits requestExactCloneUninstall(item) through EngineOperationQueue and only accepted outcomes call repository.resumeCloneCleanup for the same exact package/user identity.
+- requestExactCloneUninstall records durable cleanup intent before reading Engine state; UNKNOWN returns without uninstall, ABSENT is treated idempotently, and otherwise only the exact packageName + userId is uninstalled.
+- Batch uninstall confirmation dispatches runBatchUninstall with five counters. The batch worker also uses EngineOperationQueue -> exact helper -> resumeCloneCleanup(entry.packageName, entry.userId).
+- Clear Data continues to require explicit bilingual warning and cancellation/confirmation; its queue worker rechecks exact Clone operational state before Engine clear dispatch.
+
+### Bounded test-contract correction
+- Fix the Python syntax in the wrap.setContentDescription assertion by using a valid single-quoted Python source string around the Java expression containing " — ".
+- Assert SpaceCardRender buildSpaceCard(...) rather than the obsolete View return type.
+- Assert the Space number badge's physical top-right Gravity.RIGHT placement and the optional configured-profile marker's physical bottom-right Gravity.RIGHT placement. Keep the explicit note that neither marker is an unread count or GPS state.
+- Keep the 13sp Clone label assertion and the rejection of 12sp.
+- Update the Clone configuration sheet root padding to its current 20/16/20/24dp values.
+- Validate the responsive action layout in addSheetActionSection: 136dp minimum tile width, 1–3 columns, computed tile width, and GridLayout insertion. Do not expect obsolete actionGrid, actionColumns, or btnW locals.
+- Update the action tile minimum height assertion to 112dp and keep icon, text, hit target, warning color, and accessible content-description checks.
+- Replace direct Engine/uninstall repository assertions inside confirmUninstallClone with confirmation -> executeCloneUninstall assertions; verify the queue/helper/resume chain in the respective methods and exact identity in the shared helper.
+- Keep the five-entry batch result array and assert batch uses the same queue/helper/resume sequence.
+- Retain the current Clear Data confirmation, Clone rename/profile form, collapse/GMS/launch, responsive grid dimensions, theme contrast, RTL logical spacing and clone-tile accessibility checks.
+- Do not change MainActivity or move Engine/cleanup work back into the dialog. Do not weaken the Stage 8.70/8.94 exact journal/Engine verification contracts.
+
+### Acceptance and safety
+- Read back this amendment before editing scripts/test_spaces_cards_ui_contract.py.
+- Read back the corrected test and verify it parses, every expectation is grounded in the current MainActivity source, and no production UI code changed.
+- Run the Spaces cards source contract in the feature-branch Push workflow.
+- No Clone registry, reservation, account, credential, session, token, cookie, app-private data, profile document, real notification or Engine runtime state is accessed or changed.
+- Keep main untouched and PR #4 open, Draft, and unmerged.
