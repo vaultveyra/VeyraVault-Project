@@ -23,7 +23,12 @@ for marker in (
 # Host ConnectivityManager observation is asynchronous and never runs in onCreate.
 on_create = source[source.index("protected void onCreate(Bundle state)"):
                    source.index("private android.graphics.drawable.GradientDrawable dashboardCardBackground()")]
-assert "loadHostNetworkSummary(networkSummary, fa)" in on_create
+assert "hostNetworkSummary = addSummaryCard(" in on_create
+assert "loadHostNetworkSummary(" not in on_create
+on_resume = source[source.index("protected void onResume()"):
+                   source.index("protected void onPause()")]
+assert "if (hostNetworkSummary != null)" in on_resume
+assert "loadHostNetworkSummary(hostNetworkSummary, LocaleHelper.isPersian(this))" in on_resume
 assert "describeHostNetwork(" not in on_create
 network_loader = source[source.index("private void loadHostNetworkSummary("):
                         source.index("private void loadGlobalDeviceMetadata(")]
