@@ -68,7 +68,7 @@ name_end = clone_cell.index("        LinearLayout.LayoutParams nameParams", name
 name_label = clone_cell[name_start:name_end]
 for marker in (
     "nameTv.setText(item.displayName);",
-    "nameTv.setTextSize(12f);",
+    "nameTv.setTextSize(13f);",
     "nameTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));",
     "nameTv.setLineSpacing(dp(2), 1f);",
     "nameTv.setMaxLines(2);",
