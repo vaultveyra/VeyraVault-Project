@@ -301,17 +301,17 @@ print("PASS: About shows installed build information and honest capability/suppo
 
 # All remaining Clone/detail-sheet geometry uses density-independent spacing.
 for marker in (
-    "root.setPadding(dp(16), dp(16), dp(16), dp(24));",
-    "btnSetLoc.setPadding(dp(16), dp(12), dp(16), dp(12));",
+    "root.setPadding(dp(20), dp(16), dp(20), dp(24));",
+    "btnSetLoc.setPadding(dp(16), dp(10), dp(16), dp(10));",
     "btnSetLoc.setMinHeight(dp(48));",
-    "infoCol.setPadding(dp(8), 0, dp(8), 0);",
-    "new LinearLayout.LayoutParams(dp(72), dp(72))",
-    "cfgHeader.setPadding(0, dp(36), 0, dp(24));",
-    "int availableActionWidth = getAvailableSpacesContentWidth(48);",
+    "infoCol.setPaddingRelative(dp(12), 0, dp(8), 0);",
+    "new LinearLayout.LayoutParams(dp(64), dp(64))",
+    "identityRow.setGravity(Gravity.CENTER_VERTICAL);",
+    "int availableWidth = Math.max(dp(1), getAvailableSpacesContentWidth(48));",
     "wrap.setPadding(dp(6), dp(8), dp(6), dp(8));",
     "new LinearLayout.LayoutParams(dp(54), dp(54))",
     "tv.setPadding(dp(3), dp(6), dp(3), 0);",
-    "box.setPadding(dp(48), dp(32), dp(48), dp(16));",
+    "inputSurface.setPadding(dp(20), dp(12), dp(20), dp(8));",
     "lp.topMargin = dp(10);",
 ):
     assert marker in main, f"Spaces Clone configuration sheet dimension must use dp: {marker}"
@@ -329,25 +329,33 @@ clone_sheet_start = main.index("    private void showCloneConfigBottomSheet")
 clone_sheet_end = main.index("    private void duplicateCloneWithPreflight", clone_sheet_start)
 clone_sheet = main[clone_sheet_start:clone_sheet_end]
 assert "ScrollView sheetScroll = new ScrollView(this);" in clone_sheet
-assert "sheetScroll.setFillViewport(false);" in clone_sheet
+assert "sheetScroll.setFillViewport(true);" in clone_sheet
 assert "sheetScroll.setClipToPadding(false);" in clone_sheet
 assert "sheetScroll.addView(root, new ScrollView.LayoutParams(" in clone_sheet
 assert "sheet.setContentView(sheetScroll);" in clone_sheet
 assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in clone_sheet
-assert "titleTv.setMaxLines(2);" in clone_sheet
-assert "titleTv.setEllipsize(TextUtils.TruncateAt.END);" in clone_sheet
+assert "titleTv.setLineSpacing(dp(1), 1f);" in clone_sheet
+assert "titleTv.setGravity(fa ? Gravity.RIGHT : Gravity.LEFT);" in clone_sheet
 assert "btnSetLoc.setMinHeight(dp(48));" in clone_sheet
-assert "int availableActionWidth = getAvailableSpacesContentWidth(48);" in clone_sheet
-assert "root.addView(actionGrid, new LinearLayout.LayoutParams(" in clone_sheet
+for marker in (
+    "addSheetActionSection(root, R.string.clone_options_management,",
+    "addSheetActionSection(root, R.string.clone_options_profile_access,",
+    "addSheetActionSection(root, R.string.clone_options_caution,",
+    "int availableWidth = Math.max(dp(1), getAvailableSpacesContentWidth(48));",
+    "int minimumActionTileWidth = dp(136);",
+    "Math.max(1, Math.min(3, availableWidth / minimumActionTileWidth))",
+    "grid.addView(action);",
+    "parent.addView(grid, new LinearLayout.LayoutParams(",
+):
+    assert marker in clone_sheet, f"Responsive Clone section layout missing: {marker}"
 
 # Responsive Clone action sheet: adaptive columns, semantic warning tiles, and exact Clone identity.
-assert "int minimumActionTileWidth = dp(112);" in main
-assert "Math.min(3, availableActionWidth / minimumActionTileWidth)" in main
+assert "int minimumActionTileWidth = dp(136);" in main
+assert "Math.max(1, Math.min(3, availableWidth / minimumActionTileWidth))" in main
 assert "GridLayout.LayoutParams tileParams" in main
 assert "GridLayout.spec(GridLayout.UNDEFINED)," in main
 assert "GridLayout.spec(GridLayout.UNDEFINED, 1f)" in main
-assert "actionGrid.addView(makeSheetActionBtn(item," in main
-assert main.count("actionGrid.addView(makeSheetActionBtn(item,") == 10
+assert main.count("makeSheetActionBtn(item, R.drawable.") == 10
 assert main.count("}, true));") >= 4
 assert "wrap.setContentDescription(label +" in main
 assert "item.getSpaceNumber()" in main
