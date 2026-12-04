@@ -301,7 +301,7 @@ assert "این عملیات قابل بازگشت نیست؛" in uninstall_dialo
 assert "This cannot be undone;" in uninstall_dialog
 assert '.setNegativeButton(fa ? "انصراف" : "Cancel", null)' in uninstall_dialog
 assert '.setPositiveButton(fa ? "حذف Clone" : "Uninstall Clone"' in uninstall_dialog
-assert "(dialog, which) -> executeCloneUninstall(item)" in uninstall_dialog
+assert "(ignoredDialog, which) -> executeCloneUninstall(item)" in uninstall_dialog
 assert "Engine.uninstallClone(" not in uninstall_dialog
 assert "repository.removeClone(" not in uninstall_dialog
 
