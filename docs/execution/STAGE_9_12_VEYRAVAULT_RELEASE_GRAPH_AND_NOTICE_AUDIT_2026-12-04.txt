@@ -76,3 +76,13 @@ J. PR #4 invariants remain unchanged.
 
 8. EXIT STATUS
 At specification time: workflow not implemented; no Stage 9.12 workflow run exists; no source or build changes authorized. PR #4 remains OPEN + DRAFT + UNMERGED.
+
+9. FIRST WORKFLOW ATTEMPT — SDK PATH DEFECT AND CORRECTION
+- Workflow commit: 126766a597211c495eea59c675e58c62fd3110b4.
+- Run: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47391720294.
+- Result: FAILED at Step 5 Configure the runner Android SDK; no workspace preparation or dependency graph command was executed.
+- Step 3 exact source boundary passed. JDK 21 setup passed.
+- Exact failure: the step appended /usr/local/lib/android/sdk/cmdline-tools/latest/bin to GITHUB_PATH, then invoked sdkmanager --version in the same step. GITHUB_PATH additions are applied only to subsequent steps, so the shell reported sdkmanager: command not found (exit 127). The SDK root and sdkmanager executable check itself passed.
+- Authorized infrastructure-only correction: invoke "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --version directly in that same step; retain GITHUB_PATH additions for later steps.
+- No source file, preparation script, build configuration, manifest, app behavior, Engine source or account/Clone data was changed by the failed run.
+- Existing workflow "Build and audit VeyraVault APK" also triggered on the same feature-branch push due its pre-existing push trigger. Its sign-release job condition is restricted to workflow_dispatch or a push to main; the feature-branch run cannot enter the signing job. That independent workflow is not part of Stage 9.12 and must not be modified as a workaround for the SDK PATH issue.
