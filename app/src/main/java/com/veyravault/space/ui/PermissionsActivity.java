@@ -70,6 +70,7 @@ public class PermissionsActivity extends BaseActivity {
                 : (fa ? "مجوزهای VeyraVault" : "VeyraVault Permissions");
         final boolean validRequestedIdentity = requestedPackage != null
                 && !requestedPackage.trim().isEmpty() && requestedUserId >= 0;
+        final boolean exactClone = cloneContext && validRequestedIdentity;
         final String subtitle;
         if (cloneContext) {
             subtitle = validRequestedIdentity
