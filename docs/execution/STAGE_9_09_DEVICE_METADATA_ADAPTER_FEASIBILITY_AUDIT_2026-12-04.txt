@@ -113,3 +113,17 @@ PRODUCTION/TEST SOURCE CHANGES: NONE.
 PINNED ENGINE/UPSTREAM: UNCHANGED.
 MAIN: UNCHANGED.
 PR #4: OPEN + DRAFT + UNMERGED; base main.
+
+11. ADDITIONAL READ-ONLY UI TRUTHFULNESS REVIEW
+- ProfileDocumentEditorActivity.java (blob ef7ef5a5ffbe3dc8752e3fbbdf1313e35c07db36), lines 553–554: the screen explicitly states that storing a value does not mean it is applied; only a real adapter and readback verifies application.
+- Lines 881–912: the Isolation Boundary panel reports PARTIAL / NOT FULLY VERIFIED, lists the supported runtime adapter boundary, reports unsupported groups, and warns that Engine hook presence does not establish a configurable per-Clone profile.
+- Lines 987–996: each field's help view exposes effective value, source, status, capability, adapter, API support, privacy class, readback method and limitation.
+- Lines 1220–1245: Clone runtime status overrides are used only when a current validated runtime-status snapshot exists.
+- Lines 1550 onward: each field card renders a localized status chip. The editor contract (scripts/test_profile_document_editor_contract.py, blob 1f818ea6c744cbd5bce0d259627a9c51492d4885) explicitly asserts STORED_ONLY renders as Persian "فقط ذخیره‌شده", the field status chip is present, and details expose capability/readback/unsupported reason.
+- CI #1994 steps 23–28 and 62 passed, covering typed registry/resolver, Global/Clone editor, read-only legacy bridge, profile resolver, runtime hook, location hook and per-Clone profile UI. Step 104 passed the pinned Engine capability audit.
+- UI conclusion: no corrective UI source change is justified by this audit. The interface already identifies saved-only fields as such. The remaining device-model gap is a missing runtime adapter, not a missing status label.
+
+12. FINAL SCOPE CHECK
+- Stage 9.09 changes only this execution document.
+- Current UI source, profile registry, runtime adapters and pinned Engine remain unchanged.
+- No current third-party app Build identity override is supported or authorized.
