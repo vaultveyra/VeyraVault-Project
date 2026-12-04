@@ -90,6 +90,7 @@ No real Clone records, accounts, credentials, sessions, tokens, cookies, app-pri
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine remain untouched.
 
 5. EXECUTION STATE
-Stage 8.63 SPEC: prepared for commit; implementation NOT_STARTED.
+Stage 8.63 SPEC: CREATED_AND_READ_BACK before implementation; implementation NOT_STARTED.
+Spec commit: de6e32e603e0035fede91ffd7fb1d207786d0ea5.
 Starting code HEAD: a078f9527d45bc6bad54921791082a9f93855c09.
 Stage 8.62 implementation remains committed; this spec records only the three follow-up findings from CI #1977.
