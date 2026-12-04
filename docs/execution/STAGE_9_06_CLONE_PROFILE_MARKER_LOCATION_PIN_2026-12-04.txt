@@ -26,13 +26,14 @@ Change only the visual glyph of the existing per-Clone custom-profile marker fro
 - The pin is a visual indicator that the Clone has a custom profile/settings applied. It is NOT a GPS status, not a location permission indicator, and not a claim that location is enabled.
 - Preserve the current size, color treatment, background, non-clickable behavior, and accessibility behavior unless a minimal compile-safe adjustment is required.
 
-3. STRICT IMPLEMENTATION SCOPE — EXACTLY THREE FILES
+3. STRICT IMPLEMENTATION SCOPE — EXACTLY FOUR FILES
 Production:
 - app/src/main/java/com/veyravault/space/ui/MainActivity.java
 
 Source-contract tests:
 - scripts/test_spaces_per_clone_indicator_contract.py
 - scripts/test_stage_9_05_clone_notification_badge_audit.py
+- scripts/test_spaces_cards_ui_contract.py
 
 Do not modify ic_vv_settings_location.xml or any other drawable: it already exists and has been inspected.
 Do not add a notification listener, callback, permission, service, receiver, database, persistence store, counter source, or UI integration.
@@ -41,7 +42,7 @@ Do not modify main directly.
 Do not close, merge, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
 
 4. TEST REQUIREMENTS
-Update only the two listed source-contract tests so they expect the profile marker to use R.drawable.ic_vv_settings_location instead of R.drawable.ic_vv_action_device.
+Update only the three listed source-contract tests so they expect the profile marker to use R.drawable.ic_vv_settings_location instead of R.drawable.ic_vv_action_device.
 Retain assertions that:
 - The Space-number badge remains top-right.
 - The profile marker remains bottom-right.
@@ -53,13 +54,13 @@ Retain assertions that:
 
 5. ACCEPTANCE CRITERIA
 - This spec is committed and fetched back before any implementation edit.
-- Exactly the three files listed in section 3 change.
+- Exactly the four files listed in section 3 change.
 - MainActivity uses R.drawable.ic_vv_settings_location for the existing profile marker; the marker appears only for an explicitly configured exact Clone and remains bottom-right.
 - The Space-number marker remains top-right and retains its current value/format.
 - No GPS permission, API, runtime behavior, or location-state inference is added or changed.
 - No unread badge/counter is connected or fabricated; Stage 9.05 remains read-only and synthetic.
-- Both listed Python source-contract tests pass.
-- Fetch all three modified files back from GitHub and verify exact code and test assertions.
+- All three listed Python source-contract tests pass.
+- Fetch all four modified files back from GitHub and verify exact code and test assertions.
 - Run CI on the exact new HEAD and record source-contract, instrumentation, API 21/API 27, audit, and unsigned APK outcomes separately.
 - Any APK produced by the workflow remains explicitly unsigned; no signing secret/configuration is changed.
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine/upstream remain untouched.
@@ -69,3 +70,14 @@ Stage 9.06 SPEC: CREATED_AND_READ_BACK_VERIFIED before implementation.
 Implementation: NOT_STARTED.
 Source-contract tests: NOT_STARTED.
 CI verification: NOT_STARTED.
+
+
+7. CI FAILURE FINDING AND CONTROLLED TEST-SCOPE AMENDMENT
+The first Stage 9.06 implementation commit was tested by CI run #1991, ID 47360459113, exact HEAD bfe6f336b0906c2ec2e119afa0d6d9c9f343494d.
+- CI failed at step 70, "Test Spaces cards UI contract".
+- The workflow log identifies scripts/test_spaces_cards_ui_contract.py line 104:
+  assert "profileBadge.setImageResource(R.drawable.ic_vv_action_device);" in clone_cell
+- MainActivity correctly uses the newly requested R.drawable.ic_vv_settings_location, so the contract assertion was stale and now conflicts with the approved visual requirement.
+- This is a source-contract expectation mismatch, not an Android compilation/runtime failure. The other inspected Spaces/profile-related checks at steps 27 and 39 passed; no cause outside the stale marker assertion is inferred.
+- Controlled amendment: add scripts/test_spaces_cards_ui_contract.py as the fourth and final file permitted in this stage. Change only its profile-marker expectation from ic_vv_action_device to ic_vv_settings_location. Do not edit any additional production file or widen runtime behavior.
+- Before changing this fourth file, commit and fetch back this amended specification. Then rerun CI on the exact new HEAD and verify the previously failing contract as well as both Stage 9.06/9.05 marker checks.
