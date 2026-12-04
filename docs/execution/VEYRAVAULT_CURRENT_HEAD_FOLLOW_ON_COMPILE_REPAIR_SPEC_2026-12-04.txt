@@ -8,7 +8,7 @@ Documentation reconciliation commit immediately before this spec: 0a6da6632cea21
 Current main HEAD observed: 891f34d6aef19843aa80f0b89826a1755345d958
 PR base SHA reported by GitHub: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1
 
-STATUS: IMPLEMENTED — SOURCE_READBACK_PASS — CI_BLOCKED_BEFORE_COMPILE_BY_TEST_CONTRACT
+STATUS: IMPLEMENTED — SOURCE_READBACK_PASS — EXACT_HEAD_STEP_70_PASS — JAVAC_AND_INSTRUMENTATION_PENDING
 
 1. PURPOSE
 Repair only the seven Java compiler diagnostics reproduced by GitHub Actions Run #1958 on the exact feature head 8f0e20fef92b236c2d0ce54abbb00ff22ade1768. This is a bounded compile-correction stage. Preserve existing UI flow, exact-Clone boundaries, asynchronous persistence semantics, and all persisted user data.
@@ -167,3 +167,14 @@ E. AsyncCloneRepository.java — restore the intended public async API
 - Then update only the stale lambda-parameter marker and fetch/read the complete test back.
 - Observe exact-head CI after that test-only correction; do not manually dispatch a workflow.
 - Only a CI run that reaches :app:compileDebugJavaWithJavac and Android instrumentation can verify this compile repair stage.
+
+
+14. RUN #1960 CURRENT OBSERVATION — 2026-12-04
+- Test-only contract alignment commit: 946a6496cd27b7dfb17f90bee8d90ae30aa8159d.
+- scripts/test_spaces_cards_ui_contract.py was changed by exactly one marker and fetched back; new blob 5aa35f9399b809b82407437ffcf250bdcb2dd531; the rest of the 24,980-byte baseline is byte-identical.
+- Automatic push Run #1960, ID 47303476052, exact head 946a6496cd27b7dfb17f90bee8d90ae30aa8159d:
+  https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47303476052
+- The formerly failing Step 70 "Test Spaces cards UI contract" is completed with conclusion SUCCESS. At latest observation, 125 steps have success, no failed steps exist, and Step 126 "Run Room Android instrumentation tests" is IN_PROGRESS.
+- Step 126 is the Gradle invocation that must be inspected for javac and actual Room/Android instrumentation outcomes. Its active step name alone does not prove that tests have started or passed; the compiler may still fail within this step.
+- Current Run #1960 is therefore IN_PROGRESS; javac, instrumentation counts, API 21/27 compatibility tests, release APK, APK audit and signing remain NOT_VERIFIED pending final result.
+- Feature branch exact head during this observation: 946a6496cd27b7dfb17f90bee8d90ae30aa8159d. main remains 891f34d6aef19843aa80f0b89826a1755345d958. PR #4 remains open, Draft, unmerged, mergeable=false.
