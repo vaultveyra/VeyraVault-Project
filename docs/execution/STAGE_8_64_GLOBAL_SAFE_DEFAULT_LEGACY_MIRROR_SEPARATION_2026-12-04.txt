@@ -73,7 +73,8 @@ All Clone/profile operations remain exact and clone-scoped. No real Clone record
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine remain untouched.
 
 6. EXECUTION STATE
-Stage 8.64 SPEC: CREATED_AND_READ_BACK before implementation — pending its initial commit/readback.
+Stage 8.64 SPEC: CREATED_AND_READ_BACK before implementation.
+Spec creation commit: 217c5a2a3da431f5679eabf0480d0d684d31d668; initial blob readback: c5e55833eeb42bb87757029dd95f4044b954bcdf.
 Stage 8.64 IMPLEMENTATION: NOT_STARTED.
 Starting code HEAD: 2607939c7370417146d208ee21ffb38a2db6fda9.
 Stage 8.63 remains implemented and read back; CI #1983 verifies its three prior corrections but exposes this separate Global Safe-Default mirror distinction.
