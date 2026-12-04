@@ -72,9 +72,9 @@ Source-contract tests: 3 of 3 implemented and fetched back:
 - scripts/test_spaces_per_clone_indicator_contract.py — pin glyph expectation verified.
 - scripts/test_stage_9_05_clone_notification_badge_audit.py — pin glyph expectation verified; collision/tag and no-fake-unread assertions retained.
 - scripts/test_spaces_cards_ui_contract.py — stale device-glyph expectation replaced with pin glyph; blob 4a96fe154c5911bc19bd9ac08b0599ec6bc3338d.
-CI verification: IN_PROGRESS on implementation HEAD 9d0ccf95c2277ea359107d053cf3b60124fb13d5 via run #1992, ID 47360863273. Step 70 Spaces cards UI contract: SUCCESS; step 113 Stage 9.05 read-only notification semantics: SUCCESS; steps 27, 39, 45–48: SUCCESS. Step 126 Room Android instrumentation: IN_PROGRESS; 125/138 steps completed and zero failures at last read. API 21/API 27/audits/APK steps remain pending.
-The prior run #1991 failure at step 70 was a stale assertion in test_spaces_cards_ui_contract.py and has been corrected; that failed run is not counted as successful validation.
-Current Stage 9.06 state: IN_PROGRESS — code and all three contracts implemented/read back; exact implementation CI still running.
+CI verification: VERIFIED via run #1992, ID 47360863273, on exact implementation HEAD 9d0ccf95c2277ea359107d053cf3b60124fb13d5. The current branch HEAD b99f70b2e78f2cfc6e8ddb253b6ffe9373786932 is a direct documentation-only child of that tested implementation HEAD; no code changed after the successful run.
+The earlier run #1991 failure at step 70 was caused by the stale assertion in scripts/test_spaces_cards_ui_contract.py. That fourth-file correction was committed and read back before CI #1992; the corrected run passed step 70. The failed historical run is not counted as successful validation.
+Current Stage 9.06 state: VERIFIED — implementation, all three source-contract tests, Android instrumentation, compatibility checks, source/dependency/APK audits and artifact upload passed.
 
 
 7. CI FAILURE FINDING AND CONTROLLED TEST-SCOPE AMENDMENT
@@ -86,3 +86,38 @@ The first Stage 9.06 implementation commit was tested by CI run #1991, ID 473604
 - This is a source-contract expectation mismatch, not an Android compilation/runtime failure. The other inspected Spaces/profile-related checks at steps 27 and 39 passed; no cause outside the stale marker assertion is inferred.
 - Controlled amendment: add scripts/test_spaces_cards_ui_contract.py as the fourth and final file permitted in this stage. Change only its profile-marker expectation from ic_vv_action_device to ic_vv_settings_location. Do not edit any additional production file or widen runtime behavior.
 - Before changing this fourth file, commit and fetch back this amended specification. Then rerun CI on the exact new HEAD and verify the previously failing contract as well as both Stage 9.06/9.05 marker checks.
+
+
+8. FINAL EXACT-IMPLEMENTATION-HEAD CI #1992 — VERIFIED
+Run: #1992, ID 47360863273.
+Exact implementation/test HEAD: 9d0ccf95c2277ea359107d053cf3b60124fb13d5.
+Current branch and PR HEAD at final readback: b99f70b2e78f2cfc6e8ddb253b6ffe9373786932, a direct child of the tested implementation HEAD. The only commit after the tested code HEAD updated this Stage 9.06 document; it did not alter source, tests, resources, workflow, Engine or APK inputs.
+Workflow result: completed SUCCESS; job ID 145137685866; all 139 of 139 steps completed; zero failed steps.
+Focused Stage 9.06/9.05 and Spaces contract results:
+- Step 70 Test Spaces cards UI contract: SUCCESS; log prints the compact card, clone marker placement and related UI assertions as PASS.
+- Step 113 Stage 9.05 read-only Clone notification badge semantics: SUCCESS; Python unittest reports 10 tests run, OK. Collision cases for package names, concatenated user/notification IDs and ignored tags remain intentionally documented/tested; no unread callback or counter integration is introduced.
+- scripts/test_spaces_per_clone_indicator_contract.py: PASS; log confirms per-Clone profile marker, physical corner placement, asynchronous snapshot and unread-count honesty.
+- The profile/runtime and cleanup checks at steps 27, 39, 45, 46, 47 and 48: SUCCESS.
+Android test/compatibility results:
+- Step 126 Room Android instrumentation: SUCCESS. Instrumentation XML contains 189 test cases, 0 failures, 0 errors, 0 skipped. The workflow log records 189 tests started/finished on Android 14.
+- Step 128 Android API 21 legacy smoke: SUCCESS; log records 3 tests started and finished on Android 5.0.2 (API 21).
+- Step 129 Android 8.1 / API 27 compatibility instrumentation: SUCCESS; log records 189 tests started and finished.
+Audit/build/release results:
+- Steps 130–131 source audit contract and source audit: SUCCESS. Audit report notes 345 binary blobs and 4 non-standard URLs (JitPack x2 and Telegram URLs) as informational findings; suspicious SDK hits 0 and forbidden remote log endpoints 0. Do not describe the audit as having no findings.
+- Step 132 Release runtime dependency provenance: SUCCESS.
+- Step 133 unsigned Release APK compilation: SUCCESS.
+- Step 134 APK packaging and binary audit: SUCCESS.
+- Step 135 upload unsigned APK and audit reports: SUCCESS.
+Artifacts from CI #1992:
+- Instrumentation report artifact ID 15855201671; ZIP size 249,866 bytes; local ZIP SHA-256 4d8e77efaf9650c3ad3722378357f795bb1e2a57836119e9d70bbb0eb6863865.
+- Parsed instrumentation XML: 189 cases, 0 failures/errors/skipped; file SHA-256 ae00bcc22aa3fe6370362b82a0482ff4da939ce924de22d2cbc6c00c6fef89f4.
+- Unsigned build artifact ID 15854083495; ZIP size 5,130,478 bytes; ZIP SHA-256 788fe46545daebb3218d93df7bc79074676e3e21e3c871572950a84cd72c29b8.
+- APK VeyraVault-release.apk: 6,041,216 bytes; SHA-256 1c78519efae0560fae112fe12bdf2995268f7dc98e7fd169ae175ec2284880fb. ZIP integrity verified; 926 entries; ABIs arm64-v8a and armeabi-v7a. No V1 signature metadata files were present; this workflow artifact is unsigned and must not be called signed/install-ready.
+- Source audit text artifact SHA-256 1577b6bc8d85b59d2f0bfbe319f9726eaedbc53676f5e78c8346f39c4f6d4395.
+Final Stage 9.06 outcome:
+- Per-Clone profile marker now uses the existing location-pin glyph only when that exact Clone has an explicit custom profile; it stays at physical bottom-right. The Space-number marker remains physical top-right.
+- The pin is a passive visual profile marker only; no GPS state, permission or location activation is inferred.
+- No unread counter was added, no NotificationListenerService/callback/permission was introduced, and no notification counters were connected to Spaces.
+- Exactly four files were changed for this stage: MainActivity.java and the three named Python source-contract tests. The stage specification itself is documentation.
+- Main and the pinned Engine/upstream remain untouched. No real Clone/account/session data, credentials, signing secrets or signing configuration were accessed or changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
