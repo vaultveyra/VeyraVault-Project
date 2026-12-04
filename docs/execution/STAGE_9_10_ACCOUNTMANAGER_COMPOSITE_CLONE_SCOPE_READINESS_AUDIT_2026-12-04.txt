@@ -193,3 +193,25 @@ ACCOUNT DATA: NONE READ OR CHANGED.
 PINNED ENGINE/UPSTREAM: UNCHANGED.
 MAIN: UNCHANGED.
 PR #4: OPEN + DRAFT + UNMERGED; base main.
+
+12. CURRENT CLONESTORE RETIREMENT-TOMBSTONE CLARIFICATION — EXACT PAIR ONLY
+
+Current VeyraVault feature-branch source at the audit HEAD:
+- app/src/main/java/com/veyravault/space/core/CloneStore.java (blob 81b21ceeea03c786cb38bc95af9a3fcab5a1f921).
+- CloneUserIdScopeInstrumentationTest.java (blob 05c25ae36d71a46a57d76c6a4ee46664aa213f3d).
+
+Verified current behavior:
+- reserveNextUserId(packageName) reads the strict retired-identity set and excludes retired IDs whose key starts with that exact packageName + identity separator. Its numeric candidate scan is still package-scoped.
+- finalizeCloneCleanup(packageName, userId) removes only the exact registry row and atomically writes the matching retired identity tombstone plus cleanup-journal stage in one SharedPreferences Editor commit.
+- commitReservedClone rejects the exact retired (packageName,userId) identity and rejects identities with a cleanup journal.
+- CloneUserIdScopeInstrumentationTest explicitly demonstrates that two different synthetic package names may both reserve numeric userId 0, while the next Clone for the same package obtains userId 1.
+
+Correct interpretation:
+- A Clone retired through the current tombstone protocol cannot be recreated with the exact same packageName#userId pair.
+- The tombstone is keyed by the composite exact Clone identity, not by numeric userId globally. It therefore does not prevent another package in the same Space from legitimately using that numeric userId.
+- It does not repair legacy accounts.conf buckets whose package ownership is unknown, and it does not prove that old pre-tombstone orphan buckets are absent. The read-only AccountManager ID inventory supplies numeric keys only; the current package-scoped allocator does not consume that inventory.
+- This precise CloneStore retirement protection must not be overstated as AccountManager account/session cleanup or composite persistent account isolation.
+
+This clarification supersedes only the stale assumption that all current same-package exact-pair deletion paths remain freely reusable. It does not change the Stage 8.76 legacy account ownership blocker, authorize AccountManager cleanup, or change any ID/Clone/Engine record.
+
+No source or test files changed for this clarification.
