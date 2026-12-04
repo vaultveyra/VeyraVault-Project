@@ -1,0 +1,95 @@
+VEYRAVAULT — STAGE 8.63: CI #1977 THREE INSTRUMENTATION FAILURE TRIAGE
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Starting HEAD: a078f9527d45bc6bad54921791082a9f93855c09
+Prior implementation/spec: Stage 8.62, including exact-head source-contract follow-ups through CI #1975.
+Triggering CI: run #1977, ID 47340810400, exact starting HEAD above.
+Job: Build and audit unsigned APK, job ID 145067908306.
+Instrumentation artifact: android-instrumentation-reports, artifact ID 15846030616.
+Artifact ZIP SHA-256 from Actions log: fa950ea1ca60a637a613662840984980404eda9b3045097e7f291b8c194bbff7.
+
+1. VERIFIED RESULT
+CI #1977 passed workflow steps 1–125, including Stage 9.01, Stage 9.02, Stage 9.03, Stage 9.04 and Stage 9.05 read-only badge semantics.
+Step 126 Run Room Android instrumentation tests failed.
+Step 127 report upload succeeded.
+The XML report contains 189 tests, 3 failures, 0 errors, 0 skipped; therefore 186 passed.
+Steps 128–135 (API 21, API 27, source audit, Release dependency audit, unsigned Release APK, package/audit/upload) were skipped.
+No APK, compatibility pass, or full CI success is claimed.
+
+The three failures and exact XML stack locations:
+A) AsyncCloneRepositoryInstrumentationTest.failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair
+   AsyncCloneRepositoryInstrumentationTest.java:1901
+   Assertion: expected nextFreeUserIdForPackage(packageName) == 0 after cleanup completion; actual value 1.
+B) ProfileLocationMigrationInstrumentationTest.globalLocationSaveAndClearPreserveLocaleAndTimezone
+   ProfileLocationMigrationInstrumentationTest.java:97
+   Assertion: expected Global localeTag "en-US"; actual null after ProfileStore.clearGlobalLocationOverrides().
+C) ProfileDocumentEditorLazyMaterializationInstrumentationTest.globalEditorBuildsCategoriesOnDemandAndEventuallyRendersAll105Fields
+   ProfileDocumentEditorLazyMaterializationInstrumentationTest.java:180
+   Assertion: expected all 16 fields in the expanded category; only 4 had been materialized when the assertion ran.
+
+2. ROOT-CAUSE DECISIONS AND REQUIRED CORRECTIONS
+
+A) Retired Clone identity is intentionally not reusable
+Evidence:
+- CloneStore.nextFreeUserIdForPackage() includes retired identities when computing used user IDs.
+- CloneStore.reserveNextUserId() also includes the retired identity tombstone before choosing a candidate.
+- CloneStoreSafetyInstrumentationTest.retiredIdentityBlocksOnlySamePackageAndUserIdFromReuse explicitly requires the exact package/user identity to remain unavailable and prevents resurrection after removal.
+- CloneStore.finalizeCloneCleanup() atomically removes the exact registry row while preserving its retired-identity tombstone and cleanup journal.
+Conclusion:
+The production tombstone/allocator behavior is intentional and is the safer existing contract. The failing assertion in the cleanup-retry test is inconsistent with that contract.
+Required change:
+- Change only the final assertion/message in failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair to expect next free user ID 1 for the synthetic package whose userId 0 was retired.
+- Explain in the assertion that successful cleanup releases the registry reservation but the exact retired package/user identity remains tombstoned to prevent stale identity resurrection.
+- Do NOT remove tombstones, reuse retired IDs, alter CloneStore, weaken reservation/cleanup guards, or clear any sibling identity.
+
+B) Legacy Global location cleanup must preserve locale and time zone
+Evidence:
+- ProfileStore.clearGlobalLocationOverrides() currently removes locationEnabled, latitude, longitude, localeTag, and timeZoneId.
+- Its prior API contract and ProfileLocationMigrationInstrumentationTest.globalLocationSaveAndClearPreserveLocaleAndTimezone require that a location-only clear preserve localeTag and timeZoneId.
+- AsyncCloneRepository.clearGlobalLocationOverrides() already performs the full typed 18-field SAFE_DEFAULT batch in one ProfileDocumentStore commit, and then delegates to the legacy location cleanup function.
+Required change:
+- In ProfileStore.clearGlobalLocationOverrides(), remove only the three actual legacy location keys: locationEnabled, latitude, longitude.
+- Preserve global localeTag and timeZoneId in the legacy ProfileStore JSON root, as well as all unrelated Global keys and all Clone profile entries.
+- Do not change the typed 18-field SAFE_DEFAULT batch, its one-revision atomicity, field-state behavior, or Clone override preservation in ProfileDocumentStore.
+- Do not change per-field clear semantics or any Clone cleanup path.
+
+C) Lazy category expansion test must wait for all category fields
+Evidence:
+- The explicit expand path in ProfileDocumentEditorLazyMaterializationInstrumentationTest waits only until the first canonical field key appears, then immediately asserts the entire category has materialized.
+- The existing search path in the same test already waits for target category card count to equal the registry category size.
+Required change:
+- Change only the awaitSnapshot predicate for the explicit expand path so it waits until the first target field is present AND countCardsForCategory(snapshot.fieldKeys, expandTarget.getValue()) equals expandTarget.getValue().size().
+- Keep the subsequent exact count, ordering and uniqueness assertions.
+- Do not change ProfileDocumentEditorActivity, production rendering, batch size, scheduling, viewport/prefetch behavior, or UI performance behavior.
+
+3. STRICT IMPLEMENTATION SCOPE — EXACTLY THREE FILES
+Production:
+- app/src/main/java/com/veyravault/space/core/ProfileStore.java
+Android tests:
+- app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java
+- app/src/androidTest/java/com/veyravault/space/ui/ProfileDocumentEditorLazyMaterializationInstrumentationTest.java
+
+No other source, workflow, scripts, manifest, dependencies, Room schema, Engine/pinned upstream, signing configuration, secrets, or unrelated test file may be changed.
+Do not modify main directly.
+Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+All changes must remain confined to the existing feature branch and be committed as normal fast-forward commits.
+No real Clone records, accounts, credentials, sessions, tokens, cookies, app-private data, media, or physical-device state may be inspected or mutated.
+
+4. ACCEPTANCE CRITERIA
+- This Stage 8.63 spec is committed to the feature branch and fetched back verbatim before implementation.
+- Exactly the three files listed above change.
+- ProfileStore.clearGlobalLocationOverrides() removes only locationEnabled, latitude and longitude and preserves localeTag, timeZoneId, unrelated Global values and all Clone values.
+- The cleanup retry instrumentation test asserts that a completed cleanup still leaves the exact retired package/user ID unavailable; no tombstone is deleted or bypassed.
+- The lazy editor test waits for every field in the expanded target category before asserting its count.
+- Existing typed Global 18-field SAFE_DEFAULT behavior remains atomic (+1 revision), and exact Clone overrides remain preserved.
+- Fetch all three modified source/test files back from GitHub and inspect the resulting code.
+- Trigger CI on the exact new HEAD. Report AndroidTest compile result, final test totals, all residual failures with stack lines, API 21/API 27 status, audit status and unsigned APK status separately.
+- A signed APK must never be implied by this unsigned workflow.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine remain untouched.
+
+5. EXECUTION STATE
+Stage 8.63 SPEC: prepared for commit; implementation NOT_STARTED.
+Starting code HEAD: a078f9527d45bc6bad54921791082a9f93855c09.
+Stage 8.62 implementation remains committed; this spec records only the three follow-up findings from CI #1977.
