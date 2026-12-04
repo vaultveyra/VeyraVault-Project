@@ -1,0 +1,81 @@
+VEYRAVAULT — STAGE 8.61 INSTRUMENTATION CLONE IDENTITY FIXTURES
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Observed HEAD before this spec: 3ec4332b0c8a2e57d2460a4b66ce00b06204c936
+Prior stage: 8.60 — synthetic binding lifecycle reset.
+Observed CI: Run #1962, ID 47333832096, failed at Android instrumentation step 126.
+
+1. VERIFIED RESULT
+The exact-head Run #1962 completed 188 Android instrumentation tests, with 0 skipped and 19 failures. Debug and AndroidTest APK compilation succeeded and instrumentation started. Step 127 uploaded report artifact 15841388665 (SHA-256 21aed4159d7070da2c24d3a73835758379319ba22d094de2213496f88bdf7143). Steps 128–135 were skipped because step 126 failed. No release APK, unsigned APK, signed APK, API-21/API-27 pass, or physical-device result is claimed.
+
+2. ROOT CAUSE CONFIRMED: SINGLE-CLONE FIXTURE REPLACES THE WHOLE REGISTRY
+Test-only file:
+app/src/androidTest/java/com/veyravault/space/core/TestCloneStoreFixtures.java
+
+Current seedClone(context, entry) delegates to seedClones(context, entry). seedClones intentionally serializes its entire argument list as the complete synthetic registry snapshot. Therefore consecutive seedClone calls replace earlier synthetic rows rather than adding/updating one exact composite identity. This directly explains the Run #1962 failures where tests seed multiple packageName#userId identities one at a time and then receive "Exact Clone registry identity is missing".
+
+Required fixture semantics:
+- Keep seedClones(context, entries...) as an explicit whole-snapshot replacement helper.
+- Change seedClone(context, entry) to append or replace only the exact packageName#userId row while preserving all unrelated rows already in the test registry.
+- If the exact identity already exists, update only that row; never create a duplicate.
+- Parse existing fixture JSON strictly. If it is malformed or contains duplicate/invalid identity rows, fail closed; do not silently discard existing rows or replace malformed data.
+- Keep this helper test-APK-only. Do not change CloneStore production APIs.
+
+3. MISSING EXACT-IDENTITY TEST FIXTURES
+The repository/provider now rejects operations for a Clone identity that is not registered. Several failing instrumentation tests still use arbitrary synthetic package/user pairs without seeding a corresponding Clone row.
+
+Add only the missing synthetic registry rows, before the tested profile operation, in:
+AsyncCloneRepositoryInstrumentationTest:
+- globalLocaleAndTimeZoneDefaultsAreFieldScopedAndPreserveCloneOverrides:
+  com.example.globaldefaults#7
+- invalidPersistedProfileValuesFallBackIndependently:
+  com.example.profile#7
+- repositoryPersistsAndResolvesTypedCloneAndGlobalDocumentsAsynchronously:
+  com.example.repoa#4 and com.example.repob#9
+- legacyUiRepositoryMethodsPersistTypedValuesAndResetMarkers:
+  com.example.ui-bridge#14
+- locationRuntimeResolverUsesTypedCloneAndGlobalValuesPerField:
+  com.example.typedlocation#7
+- invalidTypedFieldsFallThroughAtActualLocationRuntimeResolver:
+  com.example.invalidtypedlocation#11
+
+ProfileRuntimeApplierInstrumentationTest:
+- fullSnapshotPromotesOnlyFieldsWithSuccessfulRuntimeReadback:
+  context.getPackageName()#9187
+- strictResolverReadsCloneAndGlobalFieldsIndependently:
+  com.example.runtime#3
+- typedProviderRuntimeResolutionHonorsCloneSafeDefaultAndInheritGlobal:
+  com.veyravault.runtime.safe-default.fixture#9917
+
+For ProfileRuntimeApplierInstrumentationTest, seed only these exact synthetic rows needed by each test and remove only those same synthetic identities in finally/teardown. Do not clear the entire Clone registry, inspect account/session records, or touch any other Clone. Preserve existing profile-document and legacy-preference snapshot/restore behavior.
+
+4. STRICT CHANGE SCOPE
+Only these Android test files may change:
+- app/src/androidTest/java/com/veyravault/space/core/TestCloneStoreFixtures.java
+- app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java
+- app/src/androidTest/java/com/veyravault/space/core/ProfileRuntimeApplierInstrumentationTest.java
+
+No production Java/Kotlin source, Android manifest, dependencies, Room schema, Engine/pinned upstream code, signing configuration, secrets, workflow, branch protection, user Clone records, credentials, accounts, sessions, tokens, cookies, app-private data, media, or physical-device state may be changed.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+Do not modify the 14 other Run #1962 failure categories as part of this fixture-only stage.
+
+5. ACCEPTANCE CRITERIA
+- This spec is committed and fetched back before implementation.
+- Exactly the three listed Android test files change; no production files change.
+- seedClones replacement semantics stay unchanged.
+- seedClone preserves unrelated identities, updates an exact existing identity without duplicates, and fails closed on malformed/duplicate fixture data.
+- All nine missing Clone identities listed above are explicitly seeded in the corresponding tests.
+- ProfileRuntimeApplierInstrumentationTest removes only its own synthetic identities, retaining all other Clone registry rows.
+- Fetch all three modified files back from GitHub and inspect the resulting code.
+- Trigger CI on the exact new HEAD. Report Android/AndroidTest compilation outcome, final executed/passed/failed/skipped counts, and each remaining failure with its stack location.
+- Do not infer success from compilation alone. Any unrelated failures must receive separate root-cause analysis and a new bounded spec before implementation.
+
+6. EXECUTION STATE
+SPEC: CREATED_AND_READ_BACK before implementation.
+IMPLEMENTATION: NOT_STARTED.
+PRODUCTION SOURCE CHANGES: NONE.
+PINNED UPSTREAM CHANGES: NONE.
+MAIN CHANGES: NONE.
+PR #4: OPEN + DRAFT + UNMERGED; base main.
