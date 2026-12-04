@@ -1,0 +1,80 @@
+VEYRAVAULT — STAGE 8.59 RUNTIME STATUS INSTRUMENTATION BINDING FIX
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Observed implementation/test HEAD: 946a6496cd27b7dfb17f90bee8d90ae30aa8159d
+Observed CI: run #1960, ID 47303476052; step 126 failed at :app:compileDebugAndroidTestJavaWithJavac.
+Status: SPEC_RECORDED_BEFORE_IMPLEMENTATION.
+
+1. OBSERVED FAILURE
+The exact-head Android instrumentation compile fails in:
+app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java
+helper: recordReadbackStatus(String packageName, int userId), around line 2124.
+
+Current helper calls:
+ProfileRuntimeStatusStore.record(context, packageName, userId,
+    profileRevision, profileFingerprint, "com.veyravault.space:p0", statuses)
+
+The current production API signature, fetched at the same HEAD, is:
+record(Context, String, int, long, String, String, int, String,
+       Map<String, ProfileFieldRegistry.ApplyStatus>)
+
+Therefore javac reports two diagnostics from one stale test call:
+- actual and formal argument lists differ (7 supplied versus 9 required);
+- Map<String, ApplyStatus> is passed where the required int processId belongs.
+
+This is not evidence of an application runtime failure. The helper is also missing the active process-binding fixture required by the production API: record() rejects a status unless ProfileRuntimeBindingRegistry.matchesLatestForClone(processId, packageName, userId, processName, token) is true.
+
+2. SOURCE READBACK / ROOT CAUSE
+- ProfileRuntimeStatusStore.record requires a positive processId and a valid canonical UUID binding token.
+- It additionally requires a matching latest binding for the exact composite Clone identity.
+- ProfileRuntimeBindingRegistry.begin(processId, packageName, userId, processName, bindingToken) is the existing validated registration API.
+- ProfileRuntimeBindingRegistry.begin validates all fields and stores the binding in process-local memory.
+- The instrumentation helper currently supplies only the legacy process name and statuses map. It neither supplies processId/token nor registers a binding.
+- Instrumentation preferences are redirected by IsolatedPreferencesContext into test-only namespaces, and test Clone identities use synthetic package names. Preserve that isolation.
+
+3. PURPOSE
+Repair only the instrumentation test fixture so it accurately satisfies the existing runtime-status record contract. Do not weaken production validation, add compatibility overloads, or change any runtime behavior.
+
+4. STRICT SCOPE
+Only modify:
+app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java
+
+No production Java source, ProfileRuntimeStatusStore, ProfileRuntimeBindingRegistry, AsyncCloneRepository, CloneStore, Engine, pinned upstream Engine, manifest, dependencies, Room schema, user Clone records, profiles, credentials, accounts, sessions, tokens, cookies, app-private data, media or physical-device state may be modified.
+No real Clone or account/session data may be read or changed. Use synthetic test package names and the existing IsolatedPreferencesContext only.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+5. REQUIRED TEST-FIXTURE CORRECTION
+- Keep the existing process name string "com.veyravault.space:p0" unless the source review shows a clearly equivalent already-used test name.
+- Allocate a unique positive synthetic Worker PID for each call to recordReadbackStatus. A monotonic test-only AtomicInteger is preferred so separate Clone fixtures in the same instrumentation process do not replace one another's PID binding.
+- Generate a canonical UUID token using UUID.randomUUID().toString().
+- Register the exact synthetic identity first with ProfileRuntimeBindingRegistry.begin(processId, packageName, userId, processName, bindingToken), and assert registration succeeds.
+- Call ProfileRuntimeStatusStore.record with all nine parameters in the declared order: context, packageName, userId, strict profile revision, effective profile fingerprint, processName, processId, bindingToken, statuses.
+- Document in the helper that the PID/token are synthetic test fixtures stored only in the redirected instrumentation preferences; they are not claimed to be a real Worker PID or production binding.
+- Do not use a fixed PID shared by multiple Clone identities; begin() has one active binding per PID and would retire the prior PID's authority.
+- Do not bypass or weaken matchesLatestForClone, token validation, profile revision/fingerprint validation or any production status-store condition.
+- Do not change assertions or production cleanup semantics to make the test pass.
+
+6. ACCEPTANCE CRITERIA
+- The test helper registers a valid synthetic latest binding for each exact packageName + userId before recording readback metadata.
+- Every call supplies all nine parameters in the exact API order.
+- Unique PIDs prevent synthetic Clone fixtures from replacing one another's process binding.
+- The change is confined to the single test file; no production source or user data changes.
+- Fetch the changed file back from GitHub and inspect the helper and imports.
+- Run the exact feature-head CI. Step 126 must compile and execute Room Android instrumentation; report passed/failed/skipped counts from the run.
+- Inspect subsequent steps 127–135 separately: API 21, API 27, source audit, Release dependency provenance, unsigned Release APK compilation, APK audit and upload.
+- Do not claim APK, signing, emulator or physical-device success unless the corresponding step actually passes.
+- If CI reveals another compile error or a semantic assertion failure, stop and write a separate spec before any out-of-scope correction.
+
+7. EXECUTION / VALIDATION STATE
+SPEC: CREATED_AND_READ_BACK before implementation.
+IMPLEMENTATION: NOT_STARTED.
+ANDROID_TEST_JAVAC: BLOCKED by stale helper invocation and missing synthetic binding fixture.
+ROOM_INSTRUMENTATION: NOT_EXECUTED; javac failed first.
+API 21 / API 27: NOT_EXECUTED.
+RELEASE APK / APK AUDIT / SIGNING: NOT_EXECUTED.
+PRODUCTION SOURCE CHANGES: NONE.
+PINNED UPSTREAM CHANGES: NONE.
+MAIN CHANGES: NONE.
+PR #4: MUST remain OPEN + DRAFT + UNMERGED.
