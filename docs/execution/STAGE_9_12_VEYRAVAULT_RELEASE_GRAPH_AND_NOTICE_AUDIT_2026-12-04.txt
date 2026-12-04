@@ -1,0 +1,78 @@
+VEYRAVAULT — STAGE 9.12 RELEASE DEPENDENCY GRAPH AND NOTICE RETENTION PREFLIGHT
+Date: 2026-12-04
+Status: SPEC_READY — WORKFLOW-ONLY READ-ONLY GRAPH AUDIT
+Project branch: feat/veyra-vault-product-foundation
+PR #4: OPEN + DRAFT + UNMERGED; base main
+Pinned Engine commit: 89b59836c66f173756a4ae258cf379a957649820
+Prior Stage 9.11 evidence: docs/execution/STAGE_9_11_CONTROLLED_ENGINE_LICENSE_AND_BASELINE_BUILD_PREFLIGHT_2026-12-04.txt
+
+1. PURPOSE
+Obtain the exact resolved VeyraVault Release dependency graph from the same temporary workspace preparation path used by the project, rather than approximating it from the standalone NewBlackbox app or from declarations alone. Record requested and selected versions, conflict resolution, direct/transitive dependency relationships and whether dependency metadata exposes license/notice information. Inspect packaging configuration for notice retention. This stage is a dependency and distribution-compliance audit, not a release build.
+
+2. SOURCE BASELINE AND EVIDENCE
+- Project scripts/prepare_workspace.py is the only supported preparation path for this audit.
+- Script blob previously read back: 432e6428bd96719e00321dcd82033b336d66d52a.
+- It pins the Engine commit to 89b59836c66f173756a4ae258cf379a957649820 and requires the origin URL ALEX5402/NewBlackbox.git for a clean, immutable, read-only source checkout.
+- It copies the Engine into ROOT/build_workspace, applies the project's existing audit/hardening transformations only inside that temporary workspace, disables Engine remote log upload in that workspace, replaces the standalone Engine app module with the VeyraVault app tree, and generates the Release/Debug Gradle configuration.
+- It sets NDK_VERSION=27.0.12077973 in this particular VeyraVault prepare script. This differs from the Stage 9.11 standalone Engine baseline NDK 29.0.13846066. The Stage 9.12 task is dependency graph resolution only and must not invoke Native compilation or infer an NDK compile result.
+- The script has a separate --post-build path which deletes/recreates output_artifacts, copies APKs and invokes an APK audit. This path is explicitly PROHIBITED in Stage 9.12; do not pass --post-build.
+- The script's ordinary preparation path may read the pinned Engine source over Git and mutate only its ephemeral build_workspace. No GitHub source file is modified by executing it.
+
+3. AUTHORIZED SCOPE
+- Add one isolated workflow file under .github/workflows/ in this VeyraVault feature branch only.
+- Workflow trigger must be a push scoped to exactly feat/veyra-vault-product-foundation and path-filtered to the new workflow file, so documentation or source commits do not automatically trigger this audit.
+- Permissions: contents: read only.
+- Install/configure JDK 21 and point ANDROID_HOME / ANDROID_SDK_ROOT at the runner's installed Android SDK.
+- Execute python3 scripts/prepare_workspace.py in the checked-out project branch. Do not execute --post-build.
+- Verify the temporary workspace Engine origin/HEAD against the immutable pinned commit and record project source HEAD, script blob, Engine HEAD and generated app Gradle file.
+- Execute only:
+  - ./gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath
+  - ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency com.google.android.material:material
+  - ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.appcompat:appcompat
+- Record selected versions, requested-versus-selected conflict paths, direct/transitive dependency relationships and any unresolved dependency metadata.
+- Inspect generated app Gradle packaging exclusions for META-INF/LICENSE and META-INF/NOTICE; record them as evidence only.
+- Check git diff --exit-code and git status --porcelain --untracked-files=no in the checked-out VeyraVault source after preparation and graph resolution; only the ephemeral build_workspace may be generated or changed.
+- Workflow logs are the only output. No artifacts or reports are uploaded.
+
+4. OUT OF SCOPE / NOT AUTHORIZED
+- No Engine source, test, AIDL, manifest, build.gradle, dependency catalog, or app source edits.
+- No VeyraVault app source, test, manifest, Gradle declaration, dependency pointer, packaging rule, or settings changes.
+- No release assemble, debug assemble, APK/AAR/JAR production, native compilation, unit/instrumentation/device/emulator tests.
+- No --post-build, no output_artifacts creation/deletion, no APK auditing or APK copy.
+- No signing, keystore, credential, token, cookie, secret, Telegram or remote log upload.
+- No artifact upload, package publication, deployment, release creation, external distribution or private data access.
+- Do not modify VeyraVault main, NewBlackbox main, or ALEX5402/NewBlackbox upstream.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Do not merge, close, mark ready, retarget, rebase or force-push.
+- The Engine source checkout in build_workspace is read-only upstream input; any existing scripted hardening edits are limited to that disposable workspace and are not committed or pushed.
+- Do not use any output from this stage as proof of successful compilation or permission to redistribute product artifacts.
+
+5. SAFETY REVIEW OF PREPARATION SCRIPT
+- ROOT is derived from scripts/..; WORKSPACE is ROOT/build_workspace.
+- Ordinary preparation may delete only ROOT/build_workspace before recreating that temporary tree; ensure it exists only in the GitHub-hosted ephemeral runner.
+- Do not call post_build(), because it deletes and writes ROOT/output_artifacts.
+- The ordinary preparation path applies static audit/hardening transformations and replaces only the copied Engine app tree with ROOT/app inside build_workspace.
+- It explicitly disables upstream remote crash/log upload in the copied Engine workspace before Gradle work.
+- The workflow must not inject secrets or enable any external log sender.
+- If the script's expected immutable source layout or verification gate fails, stop and preserve the error; do not patch the script or Engine to force the audit to pass.
+
+6. ACCEPTANCE CRITERIA
+A. Workflow file is committed and read back before execution.
+B. Workflow runs only from the dedicated VeyraVault feature branch and has contents:read permission.
+C. Engine HEAD in build_workspace equals 89b59836c66f173756a4ae258cf379a957649820 and its origin matches the pinned expected URL.
+D. The generated workspace app/build.gradle identifies applicationId com.veyravault.space and has Release project dependency on :Bcore.
+E. releaseRuntimeClasspath resolves successfully and full dependency graph is captured in Actions logs.
+F. Material/AppCompat dependencyInsight reports exact selected versions and all requested-versus-selected conflict paths.
+G. Generated packaging exclusions for META-INF/LICENSE and META-INF/NOTICE are captured without being modified.
+H. Checked-out source tree remains clean; only ignored/ephemeral build_workspace files are created.
+I. No APK, AAR, JAR, signing, upload, publish, tests or post-build task is executed.
+J. PR #4 invariants remain unchanged.
+
+7. REPORTING AND DECISION
+- Mark each criterion NOT_STARTED / IN_PROGRESS / VERIFIED / BLOCKED only with exact evidence.
+- A successful Gradle dependency report is not a compile, test, runtime or legal clearance result.
+- A resolved Maven graph does not prove binary provenance for bundled local assets (empty.jar, junit.jar, libdobby.a or xDL source files).
+- If successful, use the graph to define a later Stage 9.13 artifact-license/NOTICE inventory. Do not improvise or alter the generated packaging exclusions in this stage.
+- Product redistribution remains BLOCKED until binary provenance, licenses and final notice delivery are closed.
+
+8. EXIT STATUS
+At specification time: workflow not implemented; no Stage 9.12 workflow run exists; no source or build changes authorized. PR #4 remains OPEN + DRAFT + UNMERGED.
