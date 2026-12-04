@@ -19,12 +19,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class AsyncCloneRepositoryInstrumentationTest {
+    private static final AtomicInteger NEXT_SYNTHETIC_WORKER_PID = new AtomicInteger(1_000_000);
+
     private Context context;
     private Context rawContext;
     private SharedPreferences preferences;
@@ -2121,11 +2124,21 @@ public class AsyncCloneRepositoryInstrumentationTest {
                 new java.util.LinkedHashMap<>();
         statuses.put("localeTag", ProfileFieldRegistry.ApplyStatus.NOT_TESTED);
         statuses.put("timeZoneId", ProfileFieldRegistry.ApplyStatus.NOT_TESTED);
+
+        // These synthetic PID/token values exist only in the redirected instrumentation fixture;
+        // they do not represent a real Worker PID or a production target-Application binding.
+        final String processName = "com.veyravault.space:p0";
+        final int processId = NEXT_SYNTHETIC_WORKER_PID.getAndIncrement();
+        final String processBindingToken = java.util.UUID.randomUUID().toString();
+        assertTrue("Synthetic latest Worker binding must be registered",
+                ProfileRuntimeBindingRegistry.begin(
+                        processId, packageName, userId, processName, processBindingToken));
+
         assertTrue(ProfileRuntimeStatusStore.record(
                 context, packageName, userId,
                 ProfileDocumentStore.readRevisionStrict(context),
                 ProfileRuntimeFingerprint.compute(effective),
-                "com.veyravault.space:p0", statuses));
+                processName, processId, processBindingToken, statuses));
     }
 
     private static final class IsolatedPreferencesContext extends ContextWrapper {
