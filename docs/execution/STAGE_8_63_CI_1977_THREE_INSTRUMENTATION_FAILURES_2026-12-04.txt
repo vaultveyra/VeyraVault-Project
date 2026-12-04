@@ -90,7 +90,14 @@ No real Clone records, accounts, credentials, sessions, tokens, cookies, app-pri
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine remain untouched.
 
 5. EXECUTION STATE
-Stage 8.63 SPEC: CREATED_AND_READ_BACK before implementation; implementation NOT_STARTED.
-Spec commit: de6e32e603e0035fede91ffd7fb1d207786d0ea5.
+Stage 8.63 SPEC: CREATED_AND_READ_BACK before implementation.
+Stage 8.63 IMPLEMENTATION: IMPLEMENTED_AND_READ_BACK for all three permitted files.
+- ProfileStore.java commit: 55fbbff2aa42f28572c2e004a5d2569dcd088302; blob readback 6e43b8f33bcaca15caff8448bdb2bd84cd018f33.
+- AsyncCloneRepositoryInstrumentationTest.java commit: 91b2352fc875624b9280a9fce5faff357646f214; blob readback 1affdf5e3ca487f56cadedba6b73119f322dd7b2.
+- ProfileDocumentEditorLazyMaterializationInstrumentationTest.java commit: c20261ce99265f2ea9f62eb37bf5db231df7f3ff; blob readback d2b945983ac1509b31d1f2753c302536b03a8cfe.
+Spec creation commit: de6e32e603e0035fede91ffd7fb1d207786d0ea5; readback/status commit: c0326498978c485f9f97d27f598f0beafbd1df50.
+Code HEAD before this status update: c20261ce99265f2ea9f62eb37bf5db231df7f3ff.
+Exact compare from starting HEAD lists only the three permitted implementation/test files plus this Stage 8.63 spec.
+CI verification: NOT_STARTED for the final post-spec HEAD.
 Starting code HEAD: a078f9527d45bc6bad54921791082a9f93855c09.
 Stage 8.62 implementation remains committed; this spec records only the three follow-up findings from CI #1977.
