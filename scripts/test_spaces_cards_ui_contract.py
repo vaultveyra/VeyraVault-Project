@@ -101,7 +101,7 @@ for marker in (
 assert "Gravity.TOP | Gravity.RIGHT" in clone_cell
 assert "Gravity.BOTTOM | Gravity.RIGHT" in clone_cell
 assert "if (hasCustomProfile)" in clone_cell
-assert "profileBadge.setImageResource(R.drawable.ic_vv_action_device);" in clone_cell
+assert "profileBadge.setImageResource(R.drawable.ic_vv_settings_location);" in clone_cell
 assert "Exact per-Clone unread-message counts are not exposed by the current Engine contract." in clone_cell
 assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_cell
 assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
