@@ -6,7 +6,7 @@ PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
 Baseline feature HEAD before this spec: d7dfd3deee29a89392fd20f3c0177cc16a868663
 Compile-repair spec reconciliation commit immediately before this spec: 876508a22521458d5073581b60d1f2fc74e09cba
 
-STATUS: SPEC_RECORDED — TEST-CONTRACT IMPLEMENTATION NOT STARTED
+STATUS: IMPLEMENTED — FULL_FILE_READBACK_PASS — EXACT_HEAD_STEP_70_PASS — WORKFLOW_IN_PROGRESS
 
 1. PURPOSE
 Align one stale source-marker assertion in the Spaces cards contract test with the already-implemented non-shadowing lambda parameter in MainActivity. The production rename was required to fix a Java compiler error where a lambda parameter named "dialog" conflicted with the enclosing local AlertDialog variable. This stage changes only the test's spelling expectation; it must not change production code or destructive-action behavior.
@@ -94,3 +94,14 @@ Revert only the changed test marker in a new reviewed feature-branch commit if t
 - Run #1959 failure and stale test marker are source/log verified.
 - Spec must be committed and fetched back before implementation.
 - Test edit, post-edit readback, test execution on CI, javac, Android instrumentation, APK build/audit, signing and physical-device validation are NOT STARTED for this stage.
+
+
+11. IMPLEMENTATION AND CI RECORD — 2026-12-04
+- Test-only implementation commit: 946a6496cd27b7dfb17f90bee8d90ae30aa8159d.
+- Old test blob: f7b34681751c3cb2c0f276e2ba88e0199620d0bd.
+- New test blob: 5aa35f9399b809b82407437ffcf250bdcb2dd531.
+- Exactly one assertion marker changed from the old lambda spelling to ignoredDialog; the complete post-write file equals the expected one-line replacement byte-for-byte, with a +7-byte delta and no other line changes.
+- MainActivity.java was not modified by this test-only stage and remains blob f8443c86f4609b6fcbc2369776a709775508b1e4.
+- Exact-head Run #1960 (ID 47303476052) records Step 70 "Test Spaces cards UI contract" as SUCCESS. The workflow has continued to Step 126 "Run Room Android instrumentation tests".
+- The overall run is still in progress at the time of this record. No assertion is made yet about javac, Android instrumentation results, APK build/audit or signing.
+- PR #4 remains open + Draft + unmerged and main remains unchanged.
