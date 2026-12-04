@@ -133,3 +133,9 @@ if (processId <= 0 || !ProfileRuntimeBindingRegistry.isValidBindingToken(process
 and separately requires a later call to ProfileRuntimeBindingRegistry.matchesLatestForClone(...).
 The implementation currently combines those two checks in one if expression. Split them into two consecutive fail-closed guards. The first rejects missing/invalid PID/token; the second rejects any PID/package/user/process/token tuple that is not the latest authorized binding. Both return the same persisted-but-not-current Snapshot(true,false,...) with no statuses. Do not remove, reorder after persistence, or weaken either guard. Do not edit the contract script.
 Follow-up implementation scope: only ProfileRuntimeStatusStore.java plus this execution spec. Fetch and inspect both, then rerun exact-head CI.
+
+11. CI #1975 STAGE 9.02 FOLLOW-UP — EXACT LATEST-BINDING CALL FORM
+CI run #1975 (ID 47340587843) passed Stage 9.01, and reached the Stage 9.02 process-instance-bound Runtime readback contract. The first PID/token guard now passes. The next assertion requires the exact source token:
+ProfileRuntimeBindingRegistry.matchesLatestForClone(processId, packageName, userId,
+Keep the second, independent latest-binding guard, but format the method invocation so that the package/user arguments begin on the same line as the method name. This is formatting only; preserve processName and processBindingToken arguments and the false/current-empty Snapshot rejection behavior. No logic change, no test script change.
+Follow-up implementation scope remains only ProfileRuntimeStatusStore.java plus this execution spec.
