@@ -326,7 +326,8 @@ public class PendingReservationsActivity extends BaseActivity {
             decor.setLayoutDirection(fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         }
 
-        TextView title = dialog.findViewById(android.R.id.alertTitle);
+        int alertTitleId = getResources().getIdentifier("alertTitle", "id", "android");
+        TextView title = alertTitleId == 0 ? null : dialog.findViewById(alertTitleId);
         if (title != null) title.setTextColor(UiPalette.textPrimary(this));
         TextView message = dialog.findViewById(android.R.id.message);
         if (message != null) message.setTextColor(UiPalette.textSecondary(this));
