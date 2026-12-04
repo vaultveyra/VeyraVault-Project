@@ -1,0 +1,139 @@
+VEYRAVAULT — STAGE 9.13 RELEASE LICENSE / NOTICE AND LOCAL BINARY AUDIT
+Date: 2026-12-04
+Status: SPECIFICATION COMMITTED; IMPLEMENTATION NOT STARTED
+Audit branch: veyra/stage-9-13-license-notice-audit
+Source baseline: vaultveyra/VeyraVault-Project feat/veyra-vault-product-foundation @ 9733e8f6cda41c3e7dce29e6714d401584ea5d33
+Pinned Engine baseline: 89b59836c66f173756a4ae258cf379a957649820
+
+1. PURPOSE
+Complete a deterministic, read-only inventory of every third-party module artifact selected by the actual VeyraVault Release runtime graph, and inspect local Bcore assets/native inputs that are included in or contribute to the VeyraVault Release path. Establish what license/NOTICE evidence is actually present in source, Maven metadata, cached archives and the already-built unsigned APK. Do not modify the product package or claim redistribution clearance.
+
+2. GOVERNANCE AND REPOSITORY SAFETY
+- The source baseline for this stage is the exact Feature branch commit above. The audit branch is a temporary validation branch created from that commit; it is not main and is not the Engine upstream repository.
+- Do not modify VeyraVault main. PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Do not merge, close, mark ready, retarget, rebase or force-push PR #4.
+- Do not modify, push to, or otherwise mutate ALEX5402/NewBlackbox upstream. Use only a disposable workspace cloned at the pinned Engine SHA.
+- Do not change any Android application source, Engine source, test source, AIDL, manifest, Gradle/dependency declarations, app identifiers, runtime behavior, accounts, sessions, Clone data, profiles, native code, package exclusions, or signing configuration.
+- The only permitted repository additions in this stage are this authoritative specification, one read-only audit helper if necessary, and one isolated GitHub Actions workflow implementing this exact specification.
+- The audit may download/resolve dependency metadata and artifact bytes into the ephemeral CI cache/workspace. It must not publish, upload, mirror, commit, or distribute those downloaded artifacts.
+- The audit workflow must run only on the dedicated audit branch and only when its own workflow file changes. It must have read-only repository permissions.
+- Any unknown, conflicting, missing or incomplete license/provenance evidence remains UNRESOLVED. Never infer a license from a filename, a root-level license, a version-like string, a source candidate or a matching upstream project alone.
+
+3. STRICTLY READ-ONLY EXECUTION BOUNDARY
+Allowed:
+- Run prepare_workspace.py in a disposable runner workspace to reproduce the generated VeyraVault app + pinned Engine source tree. The disposable build_workspace may be modified by that preparation process.
+- Resolve the generated :app:releaseRuntimeClasspath dependency graph and fetch exact selected module artifact bytes/POM metadata for inspection, without compiling or packaging the app or Engine.
+- Read file names, archive entry names, Maven coordinates, declared license metadata, source-control metadata, bounded license/NOTICE text metadata, byte lengths and SHA-256 hashes.
+- Read/hash existing local Bcore binary assets, static archives, native source/header files and the root Engine LICENSE.
+- Inspect the already-produced unsigned APK from Run 47392652130 only if its recorded evidence is needed; do not rebuild or regenerate an APK.
+- Print a bounded summary to the Actions log; do not create a repository report artifact.
+
+Forbidden:
+- assembleDebug, assembleRelease, bundle tasks, externalNativeBuild, ndk-build, CMake build, javac/kotlinc compilation, connected tests, unit tests, emulator jobs, --post-build, audit_apk.py against a newly built package, signing, keystore access, artifact upload/download from this audit workflow, Release/publish/deploy, Telegram, webhook or remote log delivery.
+- No Gradle task may depend on compile, package, assemble, bundle or native compilation tasks. The workflow must prove these task names are not invoked in its own command list.
+- Do not alter META-INF/LICENSE or META-INF/NOTICE packaging exclusions, create an improvised license bundle, add/remove third-party code or make any source/build configuration correction in this stage.
+- Do not print full class files, arbitrary binary payload, credentials, private/session/account data, environment dumps or entire license texts. For license text files, report exact path, size and SHA-256; bounded names/metadata are sufficient.
+
+4. BASELINE — VERIFIED ACTUAL VEYRAVAULT RELEASE GRAPH
+Stage 9.12 Run 47392652224 resolved the generated VeyraVault Release runtime graph using Gradle 8.14.5 and the pinned Engine SHA above. The selected direct/application and Bcore runtime modules include:
+- androidx.appcompat:appcompat:1.6.1
+- com.google.android.material:material:1.9.0
+- androidx.recyclerview:recyclerview:1.3.1
+- androidx.cardview:cardview:1.0.0
+- org.osmdroid:osmdroid-android:6.1.14
+- com.moandjiezana.toml:toml4j:0.7.2
+- com.google.code.gson:gson:2.8.1
+- com.github.tiann:FreeReflection:3.2.2
+- project :Bcore and project :black-reflection
+The complete selected ModuleComponentIdentifier set must be enumerated dynamically from the resolved generated Release runtime configuration. The list above is a baseline/check, not permission to omit any transitive selected module discovered at execution time.
+Known conflict resolution to preserve:
+- Material: Bcore requests 1.3.0; generated VeyraVault app selects 1.9.0.
+- AppCompat: Bcore requests 1.2.0, Material 1.9.0 requests 1.5.0, and the generated VeyraVault app selects 1.6.1.
+Do not substitute the standalone NewBlackbox app graph for the generated VeyraVault Release graph.
+
+5. THIRD-PARTY MODULE ARTIFACT AUDIT
+For every selected external module in releaseRuntimeClasspath:
+- Record exact group, module, selected version, artifact filename/extension, byte length and SHA-256.
+- Inspect archive member names only; list every embedded LICENSE, LICENCE, NOTICE, COPYING, COPYRIGHT, AUTHORS or equivalent path. For each matching text entry, record size and SHA-256 without printing full text.
+- Inspect embedded pom.properties, MANIFEST.MF and applicable AAR metadata for coordinates/version. Record whether embedded metadata agrees with the resolved selected coordinate.
+- Locate the exact cached Maven POM for the selected coordinate; record POM SHA-256, license name/URL/distribution values, SCM URL/connection/tag and parent coordinates. When a parent POM is present in the local cache, inspect and record its license/SCM declarations separately; do not silently attribute the parent's license to a child artifact.
+- If the exact POM, parent POM, artifact file or archive metadata cannot be found, mark that evidence MISSING/UNRESOLVED. Do not guess or silently skip a module.
+- Distinguish declared POM licensing from an embedded license/NOTICE file and from source repository license evidence. These are separate fields.
+- Include project dependencies separately from external Maven modules. Do not force project artifact build tasks just to obtain a JAR/AAR. For :Bcore and :black-reflection, inventory source path, source license/header markers and the Engine root LICENSE evidence.
+
+6. LOCAL BCORE ASSET / NATIVE SOURCE AUDIT
+Read-only inspect these exact pinned Engine paths when present:
+- Bcore/src/main/assets/empty.jar
+- Bcore/src/main/assets/junit.jar
+- Bcore/src/main/cpp/Dobby/arm64-v8a/libdobby.a
+- Bcore/src/main/cpp/Dobby/armeabi-v7a/libdobby.a
+- Bcore/src/main/cpp/Dobby/dobby.h
+- Bcore/src/main/cpp/xdl/xdl.c
+- Bcore/src/main/cpp/xdl/xdl_iterate.c
+- Bcore/src/main/cpp/xdl/xdl_linker.c
+- Bcore/src/main/cpp/xdl/xdl_lzma.c
+- Bcore/src/main/cpp/xdl/xdl_util.c
+- Corresponding xDL headers under Bcore/src/main/cpp/xdl/ plus Bcore/src/main/cpp/xdl.h.
+- Bcore/src/main/cpp/Android.mk, Bcore/src/main/java/top/niunaijun/blackbox/core/system/JarConfig.java and JarManager.java where present.
+For each file record exact path, byte length and SHA-256. For JAR/static archive containers, report safe archive member names and embedded license/NOTICE paths; do not dump class/object payloads. For source/header text, inventory first-line/header SPDX/copyright/license markers and exact neighboring LICENSE/NOTICE/COPYING files. Record source-to-build usage where established by Android.mk/JarConfig/JarManager.
+Do not infer the contents' original upstream identity or ownership from the filename, source comment, version string or probable upstream project.
+
+7. EXISTING UNSIGNED RELEASE APK — ALREADY-BUILT BASELINE EVIDENCE
+The normal VeyraVault Build/Audit Run 47392652130 completed successfully before this stage. Its unsigned artifact was read-only inspected outside this workflow:
+- Artifact: VeyraVault-unsigned-build, Artifact ID 15872532666.
+- APK: VeyraVault-release.apk, 6,041,216 bytes.
+- APK SHA-256: 1c78519efae0560fae112fe12bdf2995268f7dc98e7fd169ae175ec2284880fb.
+- Archive scan found zero LICENSE, LICENCE, NOTICE or COPYING entries anywhere in the APK.
+- The three META-INF entries observed were app-metadata.properties and two Kotlin Coroutine service-provider files; none is a license/NOTICE.
+- Four native .so files were present: arm64-v8a and armeabi-v7a variants of libblackbox.so and libveyra_neon_probe.so. ELF audit recorded Android API 21 for all four.
+This is evidence about that exact unsigned APK only. It does not prove that signed output or any future package is identical. Stage 9.13 must not rebuild the APK. Final distribution notice retention therefore remains BLOCKED unless a later separately specified and validated packaging/distribution correction is approved.
+
+8. PREVIOUS FULL CI CONTEXT — RUN 47392652130
+- Main Build/Audit job: SUCCESS; signing job: SKIPPED (push to Feature branch).
+- API 34 emulator Room/application instrumentation: 189 tests, 0 failures, 0 errors, 0 skipped in the uploaded XML report.
+- Android API 21 legacy compatibility instrumentation: 3 tests finished; Gradle BUILD SUCCESSFUL. Emulator startup emitted transient ADB-not-found polling messages before the tests ran.
+- Android API 27 / Android 8.1 instrumentation: 189 tests finished; Gradle BUILD SUCCESSFUL. Progress output showed 0 skipped and 0 failed before final completion.
+- Source audit passed and reported zero forbidden remote-log endpoints.
+- Unsigned Release APK compilation and Stage-2 package audit succeeded; upload was unsigned only. No signing is claimed.
+- This CI run validates the code at its recorded commit; it does not resolve AccountManager composite-user scope or product redistribution licensing.
+The uploaded test report bundle is not part of this stage's deliverables and must not be re-uploaded.
+
+9. REPORT FORMAT / CLASSIFICATION
+For each module/local component, report these evidence columns:
+- Component/path and resolved version or source revision
+- Artifact format, byte length and SHA-256
+- Embedded license/NOTICE entries and hashes
+- POM or source-declared license and source URL/SCM where present
+- Evidence confidence: VERIFIED / PARTIAL / UNRESOLVED
+- Redistribution finding: CLEAR EVIDENCE FOUND / REVIEW REQUIRED / BLOCKED / NOT ASSESSED
+A technically complete audit may finish with exit status 0 while reporting unresolved legal/provenance blockers. Do not label the product or the artifact cleared for redistribution. Do not give legal advice; surface the exact evidence and unresolved questions.
+
+10. ACCEPTANCE CRITERIA
+A. Audit runs on the dedicated Stage 9.13 branch and checks out exact pinned Engine commit in a disposable workspace.
+B. Actual generated VeyraVault Release runtime graph is resolved and every selected external module is enumerated; no standalone app graph substitution.
+C. Every selected external module artifact receives a file hash, archive entry scan, exact POM license/SCM read and explicit missing-data status.
+D. Local Bcore JAR/static/native assets and xDL/Dobby files receive path/size/hash and bounded license/provenance inspection.
+E. The root Engine LICENSE is recorded separately from all third-party component evidence.
+F. APK baseline evidence above is preserved as an observation only; no APK build or packaging change occurs.
+G. No compilation, testing, native build, --post-build, signing, artifact upload, release, deploy, publish, Telegram or remote log action occurs in Stage 9.13.
+H. VeyraVault checked-out source remains unchanged by the audit; temporary workspace mutations are contained and disposable.
+I. Workflow output clearly separates AUDIT_COMPLETENESS from REDISTRIBUTION_CLEARANCE and leaves unresolved items open.
+J. Specification is committed and read back before the audit helper/workflow is implemented.
+
+11. TRACKING BEFORE IMPLEMENTATION
+- Stage 9.12 exact Release runtime dependency graph: VERIFIED (Run 47392652224).
+- Existing unsigned APK native/API audit: VERIFIED for APK SHA above.
+- Existing unsigned APK LICENSE/NOTICE/COPYING entry scan: VERIFIED; zero entries found.
+- API 34 instrumentation report: VERIFIED, 189 tests, 0 failed/errors/skipped.
+- API 21 and API 27 instrumentation execution: VERIFIED by workflow logs; API21 3 tests, API27 189 tests.
+- Stage 9.13 specification: IN PROGRESS until branch commit and exact read-back.
+- Stage 9.13 resolver/license metadata and local binary audit: NOT STARTED.
+- Final package license/NOTICE delivery: BLOCKED.
+- empty.jar provenance/license: BLOCKED.
+- junit.jar exact identity/version/license scope: PARTIAL / BLOCKED.
+- Dobby reproducible archive build provenance and package notice: PARTIAL / BLOCKED.
+- xDL exact local source ancestry and retained attribution: BLOCKED.
+- Product redistribution readiness: BLOCKED.
+- AccountManager composite-scope runtime implementation: remains separately NOT AUTHORIZED / BLOCKED; this audit must not implement it.
+
+12. EXIT DECISION
+Stage 9.13 can be technically VERIFIED only when all required metadata/artifact/local-file observations are captured and each missing field is explicitly reported. Product redistribution clearance is a separate outcome and remains BLOCKED while any required license, attribution, provenance or NOTICE delivery item is unresolved. A successful audit workflow is not a legal clearance or release authorization.
