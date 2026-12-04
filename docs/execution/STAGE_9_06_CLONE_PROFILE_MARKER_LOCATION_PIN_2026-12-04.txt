@@ -1,0 +1,71 @@
+VEYRAVAULT — STAGE 9.06: USE A LOCATION-PIN GLYPH FOR THE PER-CLONE PROFILE MARKER
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Starting HEAD: a1747d6649fa542bd53fb213d58c31936ce0b453
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+Latest CI baseline: run #1989, ID 47356863509, exact prior HEAD 7d056637da0dc7ee9a11ecbca0fddb56cdff87ee, all 139 steps successful.
+
+SPEC STATUS: CREATED. Implementation MUST NOT begin until this exact file has been fetched back from GitHub and its content verified.
+
+1. VERIFIED CURRENT IMPLEMENTATION
+- MainActivity.buildCloneCell() derives cloneIdentity and only creates the profile marker when cloneProfileConfiguredIdentities.contains(cloneIdentity) is true.
+- The marker is currently bottom-right (Gravity.BOTTOM | Gravity.RIGHT).
+- The existing Space-number badge is top-right (Gravity.TOP | Gravity.RIGHT).
+- The current profile marker uses R.drawable.ic_vv_action_device.
+- The repository already contains app/src/main/res/drawable/ic_vv_settings_location.xml. Its vector path is a map/location pin. No new drawable asset is required.
+- The current UI does not create an unread count or fake zero: MainActivity explicitly says exact per-Clone unread-message counts are not exposed and must not be substituted with Android notification counts.
+- Stage 9.05 CI/source audit has passed, but notification ID collisions and incomplete notification semantics remain unresolved. The unread counter MUST remain disconnected.
+
+2. USER-REQUIRED CORRECTION
+Change only the visual glyph of the existing per-Clone custom-profile marker from the device symbol to the already-existing location-pin symbol:
+- Replace the marker image resource with R.drawable.ic_vv_settings_location.
+- Keep the marker at the physical bottom-right corner.
+- Keep the condition scoped to that exact Clone's explicit profile configuration.
+- Keep the existing Space number badge at physical top-right.
+- The pin is a visual indicator that the Clone has a custom profile/settings applied. It is NOT a GPS status, not a location permission indicator, and not a claim that location is enabled.
+- Preserve the current size, color treatment, background, non-clickable behavior, and accessibility behavior unless a minimal compile-safe adjustment is required.
+
+3. STRICT IMPLEMENTATION SCOPE — EXACTLY THREE FILES
+Production:
+- app/src/main/java/com/veyravault/space/ui/MainActivity.java
+
+Source-contract tests:
+- scripts/test_spaces_per_clone_indicator_contract.py
+- scripts/test_stage_9_05_clone_notification_badge_audit.py
+
+Do not modify ic_vv_settings_location.xml or any other drawable: it already exists and has been inspected.
+Do not add a notification listener, callback, permission, service, receiver, database, persistence store, counter source, or UI integration.
+Do not modify Engine or pinned upstream, notification lifecycle, app manifest, dependencies, Room schema, workflows, scripts outside the two listed tests, global/Clone profile storage, Clone identity, sessions, accounts, credentials, secrets, signing configuration, or physical-device/app-private data.
+Do not modify main directly.
+Do not close, merge, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+4. TEST REQUIREMENTS
+Update only the two listed source-contract tests so they expect the profile marker to use R.drawable.ic_vv_settings_location instead of R.drawable.ic_vv_action_device.
+Retain assertions that:
+- The Space-number badge remains top-right.
+- The profile marker remains bottom-right.
+- The marker is gated by cloneProfileConfiguredIdentities.contains(cloneIdentity) and preserves packageName#userId isolation.
+- The profile snapshot remains asynchronous/immutable and excludes Global-only settings from the custom-profile marker.
+- No unreadMessageCount, notificationCount, semantic unread callback, or NotificationListenerService is introduced.
+- Unknown unread data is not rendered as zero.
+- Stage 9.05 collision and tag limitations remain explicitly tested; this task does not solve or conceal them.
+
+5. ACCEPTANCE CRITERIA
+- This spec is committed and fetched back before any implementation edit.
+- Exactly the three files listed in section 3 change.
+- MainActivity uses R.drawable.ic_vv_settings_location for the existing profile marker; the marker appears only for an explicitly configured exact Clone and remains bottom-right.
+- The Space-number marker remains top-right and retains its current value/format.
+- No GPS permission, API, runtime behavior, or location-state inference is added or changed.
+- No unread badge/counter is connected or fabricated; Stage 9.05 remains read-only and synthetic.
+- Both listed Python source-contract tests pass.
+- Fetch all three modified files back from GitHub and verify exact code and test assertions.
+- Run CI on the exact new HEAD and record source-contract, instrumentation, API 21/API 27, audit, and unsigned APK outcomes separately.
+- Any APK produced by the workflow remains explicitly unsigned; no signing secret/configuration is changed.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine/upstream remain untouched.
+
+6. EXECUTION STATE
+Stage 9.06 SPEC: CREATED; readback verification pending.
+Implementation: NOT_STARTED.
+Source-contract tests: NOT_STARTED.
+CI verification: NOT_STARTED.
