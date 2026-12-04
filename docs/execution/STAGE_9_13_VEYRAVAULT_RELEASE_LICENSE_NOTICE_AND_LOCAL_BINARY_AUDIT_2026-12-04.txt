@@ -1,6 +1,6 @@
 VEYRAVAULT — STAGE 9.13 RELEASE LICENSE / NOTICE AND LOCAL BINARY AUDIT
 Date: 2026-12-04
-Status: SPECIFICATION VERIFIED; IMPLEMENTATION NOT STARTED
+Status: TECHNICAL AUDIT VERIFIED; REDISTRIBUTION BLOCKED; FEATURE INTEGRATION PENDING
 Audit branch: veyra/stage-9-13-license-notice-audit
 Source baseline: vaultveyra/VeyraVault-Project feat/veyra-vault-product-foundation @ 9733e8f6cda41c3e7dce29e6714d401584ea5d33
 Pinned Engine baseline: 89b59836c66f173756a4ae258cf379a957649820
@@ -126,7 +126,7 @@ J. Specification is committed and read back before the audit helper/workflow is 
 - API 34 instrumentation report: VERIFIED, 189 tests, 0 failed/errors/skipped.
 - API 21 and API 27 instrumentation execution: VERIFIED by workflow logs; API21 3 tests, API27 189 tests.
 - Stage 9.13 specification: VERIFIED; commit 6df8fbcea7e054e70cb54c20a36630adae78964d; read-back blob 209f94eacbef65bcad5692c6d578ba4fe242e8c8.
-- Stage 9.13 resolver/license metadata and local binary audit: NOT STARTED.
+- Stage 9.13 resolver/license metadata and local binary audit: VERIFIED by Run 47398956851; 63 modules, 61 distinct artifact files, 63 POMs, 38 local files; AUDIT_COMPLETENESS=PASS.
 - Final package license/NOTICE delivery: BLOCKED.
 - empty.jar provenance/license: BLOCKED.
 - junit.jar exact identity/version/license scope: PARTIAL / BLOCKED.
@@ -137,3 +137,199 @@ J. Specification is committed and read back before the audit helper/workflow is 
 
 12. EXIT DECISION
 Stage 9.13 can be technically VERIFIED only when all required metadata/artifact/local-file observations are captured and each missing field is explicitly reported. Product redistribution clearance is a separate outcome and remains BLOCKED while any required license, attribution, provenance or NOTICE delivery item is unresolved. A successful audit workflow is not a legal clearance or release authorization.
+
+
+13. FINAL RESULT — VERIFIED BY WORKFLOW RUN 47398956851
+Workflow: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47398956851
+Job ID: 145272114623
+Audit branch head at final run: f1192cf35999368b67600387ceebe7a57ac7e1f4
+Pinned Engine: 89b59836c66f173756a4ae258cf379a957649820
+Source baseline: 9733e8f6cda41c3e7dce29e6714d401584ea5d33
+
+FINAL TECHNICAL STATUS: AUDIT_COMPLETENESS=PASS; REDISTRIBUTION_CLEARANCE=BLOCKED.
+- Generated Release runtime configuration: releaseRuntimeClasspath; the only Gradle task in the graph was :app:auditReleaseRuntimeLicenseMetadata.
+- Selected external components: 63. Artifact-view entries: 64 raw; 61 distinct artifact files after removing 3 duplicate component/file rows.
+- Exact selected module POMs found: 63/63; POM_MISSING_OR_UNRESOLVED_COUNT=0.
+- Artifact files resolved or explicitly classified: ARTIFACT_MISSING_OR_UNRESOLVED_COUNT=0. One BOM is POM-only; kotlinx-coroutines-core uses Gradle variant redirection to the JVM module, whose JAR is inventoried separately.
+- Local Bcore / Engine source and assets inspected: 38 files; required paths missing: none.
+- All 61 distinct external artifact files, including AAR nested classes.jar and libs JARs, had zero embedded LICENSE / LICENCE / NOTICE / COPYING / COPYRIGHT / AUTHORS path matches.
+- Direct POM declarations: 59 Apache-family entries (54 “The Apache Software License, Version 2.0”, 1 “Apache 2.0”, 4 “The Apache License, Version 2.0”); 2 MIT entries (FreeReflection and toml4j); 2 child POMs had no direct <licenses> declaration (Gson 2.8.1 and Guava listenablefuture 1.0). Parent POM evidence is listed separately below and has not been silently inherited.
+- Three referenced parent POMs were found; see separate parent table.
+- Local component license scan: 0 standalone LICENSE/NOTICE/COPYING/COPYRIGHT/AUTHORS paths in Bcore and black-reflection. junit.jar contains one embedded LICENSE.txt; empty.jar, Dobby .a files and xDL files do not.
+- Generated app exclusions remain META-INF/LICENSE=true, META-INF/NOTICE=true. No package/build configuration was modified.
+- Existing unsigned APK baseline (Run 47392652130): zero LICENSE/LICENCE/NOTICE/COPYING entries; this is a read-only observation, not rebuilt in Stage9.13.
+- Final VeyraVault repository checkout: TRACKED_PROJECT_SOURCE_DELTA=NONE.
+- POST_BUILD=NOT_INVOKED; APK_BUILD=NOT_INVOKED; TESTS=NOT_INVOKED; NATIVE_BUILD=NOT_INVOKED; SIGNING=NOT_INVOKED; ARTIFACT_UPLOAD=DISABLED; TELEGRAM_OR_REMOTE_LOG_DELIVERY=DISABLED.
+- The workflow's successful exit proves completeness of the inventory only, not permission to redistribute. No legal clearance is asserted.
+
+14. SELECTED EXTERNAL MODULE INVENTORY — ALL 63 RESOLVED COMPONENTS
+Each row reports the exact selected module coordinate, resolved file or metadata-only classification, artifact/module metadata SHA-256, exact cached child POM SHA-256, direct POM license declaration, SCM/source locator and embedded license paths. “UNDECLARED IN CHILD POM” means no direct POM <licenses> declaration; parent evidence remains separate.
+
+| Selected component | Resolved file / metadata (size and SHA-256) | Child POM SHA-256 | Direct POM license | SCM / source locator | Embedded LICENSE / NOTICE | Parent POM evidence |
+|---|---|---|---|---|---|---|
+| `androidx.activity:activity:1.6.0` | activity-1.6.0.aar; 111229 B; SHA-256 7f08723ecabefba616d60c714b0e9a31301bd4d0792fcc7946c1479c57fd2d28 | d582a901fdbabfc138b0c4082763c3e50da771e18dd12b394341e38e5cc14f19 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.annotation:annotation:1.3.0` | annotation-1.3.0.jar; 31705 B; SHA-256 97dc45afefe3a1e421da42b8b6e9f90491477c45fc6178203e3a5e8a05ee8553 | 049517c5256a4bbc8529fcdc90c4eaaf358180ac205c91660767df26465efbb0 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.annotation:annotation-experimental:1.3.0` | annotation-experimental-1.3.0.aar; 36019 B; SHA-256 abfd29c8556e5bd0325a9f769ab9e9d154ff4a5515c476cdd5a2a8285b1b19dc | ba2fe46f74f68851e234246193ab896c0c01fa094cd372c1051b6bf04d79b0bb | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.appcompat:appcompat:1.6.1` | appcompat-1.6.1.aar; 1135853 B; SHA-256 7ea5573b93ababd3bd32312451c6ea48a662b03a140dda81aebe75776a20a422 | 962dda9beaf8d1c2cc51ffd2ce2be293ebca7172a76ac0cf3470113365cf8088 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.appcompat:appcompat-resources:1.6.1` | appcompat-resources-1.6.1.aar; 66329 B; SHA-256 db915dbf49357863de1669ff9fdd8e9008d65fe357af6cce9ae63043ad5f6617 | d9fd339b2b637051ba5934c8d87c7b9c7d368d47b5fa847d6c269da2852cfc63 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.arch.core:core-common:2.1.0` | core-common-2.1.0.jar; 11257 B; SHA-256 fe1237bf029d063e7f29fe39aeaf73ef74c8b0a3658486fc29d3c54326653889 | 83bbb3960eaabc600ac366c94cb59414e441532a1d6aa9388b0b8bfface5cf01 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.arch.core:core-runtime:2.1.0` | core-runtime-2.1.0.aar; 6059 B; SHA-256 dd77615bd3dd275afb11b62df25bae46b10b4a117cd37943af45bdcbf8755852 | c0c4ed0160cd2ca18390015de8b392b697c173327c6b2c0947d4e62f6958c05d | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.cardview:cardview:1.0.0` | cardview-1.0.0.aar; 22527 B; SHA-256 1193c04c22a3d6b5946dae9f4e8c59d6adde6a71b6bd5d87fb99d82dda1afec7 | e64ef4e08b58358fe27b599e6fe80a1b153db014c644beee630ab271061c3e6c | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.collection:collection:1.1.0` | collection-1.1.0.jar; 42953 B; SHA-256 632a0e5407461de774409352940e292a291037724207a787820c77daf7d33b72 | 67e9066ca4acfdc6e3cc508293c31ba0398057ff118e4f70b1e1813c9a3456d1 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.concurrent:concurrent-futures:1.0.0` | concurrent-futures-1.0.0.jar; 25895 B; SHA-256 5595a40e278a7b39fa78a09490e3d7f3faa95c7b01447148bd38b5ade0605c35 | 4505b9a5e30a9418b59a9ad6702c3e4193aea6e691a3d03cf220c7640ad083e2 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.constraintlayout:constraintlayout:2.0.1` | constraintlayout-2.0.1.aar; 381992 B; SHA-256 ec15b5d4a2eff07888bc1499ce2e2c6efe24c0ed60cc57b08c9dc4b6fd3c2189 | e25665eff711bb3f6511e86a143f9f3bd2b46a7fe571bf9e114cfc299c1df307 | The Apache Software License, Version 2.0 | https://android.googlesource.com/platform/tools/sherpa | NONE FOUND | — |
+| `androidx.constraintlayout:constraintlayout-solver:2.0.1` | constraintlayout-solver-2.0.1.jar; 202632 B; SHA-256 b23732edbb3511d937fea1ffef047b0e6c001b50c1921f0d959fc384d706ec6a | 81beab01fd168168c6f8428a13359ab3fc2f406740a96f6d9121e807a3baeddb | The Apache Software License, Version 2.0 | https://android.googlesource.com/platform/tools/sherpa | NONE FOUND | — |
+| `androidx.coordinatorlayout:coordinatorlayout:1.1.0` | coordinatorlayout-1.1.0.aar; 45020 B; SHA-256 44a9e30abf56af1025c52a0af506fee9c4131aa55efda52f9fd9451211c5e8cb | a67c52c9ddfaff2ffb2fd4b97cd94fa382e837ea8a5874d029e0a04fa63e5caf | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.core:core:1.9.0` | core-1.9.0.aar; 1115684 B; SHA-256 8bda3ee3a88887d54f6679fb6b6cd788629f73234ac91c8bbed924e721ec85b8 | 9da661085bb2a3ca44c07125d0cefbdd4a00d65b841a53bdb2d5600b6421e0ea | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.core:core-ktx:1.9.0` | core-ktx-1.9.0.aar; 178051 B; SHA-256 1542a1df7be908c95fee91b8dbc03fd974f53f11d84a85d881f95a52551c4051 | 1aed224f87f76641eca02f79a8e365d72e9ccb902984f8f53183c4420c945500 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.cursoradapter:cursoradapter:1.0.0` | cursoradapter-1.0.0.aar; 10591 B; SHA-256 a81c8fe78815fa47df5b749deb52727ad11f9397da58b16017f4eb2c11e28564 | 62d95c89850af21030b19f14d5f7ecd6d8bcc9a3014c59002ec99624caac8100 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.customview:customview:1.1.0` | customview-1.1.0.aar; 33346 B; SHA-256 01f76ab043770a97b054046f9815717b82ce0355c02967d16c61981359dc189a | c814d435f73e9e6d169886d0eb96b5c5361feb48449fbbb315c908c03c588c94 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.customview:customview-poolingcontainer:1.0.0` | customview-poolingcontainer-1.0.0.aar; 6608 B; SHA-256 3584102fc49bf399c56e3b7be4bfe12000c46112320cd8cf85cc0a8f93f3e752 | 9fa62196c4c4e79b6a58dbb38a8c022bef8db21989d7dae2da0f6f5b66289a9c | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.documentfile:documentfile:1.0.0` | documentfile-1.0.0.aar; 11221 B; SHA-256 865a061ef2fad16522f8433536b8d47208c46ff7c7745197dfa1eeb481869487 | 013288a9317a552706ce625fb24493e8223288529223ec578cf855a5ae9c16e5 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.drawerlayout:drawerlayout:1.1.1` | drawerlayout-1.1.1.aar; 34591 B; SHA-256 2c5f0dca378eb78ca2c4403f9889c77daa3059302260f26a07fe9f63c08926fe | c12fa903ba53005962a72405f37896608718f41673fc4a62312e4536132f6f45 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.dynamicanimation:dynamicanimation:1.0.0` | dynamicanimation-1.0.0.aar; 32597 B; SHA-256 ce005162c229bf308d2d5b12fb6cad0874069cbbeaccee63a8193bd08d40de04 | 44ce22ee620d28f17301bcc60ad49b69b7d0596c2a87b054ad1e3feac7b4a898 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.emoji2:emoji2:1.2.0` | emoji2-1.2.0.aar; 134505 B; SHA-256 f31a06c150ecb03073f55a6f7b0b74a240a6a8d727c14ce76726d020570dfa8c | faf5955d2c9b09bba92e51569f2b928419ded05b5c9649c0453c925c7da62360 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.emoji2:emoji2-views-helper:1.2.0` | emoji2-views-helper-1.2.0.aar; 21917 B; SHA-256 7ffa4d464d9db259fca0cdb50fbd4ab63d6872bcda59468b9f7555504c7d5ac4 | db59052e89d13b79464b04bd1f874d797f1d97d83f4937f669a53e1f68a80237 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.fragment:fragment:1.3.6` | fragment-1.3.6.aar; 298197 B; SHA-256 12f0831b4f08092d5dda272c1923c11a022ff20ceffed3e801751e21bb8d1c1e | a470f6744cbf8ab09b477193030a0d27fd4938cf717b5b982f7e6a0ab6e85c55 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.interpolator:interpolator:1.0.0` | interpolator-1.0.0.aar; 7669 B; SHA-256 33193135a64fe21fa2c35eec6688f1a76e512606c0fc83dc1b689e37add7732a | 0ddc07cc39699f48ecd9ec894b5830c0f09e22e82959294edf37217224c88b7b | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.legacy:legacy-support-core-utils:1.0.0` | legacy-support-core-utils-1.0.0.aar; 4104 B; SHA-256 a7edcf01d5b52b3034073027bc4775b78a4764bb6202bb91d61c829add8dd1c7 | 8fd093008b3ee7c06e52c78da2af980a7b47b69b967fa91dad7af466f7a00a38 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.lifecycle:lifecycle-common:2.5.1` | lifecycle-common-2.5.1.jar; 24230 B; SHA-256 20ad1520f625cf455e6afd7290988306d3a9886efa993e0860fbabf4bb3f7bda | 82d2192e3de9fdd7f45b9088e27315e7dbec02d094632faa6a39251690d28cc0 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.lifecycle:lifecycle-livedata:2.0.0` | lifecycle-livedata-2.0.0.aar; 9431 B; SHA-256 c82609ced8c498f0a701a30fb6771bb7480860daee84d82e0a81ee86edf7ba39 | a84842ffc0f14e518db75c05cc112680a8a4a164fa78395be32d88304a439423 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.lifecycle:lifecycle-livedata-core:2.5.1` | lifecycle-livedata-core-2.5.1.aar; 10078 B; SHA-256 ee792103ca248bfaf150c45a93871e4cf7e8cebab990e0f62f7de5d4ff2f209f | 642f0e95da3f386bb1d136ef8a11481dccd384c28a093d94b5c7bcdaa2efa5b3 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.lifecycle:lifecycle-process:2.4.1` | lifecycle-process-2.4.1.aar; 9331 B; SHA-256 db649b3efa24e31052145310b002db91da346b3f89c093ec38c3046db45e794e | da7e2e10cae7d7625a0ae454017a125749e1791a139c2d777de91add89410af5 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.lifecycle:lifecycle-runtime:2.5.1` | lifecycle-runtime-2.5.1.aar; 12288 B; SHA-256 33b0d73dc2f028fceb3599bacabe563c3db6d26f3513d889595863536a4ac8c0 | 6a390ba7ac02c9004a0a454efc27f925936cc26527e82bc62caafb4fcb0f0db2 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.lifecycle:lifecycle-viewmodel:2.5.1` | lifecycle-viewmodel-2.5.1.aar; 34830 B; SHA-256 14a27d5fb8a1436b1b7dec18bebaa66c830cdbbc8e28a81ce5f85b7c33b3ae9d | 93e5cfccbc9fd2f8a1092ec06b0757bd834e63dcd2a8001b594239ab1e4a6de1 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1` | lifecycle-viewmodel-savedstate-2.5.1.aar; 34933 B; SHA-256 8481141f97f0e6213dd33fcc89a784c4bd11a6ff7d4779a1cf6a0e9fbdbf24e0 | 3d77fa3b0e026d86b723bbc134742e232e8f99ce18a11df5b789562e9a6c0a6f | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.loader:loader:1.0.0` | loader-1.0.0.aar; 33445 B; SHA-256 11f735cb3b55c458d470bed9e25254375b518b4b1bad6926783a7026db0f5025 | c978d550808b47434aa49a63164110a50b55b0bcc6160a93a2e37d5110df8c5e | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.localbroadcastmanager:localbroadcastmanager:1.0.0` | localbroadcastmanager-1.0.0.aar; 6808 B; SHA-256 e71c328ceef5c4a7d76f2d86df1b65d65fe2acf868b1a4efd84a3f34336186d8 | a000041f5a1f79283c5175e1bb60cf3683780f401c6a9d34fbe9751253fa6ff9 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.print:print:1.0.0` | print-1.0.0.aar; 15782 B; SHA-256 1d5c7f3135a1bba661fc373fd72e11eb0a4adbb3396787826dd8e4190d5d9edd | 62482c0594841bee24bb996abb6cb7b320a6a3b77dca9f0a0ba4fe3be5530aa7 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.recyclerview:recyclerview:1.3.1` | recyclerview-1.3.1.aar; 408889 B; SHA-256 4cfed42bdcc196d11e9b10da68c1f96cd4bda4cd8521e7285f62442c0c11de08 | 795aa601fe4cad4ea04833e376a7fb4a006598cff7c1f3574453e5b58d5ce980 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.resourceinspection:resourceinspection-annotation:1.0.1` | resourceinspection-annotation-1.0.1.jar; 2336 B; SHA-256 8cff870ec6fb31db48a52f4a792335b4bf8de07e03bd37823181526433ccd5cb | b8eb4938ed95d7fcdaa2712ebca363e46a0f9228b8be7f23154def56846815dc | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.savedstate:savedstate:1.2.0` | savedstate-1.2.0.aar; 19326 B; SHA-256 2de528d6898e95ef020d22d9ffdf9d1f77cbdd93f92d39dfaa5d5c43b0c311c8 | 3e11c019ffe6053b3b9879a23107d6d6f1059e92339ba524e19674720fa7ddbe | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.startup:startup-runtime:1.1.1` | startup-runtime-1.1.1.aar; 19371 B; SHA-256 e0a6329a371262fe4c450372b70fdaf33b769ef6917094723787cfce896b1dd3 | f4114b5c6859bb1bc3caf281cb6d6f25998fa7f7292c64ceaea74a93210e746b | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.tracing:tracing:1.0.0` | tracing-1.0.0.aar; 4444 B; SHA-256 07b8b6139665b884a162eccf97891ca50f7f56831233bf25168ae04f7b568612 | cd0299a90d4720d78f1cfb5ff7505f4dbc1a70d05fe23fd9f4d4b77ea59ca05e | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `androidx.transition:transition:1.2.0` | transition-1.2.0.aar; 170826 B; SHA-256 a1e059b3bc0b43a58dec0efecdcaa89c82d2bca552ea5bacf6656c46e853157e | 247f12757acabd706b069445fd31c83c016cc7fe67b0468c582d043ea7d20de1 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.vectordrawable:vectordrawable:1.1.0` | vectordrawable-1.1.0.aar; 33236 B; SHA-256 46fd633ac01b49b7fcabc263bf098c5a8b9e9a69774d234edcca04fb02df8e26 | 5b0e2d5b2179e54804785cbc21ce5f473b5e1ddd55a57da482e94dcd39492bb2 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.vectordrawable:vectordrawable-animated:1.1.0` | vectordrawable-animated-1.1.0.aar; 34496 B; SHA-256 76da2c502371d9c38054df5e2b248d00da87809ed058f3363eae87ce5e2403f8 | 276a20116b705fb75b9003ee9496c56f6fd3b32375fb232472811eba60a040bd | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.versionedparcelable:versionedparcelable:1.1.1` | versionedparcelable-1.1.1.aar; 31061 B; SHA-256 57e8d93260d18d5b9007c9eed3c64ad159de90c8609ebfc74a347cbd514535a4 | 5f51e65873ca612de3838fa90d2ee95b8d040efd31b9c390a19bf94d615cdb2f | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.viewpager:viewpager:1.0.0` | viewpager-1.0.0.aar; 53513 B; SHA-256 147af4e14a1984010d8f155e5e19d781f03c1d70dfed02a8e0d18428b8fc8682 | 1f72f836339d03c6eb013f65075e76ca87075a577578eb4f95f74a3a5d253128 | The Apache Software License, Version 2.0 | http://source.android.com | NONE FOUND | — |
+| `androidx.viewpager2:viewpager2:1.1.0-beta02` | viewpager2-1.1.0-beta02.aar; 67159 B; SHA-256 bafac3ca991ed68a2c7ca6ff352966d200b12e66a342d10f497cb8168f59054a | 1c2485aab537e5e9cc6fbeb289f0422c0ba89b44a78d5ebcf2cdc27c51f0f503 | The Apache Software License, Version 2.0 | https://cs.android.com/androidx/platform/frameworks/support | NONE FOUND | — |
+| `com.github.tiann:FreeReflection:3.2.2` | FreeReflection-3.2.2.aar; 6496 B; SHA-256 91202a9e99db1a117ef638622d96f1f1b19b894346f03a61d11e7c82cd2f7ff3 | dc5f8e737ee18db495c4efc92f502ef224ba2c09b44378a3f48fb44793b2a06e | MIT License | git://github.com/tiann/FreeReflection.git | NONE FOUND | — |
+| `com.google.android.material:material:1.9.0` | material-1.9.0.aar; 2202178 B; SHA-256 6cc2359979269e4d9eddce7d84682d2bb06a35a14edce806bf0da6e8d4d31806 | 0054f445c8550b5b51784a471c037a9acc33aa217d6540075fd59fa6c1dc83ea | The Apache Software License, Version 2.0 | https://github.com/material-components/material-components-android | NONE FOUND | — |
+| `com.google.code.gson:gson:2.8.1` | gson-2.8.1.jar; 232620 B; SHA-256 4f65e7dca6528d644031c43d159f1614f2ed58db7daf75f1e91a9fc1b57818d4 | c81ee1099878f0d5b842b90890499a9eed6ddbdc4fb3ff57b792dc2e28a76fd5 | UNDECLARED IN CHILD POM | — | NONE FOUND | — |
+| `com.google.errorprone:error_prone_annotations:2.15.0` | error_prone_annotations-2.15.0.jar; 16023 B; SHA-256 067047714349e7789a5bdbfad9d1c0af9f3a1eb28c55a0ee3f68e682f905c4eb | 7bae617e32681ebbb289c203c905f646c2a0397598af786d961a54aaa3d2b1e6 | Apache 2.0 | — | NONE FOUND | — |
+| `com.google.guava:listenablefuture:1.0` | listenablefuture-1.0.jar; 3149 B; SHA-256 e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069 | 53873caf26bc1ed8a567ea6c939ab2aaa3f47a5e32d5cade95ddf5080d23238a | UNDECLARED IN CHILD POM | — | NONE FOUND | — |
+| `com.moandjiezana.toml:toml4j:0.7.2` | toml4j-0.7.2.jar; 62621 B; SHA-256 f5475e63e7e89e5db62223489aec7a56bd303543772077a17c2cb54c19ca3a20 | 5b76216737f2da9383953accc9ba58f6e739d344678799e6d4d082cf6e1d6bd3 | The MIT License | https://github.com/mwanji/toml4j | NONE FOUND | — |
+| `org.jetbrains:annotations:13.0` | annotations-13.0.jar; 17536 B; SHA-256 ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478 | 965aeb2bedff369819bdde1bf7a0b3b89b8247dd69c88b86375d76163bb8c397 | The Apache Software License, Version 2.0 | https://github.com/JetBrains/intellij-community | NONE FOUND | — |
+| `org.jetbrains.kotlin:kotlin-stdlib:1.7.10` | kotlin-stdlib-1.7.10.jar; 1524620 B; SHA-256 e771fe74250a943e8f6346713201ff1d8cb95c3a5d1a91a22b65a9e04f6a8901 | 6cc0cf5a2bc02dee060ebb90c3535fc3ddbd7a3bab210ace3e142aaf81764d81 | The Apache License, Version 2.0 | https://github.com/JetBrains/kotlin | NONE FOUND | — |
+| `org.jetbrains.kotlin:kotlin-stdlib-common:1.7.10` | kotlin-stdlib-common-1.7.10.jar; 198936 B; SHA-256 19f102efe9629f8eabc63853ad15c533e47c47f91fca09285c5bde86e59f91d4 | 1011c63b88ee94cdff5d596937307559bc55037b733cc00ce63cda3cfae0a8eb | The Apache License, Version 2.0 | https://github.com/JetBrains/kotlin | NONE FOUND | — |
+| `org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.6.0` | kotlin-stdlib-jdk7-1.6.0.jar; 22357 B; SHA-256 870d35fd266b2daf64c1080fe51824d3c368f7995384a8d7c5fc2fdc40eb7b3a | ed56079f29396d7f26911fb53ca28b88e98a5c42b19bbe7bb23a92e731cf65cb | The Apache License, Version 2.0 | https://github.com/JetBrains/kotlin | NONE FOUND | — |
+| `org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.6.0` | kotlin-stdlib-jdk8-1.6.0.jar; 16201 B; SHA-256 ab0547c495953214a5f2b28150014f4e02133678d52b77d76375ea235e443dbd | db9ece4af4ee7008a18a66580398224200af7f6dfeab46761ec39e756cb9b9e7 | The Apache License, Version 2.0 | https://github.com/JetBrains/kotlin | NONE FOUND | — |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.1` | kotlinx-coroutines-android-1.6.1.jar; 19515 B; SHA-256 961ebde8138779a299430ca325a86e28c490527a87ba518362fa45c44c7e7e95 | 09ffe59f7cd9dcb5ec440803df8dcc8581c2de17d2eba0088ba3cdd8c57310a2 | The Apache Software License, Version 2.0 | https://github.com/Kotlin/kotlinx.coroutines | NONE FOUND | — |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.6.1` | POM_ONLY_COMPONENT_NO_BINARY_PAYLOAD_EXPECTED | 43e780ec3da6959c7d2c97fd6b4462ca9997e9c03cd6c43ee92f6604022d4bae | The Apache Software License, Version 2.0 | https://github.com/Kotlin/kotlinx.coroutines | NONE FOUND | — |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.1` | GRADLE_VARIANT_REDIRECT_NO_DIRECT_FILE; Gradle .module 22890 B; SHA-256 79fe6569a9fffb409e51c64d5f8c54d27c4aa3735886155899d28ed2c9dfbc48 | 9037260973a51ff3953eb6d8d9078111dcf079c843a539673a58769fa5a894c8 | The Apache Software License, Version 2.0 | https://github.com/Kotlin/kotlinx.coroutines | NONE FOUND | — |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.1` | kotlinx-coroutines-core-jvm-1.6.1.jar; 1492143 B; SHA-256 3a93ffd052844643c0fef950ae5578db47cccbe9e7176d681333182e232bb0f1 | 96e60ab1b6af0ce4056ec868bf6a64a558ee97095da47f74aa69153314d3570e | The Apache Software License, Version 2.0 | https://github.com/Kotlin/kotlinx.coroutines | NONE FOUND | — |
+| `org.osmdroid:osmdroid-android:6.1.14` | osmdroid-android-6.1.14.aar; 852593 B; SHA-256 f97ad5198597a59c559ed6f87e040b06cb3c51256d77b03bfec0f247b55a22aa | 4e7b04c1523568ae391effe3daf38abd5755c1e451642182920dd0e2859978d1 | The Apache Software License, Version 2.0 | https://github.com/osmdroid/osmdroid | NONE FOUND | — |
+
+15. REFERENCED PARENT POM EVIDENCE — NOT AUTOMATICALLY INHERITED
+| Child component | Parent POM coordinates | Parent cache status | Parent-declared license | Parent POM SHA-256 |
+|---|---|---|---|---|
+
+
+Interpretation: the two child POMs without a direct license declaration remain UNDECLARED at child level. The existence of Apache 2.0 license metadata in their parent POMs is recorded as supporting provenance only; it is not silently treated as a definitive child declaration or legal review conclusion.
+
+16. LOCAL ENGINE / BCORE FILE HASH INVENTORY
+All 38 enumerated local files existed. “No embedded license/header marker” is a scan observation only; it does not establish that the component is unlicensed or free to redistribute.
+
+| Path | Status | Bytes | SHA-256 | Embedded license / selected metadata |
+|---|---|---:|---|---|
+| `LICENSE` | FOUND | 11324 | 50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a | 1:Apache License / 3:http://www.apache.org/licenses/ / 9:"License" shall mean the terms and conditions for use, reproduction, |
+| `Bcore/src/main/assets/empty.jar` | FOUND | 1483 | 5edb86404046babcb37b8d68b894d9cf2aadcbf67d2c7304038f8de121fde1a6 | No embedded license/header marker |
+| `Bcore/src/main/assets/junit.jar` | FOUND | 87259 | 38407cd965efa9a588a128d7aca8c867fdfc513f6686f9187abf458d13260533 | LICENSE.txt (1509 B; 1cde867cab5c8e842929da5391cef98b4017314822270e934e8e2eef3767c666) |
+| `Bcore/src/main/cpp/Dobby/arm64-v8a/libdobby.a` | FOUND | 366194 | b0128fe5e30b5401859c389703e0515c499e0af5db9d1e4b5e8face672d61cdc | ar members: 66; markers: Dobby-20210616-223aabc |
+| `Bcore/src/main/cpp/Dobby/armeabi-v7a/libdobby.a` | FOUND | 283322 | d019b4e0015743d7a2d345ef4458537efde678ee36c7b897209870b65ed9dba5 | ar members: 66; markers: Dobby-20210616-223aabc |
+| `Bcore/src/main/cpp/Dobby/dobby.h` | FOUND | 3950 | 0cbb3bb6aff4c4bc37c610da8acabcbdc137c17eb261c9b80ccc46178a9d87e7 | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl/xdl.c` | FOUND | 24828 | 762b27e9d29fc2dd082cc9c2069ae2ff930abb95a22b350c23eb9a69cc72824b | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl/xdl_iterate.c` | FOUND | 7351 | 16028548367f9d149d3a61ed0b3e22044dff1f7c9647157dd1b2038cbd2c85ab | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl/xdl_linker.c` | FOUND | 7332 | 792cb5d6988b16b3817635eff131fb1c98fbc192a15e0c3dbd3b891d0d6c539a | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl/xdl_lzma.c` | FOUND | 4893 | 676d71c89b8c8e0ac389c601cbf417386fd89ef75096596c1c7cd7e40c6965cf | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl/xdl_util.c` | FOUND | 1848 | 47fdc398051699052f6b4b64b463cc58df1a2cf520534056f1bc884f45f0a8f0 | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl.h` | FOUND | 1117 | f0cbc731062c8709b6772a15c665a298689bb68b8784e9c29a00773f74b4fab2 | No embedded license/header marker |
+| `Bcore/src/main/cpp/Android.mk` | FOUND | 1850 | 73592652bd16c09ca2a6a0091e3d10c11f02a88d6678a0519493f513e9d6b88b | No embedded license/header marker |
+| `Bcore/src/main/java/top/niunaijun/blackbox/core/system/JarConfig.java` | FOUND | 3189 | 28a8f611f78db09478d932cdec77e09fb4af9e6ee213cb9f981eb77d8980c69e | No embedded license/header marker |
+| `Bcore/src/main/java/top/niunaijun/blackbox/core/system/JarManager.java` | FOUND | 9249 | 0b7aad8b1d882fec2a388e0d6f786a16c290261f7e382b97699557a2f36e092f | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl/xdl_iterate.h` | FOUND | 468 | dd39caa93d6e517d18ec35c5728e5839e3f09968f2f28f03fda7223b3c3bfce6 | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl/xdl_linker.h` | FOUND | 293 | 56bed90360000edf4bd7b5ef536f57e0cd31e7eb094d6d34e05f215438330fcd | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl/xdl_lzma.h` | FOUND | 307 | 5a01ca72d24f412350ccba1d9a764421ad1e2593727f06a87d5c87857324c7e6 | No embedded license/header marker |
+| `Bcore/src/main/cpp/xdl/xdl_util.h` | FOUND | 1462 | 99b2189227cd66790bcf3a12b040248c3653b3f49b5db7faf8537c5ca25a9e93 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/BlackNullPointerException.java` | FOUND | 186 | fda6a1efd0e81d66f02c7d46a1f2fa4fc119f899c9cdff7063e7d7614688ad69 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/BlackReflection.java` | FOUND | 10354 | 157694741af9a3ae207f1614211680e0a97a474fcf30002675e050528673d239 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BClass.java` | FOUND | 329 | ed4be3945af8a34e4c190d77c7f44b6f09712af4bb9fb10ef8e9bcee4aab2e41 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BClassName.java` | FOUND | 331 | 1de6e5ae53f02bafc94d6ddd137251c9a4f51c98e5fc4a6e914aa0be8c6288ce | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BClassNameNotProcess.java` | FOUND | 341 | 8e7774bc97f50ab467feaad61606a8587beff0a41a1da40466421b1235c3ec04 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BConstructor.java` | FOUND | 318 | 186aa11909439a53b1c37435557190a3b53d68fb53f934d94e4ac91fc210d2ee | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BConstructorNotProcess.java` | FOUND | 328 | 79b33efddf6c3e45e9ef76903596fa2eaae568c191048d1630981e3e59f06bb8 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BField.java` | FOUND | 364 | 263c205bdb528f0c719e0d76d3d5ac1f8d3d1c4114f2756b00e25831ec9cff07 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BFieldCheckNotProcess.java` | FOUND | 326 | 0b16f525ef733f2189ab22e5c47419073fdf83a7f992ee66a45e0d4b0835660c | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BFieldNotProcess.java` | FOUND | 428 | 40304ed57c07f201681d52013387a37c6aee30d2ea51b389205a1e4eeb090860 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BFieldSetNotProcess.java` | FOUND | 324 | ca89002679d0e52df1cd1a5d5f0f9ab42390db34bd2b52f7c21b09914b55867e | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BMethod.java` | FOUND | 312 | 44927c26b03e8538cedb9cbee00d04a2ef34b3fc834707c6f68dd8e82fcd1d70 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BMethodCheckNotProcess.java` | FOUND | 327 | 68b88595e15a388a9ecdb6e40660e173d37b6968d0e829f47f033507fa2504fc | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BParamClass.java` | FOUND | 397 | 642b5e5840f7918b45e560c64bfe30b3bcfcd8f664476bdf79d5d96df255b2f6 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BParamClassName.java` | FOUND | 346 | d7285ebe44c5296350f85ac26492b191dff8b0a0c02a7f6fe66d5bfb483aa4d5 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BStaticField.java` | FOUND | 317 | 5b1d094966c1c8d01cf9188540520bb9b2e44f8e70e696b58151bfc1f46f191d | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/annotation/BStaticMethod.java` | FOUND | 318 | 2a14cf8c7ac5dc7a5e7de808ac496e4797d4eafc873105396e74a083fdc4d3e9 | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/utils/ClassUtil.java` | FOUND | 1071 | ef19b488e96aa67483217995517df5cf495b5a0906ba8e1bffda8f4078e0b40c | No embedded license/header marker |
+| `black-reflection/src/main/java/top/niunaijun/blackreflection/utils/Reflector.java` | FOUND | 12218 | e0df3450ee3f75e296c1a136283496961a904885c89734765453308cf988cb49 | No embedded license/header marker |
+
+17. LOCAL LINKAGE / ASSET USAGE FINDINGS
+Android.mk selected declarations:
+- 1:LOCAL_PATH := $(call my-dir)
+- 4:LOCAL_MODULE := libdobby
+- 5:LOCAL_SRC_FILES := Dobby/$(TARGET_ARCH_ABI)/libdobby.a
+- 9:LOCAL_MODULE := xdl
+- 11:LOCAL_EXPORT_C_INCLUDES:=$(LOCAL_PATH)
+- 12:LOCAL_SRC_FILES := xdl/xdl.c \
+- 17:LOCAL_C_INCLUDES := $(LOCAL_PATH)
+- 18:include $(BUILD_STATIC_LIBRARY)
+- 23:SRC1 := $(wildcard $(LOCAL_PATH)/*.cpp) $(wildcard $(LOCAL_PATH)/*.c)
+- 25:SRC2 := $(wildcard $(LOCAL_PATH)/Utils/*.cpp) $(wildcard $(LOCAL_PATH)/Utils/*.c)
+- 27:SRC3 := $(wildcard $(LOCAL_PATH)/Hook/*.cpp) $(wildcard $(LOCAL_PATH)/Hook/*.c)
+- 29:SRC4 := $(wildcard $(LOCAL_PATH)/JniHook/*.cpp) $(wildcard $(LOCAL_PATH)/JniHook/*.c)
+- 31:LOCAL_MODULE := blackbox
+- 32:LOCAL_SRC_FILES := BoxCore.cpp \
+- 47:LOCAL_C_INCLUDES += $(LOCAL_PATH)
+- 54:LOCAL_STATIC_LIBRARIES := libdobby xdl
+- 56:include $(BUILD_SHARED_LIBRARY)
+
+JarConfig.java selected asset declarations:
+- 33:"empty.jar",
+- 41:"junit.jar",
+
+JarManager.java selected asset reads:
+- 18:public class JarManager {
+- 19:private static final String TAG = "JarManager";
+- 33:private static volatile JarManager sInstance;
+- 35:public static JarManager getInstance() {
+- 37:synchronized (JarManager.class) {
+- 39:sInstance = new JarManager();
+- 46:private JarManager() {}
+- 64:}, "JarManager-Init").start();
+- 106:return getJarFile("empty.jar");
+- 111:return getJarFile("junit.jar");
+- 180:inputStream = context.getAssets().open(jarName);
+
+- Android.mk selects Dobby static archive by TARGET_ARCH_ABI and xDL source files; blackbox shared library links LOCAL_STATIC_LIBRARIES := libdobby xdl.
+- JarConfig names empty.jar and junit.jar; JarManager accesses both with AssetManager.open. They are runtime-relevant assets, not merely unused files.
+- Dobby archive inspection found the marker Dobby-20210616-223aabc and readable ar member tables for both ABIs; the marker is not a reproducible build record or complete provenance proof.
+- xDL C/H sources and Dobby headers had no SPDX/copyright/license markers in the inspected leading source/header region. No separate local Bcore/black-reflection license/notice paths were found.
+
+18. FINAL BLOCKERS / NEXT AUTHORIZED DECISION
+- BLOCKED: current VeyraVault unsigned APK contains no license or notice entries, while the generated app Gradle config excludes META-INF/LICENSE and META-INF/NOTICE; no verified alternate license delivery mechanism exists.
+- BLOCKED: empty.jar's exact identity, provenance, origin and license/notice have not been established.
+- REVIEW REQUIRED / BLOCKED: junit.jar contains LICENSE.txt, but exact artifact identity, version and license scope remain unverified.
+- BLOCKED: prebuilt Dobby .a archives have no reproducible source-to-binary build record or embedded notice; version marker alone is insufficient.
+- BLOCKED: local xDL ancestry and retained copyright/license attribution remain unresolved.
+- REVIEW REQUIRED: Gson 2.8.1 and listenablefuture 1.0 child POMs omit direct <licenses> declarations. Separate parent POM evidence is recorded, not inherited.
+
+Stage 9.13 implementation and audit are complete on the dedicated validation branch. No app/runtime/product source was changed. Do not start a package NOTICE correction or remove Gradle exclusions until a separate authoritative remediation specification defines source, legal notice content, packaging destination and acceptance tests. AccountManager composite-scope implementation and clone icon/notification badges remain separate workstreams and were not touched by this stage.
