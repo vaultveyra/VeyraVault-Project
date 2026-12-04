@@ -60,3 +60,56 @@ PRODUCTION/TEST SOURCE CHANGES: NONE.
 PINNED ENGINE/UPSTREAM: UNCHANGED.
 MAIN: UNCHANGED.
 PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+
+7. READ-ONLY FINDINGS — PINNED ENGINE AND CURRENT PROFILE CONTRACT
+
+Pinned Engine source:
+Repository: ALEX5402/NewBlackbox
+Immutable revision: 89b59836c66f173756a4ae258cf379a957649820
+
+- Bcore/src/main/java/black/android/os/Build.java (blob 4208451ffa5e9801906dbd444928222768a64256) is only an empty BlackReflection binding to android.os.Build. It contains no per-Clone value store, profile API, setters or readback adapter.
+- The recursive source tree at the exact pin contains no BuildProxy, BDeviceManager or BDeviceConfig implementation providing configurable Build brand/model/device/product/fingerprint profile values.
+- BActivityThread.java (blob 61b9d7fae88cb4249ff405b05419209dc676c135) retains virtual app package/process/user context and calls lifecycle callbacks around target Application creation. This gives a lifecycle context but does not itself implement a profile-backed Build metadata adapter.
+- HookManager.java (blob 3701fe5b937e2f683261ce410df5c3d294794962) registers multiple service hooks, including device/telephony identifier-related proxies. Their registration must not be confused with a VeyraVault profile adapter: the hooks do not consume the typed Clone profile fields and do not provide the required profile-specific target-app readback.
+- The pinned Engine's existing identity-related hook behavior is already described in the authoritative docs/STAGE_8_9_ENGINE_DEVICE_CAPABILITY_AUDIT.md. It is not safe or accurate to extend those hooks as a general Clone identity profile. Do not copy synthetic, host-derived, constant or unstable values into a purported real device profile.
+- No existing supported non-sensitive per-Clone API for manufacturer/model/Android release was found at this immutable Engine revision.
+
+Current VeyraVault evidence at audited HEAD:
+- ProfileFieldRegistry.java (blob d9959b4d807959d5877e2e115c94cf2aa8ed20d8), declarations at lines 252–255: deviceLabel, manufacturer, deviceModel and androidRelease remain Capability.NOT_IMPLEMENTED.
+- ProfileDocumentResolver.java resolves those values as stored metadata where present; NOT_IMPLEMENTED values are reported STORED_ONLY rather than APPLIED.
+- CloneProfileLifecycleCallback.java (blob d89ba5d93c1ff530667c8a7025c760e9833abaa3) and ProfileRuntimeApplier.java apply/read back the verified supported process fields; no Build/manufacturer/model/Android-release write or readback exists.
+- ProfileRuntimeApplierInstrumentationTest.java (blob f981df255eb5419be9a6fa5efba0ea1d20fcf6c8) exercises locale/time-zone readback, not a Build identity readback.
+- scripts/test_stage_8_9_engine_device_capability_audit.py (blob dda47f67cde21f2827fc5e62f9678f3a34d565a4) explicitly requires the four Build metadata fields to remain NOT_IMPLEMENTED and rejects host Build.MODEL/Build.MANUFACTURER mutation in ProfileRuntimeApplier.
+- Existing docs/STAGE_8_9_ENGINE_DEVICE_CAPABILITY_AUDIT.md already contains the pinned Engine source matrix and identity proxy caveats. Stage 9.09 confirms that this remains the correct boundary; it does not discover a new adapter or supersede that audit.
+
+8. TEST EVIDENCE
+CI #1994, run ID 47368382340, commit 40b909dbd35951c1fdc69d5efeadcf5784b62036:
+- Overall workflow: SUCCESS.
+- Main build/audit job: 139/139 steps completed, zero failed.
+- Step 27 clone profile runtime hook contract: PASS.
+- Step 62 per-Clone environment profile UI contract: PASS.
+- Step 104 Stage 8.9 Engine device capability audit: PASS.
+- Step 126 Room Android instrumentation: PASS.
+- Step 129 Android API 27 compatibility instrumentation: PASS.
+- Steps 130–135 source audit, Release runtime dependency provenance, unsigned APK compile/package audit and artifact upload: PASS.
+- The separate sign job was SKIPPED; no signed APK is claimed.
+This validates the audited source/test contracts and build, not a physical-device Build identity override.
+
+9. DECISION
+- Existing profile resolver precedence remains valid: Clone -> Global -> explicit Safe Default, per field.
+- Verified runtime adapter set remains Locale, Time Zone and package/user-scoped virtual location.
+- deviceLabel, manufacturer, deviceModel and androidRelease remain NOT_IMPLEMENTED / STORED_ONLY.
+- Do not implement Build/system-property mutation or extend identifier proxies to make third-party apps believe they are running on another physical device.
+- A VeyraVault-owned friendly Clone label may be shown as an internal profile label only; it must never be described as the target app's actual Build.MODEL or manufacturer.
+- For legitimate compatibility testing of an app owned by the project, a future separately approved QA-only test harness can expose the selected test metadata through an explicit test API or use separately provisioned Android Emulator images. It must not impersonate protected/service-owned identifiers or bypass app trust/eligibility controls.
+- Decision: NO-GO for a general third-party per-Clone device identity spoofing adapter on the current Engine/profile stack. No source evidence supports a safe, truthful adapter today.
+
+10. FINAL EXECUTION STATE
+SPEC: CREATED_AND_READ_BACK before audit.
+AUDIT: COMPLETED — exact pinned Engine and branch sources inspected read-only.
+DECISION: NO_GO for a general third-party device Build identity adapter; continue to classify saved metadata as STORED_ONLY / NOT_IMPLEMENTED.
+IMPLEMENTATION: NOT_AUTHORIZED; no code or test source changes.
+PRODUCTION/TEST SOURCE CHANGES: NONE.
+PINNED ENGINE/UPSTREAM: UNCHANGED.
+MAIN: UNCHANGED.
+PR #4: OPEN + DRAFT + UNMERGED; base main.
