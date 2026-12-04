@@ -125,3 +125,11 @@ new Snapshot(true, false, revision, updatedAt, processName,
 The current helper notCurrentlyVerified() preserves exactly the required behavior but moves that constructor outside read(), so the source contract cannot see it.
 Follow-up constraint: keep the complete Stage 8.62 semantics (persisted exists=true; current=false; empty applied-status map when binding/fingerprint/profile verification is unavailable), but inline the immutable Snapshot constructor in the relevant read() return paths so the source contract can inspect it. Remove the helper only if all call sites are converted exactly; do not change binding checks, fingerprint checks, or status validation. Do not edit the test script.
 Follow-up implementation scope: only ProfileRuntimeStatusStore.java plus this execution spec. Fetch and inspect both, then rerun exact-head CI.
+
+10. EXACT-HEAD CI #1973 FOLLOW-UP
+After the Stage 9.01 source-contract compatibility correction, CI #1973 (ID 47340370636) passed step 45 Test Stage 9.01 Runtime profile refresh truthfulness, then stopped at step 46 Test Stage 9.02 process-instance-bound Runtime readback.
+The failing assertion is scripts/test_stage_9_02_process_instance_bound_runtime_readback.py line 223. The contract body inspection requires a standalone guard exactly shaped as:
+if (processId <= 0 || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken))
+and separately requires a later call to ProfileRuntimeBindingRegistry.matchesLatestForClone(...).
+The implementation currently combines those two checks in one if expression. Split them into two consecutive fail-closed guards. The first rejects missing/invalid PID/token; the second rejects any PID/package/user/process/token tuple that is not the latest authorized binding. Both return the same persisted-but-not-current Snapshot(true,false,...) with no statuses. Do not remove, reorder after persistence, or weaken either guard. Do not edit the contract script.
+Follow-up implementation scope: only ProfileRuntimeStatusStore.java plus this execution spec. Fetch and inspect both, then rerun exact-head CI.
