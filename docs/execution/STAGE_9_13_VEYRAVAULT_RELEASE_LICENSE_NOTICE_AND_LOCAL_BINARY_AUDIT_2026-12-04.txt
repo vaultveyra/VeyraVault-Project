@@ -1,6 +1,6 @@
 VEYRAVAULT — STAGE 9.13 RELEASE LICENSE / NOTICE AND LOCAL BINARY AUDIT
 Date: 2026-12-04
-Status: SPECIFICATION COMMITTED; IMPLEMENTATION NOT STARTED
+Status: SPECIFICATION VERIFIED; IMPLEMENTATION NOT STARTED
 Audit branch: veyra/stage-9-13-license-notice-audit
 Source baseline: vaultveyra/VeyraVault-Project feat/veyra-vault-product-foundation @ 9733e8f6cda41c3e7dce29e6714d401584ea5d33
 Pinned Engine baseline: 89b59836c66f173756a4ae258cf379a957649820
@@ -125,7 +125,7 @@ J. Specification is committed and read back before the audit helper/workflow is 
 - Existing unsigned APK LICENSE/NOTICE/COPYING entry scan: VERIFIED; zero entries found.
 - API 34 instrumentation report: VERIFIED, 189 tests, 0 failed/errors/skipped.
 - API 21 and API 27 instrumentation execution: VERIFIED by workflow logs; API21 3 tests, API27 189 tests.
-- Stage 9.13 specification: IN PROGRESS until branch commit and exact read-back.
+- Stage 9.13 specification: VERIFIED; commit 6df8fbcea7e054e70cb54c20a36630adae78964d; read-back blob 209f94eacbef65bcad5692c6d578ba4fe242e8c8.
 - Stage 9.13 resolver/license metadata and local binary audit: NOT STARTED.
 - Final package license/NOTICE delivery: BLOCKED.
 - empty.jar provenance/license: BLOCKED.
