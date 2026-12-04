@@ -243,7 +243,7 @@ public class CloneStoreSafetyInstrumentationTest {
         assertTrue("Active launch marker should be seeded for the target Clone",
                 CloneStore.recordActiveLaunch(context, target));
 
-        AsyncCloneRepository repository = new AsyncCloneRepository(context);
+        AsyncCloneRepository repository = new AsyncCloneRepository(context, (packageName, userId) -> true);
         try {
             AtomicReference<AsyncCloneRepository.Result<Boolean>> first =
                     new AtomicReference<AsyncCloneRepository.Result<Boolean>>();

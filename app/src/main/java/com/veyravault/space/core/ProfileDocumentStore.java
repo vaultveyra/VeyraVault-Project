@@ -6,7 +6,9 @@ import android.content.SharedPreferences;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Additive, versioned persistence for the expanded typed profile documents.
@@ -299,6 +301,37 @@ public final class ProfileDocumentStore {
                 if (states.length() == 0) updated.remove("_fieldStates");
             }
             return commitProfile(context, root, cloneIdentity, updated);
+        } catch (Exception invalidOrCorrupt) {
+            return false;
+        }
+    }
+
+    /**
+     * Atomically marks a complete Global profile field set as Safe Default in one revision.
+     * Existing unrelated Global fields/states and every Clone document are preserved.
+     */
+    public static synchronized boolean clearGlobalFieldsToSafeDefaults(
+            Context context, String[] fieldKeys) {
+        if (context == null || fieldKeys == null || fieldKeys.length == 0) return false;
+        Set<String> seen = new HashSet<String>();
+        for (String fieldKey : fieldKeys) {
+            ProfileFieldRegistry.Field field = ProfileFieldRegistry.get(fieldKey);
+            if (field == null || !field.canBeStoredAsProfileInput()
+                    || !seen.add(fieldKey)) return false;
+        }
+        try {
+            JSONObject root = readRoot(context);
+            JSONObject existing = readProfileObject(root, null);
+            parseDocument(existing, false); // Fail closed before any read-modify-write.
+            JSONObject updated = new JSONObject(existing.toString());
+            JSONObject states = updated.optJSONObject("_fieldStates");
+            if (states == null) states = new JSONObject();
+            for (String fieldKey : fieldKeys) {
+                updated.remove(fieldKey);
+                states.put(fieldKey, ProfileDocument.FieldState.SAFE_DEFAULT.name());
+            }
+            updated.put("_fieldStates", states);
+            return commitProfile(context, root, null, updated);
         } catch (Exception invalidOrCorrupt) {
             return false;
         }

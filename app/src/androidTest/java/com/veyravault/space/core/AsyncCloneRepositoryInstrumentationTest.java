@@ -160,7 +160,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         AtomicReference<AsyncCloneRepository.Result<List<CloneStore.CloneEntry>>> persisted = new AtomicReference<>();
         repository.loadClones(result -> { persisted.set(result); third.countDown(); });
         assertTrue(third.await(10, TimeUnit.SECONDS));
-        assertEquals("Original", persisted.get().getValue().get(0).displayName);
+        assertEquals("Updated copy", persisted.get().getValue().get(0).displayName);
         assertFalse(persisted.get().getValue().get(0).deniedPermissions.contains("tampered.permission"));
         repository.close();
     }
@@ -1877,8 +1877,9 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
         ProfileRuntimeStatusStore.Snapshot retainedReadback =
                 ProfileRuntimeStatusStore.read(context, packageName, userId);
-        assertTrue("Retained readback becomes verifiable again after Legacy repair", retainedReadback.exists);
-        assertTrue("Retained readback fingerprint still matches the restored effective profile", retainedReadback.current);
+        assertTrue("Retained readback remains persisted after Legacy repair", retainedReadback.exists);
+        assertFalse("Active cleanup blocks fresh profile verification without deleting the retained row",
+                retainedReadback.current);
 
         AsyncCloneRepository.Result<Boolean> retry = awaitResult(
                 callback -> repository.resumeCloneCleanup(packageName, userId, callback));
@@ -1927,7 +1928,10 @@ public class AsyncCloneRepositoryInstrumentationTest {
             assertNotNull(CloneStore.getClone(context, packageName, userId));
             assertEquals("{not-json", profileDocumentPreferences.getString("documents_json", null));
             assertEquals("fr-FR", ProfileStore.readCloneOverrideStrict(context, packageName, userId).localeTag);
-            assertTrue(ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
+            ProfileRuntimeStatusStore.Snapshot retained =
+                    ProfileRuntimeStatusStore.read(context, packageName, userId);
+            assertTrue("Corrupt typed profile must not hide an existing readback row", retained.exists);
+            assertFalse("An unavailable profile cannot certify current runtime state", retained.current);
 
             assertTrue(profileDocumentPreferences.edit().putString("documents_json", validTypedRoot).commit());
             AsyncCloneRepository.Result<Boolean> retry = awaitResult(

@@ -475,7 +475,8 @@ public class CloneStore {
             if (entry.stage.ordinal() < CleanupStage.REGISTRY_RETIRED.ordinal()) {
                 if (!found || isRetired)
                     throw new IllegalStateException("In-progress cleanup journal conflicts with exact registry/tombstone state");
-                active.put(identity, entry.stage);
+                // Public UI/API key; durable journal and tombstones keep the private exact identity key.
+                active.put(entry.packageName + "#" + entry.userId, entry.stage);
             } else if (found || !isRetired) {
                 throw new IllegalStateException("Retired cleanup journal conflicts with exact registry/tombstone state");
             }

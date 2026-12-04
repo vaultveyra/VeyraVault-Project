@@ -655,10 +655,20 @@ public final class AsyncCloneRepository implements AutoCloseable {
     /** Clears global location defaults atomically without changing locale/time-zone defaults. */
     public void clearGlobalLocationOverrides(Callback<Boolean> callback) {
         enqueue(() -> {
-            for (String field : new String[]{"locationEnabled", "latitude", "longitude"}) {
-                if (!ProfileDocumentStore.clearGlobalField(appContext, field)) throw new PersistenceFailureException("Typed Global Safe Default location marker failed: " + field);
+            String[] fields = new String[]{
+                    "locationEnabled", "latitude", "longitude", "countryCode", "regionCode",
+                    "cityName", "locationResolution", "timeZoneId", "localeTag", "currencyCode",
+                    "dateFormat", "timeFormat", "measurementSystem", "distanceUnit",
+                    "temperatureUnit", "weightUnit", "lengthUnit", "weekStart"
+            };
+            if (!ProfileDocumentStore.clearGlobalFieldsToSafeDefaults(appContext, fields)) {
+                throw new PersistenceFailureException(
+                        "Complete Global Safe Default location/environment batch was not committed");
             }
-            if (!ProfileStore.clearGlobalLocationOverrides(appContext)) throw new PersistenceFailureException("Global Safe Defaults saved, but Legacy location cleanup failed");
+            if (!ProfileStore.clearGlobalLocationOverrides(appContext)) {
+                throw new PersistenceFailureException(
+                        "Global Safe Defaults saved, but Legacy profile cleanup failed");
+            }
             return Boolean.TRUE;
         }, callback);
     }

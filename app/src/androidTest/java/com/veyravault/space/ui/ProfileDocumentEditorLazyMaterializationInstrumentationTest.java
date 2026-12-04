@@ -132,6 +132,8 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
             setSearchText(activity, targetFieldKey);
             Snapshot searched = awaitSnapshot(activity, snapshot ->
                     snapshot.fieldKeys.contains(targetFieldKey)
+                            && countCardsForCategory(snapshot.fieldKeys, lazyTarget.getValue())
+                                    == lazyTarget.getValue().size()
                             && snapshot.searchCountText.contains("105"));
             assertTrue("Searching an unbuilt field must materialize its canonical card",
                     searched.fieldKeys.contains(targetFieldKey));
