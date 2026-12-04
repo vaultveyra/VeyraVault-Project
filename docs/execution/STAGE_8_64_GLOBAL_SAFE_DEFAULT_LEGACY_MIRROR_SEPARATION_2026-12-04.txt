@@ -75,6 +75,10 @@ All Clone/profile operations remain exact and clone-scoped. No real Clone record
 6. EXECUTION STATE
 Stage 8.64 SPEC: CREATED_AND_READ_BACK before implementation.
 Spec creation commit: 217c5a2a3da431f5679eabf0480d0d684d31d668; initial blob readback: c5e55833eeb42bb87757029dd95f4044b954bcdf.
-Stage 8.64 IMPLEMENTATION: NOT_STARTED.
+Stage 8.64 IMPLEMENTATION: IMPLEMENTED_AND_READ_BACK for both permitted production files.
+- ProfileStore.java commit: 366f728a34d9efb00800e6b3eb1a1b8c8a1db190; blob readback: 8b2e783a4963334b1a2e4fefb6d8d83fef74baa0.
+- AsyncCloneRepository.java commit: cd401f9e2e6f2af42e6c4dae4cfbdd67615af023; blob readback: 5bd9c4678acd0cebe4f0bd7a58a468101f697924.
+- Verified location-only method retains localeTag/timeZoneId; full-reset method clears five Legacy keys; Repository performs typed 18-field commit before full Legacy reset.
+- CI verification for the exact final HEAD: NOT_STARTED at the time of this spec update.
 Starting code HEAD: 2607939c7370417146d208ee21ffb38a2db6fda9.
 Stage 8.63 remains implemented and read back; CI #1983 verifies its three prior corrections but exposes this separate Global Safe-Default mirror distinction.
