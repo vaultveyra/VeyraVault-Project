@@ -66,7 +66,7 @@ Do not modify the 14 other Run #1962 failure categories as part of this fixture-
 - Exactly the three listed Android test files change; no production files change.
 - seedClones replacement semantics stay unchanged.
 - seedClone preserves unrelated identities, updates an exact existing identity without duplicates, and fails closed on malformed/duplicate fixture data.
-- All nine missing Clone identities listed above are explicitly seeded in the corresponding tests.
+- All ten missing Clone identities listed above are explicitly seeded in the corresponding tests.
 - ProfileRuntimeApplierInstrumentationTest removes only its own synthetic identities, retaining all other Clone registry rows.
 - Fetch all three modified files back from GitHub and inspect the resulting code.
 - Trigger CI on the exact new HEAD. Report Android/AndroidTest compilation outcome, final executed/passed/failed/skipped counts, and each remaining failure with its stack location.
@@ -74,7 +74,7 @@ Do not modify the 14 other Run #1962 failure categories as part of this fixture-
 
 6. EXECUTION STATE
 SPEC: CREATED_AND_READ_BACK before implementation.
-IMPLEMENTATION: NOT_STARTED.
+IMPLEMENTATION: IMPLEMENTED; awaiting exact-head CI.
 PRODUCTION SOURCE CHANGES: NONE.
 PINNED UPSTREAM CHANGES: NONE.
 MAIN CHANGES: NONE.
