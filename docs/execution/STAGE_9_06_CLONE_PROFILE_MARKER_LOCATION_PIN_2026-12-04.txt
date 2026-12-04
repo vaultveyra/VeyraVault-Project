@@ -66,10 +66,11 @@ Retain assertions that:
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine/upstream remain untouched.
 
 6. EXECUTION STATE
-Stage 9.06 SPEC: CREATED_AND_READ_BACK_VERIFIED before implementation.
-Implementation: NOT_STARTED.
-Source-contract tests: NOT_STARTED.
-CI verification: NOT_STARTED.
+Stage 9.06 SPEC: CREATED_AND_READ_BACK_VERIFIED before implementation; the CI-driven four-file scope amendment was also committed and fetched back before the fourth file edit.
+Production file MainActivity.java: IMPLEMENTED_AND_READ_BACK; the exact per-Clone gate, bottom-right placement, top-right Space number and unread-count disconnection were preserved.
+Source-contract tests: 2 of 3 updated and read back; scripts/test_spaces_cards_ui_contract.py remains pending under the approved scope amendment.
+CI verification: FIRST ATTEMPT FAILED at run #1991 step 70 because scripts/test_spaces_cards_ui_contract.py line 104 still expects the old device glyph. This is not a successful Stage 9.06 validation. Rerun is required after the fourth-file correction.
+Current Stage 9.06 state: IN_PROGRESS.
 
 
 7. CI FAILURE FINDING AND CONTROLLED TEST-SCOPE AMENDMENT
