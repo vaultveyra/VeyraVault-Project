@@ -1,0 +1,96 @@
+VEYRAVAULT — SPACES CARDS UNINSTALL LAMBDA CONTRACT ALIGNMENT
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD before this spec: d7dfd3deee29a89392fd20f3c0177cc16a868663
+Compile-repair spec reconciliation commit immediately before this spec: 876508a22521458d5073581b60d1f2fc74e09cba
+
+STATUS: SPEC_RECORDED — TEST-CONTRACT IMPLEMENTATION NOT STARTED
+
+1. PURPOSE
+Align one stale source-marker assertion in the Spaces cards contract test with the already-implemented non-shadowing lambda parameter in MainActivity. The production rename was required to fix a Java compiler error where a lambda parameter named "dialog" conflicted with the enclosing local AlertDialog variable. This stage changes only the test's spelling expectation; it must not change production code or destructive-action behavior.
+
+2. EXACT CI EVIDENCE
+- Push Run #1959, ID 47303063408, exact head d7dfd3deee29a89392fd20f3c0177cc16a868663:
+  https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47303063408
+- Failed job: Build and audit unsigned APK, job ID 144939150444.
+- Failed step 70: scripts/test_spaces_cards_ui_contract.py.
+- Exact failure from the job log:
+  File "scripts/test_spaces_cards_ui_contract.py", line 304:
+    assert "(dialog, which) -> executeCloneUninstall(item)" in uninstall_dialog
+  AssertionError
+- Current production MainActivity.java contains the same callback with the parameter renamed to:
+    (ignoredDialog, which) -> executeCloneUninstall(item)
+- The callback target and its body are unchanged. This test failure occurs before javac; Run #1959 therefore did not verify the seven Java compiler repairs and did not execute Android instrumentation or build an APK.
+- Current test baseline blob: scripts/test_spaces_cards_ui_contract.py
+  f7b34681751c3cb2c0f276e2ba88e0199620d0bd.
+- Current production source baseline blob: app/src/main/java/com/veyravault/space/ui/MainActivity.java
+  f8443c86f4609b6fcbc2369776a709775508b1e4.
+- The script contains exactly one obsolete marker occurrence at line 304. No other assertions in this script refer to the old lambda parameter spelling.
+
+3. EXACT IMPLEMENTATION SCOPE
+Only this test file may be modified:
+  scripts/test_spaces_cards_ui_contract.py
+
+Change exactly one string marker:
+  from:
+    "(dialog, which) -> executeCloneUninstall(item)"
+  to:
+    "(ignoredDialog, which) -> executeCloneUninstall(item)"
+
+Do not reformat, reorder, weaken, delete, rename or rewrite any other assertion or code line.
+
+4. SEMANTIC CONTRACTS THAT MUST REMAIN UNCHANGED
+Preserve every other assertion and all current test behavior, including:
+- localized destructive confirmation title and consequence warnings;
+- explicit cancel and confirm labels;
+- EngineOperationQueue usage;
+- exact packageName + userId Clone identity;
+- absence of direct Engine uninstall and direct repository removal from the confirmation dialog;
+- serialized exact cleanup and pending cleanup journal behavior;
+- all Spaces card sizing, responsive grid, names, Space badges, collapsed preview, RTL margins and action controls;
+- GMS chip layout and state semantics;
+- Clone configuration sheet scrollability, accessible targets and warning semantics;
+- five-destination navigation, app data safety and no host-profile fallback.
+No production behavior is changed by this test-only marker correction.
+
+5. SAFETY / NON-GOALS
+- Do not modify MainActivity.java or any production source.
+- Do not modify CloneStore, Engine, profile/persistence, notifications, app permissions, manifests, Gradle files, dependencies or workflow YAML.
+- Do not change Clone identities/records, reservations, accounts, credentials, sessions, tokens, cookies, app-private data, media or location/profile values.
+- No notification counter integration. Stage 9.05 remains read-only and synthetic; unread count remains unavailable until an exact, collision-safe, per-Clone source is verified.
+- Do not modify main, merge/rebase/force-push, rewrite history, delete branches, retarget PR #4, close it or mark it Ready.
+- Do not manually dispatch workflow_dispatch. The test-file commit should trigger automatic push validation on this branch.
+- PR #4 remains open and Draft.
+
+6. ACCEPTANCE CRITERIA
+- Exactly one marker string in scripts/test_spaces_cards_ui_contract.py changes from dialog to ignoredDialog.
+- The complete remainder of that file is byte-identical.
+- The test runs successfully against the current MainActivity source.
+- Exact-head CI proceeds beyond Step 70 and reaches later contracts, then :app:compileDebugJavaWithJavac.
+- If javac succeeds, the workflow proceeds to Android instrumentation; record the actual executed/passed/failed/skipped counts. A source-contract pass is not equivalent to compile or instrumentation validation.
+- Release APK build, APK audit and signing are tracked separately and are not inferred from earlier steps.
+
+7. REGRESSION / VALIDATION PLAN
+- Read this committed spec back from GitHub before editing the test.
+- Immediately before implementation, re-fetch the test and MainActivity and verify the baseline blob SHAs match; if either source changed, stop and write a revised spec.
+- Change only the single marker string.
+- Fetch the entire test back from GitHub, verify the expected new blob, and inspect the complete diff to prove all other lines remain unchanged.
+- Verify MainActivity remains unchanged during this stage.
+- Observe the automatic workflow on the exact new head. Do not rerun an older SHA or manually dispatch CI.
+
+8. ROLLBACK
+Revert only the changed test marker in a new reviewed feature-branch commit if the alignment causes a test regression. Do not reset the branch, rewrite history, or revert unrelated work.
+
+9. GOVERNANCE SNAPSHOT
+- Feature head at spec creation: d7dfd3deee29a89392fd20f3c0177cc16a868663.
+- main: 891f34d6aef19843aa80f0b89826a1755345d958.
+- PR-reported base SHA: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- PR #4: state=open, draft=true, merged=false, mergeable=false. Preserve exactly; no merge/base synchronization/rebase is included.
+- GitHub repository read/write/admin permissions were verified in this session. Do not disconnect or change permissions.
+
+10. STATUS / EXECUTION ORDER
+- Run #1959 failure and stale test marker are source/log verified.
+- Spec must be committed and fetched back before implementation.
+- Test edit, post-edit readback, test execution on CI, javac, Android instrumentation, APK build/audit, signing and physical-device validation are NOT STARTED for this stage.
