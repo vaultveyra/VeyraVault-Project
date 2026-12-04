@@ -461,3 +461,43 @@ Corrected component clearance:
 - app-only AARs: no embedded license metadata; standalone NewBlackbox app redistribution remains unresolved, but these do not currently block the VeyraVault Release path by dependency inclusion evidence alone.
 - Final APK notice retention remains OPEN because the generated VeyraVault app build excludes META-INF/LICENSE and META-INF/NOTICE. A separate verified NOTICE bundle/distribution documentation approach is required before publication; no packaging change is authorized yet.
 - No source/test/manifest/build configuration files were changed by this inspection; only the Stage 9.11 workflow changed.
+
+18. CONSOLIDATED STAGE 9.11 EXIT STATUS — 2026-12-04
+
+Verified outcomes:
+- Project-controlled Engine Fork ownership and write permission: VERIFIED.
+- Fork main remains at pinned source commit 89b59836c66f173756a4ae258cf379a957649820: VERIFIED.
+- Dedicated branch veyra/stage-9-11-baseline created from the pinned commit: VERIFIED.
+- Build-only Workflow and read-only metadata inspector are the only paths changed on the Engine branch after the pin: VERIFIED by pre-build ancestry/source-delta gate in successful runs 47386206934 and 47389527149.
+- Build-only Workflow permissions and side effects: contents:read; no repository secret reference, no Telegram endpoint, no release/signing task, no deploy, no external artifact upload, no manual dispatch.
+- Successful baseline compile: VERIFIED in Run 47386206934 (BUILD SUCCESSFUL in 2m 10s).
+- Successful metadata audit + repeated compile: VERIFIED in Run 47389527149 (all 15 job steps successful; compile BUILD SUCCESSFUL in 1m 43s).
+- App and Bcore standalone Engine dependency graph reports: VERIFIED as standalone Engine configurations only.
+- SHA-256 and embedded-archive metadata captured for Bcore JAR assets, standalone app AARs, Dobby archives and xDL sources/headers: VERIFIED in read-only Step 4 of Run 47389527149.
+- Dobby binary build-version string matches the 7-character prefix of upstream commit 223aabced0431525c7d45196f9409fc505d58ac8; upstream license at that commit is Apache-2.0: VERSION/COMMIT MATCH CORROBORATED.
+- Bcore JAR runtime usage and native static linking paths verified from pinned source.
+- VeyraVault project branch document readback verified at the latest document commit.
+- Previous VeyraVault CI Run 47376171628: Build/Audit job 139/139 steps passed; isolated signing job skipped. This is unsigned CI evidence only.
+
+Still blocked / not complete:
+- Exact VeyraVault generated Release dependency graph has not been executed. The standalone Engine Bcore graph is not a substitute; app-level dependency conflict resolution may differ.
+- empty.jar remains a direct VeyraVault product provenance/license blocker: no embedded license, no Maven coordinates/version metadata and no verified origin.
+- junit.jar contains LICENSE.txt but its exact artifact identity, version and license scope are not established.
+- Dobby exact archive source/build reproducibility and license packaging remain open despite the version/commit prefix match.
+- xDL local source commit/hash ancestry remains unresolved; its headers lack attribution text. The upstream project license is MIT, but local exact provenance is unverified.
+- Direct/transitive dependency license inventory and actual artifact checksums are not complete.
+- The generated VeyraVault build excludes META-INF/LICENSE and META-INF/NOTICE; final compliant notice delivery has not been established.
+- The 148 duplicate uses-permission manifest-merger warnings (48 unique permission names; 74 redundant extra declarations per merge phase) remain review items. No manifest changes have been made.
+- Annotation processor source compatibility and Gradle deprecation warnings remain review items.
+- No AccountManager/Binder/Session/Token runtime or instrumentation tests were run in Stage 9.11.
+- No source-level Engine changes or test changes are authorized by this audit stage. AccountManager composite-scope implementation and VeyraVault dependency-pointer changes remain NOT AUTHORIZED pending a separate implementation specification and synthetic integration test plan.
+- Product redistribution remains BLOCKED until Bcore binary/source provenance and license/notice obligations are closed. Build success is not a redistribution approval.
+
+Repository and PR invariants rechecked after all actions:
+- ALEX5402/NewBlackbox upstream: untouched.
+- vaultveyra/NewBlackbox main: still exactly 89b59836c66f173756a4ae258cf379a957649820.
+- vaultveyra/NewBlackbox branch veyra/stage-9-11-baseline: head 6b8c33ce60d39dcd78c4251d6cfebc3bfb13495a; workflow-only changes, no Engine source/test modifications.
+- VeyraVault main: untouched.
+- VeyraVault branch feat/veyra-vault-product-foundation: head 0caf64a0047d055095be3f3010557061e2060bb7.
+- PR #4: OPEN + DRAFT + UNMERGED, base main; PR head matches the branch.
+- No Clone, account, credential, token, cookie, message, session, user-private or physical-device data was accessed or changed.
