@@ -134,6 +134,7 @@ public class ProfileRuntimeApplierInstrumentationTest {
         java.util.Map<String, ?> legacyBefore = legacy.getAll();
         String packageName = "com.veyravault.runtime.safe-default.fixture";
         int userId = 9917;
+        seedSyntheticClone(context, "com.veyravault.runtime.safe-default.fixture", 9917);
         try {
             documents.edit().clear().commit();
             legacy.edit().clear().commit();
@@ -178,6 +179,7 @@ public class ProfileRuntimeApplierInstrumentationTest {
         } finally {
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
+            removeSyntheticClone(context, "com.veyravault.runtime.safe-default.fixture", 9917);
         }
     }
 
@@ -194,6 +196,7 @@ public class ProfileRuntimeApplierInstrumentationTest {
         Configuration originalConfiguration =
                 new Configuration(context.getResources().getConfiguration());
         int userId = 9187;
+        seedSyntheticClone(context, context.getPackageName(), 9187);
         try {
             assertTrue(ProfileDocumentStore.saveCloneField(
                     context, context.getPackageName(), userId, "localeTag", "fr-FR"));
@@ -230,6 +233,7 @@ public class ProfileRuntimeApplierInstrumentationTest {
                     originalConfiguration, context.getResources().getDisplayMetrics());
             restorePreferences(documents, documentsBefore);
             restorePreferences(legacy, legacyBefore);
+            removeSyntheticClone(context, context.getPackageName(), 9187);
         }
     }
 
@@ -292,6 +296,7 @@ public class ProfileRuntimeApplierInstrumentationTest {
         SharedPreferences prefs = context.getSharedPreferences(
                 "veyravault_profiles_v1", Context.MODE_PRIVATE);
         String before = prefs.getString("profiles_json", null);
+        seedSyntheticClone(context, "com.example.runtime", 3);
         try {
             String payload = "{\"schemaVersion\":1,"
                     + "\"global\":{\"localeTag\":\"de-DE\",\"timeZoneId\":\"Europe/Berlin\"},"
@@ -308,6 +313,7 @@ public class ProfileRuntimeApplierInstrumentationTest {
         } finally {
             if (before == null) prefs.edit().remove("profiles_json").commit();
             else prefs.edit().putString("profiles_json", before).commit();
+            removeSyntheticClone(context, "com.example.runtime", 3);
         }
     }
 
@@ -385,4 +391,23 @@ public class ProfileRuntimeApplierInstrumentationTest {
                     originalConfiguration, context.getResources().getDisplayMetrics());
         }
     }
+    private static void seedSyntheticClone(Context context, String packageName, int userId)
+            throws Exception {
+        CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
+        entry.packageName = packageName;
+        entry.userId = userId;
+        entry.displayName = "Synthetic runtime test " + userId;
+        if (!TestCloneStoreFixtures.seedClone(context, entry)) {
+            throw new IllegalStateException("Synthetic runtime Clone fixture could not be seeded");
+        }
+    }
+
+    private static void removeSyntheticClone(Context context, String packageName, int userId)
+            throws Exception {
+        if (!TestCloneStoreFixtures.removeCloneForTest(context, packageName, userId)) {
+            throw new IllegalStateException("Synthetic runtime Clone fixture was not removed");
+        }
+    }
+
+
 }

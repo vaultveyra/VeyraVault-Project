@@ -84,6 +84,44 @@ public class AsyncCloneRepositoryInstrumentationTest {
         repository.close();
     }
 
+    @Test public void singleCloneFixtureSeedPreservesNeighborsAndRejectsDuplicateRegistryRows()
+            throws Exception {
+        CloneStore.CloneEntry first = cloneEntry("com.example.fixture.first", 2);
+        CloneStore.CloneEntry second = cloneEntry("com.example.fixture.second", 5);
+        assertTrue(TestCloneStoreFixtures.seedClone(context, first));
+        assertTrue(TestCloneStoreFixtures.seedClone(context, second));
+        assertEquals(2, CloneStore.readAllStrict(context).size());
+
+        CloneStore.CloneEntry replacement = cloneEntry("com.example.fixture.first", 2);
+        replacement.displayName = "Updated synthetic fixture";
+        assertTrue(TestCloneStoreFixtures.seedClone(context, replacement));
+        List<CloneStore.CloneEntry> rows = CloneStore.readAllStrict(context);
+        assertEquals(2, rows.size());
+        assertEquals("Updated synthetic fixture", rows.get(0).displayName);
+        assertEquals("com.example.fixture.second", rows.get(1).packageName);
+
+        String duplicateRows = "[{\"pkg\":\"com.example.duplicate\",\"uid\":1},"
+                + "{\"pkg\":\"com.example.duplicate\",\"uid\":1}]";
+        assertTrue(preferences.edit().putString("clones_json", duplicateRows).commit());
+        try {
+            TestCloneStoreFixtures.seedClone(context, cloneEntry("com.example.new", 8));
+            fail("Duplicate fixture identities must fail closed");
+        } catch (IllegalStateException expected) {
+            assertNotNull(expected);
+        }
+        assertEquals(duplicateRows, preferences.getString("clones_json", null));
+
+        String malformedRows = "{not-json";
+        assertTrue(preferences.edit().putString("clones_json", malformedRows).commit());
+        try {
+            TestCloneStoreFixtures.seedClone(context, cloneEntry("com.example.new", 8));
+            fail("Malformed fixture JSON must fail closed");
+        } catch (org.json.JSONException expected) {
+            assertNotNull(expected);
+        }
+        assertEquals(malformedRows, preferences.getString("clones_json", null));
+    }
+
     @Test public void callbacksAreDispatchedOnMainLooper() throws Exception {
         AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         CountDownLatch done = new CountDownLatch(1);
@@ -228,6 +266,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
 
     @Test public void globalLocaleAndTimeZoneDefaultsAreFieldScopedAndPreserveCloneOverrides() throws Exception {
+        assertTrue(TestCloneStoreFixtures.seedClone(context, cloneEntry("com.example.globaldefaults", 7)));
         AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         try {
             ProfileSettings cloneOverride = new ProfileSettings();
@@ -502,6 +541,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void invalidPersistedProfileValuesFallBackIndependently() throws Exception {
+        assertTrue(TestCloneStoreFixtures.seedClone(context, cloneEntry("com.example.profile", 7)));
         profilePreferences.edit().putString("profiles_json",
                 "{\"schemaVersion\":1,"
                 + "\"global\":{\"localeTag\":\"fr-FR\",\"timeZoneId\":\"Europe/Paris\",\"latitude\":48.0,\"longitude\":2.0},"
@@ -1091,6 +1131,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
 
     @Test public void repositoryPersistsAndResolvesTypedCloneAndGlobalDocumentsAsynchronously()
             throws Exception {
+        assertTrue(TestCloneStoreFixtures.seedClone(context, cloneEntry("com.example.repoa", 4)));
+        assertTrue(TestCloneStoreFixtures.seedClone(context, cloneEntry("com.example.repob", 9)));
         AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         ProfileDocument global = new ProfileDocument();
         assertTrue(global.put("localeTag", "en-US"));
@@ -1170,6 +1212,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Test public void legacyUiRepositoryMethodsPersistTypedValuesAndResetMarkers() throws Exception {
+        assertTrue(TestCloneStoreFixtures.seedClone(context, cloneEntry("com.example.ui-bridge", 14)));
         AsyncCloneRepository repository = newRepositoryWithEngineAbsent();
         ProfileSettings global = new ProfileSettings();
         global.localeTag = "en-GB";
@@ -1254,6 +1297,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     @Test public void locationRuntimeResolverUsesTypedCloneAndGlobalValuesPerField() throws Exception {
         String packageName = "com.example.typedlocation";
         int userId = 7;
+        assertTrue(TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId)));
 
         ProfileSettings legacyClone = new ProfileSettings();
         legacyClone.locationEnabled = Boolean.FALSE;
@@ -1296,6 +1340,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     @Test public void invalidTypedFieldsFallThroughAtActualLocationRuntimeResolver() throws Exception {
         String packageName = "com.example.invalidtypedlocation";
         int userId = 11;
+        assertTrue(TestCloneStoreFixtures.seedClone(context, cloneEntry(packageName, userId)));
 
         ProfileSettings legacyClone = new ProfileSettings();
         legacyClone.timeZoneId = "America/Chicago";
