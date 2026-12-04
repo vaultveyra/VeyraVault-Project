@@ -153,6 +153,34 @@ def find_cached_pom(cache: Path, group: str, module: str, version: str) -> list[
     return sorted(p for p in base.rglob("*.pom") if p.is_file())
 
 
+def find_cached_module_metadata(cache: Path, group: str, module: str, version: str) -> list[Path]:
+    base = cache / group / module / version
+    if not base.exists():
+        return []
+    return sorted(p for p in base.rglob("*.module") if p.is_file())
+
+
+def gradle_module_metadata(path: Path) -> dict:
+    out = {"path": str(path), "size": path.stat().st_size, "sha256": digest_file(path)}
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+        variants = document.get("variants", [])
+        out["formatVersion"] = document.get("formatVersion")
+        out["component"] = document.get("component")
+        out["variants"] = [
+            {
+                "name": variant.get("name"),
+                "attributes": variant.get("attributes", {}),
+                "files": [f.get("name") for f in variant.get("files", [])],
+                "available_at": variant.get("available-at"),
+            }
+            for variant in variants
+        ]
+    except (OSError, json.JSONDecodeError) as exc:
+        out["parse_error"] = type(exc).__name__ + ": " + str(exc)[:240]
+    return out
+
+
 def pom_metadata(path: Path) -> dict:
     out = {"path": str(path), "size": path.stat().st_size, "sha256": digest_file(path)}
     try:
@@ -192,6 +220,7 @@ def pom_metadata(path: Path) -> dict:
         out["pom_licenses"] = licenses
         out["scm"] = scm
         out["project_url"] = xml_child_text(root, "url")
+        out["packaging"] = xml_child_text(root, "packaging")
     except (ET.ParseError, OSError) as exc:
         out["parse_error"] = type(exc).__name__ + ": " + str(exc)[:240]
     return out
@@ -246,6 +275,7 @@ def local_file_report(engine: Path, rel: str) -> dict:
         return {"path": rel, "status": "MISSING"}
     report = {
         "path": rel,
+        "status": "FOUND",
         "size": path.stat().st_size,
         "sha256": digest_file(path),
     }
@@ -299,6 +329,8 @@ def main() -> int:
         group, name, version = module.get("group"), module.get("module"), module.get("version")
         coord = f"{group}:{name}:{version}"
         entry = {"coordinate": coord, "pom": {}, "artifacts": []}
+        module_files = find_cached_module_metadata(cache, group, name, version)
+        entry["gradle_module_metadata"] = [gradle_module_metadata(p) for p in module_files]
         poms = find_cached_pom(cache, group, name, version)
         if not poms:
             entry["pom"] = {"status": "MISSING_UNRESOLVED"}
@@ -318,8 +350,31 @@ def main() -> int:
                     })
         module_artifacts = artifact_by_coord.get(coord, [])
         if not module_artifacts:
-            entry["artifacts"].append({"status": "NO_RESOLVED_FILE_UNRESOLVED"})
-            unresolved_artifact_count += 1
+            pom_packaging = [
+                candidate.get("packaging")
+                for pom in poms
+                for candidate in [pom_metadata(pom)]
+                if candidate.get("packaging")
+            ]
+            redirects = [
+                variant.get("available_at")
+                for module_doc in entry["gradle_module_metadata"]
+                for variant in module_doc.get("variants", [])
+                if variant.get("available_at")
+            ]
+            if pom_packaging and all(value.lower() == "pom" for value in pom_packaging):
+                entry["artifacts"].append({
+                    "status": "POM_ONLY_COMPONENT_NO_BINARY_PAYLOAD_EXPECTED",
+                    "pom_packaging": sorted(set(pom_packaging)),
+                })
+            elif redirects:
+                entry["artifacts"].append({
+                    "status": "GRADLE_VARIANT_REDIRECT_NO_DIRECT_FILE",
+                    "available_at": redirects,
+                })
+            else:
+                entry["artifacts"].append({"status": "NO_RESOLVED_FILE_UNRESOLVED"})
+                unresolved_artifact_count += 1
         for item in module_artifacts:
             file_path = Path(item.get("file", ""))
             artifact_record = {
