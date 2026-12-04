@@ -1,0 +1,133 @@
+VEYRAVAULT — CURRENT-HEAD FOLLOW-ON ANDROID COMPILE REPAIR SPEC
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+Observed source baseline: 8f0e20fef92b236c2d0ce54abbb00ff22ade1768
+Documentation reconciliation commit immediately before this spec: 0a6da6632cea21d02cd7ef864366d966e7dad821
+Current main HEAD observed: 891f34d6aef19843aa80f0b89826a1755345d958
+PR base SHA reported by GitHub: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1
+
+STATUS: SPEC_RECORDED — IMPLEMENTATION NOT STARTED
+
+1. PURPOSE
+Repair only the seven Java compiler diagnostics reproduced by GitHub Actions Run #1958 on the exact feature head 8f0e20fef92b236c2d0ce54abbb00ff22ade1768. This is a bounded compile-correction stage. Preserve existing UI flow, exact-Clone boundaries, asynchronous persistence semantics, and all persisted user data.
+
+2. CI EVIDENCE AND EXACT FAILURES
+- Run #1958, ID 47300324178:
+  https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47300324178
+- Event: push; branch: feat/veyra-vault-product-foundation; exact head: 8f0e20fef92b236c2d0ce54abbb00ff22ade1768.
+- Failed job: Build and audit unsigned APK, job ID 144929953008.
+- The log reaches :app:compileDebugJavaWithJavac and fails with exactly seven compiler errors. Android instrumentation does not execute; release APK, APK audit and isolated signing are skipped.
+- Compiler output:
+  1. MainActivity.java:1554 — android.R.id.alertTitle is not a public field in android.R.id in the compile SDK (cannot find symbol).
+  2. MainActivity.java:1699 — lambda parameter named dialog conflicts with the enclosing local AlertDialog dialog in confirmClearCloneData(CloneEntry).
+  3. MainActivity.java:1730 — the same lambda/local-name conflict in confirmUninstallClone(CloneEntry).
+  4. MainActivity.java:1801 — the same lambda/local-name conflict in confirmBatchUninstall(...).
+  5. ProfileDocumentEditorActivity.java:2086 — AsyncCloneRepository has no resetGlobalLocationProfileToSafeDefaults(Callback<Boolean>) method, although the editor calls it.
+  6. PermissionsActivity.java:114 — exactClone is referenced but is not declared in onCreate.
+  7. PendingReservationsActivity.java:329 — android.R.id.alertTitle is not available in the compile SDK.
+- Exact failed source locations were read from the current branch:
+  * MainActivity.java blob b72ab4eb5b0ecd5347b6bd8e6147897bf87cff7d.
+  * PermissionsActivity.java blob 2c2eefbfd5632a38dd05eb03e494032afae1dff2.
+  * PendingReservationsActivity.java blob dcd37ea5599ac22979d50c810e84d82013ac5321.
+  * ProfileDocumentEditorActivity.java blob ef7ef5a5ffbe3dc8752e3fbbdf1313e35c07db36.
+  * AsyncCloneRepository.java blob df74f6197632229ec0d02db3f051e5785244faf0.
+- The three earlier dp()/setMinimumHeight repairs are already present and are explicitly out of scope here. Their implementation and validation history is recorded in VEYRAVAULT_CURRENT_HEAD_ANDROID_COMPILE_REPAIR_SPEC_2026-12-04.txt.
+- Run #1958 also ran Stage 9.05 read-only Clone notification badge audit successfully: 10/10 source/synthetic tests. This is not notification runtime validation and does not authorize connecting unread counters to Spaces.
+
+3. EXACT IMPLEMENTATION SCOPE
+Only these four production Java files may be modified:
+1) app/src/main/java/com/veyravault/space/ui/MainActivity.java
+2) app/src/main/java/com/veyravault/space/ui/PermissionsActivity.java
+3) app/src/main/java/com/veyravault/space/ui/PendingReservationsActivity.java
+4) app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java
+
+Do not modify ProfileDocumentEditorActivity.java; its call already expresses the intended UI contract. Do not edit tests unless an exact, evidence-backed test defect is discovered.
+
+A. MainActivity.java — Android AlertDialog title lookup
+- Replace the unavailable android.R.id.alertTitle reference in showConfirmationDialog with a guarded runtime resource lookup:
+    int alertTitleId = getResources().getIdentifier("alertTitle", "id", "android");
+    TextView title = alertTitleId == 0 ? null : dialog.findViewById(alertTitleId);
+- Preserve the null guard and existing title-color assignment.
+- If the system resource is not exposed on a device/API level, skip only optional title recoloring; do not throw or substitute a guessed ID.
+- Do not change AlertDialog type, dialog contents, buttons, confirmation behavior or any destructive-action semantics.
+
+B. MainActivity.java — lambda parameter names
+- In confirmClearCloneData, confirmUninstallClone and confirmBatchUninstall only, rename each setPositiveButton lambda parameter from dialog to an unused non-conflicting name such as ignoredDialog.
+- Keep the callback body, dispatch sequence, queue usage, Engine calls, messages and Clone identity unchanged.
+
+C. PermissionsActivity.java — exact Clone scope note
+- After cloneContext and validRequestedIdentity are computed, define:
+    final boolean exactClone = cloneContext && validRequestedIdentity;
+- Keep the scopeNote text expression keyed to exactClone.
+- This means invalid/incomplete Clone intents do not claim that displayed rows are scoped to a validated exact Clone.
+- Do not change permission loading, PackageManager reads, saved denial flags, identity validation, or permission state.
+
+D. PendingReservationsActivity.java — Android AlertDialog title lookup
+- Replace the unavailable android.R.id.alertTitle reference with the same guarded runtime lookup:
+    int alertTitleId = getResources().getIdentifier("alertTitle", "id", "android");
+    TextView title = alertTitleId == 0 ? null : dialog.findViewById(alertTitleId);
+- Preserve existing null handling and other dialog styling. Do not change reservation validation, Engine queries, confirmation, release or cleanup behavior.
+
+E. AsyncCloneRepository.java — restore the intended public async API
+- Add:
+    public void resetGlobalLocationProfileToSafeDefaults(Callback<Boolean> callback) {
+        clearGlobalLocationOverrides(callback);
+    }
+- Place it adjacent to clearGlobalLocationOverrides for discoverability.
+- This must delegate to the existing serialized asynchronous operation. Do not write SharedPreferences directly, add a second executor, bypass callbacks, or change Clone/global precedence.
+- Existing clearGlobalLocationOverrides behavior marks only the three global location fields (locationEnabled, latitude, longitude) as SAFE_DEFAULT in the typed profile and removes their legacy global values; locale/time-zone and per-Clone overrides must remain unchanged.
+- Preserve the existing clearGlobalLocationOverrides API for current callers and regression coverage.
+
+4. TEST EVIDENCE ALREADY PRESENT — DO NOT DUPLICATE
+- scripts/test_profile_document_editor_contract.py already asserts that the editor uses repository.resetGlobalLocationProfileToSafeDefaults(callback).
+- app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java already contains completeGlobalLocationResetToSafeDefaultsPreservesCloneOverrides and invokes repository.resetGlobalLocationProfileToSafeDefaults. The missing public method is the reason this intended API cannot currently compile.
+- app/src/androidTest/java/com/veyravault/space/core/ProfileDocumentStoreInstrumentationTest.java already covers global field clearing and SAFE_DEFAULT selection at the typed document layer.
+- Add no redundant test file for the existing behavior. The exact-head build must compile and execute the existing test.
+
+5. SAFETY AND NON-GOALS
+- Do not change BaseActivity, DashboardActivity, SetLocationActivity, GlobalEnvironmentActivity, ProfileDocumentEditorActivity, CloneStore, ProfileStore, ProfileDocumentStore, ProfileFieldRegistry, Engine, pinned upstream Engine, notification code, manifests, Gradle files, dependencies or workflow YAML.
+- No changes to Clone IDs/reservations, Clone registry rows, app-private data, accounts, credentials, sessions, tokens, cookies, media, profile/location values or user data.
+- No notification counter integration. Stage 9.05 remains read-only and synthetic; exact unread count remains unavailable unless separately proven.
+- No modification to main.
+- Do not merge, rebase, force-push, rewrite history, delete branches, retarget PR #4, close PR #4 or mark PR #4 ready for review.
+- No manual workflow_dispatch. Observe only workflow runs triggered by feature-branch commits.
+- PR #4 must remain open and Draft. Keep the existing branch/base divergence unresolved in this stage.
+
+6. ACCEPTANCE CRITERIA
+- Neither MainActivity nor PendingReservationsActivity refers to android.R.id.alertTitle; each uses a guarded runtime lookup and safely handles ID 0.
+- The three MainActivity positive-button lambdas compile without shadowing their enclosing AlertDialog variable and retain their original bodies.
+- PermissionsActivity declares exactClone from cloneContext && validRequestedIdentity before use; invalid identities do not receive exact-Clone wording.
+- AsyncCloneRepository exposes the exact public resetGlobalLocationProfileToSafeDefaults(Callback<Boolean>) API and delegates to the existing queued safe-default operation.
+- Existing Profile Document Editor source-contract checks pass.
+- Existing AsyncCloneRepository instrumentation test completeGlobalLocationResetToSafeDefaultsPreservesCloneOverrides executes and passes, including proof that Clone overrides and non-location Global defaults are preserved.
+- Exact-head :app:compileDebugJavaWithJavac succeeds. Android instrumentation must then execute; record actual executed/passed/failed/skipped counts.
+- Source/contract audits, Release APK build, APK audit, signing and physical-device validation are reported separately. A compile pass alone is not full CI or runtime verification.
+
+7. REGRESSION / VALIDATION PLAN
+- Read this committed spec back from GitHub before editing source.
+- Immediately before implementation, re-fetch the four target Java files and verify their content/blob SHAs still match the reviewed baseline or explicitly reconcile any intervening changes. If source/head changed unexpectedly, stop and write a revised spec.
+- Implement only the exact edits in section 3.
+- Fetch all four changed files back from GitHub after the implementation commit and inspect the complete relevant methods/diff.
+- Verify ProfileDocumentEditorActivity remains unchanged and that its API call now resolves against AsyncCloneRepository.
+- Observe the workflow triggered by the exact implementation SHA. Preserve the job log and distinguish compile, instrumentation, APK, audit and signing outcomes.
+- Confirm Stage 9.05 remains unchanged and read-only; do not repeat it manually.
+- Do not rerun an older SHA as a substitute for validating the new head.
+
+8. ROLLBACK
+- Revert only the narrowly scoped four-file changes in a new reviewed feature-branch commit if validation reveals a regression.
+- Do not reset the branch, rewrite history, or revert unrelated work.
+- Any failed/partial profile reset remains subject to existing typed failure reporting; do not attempt automatic data repair or destructive cleanup.
+
+9. GOVERNANCE SNAPSHOT
+- At spec creation, current feature head is 8f0e20fef92b236c2d0ce54abbb00ff22ade1768 before this documentation commit.
+- Current main HEAD is 891f34d6aef19843aa80f0b89826a1755345d958; PR-reported base SHA is 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- PR #4 is state=open, draft=true, merged=false, mergeable=false. Do not alter these settings.
+- GitHub repository access was just verified with pull=true, push=true and admin=true. Do not change or revoke connection/permissions.
+
+10. STATUS / EXECUTION ORDER
+- Source audit of all seven compiler diagnostics is complete.
+- Existing tests for the reset method are already present; do not create duplicates.
+- Spec must be committed and fetched back before implementation.
+- Implementation, post-edit readback, follow-on CI, Android instrumentation, APK build/audit, signing and physical-device checks are NOT STARTED for this stage.
