@@ -26,7 +26,7 @@ for marker in (
     "dashboardCardBackground(), rippleMask",
     "rippleMask.setColor(android.graphics.Color.WHITE)",
     "rippleMask.setCornerRadius(dp(18))",
-    "card.setMinHeight(dp(64))",
+    "card.setMinimumHeight(dp(64))",
     "card.setElevation(dp(1))",
     "icon.setContentDescription(heading)",
     "card.setClickable(true)",
