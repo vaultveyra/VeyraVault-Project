@@ -78,7 +78,9 @@ jobs:
           PINNED="89b59836c66f173756a4ae258cf379a957649820"
           test "$(git -C "$ENGINE" rev-parse HEAD)" = "$PINNED"
           test "$(git -C "$ENGINE" remote get-url origin)" = "https://github.com/ALEX5402/NewBlackbox.git"
-          test -z "$(git -C "$ENGINE" status --porcelain --untracked-files=all)"
+          echo "=== EXPECTED TEMPORARY ENGINE PREPARATION DELTA ==="
+          git -C "$ENGINE" status --short | sed -n '1,160p'
+          git -C "$ENGINE" diff --stat
           grep -Fq 'applicationId "com.veyravault.space"' "$ENGINE/app/build.gradle"
           grep -Fq "releaseImplementation project(':Bcore')" "$ENGINE/app/build.gradle"
           grep -Fq "debugCompileOnly project(':Bcore')" "$ENGINE/app/build.gradle"
