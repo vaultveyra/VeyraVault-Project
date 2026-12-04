@@ -1,0 +1,138 @@
+name: Veyra Stage 9.12 Release Dependency Graph Audit
+
+on:
+  push:
+    branches:
+      - "feat/veyra-vault-product-foundation"
+    paths:
+      - ".github/workflows/veyra-stage-9-12-release-graph.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veyra-stage-9-12-release-graph
+  cancel-in-progress: false
+
+jobs:
+  release-graph:
+    name: generated-veyra-release-runtime-graph
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the audited VeyraVault branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify the exact Stage 9.12 source boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="314e4a0f137f29b1fe8c1b4257814248a359a2cc"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          echo "PROJECT_AUDIT_HEAD=$HEAD_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          git diff --name-only "$BASE" "$HEAD_SHA" | tee /tmp/stage-9-12-delta.txt
+          test "$(cat /tmp/stage-9-12-delta.txt)" = ".github/workflows/veyra-stage-9-12-release-graph.yml"
+          test "$(git rev-parse HEAD:scripts/prepare_workspace.py)" = "432e6428bd96719e00321dcd82033b336d66d52a"
+          test "$(git rev-parse HEAD:app/build.gradle)" = "595cfd976e16da9973d401782bcd284c64eaee42"
+          git diff --exit-code
+          echo "PROJECT_SOURCE_BASELINE=VERIFIED"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Configure the runner Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          test -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          sdkmanager --version
+
+      - name: Prepare the disposable VeyraVault Engine workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare_workspace.py
+          test -x build_workspace/gradlew
+          echo "PREPARE_WORKSPACE=SUCCESS"
+          echo "POST_BUILD_PATH=NOT_INVOKED"
+
+      - name: Verify generated Release project and immutable Engine pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          ENGINE="build_workspace"
+          PINNED="89b59836c66f173756a4ae258cf379a957649820"
+          test "$(git -C "$ENGINE" rev-parse HEAD)" = "$PINNED"
+          test "$(git -C "$ENGINE" remote get-url origin)" = "https://github.com/ALEX5402/NewBlackbox.git"
+          test -z "$(git -C "$ENGINE" status --porcelain --untracked-files=all)"
+          grep -Fq 'applicationId "com.veyravault.space"' "$ENGINE/app/build.gradle"
+          grep -Fq "releaseImplementation project(':Bcore')" "$ENGINE/app/build.gradle"
+          grep -Fq "debugCompileOnly project(':Bcore')" "$ENGINE/app/build.gradle"
+          grep -Fq '"META-INF/LICENSE"' "$ENGINE/app/build.gradle"
+          grep -Fq '"META-INF/NOTICE"' "$ENGINE/app/build.gradle"
+          grep -Fq "VEYRAVAULT_REMOTE_LOG_UPLOAD_DISABLED" "$ENGINE/Bcore/src/main/java/top/niunaijun/blackbox/utils/LogSender.java"
+          echo "ENGINE_PIN=$PINNED"
+          echo "ENGINE_ORIGIN=$(git -C "$ENGINE" remote get-url origin)"
+          echo "GENERATED_APP_GRADLE_SHA256=$(sha256sum "$ENGINE/app/build.gradle" | cut -d' ' -f1)"
+          echo "GENERATED_BCORE_GRADLE_SHA256=$(sha256sum "$ENGINE/Bcore/build.gradle" | cut -d' ' -f1)"
+          echo "GENERATED_NDK_PIN=$(grep -m1 'ndkVersion' "$ENGINE/app/build.gradle")"
+          echo "RELEASE_BCORE_DEPENDENCY=VERIFIED"
+          echo "REMOTE_LOG_UPLOAD=DISABLED_IN_DISPOSABLE_WORKSPACE"
+
+      - name: Record exact VeyraVault Release runtime dependency graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd build_workspace
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace --console=plain :app:dependencies --configuration releaseRuntimeClasspath
+
+      - name: Resolve selected Material version and conflict path
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd build_workspace
+          ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency com.google.android.material:material
+
+      - name: Resolve selected AppCompat version and conflict path
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd build_workspace
+          ./gradlew --no-daemon --console=plain :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.appcompat:appcompat
+
+      - name: Verify the checked-out VeyraVault source stayed unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=no)"
+          echo "TRACKED_PROJECT_SOURCE_DELTA=NONE"
+          echo "APK_OR_AAR_BUILD=NOT_INVOKED"
+          echo "NATIVE_COMPILATION=NOT_INVOKED"
+          echo "SIGNING=NOT_INVOKED"
+          echo "POST_BUILD=NOT_INVOKED"
+          echo "ARTIFACT_UPLOAD=DISABLED"
+          echo "TELEGRAM_OR_REMOTE_LOG_DELIVERY=DISABLED"
+          echo "TESTS=NOT_RUN_DEPENDENCY_GRAPH_ONLY"
+
+# Deliberately absent:
+# - workflow_dispatch
+# - assembleDebug / assembleRelease / externalNativeBuild
+# - --post-build
+# - signing, keystore or repository secrets
+# - Telegram, remote log upload, artifact upload, release, deploy or publish
