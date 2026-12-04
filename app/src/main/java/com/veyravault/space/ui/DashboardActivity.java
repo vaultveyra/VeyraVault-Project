@@ -798,7 +798,7 @@ public class DashboardActivity extends BaseActivity {
         card.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(UiPalette.accentSurface(this)),
                 dashboardCardBackground(), rippleMask));
-        card.setMinHeight(dp(64));
+        card.setMinimumHeight(dp(64));
         card.setElevation(dp(1));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

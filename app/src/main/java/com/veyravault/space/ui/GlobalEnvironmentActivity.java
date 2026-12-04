@@ -823,4 +823,8 @@ public class GlobalEnvironmentActivity extends BaseActivity {
         if (!isFinishing() && !isDestroyed())
             Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
 }

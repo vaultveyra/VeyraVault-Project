@@ -607,4 +607,8 @@ public class SetLocationActivity extends BaseActivity {
         cityList.setBackgroundColor(UiPalette.surface(this));
         cityList.setContentDescription(fa ? "فهرست شهرها و ورود مختصات" : "City and coordinate choices");
     }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
 }
