@@ -82,3 +82,29 @@ Stage 8.64 IMPLEMENTATION: IMPLEMENTED_AND_READ_BACK for both permitted producti
 - CI verification for the exact final HEAD: NOT_STARTED at the time of this spec update.
 Starting code HEAD: 2607939c7370417146d208ee21ffb38a2db6fda9.
 Stage 8.63 remains implemented and read back; CI #1983 verifies its three prior corrections but exposes this separate Global Safe-Default mirror distinction.
+
+7. FINAL EXACT-HEAD CI #1988 VERIFICATION — VERIFIED
+Run: #1988, ID 47352521126.
+Exact CI HEAD: 590e36ce262cf99d53c00181b9063bd9d0e0fb33.
+Workflow result: completed SUCCESS; job ID 145108556472; all 139 steps completed; zero failed steps.
+- Step 126 Room Android instrumentation: SUCCESS. XML report contains 189 test cases, 0 failures, 0 errors, 0 skipped.
+- Step 127 instrumentation report upload: SUCCESS; artifact ID 15850448052; ZIP SHA-256 390ea845c974daab63fe1b3db541fdd5483aa326b4c74e16be45a21bfc352aa9.
+- Step 128 Android API 21 legacy smoke: SUCCESS; log records 3 tests started and finished; Gradle BUILD SUCCESSFUL.
+- Step 129 Android API 27 compatibility instrumentation: SUCCESS; log records 189 tests started and finished; Gradle BUILD SUCCESSFUL.
+- Steps 130–131 source audit contract and source audit: SUCCESS. The source report lists 345 binary blobs and 4 non-standard URLs as informational findings, suspicious SDK hits 0, forbidden remote log endpoints 0. These findings are not reported as audit failures by CI.
+- Step 132 Release runtime dependency provenance: SUCCESS.
+- Step 133 unsigned Release APK compilation: SUCCESS.
+- Step 134 APK packaging and Stage-2 binary audit: SUCCESS. Audit log shows exactly 3 allow-listed META-INF resources, ARMv7 Engine library NEON declaration, independent non-NEON preflight probe, 4 native ELF libraries compatible with Android API 21, and 0 forbidden remote log endpoints.
+- Step 135 upload unsigned APK and audit reports: SUCCESS; artifact ID 15851101440; artifact ZIP SHA-256 37b4ae0c794061f34a418d7612b9e43db39bea76d4e601242a849c24eb6b3500; artifact contains VeyraVault-release.apk (6,041,216 bytes) and source_audit_report.txt.
+Local verification of the downloaded APK extracted from that exact artifact:
+- APK SHA-256: 6e4e06b012661f487548bd70f41e36541d5b86f4c4847a8224d9de6a9146fbdf.
+- ZIP integrity verified; 926 entries; native ABIs arm64-v8a and armeabi-v7a.
+- No V1/V2/V3 signing certificate/signature is implied or claimed; this deliverable is explicitly unsigned. No signing secret or release signing configuration was changed.
+
+FINAL EXECUTION STATE
+Stage 8.64 SPEC: CREATED_AND_READ_BACK before implementation.
+Stage 8.64 IMPLEMENTATION: IMPLEMENTED_AND_READ_BACK.
+Stage 8.64 CI VERIFICATION: VERIFIED on exact HEAD via CI #1988, 189/189 instrumentation tests passed, API 21/API 27 checks passed, source/dependency/APK audits passed, unsigned APK built and uploaded.
+Main: not modified by this stage.
+Pinned Engine/upstream: not modified by this stage.
+PR #4: OPEN + DRAFT + UNMERGED; base main.
