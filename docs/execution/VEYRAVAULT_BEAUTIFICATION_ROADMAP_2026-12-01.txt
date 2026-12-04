@@ -2651,3 +2651,46 @@ Push run #1907 (run ID 47195563603) passed through Stage 93 and failed at step 9
 - The product shell source contract accurately verifies the tri-state Android VPN transport observer and no dedicated VPN transport implementation.
 - Step 94 passes without weakening the distinction between UNKNOWN and INACTIVE.
 - PR #4 remains open, Draft and unmerged; `main` remains unchanged.
+
+
+## 2026-12-04 — Current-head compile repair and Spaces contract reconciliation
+
+### Repository / governance snapshot
+- Working branch: feat/veyra-vault-product-foundation.
+- PR #4 remains Open + Draft + Unmerged; mergeable=false is a separate unresolved divergence condition. No merge, rebase, base update or conflict resolution was performed.
+- main remains at 891f34d6aef19843aa80f0b89826a1755345d958.
+- GitHub repository access was actively verified during this session with pull=true, push=true and admin=true. No connection or permission settings were changed.
+
+### Earlier compile repairs — implemented and source-readback passed
+- The three bounded repairs from VEYRAVAULT_CURRENT_HEAD_ANDROID_COMPILE_REPAIR_SPEC_2026-12-04.txt were confirmed in source: local dp(int) helpers in SetLocationActivity and GlobalEnvironmentActivity, and LinearLayout.setMinimumHeight in DashboardActivity.
+- Dashboard quick-action test marker was aligned in commit 8f0e20fef92b236c2d0ce54abbb00ff22ade1768.
+- Run #1958 (47300324178) passed Stage 9.05 read-only Clone notification audit 10/10 source/synthetic tests, then failed at javac with seven separate diagnostics; Android instrumentation did not run.
+
+### Follow-on seven-error compile repair — implemented, source readback passed, CI pending
+- Spec: docs/execution/VEYRAVAULT_CURRENT_HEAD_FOLLOW_ON_COMPILE_REPAIR_SPEC_2026-12-04.txt.
+- Production commits:
+  - ce20846bc5da29090d7df347931274599eaf2bb3 — MainActivity guarded AlertDialog title lookup and three non-shadowing callback parameter names.
+  - 88521e997f3c51b582d9c72c62145fb479e4e88e — validated exactClone scope flag in PermissionsActivity.
+  - b3e19a3aa447f538b822d323b0d762dee7789742 — guarded runtime AlertDialog title lookup in PendingReservationsActivity.
+  - d7dfd3deee29a89392fd20f3c0177cc16a868663 — AsyncCloneRepository resetGlobalLocationProfileToSafeDefaults API delegates to existing serialized clearGlobalLocationOverrides behavior.
+- All four files were fetched back from GitHub and inspected. ProfileDocumentEditorActivity and the pre-existing source/instrumentation tests remained unchanged.
+- Run #1959 (47303063408, head d7dfd3...) failed at Step 70 because scripts/test_spaces_cards_ui_contract.py still expected the old dialog lambda variable; it stopped before javac.
+
+### Bounded Spaces test marker correction
+- Spec: docs/execution/VEYRAVAULT_SPACES_CARDS_UNINSTALL_LAMBDA_CONTRACT_ALIGNMENT_2026-12-04.txt.
+- Commit 946a6496cd27b7dfb17f90bee8d90ae30aa8159d changed only the exact stale marker in scripts/test_spaces_cards_ui_contract.py.
+- Full-file GitHub readback proves the expected one-string change only; all other test bytes are unchanged.
+- Run #1960 (47303476052, exact head 946a649...) now reports Step 70 "Test Spaces cards UI contract" SUCCESS. At the latest observation the workflow has 125 successful steps, zero failed steps, and Step 126 "Run Room Android instrumentation tests" is IN_PROGRESS.
+- Step 126 itself must be inspected for the javac result and actual instrumentation results; its step name is not evidence that the tests have already passed.
+- Overall Run #1960 remains IN_PROGRESS. Android instrumentation counts, API 21/27 compatibility, Release APK, APK audit and isolated signing are not yet verified.
+
+### Notification/badge guardrail remains unchanged
+- Stage 9.05 remains a read-only synthetic/source audit; no counter was connected to Spaces.
+- Exact per-Clone unread-message count remains blocked until a trustworthy source preserving packageName + virtual userId, tag/ID uniqueness, process/service lifecycle and completeness is proven.
+- The bottom-right custom-profile marker is not a GPS indicator. Global-only profile values do not make a Clone appear customized. No host device/location fallback is allowed.
+- No Clone IDs, sessions, accounts, credentials, tokens, cookies, app-private data, Engine notifications or user data were modified.
+
+### Next validation gates
+- Inspect exact-head Run #1960 until completion.
+- Record javac outcome separately from Room/Android instrumentation counts, API 21/API 27 compatibility, source audit, Release APK compile, APK audit and signing.
+- Do not claim physical-device validation from GitHub-hosted CI. Preserve PR #4 and main invariants.
