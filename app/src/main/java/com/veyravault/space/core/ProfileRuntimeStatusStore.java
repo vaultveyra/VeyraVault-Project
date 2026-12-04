@@ -193,8 +193,9 @@ public final class ProfileRuntimeStatusStore {
             if (processId <= 0 || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)
                     || !ProfileRuntimeBindingRegistry.matchesLatestForClone(
                             processId, packageName, userId, processName, processBindingToken)) {
-                return notCurrentlyVerified(
-                        revision, updatedAt, processName, processId, processBindingToken);
+                return new Snapshot(true, false, revision, updatedAt, processName, processId,
+                        processBindingToken,
+                        Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
             }
 
             final long currentRevision;
@@ -205,20 +206,23 @@ public final class ProfileRuntimeStatusStore {
                 // a previously written status row exists. It only makes current verification unavailable.
                 currentRevision = ProfileDocumentStore.readRevisionStrict(context);
                 if (revision > currentRevision || !ProfileRuntimeFingerprint.isValid(storedFingerprint)) {
-                    return notCurrentlyVerified(
-                            revision, updatedAt, processName, processId, processBindingToken);
+                    return new Snapshot(true, false, revision, updatedAt, processName, processId,
+                            processBindingToken,
+                            Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
                 }
                 currentFingerprint = currentRuntimeFingerprint(context, packageName, userId);
                 verifiedRevision = ProfileDocumentStore.readRevisionStrict(context);
             } catch (Exception profileUnavailableOrCleanupInProgress) {
-                return notCurrentlyVerified(
-                        revision, updatedAt, processName, processId, processBindingToken);
+                return new Snapshot(true, false, revision, updatedAt, processName, processId,
+                        processBindingToken,
+                        Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
             }
 
             if (verifiedRevision != currentRevision
                     || !ProfileRuntimeFingerprint.matches(storedFingerprint, currentFingerprint)) {
-                return notCurrentlyVerified(
-                        revision, updatedAt, processName, processId, processBindingToken);
+                return new Snapshot(true, false, revision, updatedAt, processName, processId,
+                        processBindingToken,
+                        Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
             }
 
             Map<String, ProfileFieldRegistry.ApplyStatus> decoded = new LinkedHashMap<>();
@@ -248,15 +252,8 @@ public final class ProfileRuntimeStatusStore {
         }
     }
 
-    private static Snapshot notCurrentlyVerified(long revision, long updatedAt,
-                                                   String processName, int processId,
-                                                   String processBindingToken) {
-        return new Snapshot(true, false, revision, updatedAt, processName, processId,
-                processBindingToken,
-                Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
-    }
 
-        private static String currentRuntimeFingerprint(Context context, String packageName, int userId)
+    private static String currentRuntimeFingerprint(Context context, String packageName, int userId)
             throws Exception {
         ProfileResolver.ResolvedProfile current = ProfileRuntimeProvider.resolveMergedProfile(
                 context, packageName, userId, null);
