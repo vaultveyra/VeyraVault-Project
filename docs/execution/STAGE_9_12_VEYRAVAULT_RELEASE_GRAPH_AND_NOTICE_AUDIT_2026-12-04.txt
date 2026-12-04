@@ -107,3 +107,82 @@ At specification time: workflow not implemented; no Stage 9.12 workflow run exis
 - Retain the checked-out VeyraVault source clean-tree check at the final step; this is the authoritative no-source-change gate.
 - No dependency graph, dependencyInsight, APK build, post-build, signing or upload task was reached in this run.
 - No source file or build configuration in the checked-out VeyraVault repository was modified by this failed run. All Engine preparation transformations were confined to the ephemeral build_workspace on the hosted runner, which is deleted with the job.
+
+12. VERIFIED VeyraVault RELEASE DEPENDENCY GRAPH — RUN 47392652224
+
+Execution:
+- Workflow run: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47392652224
+- Run ID: 47392652224; status completed / success.
+- Job ID: 145249849935; status completed / success.
+- Trigger head / audited VeyraVault project source: 6d2a6c5c4c1d6ff0b0b51b9b758e38e073741f45.
+- Direct workflow parent: d5b248fb19bebdcd0f314cb0a81a944a8b73bfd1.
+- Step 3 source-boundary gate: PASS. The only commit delta relative to its direct parent was .github/workflows/veyra-stage-9-12-release-graph.yml; pinned source blobs for scripts/prepare_workspace.py and app/build.gradle matched the expected immutable blobs.
+- JDK 21 setup: PASS.
+- Runner Android SDK configuration: PASS.
+- Disposable workspace preparation: PASS; PREPARE_WORKSPACE=SUCCESS; POST_BUILD_PATH=NOT_INVOKED.
+- Engine verification: PASS. build_workspace HEAD = 89b59836c66f173756a4ae258cf379a957649820; origin = https://github.com/ALEX5402/NewBlackbox.git.
+- Generated VeyraVault Release app: applicationId com.veyravault.space; releaseImplementation project(':Bcore'); debugCompileOnly project(':Bcore').
+- Generated workspace metadata:
+  - app/build.gradle SHA-256 38a0322068a6283cacc6ffb40f9e129910335bd48d5cfa06348f627ab9fc6996.
+  - Bcore/build.gradle SHA-256 219cc4af7d46b6e18d556bea3c71e5c20a85d81f05a3cb2c85064107674fae4f.
+  - Generated app NDK pin: 27.0.12077973.
+  - Remote log upload disabled in disposable Engine copy.
+- The script intentionally modified files inside the ephemeral build_workspace (Engine hardening and replacement of the standalone Engine app tree with the VeyraVault app tree). The observed temporary Git status included expected Engine Bcore source/config changes and deleted standalone app files plus the copied VeyraVault app. This is expected disposable workspace preparation; it is not a clean-tree requirement.
+- Final checked-out VeyraVault source gate: PASS; TRACKED_PROJECT_SOURCE_DELTA=NONE.
+- All graph/insight steps succeeded. No APK/AAR/JAR build, Native compilation, release signing, tests, --post-build, artifact upload, Telegram or remote log delivery were invoked.
+
+Exact VeyraVault Release runtime graph from :app:dependencies --configuration releaseRuntimeClasspath:
+Direct application runtime dependencies:
+- androidx.appcompat:appcompat:1.6.1
+- com.google.android.material:material:1.9.0
+- androidx.recyclerview:recyclerview:1.3.1
+- androidx.cardview:cardview:1.0.0
+- org.osmdroid:osmdroid-android:6.1.14
+- project :Bcore
+
+Bcore runtime dependency subtree:
+- com.google.android.material:material:1.3.0 -> 1.9.0
+- project :black-reflection
+- androidx.appcompat:appcompat:1.2.0 -> 1.6.1
+- com.moandjiezana.toml:toml4j:0.7.2
+  - com.google.code.gson:gson:2.8.1
+- com.github.tiann:FreeReflection:3.2.2
+
+Selected version and conflict insight:
+- Material selected: 1.9.0.
+  - Selection reason: Gradle conflict resolution between versions 1.9.0 (VeyraVault app direct dependency) and 1.3.0 (Bcore request).
+  - Bcore requested 1.3.0; selected Release runtime is 1.9.0.
+- AppCompat selected: 1.6.1.
+  - Selection reasons: constraint and conflict resolution between 1.6.1 (VeyraVault app direct dependency), 1.5.0 (Material 1.9.0 transitive dependency) and 1.2.0 (Bcore request).
+  - Bcore requested 1.2.0; Material requested 1.5.0; selected Release runtime is 1.6.1.
+- Thus the actual VeyraVault Release graph resolves differently from standalone Engine Bcore and standalone Engine app graphs. Do not substitute any of those independent graph reports for the VeyraVault generated Release graph.
+- Gradle 8.14.5 dependency graph reports completed successfully. Gradle also emitted the existing deprecation warning that deprecated features make the project incompatible with Gradle 9.0. This is a build-system warning, not a Release compile result.
+
+Packaging notice finding:
+- Generated VeyraVault Release app Gradle configuration contains resource exclusions for META-INF/LICENSE and META-INF/NOTICE. Step 7 verified the exclusions exist; no source or packaging edits were made.
+- The dependency graph run does not package or inspect the final APK, so it does not prove whether every transitive dependency license/notice is retained elsewhere.
+- Product Release notice-retention remains BLOCKED pending a deterministic dependency-license inventory and a verified delivery mechanism for all required license/NOTICE texts. Do not change packaging exclusions in Stage 9.12.
+
+Stage 9.12 acceptance:
+- A–H and J: VERIFIED by Run 47392652224 logs and readback.
+- I: VERIFIED; no APK/AAR/JAR build, signing, upload, publish, tests or post-build task ran.
+- Exact VeyraVault Release runtime graph: VERIFIED.
+- Exact Material/AppCompat conflict resolution: VERIFIED.
+- Checked-out VeyraVault source clean: VERIFIED.
+- License and notice compliance: PARTIAL / BLOCKED; this stage discovers actual runtime graph and packaging exclusions, but does not close provenance or redistribution.
+
+Earlier Stage 9.12 infrastructure attempts (for completeness):
+- Run 47391720294 failed at SDK PATH setup (bare sdkmanager called in same step as GITHUB_PATH update).
+- Run 47392016661 failed at the fixed-parent-SHA source-boundary assertion after a documentation-only parent commit.
+- Run 47392209259 failed because Step 7 incorrectly expected the deliberately transformed disposable Engine workspace to remain git-clean after prepare_workspace.py.
+- Each failure was diagnosed and recorded before the next Workflow correction. No APK or dependency graph was produced by those failed runs.
+- The successful Run 47392652224 uses direct sdkmanager path, dynamic direct-parent delta checking, and diagnostic-only temporary Engine status/diff reporting.
+
+13. UPDATED STAGE 9.12 DECISION
+- Stage 9.12 Release dependency graph audit: VERIFIED.
+- Current VeyraVault Release direct/runtime graph now evidenced; Bcore's actually selected runtime versions are Material 1.9.0, AppCompat 1.6.1, TOML4J 0.7.2 + Gson 2.8.1, FreeReflection 3.2.2 and black-reflection.
+- Compiler AutoService/JavaPoet remain build-time annotation processor dependencies; not part of this Release runtime graph.
+- The graph report is dependency resolution evidence only, not a build/test/signing/legal approval.
+- Stage 9.13 should be a separate read-only component license/NOTICE audit based on this exact VeyraVault Release graph, local Bcore assets and Native components. It must investigate final APK notice preservation without altering packaging or building a Release APK unless separately specified and authorized.
+- AccountManager composite-scope implementation remains NOT AUTHORIZED / BLOCKED pending its own implementation spec and synthetic runtime integration test plan.
+- Product redistribution remains BLOCKED pending the outstanding Bcore asset/native provenance and final license/NOTICE retention.
