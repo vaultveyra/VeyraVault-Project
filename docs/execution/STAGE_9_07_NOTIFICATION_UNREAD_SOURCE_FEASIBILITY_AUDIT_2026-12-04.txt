@@ -55,7 +55,78 @@ If any item is absent or not verifiable, decision must remain NO-GO for producti
 - PR #4 remains OPEN + DRAFT + UNMERGED; base main.
 
 6. EXECUTION STATE
-Stage 9.07 SPEC: CREATED; readback pending.
-Audit: NOT_STARTED.
-Decision: NOT_STARTED.
-Implementation: NOT_AUTHORIZED by this stage.
+Stage 9.07 SPEC: CREATED_AND_READ_BACK before audit.
+Audit: COMPLETED — exact pinned Engine and exact branch source files inspected read-only.
+Decision: NO_GO for a production unread-message badge using the current Engine notification inventory.
+Implementation: NOT_AUTHORIZED; no code, test, manifest, workflow, Engine, data or device state changed.
+
+
+7. READ-ONLY SOURCE FINDINGS — EXACT PATHS AND PINNED REVISION
+
+Pinned immutable Engine source:
+Repository: ALEX5402/NewBlackbox
+Pinned ref: 89b59836c66f173756a4ae258cf379a957649820
+
+A. Notification record and identity
+Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/BNotificationManagerService.java
+- Lines 32–44: one static service singleton and an in-memory HashMap<String, NotificationRecord>.
+- Lines 53–60: record key is packageName + "-" + userId; record created in memory when first accessed.
+- Lines 170–193: enqueue receives id and tag, but computes notificationId using getNotificationId(userId, id, packageName); adds only that integer to mIds and posts it through NotificationManager.notify.
+- Lines 200–206: cancelNotificationWithTag computes the same integer, invokes NotificationManager.cancel(integer), and removes the integer from mIds. It receives tag but does not use tag to distinguish the tracked ID.
+- Lines 256–271: package cleanup cancels tracked integer IDs and removes the in-memory record.
+- Lines 300–301: getNotificationId returns (packageName + userId + notificationId).hashCode(); no delimiter and no tag.
+Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/NotificationRecord.java
+- Lines 12–15: channels/groups are maps, while notification inventory is Set<Integer> mIds. Distinct tuples that map to one integer collapse into one set entry.
+
+B. No complete/read-semantic AIDL API
+Path: Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/notification/IBNotificationManagerService.aidl
+- Lines 9–27: exposes channel/group getters and create/delete operations plus enqueueNotificationWithTag and cancelNotificationWithTag.
+- There is no method to enumerate tracked notification IDs, obtain unread-message counts, read user-dismissal reasons, receive message-read events, or subscribe to an unread-state event stream.
+Path: Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BNotificationManager.java
+- Lines 78–89: client wrapper forwards enqueue and cancel, including tag; no unread API or count query exists.
+Path: Bcore/src/main/java/top/niunaijun/blackbox/fake/service/INotificationManagerProxy.java
+- The platform hook captures tag/id and forwards them to BNotificationManager. The pinned service subsequently reduces the key to its integer formula described above.
+
+C. Exact VeyraVault branch sources
+- app/src/main/java/com/veyravault/space/core/Engine.java (blob 045c19f5816edac24166e35f52f412dd8bfead21): no notification, unread, listener or StatusBarNotification API/string is present.
+- app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java (blob 5bd9c4678acd0cebe4f0bd7a58a468101f697924): exposes Clone-profile identity snapshot loading; no notification/unread data source.
+- app/src/main/AndroidManifest.xml (blob 264a8c357ad1ffbfa42a2db48c59f166a1a62243): no NotificationListenerService declaration or notification-listener binding permission.
+- scripts/test_stage_9_05_clone_notification_badge_audit.py (blob 44f0c855d3d9bb79085827641f2a5b564de8438f): explicitly tests the process-local inventory, lossy integer identity, collisions, ignored tag, cancellation semantics, absence of OS dismissal/message-read callbacks and no fake zero.
+- scripts/test_spaces_per_clone_indicator_contract.py (blob 365ee1a8506b650e1392d2dd6bcb37fe4c1207cc): asserts exact Clone-scoped profile marker and that unread count is not fabricated.
+- MainActivity from Stage 9.06 explicitly leaves unread-count UI disconnected and reports that exact per-Clone unread-message counts are not exposed.
+
+D. CI evidence
+CI #1992, run ID 47360863273, exact implementation HEAD 9d0ccf95c2277ea359107d053cf3b60124fb13d5: successful.
+Stage 9.05 read-only source audit: 10 tests ran, OK. In particular:
+- distinct user/notification tuples can produce identical concatenated inputs;
+- different package names can collide under Java String.hashCode;
+- distinct tags for the same tuple are not distinguished;
+- only an integer Set is mutated by enqueue/cancel;
+- no OS dismissal or semantic unread callback exists;
+- pure badge formatting thresholds are tested without UI integration.
+This CI evidence validates the audit contract; it does not prove that the current notification inventory can safely represent unread messages.
+
+8. DECISION — NO-GO FOR CURRENT GENERIC UNREAD BADGE
+The current source can at most track a lossy, in-memory inventory of posted integer notification IDs until an app-side cancellation or Clone cleanup removes them. It cannot truthfully answer "how many messages are unread" because:
+1. Identity is lossy: package/user/id are concatenated without delimiters, hashed to a 32-bit int, and tag is omitted. Collision examples are covered by Stage 9.05 tests.
+2. The record is a Set<Integer>; collisions/updates collapse distinct notifications.
+3. The inventory is in-memory only in the service singleton and is not a durable, complete event ledger.
+4. App-initiated cancellation is not a semantic "message read" event; user dismissal, replacement, timeout and app-level read status are not distinguished by this API.
+5. The AIDL and VeyraVault Engine wrapper do not expose a full inventory/unread query or a semantic read/unread event stream.
+6. No permitted app-level source for actual unread-message state across arbitrary cloned apps was found in the audited branch.
+Therefore, displaying this integer-set size as unread messages would be misleading. A full-key ledger by itself would repair only part of identity loss; it would not supply missing read semantics or complete event delivery.
+
+Minimum prerequisites before reconsidering:
+- A supported source/provider for actual per-app unread-message state, with documented semantics (not generic OS notification count).
+- A stable composite key including package, user, notification identity and tag where the source treats tag as distinguishing.
+- Explicit lifecycle signals distinguishing read/unread from post, update/replacement, app cancel, user dismiss and timeout.
+- Proven completeness across service/process restart, duplicate/out-of-order events and app updates.
+- Exact packageName#userId isolation and Clone deletion tests proving siblings are untouched.
+- A separate approved specification and CI coverage before any production integration.
+
+Final Stage 9.07 outcome:
+- Decision: NO-GO for connecting an unread-message counter to Spaces using current Engine data.
+- Keep unread badge blank/absent; do not substitute tracked-notification count or fake zero.
+- Keep Stage 9.06 location-pin profile marker and top-right Space-number marker unchanged.
+- No source/test/manifest/permission/Engine/workflow/signing or runtime changes were made in Stage 9.07.
+- main and pinned Engine/upstream remain untouched; PR #4 remains OPEN + DRAFT + UNMERGED, base main.
