@@ -117,3 +117,11 @@ The existing Stage 8.95 source contract requires this exact map insertion form. 
 - use the public packageName#userId string as the local identity variable passed to active.put(identity, entry.stage).
 Do not revert the UI-facing key to the private journal key and do not edit the contract script.
 Follow-up implementation scope: only CloneStore.java plus this execution spec. Fetch and inspect both, then rerun exact-head CI.
+
+9. EXACT-HEAD CI #1971 FOLLOW-UP
+After the Stage 8.95 compatibility correction, CI #1971 (ID 47340012204) passed both step 27 Test clone profile runtime hook contract and step 39 Test Stage 8.95 Spaces cleanup recovery UI. It then failed at step 45 Test Stage 9.01 Runtime profile refresh truthfulness.
+The failing assertion is scripts/test_stage_9_01_runtime_refresh_truthfulness.py line 143. The contract extracts the body of ProfileRuntimeStatusStore.read() and requires the constructor expression:
+new Snapshot(true, false, revision, updatedAt, processName,
+The current helper notCurrentlyVerified() preserves exactly the required behavior but moves that constructor outside read(), so the source contract cannot see it.
+Follow-up constraint: keep the complete Stage 8.62 semantics (persisted exists=true; current=false; empty applied-status map when binding/fingerprint/profile verification is unavailable), but inline the immutable Snapshot constructor in the relevant read() return paths so the source contract can inspect it. Remove the helper only if all call sites are converted exactly; do not change binding checks, fingerprint checks, or status validation. Do not edit the test script.
+Follow-up implementation scope: only ProfileRuntimeStatusStore.java plus this execution spec. Fetch and inspect both, then rerun exact-head CI.
