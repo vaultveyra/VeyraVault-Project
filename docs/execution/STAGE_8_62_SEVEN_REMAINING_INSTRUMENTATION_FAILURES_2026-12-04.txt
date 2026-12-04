@@ -107,3 +107,13 @@ The behavior-preserving read() refactor had separated the fingerprint-validity c
 Follow-up constraint: keep the persisted-row-first/unverified-snapshot behavior, but put the exact combined revision/fingerprint guard back inside the guarded verification block. Do not edit the contract script and do not weaken PID, token, latest-binding, or cleanup checks.
 Follow-up implementation scope: only ProfileRuntimeStatusStore.java plus this execution spec. Fetch and inspect both after the correction, then trigger a new exact-head CI run.
 
+
+8. EXACT-HEAD CI #1969 FOLLOW-UP
+After restoring the Stage 8.62 runtime-status source-contract expression, CI run #1969 (ID 47339789095) passed step 27 Test clone profile runtime hook contract, then stopped at step 39 Test Stage 8.95 Spaces cleanup recovery UI.
+The single assertion is scripts/test_stage_8_95_spaces_cleanup_recovery_ui.py line 16:
+active.put(identity, entry.stage)
+The existing Stage 8.95 source contract requires this exact map insertion form. Preserve both contracts without changing scripts:
+- retain private journal/tombstone validation under a separate journalIdentity = identityKey(packageName, userId);
+- use the public packageName#userId string as the local identity variable passed to active.put(identity, entry.stage).
+Do not revert the UI-facing key to the private journal key and do not edit the contract script.
+Follow-up implementation scope: only CloneStore.java plus this execution spec. Fetch and inspect both, then rerun exact-head CI.
