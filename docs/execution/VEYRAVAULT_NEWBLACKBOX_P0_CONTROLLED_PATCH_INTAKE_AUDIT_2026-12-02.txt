@@ -69,3 +69,59 @@ NO_ENGINE_SOURCE_CHANGED.
 NO_DEPENDENCY_POINTER_CHANGED.
 NO_T01–T20_TESTS_RUN.
 NO_UNREAD_COUNT_OR_SPACES_UI_INTEGRATION.
+
+8. 2026-12-04 CONTROLLED FORK CREATION AND ACCESS RE-VERIFICATION
+
+User-provided fork URL:
+https://github.com/vaultveyra/NewBlackbox
+
+Repository identity and relationship verified through GitHub:
+- Full name: vaultveyra/NewBlackbox.
+- GitHub repository metadata reports fork=true.
+- Parent and source: ALEX5402/NewBlackbox.
+- Visibility: public.
+- Default branch: main.
+- Created at: 2026-12-04T16:56:12Z (GitHub-reported UTC timestamp).
+- The repository is a genuine fork, not a same-name VeyraVault application repository.
+
+Current GitHub connection permission snapshot for vaultveyra/NewBlackbox:
+- pull=true.
+- push=true.
+- maintain=true.
+- admin=true.
+- This is the permission snapshot returned by the connected GitHub integration at intake verification. It establishes write access through the current connection to this fork. It does not grant or require write access to ALEX5402/NewBlackbox.
+
+Pinned ancestry verification:
+- Fork main branch HEAD: 89b59836c66f173756a4ae258cf379a957649820.
+- Required pinned Engine commit: 89b59836c66f173756a4ae258cf379a957649820.
+- GitHub compare reports status=identical, ahead_by=0, behind_by=0, total_commits=0 for pinned commit vs fork main.
+- Therefore the new fork's main currently equals the exact pinned Engine commit. No moving-branch approximation or ancestry-only inference is needed at this point.
+
+Read-only tree/license/build preflight:
+- Recursive Git tree at the exact pinned commit returned 1,021 entries and was not truncated.
+- The path-name scan found one matching LICENSE/LICENCE/NOTICE/COPYING file: root LICENSE. No separate NOTICE/COPYING path was found by that scan. This is not a completed recursive third-party license/NOTICE audit; embedded components and source-level notices still require review.
+- Root LICENSE states Apache License 2.0.
+- README identifies BlackBox as the virtual engine and lists VirtualApp, VirtualAPK, Dobby, xDL, BlackReflection and FreeReflection in its credits. These references require component/provenance/license review before redistribution of modified artifacts.
+- gradle/wrapper/gradle-wrapper.properties pins Gradle 8.14.5.
+- Root build.gradle uses compileSdkVersion 35, minSdk 21, targetSdkVersion 28. Existing intake findings retain AGP 8.13.2, Kotlin Android plugin 1.9.23, NDK 29.0.13846066 and Java 21 compile targets from the pinned source.
+- README prerequisite text says JDK 17 and Android SDK 34+, which conflicts with the checked-in Java 21 compile target and compileSdk 35; do not rely on that README text as the reproducible build environment without validation.
+- No clean baseline build has been executed. File and tree reads do not constitute build proof.
+
+Updated readiness decision:
+- P0-A controlled project-owned fork exists: SATISFIED.
+- P0-B exact pinned source base/HEAD: SATISFIED.
+- P0 write access to the controlled fork through current connection: SATISFIED.
+- P0-C clean checkout/tree identity evidence: Git object/tree identity confirmed through GitHub; clean local checkout/archive verification remains pending.
+- P0-D recursive third-party license/NOTICE inventory: OPEN.
+- P0-E reproducible build environment and dependency resolution capture: CONFIGURED TARGET KNOWN; execution/lock evidence pending.
+- P0-F clean baseline build/test: NOT RUN.
+- P0-G preserve VeyraVault PR #4/main and avoid data changes: maintained; no dependency pointer or application code changed in this intake update.
+
+This addendum supersedes only the 2026-12-02 statements that no controlled fork existed and no fork write access was available. The original access audit is retained as historical evidence of the prior state.
+Overall intake remains BLOCKED pending recursive license/NOTICE review, clean source checkout verification, reproducible baseline build and baseline test evidence. No Engine source patch, VeyraVault dependency pointer change, AccountManager implementation, credential migration, or Clone data operation is authorized by this addendum.
+
+No Engine source or test source files changed.
+No account, credential, token, cookie, Clone, or physical-device data was accessed or changed.
+ALEX5402/NewBlackbox remains untouched.
+VeyraVault main remains untouched.
+PR #4 remains OPEN + DRAFT + UNMERGED, base main.
