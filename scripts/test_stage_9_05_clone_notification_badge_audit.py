@@ -204,7 +204,7 @@ class Stage905ReadOnlyNotificationAudit(unittest.TestCase):
 
     def test_spaces_retains_existing_markers_and_does_not_fake_unread_zero(self):
         self.assertIn("final boolean hasCustomProfile = cloneProfileConfiguredIdentities.contains(cloneIdentity);", self.main)
-        self.assertIn("profileBadge.setImageResource(R.drawable.ic_vv_action_device)", self.main)
+        self.assertIn("profileBadge.setImageResource(R.drawable.ic_vv_settings_location)", self.main)
         self.assertIn("Gravity.BOTTOM | Gravity.RIGHT", self.main)
         self.assertIn("Gravity.TOP | Gravity.RIGHT", self.main)
         self.assertIn("Exact per-Clone unread-message counts are not exposed by the current Engine contract.", self.main)

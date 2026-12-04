@@ -19,7 +19,7 @@ cell = MAIN[cell_start:cell_end]
 
 require("Gravity.TOP | Gravity.RIGHT" in cell, "Space number must be physically top-right")
 require("Gravity.BOTTOM | Gravity.RIGHT" in cell, "profile marker must be physically bottom-right")
-require("R.drawable.ic_vv_action_device" in cell, "profile marker must use a profile/device symbol")
+require("R.drawable.ic_vv_settings_location" in cell, "profile marker must use the non-GPS location-pin glyph")
 require("cloneProfileConfiguredIdentities.contains(cloneIdentity)" in MAIN,
         "profile marker must be scoped by packageName#userId")
 require("loadCloneProfileConfiguredIdentities(cloneResult.getValue()" in MAIN,

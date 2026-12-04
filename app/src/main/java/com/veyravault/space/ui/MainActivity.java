@@ -956,10 +956,10 @@ public class MainActivity extends BaseActivity {
                 Gravity.TOP | Gravity.RIGHT);
         iconFrame.addView(spaceBadge, badgeLp);
 
-        // Passive custom-profile marker: this is not a GPS switch or host-location status.
+        // Passive custom-profile marker: the location-pin glyph is visual only, not GPS or location status.
         if (hasCustomProfile) {
             ImageView profileBadge = new ImageView(this);
-            profileBadge.setImageResource(R.drawable.ic_vv_action_device);
+            profileBadge.setImageResource(R.drawable.ic_vv_settings_location);
             profileBadge.setColorFilter(UiPalette.onAccent(this));
             profileBadge.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             profileBadge.setPadding(dp(3), dp(3), dp(3), dp(3));
