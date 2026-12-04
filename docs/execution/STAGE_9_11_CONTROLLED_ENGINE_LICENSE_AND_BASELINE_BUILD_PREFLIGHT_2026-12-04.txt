@@ -352,3 +352,22 @@ Corrected redistribution decision:
 - The public controlled Fork itself is not a license grant from third-party authors; no proprietary/commercial redistribution rights are inferred.
 - No source/test code or Manifest file changed during this dependency-path correction.
 No account, credential, token, cookie, Clone, session, or physical-device data was accessed or changed.
+
+15. DIRECT THIRD-PARTY LICENSE EVIDENCE — CURRENT VeyraVault/Bcore PATH
+
+Exact-version license documents/metadata rechecked:
+- toml4j 0.7.2 (Bcore runtime implementation dependency): upstream tag toml4j-0.7.2 LICENSE blob 764f747e398d9be6caa9ad133f881425be67939b states MIT. Maven Central POM for com.moandjiezana.toml:toml4j:0.7.2 also lists The MIT License: https://central.sonatype.com/artifact/com.moandjiezana.toml/toml4j.
+- FreeReflection 3.2.2 (Bcore runtime implementation dependency): upstream tag/ref 3.2.2 LICENSE blob 6b9506ab0262cff162468c52be75236a578a02ab states MIT. Upstream license file: https://github.com/tiann/FreeReflection/blob/3.2.2/LICENSE.
+- Material 1.3.0 (Bcore runtime implementation dependency): upstream material-components-android tag 1.3.0 LICENSE blob d645695673349e3947e8e5ae42332d0ac3164cd7 is Apache License 2.0. Upstream license file: https://github.com/material-components/material-components-android/blob/1.3.0/LICENSE.
+- AppCompat 1.2.0 (Bcore runtime implementation dependency): exact-version Maven metadata identifies Apache License 2.0: https://mvnrepository.com/artifact/androidx.appcompat/appcompat/1.2.0.
+- AutoService 1.1.1 (compiler annotation-processor/build-time dependency): exact-version POM/source metadata identifies Apache License 2.0: https://central.sonatype.com/artifact/com.google.auto.service/auto-service.
+- JavaPoet 1.13.0 (compiler build-time dependency): exact-version Maven metadata identifies Apache License 2.0: https://mvnrepository.com/artifact/com.squareup/javapoet/1.13.0.
+
+Applicability:
+- toml4j, FreeReflection, Material and AppCompat are configured as Bcore implementation dependencies and are therefore in the current VeyraVault Release dependency path.
+- AutoService and JavaPoet are used by the compiler module through Bcore's annotationProcessor project dependency; they are build-time dependencies and are not established as runtime APK libraries.
+- These direct declarations and exact-version license metadata do not complete the entire resolved transitive dependency license inventory. Transitive artifacts, actual resolved checksums, and license/NOTICE retention in the final package still need a deterministic report.
+- Root source license, direct artifact license metadata, local binary provenance and final distribution notice obligations are distinct evidence categories; do not merge them into one generic "Apache licensed" claim.
+
+No Engine source or test source files changed for this license metadata update.
+No VeyraVault app behavior, packaging rule, dependency pointer, account or Clone data changed.
