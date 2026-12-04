@@ -176,7 +176,9 @@ public final class ProfileDocumentEditorLazyMaterializationInstrumentationTest {
             clickCategoryHeader(activity, expandTarget.getKey());
             clickCategoryHeader(activity, expandTarget.getKey());
             Snapshot expanded = awaitSnapshot(activity, snapshot ->
-                    snapshot.fieldKeys.contains(expandTarget.getValue().get(0).key));
+                    snapshot.fieldKeys.contains(expandTarget.getValue().get(0).key)
+                            && countCardsForCategory(snapshot.fieldKeys, expandTarget.getValue())
+                                    == expandTarget.getValue().size());
             assertEquals("Expansion must build every field in that category",
                     expandTarget.getValue().size(),
                     countCardsForCategory(expanded.fieldKeys, expandTarget.getValue()));
