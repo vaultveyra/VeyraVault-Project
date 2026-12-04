@@ -286,3 +286,69 @@ ALEX5402/NewBlackbox upstream remains untouched.
 vaultveyra/NewBlackbox main remains at the pinned baseline; the workflow/build activity was limited to branch veyra/stage-9-11-baseline.
 VeyraVault main remains untouched.
 PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+14. PRODUCT DEPENDENCY GRAPH CORRECTION — VeyraVault RELEASE PATH VS STANDALONE ENGINE APP
+
+Purpose:
+Correct the scope attribution of standalone NewBlackbox app dependencies. The Stage 9.11 inventory originally listed RVAdapter and the three app/libs AARs as broad product redistribution blockers. Read-only inspection of VeyraVault's actual workspace preparation and generated release Gradle file shows those dependencies are not part of the current VeyraVault Release app graph. They remain relevant to the standalone NewBlackbox app module / redistribution of that standalone app, not to the current VeyraVault app dependency path.
+
+Verified VeyraVault integration path:
+- VeyraVault app/build.gradle at project audit HEAD 3be45b550f7d41bad883cd401d8e033ab036ea61 has implementation project(':Bcore') (blob 595cfd976e16da9973d401782bcd284c64eaee42).
+- scripts/prepare_workspace.py at the same project HEAD verifies the pinned Engine source, copies the Engine workspace, then deletes the Engine workspace app directory and replaces it with VeyraVault's own app directory before writing a generated VeyraVault app/build.gradle.
+- The generated Release configuration uses releaseImplementation project(':Bcore'); Debug uses debugCompileOnly project(':Bcore') because the Room-only instrumentation APK must not package the ARM-only Engine into the x86_64 emulator test APK.
+- The generated Release app dependencies are AppCompat 1.6.1, Material 1.9.0, RecyclerView 1.3.1, CardView 1.0.0, and OSMDroid 6.1.14. Room dependencies are Debug-only / release compileOnly and are not a Release runtime dependency.
+- The original NewBlackbox standalone app module is not the VeyraVault product app at package time. Its app/libs AARs and standalone app-only dependencies are not pulled into the current VeyraVault release app after the workspace replacement.
+
+Standalone Engine app-only dependencies (scope corrected):
+- com.gitee.cbfg5210:RVAdapter:0.3.7 — no license specified by the upstream project metadata inspected. This remains unresolved for distributing the standalone NewBlackbox app module or a bundle that includes it, but it is NOT established as a dependency of the current VeyraVault Release APK.
+- app/libs/StateView-v3.0.6.aar, app/libs/catloading-release.aar and app/libs/floatingview-release.aar — local provenance/license mapping remains open for the standalone NewBlackbox app module; they are excluded when VeyraVault's own app directory replaces that module in the prepared workspace.
+- These findings do not disappear; only their applicability to the VeyraVault product APK is corrected.
+
+Actual VeyraVault Release dependency path through Bcore:
+- VeyraVault Release app -> Bcore.
+- Bcore/build.gradle pinned blob 857d57ef526e8a908967e2c23d9d643d2367978b declares runtime implementation dependencies:
+  - project(':black-reflection') — part of the Bcore runtime dependency path.
+  - com.google.android.material:material:1.3.0.
+  - androidx.appcompat:appcompat:1.2.0.
+  - com.moandjiezana.toml:toml4j:0.7.2.
+  - com.github.tiann:FreeReflection:3.2.2.
+  - fileTree(dir:'libs', include:['*.jar','*.aar']); the pinned tree inventory found no files under Bcore/libs.
+- Bcore also declares annotationProcessor project(':compiler'). This is build-time code generation, not a Release runtime dependency based on the Gradle configuration. compiler/build.gradle.kts uses AutoService 1.1.1 and JavaPoet 1.13.0; these are build-time dependencies. The compiler module is included in the Engine settings and built in baseline, but it is not shown as a runtime dependency of Bcore.
+- black-reflection/build.gradle.kts has no declared external runtime dependency; Bcore includes the module as an implementation dependency. Its source is within the root Engine tree covered by the root Apache-2.0 LICENSE, subject to any source-specific third-party headers still to be inventoried.
+- The Bcore fileTree dependency folder is empty in the pinned tree. Do not confuse this with Bcore/src/main/assets, which contains packaged runtime assets.
+
+Bcore assets and their runtime use:
+- Bcore/src/main/assets/empty.jar — 1,483 bytes, blob b8187a378536c165fbcb801c13cce18b8b370715.
+- Bcore/src/main/assets/junit.jar — 87,259 bytes, blob 93abe1ffd12300d0720b51dc4fc5a112d847d00e.
+- Bcore/core/system/JarConfig.java (actual path Bcore/src/main/java/top/niunaijun/blackbox/core/system/JarConfig.java, blob 48cd0ef8d197c7db401a3fe487d86aa73c13f519) defines empty.jar as required and junit.jar as optional.
+- Bcore/core/system/JarManager.java (actual path Bcore/src/main/java/top/niunaijun/blackbox/core/system/JarManager.java, blob 9431afd7f935ddcc072d44ce18b2b1194495fb1d) opens these files from Android Assets, copies them to the virtual cache, and exposes getEmptyJar()/getJunitJar().
+- These assets are in the Bcore runtime module path used by VeyraVault Release. Their exact upstream provenance, content identity, version and license/notice are not established. junit.jar is described by source comments as JUnit testing framework support; do not infer an exact JUnit version or license from that description alone. empty.jar is described as a fallback DEX loading jar; its origin/ownership still needs documentation.
+- Therefore the previously recorded unknown JAR provenance remains directly relevant to VeyraVault, unlike the app/libs AARs.
+
+Native Bcore code linked into the runtime:
+- Bcore/src/main/cpp/Android.mk (blob 4ddfa1e5fbdd4c29e8f4f46ab4932c9d42e09ab7) declares libdobby as a prebuilt static library from Dobby/$(TARGET_ARCH_ABI)/libdobby.a, builds xdl/xdl_iterate/xdl_linker/xdl_lzma/xdl_util as a static library from local source, then links LOCAL_STATIC_LIBRARIES := libdobby xdl into the shared library module blackbox.
+- Dobby prebuilt archives:
+  - arm64-v8a/libdobby.a: 366,194 bytes, blob c9a4b11b7a3937b55267e355d5810e5367c83f95.
+  - armeabi-v7a/libdobby.a: 283,322 bytes, blob 3631876334435cc977106d0b4c7867f54b780ede.
+- xDL local sources include xdl.c (blob fc21709dc2b87df177b9bcdaf49d9a5ea57b2503), xdl_iterate.c (blob b61b717bbf11a70fe40f0118699aed793e51c9c7), xdl_linker.c (blob e1523a25b8007e315e073835aa100d8af59b26fa), xdl_lzma.c (blob e6f5e6781fdc07e1405a56b5bbc0bcb2449c4d80) and xdl_util.c (blob c5bd5125906578fe86a4f05fc6b4b4be984d8b90). xDL is built from local source, not a Maven AAR.
+- Dobby upstream source repository license is Apache-2.0; xDL upstream license is MIT. However no exact Dobby prebuilt build commit or xDL local source commit/hash match has been recorded. Preserve a matching LICENSE/NOTICE and exact provenance for both before redistributing VeyraVault packages.
+- Bcore/src/main/cpp/Application.mk sets APP_PLATFORM := android-24 and APP_ABI := armeabi-v7a arm64-v8a; native output is built for those ABIs.
+
+Packaging notice-retention review:
+- scripts/prepare_workspace.py generated app/build.gradle contains resource excludes for META-INF/LICENSE and META-INF/NOTICE (and several build metadata resources).
+- This can remove dependency license/notice resources from the final APK packaging input. It has not yet been established whether every affected dependency notice is preserved in another included location or accompanying distribution document.
+- Treat final NOTICE/license retention as an open distribution-compliance requirement. Do not modify the packaging exclusion or create an improvised notice bundle in this audit stage; a separate documented correction and validation is required.
+- The Engine root LICENSE being Apache-2.0 does not replace third-party component notices, nor does it by itself prove the provenance/license of the bundled JARs and Dobby archives.
+
+Bcore permission manifest warning source check:
+- Pinned Bcore/src/main/AndroidManifest.xml blob c8b9cecd8e9c8778a9a9dc33e94217f17995cb0e contains 323 uses-permission elements and 249 unique android:name values.
+- 48 permission names appear more than once, producing 74 redundant extra declarations. A static normalization found the repeated declarations have the same Android attributes after ignoring tools:ignore metadata; no conflicting maxSdkVersion or usesPermissionFlags variants were found in this scan.
+- Baseline Run 47386206934 reported 148 duplicate-permission manifest-merger warning occurrences across the Bcore library merge and the consuming app merge (74 redundant declarations observed in each merge phase).
+- These warnings did not fail compilation. No Manifest edits are authorized in Stage 9.11; any cleanup must first inventory the entire permission set and test merged manifests across supported Android versions/ABIs so required host/virtual permission semantics are not accidentally removed.
+
+Corrected redistribution decision:
+- Standalone NewBlackbox app-only dependencies (RVAdapter and app/libs AARs) are separate from the current VeyraVault Release app path because the workspace replaces the standalone app module. Do not list these as proven VeyraVault Release runtime dependencies.
+- VeyraVault product redistribution remains BLOCKED pending Bcore JAR/native provenance and license/notice closure, precise upstream source lineage, and verification of license notices in the final package. This is a narrower and better-grounded product blocker.
+- The public controlled Fork itself is not a license grant from third-party authors; no proprietary/commercial redistribution rights are inferred.
+- No source/test code or Manifest file changed during this dependency-path correction.
+No account, credential, token, cookie, Clone, session, or physical-device data was accessed or changed.
