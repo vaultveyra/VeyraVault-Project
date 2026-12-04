@@ -66,11 +66,15 @@ Retain assertions that:
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine/upstream remain untouched.
 
 6. EXECUTION STATE
-Stage 9.06 SPEC: CREATED_AND_READ_BACK_VERIFIED before implementation; the CI-driven four-file scope amendment was also committed and fetched back before the fourth file edit.
-Production file MainActivity.java: IMPLEMENTED_AND_READ_BACK; the exact per-Clone gate, bottom-right placement, top-right Space number and unread-count disconnection were preserved.
-Source-contract tests: 2 of 3 updated and read back; scripts/test_spaces_cards_ui_contract.py remains pending under the approved scope amendment.
-CI verification: FIRST ATTEMPT FAILED at run #1991 step 70 because scripts/test_spaces_cards_ui_contract.py line 104 still expects the old device glyph. This is not a successful Stage 9.06 validation. Rerun is required after the fourth-file correction.
-Current Stage 9.06 state: IN_PROGRESS.
+Stage 9.06 SPEC: CREATED_AND_READ_BACK_VERIFIED before implementation; the CI-driven four-file scope amendment was committed and fetched back before the fourth test-file edit.
+Production file MainActivity.java: IMPLEMENTED_AND_READ_BACK; exact Clone gate, bottom-right placement, top-right Space number and unread-count disconnection preserved.
+Source-contract tests: 3 of 3 implemented and fetched back:
+- scripts/test_spaces_per_clone_indicator_contract.py — pin glyph expectation verified.
+- scripts/test_stage_9_05_clone_notification_badge_audit.py — pin glyph expectation verified; collision/tag and no-fake-unread assertions retained.
+- scripts/test_spaces_cards_ui_contract.py — stale device-glyph expectation replaced with pin glyph; blob 4a96fe154c5911bc19bd9ac08b0599ec6bc3338d.
+CI verification: IN_PROGRESS on implementation HEAD 9d0ccf95c2277ea359107d053cf3b60124fb13d5 via run #1992, ID 47360863273. Step 70 Spaces cards UI contract: SUCCESS; step 113 Stage 9.05 read-only notification semantics: SUCCESS; steps 27, 39, 45–48: SUCCESS. Step 126 Room Android instrumentation: IN_PROGRESS; 125/138 steps completed and zero failures at last read. API 21/API 27/audits/APK steps remain pending.
+The prior run #1991 failure at step 70 was a stale assertion in test_spaces_cards_ui_contract.py and has been corrected; that failed run is not counted as successful validation.
+Current Stage 9.06 state: IN_PROGRESS — code and all three contracts implemented/read back; exact implementation CI still running.
 
 
 7. CI FAILURE FINDING AND CONTROLLED TEST-SCOPE AMENDMENT
