@@ -663,6 +663,11 @@ public final class AsyncCloneRepository implements AutoCloseable {
         }, callback);
     }
 
+    /** Public UI contract for resetting the complete Global location tuple to Safe Defaults. */
+    public void resetGlobalLocationProfileToSafeDefaults(Callback<Boolean> callback) {
+        clearGlobalLocationOverrides(callback);
+    }
+
     public void clearGlobalProfileField(String field, Callback<Boolean> callback) {
         if (!isSupportedProfileField(field)) {
             deliver(callback, Result.<Boolean>failure(Failure.INVALID_INPUT, "Profile field is unsupported or missing"));
