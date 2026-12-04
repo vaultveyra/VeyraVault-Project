@@ -85,3 +85,90 @@ No code implementation, release, signing, migration or Clone-data operation is i
 
 9. REPORTING RULE
 Every item is tracked NOT_STARTED / IN_PROGRESS / IMPLEMENTED / VERIFIED / BLOCKED. No item may be marked VERIFIED without exact source, commit, test, build or API evidence. A successful compile is not proof of AccountManager runtime isolation.
+
+10. READ-ONLY FORK TREE / LICENSE / DEPENDENCY AUDIT — 2026-12-04
+
+Exact source identity:
+- Controlled repository: https://github.com/vaultveyra/NewBlackbox
+- Fork parent/source: ALEX5402/NewBlackbox.
+- Fork main HEAD and required pinned commit are both 89b59836c66f173756a4ae258cf379a957649820; GitHub compare reports identical, ahead_by=0, behind_by=0.
+- Current connected permission snapshot for vaultveyra/NewBlackbox: admin (also push/maintain/pull). No upstream write permission was requested or used.
+- Recursive tree at the pinned commit: 1,021 entries, not truncated; no submodule entries and no .gitmodules file.
+- Path-name scan finds exactly one LICENSE/LICENCE/NOTICE/COPYING file: root LICENSE (blob b09cd7856d58590578ee1a4f3ad45d1310a97f87, 11,324 bytes), Apache License 2.0.
+- No separate root or nested NOTICE file was found by the filename scan. This is not a full source-header or binary-license proof.
+
+Bundled binary/native inventory (all fingerprints are pinned-tree Git blobs):
+- Bcore/src/main/cpp/Dobby/arm64-v8a/libdobby.a — 366,194 bytes, blob c9a4b11b7a3937b55267e355d5810e5367c83f95.
+- Bcore/src/main/cpp/Dobby/armeabi-v7a/libdobby.a — 283,322 bytes, blob 3631876334435cc977106d0b4c7867f54b780ede.
+- Bcore/src/main/cpp/Dobby/dobby.h — blob 33f22216bddc715b7089633125aee443b43ede86; no local copyright/license header visible in the fetched header.
+- Bcore/src/main/cpp/xdl/xdl.c — blob fc21709dc2b87df177b9bcdaf49d9a5ea57b2503; xdl_iterate.c — blob b61b717bbf11a70fe40f0118699aed793e51c9c7; xdl_lzma.c — blob e6f5e6781fdc07e1405a56b5bbc0bcb2449c4d80. The fetched source starts with blanked header/comment lines and does not expose a local MIT license notice.
+- Bcore/src/main/assets/junit.jar — 87,259 bytes, blob 93abe1ffd12300d0720b51dc4fc5a112d847d00e; provenance/license not established.
+- Bcore/src/main/assets/empty.jar — 1,483 bytes, blob b8187a378536c165fbcb801c13cce18b8b370715; provenance/license not established.
+- app/libs/StateView-v3.0.6.aar — 18,333 bytes, blob 658e6df9b5b48b6fbaeceee77ee2346d25606ad0.
+- app/libs/catloading-release.aar — 27,568 bytes, blob 35fe2c2936535cac8d134df4bcefddae7d762d63.
+- app/libs/floatingview-release.aar — 59,981 bytes, blob 0edd07c39507475d3875325a93d6f9af96074af5.
+- The AAR/JAR/static archive payloads could not be decoded by the available UTF-8 GitHub file reader; embedded META-INF license/notice files, package metadata and hashes inside those containers were not inspected. Do not infer their license solely from filenames.
+
+Component license evidence — source metadata versus local-binary attribution must remain separate:
+- Root Engine LICENSE: Apache-2.0.
+- Dobby upstream repository identifies Apache-2.0 (official upstream license path: https://github.com/jmpews/Dobby/blob/master/LICENSE). The local prebuilt libdobby.a archives are not tied to an exact Dobby source commit/build record; therefore their provenance is UNVERIFIED despite the upstream license.
+- xDL upstream repository provides MIT LICENSE (https://github.com/hexhacking/xDL/blob/master/LICENSE). The local xdl source files are credited in the Engine README, but no exact upstream commit match or local license-copy/notice has been established; provenance and notice retention remain OPEN.
+- StateView v3.0.6 has an upstream tag at cf885c965cfc716c9eed1961514fb006a2c6841b and upstream LICENSE MIT. The local AAR filename is consistent with that release, but the AAR bytes were not matched to the upstream build; local artifact attribution remains PROVISIONAL.
+- SimpleSearchView 0.2.0 dependency corresponds to upstream tag 1e62036e69c983b84544f8eee64c4917e2cbb17e; upstream LICENSE Apache-2.0.
+- CornerLabelView 1.0.0 dependency corresponds to upstream tag 5e86e79a3ac5613e6d636ae74ae640fb492b9941 (GitHub owner resolves to shehuan/CornerLabelView); upstream LICENSE Apache-2.0.
+- FreeReflection 3.2.2 dependency corresponds to upstream tag 550e36e464539fe59fcc6e49c8f54bfbf376dbfe; upstream LICENSE MIT.
+- toml4j 0.7.2 upstream LICENSE is MIT.
+- dotsindicator 4.2 Maven Central metadata identifies Apache License 2.0.
+- osmdroid upstream repository LICENSE is Apache-2.0; exact release-tag license snapshot still needs to be tied to the declared 6.1.11 artifact during dependency resolution.
+- material-dialogs upstream LICENSE.md is Apache-2.0; exact v3.3.0 release artifact resolution remains to be recorded.
+- CatLoading candidate: public artifact metadata for com.roger.catloadinglibrary identifies Apache-2.0, but the local catloading-release.aar has no verified group/artifact/version mapping. Do not apply that license to the local AAR until binary identity is proven.
+- FloatingView candidate: the local file name matches a possible floatingview module in https://github.com/feiyuu/FloatingView; that repository README describes a JitPack 1.0.6 dependency, but the local AAR was not matched to that release and no root LICENSE file was visible in the rendered repository listing. Treat local artifact license/provenance as UNRESOLVED; no redistribution until written license evidence is found.
+- RVAdapter 0.3.7: the declared dependency is com.gitee.cbfg5210:RVAdapter:0.3.7. The upstream Gitee project page explicitly says no license is specified: https://gitee.com/cbfg5210/RVAdapter. This is a material redistribution blocker unless the author supplies a license/grant or the dependency is removed/replaced.
+- Public Gitee page shows tag 0.3.7 but no licensing grant. A version tag alone does not grant redistribution rights.
+- JUnit 4.13.2, AndroidX, Google Material, WorkManager, Lifecycle, AutoService and JavaPoet are declared at explicit versions; full resolved transitive metadata and notices remain to be captured. The bundled junit.jar is a separate binary and must not be conflated with Gradle's junit:4.13.2 test dependency.
+
+Gradle/build/dependency inventory:
+- Wrapper Gradle 8.14.5; AGP 8.13.2; Kotlin Android plugin 1.9.23.
+- compileSdk 35; minSdk 21; targetSdk 28; NDK 29.0.13846066; app and Bcore Java source/target 21; black-reflection and compiler Java source/target 17.
+- Declared App dependencies include AppCompat 1.7.0, Material 1.12.0, ConstraintLayout 2.2.0, Core KTX 1.15.0, Preference KTX 1.1.1, Lifecycle 2.3.1, RecyclerView 1.2.1, RVAdapter 0.3.7, CornerLabelView 1.0.0, SimpleSearchView 0.2.0, dotsindicator 4.2, osmdroid 6.1.11, Material Dialogs core/input 3.3.0, WorkManager 2.7.1, plus local app/libs AAR/JAR via fileTree.
+- Bcore dependencies include Material 1.3.0, AppCompat 1.2.0, toml4j 0.7.2, FreeReflection 3.2.2, local fileTree libs, project black-reflection and compiler modules.
+- compiler dependencies include AutoService 1.1.1, JavaPoet 1.13.0 and local fileTree JARs.
+- Repository declarations include JitPack, Google, Maven Central and Gradle Plugin Portal.
+- No gradle.lockfile, dependency verification metadata or checked-in checksum manifest was found in the pinned tree. Dependency versions are mostly explicit, but the resolved graph and artifact checksums are not yet captured.
+- fileTree-based local AAR/JAR dependencies do not expose their Maven transitive POM metadata to Gradle; those artifacts need a separate binary inventory.
+
+Source lineage / legal provenance caution:
+- The pinned README credits VirtualApp and VirtualAPK as original frameworks.
+- VirtualAPK's upstream repository states Apache License 2.0 (https://github.com/didi/VirtualAPK).
+- VirtualApp's current GitHub materials contain a commercial-authorization statement; a public Chinese IP court record documents its historical license-notice timeline, including GPL-3 removal in 2017 (https://ipc.court.gov.cn/zh-cn/news/view-1823.html). This does not by itself prove that any specific NewBlackbox file is copied from VirtualApp or establish a legal conclusion. It does mean the exact source lineage and rights for any derived files must be mapped before commercial redistribution; the root Apache LICENSE alone is not enough to close this question.
+
+Workflow / external side-effect audit:
+- Existing .github/workflows/build_and_telegram.yml triggers on push to main and workflow_dispatch.
+- It runs Gradle assembly and then sends Bcore Debug/Release AARs, black-reflection/compiler artifacts and APKs to Telegram using TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.
+- This workflow was not triggered, dispatched, edited or supplied with secrets. It is prohibited for Stage 9.11 baseline because it can distribute build outputs outside the controlled build environment.
+- A separate build-only workflow on a dedicated branch must have read-only contents permission, install pinned toolchains, compile debug-only tasks, avoid release signing, contain no secrets references and upload/publish no files. The existing Telegram workflow and default Engine main branch remain unchanged.
+
+Build/test execution environment:
+- This assistant execution container has JDK 21.0.12.1 and Git 2.47.3.
+- No Android SDK directory or ANDROID_HOME/ANDROID_SDK_ROOT is configured; no system Gradle executable is installed.
+- Network DNS to github.com is unavailable from the local container, so a clean local clone/build cannot be completed here.
+- The source tree contains one path named JarManagerTest.java under src/main/java, but it exposes manual static test methods and is not under a test/androidTest source set. No test/ or androidTest directory was found. Do not report Engine unit/instrumentation tests as run.
+- Therefore no local baseline build or Engine tests have been executed.
+
+11. UPDATED STAGE 9.11 READINESS
+- Fork ownership, write permission and exact pinned source HEAD: VERIFIED.
+- Recursive Git tree identity and path inventory: VERIFIED at metadata level.
+- Root LICENSE discovery: VERIFIED; root Apache-2.0.
+- Full license/provenance inventory: PARTIAL / BLOCKED by unknown bundled binaries, unresolved RVAdapter licensing, uncertain FloatingView/CatLoading AAR attribution, Dobby/xDL provenance/notice gaps and VirtualApp lineage review.
+- Build dependency/lock inventory: PARTIAL; direct declarations and absent lock metadata recorded; resolved dependency graph/checksums pending.
+- Existing workflow side-effect audit: VERIFIED; Telegram distribution side effect recorded; workflow not run.
+- Clean checkout and local environment baseline: BLOCKED locally by absent Android SDK and unavailable network; isolated GitHub Actions runner required.
+- Safe isolated build-only workflow: SPECIFIED, NOT IMPLEMENTED.
+- Reproducible baseline build: NOT RUN.
+- Engine tests: NOT RUN.
+- Engine source/test modifications: ZERO; NOT AUTHORIZED.
+- AccountManager P0 implementation and VeyraVault dependency-pointer changes: NOT AUTHORIZED.
+- Product redistribution readiness: BLOCKED pending license/provenance closure; do not publish artifacts derived from unresolved components.
+
+Next authorized step within Stage 9.11:
+Create a dedicated branch from exact pinned commit 89b59836c66f173756a4ae258cf379a957649820 in vaultveyra/NewBlackbox and add one isolated build-only workflow. It must run only on that dedicated branch; compile :app:assembleDebug, :Bcore:assembleDebug, :black-reflection:assemble and :compiler:assemble; resolve the debug dependency graph; never execute the existing Telegram workflow; never reference secrets; never upload or publish artifacts. Its sole output is public GitHub Actions logs for the compile-only baseline. The workflow addition is infrastructure only; no Engine source or test source changes are allowed.
