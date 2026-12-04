@@ -2556,3 +2556,24 @@ CZ-6 — Destructive Clone confirmation clarity (2026-12-02)
 - All ten existing action tile routes were read back exactly once and remain in their intended management/profile-access/caution groups. Set Location still targets SetLocationActivity with the same pkg/uid extras; Stop App keeps truthful result wording.
 - Source-readback assertions all passed. Official Python contract, exact-head CI, Gradle/emulator, APK, accessibility and physical-device screenshot checks remain NOT_RUN / NOT_VERIFIED.
 - No CloneStore/Engine/Profile/permission/account/session/token/cookie/app-data behavior changed. PR #4 stays open + Draft + unmerged; main untouched.
+
+
+[ENGINEERING-VALIDATION-2026-12-04] CURRENT-HEAD COMPILE REPAIR / CI STATUS
+- [x] GitHub connection verified during this session; repository read/write/admin permissions available. No connection or permissions changed.
+- [x] PR #4 rechecked: Open + Draft + Unmerged; main untouched at 891f34d6aef19843aa80f0b89826a1755345d958.
+- [x] Three earlier compiler fixes are implemented and source-readback passed: SetLocationActivity dp helper, GlobalEnvironmentActivity dp helper, Dashboard LinearLayout.setMinimumHeight.
+- [x] Follow-on seven javac diagnostics have bounded implementation commits and exact source readback: MainActivity dialog resource/lambda names, PermissionsActivity exactClone scope, PendingReservationsActivity dialog resource, AsyncCloneRepository global safe-location reset API.
+- [x] Spaces cards contract marker corrected by exactly one string edit; full-file byte comparison confirms every other byte unchanged.
+- [x] Exact-head Run #1960 Step 70 Spaces cards UI contract passed.
+- [ ] Run #1960 Step 126 Room Android instrumentation / javac final result — IN PROGRESS at latest observation.
+- [ ] Android instrumentation executed/passed/failed/skipped counts.
+- [ ] API 21 and API 27 compatibility validation.
+- [ ] Source audit, Release APK compile, APK audit and isolated signing.
+- [ ] Physical-device screenshots and behavior validation.
+
+Evidence:
+- Current code/test head at this validation record: 946a6496cd27b7dfb17f90bee8d90ae30aa8159d.
+- Run #1960: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47303476052
+- Run #1958 failed at javac before instrumentation; it did pass Stage 9.05 read-only synthetic/source audit 10/10.
+- Run #1959 failed at a stale Spaces contract marker before javac; that marker now passes on Run #1960.
+- Notification unread counters remain disconnected from Spaces; no notification runtime semantics are claimed.
