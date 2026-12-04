@@ -1,0 +1,83 @@
+VEYRAVAULT — DASHBOARD QUICK-ACTION TEST CONTRACT ALIGNMENT SPEC
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: a1e6a347a92ffacff2eaf1d13a8383b3abb7ca1b
+Production source blob: app/src/main/java/com/veyravault/space/ui/DashboardActivity.java
+  c60fe4bd83278f87a61a6cac1c83482ba60a51d8
+Test source blob: scripts/test_dashboard_quick_action_ripple_contract.py
+  1d06245e1ab7b3f1bbe33b008d078f733755f9f4
+
+STATUS: SPEC_RECORDED — TEST-CONTRACT IMPLEMENTATION NOT STARTED
+
+1. PURPOSE
+Align one obsolete source marker in the Dashboard quick-action source-contract test with the corrected Android View API call already present in DashboardActivity. Preserve the semantic requirement and every other existing assertion.
+
+2. EVIDENCE AND ROOT CAUSE
+- Exact-head push run #1957, ID 47300019117:
+  https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47300019117
+- Failed job: Build and audit unsigned APK, job ID 144928968389.
+- Failed step 100: Test Dashboard quick-action ripple contract.
+- Exact failure:
+  AssertionError: Dashboard quick-action interaction/visual marker missing: card.setMinHeight(dp(64))
+- The production source now correctly contains:
+  card.setMinimumHeight(dp(64));
+  at DashboardActivity.java:801, on the LinearLayout card.
+- The previous commit's production repair changed only this API method name; the test still searches for the invalid old method string.
+- This failure occurred before the Gradle compile/instrumentation stage. No conclusion about current-head Java compilation can be drawn from Run #1957. The corrected test must allow CI to proceed to the actual compiler and instrumentation gates.
+
+3. EXACT IMPLEMENTATION SCOPE
+Only this file may be modified:
+  scripts/test_dashboard_quick_action_ripple_contract.py
+
+Change exactly one marker in the action assertions:
+  from: "card.setMinHeight(dp(64))"
+  to:   "card.setMinimumHeight(dp(64))"
+
+4. ASSERTIONS THAT MUST REMAIN UNCHANGED
+Preserve every other assertion and all current test behavior, including:
+- card padding and RippleDrawable construction;
+- accentSurface ColorStateList and dashboardCardBackground/rippleMask linkage;
+- white ripple mask and dp(18) radius;
+- dp(1) elevation;
+- icon content description;
+- clickable/focusable state;
+- combined card content description;
+- click-listener wiring;
+- semantic elevated background fill, dp(18) radius and border;
+- localized Manage Spaces, Add an app, VPN and Settings destinations and their exact Activity classes;
+- current PASS messages and the test's method extraction logic.
+Do not delete, weaken, reorder or broadly rewrite these checks.
+
+5. SAFETY / NON-GOALS
+- Do not modify DashboardActivity or any production source in this test-contract alignment.
+- Do not modify BaseActivity, MainActivity, CloneStore, Engine, profile, location, notification, persistence or session/account code.
+- Do not change the five-destination navigation, action cards, accessibility, touch targets, ripple rendering or app behavior.
+- Do not change workflow YAML, dependencies or other test files.
+- Do not modify main, merge/rebase/force-push, rewrite history, delete branches, close PR #4 or mark it ready for review.
+- Keep PR #4 open and Draft.
+- The spec-only commit may use the standard [skip ci] marker because it does not change code under test; the subsequent test-file commit must trigger normal exact-head validation. Do not manually dispatch a workflow.
+
+6. ACCEPTANCE CRITERIA
+- Exactly one marker string changes from setMinHeight to setMinimumHeight.
+- All other test lines remain byte-identical.
+- The test runs successfully against DashboardActivity at the exact new feature HEAD.
+- The next exact-head Actions run proceeds past step 100, reaches :app:compileDebugJavaWithJavac and Android instrumentation, and its real outcomes are recorded separately.
+- Passing this source-contract test alone does not establish Java compilation, instrumentation, APK, screenshot or device verification.
+
+7. REGRESSION / VALIDATION PLAN
+- Read back this committed spec before editing the test.
+- Re-fetch the test and DashboardActivity and verify their baseline blob SHAs still match; stop if branch head or content has moved unexpectedly.
+- Update only the one marker, commit the test correction on feat/veyra-vault-product-foundation, then fetch the file back and compare the entire test to prove the one-line-only change.
+- Inspect the new workflow run on the exact commit. Do not rerun the previous SHA or manually dispatch CI.
+
+8. ROLLBACK
+Revert only the changed marker string if the new test fails for an unrelated reason. Preserve the production Dashboard API correction and all other test assertions. Do not reset or rewrite branch history.
+
+9. STATUS / EXECUTION ORDER
+- Spec written before test edit.
+- Required next step: read this committed spec back from GitHub.
+- Then update only the named marker, read back and diff the test file.
+- Current production compile repair remains IMPLEMENTED_NOT_YET_COMPILE_VERIFIED.
+- Run #1957 is FAILED at step 100; current-head compile/instrumentation status is NOT_REACHED / NOT_VERIFIED.
