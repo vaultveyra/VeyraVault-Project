@@ -109,7 +109,7 @@ def scan_zip_bytes(raw: bytes, label: str, depth: int = 0) -> dict:
                     )
                 elif (
                     depth < 2
-                    and (low.endswith("/classes.jar") or re.search(r"(^|/)libs/[^/]+\.jar$", low))
+                    and (low == "classes.jar" or low.endswith("/classes.jar") or re.search(r"(^|/)libs/[^/]+\.jar$", low))
                     and info.file_size <= MAX_NESTED_ARCHIVE
                 ):
                     nested = zf.read(info)
