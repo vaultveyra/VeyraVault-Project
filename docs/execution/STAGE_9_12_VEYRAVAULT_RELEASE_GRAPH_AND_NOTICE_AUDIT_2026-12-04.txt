@@ -96,3 +96,14 @@ At specification time: workflow not implemented; no Stage 9.12 workflow run exis
 - This removes the stale parent-SHA assumption without weakening the one-file workflow-change boundary or the code-blob identity checks.
 - No project source or app build file changed in this failed run. No temporary workspace or dependency graph was created.
 - The pre-existing Build and audit VeyraVault APK workflow is triggered by any push to the feature branch. Its feature-branch sign-release condition remains false because signing is allowed only for workflow_dispatch or a push to main; that independent workflow is not part of Stage 9.12.
+11. THIRD WORKFLOW ATTEMPT — TEMPORARY ENGINE WORKTREE IS INTENTIONALLY MODIFIED
+- Workflow run: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47392209259
+- Run head: 93ee4d152c7a8998f81b33bd4a48d57f41ed7011.
+- Result: Steps 1–6 completed successfully; prepare_workspace.py returned PREPARE_WORKSPACE=SUCCESS. Step 7 failed before dependency resolution.
+- Exact failing assertion: test -z "$(git -C "$ENGINE" status --porcelain --untracked-files=all)".
+- The assertion was invalid for this project's documented build process. prepare_workspace.py intentionally applies the project's audited Engine hardening transformations inside the disposable build_workspace after verifying the pristine pinned checkout. Its logs explicitly report the Clone cleanup, Worker process-map/proc-directory hardening, AIDL import preparation, read-only AccountManager ID inventory, remote log-upload disablement, Bcore manifest normalization, Application.mk normalization and NDK pinning. Therefore build_workspace is not expected to remain a clean Git worktree after preparation.
+- Verified immediately before the failed assertion: build_workspace HEAD equaled the pinned commit and origin equaled https://github.com/ALEX5402/NewBlackbox.git. The preparation script reported Engine source pin verified and PREPARE_WORKSPACE=SUCCESS. The assertion then failed because it incorrectly demanded an unmodified temp copy.
+- Corrective plan: remove only the clean-worktree assertion for the temporary Engine workspace. Record git -C "$ENGINE" status --short and git -C "$ENGINE" diff --stat as diagnostic output, then validate the exact generated VeyraVault app ID, Release Bcore dependency, Debug compileOnly dependency, META-INF exclusion entries and remote-log-disable marker. Preserve checks for exact pinned Engine HEAD/origin.
+- Retain the checked-out VeyraVault source clean-tree check at the final step; this is the authoritative no-source-change gate.
+- No dependency graph, dependencyInsight, APK build, post-build, signing or upload task was reached in this run.
+- No source file or build configuration in the checked-out VeyraVault repository was modified by this failed run. All Engine preparation transformations were confined to the ephemeral build_workspace on the hosted runner, which is deleted with the job.
