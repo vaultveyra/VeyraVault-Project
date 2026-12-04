@@ -1,0 +1,224 @@
+name: Veyra Stage 9.13 Release License and NOTICE Audit
+
+on:
+  push:
+    branches:
+      - "veyra/stage-9-13-license-notice-audit"
+    paths:
+      - ".github/workflows/veyra-stage-9-13-license-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veyra-stage-9-13-license-notice-audit
+  cancel-in-progress: false
+
+jobs:
+  release-license-audit:
+    name: read-only-generated-veyra-release-license-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the dedicated Stage 9.13 audit branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify the exact Stage 9.13 source boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASELINE="9733e8f6cda41c3e7dce29e6714d401584ea5d33"
+          git merge-base --is-ancestor "$BASELINE" HEAD
+          diff -u \
+            <(printf '%s\n' ".github/workflows/veyra-stage-9-13-license-audit.yml" "docs/execution/STAGE_9_13_VEYRAVAULT_RELEASE_LICENSE_NOTICE_AND_LOCAL_BINARY_AUDIT_2026-12-04.txt" "scripts/audit_stage_9_13_license_notice.py" | sort) \
+            <(git diff --name-only "$BASELINE" HEAD | sort)
+          test "$(git rev-parse HEAD:scripts/prepare_workspace.py)" = "432e6428bd96719e00321dcd82033b336d66d52a"
+          test "$(git rev-parse HEAD:app/build.gradle)" = "595cfd976e16da9973d401782bcd284c64eaee42"
+          grep -Fq "Status: SPECIFICATION VERIFIED; IMPLEMENTATION NOT STARTED" docs/execution/STAGE_9_13_VEYRAVAULT_RELEASE_LICENSE_NOTICE_AND_LOCAL_BINARY_AUDIT_2026-12-04.txt
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=no)"
+          echo "AUDIT_SOURCE_BASELINE=$BASELINE"
+          echo "PRODUCT_SOURCE_BASELINE=UNCHANGED"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Configure the runner Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          test -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --version
+
+      - name: Prepare the disposable pinned VeyraVault Engine workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare_workspace.py
+          test -x build_workspace/gradlew
+          PINNED="89b59836c66f173756a4ae258cf379a957649820"
+          test "$(git -C build_workspace rev-parse HEAD)" = "$PINNED"
+          test "$(git -C build_workspace remote get-url origin)" = "https://github.com/ALEX5402/NewBlackbox.git"
+          grep -Fq '"META-INF/LICENSE"' build_workspace/app/build.gradle
+          grep -Fq '"META-INF/NOTICE"' build_workspace/app/build.gradle
+          grep -Fq "VEYRAVAULT_REMOTE_LOG_UPLOAD_DISABLED" build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/utils/LogSender.java
+          echo "ENGINE_PIN=$PINNED"
+          echo "ENGINE_ORIGIN=$(git -C build_workspace remote get-url origin)"
+          echo "PREPARE_WORKSPACE=SUCCESS"
+          echo "POST_BUILD_PATH=NOT_INVOKED"
+          echo "REMOTE_LOG_UPLOAD=DISABLED_IN_DISPOSABLE_WORKSPACE"
+          echo "GENERATED_LICENSE_EXCLUSION=FOUND"
+          echo "GENERATED_NOTICE_EXCLUSION=FOUND"
+          echo "=== EXPECTED DISPOSABLE WORKSPACE DELTA (DIAGNOSTIC ONLY) ==="
+          git -C build_workspace status --short | sed -n '1,100p'
+
+      - name: Create a metadata-only Gradle init task
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/stage-9-13.init.gradle" <<'GROOVY'
+          import groovy.json.JsonOutput
+          import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+          import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+
+          def outputPath = System.getenv('STAGE_9_13_JSON')
+          if (outputPath == null || outputPath.trim().isEmpty()) {
+              throw new GradleException("STAGE_9_13_JSON is not configured")
+          }
+
+          gradle.projectsEvaluated {
+              def appProject = gradle.rootProject.findProject(':app')
+              if (appProject == null) {
+                  throw new GradleException("Generated VeyraVault :app project is missing")
+              }
+              appProject.tasks.register('auditReleaseRuntimeLicenseMetadata') {
+                  group = 'verification'
+                  description = 'Resolves and reports Release runtime dependency metadata only; does not compile or package.'
+                  doLast {
+                      def configuration = appProject.configurations.getByName('releaseRuntimeClasspath')
+                      def resolution = configuration.incoming.resolutionResult
+                      def modules = []
+                      def projects = []
+                      resolution.allComponents.each { component ->
+                          def id = component.id
+                          if (id instanceof ModuleComponentIdentifier) {
+                              modules.add([
+                                  group: id.group,
+                                  module: id.module,
+                                  version: id.version,
+                                  displayName: id.displayName
+                              ])
+                          } else if (id instanceof ProjectComponentIdentifier) {
+                              projects.add([
+                                  projectPath: id.projectPath,
+                                  displayName: id.displayName
+                              ])
+                          }
+                      }
+                      modules = modules.unique { it.group + ':' + it.module + ':' + it.version }
+                      projects = projects.unique { it.projectPath + ':' + it.displayName }
+
+                      def externalView = configuration.incoming.artifactView { view ->
+                          view.componentFilter { id -> id instanceof ModuleComponentIdentifier }
+                      }
+                      def artifacts = []
+                      externalView.artifacts.artifacts.each { artifact ->
+                          def id = artifact.id.componentIdentifier
+                          if (id instanceof ModuleComponentIdentifier) {
+                              artifacts.add([
+                                  group: id.group,
+                                  module: id.module,
+                                  version: id.version,
+                                  filename: artifact.file.name,
+                                  file: artifact.file.absolutePath,
+                                  variant: artifact.variant.displayName
+                              ])
+                          }
+                      }
+                      def payload = [
+                          configuration: configuration.name,
+                          modules: modules,
+                          projects: projects,
+                          artifacts: artifacts
+                      ]
+                      def outFile = new File(outputPath)
+                      outFile.parentFile.mkdirs()
+                      outFile.setText(JsonOutput.prettyPrint(JsonOutput.toJson(payload)), 'UTF-8')
+                      println "STAGE_9_13_SELECTED_MODULES=" + modules.size()
+                      println "STAGE_9_13_EXTERNAL_ARTIFACT_FILES=" + artifacts.size()
+                      println "STAGE_9_13_PROJECT_COMPONENTS=" + projects.size()
+                      println "STAGE_9_13_GRAPH_JSON=" + outFile.absolutePath
+                  }
+              }
+          }
+
+          gradle.taskGraph.whenReady { graph ->
+              def forbiddenFragments = [
+                  'compile', 'test', 'assemble', 'package', 'bundle',
+                  'externalnativebuild', 'ndkbuild', 'cmake', 'sign'
+              ]
+              def forbiddenTasks = graph.allTasks.findAll { task ->
+                  def taskName = task.name.toLowerCase(Locale.ROOT)
+                  forbiddenFragments.any { fragment -> taskName.contains(fragment) }
+              }
+              println "STAGE_9_13_GRADLE_TASK_GRAPH=" +
+                  graph.allTasks.collect { it.path }.sort().join(',')
+              if (!forbiddenTasks.isEmpty()) {
+                  throw new GradleException(
+                      "Forbidden compile/build/test/package/sign tasks entered graph: " +
+                      forbiddenTasks.collect { it.path }.join(',')
+                  )
+              }
+          }
+          GROOVY
+          echo "STAGE_9_13_JSON=$RUNNER_TEMP/stage-9-13-runtime.json" >> "$GITHUB_ENV"
+          echo "INIT_SCRIPT_CREATED=YES"
+
+      - name: Resolve only the generated Release runtime metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd build_workspace
+          ./gradlew --no-daemon --console=plain -I "$RUNNER_TEMP/stage-9-13.init.gradle" :app:auditReleaseRuntimeLicenseMetadata
+          test -s "$STAGE_9_13_JSON"
+          echo "RUNTIME_METADATA_RESOLUTION=SUCCESS"
+          echo "APK_OR_AAR_BUILD=NOT_INVOKED"
+          echo "NATIVE_COMPILATION=NOT_INVOKED"
+          echo "TESTS=NOT_INVOKED"
+          echo "SIGNING=NOT_INVOKED"
+          echo "ARTIFACT_UPLOAD=DISABLED"
+
+      - name: Inspect exact artifacts, POM licenses, NOTICE paths and local Bcore files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/audit_stage_9_13_license_notice.py --engine build_workspace --graph "$STAGE_9_13_JSON"
+
+      - name: Verify VeyraVault source remained unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=no)"
+          echo "TRACKED_PROJECT_SOURCE_DELTA=NONE"
+          echo "POST_BUILD=NOT_INVOKED"
+          echo "APK_BUILD=NOT_INVOKED"
+          echo "TESTS=NOT_INVOKED"
+          echo "NATIVE_BUILD=NOT_INVOKED"
+          echo "SIGNING=NOT_INVOKED"
+          echo "ARTIFACT_UPLOAD=DISABLED"
+          echo "TELEGRAM_OR_REMOTE_LOG_DELIVERY=DISABLED"
+          echo "AUDIT_WORKFLOW=READ_ONLY"
