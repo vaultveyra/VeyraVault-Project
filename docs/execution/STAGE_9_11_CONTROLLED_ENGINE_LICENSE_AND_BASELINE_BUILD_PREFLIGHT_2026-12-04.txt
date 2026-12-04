@@ -172,3 +172,117 @@ Build/test execution environment:
 
 Next authorized step within Stage 9.11:
 Create a dedicated branch from exact pinned commit 89b59836c66f173756a4ae258cf379a957649820 in vaultveyra/NewBlackbox and add one isolated build-only workflow. It must run only on that dedicated branch; compile :app:assembleDebug, :Bcore:assembleDebug, :black-reflection:assemble and :compiler:assemble; resolve the debug dependency graph; never execute the existing Telegram workflow; never reference secrets; never upload or publish artifacts. Its sole output is public GitHub Actions logs for the compile-only baseline. The workflow addition is infrastructure only; no Engine source or test source changes are allowed.
+12. VERIFIED ISOLATED ENGINE BUILD-ONLY BASELINE — 2026-12-04
+
+Controlled Engine repository:
+- https://github.com/vaultveyra/NewBlackbox
+Dedicated branch:
+- veyra/stage-9-11-baseline
+Pinned Engine commit:
+- 89b59836c66f173756a4ae258cf379a957649820
+Latest workflow-only branch commit:
+- 001354286ae93b1684d562e8cb7fa3f60636e1e3
+- Commit message: ci: handle Android SDK license pipe closure correctly.
+- Workflow file: .github/workflows/veyra-stage-9-11-baseline.yml
+- Final workflow blob: 2438a2be929f6f59c1526e3d00f34de11b2ca627.
+- All commits after the pinned baseline changed this same workflow file only. The workflow's pre-build source-delta gate verified the exact pinned commit is an ancestor and that the only changed path relative to the pin is the new baseline workflow.
+- No Engine source or test source file was modified.
+
+Execution history and evidence:
+1. Run 47385544037 — FAILED at the pre-build history gate because checkout depth=1 omitted HEAD^; no toolchain install, dependency resolution or compile was reached.
+2. Run 47385833744 — FAILED in the Android SDK setup action because it attempted to install the obsolete SDK package "tools"; the current repository did not provide that package.
+3. Run 47386039805 — FAILED at the SDK license-acceptance shell pipeline because the yes command exited with Broken pipe under pipefail after sdkmanager ended; the SDK installation and compile were not reached.
+4. Run 47386206934 — SUCCESS. This is the verified baseline result. The final workflow uses complete Git history for ancestry proof, the runner's preinstalled SDK manager (without the obsolete setup action), and accepts SDK licenses while preserving sdkmanager's own exit status.
+
+Final successful run:
+- URL: https://github.com/vaultveyra/NewBlackbox/actions/runs/47386206934
+- Run ID: 47386206934; run number 4.
+- Triggered head commit: 001354286ae93b1684d562e8cb7fa3f60636e1e3.
+- Run state: completed / success.
+- Job: pinned-engine-debug-compile — completed / success.
+- Job steps: 14/14 completed, zero failed.
+- Step 3 source/pin verification: PASS; output PINNED_COMMIT_IS_ANCESTOR=TRUE and SOURCE_TREE_DELTA=NONE.
+- Step 4 JDK 21 setup: PASS.
+- Step 5 Android SDK command-line configuration: PASS.
+- Step 6 pinned SDK/NDK installation: PASS.
+- Step 7 environment report: PASS.
+- Step 8 app debug dependency graph: PASS.
+- Step 9 Bcore debug dependency graph: PASS.
+- Step 10 debug compile: PASS; Gradle reports BUILD SUCCESSFUL in 2m 10s.
+- Step 11 post-build tracked source cleanliness/output inventory: PASS.
+- No artifacts were uploaded; Actions run artifact inventory is empty. The APK/AAR/JAR files listed below existed only on the ephemeral runner during the job and are not available as retained downloads.
+
+Verified toolchain in the runner:
+- Ubuntu 26.04.1 LTS.
+- Eclipse Temurin OpenJDK 21.0.13.1+2.
+- Gradle wrapper 8.14.5.
+- Android SDK Platform 35 (installed as platforms;android-35).
+- Android Build Tools 35.0.0.
+- Android NDK 29.0.13846066 (SDK manager reports release candidate 29.0.13846066 rc3).
+- Project-declared AGP 8.13.2 and Kotlin Android plugin 1.9.23.
+- Workflow did not use any signing secrets, Telegram secrets, external artifact publication, release signing or test-device data.
+
+Successful tasks:
+- :app:dependencies --configuration debugRuntimeClasspath
+- :Bcore:dependencies --configuration debugRuntimeClasspath
+- :app:assembleDebug
+- :Bcore:assembleDebug
+- :black-reflection:assemble
+- :compiler:assemble
+
+Temporary runner outputs (verified by exact path and size in the successful job log):
+- app/build/outputs/apk/debug/BlackBox_4.0.0_arm64-v8a-debug.apk — 9,072,445 bytes.
+- app/build/outputs/apk/debug/BlackBox_4.0.0_armeabi-v7a-debug.apk — 9,049,172 bytes.
+- app/build/outputs/apk/debug/BlackBox_4.0.0_universal-debug.apk — 9,179,387 bytes.
+- Bcore/build/outputs/aar/Bcore-debug.aar — 2,243,222 bytes.
+- black-reflection/build/libs/black-reflection.jar — 20,302 bytes.
+- compiler/build/libs/compiler.jar — 14,013 bytes.
+These are ephemeral build outputs; no download/upload claim is made.
+
+Warnings and non-blocking findings:
+- 148 duplicate uses-permission manifest-merger warnings from Bcore/src/main/AndroidManifest.xml, involving 48 unique permission names. They did not fail the compile; they are retained as a cleanup/review item. No manifest source edits are authorized by this stage.
+- One annotation-processor warning: TimeTrackingProcessor supports source version RELEASE_8, below the Java 21 compilation source.
+- Gradle reports deprecated features used; current build succeeds with Gradle 8.14.5, but the project is not yet demonstrated compatible with Gradle 9.0.
+- GitHub Actions emits a Node.js 20 deprecation notice for the pinned checkout/setup-java v4 actions (runner currently forces Node 24). This is workflow maintenance debt, not an Engine compile failure.
+
+Test and signing distinctions:
+- This was a compile-only baseline. No unit, instrumentation, Binder, Session, Token, emulator or physical-device tests were executed.
+- TESTS=NOT_RUN_IN_COMPILE_ONLY_BASELINE.
+- Release signing was not invoked. No signed release artifact is claimed.
+- The debug APK tasks completed; their local runner outputs were not uploaded or distributed.
+- This successful baseline is not proof of AccountManager composite Clone isolation or any runtime profile/Clone behavior.
+
+13. UPDATED STAGE 9.11 READINESS AND NEXT GATES
+
+Verified:
+- Controlled Fork ownership and connected write access: VERIFIED.
+- Exact pinned source identity and Fork main = pinned commit: VERIFIED.
+- Dedicated isolated build branch from pinned Engine ancestry: VERIFIED.
+- Build-only workflow committed/read back: VERIFIED.
+- Workflow permissions restricted to contents: read; no secret references, Telegram endpoint, artifact upload, signing, release, deploy, or manual dispatch trigger: VERIFIED by workflow readback.
+- Existing build_and_telegram.yml was not executed, changed or dispatched.
+- Clean source-delta/ancestry gate: PASS.
+- JDK/Gradle/Android SDK/NDK environment setup: PASS.
+- App and Bcore debug dependency graph resolution: PASS.
+- Compile-only baseline: PASS for all four requested tasks.
+- Post-build tracked source check: PASS; zero Engine source/test modifications.
+
+Still open / blocked:
+- Full third-party license/NOTICE inventory: PARTIAL / BLOCKED.
+- Provenance and embedded notices for local AAR/JAR files and Dobby archives: OPEN.
+- RVAdapter 0.3.7 licensing: BLOCKED pending author-provided license/grant or removal/replacement.
+- Local FloatingView and CatLoading AAR exact coordinates/source/license: UNRESOLVED.
+- xDL/Dobby local provenance and notice traceability: OPEN.
+- VirtualApp-derived source lineage and commercial redistribution rights: OPEN; no legal conclusion is made.
+- Dependency locks/checksums and a captured, durable resolved dependency graph: PARTIAL; CLI dependency reports passed but no lock/verification metadata is checked in.
+- Duplicate manifest permission warnings and Java 8 annotation-processor source warning: OPEN cleanup/review items.
+- Engine unit/runtime tests: NOT RUN.
+- AccountManager composite-scope implementation and runtime integration harness: NOT AUTHORIZED / BLOCKED pending separate implementation spec and synthetic test design.
+- VeyraVault dependency-pointer change: NOT AUTHORIZED.
+- Product redistribution/readiness: BLOCKED until provenance/license questions are closed. Build success alone does not grant third-party redistribution rights.
+
+No account, credential, token, cookie, Clone, session, or physical-device data was accessed or changed.
+ALEX5402/NewBlackbox upstream remains untouched.
+vaultveyra/NewBlackbox main remains at the pinned baseline; the workflow/build activity was limited to branch veyra/stage-9-11-baseline.
+VeyraVault main remains untouched.
+PR #4 remains OPEN + DRAFT + UNMERGED, base main.
