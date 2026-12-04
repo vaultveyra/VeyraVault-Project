@@ -1898,8 +1898,8 @@ public class AsyncCloneRepositoryInstrumentationTest {
                 ProfileRuntimeStatusStore.read(context, packageName, userId).exists);
         assertFalse("Target raw readback entry is removed after successful cleanup",
                 hasRawRuntimeStatusRecord(packageName, userId));
-        assertEquals("The user ID becomes available only after successful cleanup",
-                0, CloneStore.nextFreeUserIdForPackage(context, packageName));
+        assertEquals("The retired package/user identity remains unavailable after cleanup to prevent stale identity reuse",
+                1, CloneStore.nextFreeUserIdForPackage(context, packageName));
         repository.close();
     }
 
