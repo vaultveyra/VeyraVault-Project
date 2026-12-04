@@ -207,6 +207,7 @@ jobs:
           set -euo pipefail
           test -s scripts/audit_stage_9_13_license_notice.py
           grep -Fq "POM_ONLY_COMPONENT_NO_BINARY_PAYLOAD_EXPECTED" scripts/audit_stage_9_13_license_notice.py
+          grep -Fq 'low == "classes.jar"' scripts/audit_stage_9_13_license_notice.py
           grep -Fq '"status": "FOUND"' scripts/audit_stage_9_13_license_notice.py
           python3 scripts/audit_stage_9_13_license_notice.py --engine build_workspace --graph "$STAGE_9_13_JSON"
 
