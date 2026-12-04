@@ -215,3 +215,44 @@ Correct interpretation:
 This clarification supersedes only the stale assumption that all current same-package exact-pair deletion paths remain freely reusable. It does not change the Stage 8.76 legacy account ownership blocker, authorize AccountManager cleanup, or change any ID/Clone/Engine record.
 
 No source or test files changed for this clarification.
+
+13. CI #1996 FINAL RESULT — VERIFIED AFTER COMPLETION
+
+Run:
+- Workflow run: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47376171628
+- Run number: 1996.
+- Triggered head commit: 6bd590dc1997e17da0d98cdd1a7a9821ad37ad6b (Stage 9.10 specification commit).
+- Final run state: completed / success.
+- Build and audit unsigned APK job: completed / success, 139 of 139 steps completed, zero failed steps.
+- The later feature-branch HEAD at the time of this readback is ac16bdc0eed2991b75a05fffb6cc6518e12a19c6. The intervening ac16bdc commit is documentation-only; no application source or test source changed after the CI-triggered code/spec head.
+
+Verified terminal steps:
+- Step 126 — Run Room Android instrumentation tests: PASS.
+- Step 127 — Upload Android instrumentation reports: PASS.
+- Step 128 — Run Android API 21 legacy compatibility smoke tests: PASS.
+- Step 129 — Run Android 8.1 API 27 target-device compatibility instrumentation tests: PASS.
+- Step 130 — Test source audit contract: PASS.
+- Step 131 — Run source audit: PASS.
+- Step 132 — Inspect Release runtime dependency provenance: PASS.
+- Step 133 — Compile unsigned release APK: PASS.
+- Step 134 — Package and audit APK: PASS.
+- Step 135 — Upload unsigned APK and audit reports: PASS.
+
+Artifact inventory:
+- VeyraVault-unsigned-build: 5,130,478 bytes; not expired at verification.
+- android-instrumentation-reports: 249,551 bytes; not expired at verification.
+- Both artifacts are attached to run 47376171628 and are available through the Actions run page, subject to GitHub access.
+
+Signing distinction:
+- The separate "Sign APK in isolated job" completed with conclusion SKIPPED.
+- Therefore CI #1996 produced an unsigned APK artifact only. No signed APK, signing success, or signed release is claimed.
+
+Interpretation:
+- CI #1996 validates the configured source-contract/build checks, Room instrumentation, API 21/API 27 compatibility checks, unsigned APK packaging, and report/artifact upload.
+- It does not provide a live AccountManager Binder/Session/token cross-package isolation proof. The synthetic runtime integration harness and trusted composite AccountScope implementation remain future prerequisites.
+- CI success does not change the P0 decision: BLOCKED pending a project-controlled Engine fork with authorized write access and a safe implementation/test path.
+
+No application source files or test source files changed as a result of this CI evidence update.
+No account, credential, token, cookie, Clone, or physical-device data was accessed or changed.
+Pinned Engine/upstream and main remain untouched.
+PR #4 remains OPEN + DRAFT + UNMERGED, base main.
