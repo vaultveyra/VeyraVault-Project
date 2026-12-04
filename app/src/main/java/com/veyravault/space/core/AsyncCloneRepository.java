@@ -665,9 +665,9 @@ public final class AsyncCloneRepository implements AutoCloseable {
                 throw new PersistenceFailureException(
                         "Complete Global Safe Default location/environment batch was not committed");
             }
-            if (!ProfileStore.clearGlobalLocationOverrides(appContext)) {
+            if (!ProfileStore.clearGlobalLocationProfileToSafeDefaults(appContext)) {
                 throw new PersistenceFailureException(
-                        "Global Safe Defaults saved, but Legacy profile cleanup failed");
+                        "Global Safe Defaults saved, but Legacy full-reset cleanup failed");
             }
             return Boolean.TRUE;
         }, callback);
