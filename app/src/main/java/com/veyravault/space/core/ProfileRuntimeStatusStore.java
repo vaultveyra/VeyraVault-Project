@@ -195,8 +195,8 @@ public final class ProfileRuntimeStatusStore {
                         processBindingToken,
                         Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
             }
-            if (!ProfileRuntimeBindingRegistry.matchesLatestForClone(
-                    processId, packageName, userId, processName, processBindingToken)) {
+            if (!ProfileRuntimeBindingRegistry.matchesLatestForClone(processId, packageName, userId,
+                    processName, processBindingToken)) {
                 return new Snapshot(true, false, revision, updatedAt, processName, processId,
                         processBindingToken,
                         Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
