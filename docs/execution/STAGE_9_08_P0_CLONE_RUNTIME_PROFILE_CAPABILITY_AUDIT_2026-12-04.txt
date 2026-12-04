@@ -1,0 +1,64 @@
+VEYRAVAULT — STAGE 9.08: P0 CLONE RUNTIME PROFILE CAPABILITY AUDIT
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+Starting HEAD: af1822e1bebfdc6e5d3da9555e50fa54930bbf87
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main.
+
+SPEC STATUS: CREATED. This is a READ-ONLY audit specification. No implementation is authorized by this stage.
+
+1. GOAL
+Establish, from exact branch source and tests, which P0 profile fields are truly applied and read back inside the exact Clone packageName#userId runtime, which are only saved as metadata, which require an Engine-scoped adapter, and which are restricted/service-owned/observed-only.
+
+The user-visible P0 requirement is that a Clone's explicit profile values take precedence over Global defaults, and Global values are used only when that Clone has no explicit value. This audit must not treat a saved value or UI display as proof of runtime application.
+
+2. REQUIRED FIELD GROUPS
+Audit at minimum:
+- Process-scoped: localeTag, timeZoneId.
+- Engine-scoped location: locationEnabled, latitude, longitude.
+- Metadata-only preferences: countryCode, regionCode, cityName, locationResolution, currencyCode, dateFormat, timeFormat, measurementSystem, distanceUnit, temperatureUnit, weightUnit, lengthUnit, weekStart, calendarFormat, numberFormat.
+- Device/runtime identity fields: deviceLabel, manufacturer, deviceModel, androidRelease, screenProfile, webViewUserAgentProfile, appInstallInstanceId.
+- Network fields: networkRouteProfileId, dnsMode, dnsServers, publicIpAddress.
+- Restricted/service-owned/observed fields: buildFingerprint, cpuAbiProfile, IMEI/MEID/IMSI/serialNumber/Android ID/Wi-Fi identifiers, phoneNumber, accountId, playIntegrityVerdict, location permission/provider state, display/hardware/battery/memory/storage/sensor/network telemetry.
+
+3. STRICT READ-ONLY SCOPE
+Allowed:
+- Fetch exact current branch files and tests from GitHub.
+- Inspect profile registry, resolver, provider, applier, lifecycle, Engine adapter, Clone lifecycle and relevant source-contract/instrumentation tests.
+- Run or inspect read-only source contracts only when they do not touch real device-private data, accounts, sessions, tokens, cookies, notifications, or physical-device state.
+- Update this Stage 9.08 documentation file only to record evidence and decisions.
+
+Forbidden:
+- No production code, tests, manifest, workflow, dependency, Engine/upstream, signing, secret, PR setting, main branch or Clone/profile/account/session data changes.
+- No real-device or real-account inspection.
+- No spoofing or falsifying protected hardware, SIM, service-owned, security verdict, or public network identity.
+- No new permissions, notification listener, accessibility scraping, VPN/network routing, device identity hooks or external provider.
+- No claiming that metadata fields are runtime-applied without a matching adapter and exact Clone-scoped readback.
+
+4. EVIDENCE REQUIRED
+For every field group record:
+- exact source path and immutable blob SHA;
+- selected resolver layer and precedence (Clone, Global, explicit safe default, unset);
+- actual adapter or absence of adapter;
+- runtime process/Engine scope and exact identity enforcement;
+- readback method and whether it is exercised by a test;
+- lifecycle behavior on Clone deletion and sibling isolation where relevant;
+- status: VERIFIED_APPLIED, STORED_ONLY, NOT_IMPLEMENTED, RESTRICTED, OBSERVED_ONLY, or UNKNOWN.
+
+5. ACCEPTANCE CRITERIA
+- This spec is committed and fetched back before the detailed audit.
+- Findings distinguish persistence/resolution from actual runtime application.
+- Clone override precedence and Global fallback are verified independently per field; invalid or absent Clone values must not mask unrelated fields.
+- Restricted/service-owned/observed-only fields remain truthful and are not represented as editable spoofable values.
+- No production or test source changes occur in this stage.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+- Record a bounded next-stage recommendation only after evidence is collected.
+
+6. EXECUTION STATE
+SPEC: CREATED; readback required before detailed audit.
+AUDIT: NOT_STARTED.
+IMPLEMENTATION: NOT_AUTHORIZED.
+PRODUCTION/TEST SOURCE CHANGES: NONE.
+PINNED ENGINE/UPSTREAM: UNCHANGED.
+MAIN: UNCHANGED.
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
