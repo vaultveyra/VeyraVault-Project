@@ -192,8 +192,7 @@ public final class ProfileRuntimeStatusStore {
             // resolved. Never promote statuses when the exact binding is no longer authoritative.
             if (processId <= 0 || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)
                     || !ProfileRuntimeBindingRegistry.matchesLatestForClone(
-                            processId, packageName, userId, processName, processBindingToken)
-                    || !ProfileRuntimeFingerprint.isValid(storedFingerprint)) {
+                            processId, packageName, userId, processName, processBindingToken)) {
                 return notCurrentlyVerified(
                         revision, updatedAt, processName, processId, processBindingToken);
             }
@@ -205,7 +204,7 @@ public final class ProfileRuntimeStatusStore {
                 // A cleanup journal or corrupt ProfileDocumentStore must not erase the fact that
                 // a previously written status row exists. It only makes current verification unavailable.
                 currentRevision = ProfileDocumentStore.readRevisionStrict(context);
-                if (revision > currentRevision) {
+                if (revision > currentRevision || !ProfileRuntimeFingerprint.isValid(storedFingerprint)) {
                     return notCurrentlyVerified(
                             revision, updatedAt, processName, processId, processBindingToken);
                 }
