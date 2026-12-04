@@ -1,0 +1,67 @@
+VEYRAVAULT — STAGE 8.60 SYNTHETIC BINDING TEST LIFECYCLE RESET
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Observed HEAD: 41e33f659927aeac4f6aa146b8e89812217669fb
+Prior spec: docs/execution/STAGE_8_59_RUNTIME_STATUS_INSTRUMENTATION_BINDING_FIX_2026-12-04.txt
+Observed CI: Run #1961, ID 47330401963, failed after Android instrumentation started.
+
+1. VERIFIED RESULT
+The Stage 8.59 test helper correction succeeded at compile time. The suite reached API-34 instrumentation, completed 188 tests with 0 skipped and reported 19 failures in the final Gradle output. An earlier intermediate summary line showed 182/188 and 18 failures before the final test class completed; use the final 19-failure summary.
+The Stage 8.59 code itself is present at exact HEAD and was fetched back from GitHub.
+
+2. RELEVANT FAILURE PATTERN
+The failures include:
+- Failed readback validation after Legacy profile repair.
+- Several cleanup tests reporting missing exact Clone registry identity or unregistered profile write target.
+- Profile Runtime Provider tests failing with CLONE_CLEANUP_IN_PROGRESS after cleanup fixtures fail.
+- Other assertions in Global profile persistence, legacy UI repository, mutable Clone record copying and lazy category materialization.
+The log currently demonstrates correlated failures, not yet a proven single production defect. Do not label every failure as caused by Stage 8.59.
+
+3. VERIFIED TEST-ISOLATION GAP
+AsyncCloneRepositoryInstrumentationTest now calls ProfileRuntimeBindingRegistry.begin() from recordReadbackStatus() using synthetic Worker PIDs and UUID tokens. These entries are process-local static state.
+Unlike ProfileRuntimeBindingRegistryInstrumentationTest, ProfileRuntimeBindingCleanupInstrumentationTest and ProfileRuntimeStatusStoreInstrumentationTest, AsyncCloneRepositoryInstrumentationTest does not call ProfileRuntimeBindingRegistry.clearForTest() before/after each test.
+Its SharedPreferences are isolated, but the binding registry is not persisted in those preferences; therefore preference clearing does not reset this static in-memory state.
+This is a concrete fixture-isolation gap introduced by the Stage 8.59 helper's use of the process-local registry and should be closed without changing production code.
+
+4. PURPOSE
+Isolate each AsyncCloneRepositoryInstrumentationTest method's synthetic ProcessBindingRegistry state, then rerun the exact Android instrumentation suite to distinguish fixture contamination from independent failures.
+
+5. STRICT SCOPE
+Only modify:
+app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java
+
+No production Java source, ProfileRuntimeStatusStore, ProfileRuntimeBindingRegistry, AsyncCloneRepository, CloneStore, Engine, pinned upstream Engine, manifest, dependencies, Room schema, user Clone records, profiles, credentials, accounts, sessions, tokens, cookies, app-private data, media or physical-device state may be modified.
+No real Clone or account/session data may be read or changed. Preserve the existing IsolatedPreferencesContext and synthetic identities.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+
+6. REQUIRED FIXTURE RESET
+- Call ProfileRuntimeBindingRegistry.clearForTest() at the start of AsyncCloneRepositoryInstrumentationTest.setUp(), before any test operations.
+- Call ProfileRuntimeBindingRegistry.clearForTest() during tearDown() after assertions/isolated preference cleanup, so no synthetic binding or latest-Clone pointer leaks to another test class.
+- Keep the Stage 8.59 monotonically increasing synthetic PID, UUID token, processName, exact begin registration and nine-argument record call unchanged.
+- Do not retire a binding immediately after recordReadbackStatus(), because later assertions intentionally read the record while its exact binding remains latest.
+- No production API or runtime behavior change.
+
+7. ACCEPTANCE CRITERIA
+- Exactly one Android test source file changes.
+- The file is fetched back from GitHub and inspected; both lifecycle reset calls are present.
+- CI on the exact new HEAD compiles Debug + AndroidTest APKs and executes API-34 Room/Android instrumentation.
+- Capture final total tests, passed/failed/skipped counts and every distinct failure with its stack location.
+- Inspect API 21, API 27, source audit and Release APK steps separately; they are conditional on preceding instrumentation success.
+- If failures remain, do not broaden this reset patch to mask them. Group the remaining errors by underlying cause, inspect the exact production/test code and create a new bounded spec before further edits.
+- Do not claim APK, signing, emulator or physical-device success unless the relevant step succeeds.
+
+8. VALIDATION / SAFETY
+Current run #1961 completed with overall FAILURE at step 126. Step 127 uploaded Android instrumentation reports successfully; steps 128–135 were skipped. Isolated signed APK job was skipped.
+The report artifact is android-instrumentation-reports, artifact ID 15839762861, SHA-256 1f7e9bbe99c3c7fc481145ca25800f6574dd06d04ab1b61976aae755c0831299.
+No APK build/audit/signing or physical-device test is claimed.
+PR #4 must remain OPEN + DRAFT + UNMERGED; main unchanged.
+
+9. EXECUTION STATE
+SPEC: CREATED_AND_READ_BACK before implementation.
+IMPLEMENTATION: NOT_STARTED.
+TEST-LIFECYCLE RESET: REQUIRED.
+PRODUCTION SOURCE CHANGES: NONE.
+PINNED UPSTREAM CHANGES: NONE.
+MAIN CHANGES: NONE.
