@@ -396,3 +396,68 @@ Additional authorized read-only audit action:
 - No Engine source, test source, resource, manifest or build configuration file may be edited. The only permitted changed path is .github/workflows/veyra-stage-9-11-baseline.yml.
 - After the inspection run, record its exact run ID, head SHA, hashes, detected metadata and unresolved items. A filename/hash alone must not be treated as proof of license or copyright ownership.
 - This is read-only audit infrastructure and does not authorize AccountManager implementation, dependency pointer updates, source patching, or redistribution.
+
+17. VERIFIED READ-ONLY BINARY METADATA — RUN 47389527149
+
+Inspection execution:
+- Workflow run: https://github.com/vaultveyra/NewBlackbox/actions/runs/47389527149
+- Run ID: 47389527149; completed / success.
+- Trigger head: 6b8c33ce60d39dcd78c4251d6cfebc3bfb13495a.
+- Job ID: 145238827656; all 15 reported steps completed successfully; no failed step.
+- Step 3 re-confirmed exact pinned Engine commit as an ancestor and only changed path relative to the pin as .github/workflows/veyra-stage-9-11-baseline.yml; output SOURCE_TREE_DELTA=NONE.
+- Step 4 binary metadata inspection completed successfully before toolchain install and compilation.
+- The workflow read bytes and archive metadata only; no binary was executed, exported, uploaded or published.
+- The same run repeated both dependency graph reports and the compile-only baseline. Gradle reported BUILD SUCCESSFUL for app graph, Bcore graph and compile (1m 43s for compile). Output inventory sizes match the previous successful build, except arm64 APK differs by one byte (9,072,444 bytes in this run vs 9,072,445 previously); this is a nondeterministic build output detail, not a source change.
+- No Actions artifacts were retained/uploaded. Release signing was not invoked. No tests were run.
+
+Runtime Bcore JAR assets:
+1. Bcore/src/main/assets/empty.jar
+- Size 1,483 bytes; SHA-256 5edb86404046babcb37b8d68b894d9cf2aadcbf67d2c7304038f8de121fde1a6.
+- ZIP has 4 entries; no LICENSE/LICENCE/NOTICE/COPYING entry; META-INF/MANIFEST.MF contains no implementation/specification version metadata; no Maven pom.properties found.
+- JarConfig defines empty.jar as required and JarManager loads it from Bcore Android Assets into the virtual cache. This is a current VeyraVault/Bcore runtime payload.
+- Origin, source commit, version, authorship and license remain UNRESOLVED. This is a direct product redistribution blocker pending provenance and grant/notice evidence.
+
+2. Bcore/src/main/assets/junit.jar
+- Size 87,259 bytes; SHA-256 38407cd965efa9a588a128d7aca8c867fdfc513f6686f9187abf458d13260533.
+- ZIP has 34 entries and contains LICENSE.txt. The manifest has no implementation/specification version metadata, and no Maven pom.properties was found.
+- JarConfig marks junit.jar optional; JarManager loads it from Bcore Android Assets into the virtual cache.
+- Presence of LICENSE.txt is useful notice evidence, but this inspection deliberately did not print its text. Exact library identity/version and the license text's copyright scope are not established. Treat the jar as provisionally documented, not fully cleared, until its LICENSE.txt is matched to an exact JUnit source/artifact/version and local checksum.
+
+Standalone Engine app-only AARs (scope reminder: not in current VeyraVault Release app graph because prepare_workspace.py replaces the standalone app module):
+- app/libs/StateView-v3.0.6.aar — 18,333 bytes; SHA-256 5a3fb529a321bf1c21f0a4d3a49c7c63f50a088fb376da7a9afc21b8e4dde187; 12 ZIP entries; no embedded license/notice path and no Maven pom.properties.
+- app/libs/catloading-release.aar — 27,568 bytes; SHA-256 f4815fdf39538dc916884de19a236a0ed51b0ecf70a2c07d14c4dac15506c46f; 16 ZIP entries; no embedded license/notice path and no Maven pom.properties.
+- app/libs/floatingview-release.aar — 59,981 bytes; SHA-256 42b358f6f90edb4c4621df40da2acbf406f7c52e4662819113b9563105ff75a6; 12 ZIP entries; no embedded license/notice path and no Maven pom.properties.
+- These files remain unresolved for the standalone NewBlackbox app redistribution, but are not established dependencies of the current VeyraVault Release app package after workspace replacement.
+
+Dobby native static archives:
+- arm64-v8a/libdobby.a — 366,194 bytes; SHA-256 b0128fe5e30b5401859c389703e0515c499e0af5db9d1e4b5e8face672d61cdc.
+- armeabi-v7a/libdobby.a — 283,322 bytes; SHA-256 d019b4e0015743d7a2d345ef4458537efde678ee36c7b897209870b65ed9dba5.
+- Both archives expose DobbyBuildVersion, DobbyHook, DobbyDestroy, DobbyInstrument and DobbySymbolResolver symbols. Both contain the selected version/build string Dobby-20210616-223aabc.
+- Upstream Dobby commit 223aabced0431525c7d45196f9409fc505d58ac8 exists in jmpews/Dobby, dated 2021-06-15, message "Update and fix build build issue". The seven-character version suffix 223aabc matches the prefix of this full commit ID.
+- The exact commit's upstream LICENSE is Apache License 2.0 (blob f49a4e16e68b128803cc2dcea614603632b04eac).
+- This is strong binary-to-upstream version/commit corroboration, but it does not prove a reproducible build recipe or exact source/toolchain provenance for the prebuilt archives. No license/notice file is embedded in the static archives. Preserve the Dobby Apache-2.0 license and attribution with distribution.
+
+xDL local source files:
+- Bcore/src/main/cpp/xdl/xdl.c — 24,828 bytes; SHA-256 762b27e9d29fc2dd082cc9c2069ae2ff930abb95a22b350c23eb9a69cc72824b.
+- xdl_iterate.c — 7,351 bytes; SHA-256 16028548367f9d149d3a61ed0b3e22044dff1f7c9647157dd1b2038cbd2c85ab.
+- xdl_linker.c — 7,332 bytes; SHA-256 792cb5d6988b16b3817635eff131fb1c98fbc192a15e0c3dbd3b891d0d6c539a.
+- xdl_lzma.c — 4,893 bytes; SHA-256 676d71c89b8c8e0ac389c601cbf417386fd89ef75096596c1c7cd7e40c6965cf.
+- xdl_util.c — 1,848 bytes; SHA-256 47fdc398051699052f6b4b64b463cc58df1a2cf520534056f1bc884f45f0a8f0.
+- Corresponding scanned headers:
+  - xdl_iterate.h — SHA-256 dd39caa93d6e517d18ec35c5728e5839e3f09968f2f28f03fda7223b3c3bfce6.
+  - xdl_linker.h — SHA-256 56bed90360000edf4bd7b5ef536f57e0cd31e7eb094d6d34e05f215438330fcd.
+  - xdl_lzma.h — SHA-256 5a01ca72d24f412350ccba1d9a764421ad1e2593727f06a87d5c87857324c7e6.
+  - xdl_util.h — SHA-256 99b2189227cd66790bcf3a12b040248c3653b3f49b5db7faf8537c5ca25a9e93.
+  - Bcore/src/main/cpp/xdl.h — SHA-256 f0cbc731062c8709b6772a15c665a298689bb68b8784e9c29a00773f74b4fab2.
+- The local C/header first 80 lines contain no SPDX, copyright, license or permission notice text; the leading xdl.c content has blanked header lines before the include statements. This is evidence that local notices are not retained in the scanned file headers, not proof of who removed them or when.
+- Upstream hexhacking/xDL public repository has an MIT LICENSE. A 2021 upstream xdl.c snapshot (commit 42a365a86e85b4f7c615023b3a54a7990afb060c) was checked, but its Git blob differs from the local xdl.c blob and the local source content is not byte-identical after header removal. Therefore an exact source commit cannot yet be assigned.
+- The current result supports a probable xDL lineage candidate only; do not mark local xDL source provenance as VERIFIED. Retrieve the exact source snapshot/permission grant and restore proper MIT attribution/notice before VeyraVault redistribution.
+
+Corrected component clearance:
+- Dobby: VERSION/COMMIT MATCH CORROBORATED; upstream license identified Apache-2.0; reproducible archive build provenance and packaged license retention remain OPEN.
+- xDL: MIT upstream license identified; exact local source commit and retained copyright notice UNVERIFIED; distribution blocker remains OPEN.
+- empty.jar: no embedded notice or version metadata; direct VeyraVault/Bcore redistribution blocker remains OPEN.
+- junit.jar: embedded LICENSE.txt exists; exact identity/version and scope of license still OPEN.
+- app-only AARs: no embedded license metadata; standalone NewBlackbox app redistribution remains unresolved, but these do not currently block the VeyraVault Release path by dependency inclusion evidence alone.
+- Final APK notice retention remains OPEN because the generated VeyraVault app build excludes META-INF/LICENSE and META-INF/NOTICE. A separate verified NOTICE bundle/distribution documentation approach is required before publication; no packaging change is authorized yet.
+- No source/test/manifest/build configuration files were changed by this inspection; only the Stage 9.11 workflow changed.
