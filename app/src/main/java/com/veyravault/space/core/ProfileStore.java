@@ -245,7 +245,7 @@ public final class ProfileStore {
         }
     }
 
-    /** Clears the five legacy fields represented by a complete Global location/environment reset in one root commit. */
+    /** Clears only legacy Global location gate/coordinates; locale and time-zone defaults are preserved. */
     public static synchronized boolean clearGlobalLocationOverrides(Context context) {
         JSONObject root = readRoot(context);
         if (!isCompatibleRoot(root)) return false;
@@ -255,8 +255,6 @@ public final class ProfileStore {
             global.remove("locationEnabled");
             global.remove("latitude");
             global.remove("longitude");
-            global.remove("localeTag");
-            global.remove("timeZoneId");
             if (global.length() == 0) root.remove("global");
             else root.put("global", global);
             return writeRoot(context, root);
