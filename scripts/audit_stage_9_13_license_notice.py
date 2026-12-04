@@ -312,15 +312,24 @@ def main() -> int:
     print_json("RESOLVED_EXTERNAL_MODULE_COUNT", len(modules))
     print_json("RESOLVED_PROJECT_COMPONENTS", projects)
     print_json("RESOLVED_MODULE_COMPONENTS", modules)
-    print("RESOLVED_EXTERNAL_ARTIFACT_COUNT=" + str(len(artifacts)))
+    print("RESOLVED_EXTERNAL_ARTIFACT_COUNT_RAW=" + str(len(artifacts)))
 
     cache = Path.home() / ".gradle" / "caches" / "modules-2" / "files-2.1"
     artifact_by_coord: dict[str, list[dict]] = {}
+    unique_artifacts = []
+    seen_artifact_files = set()
     for item in artifacts:
         coord = ":".join(
             str(item.get(k, "")) for k in ("group", "module", "version")
         )
+        raw_file = str(item.get("file", ""))
+        identity = (coord, os.path.realpath(raw_file) if raw_file else raw_file)
+        if identity in seen_artifact_files:
+            continue
+        seen_artifact_files.add(identity)
+        unique_artifacts.append(item)
         artifact_by_coord.setdefault(coord, []).append(item)
+    print("RESOLVED_EXTERNAL_ARTIFACT_COUNT_UNIQUE=" + str(len(unique_artifacts)))
 
     module_audit = []
     unresolved_pom_count = 0
@@ -362,15 +371,16 @@ def main() -> int:
                 for variant in module_doc.get("variants", [])
                 if variant.get("available_at")
             ]
-            if pom_packaging and all(value.lower() == "pom" for value in pom_packaging):
-                entry["artifacts"].append({
-                    "status": "POM_ONLY_COMPONENT_NO_BINARY_PAYLOAD_EXPECTED",
-                    "pom_packaging": sorted(set(pom_packaging)),
-                })
-            elif redirects:
+            if redirects:
                 entry["artifacts"].append({
                     "status": "GRADLE_VARIANT_REDIRECT_NO_DIRECT_FILE",
                     "available_at": redirects,
+                    "pom_packaging": sorted(set(pom_packaging)),
+                })
+            elif pom_packaging and all(value.lower() == "pom" for value in pom_packaging):
+                entry["artifacts"].append({
+                    "status": "POM_ONLY_COMPONENT_NO_BINARY_PAYLOAD_EXPECTED",
+                    "pom_packaging": sorted(set(pom_packaging)),
                 })
             else:
                 entry["artifacts"].append({"status": "NO_RESOLVED_FILE_UNRESOLVED"})
