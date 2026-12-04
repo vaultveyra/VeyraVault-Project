@@ -1,0 +1,98 @@
+VEYRAVAULT — CURRENT-HEAD ANDROID COMPILE FAILURE REPAIR SPEC
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+Baseline feature HEAD: 1706f040a01ba15767fd52db1de83de68a027ece
+Current main HEAD observed: 891f34d6aef19843aa80f0b89826a1755345d958
+PR merge-base / previously reported PR base SHA: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1
+
+STATUS: SPEC_RECORDED — IMPLEMENTATION NOT STARTED
+
+1. PURPOSE
+Repair only the Java compile defects proven by the exact-head CI failure on feature HEAD 1706f040a01ba15767fd52db1de83de68a027ece. This is a bounded build-repair task, not a beautification redesign or runtime behavior change.
+
+2. EVIDENCE AND ROOT CAUSE
+- GitHub Actions push run #1955, ID 47214198584, URL:
+  https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47214198584
+- Failed job: Build and audit unsigned APK, job ID 144639270446.
+- The job reached workflow step 126, "Run Room Android instrumentation tests", but Gradle failed first at :app:compileDebugJavaWithJavac. The instrumentation suite did not execute; downstream compatibility/source audit/release/APK/signing steps were skipped.
+- Stage 9.05 read-only Clone notification badge contract at step 113 passed. Do not repeat or modify Stage 9.05 as part of this repair.
+- Compiler output reports unresolved dp(int) calls in SetLocationActivity.java and GlobalEnvironmentActivity.java, plus DashboardActivity.java:801 calling setMinHeight(int) on a LinearLayout.
+- Exact feature-head source readback:
+  * BaseActivity.java blob 63992f16f92241c9a59e22e57b7d0efa9cf1000e contains private lockActionDp(int), not a protected/public dp(int) helper.
+  * SetLocationActivity.java blob 7554040c074a3aa6365d671261f8c538fab32987 extends BaseActivity and has dp(int) call sites but no local dp(int) declaration.
+  * GlobalEnvironmentActivity.java blob b11d02008384a925294a5fed0f95c4b4c7148fdc extends BaseActivity and has dp(int) call sites but no local dp(int) declaration.
+  * DashboardActivity.java blob 5b8c46e3b57ad85a69b37b0b1ea8b2cd09b8dbf9 already defines private dp(int) at line 757; line 801 incorrectly calls card.setMinHeight(dp(64)) on a LinearLayout.
+- The workflow log concludes with :app:compileDebugJavaWithJavac FAILED and BUILD FAILED. Emulator ADB transient-offline messages appeared during boot, but the terminal build failure is the Java compile failure above, not proof of an emulator instrumentation assertion failure.
+
+3. EXACT IMPLEMENTATION SCOPE
+Only these three production files may be modified:
+1) app/src/main/java/com/veyravault/space/ui/SetLocationActivity.java
+2) app/src/main/java/com/veyravault/space/ui/GlobalEnvironmentActivity.java
+3) app/src/main/java/com/veyravault/space/ui/DashboardActivity.java
+
+A. SetLocationActivity.java
+- Add exactly one private local helper inside SetLocationActivity:
+  private int dp(int value) {
+      return Math.round(value * getResources().getDisplayMetrics().density);
+  }
+- Place it at class scope, not inside a nested class/method.
+- Do not change any dp call sites, view sizes, margins, padding, location behavior or other logic.
+
+B. GlobalEnvironmentActivity.java
+- Add exactly one private local helper inside GlobalEnvironmentActivity with the same density conversion:
+  private int dp(int value) {
+      return Math.round(value * getResources().getDisplayMetrics().density);
+  }
+- Place it at class scope.
+- Do not change any profile, global-location, Master GPS, persistence, async hook or UI behavior.
+
+C. DashboardActivity.java
+- Change only line 801's invalid LinearLayout call from:
+  card.setMinHeight(dp(64));
+  to:
+  card.setMinimumHeight(dp(64));
+- Keep the existing private dp(int) helper unchanged.
+- Do not change other setMinHeight calls on TextView-derived widgets in the other Activities; they are outside this defect and must not be mechanically replaced.
+
+4. DESIGN DECISION
+Do not add a shared dp(int) helper to BaseActivity. Its existing lockActionDp(int) is private and is used by shared controls. A broad BaseActivity API change is unnecessary for this bounded repair and risks changing unrelated Activities. Local private helpers avoid changing inheritance/API contracts.
+
+5. SAFETY AND NON-GOALS
+- Do not modify BaseActivity, MainActivity, CloneStore, Engine, ProfileStore, notification code, the pinned upstream Engine, manifests, Gradle files, workflow YAML, tests unrelated to this repair, or dependencies.
+- Do not connect notification counters to Spaces; Stage 9.05 remains read-only and synthetic.
+- Do not change Clone identities/records, pending reservations, accounts, credentials, sessions, tokens, cookies, app-private data, location/profile values, or any user data.
+- Do not modify main.
+- Do not merge, rebase, force-push, rewrite history, delete branches, close PR #4, or mark PR #4 ready for review.
+- No manual workflow_dispatch. Record any workflow triggered automatically by the spec/source commits by exact SHA and actual result only.
+- PR #4 must remain open and Draft.
+
+6. ACCEPTANCE CRITERIA
+- Both targeted Activities contain exactly one class-scope private dp(int) helper and the helper uses displayMetrics.density with Math.round.
+- DashboardActivity retains its existing private dp(int) helper and uses setMinimumHeight on the LinearLayout at the affected call site.
+- No other source changes are present outside the three files.
+- Current-head CI proceeds beyond :app:compileDebugJavaWithJavac. Android instrumentation must execute and its executed/passed/failed/skipped counts must be recorded; a compile-only pass is not a full CI pass.
+- Source/contract audits, Release APK build and APK audit must be recorded separately. No physical-device verification is claimed by CI.
+
+7. REGRESSION / VALIDATION PLAN
+- Read back all three source files immediately before implementation and verify the baseline blob SHAs still match; if the head has moved, stop and re-evaluate.
+- After implementation, fetch all three changed files back from GitHub and inspect exact diffs.
+- Run/observe the workflow only on the new exact head; do not rerun an older SHA as a substitute.
+- Confirm the Stage 9.05 step remains present and unchanged.
+- Preserve the full build log and classify any new independent failure separately.
+- Physical-device checks remain separate from GitHub-hosted CI.
+
+8. ROLLBACK
+Revert only the three helper/method-name edits in a new reviewed feature-branch commit if validation reveals a regression. Do not reset the branch, rewrite history, or revert unrelated work. Existing Clone/session/account data and app state must remain untouched.
+
+9. REPOSITORY DIVERGENCE NOTE
+- Compare current main HEAD 891f34d6aef19843aa80f0b89826a1755345d958 with feature HEAD 1706f040a01ba15767fd52db1de83de68a027ece reports status=diverged, feature ahead_by=3321, behind_by=2; merge-base is 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1.
+- PR #4 currently reports open=true, draft=true, merged=false and mergeable=false / mergeable_state=dirty.
+- This divergence/conflict status is a separate governance issue. This spec does not authorize updating the PR base, merging, rebasing or resolving conflicts. Preserve the current branch and PR state.
+
+10. STATUS / EXECUTION ORDER
+- Spec written before implementation.
+- Required next step: fetch this committed spec back from GitHub and verify its content.
+- Then re-read the three target source files at the current feature head and implement only the exact edits above.
+- Implementation, source readback, CI, APK and device evidence are NOT YET COMPLETE.
