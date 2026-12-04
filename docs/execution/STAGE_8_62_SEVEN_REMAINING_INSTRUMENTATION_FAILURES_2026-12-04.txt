@@ -98,3 +98,12 @@ Production changes for Stage 8.62: NONE.
 Main changes: NONE.
 Pinned Engine/upstream changes: NONE.
 PR #4: OPEN + DRAFT + UNMERGED; base main.
+
+7. EXACT-HEAD CI #1967 FOLLOW-UP
+After the Stage 8.62 source commit b30e7595d18406c4cf0405175eed02085a678e88, CI run #1967 (ID 47339516568) stopped before Android compilation at workflow step 27, "Test clone profile runtime hook contract".
+The single assertion failure is scripts/test_profile_runtime_hook_contract.py line 97:
+revision > currentRevision || !ProfileRuntimeFingerprint.isValid(storedFingerprint)
+The behavior-preserving read() refactor had separated the fingerprint-validity check from the revision check, so the existing source contract no longer found the required exact expression.
+Follow-up constraint: keep the persisted-row-first/unverified-snapshot behavior, but put the exact combined revision/fingerprint guard back inside the guarded verification block. Do not edit the contract script and do not weaken PID, token, latest-binding, or cleanup checks.
+Follow-up implementation scope: only ProfileRuntimeStatusStore.java plus this execution spec. Fetch and inspect both after the correction, then trigger a new exact-head CI run.
+
