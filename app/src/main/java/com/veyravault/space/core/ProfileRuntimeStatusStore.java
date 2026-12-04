@@ -190,9 +190,13 @@ public final class ProfileRuntimeStatusStore {
 
             // Persisted existence is independent from whether the profile can currently be
             // resolved. Never promote statuses when the exact binding is no longer authoritative.
-            if (processId <= 0 || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)
-                    || !ProfileRuntimeBindingRegistry.matchesLatestForClone(
-                            processId, packageName, userId, processName, processBindingToken)) {
+            if (processId <= 0 || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)) {
+                return new Snapshot(true, false, revision, updatedAt, processName, processId,
+                        processBindingToken,
+                        Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
+            }
+            if (!ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                    processId, packageName, userId, processName, processBindingToken)) {
                 return new Snapshot(true, false, revision, updatedAt, processName, processId,
                         processBindingToken,
                         Collections.<String, ProfileFieldRegistry.ApplyStatus>emptyMap());
