@@ -1,0 +1,87 @@
+VEYRAVAULT — STAGE 9.11 CONTROLLED ENGINE FORK LICENSE AND BASELINE BUILD PREFLIGHT
+Date: 2026-12-04
+Status: SPEC_READY — READ-ONLY INTAKE AND SAFE BASELINE PLAN
+Project branch: feat/veyra-vault-product-foundation
+PR #4: OPEN + DRAFT + UNMERGED; base main
+Controlled Engine fork: vaultveyra/NewBlackbox
+Pinned upstream source: ALEX5402/NewBlackbox
+Pinned Engine commit: 89b59836c66f173756a4ae258cf379a957649820
+
+1. PURPOSE
+Define the next safe stage after the user created a genuine project-owned Fork with verified write access. Complete a recursive source/dependency/license inventory and obtain reproducible baseline build evidence before any Engine source patch, AccountManager implementation, dependency-pointer change, or Clone behavior change.
+
+2. SCOPE
+IN SCOPE:
+- Read-only inspection of the exact pinned Fork tree, source-level notices, bundled binaries, native components, build scripts, Gradle declarations, repositories and dependency versions.
+- Record root and component license evidence; identify third-party license/NOTICE follow-up items and unknown provenance.
+- Verify the pinned commit/tree identity and record the clean-source acquisition method.
+- Inspect existing workflow behavior and its side effects before any build is triggered.
+- Prepare an isolated, non-distributing baseline-build path on a dedicated branch of vaultveyra/NewBlackbox only after the license and workflow safety review is complete.
+- Pin and record JDK 21, Gradle wrapper 8.14.5, AGP 8.13.2, Kotlin plugin 1.9.23, Android SDK platform 35, NDK 29.0.13846066, and relevant dependency resolution evidence.
+- Build compile-only/debug artifacts and test/report evidence, with outputs confined to GitHub Actions artifacts or the controlled project environment.
+
+OUT OF SCOPE / NOT AUTHORIZED:
+- Any source or test source modification in the Engine.
+- Any edit, trigger, dispatch, or execution of the existing .github/workflows/build_and_telegram.yml before its outbound Telegram side effects have been isolated and explicitly reviewed. That workflow sends APK/AAR build outputs to TELEGRAM_CHAT_ID using TELEGRAM_BOT_TOKEN.
+- Any upload of source, APK, AAR, reports, or other project material to Telegram or another external distribution destination.
+- Any access, disclosure, alteration, rotation, or creation of signing keys, Telegram tokens, secrets, credentials or account data.
+- Any release signing, publishing, Telegram delivery, deployment or release creation.
+- Any changes to ALEX5402/NewBlackbox upstream, VeyraVault main, PR #4 base/state, production dependency pointers, clone/user/account/session/token records or physical-device data.
+- Any AccountManager composite-scope implementation, migration, deletion, re-key, dual-write, session cancellation or legacy account cleanup.
+
+3. GOVERNANCE AND REPOSITORY SAFETY
+- All Engine work is restricted to the verified project-controlled Fork vaultveyra/NewBlackbox.
+- Preserve exact pinned ancestry at 89b59836c66f173756a4ae258cf379a957649820; never silently advance to a moving upstream main.
+- Use a dedicated Stage 9.11 branch from the pinned commit for build-only automation; do not use or mutate the Fork main branch for preflight experiments.
+- Original upstream ALEX5402/NewBlackbox must remain untouched.
+- VeyraVault main must remain untouched.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main; do not convert it to ready, merge, close, retarget, rebase or force-push.
+- Before any Engine workflow file is created or modified, this spec must be committed and read back. Any workflow added for baseline evidence must be isolated, build-only, secret-free, non-publishing and must not reference Telegram or signing secrets.
+- No source/test implementation change is permitted until all baseline/license gates below are met and a separate implementation spec is written and read back.
+
+4. LICENSE / PROVENANCE AUDIT REQUIREMENTS
+- Inventory all files named LICENSE, LICENCE, NOTICE, COPYING and equivalent case variants across the complete tree.
+- Inventory source-level copyright/license headers, vendored code, native code, generated code, submodules, binaries and bundled .jar/.aar/.so/.a files.
+- Inventory Maven/Gradle dependencies, plugin and repository declarations, dependency version catalogs, dependency locks/verification metadata, and embedded/transitive dependency sources where available.
+- For each component, record component name/path, version or commit, origin, observed license evidence, NOTICE obligations, redistribution status and unresolved questions.
+- Do not infer the license of bundled binaries from the root LICENSE alone.
+- Preserve all original copyright and license notices. Do not remove upstream headers or relabel third-party work as VeyraVault-owned.
+- Treat any unknown/incompatible/redistribution-restricted component as a blocker for redistribution until resolved. Internal baseline compilation may proceed only if the resulting build workflow does not distribute outputs beyond controlled GitHub Actions artifacts and repository access boundaries.
+- Clearly separate confirmed metadata from assumptions and unverified findings; this is an intake audit, not a legal opinion.
+
+5. BUILD BASELINE REQUIREMENTS
+- First capture exact Git commit and tree identity, including no uncommitted changes if a clean checkout is used.
+- Use JDK 21, Gradle wrapper 8.14.5, AGP 8.13.2, Kotlin Android plugin 1.9.23, Android SDK platform 35 and NDK 29.0.13846066 unless reproducible evidence requires correction.
+- Record actual resolved dependency graph and repository source; identify dynamic or floating versions and missing dependency locks/checksums.
+- Build tasks should be compile-only/debug-safe: app assembleDebug, Bcore assembleDebug, black-reflection assemble and compiler assemble; do not invoke release signing, publish, upload to third-party services or deploy.
+- Run only tests that are available and safe in the isolated runner. Report tests not executed, including those requiring a device/emulator, rather than implying they passed.
+- A build success must include exact commit, workflow/job URL, environment versions, task list, exit status, produced artifact inventory, and warnings/errors.
+- A failed build must preserve full logs and be analyzed before any code workaround. Do not modify source merely to make the baseline green.
+
+6. EXISTING WORKFLOW SAFETY FINDING TO PRESERVE
+The pinned Engine currently contains .github/workflows/build_and_telegram.yml:
+- Push trigger targets main; workflow_dispatch is also enabled.
+- It runs Gradle build tasks and then sends Bcore AARs, black-reflection/compiler artifacts, and APKs to Telegram using TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.
+- Never trigger this workflow as a baseline until external Telegram delivery has been removed from the baseline execution path and a no-secrets/no-network-artifact-distribution workflow is independently reviewed.
+- A future isolated baseline workflow must not reference TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, signing credentials or any external publication endpoint.
+
+7. ACCEPTANCE CRITERIA AND STATUS
+A. Controlled Fork ownership / write access / pinned HEAD: VERIFIED in Stage 9.10 intake addendum.
+B. Full recursive license/provenance inventory: NOT STARTED.
+C. Bundled binary and native component provenance: NOT STARTED.
+D. Dependency graph, repository and version-lock inventory: NOT STARTED.
+E. Existing workflow side-effect audit: INITIAL FINDING RECORDED; full execution policy review pending.
+F. Clean checkout and tree identity capture: PARTIAL; GitHub tree identity is verified, local clean-checkout proof pending.
+G. Safe isolated baseline build workflow specification: THIS DOCUMENT; implementation not yet authorized until B–F are reviewed.
+H. Reproducible baseline build: NOT RUN.
+I. Baseline tests: NOT RUN.
+J. Engine source/test modifications: NOT AUTHORIZED; must remain zero in this stage.
+K. VeyraVault dependency-pointer changes: NOT AUTHORIZED.
+L. AccountManager composite-scope P0 implementation: BLOCKED pending all intake gates and a separate implementation spec.
+
+8. EXIT DECISION
+Stage 9.11 remains IN PROGRESS until license/provenance and dependency inventories are documented, the Telegram side-effect path is excluded from baseline execution, a clean pinned checkout is proven, and a safe isolated baseline build produces verifiable logs/artifacts.
+No code implementation, release, signing, migration or Clone-data operation is implied by completion of this audit stage.
+
+9. REPORTING RULE
+Every item is tracked NOT_STARTED / IN_PROGRESS / IMPLEMENTED / VERIFIED / BLOCKED. No item may be marked VERIFIED without exact source, commit, test, build or API evidence. A successful compile is not proof of AccountManager runtime isolation.
