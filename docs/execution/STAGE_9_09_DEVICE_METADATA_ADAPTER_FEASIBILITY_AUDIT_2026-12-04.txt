@@ -1,0 +1,62 @@
+VEYRAVAULT — STAGE 9.09: DEVICE-METADATA ADAPTER FEASIBILITY AND TRUST BOUNDARY AUDIT
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+Starting HEAD: 36a2a4a3657ed0158a6b0b365ec1ece39cd4f000
+Pinned Engine repository/ref: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main.
+
+SPEC STATUS: CREATED. This stage authorizes READ-ONLY source and test feasibility review only.
+
+1. GOAL
+Determine whether the currently stored device metadata profile fields can be truthfully and safely represented as effective Clone runtime settings, and whether the pinned Engine exposes a supported, exact packageName#userId-scoped capability for non-sensitive display metadata.
+
+Stage 9.08 established that deviceLabel, manufacturer, deviceModel, androidRelease, screenProfile and related fields are NOT_IMPLEMENTED / STORED_ONLY. This stage must not infer that an Engine hook for a different identity API is a profile adapter.
+
+2. REQUIRED AUDIT
+- Inspect pinned Engine Build reflection declarations, virtual process initialization order, lifecycle callback ordering, and registered system-service proxies.
+- Inspect VeyraVault ProfileFieldRegistry, ProfileRuntimeProvider, ProfileRuntimeApplier, CloneProfileLifecycleCallback, profile UI and current tests.
+- Determine whether non-sensitive device metadata has a first-class per-Clone configuration API, immutable snapshot, application boundary and readback API.
+- Determine whether any current hooks are host-global, process-local, package/user-scoped, or derive values from host/app identity rather than the Clone's saved profile.
+- Identify lifecycle risks: same-process/multiple virtual apps, process reuse, process death, callback order, Clone deletion/reinstall and stale binding.
+- Separate a VeyraVault-owned friendly profile label from manufacturer/model/Android release actually observed by target apps.
+- Record whether tests exercise real target-app API readback, not merely profile persistence, UI rendering or a source marker.
+
+3. STRICT TRUST / SAFETY BOUNDARY
+Allowed review scope:
+- Non-sensitive, transparent QA/compatibility metadata and display-only labels.
+- Source-only and synthetic-fixture contract inspection.
+- Documenting unsupported capabilities and a safe future test design.
+
+Forbidden:
+- No implementation or code/test changes in this stage.
+- Do not add/extend hooks that falsify IMEI, MEID, IMSI, serial number, Android ID, Wi-Fi identifiers, phone number, account identifiers, Play Integrity, public IP, or other platform/service-owned facts.
+- Do not build stealth, anti-detection, anti-fraud, app-integrity, rate-limit, account-limit or eligibility bypass behavior.
+- Do not claim to make a cloned third-party app believe it is a different physical device.
+- Do not add Build/system-property overrides unless a future separately approved QA-only specification demonstrates a supported, transparent, synthetic test boundary and exact readback without altering protected identity or service verdicts.
+- No changes to pinned Engine/upstream, Android manifest, permissions, workflow, dependencies, signing, secrets, Clone/profile/account/session/token/cookie/app-private/physical-device data.
+- Do not modify main or change PR #4 state.
+
+4. STATUS CLASSIFICATION
+For each inspected field record exactly one:
+VERIFIED_APPLIED; STORED_ONLY; NOT_IMPLEMENTED; RESTRICTED; OBSERVED_ONLY; HOST_OR_PROCESS_GLOBAL; or UNKNOWN.
+A field is VERIFIED_APPLIED only when a permitted target Clone process reads back the exact configured value under exact packageName#userId binding and an automated test asserts it.
+A saved preference, UI label, proxy registration, constant fallback, hash-derived value or generic Engine hook is not sufficient.
+
+5. ACCEPTANCE CRITERIA
+- This spec committed and fetched back before detailed audit.
+- Evidence tied to the exact VeyraVault HEAD and immutable pinned Engine ref.
+- Identify whether any supported non-sensitive per-Clone device metadata API already exists.
+- Report unsupported/incomplete coverage without fabricating a GO decision.
+- Propose a narrowly bounded future path, or explicitly NO-GO if only spoofing/restricted identity hooks are available.
+- No production or test source changes in this stage.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+6. EXECUTION STATE
+SPEC: CREATED; readback required before audit.
+AUDIT: NOT_STARTED.
+IMPLEMENTATION: NOT_AUTHORIZED.
+PRODUCTION/TEST SOURCE CHANGES: NONE.
+PINNED ENGINE/UPSTREAM: UNCHANGED.
+MAIN: UNCHANGED.
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
