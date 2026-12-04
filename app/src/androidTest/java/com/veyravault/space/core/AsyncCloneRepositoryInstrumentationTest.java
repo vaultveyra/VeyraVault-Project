@@ -40,6 +40,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
     }
 
     @Before public void setUp() {
+        ProfileRuntimeBindingRegistry.clearForTest();
         rawContext = ApplicationProvider.getApplicationContext();
         // All repository/store preferences are redirected into test-only namespaces.
         // Instrumentation must never clear or overwrite a user's real Clone/session data.
@@ -60,6 +61,7 @@ public class AsyncCloneRepositoryInstrumentationTest {
         profilePreferences.edit().clear().commit();
         profileDocumentPreferences.edit().clear().commit();
         profileRuntimeStatusPreferences.edit().clear().commit();
+        ProfileRuntimeBindingRegistry.clearForTest();
     }
 
     @Test public void queuedUpsertThenReadPreservesSubmissionOrder() throws Exception {
