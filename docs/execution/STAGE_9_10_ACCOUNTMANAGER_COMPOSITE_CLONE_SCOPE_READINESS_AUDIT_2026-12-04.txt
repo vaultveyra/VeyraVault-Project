@@ -1,0 +1,111 @@
+VEYRAVAULT — STAGE 9.10: ACCOUNTMANAGER COMPOSITE CLONE SCOPE READINESS AUDIT
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Starting HEAD: b61a3a406e9cf775dd31960188855333e02783eb
+Pinned Engine: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main.
+
+SPEC STATUS: CREATED. This stage authorizes READ-ONLY source/design convergence only; no implementation.
+
+1. GOAL
+Consolidate prior AccountManager/session isolation audits into one current, exact-source readiness assessment for the P0 requirement that every VeyraVault Clone has an independently scoped account/session boundary.
+
+The current known mismatch:
+- VeyraVault Clone identity is (packageName, virtualUserId).
+- Pinned Engine's legacy persistent AccountManager buckets are keyed by numeric virtualUserId only.
+- Clone numeric user IDs may overlap across different packages under the existing Space/Clone identity rules.
+- Listing visibility and the in-memory TokenCache packageName field do not establish persistent credential/token isolation.
+- Existing legacy account data has no authoritative Clone-package owner.
+
+2. NON-NEGOTIABLE PRODUCT / DATA RULES
+- Preserve existing Space semantics and the composite VeyraVault Clone identity (packageName, virtualUserId). Do NOT globally renumber or silently reassign existing Space IDs as a workaround for AccountManager.
+- Do NOT delete, split, copy, re-key, auto-assign, export or migrate legacy accounts.conf buckets, accounts, passwords, userData, visibility, authTokens, TokenCache entries or active Sessions.
+- Visibility is not ownership. Authenticator package is not sufficient proof of exclusive account ownership.
+- Never clear the complete numeric userId bucket to remove one Clone.
+- Unknown/ambiguous ownership must fail closed, be reported as unresolved, and preserve legacy data.
+- Any future implementation must run against a controlled project-owned Engine fork/patch source, never modify the original pinned upstream repository in place.
+- No account contents, secrets, credentials, tokens, cookies, sessions, app-private data, production Clones or physical-device state may be read or changed in this audit.
+
+3. STRICT READ-ONLY SCOPE
+Allowed:
+- Inspect the exact pinned Engine AIDL, AccountManager service/facade/proxy, ProcessManager/ProcessRecord, Session/TokenCache/account record sources.
+- Inspect current prepare_workspace overlays and their tests without applying changes to real account data.
+- Inspect current VeyraVault Clone identity, Engine wrapper, diagnostics and source-contract tests.
+- Reconcile Stage 8.35, 8.37, 8.40, 8.44, 8.47, 8.55–8.57 and 8.76 evidence.
+- Add findings to this Stage 9.10 execution document only.
+
+Forbidden:
+- No Engine source, AIDL, ProcessManager, AccountManager, Session, TokenCache, CloneStore, Room, profile, manifest, workflow, dependency or UI changes.
+- No new Fork creation, external repository write, pin change, main write, PR state change, workflow dispatch or signing change.
+- No synthetic runtime account operation that persists to an Engine account store. Only static source review / isolated source fixtures are permitted in this stage.
+- No reading of any live account payload, password, userData, auth token, session object, cookie or existing Clone state.
+- Do not use any client-supplied Bundle/packageName/userId as proof of the caller identity.
+
+4. DESIGN QUESTIONS TO CLOSE
+A. Trusted Binder caller scope
+- Can a synchronous Binder entry capture caller PID and UID before identity is cleared?
+- Can the Engine resolve a live ProcessRecord atomically under its correct process-map/PID-list synchronization?
+- Does the same immutable snapshot provide packageName, virtualUserId and a process-incarnation token?
+- Does every ordinary virtual-app request validate the AIDL userId against that trusted scope?
+- Are host/system/internal and authorized cross-user operations enumerated separately, without creating an unknown-caller privilege fallback?
+- Are stale PID, PID reuse, missing/dead ProcessRecord and process/user/package mismatch fail-closed?
+
+B. Full AIDL surface and target package semantics
+- Classify every upstream IBAccountManagerService method as virtual-app scoped, host/system only, explicitly cross-user authorized, or unsupported/stub.
+- For visibility APIs, distinguish trusted caller AccountScope from the target package whose visibility is being queried/changed.
+- Ensure all direct account/password/userData/token operations use the same validated caller scope.
+- Do not infer identity from AccountManager.KEY_ANDROID_PACKAGE_NAME or any other Bundle metadata.
+
+C. Async Session and token lifetimes
+- Capture immutable AccountScope synchronously at getAuthToken/addAccount/updateCredentials/confirmCredentials entry.
+- Carry the captured scope through authenticator bind, Session map, callback, final response, account-presence check, persistence and token-cache operations.
+- Never re-read Binder PID in a later callback to identify the original caller.
+- Validate process incarnation and operation state when a callback returns after process death or Clone cleanup.
+- Separate custom TokenCache identity from persistent BAccount.authTokens identity; all lookup, update and invalidation predicates must match.
+- Define how account visibility, listeners and Binder-death cleanup are scoped. Existing empty listener APIs must not be reported as working.
+
+D. Persistence and legacy compatibility
+- Specify an additive, versioned composite namespace for new package/user-scoped account state only if implementation is later approved.
+- Keep ambiguous legacy numeric buckets byte-for-byte unchanged and inaccessible as automatically package-owned data until an explicit, reviewed user-directed migration exists.
+- Do not dual-write or make new scopes inherit a legacy numeric bucket by default; no implicit account sharing.
+- Define how an existing user intentionally re-authenticates a Clone into a new independent scope without copying old secrets.
+- Define result states when legacy ownership is unknown and cleanup cannot safely delete data.
+
+E. Exact Clone removal
+- Remove only exact (packageName, virtualUserId) cache/session/visibility state when ownership and lock ordering are proven.
+- Preserve shared accounts/tokens and sibling package/user state.
+- Account-file writes must be result-bearing, atomic, retryable and idempotent.
+- Do not retire a Clone identity or claim all data was cleaned until required Clone-owned state has a verified outcome; ambiguous legacy account records must be disclosed, never destructively guessed.
+
+5. REQUIRED SYNTHETIC TEST PLAN (FUTURE IMPLEMENTATION GATE; NOT RUN IN THIS STAGE)
+- Same numeric userId, package A vs package B: isolated account add/remove, enumeration, password, userData, persistent token, custom cache and visibility.
+- Same package, different userIds: independent scope.
+- Bundle package spoofing and target visibility package confusion rejected.
+- Unknown/stale/reused PID and ProcessRecord userId/package mismatch fail closed.
+- Host/system caller operations use a distinct explicitly authorized path.
+- Delayed authenticator callback after original Binder return uses captured AccountScope and rejects stale process incarnation.
+- Persistent token store and custom TokenCache are separately isolated and invalidated.
+- Account listener register/unregister/death handling is exact-scope and result-bearing; if unsupported, it is explicitly reported.
+- Process/Engine restart does not merge or lose new composite buckets.
+- Clone deletion cannot affect sibling caches, sessions, visibility, account records or tokens.
+- Legacy numeric buckets remain byte-for-byte unchanged and are not silently attributed.
+- AtomicFile failures, callback races, duplicate/out-of-order callbacks and concurrency stress fail closed and remain retryable.
+
+6. ACCEPTANCE CRITERIA
+- This spec committed and fetched back before the detailed source review.
+- Findings cite exact source paths and immutable Engine pin.
+- Every known blocker is separated into trusted identity, AIDL authorization, asynchronous session, token persistence/cache, legacy ownership, cleanup and runtime test categories.
+- Current test contracts are correctly distinguished from actual Engine Binder runtime tests.
+- A bounded, project-owned Engine fork/patch prerequisite is documented; no write to upstream/original is allowed.
+- No source/test/manifest/workflow/Engine/account data changes occur.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+7. EXECUTION STATE
+SPEC: CREATED; readback required before audit.
+AUDIT: NOT_STARTED.
+IMPLEMENTATION: NOT_AUTHORIZED.
+PRODUCTION/TEST SOURCE CHANGES: NONE.
+PINNED ENGINE/UPSTREAM: UNCHANGED.
+MAIN: UNCHANGED.
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
