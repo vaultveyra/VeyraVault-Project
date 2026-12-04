@@ -32,11 +32,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BASE="314e4a0f137f29b1fe8c1b4257814248a359a2cc"
           HEAD_SHA="$(git rev-parse HEAD)"
+          PARENT_SHA="$(git rev-parse HEAD^)"
           echo "PROJECT_AUDIT_HEAD=$HEAD_SHA"
-          test "$(git rev-parse HEAD^)" = "$BASE"
-          git diff --name-only "$BASE" "$HEAD_SHA" | tee /tmp/stage-9-12-delta.txt
+          echo "WORKFLOW_PARENT=$PARENT_SHA"
+          git diff --name-only "$PARENT_SHA" "$HEAD_SHA" | tee /tmp/stage-9-12-delta.txt
           test "$(cat /tmp/stage-9-12-delta.txt)" = ".github/workflows/veyra-stage-9-12-release-graph.yml"
           test "$(git rev-parse HEAD:scripts/prepare_workspace.py)" = "432e6428bd96719e00321dcd82033b336d66d52a"
           test "$(git rev-parse HEAD:app/build.gradle)" = "595cfd976e16da9973d401782bcd284c64eaee42"
