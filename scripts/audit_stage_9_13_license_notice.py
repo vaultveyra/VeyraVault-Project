@@ -418,7 +418,7 @@ def main() -> int:
             selected = [
                 f"{i}:{line.strip()[:220]}"
                 for i, line in enumerate(lines, start=1)
-                if re.search(r"empty\.jar|junit\.jar|JarManager|AssetManager|open\\(", line)
+                if re.search(r"empty\.jar|junit\.jar|JarManager|AssetManager|open\(", line)
             ]
             print_json("JAR_ASSET_USAGE_" + p.name, selected[:60])
 
@@ -434,7 +434,7 @@ def main() -> int:
     required_missing = [
         row["path"] for row in local_reports if row["status"] == "MISSING"
     ]
-    collection_ok = bool(modules) and len(module_audit) == len(modules) and not required_missing
+    collection_ok = bool(modules) and len(module_audit) == len(modules) and not required_missing and unresolved_artifact_count == 0
     # Exact artifact/POM absence is recorded rather than hidden; all selected coordinates remain represented.
     print("LOCAL_REQUIRED_PATHS_MISSING=" + json.dumps(required_missing))
     print("POM_UNRESOLVED_IS_REPORTED=" + ("YES" if unresolved_pom_count else "NO"))
