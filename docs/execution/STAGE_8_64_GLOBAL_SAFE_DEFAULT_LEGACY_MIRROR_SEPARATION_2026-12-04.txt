@@ -1,0 +1,79 @@
+VEYRAVAULT — STAGE 8.64: SEPARATE LOCATION-ONLY LEGACY CLEAR FROM FULL GLOBAL SAFE-DEFAULT RESET
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Starting HEAD: 2607939c7370417146d208ee21ffb38a2db6fda9
+Prior stage: 8.63 — three CI #1977 instrumentation fixes.
+Triggering CI: run #1983, ID 47349721437, exact starting HEAD above.
+Job: Build and audit unsigned APK, job ID 145098745307.
+Android instrumentation report artifact: android-instrumentation-reports, artifact ID 15849217865.
+Artifact ZIP SHA-256: a666abc43b1fd63216346c1173f52bc94dadd7bba8b592d3bfc83eabaf59026c.
+
+1. VERIFIED CI #1983 RESULT
+- Exact HEAD: 2607939c7370417146d208ee21ffb38a2db6fda9.
+- Steps 1–125 passed, including source contracts 27, 39, 45–48; NDK/ABI probe; Stage 9.05 read-only badge semantics; install recovery; pinned Engine audits; Clone session/account isolation; AccountManager scope; Space identity and cleanup diagnostics.
+- Step 126 Run Room Android instrumentation tests failed; step 127 report upload succeeded.
+- Test report: 189 tests, 1 failure, 0 errors, 0 skipped; 188 passed.
+- The prior three Stage 8.63 failures no longer appear.
+- The single failure:
+  AsyncCloneRepositoryInstrumentationTest.completeGlobalLocationResetToSafeDefaultsPreservesCloneOverrides
+  AsyncCloneRepositoryInstrumentationTest.java:522
+  java.lang.AssertionError: expected null, but was:<en-GB>
+- XML artifact confirms exactly that failing assertion.
+- Steps 128–135 (API 21, API 27, source audit, Release dependency audit, unsigned APK compile/package/upload) were skipped. No APK or compatibility success is claimed.
+
+2. ROOT CAUSE
+Two semantically distinct operations currently share one Legacy ProfileStore API:
+A. Location-only Legacy clear:
+   ProfileStore.clearGlobalLocationOverrides() is directly tested by
+   ProfileLocationMigrationInstrumentationTest.globalLocationSaveAndClearPreserveLocaleAndTimezone.
+   Its required contract is to remove only locationEnabled, latitude and longitude while preserving localeTag, timeZoneId, unrelated Global fields and all Clone data.
+B. Full Global Safe-Default reset:
+   AsyncCloneRepository.clearGlobalLocationOverrides() performs one typed batch that marks all 18 Global fields SAFE_DEFAULT, including localeTag and timeZoneId, and removes their typed values. It must also remove stale values from the Legacy Global mirror so the old legacy values cannot continue to override the newly established Safe Defaults.
+   The full reset test expects legacy locationEnabled, latitude, longitude, localeTag and timeZoneId all to be absent.
+Stage 8.63 correctly fixed A by making ProfileStore.clearGlobalLocationOverrides() location-only; it exposed that B must have its own distinct Legacy API. Reverting A would reintroduce the previous failing migration test and is prohibited.
+
+3. REQUIRED CORRECTION
+Introduce a separate strict ProfileStore method, named clearly for the full reset (e.g. clearGlobalLocationProfileToSafeDefaults(Context)):
+- Validate the root using existing readRoot/isCompatibleRoot checks.
+- Remove exactly the five Legacy Global keys: locationEnabled, latitude, longitude, localeTag, timeZoneId.
+- Preserve every unrelated Global key/value, every Clone entry and each Clone field.
+- Commit the Legacy root once, using existing writeRoot semantics.
+- Treat malformed/unsupported root or commit failure as false; do not overwrite corrupt data.
+Keep ProfileStore.clearGlobalLocationOverrides(Context) unchanged as the location-only operation that removes exactly three location keys and preserves localeTag/timeZoneId.
+Update AsyncCloneRepository's complete 18-field Global Safe-Default operation to call the new full-reset Legacy method after the existing atomic typed batch succeeds.
+Do not change the 18-field tuple, field-state semantics, strict batch validation, one-revision guarantee, or ordering (typed batch first, legacy mirror second).
+Keep resetGlobalLocationProfileToSafeDefaults() delegation and public behavior consistent with full Global Safe Defaults.
+Do not change Clone-specific operations or any typed Clone documents.
+
+4. STRICT IMPLEMENTATION SCOPE — EXACTLY TWO FILES
+Production:
+- app/src/main/java/com/veyravault/space/core/ProfileStore.java
+- app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java
+
+No tests need source edits for this correction: existing instrumentation coverage already expresses both required contracts:
+- ProfileLocationMigrationInstrumentationTest.globalLocationSaveAndClearPreserveLocaleAndTimezone
+- AsyncCloneRepositoryInstrumentationTest.completeGlobalLocationResetToSafeDefaultsPreservesCloneOverrides
+The complete test suite must be rerun to verify both.
+No other source, workflow, scripts, manifest, dependencies, Room schema, Engine/pinned upstream, signing configuration, secrets, or unrelated file may change.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+All Clone/profile operations remain exact and clone-scoped. No real Clone records, accounts, credentials, sessions, tokens, cookies, app-private data, media or physical-device state may be inspected or mutated.
+
+5. ACCEPTANCE CRITERIA
+- This Stage 8.64 spec is committed and fetched back before implementation.
+- Exactly the two production files listed above change.
+- ProfileStore.clearGlobalLocationOverrides() continues removing only three location keys and preserves localeTag/timeZoneId and all unrelated Global/Clone data.
+- New full-reset Legacy API removes the five location/environment mirror keys in one Legacy root commit and preserves all unrelated Global and every Clone entry.
+- AsyncCloneRepository's 18-field typed SAFE_DEFAULT batch still advances documents_json revision exactly +1, clears all 18 typed values, marks all 18 SAFE_DEFAULT, and leaves every Clone override unchanged.
+- Full reset then removes the five corresponding Legacy Global values, so legacy data cannot shadow the typed Safe Defaults.
+- Fetch both modified files back from GitHub and inspect exact methods/call ordering.
+- Trigger CI on the exact new HEAD and report every remaining failure with XML stack line, API 21/API 27, source audit, dependency audit and unsigned APK status separately.
+- A signed APK must never be implied by this unsigned workflow.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine remain untouched.
+
+6. EXECUTION STATE
+Stage 8.64 SPEC: CREATED_AND_READ_BACK before implementation — pending its initial commit/readback.
+Stage 8.64 IMPLEMENTATION: NOT_STARTED.
+Starting code HEAD: 2607939c7370417146d208ee21ffb38a2db6fda9.
+Stage 8.63 remains implemented and read back; CI #1983 verifies its three prior corrections but exposes this separate Global Safe-Default mirror distinction.
