@@ -1551,7 +1551,8 @@ public class MainActivity extends BaseActivity {
             dialog.getWindow().getDecorView().setLayoutDirection(
                     fa ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         }
-        TextView title = dialog.findViewById(android.R.id.alertTitle);
+        int alertTitleId = getResources().getIdentifier("alertTitle", "id", "android");
+        TextView title = alertTitleId == 0 ? null : dialog.findViewById(alertTitleId);
         if (title != null) title.setTextColor(UiPalette.textPrimary(this));
         TextView message = dialog.findViewById(android.R.id.message);
         if (message != null) {
@@ -1696,7 +1697,7 @@ public class MainActivity extends BaseActivity {
                         ? (formatCloneTargetIdentity(item) + "\n\nاین عملیات قابل بازگشت نیست. داده‌های داخلی برنامه، پایگاه‌های داده، تنظیمات، فایل‌های اختصاصی و مسیرهای Android/data و Android/obb برای همین برنامه و همین Space حذف یا بازنشانی می‌شوند. اطلاعات ورود، نشست‌ها و فایل‌های توسعه‌ای ذخیره‌شده در این مسیرها ممکن است از بین بروند. این عملیات APK و رکورد فهرست Clone را حذف نمی‌کند. موتور نبودن پوشه‌های دادهٔ مدیریت‌شده را بررسی می‌کند، اما این بررسی تضمین پاک‌سازی امن و غیرقابل‌بازیابی نیست؛ پیش از ادامه از داده‌های ضروری نسخهٔ پشتیبان مستقل تهیه کنید.")
                         : (formatCloneTargetIdentity(item) + "\n\nThis action cannot be undone. It clears this app's private data, databases, preferences, app-specific files, and the package/user-scoped Android/data and potential Android/obb locations for this Space. Saved sign-ins and sessions, as well as expansion files stored there, may be lost. It does not uninstall the APK or remove the Clone registry entry. The Engine checks the managed data directories for absence, but this is not a forensic secure-erasure guarantee; make an independent backup of anything important before continuing."))
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
-                .setPositiveButton(fa ? "پاک‌سازی داده‌ها" : "Clear Clone data", (dialog, which) -> {
+                .setPositiveButton(fa ? "پاک‌سازی داده‌ها" : "Clear Clone data", (ignoredDialog, which) -> {
                     EngineOperationQueue.submit(
                             () -> {
                                 CloneStore.requireCloneOperational(getApplicationContext(),
@@ -1727,7 +1728,7 @@ public class MainActivity extends BaseActivity {
                         : (formatCloneTargetIdentity(item) + "\n\nThe virtual app will be removed from this Space. Its private data, including sign-ins, sessions, databases, Android/data files, and potential Android/obb expansion files, may be permanently lost. The Engine checks the managed data directories but does not provide a forensic secure-erasure guarantee. This cannot be undone; independently back up important information before continuing."))
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
                 .setPositiveButton(fa ? "حذف Clone" : "Uninstall Clone",
-                        (dialog, which) -> executeCloneUninstall(item))
+                        (ignoredDialog, which) -> executeCloneUninstall(item))
                 .create();
         showConfirmationDialog(dialog, true);
     }
@@ -1798,7 +1799,7 @@ public class MainActivity extends BaseActivity {
                         : (selectedCount + " Clones are selected. Their app data, including sign-ins, sessions, databases, Android/data files, and potential Android/obb expansion files, may be permanently lost. The Engine checks managed data directories but does not provide a forensic secure-erasure guarantee. This action cannot be undone.\n\n"))
                         + targets)
                 .setNegativeButton(fa ? "انصراف" : "Cancel", null)
-                .setPositiveButton(fa ? "تأیید حذف همه" : "Confirm uninstall", (dialog, which) -> {
+                .setPositiveButton(fa ? "تأیید حذف همه" : "Confirm uninstall", (ignoredDialog, which) -> {
                     Toast.makeText(this, fa ? "حذف گروهی آغاز شد..." : "Batch uninstall started...",
                             Toast.LENGTH_SHORT).show();
                     runBatchUninstall(all, checked, 0, new int[]{0, 0, 0, 0, 0});
