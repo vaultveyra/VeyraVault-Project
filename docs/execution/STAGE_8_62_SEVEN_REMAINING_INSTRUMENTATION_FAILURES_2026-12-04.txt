@@ -1,0 +1,100 @@
+VEYRAVAULT — STAGE 8.62 SEVEN REMAINING INSTRUMENTATION FAILURES
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Pull request: #4 — MUST remain OPEN + DRAFT + UNMERGED; base main.
+Observed HEAD before this spec: e1c38561d358432e1d676641d14cdbdf1198a6e2
+Prior stage: 8.61 — exact Clone identity instrumentation fixtures.
+CI #1965: run ID 47336818184, push event, exact HEAD e1c38561d358432e1d676641d14cdbdf1198a6e2.
+
+1. VERIFIED CI RESULT
+Debug and AndroidTest APK compilation succeeded and API-34 instrumentation started.
+Final instrumentation report: 189 executed, 182 passed, 7 failed, 0 skipped, 0 errors.
+Step 126 Run Room Android instrumentation tests: FAILURE.
+Step 127 upload Android instrumentation reports: SUCCESS.
+Steps 128–135 (API 21, API 27, source audit, Release dependency audit, unsigned Release APK, package/audit/upload) were skipped.
+No unsigned/signed APK, API-21/API-27 pass, or physical-device success is claimed.
+Artifact: android-instrumentation-reports, ID 15841579197, SHA-256 03fb6b0f71234746618e2947f83340e32a66270257293309f36ae6fd66aed11c.
+
+2. ALL SEVEN FAILURES VERIFIED FROM THE XML REPORT
+1) AsyncCloneRepositoryInstrumentationTest.returnedMutableRecordsDoNotMutatePersistedState
+   Line 163: expected Original, actual Updated copy. The test persists Updated copy before mutating a returned object. Correct the stale expected value only; do not change production copy behavior.
+
+2) AsyncCloneRepositoryInstrumentationTest.completeGlobalLocationResetToSafeDefaultsPreservesCloneOverrides
+   Line 495: expected one document revision increment, actual +3. The test's 18-field tuple is locationEnabled, latitude, longitude, countryCode, regionCode, cityName, locationResolution, timeZoneId, localeTag, currencyCode, dateFormat, timeFormat, measurementSystem, distanceUnit, temperatureUnit, weightUnit, lengthUnit, weekStart.
+   Current code clears three individual fields in three commits and does not mark the other 15 fields SAFE_DEFAULT. Add a strict typed batch operation that sets all 18 Global states to SAFE_DEFAULT, removes old Global values, preserves unrelated fields and every Clone document, and commits exactly one revision. Clear only the five legacy mirror fields available there: locationEnabled, latitude, longitude, localeTag, timeZoneId; preserve all Clone overrides.
+
+3) AsyncCloneRepositoryInstrumentationTest.failedLegacyCleanupRetainsIdentityAndRetryCompletesAfterStoreRepair
+   Line 1880: a persisted runtime status row is expected to remain observable after Legacy repair. While cleanup is active, ProfileRuntimeProvider resolution is deliberately blocked by the exact Clone cleanup gate. ProfileRuntimeStatusStore.read currently catches resolver failure and returns Snapshot.empty(), hiding the row. Preserve exists=true but report current=false with no applied-status promotion until normal exact profile resolution is permitted. Update the assertion accordingly; do not bypass the cleanup guard.
+
+4) AsyncCloneRepositoryInstrumentationTest.cleanupStageSnapshotIsExactPerPackageAndUserIdentity
+   Line 2096: expected REQUESTED under packageName#userId, actual null. MainActivity constructs its lookup key as packageName + # + userId and AsyncCloneRepository documents this public contract. CloneStore currently returns its private internal journal key. Keep internal journal/tombstone validation unchanged; expose active snapshot entries using the public packageName#userId key.
+
+5) AsyncCloneRepositoryInstrumentationTest.typedStoreFailureRetainsAllLaterStoresAndResumesAfterRepair
+   Line 1930: existing runtime readback row becomes invisible when documents_json is corrupt. Same persisted-status distinction as failure 3. ProfileRuntimeStatusStore.read must load and validate the persisted status row independently before trying current-revision/fingerprint resolution. If the profile document is corrupt/unavailable or cleanup blocks resolution, return exists=true, current=false, empty status map. Do not mutate/delete the stored row.
+
+6) CloneStoreSafetyInstrumentationTest.asyncRepositoryRetryAfterCompletedCleanupReturnsSuccessWithoutTouchingSiblings
+   Line 257: cleanup fails because the test constructs AsyncCloneRepository(context) and relies on the real Engine absence probe for a synthetic package. Inject the existing package-private deterministic EngineAbsenceVerifier returning true, as other cleanup fixtures do. Do not weaken production Engine absence verification or trust the deprecated caller boolean as proof.
+
+7) ProfileDocumentEditorLazyMaterializationInstrumentationTest.globalEditorBuildsCategoriesOnDemandAndEventuallyRendersAll105Fields
+   Line 138: expected 11 category cards, observed 8. The awaitSnapshot predicate returns when the target field appears, before all incremental render batches finish. Wait until the target is present AND every card in the target category has materialized. Do not change Activity rendering, batch size or UI performance behavior.
+
+3. STRICT CHANGE SCOPE — ONLY THESE EIGHT FILES
+Production:
+- app/src/main/java/com/veyravault/space/core/ProfileDocumentStore.java
+- app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java
+- app/src/main/java/com/veyravault/space/core/ProfileStore.java
+- app/src/main/java/com/veyravault/space/core/CloneStore.java
+- app/src/main/java/com/veyravault/space/core/ProfileRuntimeStatusStore.java
+Android tests:
+- app/src/androidTest/java/com/veyravault/space/core/AsyncCloneRepositoryInstrumentationTest.java
+- app/src/androidTest/java/com/veyravault/space/core/CloneStoreSafetyInstrumentationTest.java
+- app/src/androidTest/java/com/veyravault/space/ui/ProfileDocumentEditorLazyMaterializationInstrumentationTest.java
+
+No other source, workflow, signing configuration, secrets, manifest, dependency, Room schema, Engine/pinned upstream, user Clone records, credentials, accounts, sessions, tokens, cookies, app-private data, media or physical-device state may be changed.
+Do not modify main directly. Do not merge, close, mark ready, retarget, rebase, force-push, or otherwise alter PR #4.
+All Clone operations remain exact to packageName plus userId. Never clear a complete registry, all Clone profiles, or sibling data to make a test pass.
+
+4. REQUIRED IMPLEMENTATION DETAILS
+A. Atomic Global Safe Defaults
+- Add a strict ProfileDocumentStore batch API that sets all 18 named Global fields to explicit SAFE_DEFAULT state, removes old Global values, preserves unrelated fields/states and Clone documents, and advances documents_json revision exactly once.
+- Validate inputs; reject null, empty, duplicate or unsupported fields; fail closed on malformed document JSON.
+- AsyncCloneRepository.resetGlobalLocationProfileToSafeDefaults() uses this one batch operation, then clears only the five legacy mirror fields above in one legacy root commit.
+- Preserve all 18 explicit Clone values and legacy Clone overrides. Keep single-field clear behavior unchanged.
+
+B. Cleanup status diagnostics
+- Rework ProfileRuntimeStatusStore.read() so an existing valid persisted status row remains observable even when profile revision/fingerprint verification is unavailable because cleanup is journaled or a profile document is corrupt.
+- Such a snapshot is exists=true, current=false, with no applied-status promotion until verification is possible.
+- Do not bypass CloneStore cleanup checks, relax PID/token/latest-binding validation, or mutate status from read().
+
+C. Public Cleanup stage snapshot keys
+- Keep private durable journal and tombstone semantics unchanged.
+- Return the UI-facing map using exact packageName#userId keys matching MainActivity.cloneCleanupIdentity().
+
+D. Test-only deterministic and timing corrections
+- Correct only the stale expected displayName value; do not change production copy behavior.
+- Inject deterministic Engine-absence verifier in the one synthetic Clone cleanup test; no production verifier changes.
+- Make lazy editor test await all target-category cards; do not change Activity rendering algorithm or batch size.
+- Update the two status tests to assert persisted existence separately from current verification during cleanup/corruption.
+
+5. ACCEPTANCE CRITERIA
+- This spec is committed and fetched back before implementation.
+- Exactly the eight listed files change; no workflow/Engine/other file changes.
+- Unit/instrumentation compile succeeds.
+- Global Safe Default reset advances revision by exactly +1, marks all 18 states SAFE_DEFAULT and preserves every Clone override.
+- Cleanup stage snapshot uses packageName#userId without changing internal journal semantics.
+- Persisted runtime-status row remains exists=true/current=false while profile resolution is blocked; no stale applied statuses are exposed as current.
+- Synthetic cleanup test uses injected verifier; real production Engine absence proof remains required.
+- Lazy editor test awaits all category cards without changing UI rendering.
+- Fetch each modified file back from GitHub and inspect exact code.
+- Trigger CI on the exact new HEAD; report compile outcome, final counts and every residual failure/stack line.
+- Any additional independent failure after this stage requires a separate diagnosis/spec before edits.
+
+6. EXECUTION STATE
+Stage 8.61 implementation: commit 79ef8353ee8c0008bfb4ee2f9e83a0f7102fffb9; exact-head CI #1965 completed with 7 failures.
+Stage 8.62 SPEC: CREATED_AND_READ_BACK before implementation.
+Stage 8.62 IMPLEMENTATION: NOT_STARTED.
+Production changes for Stage 8.62: NONE.
+Main changes: NONE.
+Pinned Engine/upstream changes: NONE.
+PR #4: OPEN + DRAFT + UNMERGED; base main.
