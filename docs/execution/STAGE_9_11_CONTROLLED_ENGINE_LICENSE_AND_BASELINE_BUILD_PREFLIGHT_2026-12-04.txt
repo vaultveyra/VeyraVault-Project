@@ -371,3 +371,28 @@ Applicability:
 
 No Engine source or test source files changed for this license metadata update.
 No VeyraVault app behavior, packaging rule, dependency pointer, account or Clone data changed.
+
+16. RESOLVED BCORE GRAPH EVIDENCE AND NEXT READ-ONLY BINARY AUDIT
+
+Resolved graph evidence from Engine baseline Run 47386206934:
+- Step 9 command was :Bcore:dependencies --configuration debugRuntimeClasspath and completed successfully.
+- In the standalone Engine workspace, Bcore debugRuntimeClasspath resolved the direct/runtime graph as:
+  - com.google.android.material:material:1.3.0
+  - androidx.appcompat:appcompat:1.2.0
+  - com.moandjiezana.toml:toml4j:0.7.2, with transitive com.google.code.gson:gson:2.8.1
+  - com.github.tiann:FreeReflection:3.2.2
+  - project :black-reflection
+- The compiler project is configured as an annotationProcessor, not a Bcore runtime implementation dependency.
+- The standalone Engine :app:dependencies graph separately resolved Material 1.3.0 requested by Bcore upward to 1.12.0 because the standalone Engine app also depends on Material 1.12.0. That standalone-app version selection must not be reported as the exact VeyraVault Release app graph.
+- VeyraVault's generated Release app directly declares Material 1.9.0 and AppCompat 1.6.1 while Bcore declares Material 1.3.0 and AppCompat 1.2.0. Standard Gradle conflict resolution is expected to select the higher app versions, but the exact VeyraVault prepared Release graph has not yet been executed and is NOT marked verified.
+- The standalone Engine Bcore graph is valid evidence for its own configuration only. It does not prove the VeyraVault app's exact resolved transitive graph or packaged APK contents.
+
+Additional authorized read-only audit action:
+- Within Stage 9.11, one further workflow-only commit may add a metadata inspector to the existing dedicated branch veyra/stage-9-11-baseline.
+- The inspector may read only the already-pinned local files: Bcore/src/main/assets/*.jar, app/libs/*.aar, Bcore/src/main/cpp/Dobby/*/libdobby.a, Bcore/src/main/cpp/Dobby/dobby.h and Bcore/src/main/cpp/xdl source/header files.
+- Allowed output: SHA-256, byte length, archive member names, META-INF LICENSE/NOTICE paths, Maven pom.properties coordinates/version, manifest implementation metadata, static archive member/symbol names and selected version-like strings. Do not dump full classes or arbitrary binary contents.
+- The inspector must not make network calls, upload artifacts, publish files, read secrets, or run the Telegram workflow. Logs are the only output.
+- Existing build-only workflow restrictions remain unchanged: branch-only push trigger, contents:read permission, no secrets, no signing, no release, no deployment, no artifact upload.
+- No Engine source, test source, resource, manifest or build configuration file may be edited. The only permitted changed path is .github/workflows/veyra-stage-9-11-baseline.yml.
+- After the inspection run, record its exact run ID, head SHA, hashes, detected metadata and unresolved items. A filename/hash alone must not be treated as proof of license or copyright ownership.
+- This is read-only audit infrastructure and does not authorize AccountManager implementation, dependency pointer updates, source patching, or redistribution.
