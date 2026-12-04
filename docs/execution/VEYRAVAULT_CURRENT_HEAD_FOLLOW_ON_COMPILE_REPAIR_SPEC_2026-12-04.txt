@@ -8,7 +8,7 @@ Documentation reconciliation commit immediately before this spec: 0a6da6632cea21
 Current main HEAD observed: 891f34d6aef19843aa80f0b89826a1755345d958
 PR base SHA reported by GitHub: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1
 
-STATUS: SPEC_RECORDED — IMPLEMENTATION NOT STARTED
+STATUS: IMPLEMENTED — SOURCE_READBACK_PASS — CI_BLOCKED_BEFORE_COMPILE_BY_TEST_CONTRACT
 
 1. PURPOSE
 Repair only the seven Java compiler diagnostics reproduced by GitHub Actions Run #1958 on the exact feature head 8f0e20fef92b236c2d0ce54abbb00ff22ade1768. This is a bounded compile-correction stage. Preserve existing UI flow, exact-Clone boundaries, asynchronous persistence semantics, and all persisted user data.
@@ -131,3 +131,39 @@ E. AsyncCloneRepository.java — restore the intended public async API
 - Existing tests for the reset method are already present; do not create duplicates.
 - Spec must be committed and fetched back before implementation.
 - Implementation, post-edit readback, follow-on CI, Android instrumentation, APK build/audit, signing and physical-device checks are NOT STARTED for this stage.
+
+
+11. IMPLEMENTATION AND RUN #1959 RECONCILIATION — 2026-12-04
+
+- The four-file implementation was committed on the feature branch:
+  * MainActivity.java: commit ce20846bc5da29090d7df347931274599eaf2bb3; current blob f8443c86f4609b6fcbc2369776a709775508b1e4.
+  * PermissionsActivity.java: commit 88521e997f3c51b582d9c72c62145fb479e4e88e; current blob 9eb5bc21a03458bde44cf36cab728ebe8ea1330a.
+  * PendingReservationsActivity.java: commit b3e19a3aa447f538b822d323b0d762dee7789742; current blob 1791090a757b4367bc07a56922e0926247564378.
+  * AsyncCloneRepository.java: implementation head commit d7dfd3deee29a89392fd20f3c0177cc16a868663; current blob 06f157cf9a4423ffb7d272a7a188aa75d243e9d2.
+- Post-commit readback confirms:
+  * MainActivity and PendingReservationsActivity no longer reference android.R.id.alertTitle and use the guarded runtime resource lookup.
+  * Exactly the three compiler-reported MainActivity destructive-confirmation lambdas now use a non-shadowing ignoredDialog parameter.
+  * PermissionsActivity defines exactClone = cloneContext && validRequestedIdentity before the scope note uses it.
+  * AsyncCloneRepository exposes resetGlobalLocationProfileToSafeDefaults(Callback<Boolean>) and delegates to the existing queued clearGlobalLocationOverrides operation.
+- ProfileDocumentEditorActivity.java, AsyncCloneRepositoryInstrumentationTest.java and scripts/test_profile_document_editor_contract.py remain unchanged at their reviewed source blobs. The intended reset API is already asserted by the existing source contract and called by the existing Android instrumentation test.
+- Exact-head push Run #1959 (ID 47303063408, head d7dfd3deee29a89392fd20f3c0177cc16a868663) failed at Step 70, scripts/test_spaces_cards_ui_contract.py, before Java compilation.
+- The exact failed assertion at line 304 still expects the obsolete lambda spelling:
+    assert "(dialog, which) -> executeCloneUninstall(item)" in uninstall_dialog
+  Current MainActivity uses:
+    (ignoredDialog, which) -> executeCloneUninstall(item)
+  The callback target and body are unchanged; this is a stale source-contract identifier, not a production behavior defect.
+- Because Run #1959 stops at Step 70, neither the seven Java compile fixes nor the new API are yet verified by javac or Android instrumentation. No Room tests, APK build/audit or signing occurred in this run.
+- A separate one-line test-contract alignment spec is required before changing scripts/test_spaces_cards_ui_contract.py. Do not edit the test ad hoc under this compile-fix spec.
+- Run #1958 still records Stage 9.05 read-only synthetic/source audit 10/10; notification counters remain disconnected from Spaces and exact unread count remains blocked.
+
+12. CURRENT GOVERNANCE
+- Feature head at this reconciliation: d7dfd3deee29a89392fd20f3c0177cc16a868663.
+- main remains 891f34d6aef19843aa80f0b89826a1755345d958.
+- PR #4 remains open=true, draft=true, merged=false, mergeable=false. No merge/base update/rebase/conflict resolution is authorized.
+- Run #1959 URL: https://github.com/vaultveyra/VeyraVault-Project/actions/runs/47303063408
+
+13. NEXT ACTION
+- Read and verify the separate one-line Spaces contract alignment spec before changing the test.
+- Then update only the stale lambda-parameter marker and fetch/read the complete test back.
+- Observe exact-head CI after that test-only correction; do not manually dispatch a workflow.
+- Only a CI run that reaches :app:compileDebugJavaWithJavac and Android instrumentation can verify this compile repair stage.
