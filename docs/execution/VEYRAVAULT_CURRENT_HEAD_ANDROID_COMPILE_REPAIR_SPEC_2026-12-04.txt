@@ -7,7 +7,7 @@ Baseline feature HEAD: 1706f040a01ba15767fd52db1de83de68a027ece
 Current main HEAD observed: 891f34d6aef19843aa80f0b89826a1755345d958
 PR merge-base / previously reported PR base SHA: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1
 
-STATUS: SPEC_RECORDED — IMPLEMENTATION NOT STARTED
+STATUS: IMPLEMENTED — SOURCE_READBACK_PASS — FULL_COMPILE_VERIFICATION_BLOCKED_BY_FOLLOW_ON_ERRORS
 
 1. PURPOSE
 Repair only the Java compile defects proven by the exact-head CI failure on feature HEAD 1706f040a01ba15767fd52db1de83de68a027ece. This is a bounded build-repair task, not a beautification redesign or runtime behavior change.
@@ -91,8 +91,29 @@ Revert only the three helper/method-name edits in a new reviewed feature-branch 
 - PR #4 currently reports open=true, draft=true, merged=false and mergeable=false / mergeable_state=dirty.
 - This divergence/conflict status is a separate governance issue. This spec does not authorize updating the PR base, merging, rebasing or resolving conflicts. Preserve the current branch and PR state.
 
-10. STATUS / EXECUTION ORDER
-- Spec written before implementation.
-- Required next step: fetch this committed spec back from GitHub and verify its content.
-- Then re-read the three target source files at the current feature head and implement only the exact edits above.
-- Implementation, source readback, CI, APK and device evidence are NOT YET COMPLETE.
+10. IMPLEMENTATION AND CURRENT VALIDATION RECORD — 2026-12-04
+
+- The three bounded source edits in this spec were implemented in commit
+  a1e6a347a92ffacff2eaf1d13a8383b3abb7ca1b.
+- Commit readback confirms exactly the three specified production files changed:
+  * DashboardActivity.java: LinearLayout card.setMinHeight(dp(64)) became card.setMinimumHeight(dp(64)).
+  * GlobalEnvironmentActivity.java: one class-scope private dp(int) helper was added.
+  * SetLocationActivity.java: one class-scope private dp(int) helper was added.
+- Current branch head at this reconciliation is 8f0e20fef92b236c2d0ce54abbb00ff22ade1768.
+  Exact current-head file readback confirms:
+  * SetLocationActivity.java blob 9792ef7cebb707d7e480662d538e55f58ccecc59 contains one local dp(int) helper.
+  * GlobalEnvironmentActivity.java blob 33bc69f07c1225aa44432c7e332ecb92092d5ccd contains one local dp(int) helper.
+  * DashboardActivity.java blob c60fe4bd83278f87a61a6cac1c83482ba60a51d8 retains its existing dp(int) helper and uses setMinimumHeight(dp(64)).
+- Run #1957 (ID 47300019117, head a1e6a347...) failed at step 100 because the Dashboard quick-action source-contract test still expected the obsolete setMinHeight marker. This run did not reach Java compilation.
+- The one-line source-contract marker was then aligned in commit 8f0e20fef92b236c2d0ce54abbb00ff22ade1768. The changed test file was read back at blob f584cafa70e9e30fbf15111bbc691725438c056a and contains the corrected setMinimumHeight marker.
+- Run #1958 (ID 47300324178, exact head 8f0e20f...) passed the Stage 9.05 read-only Clone notification badge audit: 10/10 synthetic/source tests. It then failed at :app:compileDebugJavaWithJavac with seven separate errors in MainActivity.java, PermissionsActivity.java, PendingReservationsActivity.java and ProfileDocumentEditorActivity.java. Android instrumentation did not execute; the Release APK and APK audit/signing steps were skipped.
+- Therefore, the three defects in this spec are IMPLEMENTED and their exact source readback passes, but the overall Java compile/build acceptance criterion is still NOT VERIFIED. The seven follow-on errors are tracked in the separate current-head follow-on compile repair spec dated 2026-12-04.
+- Stage 9.05 remains read-only. No unread counter was connected to Spaces and no notification lifecycle or Clone/session data was modified.
+- PR #4 remains open, Draft, unmerged; head is 8f0e20f... and base is main. Current mergeable=false remains a separate unresolved branch-divergence condition; this spec authorizes no merge, rebase, base update, force-push or conflict resolution.
+- main remains at 891f34d6aef19843aa80f0b89826a1755345d958.
+
+11. NEXT ACTION
+- Do not repeat the three completed edits above.
+- Read and verify the separate follow-on compile repair spec before changing any source.
+- On the next implementation, limit changes to the exact files and behavior authorized by that spec.
+- Run and report the next exact-head Actions result; Java compile, Android instrumentation, APK build/audit, signing and physical-device validation remain separate gates.
