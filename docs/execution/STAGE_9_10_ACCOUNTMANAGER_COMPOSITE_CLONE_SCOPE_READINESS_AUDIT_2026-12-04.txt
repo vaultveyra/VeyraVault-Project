@@ -109,3 +109,87 @@ PRODUCTION/TEST SOURCE CHANGES: NONE.
 PINNED ENGINE/UPSTREAM: UNCHANGED.
 MAIN: UNCHANGED.
 PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+
+8. READ-ONLY SOURCE FINDINGS — CURRENT VeyraVault BRANCH AND PINNED ENGINE
+
+A. Clone and Space identity are intentionally different from AccountManager bucket identity
+- VeyraVault CloneStore identity remains the pair (packageName, userId). Space semantics preserve the numeric virtualUserId; different packages may intentionally share that same value.
+- app/src/androidTest/java/com/veyravault/space/core/CloneUserIdScopeInstrumentationTest.java (blob 05c25ae36d71a46a57d76c6a4ee46664aa213f3d), lines 42–55, explicitly labels the allocator as legacy package-scoped behavior and confirms two synthetic package names can each reserve userId 0. This test preserves current product semantics; it does not test AccountManager isolation.
+- Do not globally renumber Space IDs or switch the Clone allocator merely to hide the Engine AccountManager scope mismatch.
+
+B. Exact pinned persistent AccountManager structure
+Pinned ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820:
+- BAccountManagerService.java blob ed08606ac8405f2a4ae3f6c842c4fe17bf88bafb: mUserAccountsMap is Map<Integer, BUserAccounts>, persisted through the Engine accounts.conf file. getUserAccounts(userId) retrieves/creates the numeric bucket under that integer key.
+- BUserAccounts.java blob b83288c7f8e67ec258b83710d82a905b8e4c6983: carries numeric userId and account list; no authoritative packageName owner.
+- BAccount.java blob f96af718f4da25b24aa33ebb50014d4b03f015d3: stores account/password/userData/visibility/authTokens/last-authenticated state but no packageName owner field.
+- TokenCache.java blob 5ff0792333c003113b8f6ca7f860c3df73a6c906: its transient key has more dimensions (userId, packageName, Account, token type) than persistent BAccount.authTokens, which is stored within the numeric user bucket by token type.
+- Therefore persistent credential/userData/token operations can address a shared numeric user bucket when distinct packages use the same Space userId. Package visibility filtering on listing is not persistent credential isolation.
+
+C. What Stage 8.37 changed — and what it did not
+- Current scripts/prepare_workspace.py blob 432e6428bd96719e00321dcd82033b336d66d52a contains harden_account_manager_token_user_scope() and harden_account_manager_id_inventory().
+- Stage 8.37 overlay restores BUserAccounts.userId from the authoritative outer numeric Map key during load and on every getUserAccounts(userId) call. This corrects the embedded userId used by TokenCache for nonzero numeric buckets.
+- Stage 8.38 adds a fail-closed, ID-only getKnownAccountUserIds() AIDL/service inventory in the disposable prepared build workspace.
+- Neither overlay adds packageName to the persistent bucket key, adds package ownership to BAccount/BUserAccounts, authenticates every direct Binder method, nor scopes persistent authTokens by package. They do not resolve the cross-package account bucket mismatch.
+
+D. Binder identity and direct API scope remain incomplete
+- BAccountManagerService.getCallingPackageName() captures Binder PID, resolves it via BProcessManagerService.findProcessByPid(), and reads ProcessRecord package name. It does not validate ProcessRecord.userId against the method's supplied userId, nor create an immutable package/user/process-incarnation snapshot.
+- Direct getPassword, getUserData, peekAuthToken, setAuthToken, setPassword and setUserData paths resolve the numeric getUserAccounts(userId) bucket without a trusted caller AccountScope.
+- getAuthToken reads AccountManager.KEY_ANDROID_PACKAGE_NAME from loginOptions for callerPkg/cache logic. Bundle data is caller-controlled request metadata and cannot establish caller identity.
+- Methods with explicit packageName for visibility address a target package. A future implementation must authenticate caller AccountScope separately and authorize the target visibility operation; those two identities must not be conflated.
+- Existing host/system and explicit cross-user methods require a separately defined authorized path. An unknown caller must not be treated as privileged.
+
+E. Asynchronous Session and listener boundaries remain open
+- The pinned inner Session retains BUserAccounts mAccounts but not immutable caller package/user scope or a process-incarnation token. Asynchronous authenticator callbacks can outlive the original Binder call; the original caller scope must be captured synchronously and carried through every callback/response/token persistence path.
+- Re-reading Binder PID inside a later callback is not valid caller attribution.
+- registerAccountListener and unregisterAccountListener remain empty stubs in the pinned Engine source; do not report listener isolation as implemented.
+- Stage 8.76 confirms that account-type/authenticator identity and package visibility are not durable proof of exclusive Clone ownership. Do not cancel sessions or delete account rows on that basis alone.
+
+F. Exact Clone cleanup remains ownership-limited
+- Pinned BAccount rows have no durable owner package. Visibility is a sharing/visibility relation, not ownership.
+- TokenCache contains packageName and userId, but every cache invalidation/removal path must still be reviewed for symmetric scope and lock ordering.
+- Sessions are globally tracked and currently do not retain the requesting package in their base Session scope.
+- Safe cleanup must preserve ambiguous legacy rows and shared tokens. Never call user-wide deleteUser(userId) to remove a single Clone. An explicit unresolved/retained legacy-account result is safer than deleting siblings or another app's credentials.
+
+G. Existing tests do not provide runtime AccountManager isolation proof
+- Current scripts/test_stage_8_35_session_data_isolation_audit.py, test_stage_8_40_account_manager_package_scope_gate.py, test_stage_8_44_account_manager_binder_identity_audit.py and test_stage_8_47_account_manager_aidl_scope_matrix.py are source-contract audits against the pinned Engine/prepared workspace. Their PASS is evidence that the known blocker and method matrix were recognized, not that cross-Clone account/token isolation works.
+- scripts/test_stage_8_37_account_manager_token_user_scope.py validates the isolated source transformation for embedded numeric userId repair; it does not test composite package scope.
+- scripts/test_stage_8_38_account_manager_id_inventory.py validates ID-only inventory, not account payload isolation.
+- scripts/test_stage_8_54_generated_account_manager_aidl_proxy.py validates generated AIDL Stub/Proxy source shape only; it explicitly does not invoke Binder or start Engine.
+- The current app/src/androidTest tree contains CloneUserIdScopeInstrumentationTest.java but no AccountManager/Session/Token runtime integration test. The former tests synthetic allocation semantics, not credentials or token APIs.
+- Thus successful CI stages validate source/layout contracts and general app instrumentation. They do not certify AccountManager separation across packages sharing a numeric userId.
+
+H. Controlled Engine patch prerequisite is still blocked
+- docs/execution/VEYRAVAULT_NEWBLACKBOX_P0_CONTROLLED_PATCH_INTAKE_AUDIT_2026-12-02.txt (blob 92b649a3a016b978bf31c0aae790e92cd235a582) records the exact access result: connected GitHub identity had pull=true, push=false, admin=false, maintain=false for ALEX5402/NewBlackbox; no controlled fork was created and no fork-creation action was exposed.
+- No current branch source or audit evidence shows that this blocker was subsequently removed. Do not attempt a write to ALEX5402/NewBlackbox or misrepresent a VeyraVault branch as an Engine fork.
+- Before a runtime implementation, a project-controlled fork/vendor repository must exist, contain exact pinned ancestry, have authorized write access, pass recursive license/NOTICE intake and have a reproducible baseline build. The original upstream must remain untouched.
+
+9. TEST/CI EVIDENCE AT THIS AUDIT
+CI #1995, run ID 47372382404, exact build HEAD 143d5ce61e7bd7a44a6b3a87a0d8452dd4df7f73:
+- Workflow SUCCESS; Build and audit unsigned APK job completed 139/139 steps, zero failed.
+- Step 14 Stage 8.37 AccountManager TokenCache virtual-user scope patch: PASS.
+- Step 15 Stage 8.38 read-only AccountManager numeric user-ID inventory: PASS.
+- Step 120 Stage 8.40 AccountManager direct API package-scope gate: PASS.
+- Step 121 Stage 8.44 AccountManager Binder identity audit: PASS.
+- Step 122 Stage 8.47 complete AccountManager AIDL scope matrix: PASS.
+- Android Room instrumentation step 126: PASS; API21 step 128: PASS; API27 step 129: PASS; source/dependency/APK audits and unsigned APK upload steps 130–135: PASS.
+- Separate sign job was SKIPPED. No signed APK is claimed.
+- These results are contract/build evidence only; no live account data or runtime AccountManager isolation test was run.
+
+10. DECISION AND IMPLEMENTATION READINESS
+- The cross-package AccountManager scope mismatch remains OPEN.
+- The 8.37 embedded numeric userId fix is useful and stays; it is not the composite Clone isolation fix.
+- The established Stage 8.55 design direction remains correct: an immutable trusted AccountScope (packageName, virtualUserId, PID/UID evidence and process-incarnation token) captured at Binder entry; one complete authorization policy for all AIDL methods; scope propagated through async Sessions and both token paths; a versioned composite storage namespace for newly created state; and a preserved, unresolved legacy numeric namespace.
+- This design cannot safely be implemented in the original upstream repository and cannot yet be implemented through a project-controlled Engine fork because the controlled fork/write-access prerequisite is still unmet.
+- P0 status: BLOCKED — DESIGN / SOURCE AUDIT READY; CONTROLLED ENGINE FORK AND RUNTIME IMPLEMENTATION NOT READY.
+- No global Space-ID allocator change is recommended. Preserve current Space semantics; solve package scope at the AccountManager storage/authorization boundary.
+- No legacy credential/account migration, deletion, split, copy, re-key, dual-write, session cancellation or Clone data change is authorized.
+
+11. FINAL EXECUTION STATE
+SPEC: CREATED_AND_READ_BACK before audit.
+AUDIT: COMPLETED — exact current VeyraVault source, current overlays/tests and immutable pinned Engine evidence reconciled.
+DECISION: P0_BLOCKED pending project-owned Engine fork/write access and future synthetic Binder/Session/token integration test harness.
+IMPLEMENTATION: NOT_AUTHORIZED; no code or test source changes.
+ACCOUNT DATA: NONE READ OR CHANGED.
+PINNED ENGINE/UPSTREAM: UNCHANGED.
+MAIN: UNCHANGED.
+PR #4: OPEN + DRAFT + UNMERGED; base main.
