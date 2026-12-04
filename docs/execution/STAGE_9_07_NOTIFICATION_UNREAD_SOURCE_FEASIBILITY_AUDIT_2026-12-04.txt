@@ -1,0 +1,61 @@
+VEYRAVAULT — STAGE 9.07: READ-ONLY FEASIBILITY AUDIT FOR A TRUSTWORTHY PER-CLONE UNREAD-MESSAGE COUNT
+Date: 2026-12-04
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+Starting HEAD: f27f7b2c4d2526af16e01c87066c7dbc8e63de58
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+Completed predecessor: Stage 9.06 VERIFIED by CI #1992 on implementation HEAD 9d0ccf95c2277ea359107d053cf3b60124fb13d5.
+
+SPEC STATUS: CREATED. This stage is a read-only source/contract feasibility audit; no implementation change is authorized.
+
+1. GOAL
+Determine whether VeyraVault currently has a complete, collision-safe, semantically correct source for unread-message counts per exact Clone (packageName#userId), suitable for the Spaces badge requested as blank at zero, 1–99 numerically, and ∞ above 99.
+Do not infer message unread state from the presence/count of posted Android notifications.
+
+2. AUDIT QUESTIONS
+- What identity does the pinned Engine use for notification records, IDs, and tag/group/channel routing?
+- Can distinct package/user/notification/tag tuples map to the same host NotificationManager integer ID?
+- Is the in-memory notification inventory process-local, persisted, and complete across service/process restarts?
+- Which events add/remove tracked IDs? Does a remove event distinguish app cancellation, user dismissal, timeout, replacement/update, or semantic message-read?
+- Does the public Engine wrapper expose a typed per-Clone unread-message API or stable event stream?
+- Does the app have any permitted app-level source that represents actual unread messages (as distinct from generic notification inventory)?
+- Are OS NotificationListenerService, notification-listener binding, broad permissions, or other user-notification scraping being proposed as substitutes? They are out of scope and must not be added.
+- Can a source prove complete event delivery and exact packageName#userId scoping before a count is displayed?
+
+3. STRICT READ-ONLY SCOPE
+Allowed:
+- Fetch and inspect the pinned Engine source at its exact pinned commit.
+- Fetch and inspect VeyraVault Engine wrapper, repository, manifest, and existing source-contract tests.
+- Run or inspect read-only source/contract tests that do not access real notifications or device-private data.
+- Add/update only this Stage 9.07 documentation file to record findings and recommendations.
+
+Forbidden:
+- No MainActivity/Spaces/UI/counter/badge changes.
+- No notification listener, accessibility-service scraping, OS notification access, new permission, receiver, callback, service, database, persistence, or event bus.
+- No production notification API changes and no changes to pinned Engine/upstream.
+- No app manifest, workflow, dependency, signing, secret, Clone/profile, account/session/token/cookie, or app-private data changes.
+- No real notifications, physical-device notification history, or user message content may be read.
+- Do not modify main.
+- Keep PR #4 OPEN + DRAFT + UNMERGED; base main.
+
+4. EVIDENCE AND DECISION RULE
+A trustworthy unread count may be recommended only if all of these are evidenced:
+- Collision-safe full identity including the fields that distinguish notifications (at minimum package, user, notification ID, and tag where applicable), not merely a lossy integer.
+- A complete, reliable source of all relevant messages for the exact Clone.
+- Explicit lifecycle semantics distinguishing message read/unread from notification posted/cancelled/dismissed/replaced/expired.
+- Correct handling of service restarts, process death, duplicate events, and exact Clone deletion without sibling impact.
+If any item is absent or not verifiable, decision must remain NO-GO for production unread-count integration. A count of tracked notification IDs must not be presented as unread messages.
+
+5. ACCEPTANCE CRITERIA
+- This spec is committed and fetched back before the audit.
+- Evidence is tied to exact source paths and immutable Engine pin/ref.
+- Findings distinguish proven source facts from assumptions and unsupported semantics.
+- Document explicit GO/NO-GO and the precise missing prerequisites.
+- No production file or test file changes in this stage.
+- PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+6. EXECUTION STATE
+Stage 9.07 SPEC: CREATED; readback pending.
+Audit: NOT_STARTED.
+Decision: NOT_STARTED.
+Implementation: NOT_AUTHORIZED by this stage.
