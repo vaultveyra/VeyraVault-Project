@@ -108,3 +108,23 @@ Stage 8.64 CI VERIFICATION: VERIFIED on exact HEAD via CI #1988, 189/189 instrum
 Main: not modified by this stage.
 Pinned Engine/upstream: not modified by this stage.
 PR #4: OPEN + DRAFT + UNMERGED; base main.
+
+
+8. EXACT CURRENT-HEAD CI #1989 VERIFICATION — VERIFIED
+Run: #1989, ID 47356863509.
+Exact CI HEAD: 7d056637da0dc7ee9a11ecbca0fddb56cdff87ee.
+Workflow result: completed SUCCESS; job ID 145123606592; all 139 of 139 steps completed; zero failed steps.
+- Step 113 Stage 9.05 read-only Clone notification badge semantics: SUCCESS.
+- Step 126 Room Android instrumentation tests: SUCCESS.
+- Step 127 instrumentation report upload: SUCCESS.
+- Step 128 Android API 21 legacy compatibility smoke tests: SUCCESS.
+- Step 129 Android API 27 compatibility instrumentation tests: SUCCESS.
+- Steps 130–131 source audit contract and source audit: SUCCESS.
+- Step 132 Release runtime dependency provenance: SUCCESS.
+- Step 133 unsigned Release APK compilation: SUCCESS.
+- Step 134 APK packaging and binary audit: SUCCESS.
+- Step 135 upload unsigned APK and audit reports: SUCCESS.
+This run is on the exact current branch HEAD after the documentation-only Stage 8.64 verification update. The implementation source is unchanged from the fully inspected/tested code in CI #1988; CI #1989 independently confirms the current exact HEAD and the complete workflow.
+Signing status remains unchanged: the workflow artifact is unsigned; no signing secret or release signing configuration was changed.
+No main-branch, pinned Engine/upstream, Clone/account/session data, or workflow source was changed.
+PR #4 remains OPEN + DRAFT + UNMERGED; base main.

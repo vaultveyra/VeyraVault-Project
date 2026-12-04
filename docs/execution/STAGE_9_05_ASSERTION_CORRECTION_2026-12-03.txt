@@ -56,3 +56,19 @@ The pinned source was fetched directly from ALEX5402/NewBlackbox@89b59836c66f173
 
 7. ORIGINAL EXECUTION ORDER (SUPERSEDED)
 The original plan was to commit this spec, then correct one assertion, fetch it back, and update the roadmap. The re-readback showed the correction already exists, so repeating it would violate the no-duplicate-work rule. Stop here until the actual latest validation result or next authorized bounded task is established.
+
+
+8. CURRENT BRANCH CI #1989 VALIDATION — VERIFIED
+Run: #1989, ID 47356863509.
+Exact tested branch HEAD: 7d056637da0dc7ee9a11ecbca0fddb56cdff87ee.
+Workflow: completed SUCCESS; job ID 145123606592; 139/139 steps completed; zero failed steps.
+- Step 113, "Test Stage 9.05 read-only Clone notification badge semantics": SUCCESS.
+- The same workflow also passed Room instrumentation (step 126), API 21 compatibility smoke (step 128), API 27 compatibility instrumentation (step 129), source/dependency audits (steps 130–132), unsigned APK build/package (steps 133–134), and artifact upload (step 135).
+This supersedes the earlier "Python contract execution: NOT RUN" and "CI/build validation: NOT RUN" statements for the current branch snapshot: the Stage 9.05 contract step did run successfully in CI #1989.
+Validation boundary remains strict:
+- VERIFIED: the read-only, synthetic Stage 9.05 contract test step passes on the exact current branch HEAD.
+- NOT VERIFIED: live Android notification ingestion, semantic unread callbacks, real user notification counts, physical-device behavior, or any production Spaces badge integration.
+- NOT AUTHORIZED: connecting notification counters to Spaces or changing notification lifecycle, MainActivity, permissions, Clone data, profiles, sessions, accounts, credentials, or app-private data.
+- The collision-oriented test cases are safety evidence, not proof that the current integer notification-ID inventory can safely represent every package/user/tag tuple. Keep the counter disconnected until a separate bounded design proves collision-free identity and complete source data.
+- Pinned Engine/upstream remains immutable; main remains untouched; PR #4 remains OPEN + DRAFT + UNMERGED with base main.
+No Stage 9.05 implementation change is made by this validation update.
