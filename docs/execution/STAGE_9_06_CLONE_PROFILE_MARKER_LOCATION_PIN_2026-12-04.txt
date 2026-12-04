@@ -6,7 +6,7 @@ Starting HEAD: a1747d6649fa542bd53fb213d58c31936ce0b453
 PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
 Latest CI baseline: run #1989, ID 47356863509, exact prior HEAD 7d056637da0dc7ee9a11ecbca0fddb56cdff87ee, all 139 steps successful.
 
-SPEC STATUS: CREATED. Implementation MUST NOT begin until this exact file has been fetched back from GitHub and its content verified.
+SPEC STATUS: CREATED_AND_READ_BACK_VERIFIED before implementation. Exact file content and blob SHA 1b15b6bcb3135306186345f7945817742117c707 were fetched back and checked.
 
 1. VERIFIED CURRENT IMPLEMENTATION
 - MainActivity.buildCloneCell() derives cloneIdentity and only creates the profile marker when cloneProfileConfiguredIdentities.contains(cloneIdentity) is true.
@@ -65,7 +65,7 @@ Retain assertions that:
 - PR #4 remains OPEN + DRAFT + UNMERGED, base main; main and pinned Engine/upstream remain untouched.
 
 6. EXECUTION STATE
-Stage 9.06 SPEC: CREATED; readback verification pending.
+Stage 9.06 SPEC: CREATED_AND_READ_BACK_VERIFIED before implementation.
 Implementation: NOT_STARTED.
 Source-contract tests: NOT_STARTED.
 CI verification: NOT_STARTED.
