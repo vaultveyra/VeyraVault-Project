@@ -1,0 +1,279 @@
+VEY RAVAULT STAGE 9.25 — ENGINE IDENTITY / CONCURRENCY IMPLEMENTATION-SPEC PREFLIGHT
+Date: 2026-12-07
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine repository/revision: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Document type: READ-ONLY SOURCE PREFLIGHT AND TEST ACCEPTANCE MATRIX
+Decision: INVENTORY ADVANCED; COVERAGE NOT COMPLETE; IMPLEMENTATION GATE BLOCKED
+
+1. PURPOSE AND RELATION TO PRIOR STAGES
+Stage 9.14–9.22 reported AccountManager, process, package/user, service, job, broadcast, task/activity and notification identity/lock findings. Stage 9.23 proposed a common composite identity and lock-boundary direction. Stage 9.24 retained that direction as a candidate and explicitly withheld implementation approval.
+Stage 9.25 maps the already observed risks to exact source anchors at the pinned Engine revision, lists unclosed call-site sets, and defines preconditions/tests for an implementation spec. It does NOT certify a complete whole-tree call graph and does NOT authorize source changes.
+
+2. SAFETY AND PROJECT GOVERNANCE
+- Original upstream ALEX5402/NewBlackbox is read-only and must never receive changes.
+- Any eventual Engine change may target only the project-owned vaultveyra/NewBlackbox fork and a dedicated non-main branch after explicit authorization.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Do not modify main directly.
+- Never inspect, migrate, reassign, split, re-key, delete, dual-write, expose or claim ownership for legacy accounts.conf buckets, actual accounts, passwords, userData, authTokens, cookies, sessions or Clone data.
+- Never use whole-user delete to retire one Clone. Exact Clone identity remains (packageName, virtualUserId). Do not renumber Space/Clone IDs.
+- Every future concurrency test must inject a newly created synthetic storage root and fake external endpoints. It must not resolve the application's actual accounts.conf, CloneStore, package data or session stores.
+- This stage reads source code and prior audit documents only. No account values, passwords, tokens, cookies, sessions or real Clone records were read or changed.
+
+3. PINNED SOURCE IDENTITY — READ-BACK CONFIRMED BLOBS
+All Engine source anchors below were fetched from vaultveyra/NewBlackbox at exact commit 89b59836c66f173756a4ae258cf379a957649820. The blob IDs are recorded to make the review reproducible.
+
+Process / Activity / notification:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java — b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java — 4b5bbd271a3977525ac89e894cf9201e3e095300
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BActivityManagerService.java — 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java — 7d3165505e501171b50557068072ebeffc495419
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/TaskRecord.java — 1b8730ff363b158a479276a75dca5db616e37e0e
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityRecord.java — 9d98440b6cc1c06876cb2d9e8df66440c95be62e
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/BNotificationManagerService.java — 331bfb6c5a382281b2fcb4c4e8f6e1f5525e5437
+
+Package / user / service / job / broadcast:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/user/BUserManagerService.java — 4a256a18fb7ef21a39ea2833e37c6aefd6d32552
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java — d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActiveServices.java — 0b4faf6424925d43bd7cece33ba5b8022f0fd0d0
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BJobManagerService.java — ef0115d76057ead6aa8e5f20c37e38c45da6ffe9
+- Bcore/src/main/java/top/niunaijun/blackbox/app/dispatcher/AppJobServiceDispatcher.java — d31c56e0d6515d773aed86157edbef338a05f35c
+- Bcore/src/main/java/top/niunaijun/blackbox/app/dispatcher/AppServiceDispatcher.java — a2551323b80f99d7b3ff765ec9ab3a4c95ff5425
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BroadcastManager.java — 11abe545c84c4b9aa77864cc872260bcc4b019c0
+- Bcore/src/main/java/top/niunaijun/blackbox/entity/am/PendingResultData.java — 3d6dc8575dee130508e66cbcef393e086cc6918f
+- Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java — 61b9d7fae88cb4249ff405b05419209dc676c135
+- Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyService.java — 9c17fc56c403f72a1e6dee553cd47e7e1285831d
+- Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyJobService.java — 8b88825645e583d6909fe354ad8ca86449e94d9f
+- Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyBroadcastReceiver.java — b6d5cfbaaf885437f524df15e56a3417bba31aa7
+
+AccountManager:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/BAccountManagerService.java — ed08606ac8405f2a4ae3f6c842c4fe17bf88bafb
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/BUserAccounts.java — b83288c7f8e67ec258b83710d82a905b8e4c6983
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/BAccount.java — f96af718f4da25b24aa33ebb50014d4b03f015d3
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/am/IBJobManagerService.aidl — 97d9b368e3b6e09721480600c3dd396e5fc215f0
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/am/IBActivityManagerService.aidl — 5c7245e03e1c9c81a2bee530e69c6a65c00459ab
+
+4. SOURCE-ANCHORED FINDINGS AND OWNER/BOUNDARY MATRIX
+
+4.1 Process registry — PARTIAL SOURCE COVERAGE; INVALID OWNERSHIP CONTRACT
+Source anchors:
+- BProcessManagerService lines 41–43: mProcessMap, mPidsSelfLocked and mProcessLock coexist.
+- lines 49–104: startProcessLocked inserts into process maps while holding mProcessLock, then additionally synchronizes mProcessMap; it invokes process initialization under the broad process lock.
+- lines 165–180: attachClientL registers a Binder DeathRecipient that calls onProcessDie(record).
+- lines 192–206: onProcessDie holds mProcessLock while killing, removing by buid/processName, removing PID record, proc cleanup and notification cleanup.
+- lines 209–219: findProcessRecord reads mProcessMap under a different monitor.
+- lines 220 onward: killAllByPackageName nests mProcessLock and mPidsSelfLocked.
+- ProcessRecord has package info, processName, pid, buid, bpid, callingBUid and userId, but no immutable incarnation generation or lifecycle enum.
+Observed implication: current code has multiple collection ownership domains and death removal lacks exact object/generation compare. The source does not prove a specific stale-death race has happened.
+Required owner contract: one ProcessRegistry owner for all process indexes; immutable ProcessIdentity(packageName, virtualUserId, processName, generation); reserve/publish/retire exact record and generation; external init, Binder, process kill, proc/FS and notification work outside registry lock.
+Still missing: complete whole-tree inventory of every process start/find/kill/attach/cleanup caller, BPID/PID reuse paths, process init failure/retry paths and every ProcessRecord consumer. Stages 8.52/8.53 and 9.21 findings remain blocking.
+
+4.2 Package/User lifecycle — PARTIAL SOURCE COVERAGE; TRANSACTION DESIGN MISSING
+Source anchors:
+- BPackageManagerService lines 517–550: install/uninstall serialization and package map monitor; uninstall calls ProcessManager and installer work and invokes onPackageUninstalled while monitors remain held.
+- lines 553–568: whole-package uninstall holds mInstallLock + mPackages and calls process/installer/monitor work.
+- lines 591–599: deleteUser iterates packages under mPackages and calls uninstallPackageAsUser, which requests mInstallLock -> nested inversion candidate.
+- BUserManagerService lines 40–76: mUserLock and mUsers appear on different access paths.
+- lines 82–100: deleteUser holds mUserLock + mUsers while invoking PackageManager deletion and deleting user roots; createUserLocked inserts into mUsers before entering synchronized(mUsers) for persistence.
+Observed implication: source-visible lock inversion and inconsistent collection protection; no runtime deadlock is claimed.
+Required owner contract: serialized package/user lifecycle coordinator with versioned DELETING/INSTALLING/UNINSTALLING/COMMITTED/FAILED states, idempotent operation IDs, recoverable cleanup journal, immutable post-commit PackageLifecycleEvent, callbacks and filesystem/platform work outside map/install locks.
+Still missing: BPackageInstallerService full install/rollback/cleanup call graph; Settings/scanPackage/updatePackageLP recovery; all PackageMonitor implementations/listeners and registration paths; storage/root deletion postconditions; crash/retry behavior; concurrent install/update/uninstall/start package interleavings. A lock-unlock rewrite without transaction semantics is not acceptable.
+
+4.3 AccountManager caller scope — CRITICAL P0 BLOCKER; ONLY PARTIALLY MAPPED
+Source anchors:
+- BAccountManagerService line 87: mUserAccountsMap is keyed only by Integer userId.
+- lines 113–115: package uninstall reloads authenticator cache, not a package-owned persistent account bucket.
+- lines 153–159: saveAllAccounts persists whole map to accounts.conf.
+- lines 267–289 and 316–343: getAccountByTypeAndFeatures / getAccountsByFeatures obtain package name from getCallingPackageName then look up numeric userId.
+- line 516 onward: getAuthToken obtains the user bucket using supplied userId; reads KEY_ANDROID_PACKAGE_NAME from loginOptions for custom-token cache behavior and adds Binder caller UID/PID to options.
+- lines 897 onward: direct getAccounts(userId, opPackageName) helper is present in service source but is not itself an AIDL transaction (per Stage 9.16 reconciliation).
+- line 1800: getCallingPackageName resolves Binder PID to ProcessRecord and returns package name only.
+- BUserAccounts and BAccount contain account state and token-related maps; previously reviewed source shows no durable package owner for the account bucket and no package scope on BAccount.authTokens.
+Observed implication: package-name-only context plus client-supplied userId does not prove a server-authenticated composite caller scope. The source-visible risk is not proof of actual cross-Clone account disclosure.
+Required owner contract: authenticated immutable AccountScope(packageName, virtualUserId, Binder UID/PID, ProcessIdentity generation) captured at each service boundary; supplied AIDL userId must be validated against authoritative ProcessRecord; async Session/Authenticator callbacks carry the same immutable scope and reject stale process generations. No claim may be made that existing legacy accounts.conf buckets can be safely split/re-keyed.
+Still missing: full exact AIDL method-to-implementation matrix for all 34 pinned transactions and the VeyraVault-only extension; all Binder entry methods that touch account state; all Session subclasses, callback/result paths and account listener paths; facade argument generation; authenticator/token cache code and cross-user APIs; package visibility vs account ownership policy; tests proving no fallback to another virtual Clone.
+Hard block: do not read real accounts.conf values or run account migration. Synthetic-only injected persistence and fake Binder is mandatory. AccountScope must be validated before any data-bearing account method.
+
+4.4 Job manager / Job dispatcher — IDENTIFIED KEY COLLISION; COLLECTION AND CANCELLATION INCOMPLETE
+Source anchors:
+- BJobManagerService lines 59–90: query/schedule keys use formatKey(processName, jobId), while userId is omitted; cancelAll iterates and cancel returns jobId without retiring the record.
+- AppJobServiceDispatcher lines 35–43: stop callback and removal are a split sequence.
+- lines 47–75: memory/configuration callbacks iterate mJobRecords without its get/stop monitor.
+- lines 79–98: getJobService synchronizes the map while querying central Binder service and creating a JobService.
+- ProxyJobService delegates lifecycle callbacks into dispatcher (exact file/blob listed above).
+Required identity: JobIdentity(packageName, virtualUserId, processName, jobId); execution identity also includes process generation. Required state machine: SCHEDULED -> CLAIMED/RUNNING -> CANCELLING -> CANCELLED or COMPLETED, with exact generation compare-and-retire.
+Still missing: all Android JobScheduler schedule/cancel callsites, job ID namespace assumptions, restart/reboot behavior, scheduler persistence semantics, proxy process binding and app-process confinement proof.
+
+4.5 Service dispatch / ActiveServices — PARTIAL COLLECTION OWNERSHIP; THREAD CONTRACT NOT PROVEN
+Source anchors:
+- ActiveServices lines 36–38: three distinct maps for running records, tokens and connections.
+- lines 67–90: stopService holds mRunningServiceRecords while performing process lookup and Binder stop call.
+- lines 95–145: bind path performs process lookup before acquiring mRunningServiceRecords, then mutates connection state and links Binder death.
+- lines 123–129: DeathRecipient directly removes from mConnectedServices without the normal collection monitor.
+- lines 147–180: unbind/destroy mutate related collections through distinct paths.
+- AppServiceDispatcher line 28: plain Intent.FilterComparison -> ServiceRecord HashMap.
+- AppServiceDispatcher lines 36–90, 94–105, 147–210: bind/start/destroy/unbind/stop and Handler-delayed onDestroy operate on that map without one demonstrated owner.
+- BActivityManagerService per-user UserSpace methods wrap ActiveServices/ActivityStack in monitors (see Stage 9.17 and exact source file above), but not every callback path inherits those monitors.
+Required identity: ServiceIdentity(packageName, virtualUserId, normalized service key), process generation for execution, and unique per-connection token. Use one serial owner; callbacks post immutable events; map locks never span Binder or app callbacks.
+Still missing: complete connection binder/token creation and removal map; ConnectedServiceRecord, RunningServiceRecord, ServiceRecord exact lifecycle; all ProxyService callback paths; Handler/main-Looper guarantees and exceptions; duplicate bind, rebind, process death and stop/restart race proof.
+
+4.6 Broadcast / PendingResult — EXACT-ONCE TERMINATION NOT IMPLEMENTED
+Source anchors:
+- BroadcastManager lines 36–37: mReceivers and mReceiversData.
+- lines 40–52: main Handler timeout calls PendingResultData.build().finish().
+- lines 82–105: receiver registration and host Context registration under mReceivers monitor.
+- lines 108–124: sendBroadcast inserts token and timeout; finishBroadcast removes timeout message using map lookup but does not visibly perform a common terminal-state transition or registry removal.
+- BActivityThread lines 1145–1175: receiver runs on mH; successful path calls PendingResult.finish and finishBroadcast; catch logs and exits without the same visible finally cleanup.
+- ProxyBroadcastReceiver forwards PendingResultData to ActivityManager (file/blob listed above).
+Required identity/state: unique PendingBroadcastIdentity + generation; one terminal transition among FINISHED, TIMED_OUT, CANCELLED, DELIVERY_FAILED; remove exact entry and cancel exact timeout; finish outside registry lock. All success/error/timeout/Binder-death paths share one terminal routine.
+Still missing: ordered/sticky broadcast handling, process death between schedule and callback, duplicate callback, timeout/message-token identity, receiver registration/unregistration error paths and host Context lifecycle. Need inspect all goAsync, finish, scheduleBroadcastReceiver usages.
+
+4.7 Activity / Task — COLLECTION OWNER AND GENERATION NOT PROVEN
+Source anchors:
+- ActivityStack lines 52–53: mTasks and mLaunchingActivities.
+- lines 58–66: launch timeout Handler removes from mLaunchingActivities without synchronizing that set.
+- ActivityStack lines 167 onward, 191 onward and 324 onward: task activities, launching set and task map use multiple monitor patterns; selected loops/copies are not consistently under same owner.
+- lines 250–318: startActivityProcess starts a virtual process; related code can call Context.startActivity / host ActivityManager through ActivityStack paths.
+- TaskRecord uses mutable LinkedList<ActivityRecord> with add/remove/iteration and no internal lock.
+- ActivityRecord has mutable task/token/info/component/intent/userId/finished/processRecord and no process generation.
+- BActivityManagerService AIDL callbacks onActivityCreated/resumed/destroyed/finish resolve caller process using PID and enter per-user stack monitor; exact lifecycle generation is absent.
+Required owner: one ActivityStack serial owner or strictly asserted Looper confinement for all mTasks, TaskRecord.activities and mLaunchingActivities. Activity callback event carries activity/task identity and ProcessIdentity generation; platform calls outside owner state lock.
+Still missing: all ActivityRecord constructors/retirement paths; task reorder/clearTop/singleTask/launch timeout semantics; ActivityThread callback completeness; task persistence/recovery (if any); task collision across package/user/process and delayed callbacks after ProcessRecord replacement.
+
+4.8 Notification registry — OUTBOUND CLEANUP BOUNDARY OPEN
+Source anchors:
+- BNotificationManagerService line 38: top-level records keyed by packageName-userId.
+- lines 55–69: top-level map methods synchronized.
+- nested channel/group/id collections are accessed through their own monitors on normal paths (examples around lines 80–206).
+- lines 256–278: deletePackageNotification iterates nested collections and calls real platform NotificationManager without acquiring each normal collection monitor, then removes the top-level record.
+- ProcessManager.onProcessDie reaches notification cleanup while mProcessLock is still held (BProcessManagerService lines 192–206).
+Required owner: snapshot and atomically retire exact package/user notification record; external platform NotificationManager calls outside all internal map locks and outside ProcessRegistry lock; retries must be idempotent and generation-scoped.
+Still missing: NotificationRecord and NotificationChannelManager full nested ownership, post failure/retry policy, notification add/update/cancel callers, package uninstall vs process death cleanup order, collision behavior of generated notification IDs.
+
+5. CONSOLIDATED PRE-IMPLEMENTATION SOURCE INVENTORY — NOT EXHAUSTIVE
+The following required source families are not yet proven fully enumerated and must be added to Stage 9.26 or an explicitly scoped follow-up audit:
+1. BPackageInstallerService and package scan/settings recovery: install rollback, uninstall postconditions, filesystem and callback re-entry.
+2. PackageMonitor base/implementations and every listener: listener registration, package install/update/uninstall delivery, callback threading and lock context.
+3. All BProcessManagerService callers across the Engine tree: startProcessLocked, findProcessRecord/findProcessByPid, killPackageAsUser, killAllByPackageName, restart and proc cleanup.
+4. ProcessRecord consumer inventory: all stored references, Binder recipients, pending Handler events, Activity/Service/Provider/Job records, cleanup and PID/BPID reuse.
+5. AccountManager AIDL/client facade and full implementation crosswalk: every transaction, service entry, helper, Session subclass, authenticator callback, token cache, AccountListener and package-visibility API.
+6. JobScheduler host adapter and all schedule/cancel/reschedule callers, proxy lifecycle and reboot/restart behavior.
+7. ConnectedServiceRecord, RunningServiceRecord, ServiceRecord, bind/unbind token and ProxyService complete caller graph.
+8. All broadcast delivery variants, ordered/sticky/parallel paths, goAsync, timeout messages, receiver exception paths and PendingResult terminal owners.
+9. Task/activity records and callback entry points, task cleanup and host ActivityManager interactions.
+10. NotificationRecord, NotificationChannelManager, nested maps/sets, all platform NotificationManager entry/exit paths and cleanup retries.
+11. UserSpace creation/lookup/retirement and IntentSenderRecord lifecycle, including Binder and package/user deletion callbacks.
+12. ProviderCall, ContentProvider acquisition/cleanup, Handler/Looper work and any cross-subsystem synchronous re-entry edges not covered above.
+A file appearing in this inventory is not proof every callsite was inspected. Each family must have a per-symbol caller list, exact source revision/blob, and status COMPLETE/PARTIAL/NOT_INSPECTED.
+
+6. OWNERSHIP AND OUTBOUND-CALL CONTRACT — ACCEPTANCE REQUIREMENTS
+No implementation spec can be approved until each mutable collection has one owner and a complete list of all access paths.
+
+| Collection / state | Candidate single owner | Must be covered before approval |
+| ProcessRegistry maps + PID index | ProcessRegistry serial owner/state lock | start, init success/fail, attach, death, kill, lookup, PID reuse, replacement |
+| Package/user state + install intents | Package/User lifecycle coordinator | install/update/scan/uninstall/delete-user/recovery/listeners |
+| Account buckets + sessions | AccountScope service boundary + account-state owner | all AIDL entries, callbacks, session retirement, cache/token operations |
+| Central jobs + app dispatcher jobs | JobRegistry and app-process serial owner | schedule/query/cancel/cancelAll/start/stop/reschedule/death |
+| Active service maps + app service map | ServiceRegistry and app-process serial owner | start/bind/unbind/death/stop/destroy/rebind |
+| Pending broadcasts + timeout queue | BroadcastRegistry | delivery, finish, timeout, exception, process death, duplicate terminal |
+| Tasks/activities/launching set | ActivityStack serial owner | every callback, timeout, task mutation, external start/finish call |
+| Notification records and nested sets | NotificationRegistry | all channel/group/id reads/writes, cleanup, platform errors/retries |
+
+Outbound work that must never execute while a registry/map lock is held:
+- Binder IPC, ProviderCall, ActivityManager or platform Context registration/startActivity.
+- app lifecycle callback, authenticator callback or PackageMonitor listener.
+- process start/kill, proc inspection, filesystem/AtomicFile operations.
+- platform NotificationManager operations.
+The exact implementation may use locks, serial executors or actors, but must first prove no synchronous wait cycle or callback re-entry while holding the state lock. Do not prescribe or implement a total lock order until all source acquisition/callback paths are enumerated.
+
+7. SYNTHETIC-ONLY TEST SPECIFICATION AND ACCEPTANCE CRITERIA
+Every test uses a newly injected temporary storage root, fake endpoints, deterministic executor/Handler and synthetic identities. A guard must fail the test if code resolves actual accounts.conf, CloneStore, host app data or existing user files.
+
+Process Registry:
+- concurrent starts for same scoped identity yield one published generation;
+- same processName in different package/user scopes remains distinct;
+- failed initialization retires only its exact reservation;
+- old DeathRecipient after replacement is a no-op;
+- PID reuse cannot remove or kill another generation;
+- every process index and PID list agree after start/fail/death/kill races.
+
+Package/User:
+- install vs delete-user, update vs process start, uninstall vs scan recovery are serialized by lifecycle generation;
+- callbacks are dispatched only after state commit and after all state/install locks release;
+- injected filesystem failure can resume/retry without duplicate delete or cross-user cleanup;
+- package/user cleanup never touches sibling package or virtualUserId scope.
+
+AccountManager:
+- spoofed AIDL userId differing from authenticated ProcessRecord scope is rejected before data access;
+- identical account name/type in two synthetic Clone scopes never crosses;
+- stale Session result from an earlier process generation is ignored;
+- caller-supplied KEY_ANDROID_PACKAGE_NAME cannot grant package ownership;
+- every AIDL entry is covered by a test or explicitly marked unsupported/stub;
+- test double refuses any non-injected accounts.conf path. No migration/import/split test is allowed against real data.
+
+Jobs:
+- same processName/jobId across different package or virtualUserId stays separate;
+- schedule/cancel/cancelAll races retire only exact generation;
+- stale onStopJob cannot remove a rescheduled replacement;
+- cancel performs observable retirement/cancellation, not a no-op.
+
+Services:
+- duplicate bind/unbind/death events adjust exact connection membership and bind count once;
+- old Binder death after replacement cannot retire a new connection;
+- stop/restart and destroy/start races preserve one authoritative service generation;
+- app callbacks and Binder calls happen outside registry locks.
+
+Broadcast:
+- finish/timeout/exception/process-death race yields exactly one terminal result;
+- exact pending entry and timeout are removed once;
+- receiver exception does not leak PendingResult or registry entry;
+- duplicate callback and stale timeout are harmless.
+
+Activity/Task:
+- timeout vs created callback, destroyed vs resumed, and old-generation callback vs replacement are deterministic;
+- TaskRecord.activities and ActivityStack maps remain consistent;
+- launch/finish/Context/ActivityManager external calls happen without registry locks.
+
+Notifications:
+- add/remove/cleanup races preserve exact package+user record;
+- snapshot cleanup is safe when channel/group/id mutates concurrently;
+- platform call failure is retryable and does not hold internal locks;
+- sibling Clone notifications remain untouched.
+
+Global concurrency:
+- enumerate all lock acquisition and callback re-entry paths; assert no synchronous external call is made under a state lock;
+- run deterministic stress/repetition tests and capture lock-owner traces;
+- no test result may be described as proof of physical-device behavior.
+
+8. CI EVIDENCE AND LIMITS
+The Stage 9.23 commit 92c5b348cf3448e7eef379bbf947f7078ecf6580 had workflow run 47930424911 COMPLETED / SUCCESS. The verified build job passed Room instrumentation, API 21, API 27, source audit contract, full source audit, dependency provenance, unsigned Release compilation, APK packaging/audit and upload.
+Artifacts for that exact Stage 9.23 commit:
+- VeyraVault-unsigned-build ID 16109937639, 5,130,478 bytes, not expired.
+- android-instrumentation-reports ID 16107804521, not expired.
+The separate signing job was SKIPPED. No signed APK is claimed.
+Stage 9.22 final workflow run 47930247129 completed CANCELLED; its Room instrumentation and later validation/build steps were cancelled or skipped. It is not a green run.
+Stage 9.23 CI validates the existing test/build pipeline for that commit; it does not prove every Engine callsite is inventoried, implement this proposal, prove runtime account/session isolation, establish all lock ownership or validate a physical device.
+Stage 9.25 is documentation-only; a workflow triggered by this documentation commit must be checked independently. Do not carry Stage 9.23 CI status forward to Stage 9.25.
+
+9. GATE DECISION
+- Exact source anchors for the eight major domains: RECORDED.
+- Per-component candidate identity/owner/outbound contracts: RECORDED.
+- Full whole-tree source/callsite inventory: NOT COMPLETE.
+- ProcessRegistry single-owner protocol: NOT APPROVED.
+- Package/User lifecycle transaction/recovery: NOT SPECIFIED COMPLETELY.
+- AccountScope enforcement and all AIDL entries: NOT IMPLEMENTED / NOT VERIFIED.
+- Job cancellation and Service lifecycle: NOT IMPLEMENTED.
+- Broadcast exact-once terminal owner: NOT IMPLEMENTED.
+- Activity/Task owner and Notification cleanup boundary: NOT VERIFIED.
+- Synthetic isolated-root concurrency matrix: SPECIFIED, NOT RUN.
+- Cross-Clone AccountManager/session runtime isolation: NOT VERIFIED.
+- Production Engine/AIDL source changes: NOT AUTHORIZED.
+Overall decision: BLOCKED. The project is not ready for implementation or a claim of production-safe Clone/account isolation.
+
+10. NEXT CHECKPOINT
+Stage 9.26 must close the missing source families in Section 5 with exact per-symbol caller lists, revisions and line anchors. If a family cannot be proven complete, mark it PARTIAL and keep the gate blocked. Only when all source families are COMPLETE may a separate implementation specification be proposed for review; that spec must then be approved before any code changes. No implementation is authorized merely by Stage 9.25.
+
+11. PR / BRANCH GOVERNANCE AT CHECKPOINT ENTRY
+PR #4 was read back before this checkpoint: OPEN, DRAFT=true, MERGED=false, base=main. Entry head was ef9c4f6cf203f5e75516a2d5d139f8940bb07113 (Stage 9.24).
+No PR state change, merge, main-branch change, Engine source change, test source change, workflow change, APK signing or deployment was performed in Stage 9.25.
+
+END OF STAGE 9.25
