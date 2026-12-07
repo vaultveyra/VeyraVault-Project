@@ -1,0 +1,179 @@
+VEY RAVAULT STAGE 9.23 — COMPOSITE IDENTITY AND LOCK-BOUNDARY DESIGN PROPOSAL
+Date: 2026-12-07
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine baseline for design inputs: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Document type: DESIGN PROPOSAL FOR REVIEW ONLY
+Status: CANDIDATE ARCHITECTURE; NOT APPROVED; NO IMPLEMENTATION AUTHORIZED
+
+1. PURPOSE
+Stages 9.14–9.22 have identified identity gaps, inconsistent map/list ownership, two source-level Package/User lock cycles, stale death-callback risk, long external calls under broad locks, and incomplete Job/Service/Broadcast lifecycles.
+This document proposes a common identity and lock-boundary architecture to resolve those classes of findings. It is not a claim that the current Engine graph is fully enumerated. The final global lock graph and runtime concurrency behavior remain unverified. This proposal must be reviewed before any source implementation.
+
+2. NON-NEGOTIABLE SAFETY / PROJECT CONSTRAINTS
+- Do not modify the original upstream ALEX5402/NewBlackbox.
+- Any eventual Engine change may target only the controlled project-owned Fork and a dedicated non-main branch after approval.
+- VeyraVault PR #4 remains open, Draft, unmerged; do not modify main directly.
+- Never inspect, migrate, reassign, split, re-key, delete, dual-write or claim ownership for legacy accounts.conf buckets, actual accounts, passwords, userData, tokens, cookies, sessions or Clone data.
+- No whole-user deletion may be used to retire a single Clone.
+- Exact Clone identity remains (packageName, virtualUserId); never collapse Spaces/Clone identity to package, PID, BUID or processName alone.
+- No source code, AIDL, workflow, manifest, APK, account data or runtime store is changed by this design stage.
+
+3. PROPOSED IDENTITY TYPES
+3.1 ProcessIdentity
+Immutable value:
+(packageName, virtualUserId, processName, generation)
+Where:
+- packageName and virtualUserId identify the virtual Clone scope.
+- processName identifies the process within that Clone.
+- generation is a monotonically increasing process-incarnation value allocated by the registry.
+PID, BUID, BPID, Binder handles, host UID and host process IDs are runtime attributes/snapshots, not the durable identity key.
+Every ProcessRecord callback must capture the exact ProcessIdentity and exact record instance/generation. It must not derive authority later from mutable ProcessRecord fields.
+
+3.2 JobIdentity
+Immutable value:
+(packageName, virtualUserId, processName, jobId, processGeneration)
+The generation component binds an active execution to the exact process incarnation where required. A durable scheduled Job may outlive that process, in which case the stored JobIdentity is package/user/process/job; the currently executing instance carries a separate generation-bound execution identity.
+Never key central JobManager state using processName + jobId alone.
+
+3.3 ServiceIdentity
+Immutable value:
+(packageName, virtualUserId, normalizedServiceIntentKey)
+A live binding/start execution carries ProcessIdentity generation separately. Every client Binder connection also has an immutable connection token/sequence so a delayed death callback can only retire the connection it represents.
+
+3.4 PendingBroadcastIdentity
+Use an unguessable unique token plus a monotonically increasing local generation/registry identity. PendingResultData must transition once from PENDING to exactly one terminal state; a token alone is not a lifecycle state.
+
+3.5 Package/User lifecycle identity
+Use immutable PackageIdentity(packageName, packageGeneration) and UserIdentity(virtualUserId, userGeneration). Generation changes on install/update/retire/recreate so callbacks from stale package/user epochs cannot mutate newly published state.
+
+4. PROCESS REGISTRY — CANDIDATE ARCHITECTURE
+4.1 Central ownership
+Replace the split mProcessMap / mPidsSelfLocked mutation protocol with one ProcessRegistryState lock protecting all process index publication:
+- by ProcessIdentity -> ProcessRecord snapshot/reference;
+- by PID -> ProcessIdentity;
+- by virtual Clone / package -> immutable ProcessIdentity set or equivalent index.
+All indexes must be updated atomically under the same short state lock. No nested process-name HashMap may be mutated under a different monitor.
+Readers acquire the same state lock only long enough to obtain immutable snapshots. No returned mutable collection may escape.
+This is a candidate design, not an accepted lock order.
+
+4.2 Process lifecycle
+Explicit state machine:
+RESERVED -> STARTING -> READY -> STOPPING -> DEAD
+Failure paths may transition STARTING -> DEAD. A transition is valid only when both the exact identity/generation and current record instance match.
+- Reserve a new generation and STARTING record under the registry lock.
+- Release the lock before ProviderCall, Binder setup, ActivityManager lookup, process creation, filesystem/proc operations, notification work or any external call.
+- On successful init, reacquire the lock and publish READY only if the STARTING reservation and package/user generations are still current.
+- On failed init, compare-and-remove only that exact reservation.
+- DeathRecipient captures ProcessIdentity and exact record instance. Its callback enqueues a lifecycle event; it never removes by processName alone.
+- In the lifecycle worker, compare current identity+generation+object before marking DEAD/removing indexes. A stale callback is a no-op against a replacement generation.
+- Never kill a PID from a stale record without proving the current PID mapping still belongs to that exact generation.
+- Kill is an external operation: mark STOPPING under state lock, release, perform process termination, then compare-and-commit final state.
+
+4.3 Notification / filesystem cleanup
+Process registry state changes must finish before notification or filesystem cleanup starts. Snapshot immutable cleanup work under state lock, release it, then call NotificationManager or filesystem helpers. If cleanup is retryable, use a small tombstone/outbox record rather than retaining the ProcessRegistry lock.
+
+5. PACKAGE / USER LIFECYCLE — CANDIDATE ARCHITECTURE
+5.1 Remove nested lock inversion
+Do not acquire mInstallLock while mPackages or mUsers are retained. Do not call UserManager.exists while mPackages is held. Do not invoke PackageMonitor listeners while mPackages or mInstallLock are retained.
+Candidate approach:
+- A package/user lifecycle coordinator serializes install, uninstall, update, scan-recovery and delete-user commands. Its queue is the serialization mechanism; it is not a monitor held during work.
+- A short-lived versioned Package/User State lock is used only to snapshot/validate and publish metadata transitions.
+- On delete-user admission, atomically mark UserIdentity as DELETING with a new operation generation; release state lock.
+- Snapshot package identities installed for that user under the package-state lock; release it.
+- Run exact package/user cleanup operations outside map locks, using operation generation checks so new installs cannot race into a deleting user.
+- After each cleanup result, commit only against the matching package/user generation.
+- Dispatch PackageMonitor notifications from an immutable event snapshot after state publication and after all map/install state locks are released.
+- Finalize user metadata/root cleanup after all exact package cleanup postconditions are confirmed.
+This requires a reviewed failure/recovery state machine; do not implement a simple unlock/relock rewrite without transaction semantics.
+
+5.2 PackageMonitor event delivery
+Listeners receive immutable PackageLifecycleEvent:
+(package identity, user identity, operation id, event type, commit version).
+Delivery happens outside package/user state locks and install coordination locks. Listener failures are isolated and retried or recorded according to an explicit policy. Listener registration/unregistration also has a documented owner and lifecycle.
+
+5.3 Package metadata getters
+Never expose mutable BPackageSettings collections from unsynchronized getters. Getters return immutable snapshots/versioned descriptors produced under the package-state lock; external object use happens after lock release.
+
+6. ACTIVE SERVICES / SERVICE DISPATCHER
+- Central service map is keyed by ServiceIdentity.
+- One service-registry owner serializes start/bind/unbind/stop/destroy and Binder-death retirement. An asynchronous DeathRecipient posts an immutable event; it does not mutate maps directly.
+- Under the state lock, atomically update service state and exact connection token membership/bind count; release before Binder calls or app callbacks.
+- A stop/destroy request claims the exact service generation; outbound stopService/onUnbind/onDestroy runs outside the state lock. Completion commits only if the same generation remains current.
+- Each binder connection has a unique connection id. The death callback compare-and-removes only that id and decrements its bind count once.
+- AppServiceDispatcher may use a main-Looper confinement contract only if every callback path is proven to run on that Looper and the code asserts it. Otherwise it needs a dedicated registry lock or serial executor. Do not assume framework callback thread affinity without source/runtime proof.
+- Never hold the central ActiveServices collection lock while waiting for ProcessManager startup or outbound Binder.
+
+7. JOB MANAGER
+- Store jobs using JobIdentity, not processName_jobId.
+- Maintain an atomic job-state transition such as SCHEDULED -> RUNNING -> CANCELLING -> CANCELLED / COMPLETED.
+- schedule/query/cancel/cancelAll all include packageName and virtualUserId. AIDL API changes, if needed, must be separately versioned and compatibility-reviewed.
+- cancelAll snapshots only jobs matching the exact Clone/package scope, claims each cancellation generation, releases registry lock, invokes platform cancellation, then exact-generation commit/removal.
+- Reconcile central BJobManagerService and process-local AppJobServiceDispatcher maps. A process-local job id may only be used if the host-process-per-virtual-process confinement model is proved and tested.
+- Map locks must not be held across Binder queries, service creation or JobService callbacks.
+
+8. BROADCAST / PENDING RESULT
+- Use a single state transition owner for each PendingBroadcastIdentity.
+- Terminal states: FINISHED, TIMED_OUT, CANCELLED, DELIVERY_FAILED. Exactly one terminal CAS/serialized transition wins.
+- Success, receiver exception, process death, Binder failure, timeout and explicit cancellation all invoke the same terminal path.
+- Remove the pending entry and cancel the matching timeout by exact identity/generation. Stale timeout messages must be no-ops.
+- Call PendingResult.finish() outside the registry lock after terminal ownership is claimed.
+- Receiver code and Binder calls always run outside the pending registry lock.
+
+9. ACTIVITY / TASK REGISTRY
+- Define one ownership protocol for mTasks, TaskRecord.activities and mLaunchingActivities; every Handler and lifecycle callback must use it or post an immutable event to the ActivityStack owner.
+- ActivityRecord lifecycle must carry ProcessIdentity generation and task/activity identity. Late onActivityCreated/resumed/destroyed/finish callbacks from old process generations must not mutate current task state.
+- Snapshot target/activity state under lock, then perform host ActivityManager, Context.startActivity and outbound Binder calls outside the state lock.
+- Task/Activity clear/reorder semantics require regression tests before moving calls outside current monitors.
+
+10. NOTIFICATION REGISTRY
+- One owner protects top-level mNotificationRecords and each record's channel/group/id snapshots.
+- Capture immutable cleanup snapshots under locks, release them, then call platform NotificationManager.
+- Never perform notification cleanup while ProcessRegistryState lock is held.
+- Package/process cleanup must use exact package+virtualUserId identity; do not delete another Clone's channels/IDs.
+
+11. CANDIDATE LOCK-BOUNDARY RULES
+These are invariant rules, not a fully approved total lock order:
+1. No registry/map lock is held across Binder, ProviderCall, ActivityManager, Context registration/startActivity, NotificationManager, filesystem, process start/kill or user/package lifecycle callbacks.
+2. No PackageMonitor listener is called while package/user state locks or install serialization locks are held.
+3. No ProcessRecord/ServiceRecord/JobRecord/PendingResult callback removes an entry by partial key; exact object + scope + generation is required.
+4. Every mutable map/list has one documented owner. All readers, writers, iterators, Handler callbacks and DeathRecipients obey that owner.
+5. Serial executors/actors may serialize work but must not be synchronously waited on while holding a state lock.
+6. All lock acquisition paths and callback re-entry edges must be included in the global graph before a total lock order is declared.
+7. No local synchronized-block patch may weaken or bypass Stage 8.52/8.53 assertions.
+
+12. REQUIRED REVIEW MATRIX
+Before implementation approval, reviewers must verify:
+- Process: duplicate starts, failed init, Binder death during STARTING, PID reuse, delayed death after replacement, kill vs restart, notification cleanup.
+- Package/User: install vs delete-user, uninstall vs scan recovery, PackageMonitor re-entry, package update vs process start, filesystem failure and retry.
+- Service: duplicate bind, binder death vs unbind, binder death vs service destroy, stop vs restart, stale ProcessIdentity generation.
+- Job: same package/different virtualUserId with same processName/jobId, different package/shared processName, duplicate schedule, cancel/cancelAll races, stale callback after reschedule.
+- Broadcast: finish vs timeout, receiver exception, process death during receiver, Binder failure, duplicated terminal callback, registry leak.
+- Activity: callback after process replacement, clearTop/singleTask semantics, launch timeout vs creation, task destroy vs new launch.
+- Notification: concurrent add/remove/cleanup, platform call failure, exact Clone/user separation.
+- All tests use synthetic fixtures under isolated injected storage and fake Binder, Handler/Looper, Context, Process and NotificationManager endpoints. No actual accounts.conf or real account/session/Clone data is read.
+
+13. IMPLEMENTATION GATE
+Current decision:
+- Design proposal: CREATED FOR REVIEW.
+- Total Engine lock graph: NOT PROVEN COMPLETE.
+- Candidate total lock order: NOT APPROVED.
+- ProcessIdentity/JobIdentity/ServiceIdentity generations: NOT IMPLEMENTED.
+- Package/User lifecycle coordinator and callback outbox: NOT IMPLEMENTED.
+- Unified mutable map ownership: NOT IMPLEMENTED.
+- Synthetic isolated-root concurrency tests: NOT RUN.
+- Actual cross-Clone account/session runtime isolation: NOT VERIFIED.
+- AccountScope enforcement: NOT IMPLEMENTED.
+- Engine / AccountManager source change: NOT AUTHORIZED.
+No production patch is authorized by this proposal.
+
+14. CI / PR / GOVERNANCE
+Stage 9.20 run 47927282214 is the latest fully successful run for that earlier commit only.
+Stage 9.21 run 47929711578 was later cancelled: Room test step 126 cancelled and validation steps 128–135 skipped.
+Stage 9.22 report commit a4e33c9868a57ebad2deb61132a11892e3334ce9 triggered run 47930177160; at the latest poll it was queued. The report-finalization commit in this stage may trigger a later run; its outcome must be read back before any validation claim.
+PR #4 remains OPEN + DRAFT + UNMERGED, base main. Do not modify main directly.
+
+15. NEXT STEP
+The next engineering checkpoint is a review of this proposal against every remaining call site. Only after reviewers accept the design and explicitly authorize implementation should the authoritative implementation spec be updated with exact files, behavior, migration constraints, rollback rules, tests and acceptance criteria. Implementation then proceeds in isolated, reviewable increments. No Engine/AccountManager source change is made in this stage.
+
+END OF STAGE 9.23 PROPOSAL
