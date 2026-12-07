@@ -1,0 +1,156 @@
+VEY RAVAULT STAGE 9.22 — JOB / SERVICE DISPATCHER AND REMAINING LIFECYCLE CALL-SITE AUDIT
+Date: 2026-12-07
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine repository: vaultveyra/NewBlackbox
+Pinned Engine revision: 89b59836c66f173756a4ae258cf379a957649820
+Audit mode: READ-ONLY SOURCE RECONCILIATION
+Result: JOB SCOPE COLLISION RISK IDENTIFIED; DISPATCHER COLLECTIONS AND CANCELLATION LIFECYCLE NOT VERIFIED; GLOBAL GATE BLOCKED
+
+1. PURPOSE AND SAFETY
+This checkpoint expands the Stage 9.14–9.21 lock/callback inventory to include the central JobManager and app-side Job/Service dispatchers, then reconciles the remaining process/user/package cleanup and asynchronous callback boundaries.
+Static source inspection only. No Job collision, stale Job, service callback race or deadlock was reproduced in a runtime test. A source-visible missing identity dimension is recorded as a correctness risk, not as evidence that user data has already crossed Clone boundaries.
+No Engine/application source, AIDL, test, workflow, APK, account record, password, userData, token, cookie, session, CloneStore record, Space ID, Clone ID or device-private data was read or changed. No migration, deletion, signing, release, upload, deployment or merge was performed. Original upstream was not modified.
+
+2. EXACT SOURCE IDENTITY
+All Engine files below are from vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820:
+- BJobManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BJobManagerService.java
+  blob ef0115d76057ead6aa8e5f20c37e38c45da6ffe9
+- IBJobManagerService.aidl — Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/am/IBJobManagerService.aidl
+  blob 97d9b368e3b6e09721480600c3dd396e5fc215f0
+- AppJobServiceDispatcher.java — Bcore/src/main/java/top/niunaijun/blackbox/app/dispatcher/AppJobServiceDispatcher.java
+  blob d31c56e0d6515d773aed86157edbef338a05f35c
+- JobRecord.java — Bcore/src/main/java/top/niunaijun/blackbox/entity/JobRecord.java
+  blob 1d055b7a38e6c39dd91936a7f980815af4b56be8
+- AppServiceDispatcher.java — Bcore/src/main/java/top/niunaijun/blackbox/app/dispatcher/AppServiceDispatcher.java
+  blob a2551323b80f99d7b3ff765ec9ab3a4c95ff5425
+- ProxyService.java — Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyService.java
+  blob 9c17fc56c403f72a1e6dee553cd47e7e1285831d
+- ProxyJobService.java — Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyJobService.java
+  blob 8b88825645e583d6909fe354ad8ca86449e94d9f
+- ActiveServices.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActiveServices.java
+  blob 0b4faf6424925d43bd7cece33ba5b8022f0fd0d0
+- BActivityManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BActivityManagerService.java
+  blob 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+- ProcessRecord.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java
+  blob 4b5bbd271a3977525ac89e894cf9201e3e095300
+- BProcessManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+  blob b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- BPackageManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java
+  blob d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12
+- BUserManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/user/BUserManagerService.java
+  blob 4a256a18fb7ef21a39ea2833e37c6aefd6d32552
+- BroadcastManager.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BroadcastManager.java
+  blob 11abe545c84c4b9aa77864cc872260bcc4b019c0
+- PendingResultData.java — Bcore/src/main/java/top/niunaijun/blackbox/entity/am/PendingResultData.java
+  blob 3d6dc8575dee130508e66cbcef393e086cc6918f
+
+3. CENTRAL JOB MANAGER — IDENTITY DIMENSION GAP
+3.1 Global key omits package and virtual user
+BJobManagerService owns one mutable HashMap<String, JobRecord> mJobRecords.
+schedule(info, userId):
+- Resolves a Service in the supplied userId.
+- Finds/starts a ProcessRecord for the resolved package and process name in that userId.
+- Calls scheduleJob(processRecord, info, serviceInfo).
+scheduleJob stores the record using formatKey(processRecord.processName, info.getId()).
+formatKey returns processName + "_" + jobId.
+It does not include serviceInfo.packageName, processRecord.userId, the virtual userId, BUID or process incarnation.
+queryJobRecord(processName, jobId, userId) also calls formatKey(processName, jobId), so its userId argument is not used in the map key.
+Therefore the global JobManager does not encode the complete virtual Clone identity in its JobRecord key. Two virtual users/clones with the same processName and jobId can address the same global entry; same-named processes across packages can also collide where that process name is shared. This is a source-visible identity-collision risk; no runtime cross-Clone job data exposure is claimed or reproduced.
+Required identity must include at minimum packageName + virtualUserId + processName + jobId, and should include process generation/incarnation where execution is bound to a specific ProcessRecord.
+
+3.2 JobManager map synchronization and cancellation lifecycle
+- mJobRecords is a plain HashMap with no synchronized block in scheduleJob, queryJobRecord or cancelAll.
+- schedule and query can be invoked through Binder/AIDL; concurrent scheduling/query/cancellation therefore has no explicit collection ownership protocol.
+- cancelAll(processName, userId) iterates the HashMap keySet and obtains values without synchronization. It does not remove entries or invoke a real cancellation operation in the inspected code. Its userId argument is not included in the key filter.
+- cancel(processName, jobId, userId) simply returns jobId in the inspected implementation; it does not remove/cancel the JobRecord.
+- Stale records can therefore remain in the central map after cancel calls, and concurrent schedule/cancelAll/query map access can race. Runtime manifestation is untested.
+- JobRecord contains JobInfo, ServiceInfo and JobService; its serialized form writes JobInfo and ServiceInfo but not the runtime JobService instance. The central record is not a durable lifecycle state machine.
+
+3.3 App-side Job dispatcher
+- AppJobServiceDispatcher has a separate HashMap<Integer, JobRecord> mJobRecords keyed only by jobId.
+- getJobService and onStopJob synchronize mJobRecords, but onConfigurationChanged, onLowMemory and onTrimMemory iterate mJobRecords.values() without the same monitor.
+- getJobService performs a Binder query to central JobManager and creates the JobService while holding mJobRecords; the lock is held across remote lookup and service creation.
+- onStopJob invokes app callback and destroys the service before removing the map entry under the lock.
+- onDestroy is empty in the inspected source.
+- AppJobServiceDispatcher's process-local integer-only key might be valid only under a proven one-virtual-process-per-host-process confinement model; that model and all cross-callback usage need verification. It cannot compensate for the central JobManager's missing package/user dimensions.
+
+4. SERVICE DISPATCHER LIFECYCLE
+- ProxyService delegates onBind, onStartCommand, onDestroy, onUnbind and memory/configuration callbacks to AppServiceDispatcher.
+- AppServiceDispatcher keeps a plain HashMap<Intent.FilterComparison, ServiceRecord> mService without an explicit synchronization protocol.
+- onBind/onStartCommand obtain/create records and mutate bind/start metadata; onUnbind/stopService remove entries while executing app lifecycle callbacks and calling BActivityManagerService service callbacks.
+- stopService posts service.onDestroy to a Handler, while it removes the map entry and calls BActivityManagerService.onServiceDestroy on the current callback path. This splits logical retirement and app destruction across synchronous and asynchronous phases.
+- onDestroy iterates and clears the entire map; onConfigurationChanged/onLowMemory/onTrimMemory iterate it without explicit synchronization. A single main-thread confinement assumption could serialize some callbacks, but that contract is not declared in the dispatcher and must be demonstrated for every entry path.
+- ActiveServices holds different authoritative maps (mRunningServiceRecords, mRunningTokens, mConnectedServices). Their lifecycle does not currently have a proven atomic state transition aligned with AppServiceDispatcher's ServiceRecord map.
+
+5. JOB / SERVICE / BROADCAST CALLBACK COMPLETION
+- ProxyJobService delegates onStartJob/onStopJob/onDestroy and memory/configuration callbacks to AppJobServiceDispatcher. No explicit single owner/lock contract across these callbacks is present in AppJobServiceDispatcher for all collection reads.
+- ProxyBroadcastReceiver calls goAsync() and sends PendingResultData to BActivityManagerService.scheduleBroadcastReceiver; if that remote call throws RemoteException it directly finishes the PendingResult.
+- BActivityManagerService calls mBroadcastManager.sendBroadcast and then dispatches ReceiverData to process Binders; BActivityThread runs app receiver code on mH and normally calls finish() then finishBroadcast on success. Its catch path logs failure without a visible finally cleanup.
+- Broadcast timeout completion runs from BroadcastManager's Handler independently of the app process Handler. Pending result exact-once state and registry removal remain unresolved.
+- Binder DeathRecipient and Handler callbacks do not automatically inherit the per-user mActiveServices/mStack monitor held by synchronous BActivityManagerService wrappers.
+
+6. REMAINING CLEANUP / LOCK CALL-SITE RECONCILIATION
+- BUserManagerService.deleteUser holds mUserLock -> mUsers while calling PackageManager.deleteUser, removing user metadata, persisting and deleting user roots. Other readers/writers do not all use the same common monitor for mUsers.
+- PackageManager.deleteUser retains mPackages while calling uninstallPackageAsUser, which acquires mInstallLock -> mPackages; ordinary install/uninstall takes mInstallLock -> mPackages. The source-level inversion remains.
+- PackageManager package-scan recovery can call killAllByPackageName and PackageMonitor callbacks while mPackages remains held.
+- PackageMonitor callbacks are synchronous in BPackageManagerService and can enter BroadcastManager.mReceivers; receiver registration/unregistration calls host Context while collection and outer PackageManager monitors may remain held.
+- ProcessManager Binder death calls onProcessDie; onProcessDie takes mProcessLock, removes process by (buid, processName) without exact ProcessRecord/generation compare, then performs proc and notification cleanup before releasing the broad lock.
+- ProcessManager readers and writers for mProcessMap and mPidsSelfLocked continue to use inconsistent synchronization domains; Stage 8.52/8.53 gates remain blocked.
+- ActiveServices binderDied mutates mConnectedServices outside the mRunningServiceRecords synchronization protocol; unbind and destroy also mutate service maps through separate paths.
+- BNotificationManagerService.deletePackageNotification is called from onProcessDie while mProcessLock is held; its iteration over per-record channel/group/id collections does not use all of the collection monitors used by normal readers/writers and calls platform NotificationManager.
+- BJobManagerService and AppJobServiceDispatcher add further unguarded HashMap access and incomplete cancellation/retirement behavior.
+No reverse path has been invented where the inspected sources do not show one. New items are classified as identity gap, collection ownership gap, incomplete lifecycle or outbound-call boundary, not as additional proven deadlock cycles.
+
+7. CONSOLIDATED REMAINING OWNERLESS / UNVERIFIED COLLECTIONS
+1. BJobManagerService.mJobRecords — no common lock; key omits package and virtualUserId; cancel paths incomplete.
+2. AppJobServiceDispatcher.mJobRecords — selected methods lock; lifecycle iterators do not; remote query/service creation under the collection monitor.
+3. AppServiceDispatcher.mService — no explicit shared synchronization contract; callback/Handler lifecycle phases split.
+4. ActiveServices.mRunningServiceRecords / mRunningTokens / mConnectedServices — asynchronous Binder death does not share the normal lock protocol.
+5. BroadcastManager.mReceiversData — timeout/normal completion/cancellation does not have a unified exact-once transition and full registry cleanup.
+6. BroadcastManager.mReceivers — framework registration calls while collection lock and sometimes PackageManager locks are held.
+7. ProcessManager.mProcessMap / nested process-name maps / mPidsSelfLocked — readers and writers do not share one consistent protocol.
+8. UserManager.mUsers — mUserLock and mUsers protect different access paths; insertion has a gap.
+9. ActivityStack.mLaunchingActivities / mTasks / TaskRecord.activities — handler and callback readers/writers not fully aligned.
+10. BNotificationManagerService notification records and their nested sets/maps — cleanup readers/writers do not consistently use the same nested collection monitors.
+11. BPackageManagerService.mPackages and returned settings snapshots — some getters and package-monitor consumers use unsynchronized reads/copies.
+12. BActivityManagerService UserSpace intent sender records — each accessor synchronizes the per-user map, but the complete owner/callback lifecycle still requires the whole graph.
+
+8. REQUIRED DESIGN / TEST PLAN — NOT IMPLEMENTED
+Before implementation, design one identity and concurrency model:
+- VirtualTaskIdentity: packageName + virtualUserId + processName + jobId; include ProcessRecord incarnation/generation for active execution.
+- ProcessIdentity: packageName + processName + virtualUserId + BUID + PID + monotonic generation; exact object/generation compare on every publish/remove/death callback.
+- Explicit lifecycle for ProcessRecord, ServiceRecord, JobRecord and PendingResultData; stale callbacks must be no-ops.
+- One documented lock owner per mutable map; all readers/writers and asynchronous Handler/DeathRecipient paths must obey it.
+- Never hold a short-lived identity/index/collection lock across Binder, ProviderCall, ActivityManager, Context registration/startActivity, NotificationManager, filesystem, process kill/start or user/package lifecycle callbacks.
+- Use snapshot/commit phases for package/user cleanup; PackageMonitor callbacks must not be invoked while mPackages/mInstallLock are retained.
+- Real cancellation must atomically retire the intended scoped JobRecord; stale cancellation must not affect a replacement record.
+- Synthetic isolated-root tests: cross-user same processName/jobId collision, same package/different virtualUserId, different packages/shared processName, duplicate schedule, cancel/cancelAll races, stale Job callbacks, service start/stop/unbind/death, Broadcast finish-vs-timeout-vs-exception, process death vs restart/PID reuse, PackageMonitor re-entry, UserManager/PackageManager lock inversion, ProcessManager index consistency.
+- Use fake Binder/Handler/Looper/Context/NotificationManager/Process endpoints. Do not use any real account, password, userData, token, cookie, session or CloneStore data.
+
+9. GATE STATUS
+- Stage 9.22 Job/Service dispatcher source review: findings recorded.
+- Central Job identity scoped by package + virtualUserId: NOT IMPLEMENTED.
+- JobManager map synchronization and cancellation retirement: NOT IMPLEMENTED / NOT VERIFIED.
+- AppJobServiceDispatcher and AppServiceDispatcher collection ownership: NOT VERIFIED.
+- ActiveServices async DeathRecipient collection contract: NOT VERIFIED.
+- PendingResultData exact-once lifecycle: NOT VERIFIED.
+- ProcessManager stale Binder-death exact identity/generation guard: NOT IMPLEMENTED.
+- UserManager common mUsers monitor contract: INVALID / NOT APPROVED.
+- Package/User static lock cycles: IDENTIFIED, NOT RUNTIME-REPRODUCED.
+- Full Engine monitor/callback graph: NOT PROVEN COMPLETE.
+- Synthetic isolated-root concurrency tests: NOT RUN.
+- Cross-Clone account/session runtime isolation: NOT VERIFIED.
+- AccountScope enforcement: NOT IMPLEMENTED.
+- Engine / AccountManager runtime patch: NOT AUTHORIZED.
+
+10. CI / PR / GOVERNANCE
+At first check, Stage 9.21 run 47929711578 was in_progress and final validation steps 129–135 remained pending. Earlier Stage 9.21 run 47929624372 ended cancelled; this is not a green run.
+Stage 9.20's final validation run 47927282214 completed success. Room Android instrumentation, API 21, API 27, source audit contract, full source audit, Release dependency provenance, unsigned APK compile, APK audit and upload all succeeded. Unsigned artifact VeyraVault-unsigned-build ID 16107323639 (5,130,478 bytes) was listed and not expired. This validates the Stage 9.20 commit only; it is not proof of Engine lock safety, job identity isolation or Clone/account-session runtime isolation.
+PR #4 remains OPEN + DRAFT + UNMERGED, base main. Do not modify main directly.
+No Engine/application source, AIDL, test, workflow or APK was changed by this read-only stage. No account/session/Clone data was read or written.
+
+11. NEXT DECISION
+Stage 9.23 should decide whether the source inventory is complete enough for a design review and prepare an explicit scoped identity + lock contract proposal. The proposal must include exact data models, all acquisition/release points, lock-free outbound-call boundaries, compare-and-remove lifecycle semantics and synthetic test cases. Do not begin production source changes or AccountManager patching until that proposal is separately authorized and tests pass.
+
+END OF STAGE 9.22
