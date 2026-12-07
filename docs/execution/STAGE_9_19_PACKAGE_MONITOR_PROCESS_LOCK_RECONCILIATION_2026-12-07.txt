@@ -1,0 +1,118 @@
+VEY RAVAULT STAGE 9.19 — PACKAGE MANAGER MONITOR / PROCESS MANAGER LOCK RECONCILIATION
+Date: 2026-12-07
+Project repository: vaultveyra/VeyraVault-Project
+Target branch: feat/veyra-vault-product-foundation
+Pinned Engine repository: vaultveyra/NewBlackbox
+Pinned Engine revision: 89b59836c66f173756a4ae258cf379a957649820
+Audit type: READ-ONLY SOURCE RECONCILIATION
+Result: ADDITIONAL LOCK / CALLBACK RISKS IDENTIFIED; GLOBAL GATE REMAINS BLOCKED
+
+1. SCOPE AND SAFETY
+This checkpoint reconciles PackageMonitor callbacks, PackageManager package-map/install-lock ownership, Settings package scanning, ProcessManager indexes, BroadcastManager receiver registration, and the already identified ActiveServices callback boundary.
+All facts below refer to the exact pinned Engine revision above. The review is static source inspection only. It does not claim a runtime deadlock reproduction.
+No Engine source, VeyraVault application source, AIDL, tests, workflows, APK, account records, passwords, userData, tokens, sessions, CloneStore records, Clone IDs or runtime data were modified or accessed. No migration, deletion, signing, release, upload, deployment or merge was performed. No write was made to the original upstream repository.
+
+2. SOURCE IDENTITY
+Exact files and blob IDs:
+- BPackageManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java
+  blob d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12
+- Settings.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/Settings.java
+  blob 33edc2810d6d781f43a00112223f74c8772c1cf9
+- PackageMonitor.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/PackageMonitor.java
+  blob 1cb84af95b8c36dccd5e6eceb6f9026e9e72fb34
+- BProcessManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+  blob b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- BroadcastManager.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BroadcastManager.java
+  blob 11abe545c84c4b9aa77864cc872260bcc4b019c0
+- ActiveServices.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActiveServices.java
+  blob 0b4faf6424925d43bd7cece33ba5b8022f0fd0d0
+- BActivityManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BActivityManagerService.java
+  blob 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+
+3. PACKAGE MANAGER LOCK ORDER AND CALLBACK CONTEXT
+3.1 Explicit uninstall paths
+- BPackageManagerService.uninstallPackageAsUser enters mInstallLock and then mPackages (source lines 523–549).
+- While both locks are held, it calls BProcessManagerService.killPackageAsUser (line 534), invokes package installer work, changes package settings/components, and synchronously calls onPackageUninstalled (line 547).
+- uninstallPackage similarly enters mInstallLock then mPackages, kills package processes and synchronously invokes each PackageMonitor callback before leaving the mPackages monitor (lines 553–568).
+- These callback invocations are direct listener calls; they are not posted to a separate executor in this source.
+- deleteUser synchronizes mPackages and calls uninstallPackageAsUser from within that monitor (lines 591–597). uninstallPackageAsUser then attempts to acquire mInstallLock. Another thread can enter an install/uninstall path holding mInstallLock and wait for mPackages. This is the source-visible mPackages ↔ mInstallLock lock-order cycle already highlighted in Stage 9.15. It is a static lock-cycle finding; no runtime hang is claimed.
+
+3.2 Package scan path
+- Settings.scanPackage() and scanPackage(packageName) both synchronize mPackages (Settings lines 176–192).
+- updatePackageLP runs while that monitor is held.
+- During system-package refresh it calls BProcessManagerService.killAllByPackageName (Settings line 213) and then performs system PackageManager/reinstall work.
+- On corrupt package settings, updatePackageLP removes package state, kills matching processes, and directly invokes BPackageManagerService.onPackageUninstalled while mPackages is still held (Settings lines 224–229).
+- Therefore PackageMonitor callbacks can also execute under mPackages during scan/recovery paths, not only explicit uninstall operations.
+
+3.3 BroadcastManager listener behavior
+- BroadcastManager.onPackageUninstalled obtains mReceivers and calls Context.unregisterReceiver for each receiver while that monitor remains held (BroadcastManager lines 127–139). When called from uninstallPackageAsUser/uninstallPackage, this happens while the caller still owns mInstallLock and mPackages; on the scan/recovery callback, it happens while mPackages is owned.
+- BroadcastManager.onPackageInstalled obtains mReceivers, calls mPms.getBPackageSetting(packageName), and then registerPackage may call Context.registerReceiver while mReceivers remains held (BroadcastManager lines 145–152 and registerPackage lines 82–96).
+- BPackageManagerService.getBPackageSetting returns mPackages.get directly without synchronizing mPackages (lines 795–797). getBPackageSettings similarly copies mPackages.values without synchronization (lines 799–801); BroadcastManager.startup uses this unguarded collection snapshot (BroadcastManager lines 72–76).
+- Thus install/startup callback paths have an inconsistent package-map read contract: the callback obtains mReceivers, then reads mPackages without the map's monitor while package mutation is governed by mPackages. This is a data-race / collection-consistency risk, not a proven reverse lock edge, because these getter methods do not acquire mPackages.
+- The unregister/register calls into Android Context occur while mReceivers is held; uninstall can additionally retain mInstallLock and mPackages around the callback. Potential framework re-entry or slow-call blocking under these monitors requires a dedicated runtime test and should not be presumed safe.
+
+4. PROCESS MANAGER INDEX OWNERSHIP RECONCILIATION
+- BProcessManagerService declares mProcessLock, mProcessMap and mPidsSelfLocked as separate synchronization domains (source lines 41–43).
+- startProcessLocked holds mProcessLock, writes mPidsSelfLocked without synchronizing mPidsSelfLocked, and only then separately synchronizes mProcessMap for the insertion (lines 49–94).
+- findProcessByPid synchronizes mPidsSelfLocked (lines 279–286); therefore writer and reader do not share the same monitor for all PID-list mutations.
+- findProcessRecord and getPackageProcessAsUser synchronize mProcessMap (lines 209–218 and 253–260).
+- onProcessDie mutates mProcessMap and mPidsSelfLocked while holding mProcessLock but not their respective map/list monitors (lines 192–206).
+- killAllByPackageName takes mProcessLock then mPidsSelfLocked, but mutates mProcessMap without synchronizing mProcessMap (lines 220–236).
+- killPackageAsUser takes mProcessLock and mutates/removes the mProcessMap entry and PID-list entries without taking the dedicated mProcessMap / mPidsSelfLocked monitors (lines 239–250).
+- These are inconsistent index ownership rules. The lock on mProcessLock does not protect readers that synchronize only on mProcessMap or mPidsSelfLocked. This reinforces the Stage 8.52/8.53 gate findings: do not patch one writer or add one synchronized block in isolation; all readers and writers must adopt a single approved protocol together.
+- ProcessManager calls BPackageManagerService.getAppId at several call sites. getAppId is an unsynchronized mPackages.get (BPackageManagerService lines 762–766), so these are concurrent package-map reads without acquiring mPackages. They do not establish an mProcessLock -> mPackages monitor edge, but they add to the package-map consistency risk.
+- Existing ProcessManager shutdown/notification/framework calls while holding mProcessLock remain part of the wider callback graph and are not cleared by this reconciliation.
+
+5. ACTIVE SERVICES CROSS-REFERENCE
+- BActivityManagerService wraps service entry points with per-user mActiveServices (BActivityManagerService startService/stopService/bindService and related methods).
+- ActiveServices.stopService synchronizes mRunningServiceRecords, calls startProcessLocked and then ProcessRecord.bActivityThread.stopService while the service-record monitor remains held (ActiveServices lines 67–91).
+- Consequently the outer per-user mActiveServices and inner mRunningServiceRecords can remain held across ProcessManager startup and outbound Binder. This is a candidate blocking/deadlock boundary, not a demonstrated cycle.
+- ActiveServices.getRunningServiceInfo iterates mRunningServiceRecords without synchronizing that map in the inspected method (lines 233–245); its reader contract remains unresolved.
+
+6. UPDATED EDGE REGISTER
+Source-visible edges / unsafe boundaries:
+- mInstallLock -> mPackages in install/uninstall paths.
+- mPackages -> mInstallLock in deleteUser -> uninstallPackageAsUser; with the inverse install/uninstall ordering above, this is a source-visible lock cycle.
+- mInstallLock + mPackages -> mProcessLock through uninstall -> killPackageAsUser.
+- mPackages -> mProcessLock during Settings.scanPackage -> killAllByPackageName.
+- mInstallLock + mPackages -> PackageMonitor callback -> mReceivers -> Context.unregisterReceiver during explicit uninstall.
+- mInstallLock -> PackageMonitor callback -> mReceivers -> unsynchronized mPackages lookup -> Context.registerReceiver during install.
+- mPackages -> PackageMonitor callback -> mReceivers -> Context.unregisterReceiver during corrupt package scan/recovery.
+- mProcessLock-protected writers vs mProcessMap/mPidsSelfLocked readers protected by different monitors.
+- per-user mActiveServices -> mRunningServiceRecords -> ProcessManager startup / Binder stopService.
+These entries are evidence of lock nesting, callback context, or inconsistent collection ownership. Except for the mPackages ↔ mInstallLock source-visible lock-order cycle, they are not proof of deadlock cycles.
+
+7. REQUIRED DESIGN / TEST GATES BEFORE IMPLEMENTATION
+- Establish a global, reviewed lock order covering mInstallLock, mPackages, ProcessManager indexes, per-user ActiveServices/ActivityStack, BroadcastManager collections, PackageMonitor callbacks, and host/framework calls.
+- Remove PackageMonitor callbacks and Android Context register/unregister calls from package-map critical sections using a safe snapshot/commit or post-lock dispatch design; preserve package lifecycle semantics and revalidate package state before dispatch.
+- Replace unguarded package map getter/snapshot access with a consistent thread-safe snapshot contract; do not expose mutable BPackageSettings collections.
+- Define one ProcessManager index ownership protocol for mProcessMap and mPidsSelfLocked; migrate every read/write path together. Retain the Stage 8.52/8.53 assertions and strengthen rather than weaken them.
+- Audit package scan failure/recovery callbacks, user deletion, install/update/uninstall concurrency, and concurrent Activity/Service launch while package lifecycle changes.
+- Add deterministic synthetic tests using isolated injected storage and fake Binder/Context/PackageMonitor endpoints. Include deadlock timeouts, concurrent install/uninstall/scan, stale ProcessRecord generation, map/list consistency, callback re-entry, and timeout/finish lifecycle.
+- Do not use actual account data, passwords, userData, tokens, cookies, sessions, Clone records or real accounts in tests.
+- No Engine or AccountManager implementation is authorized until the complete lock/callback graph is closed, the lock contract is reviewed, and synthetic isolated tests pass.
+
+8. GATE STATUS
+- Stage 9.19 PackageMonitor / PM lock reconciliation: SOURCE REVIEW RECORDED.
+- PM install-lock/package-map inversion: STATIC LOCK CYCLE IDENTIFIED; runtime reproduction NOT RUN.
+- BroadcastManager PackageMonitor callback re-entry / map snapshot contract: NOT VERIFIED.
+- ProcessManager PID/map ownership protocol: INVALID / NOT APPROVED.
+- Complete Engine monitor and callback graph: NOT COMPLETE.
+- ProcessManager immutable caller snapshot / generation API: NOT IMPLEMENTED.
+- AccountScope enforcement: NOT IMPLEMENTED.
+- Synthetic isolated-root Binder/Session/token tests: NOT RUN.
+- Actual cross-Clone account/session runtime isolation: NOT VERIFIED.
+- AccountManager or Engine runtime patch: NOT AUTHORIZED.
+
+9. SAFETY AND PROJECT GOVERNANCE
+No source or binary implementation was changed in this checkpoint. No account/session/Clone data was read or written. No real data migration or deletion occurred. The original upstream repository was not modified.
+PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Do not modify main directly.
+
+10. CI RECORD
+The preceding Stage 9.18 workflow run 47925281353 ended with conclusion=cancelled. Room Android instrumentation step 126 was cancelled; report upload step 127 succeeded; API 21, API 27, final source audit, unsigned APK build, APK audit and upload steps 128–135 were skipped. This is not a green run and provides no APK artifact validation for the Stage 9.18 checkpoint.
+The new documentation commit may trigger the repository's normal workflow. Its terminal state must be read back before any validation claim is made.
+
+11. NEXT CHECKPOINT
+Stage 9.20 should reconcile every PackageMonitor, package-install/scan, ProcessManager process-death, and BroadcastManager Handler callback call site, then produce a single explicit global lock matrix with acquisition order, release boundaries, and all unresolved re-entry paths. Only after that matrix can the team decide whether the implementation gate is ready for review. Do not begin production code changes during this read-only phase.
+
+END OF STAGE 9.19
