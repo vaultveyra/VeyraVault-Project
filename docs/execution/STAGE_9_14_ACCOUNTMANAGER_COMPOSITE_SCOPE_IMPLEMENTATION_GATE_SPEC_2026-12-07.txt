@@ -228,3 +228,129 @@ The project-owned Engine fork and write access are no longer blockers. The first
 Safety:
 No production or test source changes are authorized by this specification alone. No account, password, userData, token, cookie, Session, Clone, profile, app-private or physical-device data was read or changed while preparing this specification.
 PR #4 remains OPEN + DRAFT + UNMERGED; base main.
+
+
+10. 2026-12-07 — GATE 1 READ-ONLY SOURCE AUDIT CHECKPOINT
+
+Audit boundary:
+- VeyraVault source/spec baseline: 307b3085e815eea8960414c7d29032c640cbac05.
+- Immutable Engine source baseline: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+- Engine read target used for source inspection: project-controlled fork vaultveyra/NewBlackbox at the exact pinned commit; no Engine branch/file was changed.
+- All findings below are source-level findings, not reproduced runtime races or deadlocks.
+- The latest VeyraVault Actions run observed during this readback is Run 47912048516. Its Stage 8.52 and Stage 8.53 source-audit steps completed SUCCESS. The Room instrumentation step was still IN_PROGRESS at the time of this checkpoint; the overall run is therefore not recorded as successful here.
+
+A. Exact Process Manager source evidence
+
+Pinned source:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+- Blob: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+
+Container declarations:
+- mProcessMap is a HashMap keyed by composite virtual UID and process name.
+- mPidsSelfLocked is an ArrayList<ProcessRecord>.
+- mProcessLock is a separate Object.
+
+PID list access inventory:
+- startProcessLocked adds and removes records under mProcessLock.
+- onProcessDie removes records under mProcessLock.
+- killAllByPackageName holds mProcessLock and then mPidsSelfLocked.
+- killPackageAsUser removes records under mProcessLock only.
+- findProcessByPid iterates under mPidsSelfLocked only.
+- startProcessLocked calls getBUidByPidOrPackageName while mProcessLock is held; that helper calls findProcessByPid and therefore acquires mPidsSelfLocked under mProcessLock.
+- restartAppProcess also calls findProcessByPid while mProcessLock is held.
+These are different monitor regimes for the same ArrayList. A writer holding mProcessLock does not exclude a reader holding mPidsSelfLocked, and a reader holding mPidsSelfLocked does not exclude writers that only hold mProcessLock.
+
+Process-map access inventory:
+- startProcessLocked reads mProcessMap and mutates the selected nested process-name map while mProcessLock is held. Only the outer mProcessMap.put(buid, bProcess) operation is additionally inside synchronized(mProcessMap); the nested bProcess.put(processName, app) occurs before that inner synchronized block.
+- findProcessRecord and getPackageProcessAsUser read the outer and nested maps while holding synchronized(mProcessMap).
+- killPackageAsUser reads the bucket, iterates its values, and removes the bucket while holding mProcessLock only; it also removes matching entries from mPidsSelfLocked without that list monitor.
+- The VeyraVault build-workspace overlay harden_worker_process_map_cleanup() inserts removeProcessRecordFromMapLocked(). That helper uses the composite key BUserHandle.getUid(record.userId, record.buid), synchronizes mProcessMap, and checks object identity before removing a process-name entry. The overlay applies this helper to onProcessDie and killAllByPackageName only. It does not repair the unguarded killPackageAsUser map/list mutations or the unguarded nested-map insertion in startProcessLocked.
+- The helper is an exact-key cleanup correction, not a complete synchronization contract for either container.
+
+B. ProcessRecord publication and identity evidence
+
+Pinned source:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java
+- Blob: 4b5bbd271a3977525ac89e894cf9201e3e095300
+
+The class contains mutable pid, uid, buid, bpid, userId, Binder/client and initialization fields. It contains no explicit process-incarnation/generation token and no explicit READY/STARTING/STOPPING lifecycle state.
+
+In startProcessLocked:
+- A new ProcessRecord is added to the PID list and process map before initAppProcessL completes.
+- initAppProcessL performs ProviderCall/Binder initialization and attaches the client.
+- app.pid is assigned from ActivityManager only after initAppProcessL returns.
+Therefore the map/list can contain an incompletely initialized record. The current implementation does not publish an immutable, atomic identity snapshot that binds package, virtual user, PID and process incarnation.
+
+In the same lifecycle code:
+- startProcessLocked holds mProcessLock while invoking initAppProcessL and later getPid.
+- onProcessDie holds mProcessLock while calling record.kill(), removing proc-directory state, and deleting package notifications.
+These are long/external lifecycle operations. A future short-held state lock must not be held across them. Merely wrapping the list/map operations in another monitor does not solve lifecycle/reentrancy and lock-order risks.
+
+C. Cross-service caller and lock edges confirmed from exact pinned sources
+
+Package Manager:
+- uninstallPackageAsUser and uninstallPackage acquire mInstallLock then mPackages before entering Process Manager kill methods.
+- Settings.scanPackage/updatePackageLP executes under mPackages and can enter killAllByPackageName.
+- getPackagesForUid holds mPackages and calls findProcessByPid.
+- BPackageManagerService.getAppId reads the shared mPackages ArrayMap without taking its monitor. Stage 8.62 already rejects the quick fix of simply synchronizing getAppId because Process Manager call sites can reach it while holding Process Manager locks and Package Manager already reaches Process Manager while holding mPackages.
+
+Activity / service paths:
+- BActivityManagerService.peekService holds userSpace.mActiveServices and calls ActiveServices.peekService.
+- ActiveServices.peekService calls findProcessRecord.
+- Other Activity Manager callbacks and broadcast/job paths use findProcessByPid, findProcessRecord or getPackageProcessAsUser. A new state-lock design must not call back into active-service or Package Manager monitors while holding that state lock.
+
+User deletion:
+- Pinned BUserManagerService.deleteUser enters mUserLock and mUsers before invoking BPackageManagerService.deleteUser.
+- The package user-deletion path holds mPackages while iterating and calling uninstallPackageAsUser, which then acquires mInstallLock.
+- A concurrent uninstall/install path acquires mInstallLock and mPackages, and isInstalled may enter the mUsers monitor.
+- Stage 8.73 records the resulting mUsers/mPackages/mInstallLock cycle candidate and the failure-propagation gap. This whole-user path must be included in the eventual global lock graph, not treated as an unrelated local subsystem.
+
+D. Existing VeyraVault source-contract tests are not a safety proof
+
+Source references:
+- scripts/prepare_workspace.py blob 432e6428bd96719e00321dcd82033b336d66d52a.
+- scripts/test_stage_8_52_process_manager_pid_lock_audit.py blob 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857.
+- scripts/test_stage_8_53_process_manager_call_graph_audit.py blob 5f9552e7b1e3fc29a86b94eda9fd038caab18a4b.
+
+Stage 8.52 currently asserts the legacy monitor placement:
+- It requires start/death/package PID-list mutations to remain under mProcessLock and explicitly rejects adding mPidsSelfLocked to startProcessLocked or onProcessDie.
+- It requires killAllByPackageName to use mPidsSelfLocked and findProcessByPid to read under mPidsSelfLocked.
+- Its negative test test_start_mutation_moved_outside_process_lock_fails_closed rejects moving a writer out of mProcessLock; it does not test that every list read and write shares one common monitor.
+Thus this test protects its source-layout contract but does not establish mutual exclusion for the ArrayList.
+
+Stage 8.53 currently asserts the legacy map placement:
+- It requires findProcessRecord/getPackageProcessAsUser reads under mProcessMap.
+- It requires killPackageAsUser to access mProcessMap under mProcessLock only and explicitly rejects adding synchronized(mProcessMap) there.
+- It checks selected method fragments and expected references, but it does not prove that the nested process-name maps have a common read/write monitor or that every direct access is synchronized.
+- Its direct-boundary checks on startProcessLocked do not establish that helper calls invoked inside the mProcessLock block execute outside that lock. initAppProcessL is invoked within the block and itself performs ProviderCall/Binder work.
+
+The current green Stage 8.52/8.53 steps in Run 47912048516 therefore mean the existing source-contract assertions match the inspected source. They must not be described as proof that Process Manager state is race-safe.
+
+E. Gate 1 decision
+
+GATE 1 = BLOCKED; no Process Manager or AccountManager runtime patch is authorized.
+
+Confirmed unresolved items:
+1. One common short-held synchronization contract for every read/write of mPidsSelfLocked.
+2. One common short-held synchronization contract for the outer mProcessMap and all nested process-name maps.
+3. Full cross-service lock graph covering mInstallLock, mPackages, mUserLock, mUsers, mActiveServices, current mProcessLock, proposed state lock, PID/map monitors, Binder callbacks and notification/process lifecycle callbacks.
+4. Safe replacement for the unsynchronized getAppId ArrayMap read without introducing a reverse monitor edge.
+5. ProcessRecord READY publication only after required identity fields and PID are valid.
+6. Unique process-incarnation/generation token and identity-safe stale death-callback handling.
+7. Moving ProviderCall, ActivityManager lookup, process termination, filesystem and notification work outside the future short-held state monitor; separately reviewing the existing broad lifecycle lock's reentrancy/hold duration.
+8. Corrected Stage 8.52/8.53 contracts and isolated tests that test the desired common lock policy, nested-map concurrency, process publication and stale callback rejection rather than requiring the current lock split.
+9. Bounded runtime concurrency tests in a synthetic Engine fixture after the source/lock design is proven.
+
+F. Next authorized work — read-only design convergence only
+
+Before a Process Manager implementation:
+- Produce one complete lock/call graph from exact pinned sources and classify every edge as direct monitor nesting, indirect call, Binder/Provider callback, process death, filesystem, or notification operation.
+- Select a synchronization design that can be acquired by Package Manager and Activity Manager callers without acquiring their locks in reverse order. No state-lock-held method may call Package Manager, Activity Manager, ActiveServices, Binder/Provider IPC, process kill, notification APIs, callbacks or filesystem operations.
+- Define snapshot inputs and publication states for PackageIdentity and ProcessIdentity, including package generation, virtualUserId, PID/UID and process incarnation.
+- Specify failure, retry and stale-start/death callback behavior.
+- Only after that design is reviewed should a separate implementation specification authorize updates to the VeyraVault preparation overlay, source-audit contracts, isolated Java fixtures, and eventually the controlled Engine fork.
+
+No Engine, AIDL, ProcessRecord, Process Manager, AccountManager, CloneStore, Manifest, workflow, runtime or test-source implementation was made by this checkpoint. No account, password, userData, token, cookie, Session, Clone or device-private data was read or changed. The pinned upstream and both main branches remain untouched. PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+Current status:
+GATE_1_SOURCE_FINDINGS_RECORDED; PID_LIST_LOCK_CONTRACT_INVALID; PROCESS_MAP_LOCK_CONTRACT_INVALID; GLOBAL_LOCK_GRAPH_NOT_PROVEN; PROCESS_IDENTITY_PUBLICATION_NOT_ATOMIC; PROCESS_INCARCATION_TOKEN_MISSING; ACCOUNT_SCOPE_IMPLEMENTATION_NOT_AUTHORIZED.
