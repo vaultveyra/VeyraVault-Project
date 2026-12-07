@@ -134,3 +134,11 @@ No Engine code, application code, AIDL, test or workflow implementation was chan
 Stage 9.22 should complete exact call-site inventory of process/user/package cleanup and service/broadcast asynchronous completion, then produce the final list of unowned collections and reverse callback edges. Only once the graph is demonstrably complete and synthetic concurrency tests are designed can the implementation gate be presented for explicit review. No production Engine or AccountManager change is authorized yet.
 
 END OF STAGE 9.21
+
+
+14. POST-CHECKPOINT CI FOLLOW-UP
+After the initial poll recorded Stage 9.20 run 47927192746 as pending, a later check showed it completed with conclusion=cancelled. A subsequent workflow on the Stage 9.20 report-finalization commit 90dc228359c5ab16b01b9ccf1a0d88c1270fe3e2 completed successfully: run 47927282214, conclusion=success. Its Room Android instrumentation (step 126), API 21 (step 128), API 27 (step 129), source audit contract (step 130), full source audit (step 131), Release dependency provenance (step 132), unsigned APK compile (step 133), APK packaging/audit (step 134), and artifact upload (step 135) all completed successfully. Artifact listing confirmed:
+- VeyraVault-unsigned-build, artifact ID 16107323639, size 5,130,478 bytes, not expired.
+- android-instrumentation-reports, artifact ID 16109075380, size 250,245 bytes, not expired.
+This validates the Stage 9.20 commit only; it does not prove runtime Engine lock safety or Clone/account-session isolation.
+The Stage 9.21 commit c8a91b20f163f06c686ea7f6c87f84afbc346727 triggered run 47929624372. At the latest check this run remained in_progress and the late validation steps 120–135 were still pending. No terminal result or APK artifact is claimed for Stage 9.21.
