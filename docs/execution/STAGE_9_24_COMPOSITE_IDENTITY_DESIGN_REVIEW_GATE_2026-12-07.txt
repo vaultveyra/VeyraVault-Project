@@ -1,0 +1,92 @@
+VEY RAVAULT STAGE 9.24 — COMPOSITE IDENTITY DESIGN REVIEW AND IMPLEMENTATION READINESS GATE
+Date: 2026-12-07
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine baseline: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Document type: REVIEW CHECKPOINT / READ-ONLY
+Decision: DESIGN DIRECTION CONDITIONALLY CONSISTENT; IMPLEMENTATION GATE BLOCKED
+
+1. PURPOSE
+Review Stage 9.23's candidate identity and lock-boundary proposal against the findings recorded in Stages 9.14–9.22. Record CI evidence and identify the remaining decisions and proof obligations before any implementation authorization.
+This checkpoint is not a source patch and does not declare the global Engine lock graph complete.
+
+2. SAFETY AND GOVERNANCE
+- Do not modify original upstream ALEX5402/NewBlackbox.
+- Any future Engine change may target only vaultveyra/NewBlackbox and a dedicated non-main branch after explicit authorization.
+- VeyraVault PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Do not modify main directly.
+- Do not inspect, migrate, reassign, split, re-key, delete, dual-write or claim ownership for legacy accounts.conf buckets, accounts, passwords, userData, tokens, cookies, sessions or Clone data.
+- Never use whole-user delete to retire one Clone. Exact Clone identity remains (packageName, virtualUserId).
+- No application/Engine/AIDL/test/workflow source code was changed by this checkpoint. No private runtime data was accessed or changed.
+
+3. REVIEW OF STAGE 9.23 DESIGN DIRECTION
+The proposal's core direction is consistent with the observed defects:
+- Composite scoped identities are required; processName/jobId alone is insufficient for central JobManager records.
+- Generation-bound immutable callback identity and exact object/generation compare-and-remove address stale Binder-death and delayed Handler callback risks.
+- One explicit owner for each mutable map/list is required; all readers, writers, iterators and asynchronous callbacks must use that owner.
+- Registry locks must be short-lived and must not span Binder, ProviderCall, ActivityManager, Context, NotificationManager, filesystem, process start/kill or application callbacks.
+- Package/User cleanup needs serialized lifecycle commands and versioned state transitions, not nested mPackages/mInstallLock/mUsers monitors.
+- Broadcast completion needs one exact-once terminal transition and exact timeout retirement.
+- Job cancellation must actually retire only the exact scoped Job execution; cancellation cannot be a no-op.
+These are accepted as review requirements for the next design revision, not approved implementation details.
+
+4. DESIGN GAPS — STILL OPEN
+The proposal is not ready for production implementation until the following are resolved:
+A. ProcessRegistry atomicity: specify every existing process index, nested map and PID list; enumerate every reader/writer and prove one lock/owner covers all paths. Include startup failure, attach, Binder death, kill, PID reuse and replacement.
+B. Package/User coordinator: define durable operation states, crash recovery, idempotency, ordering, cancellation, retry and rollback for install/update/uninstall/delete-user. Prove no callback or filesystem cleanup runs under map/install locks.
+C. AccountManager boundary: define authenticated immutable caller scope at every Binder service entry. The current AIDL-supplied userId and package-only ProcessRecord lookup are not proof of caller ownership. Do not access or migrate actual account data. Specify isolated synthetic Binder tests and a compatibility-safe API plan.
+D. Service/Job confinement: prove callback thread/Looper assumptions for AppServiceDispatcher and AppJobServiceDispatcher, or specify an explicit serial owner. Include exact bind-token, Job execution generation, cancellation and reschedule semantics.
+E. Broadcast terminal state: define the single state owner, timeout identity, process-death path, finish exception handling and registry-removal postconditions.
+F. Activity/Task and Notification registries: enumerate every mutation and callback path, including nested collections and platform calls, and define ownership plus failure/retry behavior.
+G. API/compatibility: list exact AIDL transaction changes, old-client behavior, Android API compatibility, and staged rollout/rollback. No AIDL change is authorized yet.
+H. Test harness: specify deterministic fake Binder/DeathRecipient, Handler/Looper, Context, ActivityManager, Process, filesystem and NotificationManager endpoints. Every storage dependency must be injected to a fresh synthetic root; tests must fail if they resolve actual accounts.conf or app-private Clone/session stores.
+
+5. IMPLEMENTATION GATE MATRIX
+- Complete whole-tree call-site and lock graph: BLOCKED / NOT PROVEN COMPLETE.
+- ProcessRegistry single-owner protocol: DESIGN INCOMPLETE.
+- Package/User lifecycle transaction and recovery model: DESIGN INCOMPLETE.
+- AccountScope authentication and service-entry coverage: NOT IMPLEMENTED.
+- Job identity and real cancellation: NOT IMPLEMENTED.
+- Service registry and callback ownership: NOT VERIFIED.
+- Pending broadcast exact-once lifecycle: NOT IMPLEMENTED.
+- Activity/Task and Notification map ownership: NOT VERIFIED.
+- Synthetic isolated-root concurrency tests: NOT RUN.
+- Cross-Clone AccountManager/session runtime isolation: NOT VERIFIED.
+- Production Engine/AIDL implementation authorization: NOT GRANTED.
+
+6. REQUIRED NEXT CHECKPOINT
+Stage 9.25 must be a read-only implementation-specification preflight:
+1. Build a source-file/call-site inventory mapped to each open item A–H.
+2. Identify missing source files and call paths rather than inferring completeness from earlier reports.
+3. Produce a concrete per-component state-transition table, ownership table and outbound-call boundary table.
+4. Define synthetic-only tests and acceptance criteria before any production edits.
+5. Keep each future implementation slice independently reversible and CI-verifiable.
+If the inventory cannot prove complete coverage, retain BLOCKED and extend the audit. Do not start implementation merely to make progress.
+
+7. CI EVIDENCE AND LIMITS
+Stage 9.23 commit: 92c5b348cf3448e7eef379bbf947f7078ecf6580.
+Workflow run 47930424911: COMPLETED / SUCCESS.
+Verified successful steps include:
+- Room Android instrumentation
+- Android API 21 compatibility smoke
+- Android API 27 compatibility instrumentation
+- Source audit contract and full source audit
+- Release dependency provenance
+- Unsigned Release APK compilation, packaging/audit and artifact upload
+- Existing profile, Clone lifecycle, cleanup, UI, account-scope contract tests in the workflow
+Artifacts:
+- VeyraVault-unsigned-build ID 16109937639, 5,130,478 bytes, not expired.
+- android-instrumentation-reports ID 16107804521, not expired.
+Signing job: SKIPPED. No signed APK is claimed.
+This CI result validates the Stage 9.23 commit and its configured tests/build only. It does not prove complete Engine lock safety, real cross-Clone account/session isolation, physical-device behavior or that the proposed architecture is implemented.
+
+Stage 9.22 finalization workflow run 47930247129: COMPLETED / CANCELLED. The Room instrumentation and later validation/build steps were skipped/cancelled; it is not a green run and provides no APK validation.
+
+8. PR / BRANCH STATE AT REVIEW
+PR #4: OPEN, DRAFT=true, MERGED=false, base=main.
+Feature branch head at review: 92c5b348cf3448e7eef379bbf947f7078ecf6580.
+No direct main-branch change. No merge or PR-state transition performed.
+
+9. FINAL REVIEW DECISION
+Stage 9.23's direction is retained as a candidate architecture, but it is NOT approved for implementation. Stage 9.24 closes only the review checkpoint and records current evidence. The engineering gate remains BLOCKED until Stage 9.25 proves inventory completeness and supplies the concrete implementation/test specification. No source changes, migration, account/session access, APK signing or deployment are authorized.
+
+END OF STAGE 9.24
