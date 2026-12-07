@@ -1,0 +1,85 @@
+VEY RAVAULT STAGE 9.18 — TASK/ACTIVITY RECORD AND BROADCAST CALLBACK LOCK AUDIT
+Date: 2026-12-07
+Repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine repository: vaultveyra/NewBlackbox
+Pinned Engine commit: 89b59836c66f173756a4ae258cf379a957649820
+Audit mode: READ-ONLY SOURCE RECONCILIATION
+Status: PARTIAL SOURCE AUDIT COMPLETE; GLOBAL LOCK/CALLBACK GATE REMAINS BLOCKED
+
+1. PURPOSE AND SAFETY BOUNDARY
+This checkpoint extends Stage 9.17 by examining TaskRecord, ActivityRecord, ActivityStack and BroadcastManager in the exact pinned Engine revision. It records source-visible synchronization and external-call boundaries. It does not claim that a deadlock has been reproduced or that the Engine-wide lock graph is complete.
+No Engine source, application source, AIDL, tests, workflow, APK, account records, passwords, userData, tokens, sessions, CloneStore records, Clone IDs or runtime data were changed or accessed. No migration, cleanup, signing, release, upload or deployment was performed. The original upstream repository was not written.
+
+2. EXACT SOURCE IDENTITY
+All inspected files are from vaultveyra/NewBlackbox commit 89b59836c66f173756a4ae258cf379a957649820:
+- ActivityRecord.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityRecord.java
+  blob: 9d98440b6cc1c06876cb2d9e8df66440c95be62e
+- TaskRecord.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/TaskRecord.java
+  blob: 1b8730ff363b158a479276a75dca5db616e37e0e
+- ActivityStack.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java
+  blob: 7d3165505e501171b50557068072ebeffc495419
+- BroadcastManager.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BroadcastManager.java
+  blob: 11abe545c84c4b9aa77864cc872260bcc4b019c0
+
+3. TASK / ACTIVITY RECORD FINDINGS
+- TaskRecord.activities is a mutable LinkedList. addTopActivity, removeActivity, needNewTask and getTopActivityRecord do not synchronize internally.
+- ActivityRecord exposes mutable task, token, info, component, intent, userId, finished and processRecord fields; there is no intrinsic synchronization, immutable owner snapshot or process-incarnation field in this record.
+- ActivityStack uses mTasks, mLaunchingActivities and individual taskRecord.activities monitors. Some paths synchronize mTasks; selected CLEAR_TOP / SINGLE_TASK paths synchronize a task's activities list; other traversals of mTasks and activities are not locally synchronized.
+- The BActivityManagerService per-user wrapper's mStack monitor provides an outer serialization layer for many entry points, but it does not itself document a single lock contract for all TaskRecord/ActivityRecord readers, Handler callbacks, and asynchronous Activity callbacks.
+- ActivityStack's launch-timeout Handler removes records from mLaunchingActivities without synchronizing that set. Other inspected accesses to mLaunchingActivities do synchronize it. This is a concrete inconsistent collection-access contract; it is not, by itself, proof of a deadlock.
+- ActivityStack.startActivityProcess calls BProcessManagerService.startProcessLocked. When invoked from the mStack-wrapped startActivity path, the outer per-user mStack monitor remains held across ProcessManager startup.
+- startActivityInNewTaskLocked subsequently calls host Context.startActivity. startActivityInSourceTask calls realStartActivityLocked, which invokes the host ActivityManager Binder interface. These are external/platform operations reachable while the outer mStack monitor is held.
+- deliverNewIntentLocked and finishAllActivity issue Binder calls through ProcessRecord.bActivityThread. Their effective lock context varies by caller; this audit does not claim every such call is protected by the same monitor.
+- Activity callbacks onActivityCreated/onActivityResumed/onActivityDestroyed/onFinishActivity mutate task/activity structures under mTasks, but the complete relationship with the outer mStack monitor, timeout Handler, and all asynchronous callbacks is not yet proven across every call site.
+
+4. BROADCAST MANAGER FINDINGS
+- mReceivers and mReceiversData are separate HashMaps with separate monitors; this source does not establish a unified ordering contract between them and ActivityStack, ProcessManager, PackageManager, or service monitors.
+- registerPackage holds mReceivers while it calls Context.registerReceiver and mutates receiver lists.
+- onPackageUninstalled holds mReceivers while calling Context.unregisterReceiver for each receiver.
+- onPackageInstalled holds mReceivers while consulting BPackageManagerService.getBPackageSetting and may call registerPackage reentrantly. This creates a candidate BroadcastManager.mReceivers -> PackageManager call edge; the reciprocal PackageManager callback/monitor path was not exhaustively audited here.
+- sendBroadcast holds mReceiversData while inserting the pending result and scheduling a Handler message.
+- finishBroadcast holds mReceiversData while removing a timeout message using the current map value.
+- The timeout Handler calls data.build().finish() without acquiring mReceiversData and does not remove the corresponding map entry in the inspected handler branch. The resulting timeout-vs-finish state lifecycle and stale-entry behavior need a separate contract/test; no race outcome is asserted without runtime evidence.
+- PackageMonitor callbacks and Handler execution create asynchronous entry paths not covered solely by the BActivityManagerService per-user mStack monitor.
+
+5. CANDIDATE EDGES / RISKS (NOT PROVEN DEADLOCK CYCLES)
+- per-user mStack -> ProcessManager.startProcessLocked -> ProcessManager internal locks and host/Binder initialization
+- per-user mStack -> host Context.startActivity / ActivityManager Binder startActivity
+- per-user mStack -> ProcessRecord.bActivityThread Binder callbacks (caller-dependent)
+- per-user mStack -> mTasks -> taskRecord.activities (nested collection ownership varies)
+- mLaunchingActivities accessed by synchronized entry paths and an unsynchronized timeout Handler removal
+- BroadcastManager.mReceivers -> host Context register/unregister receiver calls
+- BroadcastManager.mReceivers -> BPackageManagerService lookup on package-installed callback
+- BroadcastManager.mReceiversData -> Handler scheduling/removal, with timeout Handler completion outside that monitor
+These are source-visible boundaries requiring complete call-site and runtime validation. They must not be described as a demonstrated deadlock.
+
+6. DESIGN REQUIREMENTS BEFORE ANY PATCH
+- Define one explicit ownership/lock contract for mTasks, TaskRecord.activities, mLaunchingActivities, and ActivityRecord lifecycle mutation; migrate all readers/writers consistently.
+- Do not let the launch-timeout Handler mutate mLaunchingActivities outside its documented synchronization protocol.
+- Use snapshot/commit phases where safe to avoid holding ActivityStack monitors across ProcessManager startup, host ActivityManager calls, Context.startActivity, or outbound Binder callbacks; preserve Android task semantics and validate every caller before changing behavior.
+- Define BroadcastManager receiver registration/unregistration and PackageManager callback lock order; do not call host/framework or PackageManager methods while holding collection monitors unless a reviewed contract proves it safe.
+- Define one lifecycle state machine for PendingResultData timeout, finish, cancellation, and map removal; ensure stale Handler messages cannot finish a superseded result.
+- Complete reciprocal PackageManager, ProcessManager, ActiveServices, BroadcastManager and Binder callback graph before declaring lock ordering closed.
+- Do not add a local synchronized block as a quick fix. Do not weaken existing Stage 8.52/8.53 assertions.
+
+7. GATE STATUS
+- Stage 9.18 Task/Activity/Broadcast source checkpoint: PARTIAL AUDIT COMPLETE.
+- Engine-wide monitor and callback graph: NOT COMPLETE.
+- Demonstrated deadlock reproduction/stress test: NOT RUN.
+- Coherent global PID/index lock contract: NOT APPROVED.
+- ProcessManager immutable caller snapshot and process-generation API: NOT IMPLEMENTED.
+- AccountScope enforcement across AccountManager entry points: NOT IMPLEMENTED.
+- Synthetic isolated-root Binder/Session/token tests: NOT RUN.
+- Actual cross-Clone account/session runtime isolation: NOT VERIFIED.
+- AccountManager runtime patch: NOT AUTHORIZED.
+- No production source changes are authorized by this audit.
+
+8. CI AND PR STATE AT CHECKPOINT
+Workflow run 47925281353 on commit 110baa1eb9d6184afc67e2b484e6e6fb96a2d5bc was still in_progress when inspected. Steps 1–125 were completed successfully; Room Android instrumentation step 126 was in_progress; upload reports, API 21, API 27, source audit, unsigned APK build/audit and upload steps 127–135 were pending. Therefore no overall CI success or APK completion is claimed.
+PR #4 was rechecked: state=open, draft=true, merged=false, base=main, head=110baa1eb9d6184afc67e2b484e6e6fb96a2d5bc. Keep it open, Draft and unmerged. Do not modify main.
+
+9. NEXT READ-ONLY CHECKPOINT
+Continue by reconciling all ActivityStack callback call sites and PackageManager PackageMonitor callback lock ownership against the ProcessManager/ActiveServices lock graph, then verify every asynchronous Handler/Binder callback edge. Do not begin AccountManager or Engine implementation until the complete graph, lock contract, and isolated synthetic test plan are reviewed and explicitly authorized.
+
+END OF STAGE 9.18 CHECKPOINT
