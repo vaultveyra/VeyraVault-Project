@@ -154,3 +154,9 @@ No Engine/application source, AIDL, test, workflow or APK was changed by this re
 Stage 9.23 should decide whether the source inventory is complete enough for a design review and prepare an explicit scoped identity + lock contract proposal. The proposal must include exact data models, all acquisition/release points, lock-free outbound-call boundaries, compare-and-remove lifecycle semantics and synthetic test cases. Do not begin production source changes or AccountManager patching until that proposal is separately authorized and tests pass.
 
 END OF STAGE 9.22
+
+
+12. POST-CHECKPOINT CI FOLLOW-UP
+After the initial status snapshot in Section 10, Stage 9.21 workflow run 47929711578 reached terminal state completed/cancelled. Steps 120–125 passed, including AccountManager direct API, Binder identity, AIDL scope matrix, Space identity and KVM readiness. Room Android instrumentation step 126 was cancelled. Report upload step 127 succeeded. Steps 128–135 (API 21, API 27, source audit contract, full source audit, Release dependency provenance, unsigned APK compile, APK audit and upload) were skipped. This run did not produce a validated APK and is not a green run.
+The Stage 9.22 documentation commit a4e33c9868a57ebad2deb61132a11892e3334ce9 triggered workflow run 47930177160. At the latest poll it was queued; no CI conclusion or artifact is claimed for Stage 9.22.
+Stage 9.20 run 47927282214 remains the latest fully successful run for that earlier commit only. Its green result must not be extended to later source-audit commits.
