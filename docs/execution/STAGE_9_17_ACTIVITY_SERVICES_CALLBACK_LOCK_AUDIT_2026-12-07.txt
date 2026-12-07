@@ -1,0 +1,150 @@
+VEYRAVAULT — STAGE 9.17
+ACTIVITY MANAGER / ACTIVE SERVICES / ACTIVITY STACK CALLBACK LOCK AUDIT
+Date: 2026-12-07
+Status: READ-ONLY SOURCE AUDIT; GLOBAL LOCK GRAPH STILL OPEN; NO RUNTIME PATCH AUTHORIZED
+
+BASELINE AND GOVERNANCE
+- Repository: vaultveyra/VeyraVault-Project
+- Branch: feat/veyra-vault-product-foundation
+- Parent HEAD: f799facafe3eb082a52f6d33bf32d28ff9594bb4
+- PR #4 must remain OPEN + DRAFT + UNMERGED; base main.
+- Pinned Engine: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+- Only source-read target is the project-controlled fork at the exact pinned commit.
+- Original upstream ALEX5402/NewBlackbox, main, user data, account records, credentials, sessions, tokens, CloneStore and runtime state are outside scope.
+- This stage adds documentation only. No runtime, AIDL, test, workflow, signing or deployment changes.
+
+1. PURPOSE
+
+Stage 9.15 identified unresolved Activity/ActiveServices callback paths while monitors are held. This stage re-reads the exact pinned BActivityManagerService, ActiveServices, ActivityStack, BroadcastManager and UserSpace sources to inventory their monitor owners and cross-calls into ProcessManager.
+
+The purpose is to expand the global lock graph, not to prove deadlock reproduction or claim the graph is complete. Any observed nested edge is a source-derived possibility, not proof that a deadlock has occurred.
+
+2. EXACT SOURCE PROVENANCE
+
+Pinned source commit: 89b59836c66f173756a4ae258cf379a957649820
+
+- BActivityManagerService.java
+  Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BActivityManagerService.java
+  Blob: 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+- ActiveServices.java
+  Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActiveServices.java
+  Blob: 0b4faf6424925d43bd7cece33ba5b8022f0fd0d0
+- ActivityStack.java
+  Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java
+  Blob: 7d3165505e501171b50557068072ebeffc495419
+- BroadcastManager.java
+  Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BroadcastManager.java
+  Blob: 11abe545c84c4b9aa77864cc872260bcc4b019c0
+- UserSpace.java
+  Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/UserSpace.java
+  Blob: 1fee9cc68c744ccc4287ea18eabe213a4d80e9ca
+- BProcessManagerService.java
+  Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+  Blob: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- ProcessRecord.java
+  Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java
+  Blob: 4b5bbd271a3977525ac89e894cf9201e3e095300
+
+3. ACTIVITY MANAGER MONITOR INVENTORY
+
+BActivityManagerService owns per-user UserSpace objects in mUserSpace:
+- getOrCreateSpaceLocked() synchronizes mUserSpace only to find/create the UserSpace, then returns after releasing that monitor.
+- UserSpace contains distinct mActiveServices and mStack objects.
+- Therefore getOrCreateSpaceLocked itself does not retain mUserSpace while caller acquires mActiveServices or mStack in the inspected source.
+
+Per-user monitor usage:
+- mActiveServices wraps startService, peekService, onStartCommand, onServiceUnbind, onServiceDestroy, stopService, bindService, unbindService and stopServiceToken.
+- mStack wraps activity-created/resumed/destroyed/finish callbacks, startActivity, startActivityAms and startActivities.
+- mIntentSenderRecords wraps intent-sender record lookup/mutation methods.
+- mStack and mActiveServices are different monitor objects for each UserSpace; do not assume one global Activity lock.
+
+4. ACTIVE SERVICES — CROSS-LOCK AND OUTBOUND CALLS
+
+Observed:
+- BActivityManagerService.peekService holds userSpace.mActiveServices and calls ActiveServices.peekService.
+- ActiveServices.peekService calls PackageManager resolution, then ProcessManager.findProcessRecord (mProcessMap monitor), then calls processRecord.bActivityThread.peekService() while the caller still retains mActiveServices.
+- Candidate edge: per-user mActiveServices -> mProcessMap; Binder IPC occurs before the outer mActiveServices monitor is released.
+- ActiveServices.startService is called while mActiveServices is held. It resolves the service and calls ProcessManager.startProcessLocked, which acquires mProcessLock and performs ActivityManager/ProviderCall/Binder/process initialization operations while that ProcessManager monitor is held.
+- Candidate edge: mActiveServices -> mProcessLock, followed by external process/provider initialization inside ProcessManager.
+- ActiveServices.stopService synchronizes mRunningServiceRecords. While that monitor is held, it resolves service state, calls ProcessManager.startProcessLocked and performs processRecord.bActivityThread.stopService() Binder IPC.
+- BActivityManagerService invokes stopService while mActiveServices is also held.
+- Candidate nested chain: mActiveServices -> mRunningServiceRecords -> mProcessLock; then ProcessManager external work and later Binder IPC while the service-record monitor remains held.
+- ActiveServices.bindService starts/looks up a process before entering mRunningServiceRecords, then mutates mRunningServiceRecords/mRunningTokens/mConnectedServices. The outer BActivityManagerService mActiveServices monitor is still held by its wrapper.
+- bindService installs a binder death recipient while mRunningServiceRecords is held. The death callback removes from mConnectedServices without synchronizing mRunningServiceRecords or another explicit monitor. This is a separate collection-race finding; it is not evidence of a lock cycle by itself.
+- ActiveServices.getRunningServiceInfo iterates mRunningServiceRecords without synchronizing that map in the inspected method. Its concurrent access contract is unresolved and must be reconciled with callers/outer locks.
+- ActiveServices also has mRunningTokens and mConnectedServices maps. Their complete reader/writer ownership and callback synchronization have not been proven globally.
+
+5. ACTIVITY STACK — CROSS-LOCK AND OUTBOUND CALLS
+
+Observed:
+- BActivityManagerService holds userSpace.mStack while calling ActivityStack entry methods.
+- ActivityStack.startActivityLocked synchronizes mTasks for task synchronization, then performs package resolution and activity/task decisions.
+- Within activity launch paths, ActivityStack may synchronize taskRecord.activities or mLaunchingActivities.
+- startActivityInNewTaskLocked / startActivityInSourceTask call startActivityProcess.
+- startActivityProcess invokes ProcessManager.startProcessLocked while the caller may still hold the BActivityManagerService mStack monitor; the ProcessManager path enters mProcessLock and includes ActivityManager process enumeration, ProviderCall/Binder initialization and process startup.
+- Candidate edge: per-user mStack -> ActivityStack task/launching monitors and, on launch paths, mStack -> mProcessLock; ProcessManager external calls may occur while both outer Activity monitor and mProcessLock are held.
+- ActivityStack.startActivityInNewTaskLocked later calls host Context.startActivity. Source-task launch calls BRIActivityManager.startActivity through Binder/platform activity-manager integration. These external boundaries must not be executed under a future short-held ProcessState lock.
+- deliverNewIntentLocked calls processRecord.bActivityThread.handleNewIntent() Binder IPC. Its caller/monitor context varies and needs a complete call-site audit.
+- ActivityStack contains additional mTasks and mLaunchingActivities synchronized sections in activity lifecycle/task cleanup methods. Those sections were inventoried, but every possible callback re-entry and all nested task/activity-record monitors remain unresolved.
+- Activity callbacks in BActivityManagerService resolve PID to ProcessRecord before entering mStack in the inspected onActivityCreated/onActivityResumed/onActivityDestroyed/onFinishActivity methods. This ordering avoids a direct mStack -> PID-list edge in those four entry methods, but does not prove all ActivityStack paths are free of reverse edges.
+
+6. BROADCAST MANAGER
+
+BroadcastManager has distinct monitors:
+- BroadcastManager.class for singleton/start setup.
+- mReceivers for receiver registrations/lookups.
+- mReceiversData for pending result data.
+The inspected source has synchronized sections on these collections. Its complete interaction with ProcessManager, Binder callbacks, ActivityStack and service monitors has not been exhaustively enumerated in this stage. No claim of global ordering or race freedom is made.
+
+7. EXPANDED OBSERVED EDGE SET
+
+Notation A -> B means B may be acquired or entered while A remains held.
+
+- per-user mActiveServices -> mProcessLock: startService -> ProcessManager.startProcessLocked.
+- per-user mActiveServices -> mProcessMap: peekService -> findProcessRecord.
+- per-user mActiveServices -> mRunningServiceRecords: stopService/bindService paths.
+- mRunningServiceRecords -> mProcessLock: ActiveServices.stopService -> startProcessLocked.
+- mRunningServiceRecords -> Binder IPC: stopService -> processRecord.bActivityThread.stopService.
+- per-user mActiveServices -> mRunningServiceRecords -> mProcessLock: stopService wrapper chain.
+- per-user mStack -> mTasks: ActivityStack task methods.
+- per-user mStack -> mLaunchingActivities: singleTop/activity launch checks.
+- per-user mStack -> taskRecord.activities: clearTop/singleTask activity cleanup.
+- per-user mStack -> mProcessLock: ActivityStack launch -> startActivityProcess -> startProcessLocked.
+- per-user mStack / ActivityStack task monitors -> host ActivityManager/Binder integration: activity start paths.
+- BroadcastManager.class -> initialization paths: singleton setup only; further nested edges unresolved.
+
+These are candidate source edges. They do not prove a reverse path or a deadlock. In particular, Stage 9.15's ProcessManager, PackageManager and UserManager cycles remain separate and unresolved.
+
+8. DESIGN CONSEQUENCES — NO PATCH AUTHORIZED
+
+A future ProcessState/PID/index lock must:
+- protect only in-memory identity/index state for a bounded critical section;
+- never be held across Binder/ProviderCall, ActivityManager calls, process start/kill, filesystem work, notification cleanup, host startActivity, service callbacks, or user/package manager calls;
+- publish a ProcessRecord only through explicit lifecycle states (e.g. STARTING -> READY -> STOPPING -> DEAD) with a process-incarnation/generation token;
+- use object identity plus generation checks before late death callbacks remove map/list entries;
+- use one documented lock order for all ProcessRecord indexes, with every reader and writer migrated together;
+- return immutable identity snapshots rather than mutable ProcessRecord references to authorization code;
+- prevent ActiveServices/ActivityStack monitors from enclosing long ProcessManager startup or outbound Binder work, using snapshot/commit phases where semantics permit;
+- reconcile mRunningServiceRecords, mRunningTokens and mConnectedServices under an explicit ownership/synchronization contract;
+- audit BroadcastManager and all TaskRecord/ActivityRecord callback monitors before declaring the global graph closed.
+
+Do not solve individual findings by adding a synchronized block locally. A local lock can create a reverse edge or widen a critical section. Stage 8.52/8.53 assertions must be replaced with a complete lock-contract test suite, not weakened.
+
+9. GATE STATUS
+
+- Stage 9.15 ProcessManager/PackageManager/UserManager lock graph: findings remain open.
+- Stage 9.17 Activity/ActiveServices/ActivityStack monitor inventory: READ-ONLY INVENTORY RECORDED.
+- Full Engine monitor/callback graph: NOT COMPLETE.
+- Runtime deadlock reproduction/stress test: NOT RUN.
+- Coherent PID/index lock contract: NOT APPROVED.
+- ProcessManager caller-identity snapshot/generation API: NOT IMPLEMENTED.
+- AccountScope enforcement: NOT IMPLEMENTED.
+- AccountManager runtime patch: NOT AUTHORIZED.
+- Synthetic isolated-root Binder/Session/token tests: NOT RUN.
+- Actual cross-Clone runtime isolation: NOT VERIFIED.
+
+10. EXPLICIT NON-ACTIONS
+
+No Engine code, application code, AIDL, tests, workflow, APK, account record, password, userData, token, session, CloneStore record, Space ID, Clone ID, or runtime data was modified or accessed. No source was changed in the pinned Engine fork or original upstream. No signing, release, upload, deployment or merge was performed.
+
+PR #4 remains OPEN + DRAFT + UNMERGED; base main remains unchanged.
