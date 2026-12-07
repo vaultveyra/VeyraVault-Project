@@ -1,0 +1,166 @@
+VEY RAVAULT STAGE 9.20 — CONSOLIDATED ENGINE LOCK / CALLBACK MATRIX
+Date: 2026-12-07
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine repository: vaultveyra/NewBlackbox
+Pinned Engine revision: 89b59836c66f173756a4ae258cf379a957649820
+Audit type: READ-ONLY CONSOLIDATION OF STAGES 9.14–9.19
+Overall result: GLOBAL LOCK GRAPH NOT CLOSED; IMPLEMENTATION GATE BLOCKED
+
+1. PURPOSE
+This checkpoint consolidates the exact-source findings from Stages 9.14–9.19 into one lock-domain / callback matrix. It distinguishes (a) source-visible nested lock acquisitions, (b) mismatched collection ownership, (c) outbound calls or asynchronous callbacks while monitors remain held, and (d) unresolved paths. This matrix is an inventory checkpoint, not a proof that every Engine monitor was found and not a proposed final lock order.
+
+2. SOURCE BASELINE
+All Engine-source claims are scoped to pinned revision:
+89b59836c66f173756a4ae258cf379a957649820
+Key reviewed sources:
+- BProcessManagerService.java — b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- BPackageManagerService.java — d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12
+- Settings.java — 33edc2810d6d781f43a00112223f74c8772c1cf9
+- BUserManagerService.java — source inspected in Stage 9.15
+- BActivityManagerService.java — 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+- ActiveServices.java — 0b4faf6424925d43bd7cece33ba5b8022f0fd0d0
+- ActivityStack.java — 7d3165505e501171b50557068072ebeffc495419
+- ActivityRecord.java — 9d98440b6cc1c06876cb2d9e8df66440c95be62e
+- TaskRecord.java — 1b8730ff363b158a479276a75dca5db616e37e0e
+- BroadcastManager.java — 11abe545c84c4b9aa77864cc872260bcc4b019c0
+- PackageMonitor.java — 1cb84af95b8c36dccd5e6eceb6f9026e9e72fb34
+- AccountManager AIDL/service details: Stage 9.16 exact-source report; runtime scope enforcement remains absent.
+No source change is included in this stage.
+
+3. CONSOLIDATED LOCK-DOMAIN MATRIX
+Notation: A -> B means code may acquire/enter B while A remains held. A "collection contract mismatch" means readers and writers use different monitors or some access is unguarded. An external edge is a call into framework, Binder, filesystem, process lifecycle or callback code while a monitor remains held.
+
+A. User Manager
+Domains: mUserLock, mUsers.
+Observed:
+- getUserInfo uses mUserLock.
+- exists uses mUsers.
+- createUser takes mUserLock and then calls exists(), acquiring mUsers.
+- deleteUser holds mUserLock then mUsers and calls PackageManager.deleteUser while both remain held.
+Edges: mUserLock -> mUsers; mUsers -> PackageManager/mPackages.
+Status: lock nesting identified; full reverse callback graph and runtime inversion test remain open.
+
+B. Package Manager
+Domains: mInstallLock, mPackages.
+Observed:
+- install/uninstall paths take mInstallLock -> mPackages.
+- deleteUser takes mPackages and then calls uninstallPackageAsUser, which attempts mInstallLock before re-entering mPackages.
+- uninstallPackageAsUser calls UserManager.exists through isInstalled while mPackages is held.
+- package scan/update runs while mPackages is held; scan recovery can kill processes and dispatch PackageMonitor.
+- explicit uninstall dispatches PackageMonitor callbacks synchronously while mInstallLock and mPackages remain held.
+Edges: mInstallLock -> mPackages; mPackages -> mInstallLock; mPackages -> mUsers; mPackages -> mProcessLock; mPackages -> mPidsSelfLocked; mPackages -> PackageMonitor callback.
+Status: two static deadlock candidate cycles are identified (see Section 4); no runtime reproduction.
+
+C. Process Manager
+Domains: mProcessLock, mProcessMap, mPidsSelfLocked.
+Observed:
+- startProcessLocked owns mProcessLock; writes PID list under mProcessLock without mPidsSelfLocked; nested process-map bucket mutation is under mProcessLock while top-level map insertion later separately uses mProcessMap.
+- findProcessRecord/getPackageProcessAsUser readers use mProcessMap.
+- findProcessByPid reader uses mPidsSelfLocked.
+- onProcessDie/killPackageAsUser mutate index structures while holding mProcessLock but not consistently their dedicated collection monitors.
+- killAllByPackageName takes mProcessLock -> mPidsSelfLocked but mutates mProcessMap without mProcessMap.
+- start/restart/kill paths may call ActivityManager, ProviderCall/Binder initialization, process kill, proc filesystem and notification cleanup while mProcessLock remains held.
+Edges: mProcessLock -> mPidsSelfLocked; mProcessLock -> mProcessMap on selected paths; mProcessLock -> external/platform/callback work.
+Collection contract: INVALID / INCONSISTENT.
+Status: no approved unified ProcessState/PID/index lock contract; identity publication and generation-token safety not implemented.
+
+D. Activity Manager — per-user services
+Domains: UserSpace.mActiveServices, ActiveServices.mRunningServiceRecords, mRunningTokens, mConnectedServices.
+Observed:
+- BActivityManagerService obtains UserSpace under mUserSpace then releases mUserSpace before taking mActiveServices.
+- stopService is wrapped by mActiveServices and takes mRunningServiceRecords, then can call startProcessLocked and outbound stopService Binder while both service monitors remain held.
+- peekService runs under mActiveServices, calls ProcessManager.findProcessRecord (mProcessMap) and then performs Binder peekService.
+- bindService mutates multiple maps; binder death callback touches mConnectedServices without the same explicit mRunningServiceRecords ownership protocol.
+- getRunningServiceInfo iterates mRunningServiceRecords without synchronizing that map inside the method.
+Edges: mActiveServices -> mRunningServiceRecords -> mProcessLock; mActiveServices -> mProcessMap; mRunningServiceRecords -> Binder / ProcessManager.
+Collection contract: mRunningServiceRecords/mRunningTokens/mConnectedServices ownership remains unresolved.
+Status: outbound callback boundaries and concurrent collection safety not verified.
+
+E. Activity Manager — per-user activity stack
+Domains: UserSpace.mStack, ActivityStack.mTasks, mLaunchingActivities, TaskRecord.activities.
+Observed:
+- BActivityManagerService wraps ActivityStack entry points with per-user mStack.
+- activity launch can call ProcessManager.startProcessLocked and then Context.startActivity / ActivityManager Binder integration while outer mStack remains held.
+- TaskRecord.activities is a mutable LinkedList with methods that do not synchronize internally; callers use different outer/inner monitors in selected code paths.
+- Handler timeout removes from mLaunchingActivities without the same explicit synchronization used by other access paths.
+- ActivityRecord fields are mutable and lack an immutable process-incarnation token.
+Edges: mStack -> mTasks / mLaunchingActivities / taskRecord.activities; mStack -> mProcessLock; mStack -> platform ActivityManager / Binder; caller-dependent ActivityRecord -> Binder callback.
+Collection contract: INCONSISTENT / NOT FULLY ENUMERATED.
+Status: full ActivityStack and asynchronous callback graph not closed.
+
+F. Broadcast Manager
+Domains: BroadcastManager.class, mReceivers, mReceiversData.
+Observed:
+- startSystem uses BroadcastManager.class singleton synchronization.
+- PackageMonitor callbacks synchronously enter mReceivers.
+- register/unregister receiver calls into Android Context happen while mReceivers is held; on explicit uninstall the outer mInstallLock and mPackages may also remain held.
+- onPackageInstalled calls getBPackageSetting while mReceivers is held; getter reads mPackages without synchronizing mPackages.
+- getBPackageSettings similarly snapshots the collection without mPackages lock.
+- mReceiversData protects pending-result insertion/removal, while timeout Handler completion runs outside that monitor and does not remove its data entry in the inspected branch.
+Edges: outer PackageManager locks -> mReceivers -> Android Context; mReceivers -> unguarded mPackages read; mReceiversData -> Handler scheduling/removal and Handler callback outside its monitor.
+Collection contract: callback re-entry and timeout/finish lifecycle unresolved.
+
+G. Account Manager / Sessions
+State buckets: mUserAccountsMap is keyed only by numeric userId; BUserAccounts is not package-owned; BAccount fields/token collections and authenticator Session callbacks do not capture the required immutable composite (packageName, virtualUserId) caller scope/process incarnation.
+Status: Stage 9.16 shows no server-authenticated composite AccountScope enforcement across all AIDL entries; full AccountManager lock/callback graph is not closed. No attempt is made here to infer a lock order not established by the inspected sources.
+
+4. SOURCE-LEVEL DEADLOCK CANDIDATES — NOT RUNTIME-REPRODUCED
+Cycle 1 — Package map / install lock:
+mPackages -> uninstallPackageAsUser -> mInstallLock, while another install/uninstall path can hold mInstallLock -> wait for mPackages.
+Source evidence: BPackageManagerService.deleteUser and uninstallPackageAsUser; Stage 9.15 lines 118–123.
+Cycle 2 — User map / package map:
+mUsers -> PackageManager.deleteUser -> mPackages, while uninstallPackageAsUser holds mPackages and calls isInstalled -> UserManager.exists -> mUsers.
+Source evidence: BUserManagerService.deleteUser/exists and BPackageManagerService.deleteUser/isInstalled; Stage 9.15 lines 125–129.
+These are static lock-order cycles from source. They have not been reproduced under controlled concurrent runtime execution. Do not describe them as observed production deadlocks.
+No additional deadlock cycle is declared in this consolidated matrix without a proven reverse path. Mismatched collection monitors and long outbound calls are separately listed as concurrency/blocking risks.
+
+5. EXTERNAL / ASYNCHRONOUS CALLBACK BOUNDARIES STILL OPEN
+- ProviderCall and Binder initialization during ProcessManager start.
+- ProcessRecord death/Binder death recipient timing and possible re-entry into onProcessDie.
+- ActivityManager process enumeration, host Context.startActivity and ActivityManager Binder startActivity.
+- service stop/peek Binder calls and connected-service death callbacks.
+- Activity lifecycle Binder callbacks and launch-timeout Handler.
+- PackageMonitor synchronous callbacks during install/uninstall/scan recovery.
+- Android Context registerReceiver/unregisterReceiver under mReceivers.
+- Broadcast timeout Handler vs PendingResultData.finish/cancel.
+- PackageManager/UserManager callbacks and filesystem/process/notification operations while lifecycle monitors remain held.
+Each path needs complete caller enumeration plus deterministic fake-endpoint tests. None is cleared by this document.
+
+6. DECISION GATE
+Current state:
+- Global lock/callback graph: NOT COMPLETE.
+- Package/User lock cycles: IDENTIFIED STATICALLY, NOT RUNTIME-REPRODUCED.
+- ProcessManager PID/map index synchronization: INVALID / NOT APPROVED.
+- ActiveServices collection/death-recipient contract: NOT VERIFIED.
+- ActivityStack Task/Activity/Handler synchronization: NOT VERIFIED.
+- BroadcastManager package callback and pending-result timeout contract: NOT VERIFIED.
+- AccountManager composite caller scope/session propagation: NOT IMPLEMENTED.
+- Synthetic isolated-root Binder/Handler/PackageMonitor concurrency tests: NOT RUN.
+- Cross-Clone runtime account/session isolation: NOT VERIFIED.
+- AccountManager or Engine implementation gate: BLOCKED / NOT AUTHORIZED.
+
+7. REQUIRED COMPLETION CRITERIA FOR GATE REVIEW
+A global graph can be considered review-ready only after all of the following are evidenced:
+1. Every monitor/lock in ProcessManager, PackageManager, UserManager, ActivityManager, ActiveServices, ActivityStack, BroadcastManager and AccountManager has owner, acquisition sites, release boundary, and call-out inventory.
+2. All readers and writers of each mutable map/list use one documented synchronization protocol, including nested buckets and async handlers/death recipients.
+3. Every outbound Binder/framework/filesystem/process/notification call is proven outside the future short-held identity/index lock, or covered by an explicitly reviewed exception with bounded/re-entry-safe behavior.
+4. Both existing Package/User cycles are removed by an architecture change and deterministic two-thread regression tests; merely adding local synchronized blocks is prohibited.
+5. ProcessRecord publication/removal is atomic across indexes and guarded by exact object identity plus monotonic process incarnation/generation.
+6. Synthetic tests use isolated injected storage and fake Binder, Context and callback endpoints. They cover re-entry, timeout/cancel, install/uninstall/scan races, process start/death/restart and stale callbacks.
+7. Stage 8.52/8.53 assertions are preserved and expanded; no source audit assertion is weakened.
+8. The complete CI run passes on the final feature head before any runtime correctness claim or release decision.
+
+8. PROJECT / DATA SAFETY
+No account records, passwords, userData, tokens, cookies, sessions, legacy numeric accounts.conf buckets, CloneStore records or Space/Clone IDs are inspected or changed by this checkpoint. No legacy migration, reassignment, dual-write, deletion, or whole-user deletion is authorized. No real accounts are used in synthetic tests.
+No Engine/application runtime source, AIDL, workflow, manifest, or APK was changed. No signing/release/deployment was performed. Original upstream remains untouched.
+
+9. CI / PR STATUS SNAPSHOT
+Stage 9.18 run 47925281353 ended cancelled: Room Android instrumentation step 126 cancelled; step 127 report upload succeeded; steps 128–135 (API 21, API 27, source audit, unsigned APK build/audit/upload) skipped.
+Stage 9.19 documentation commit: d271d187590c77dfef5dba4982966e0b3b982bac. At the time this matrix was prepared, workflow run 47927010268 was in_progress and all later validation steps (123–135) were still pending; no CI conclusion or APK result is claimed here.
+PR #4 remains open, Draft, unmerged, base main. Keep it that way. Do not modify main directly.
+
+10. NEXT ACTION
+The next valid engineering decision is not a runtime patch. It is to complete the remaining source call-site enumeration, build the deterministic synthetic concurrency harness under isolated storage, remove the two proven static lock-order cycles in a reviewed design only after explicit authorization, and obtain a green validation run. Until those prerequisites are met, keep the AccountManager/Engine implementation gate blocked.
+
+END OF STAGE 9.20
