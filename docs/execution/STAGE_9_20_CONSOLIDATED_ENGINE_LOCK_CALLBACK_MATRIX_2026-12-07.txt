@@ -164,3 +164,8 @@ PR #4 remains open, Draft, unmerged, base main. Keep it that way. Do not modify 
 The next valid engineering decision is not a runtime patch. It is to complete the remaining source call-site enumeration, build the deterministic synthetic concurrency harness under isolated storage, remove the two proven static lock-order cycles in a reviewed design only after explicit authorization, and obtain a green validation run. Until those prerequisites are met, keep the AccountManager/Engine implementation gate blocked.
 
 END OF STAGE 9.20
+
+
+11. POST-CHECKPOINT CI FOLLOW-UP
+After Section 9 was written, workflow run 47927010268 for the Stage 9.19 documentation commit reached terminal state completed/cancelled. The Android instrumentation report upload step 127 succeeded, but KVM setup step 125, Room instrumentation step 126, API 21 step 128, API 27 step 129, source audit steps 130–131, Release dependency provenance step 132, unsigned APK compile step 133, APK audit step 134 and artifact upload step 135 were skipped. No APK artifact or green CI validation is claimed for Stage 9.19.
+The Stage 9.20 documentation commit aee3d61f2d868b5f6091e611b5d544490a780b4d triggered workflow run 47927192746. On the first post-commit poll it was pending; its terminal result is not yet known. This matrix therefore remains documentation-verified, not CI-verified.
