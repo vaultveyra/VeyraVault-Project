@@ -83,3 +83,7 @@ PR #4 was rechecked: state=open, draft=true, merged=false, base=main, head=110ba
 Continue by reconciling all ActivityStack callback call sites and PackageManager PackageMonitor callback lock ownership against the ProcessManager/ActiveServices lock graph, then verify every asynchronous Handler/Binder callback edge. Do not begin AccountManager or Engine implementation until the complete graph, lock contract, and isolated synthetic test plan are reviewed and explicitly authorized.
 
 END OF STAGE 9.18 CHECKPOINT
+
+
+10. POST-CHECKPOINT CI RESULT (FOLLOW-UP READ)
+A subsequent read of workflow run 47925281353 showed the job completed with conclusion=cancelled. Room Android instrumentation step 126 was cancelled. Upload Android instrumentation reports (step 127) completed successfully. Steps 128–135 (API 21, API 27, source audit contract, source audit, Release dependency provenance, unsigned APK compile, APK audit and upload) were skipped. This run is therefore NOT a green validation run; no APK artifact is claimed from it. The earlier "in_progress" status in Section 8 accurately reflects the first observation time; this section records the later terminal state.
