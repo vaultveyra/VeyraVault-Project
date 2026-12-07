@@ -1,0 +1,136 @@
+VEY RAVAULT STAGE 9.21 — PROCESS DEATH, BINDER CALLBACK, HANDLER AND USER-MAP AUDIT
+Date: 2026-12-07
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine repository: vaultveyra/NewBlackbox
+Pinned Engine revision: 89b59836c66f173756a4ae258cf379a957649820
+Audit mode: READ-ONLY SOURCE RECONCILIATION
+Result: ADDITIONAL LIFECYCLE / STALE-CALLBACK / COLLECTION RISKS RECORDED; IMPLEMENTATION GATE BLOCKED
+
+1. PURPOSE AND SAFETY
+This checkpoint inspects ProcessRecord death handling, ProcessManager Binder death callbacks, client BActivityThread lifecycle callbacks, Activity/Service/Broadcast Handler paths, UserManager map mutation, and notification cleanup called during process death.
+All source facts are tied to the exact pinned Engine revision above. The review is static source analysis; no deadlock, PID-reuse incident, stale callback failure or data corruption has been reproduced in a runtime test.
+No Engine/application source, AIDL, test, workflow, APK, account record, password, userData, token, cookie, session, CloneStore record, Space ID, Clone ID or device-private data was changed or accessed. No migration, deletion, signing, release, upload, deployment or merge was performed. Original upstream was not modified.
+
+2. EXACT SOURCE IDENTITY
+- ProcessRecord.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java
+  blob 4b5bbd271a3977525ac89e894cf9201e3e095300
+- BProcessManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+  blob b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- BActivityThread.java — Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
+  blob 61b9d7fae88cb4249ff405b05419209dc676c135
+- IBActivityThread.aidl — Bcore/src/main/aidl/top/niunaijun/blackbox/core/IBActivityThread.aidl
+  blob 8e9530d66f427e682301a333220933d71ca51c9a
+- ActiveServices.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActiveServices.java
+  blob 0b4faf6424925d43bd7cece33ba5b8022f0fd0d0
+- BroadcastManager.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BroadcastManager.java
+  blob 11abe545c84c4b9aa77864cc872260bcc4b019c0
+- PendingResultData.java — Bcore/src/main/java/top/niunaijun/blackbox/entity/am/PendingResultData.java
+  blob 3d6dc8575dee130508e66cbcef393e086cc6918f
+- BUserManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/user/BUserManagerService.java
+  blob 4a256a18fb7ef21a39ea2833e37c6aefd6d32552
+- BNotificationManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/BNotificationManagerService.java
+  blob 331bfb6c5a382281b2fcb4c4e8f6e1f5525e5437
+- NotificationRecord.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/NotificationRecord.java
+  blob 6dab604485e53e2c6ac94a6576397f35cb293aff
+
+3. PROCESS DEATH / STALE CALLBACK FINDINGS
+3.1 ProcessRecord identity is mutable and has no incarnation generation
+ProcessRecord contains package/process/user identity fields, PID/BPID/BUID, Binder client reference and initLock. The inspected class has no immutable process-incarnation/generation token and no explicit STARTING/READY/STOPPING/DEAD lifecycle state. pid and other fields are mutable. hashCode is overridden, but equals is not; object identity is therefore still important for exact callback ownership.
+
+3.2 Binder death removes by key, not by exact current-record identity
+BProcessManagerService.attachClientL registers a DeathRecipient on the remote appThread Binder. binderDied calls onProcessDie(app).
+onProcessDie then:
+- enters mProcessLock;
+- calls record.kill();
+- loads the current nested process map using record.buid;
+- removes process.remove(record.processName) without checking that the current value is the same ProcessRecord object/incarnation as record;
+- removes record from mPidsSelfLocked;
+- performs proc cleanup and notification cleanup before releasing mProcessLock.
+This is a concrete stale-callback protection gap in the inspected source: a delayed death callback for an older record with the same BUID/processName can remove a newer map entry because the map removal is keyed only by processName and lacks an identity/generation comparison. This is a source-derived race possibility, not a demonstrated production failure.
+The extra record.kill() call is also performed from death cleanup. The lifecycle contract must prove that a stale/deferred death callback cannot signal a PID that has since been reused. No PID-reuse event is claimed or reproduced.
+
+3.3 Initialization and publication happen under a wide lifecycle lock
+startProcessLocked enters mProcessLock and invokes initAppProcessL before leaving it. initAppProcessL calls ProviderCall, checks returned Binder liveness, attaches the client and obtains the app thread. attachClientL registers a death recipient, obtains appThread and opens initLock. Thus provider/Binder initialization and callback registration occur while mProcessLock remains held. The lock is not merely guarding a short map mutation.
+The existing initLock wait path and process publication/removal protocol require deterministic tests for caller re-entry, Binder death during startup, duplicate start and restart.
+
+4. CLIENT BINDER LIFECYCLE CALLBACK
+BActivityThread.initProcess stores mAppConfig while holding mConfigLock and registers a DeathRecipient on asBinder(). Its binderDied callback reacquires mConfigLock, attempts linkToDeath again, then clears mAppConfig.
+This is a second lifecycle callback path, separate from ProcessManager's appThread DeathRecipient. The complete Binder topology and reason for re-linking from binderDied must be documented and tested. This report does not infer that the two callbacks fire for the same Binder or that either callback is incorrect without the process topology and runtime test.
+IBActivityThread AIDL exposes lifecycle/service/broadcast callback methods including stopService, finishActivity, handleNewIntent and scheduleReceiver. Their caller and monitor contexts must remain part of the global callback graph.
+
+5. ACTIVE SERVICES — BINDER DEATH AND MAP OWNERSHIP
+- bindService holds mRunningServiceRecords while calling binder.linkToDeath and inserting into mConnectedServices.
+- binderDied calls binder.unlinkToDeath and removes from mConnectedServices without synchronizing on mRunningServiceRecords or an explicit mConnectedServices lock.
+- unbindService reads/updates mConnectedServices, RunningServiceRecord state and mRunningServiceRecords without an internal shared monitor. It is normally reached through BActivityManagerService's outer per-user mActiveServices wrapper, but binderDied is asynchronous and does not take that wrapper.
+- onServiceDestroy mutates mRunningServiceRecords and mRunningTokens without an internal collection lock; its BActivityManagerService wrapper holds mActiveServices but asynchronous Binder death callbacks do not.
+- getRunningServiceInfo iterates mRunningServiceRecords without an internal lock.
+Conclusion: the outer mActiveServices lock does not serialize the independent Binder DeathRecipient. Map ownership and exact-once bind-count retirement are not established. A stale connection callback may race with unbind or service destroy; runtime reproduction is not available.
+
+6. BROADCAST HANDLER / PENDING RESULT LIFECYCLE
+- PendingResultData has a UUID string mBToken and mutable result fields; no explicit one-shot state transition/atomic terminal guard is present in the inspected class.
+- BroadcastManager.sendBroadcast inserts into mReceiversData and schedules a delayed timeout while holding mReceiversData.
+- BroadcastManager.finishBroadcast removes a timeout message using mReceiversData.get(data.mBToken), but does not remove the corresponding map entry in the inspected method.
+- BroadcastManager timeout Handler calls data.build().finish() outside mReceiversData and does not remove the entry in the timeout branch.
+- BActivityThread.scheduleReceiver posts execution to mH. On the success path it calls finish.finish(), then finishBroadcast. Its catch branch logs the exception but does not call finishBroadcast; no finally cleanup is visible in the inspected method.
+- Timeout handler and receiver callback therefore have distinct completion paths with no clearly defined single terminal transition or map-retirement protocol. Whether duplicate finish occurs depends on exact Looper ordering and framework PendingResult behavior; this was not reproduced, so no duplicate-finish assertion is made.
+Required test: concurrent timeout vs normal finish, receiver exception, process death before/after callback, duplicate callback, token collision defense, map retirement, and no completion call after terminal state.
+
+7. USER MANAGER MAP OWNERSHIP
+BUserManagerService.mUsers is a HashMap. Some methods synchronize on mUserLock (getUserInfo/createUser/deleteUser/scanUserL), while exists/getUsers/getAllUsers synchronize on mUsers.
+createUserLocked is called while mUserLock is held, but executes mUsers.put(userId, bUserInfo) before entering synchronized(mUsers) for persistence. Therefore writer and readers do not share one common monitor for this insertion.
+deleteUser synchronizes mUserLock -> mUsers, then calls PackageManager.deleteUser while both remain held and performs persistence/filesystem deletion before leaving.
+This reinforces the existing Stage 9.15 mUserLock/mUsers/PackageManager lock graph and proves that a single stable mUsers collection ownership contract is not present in the inspected class. No real user records were read.
+
+8. NOTIFICATION CLEANUP WHILE PROCESS LOCK IS HELD
+BProcessManagerService.onProcessDie calls BNotificationManagerService.deletePackageNotification while mProcessLock remains held.
+deletePackageNotification obtains/uses a NotificationRecord, iterates mNotificationChannelGroups, mNotificationChannels and mIds without taking the collection monitors used by normal readers/writers in other methods, calls the platform NotificationManager to delete channels/groups/cancel notifications, then removes the NotificationRecord.
+Other BNotificationManagerService methods synchronize individual channel/group/id collections on many read/write paths. deletePackageNotification's unguarded iteration therefore does not follow the same collection protocol. It also calls external NotificationManager operations from the ProcessManager death cleanup path while mProcessLock is still held.
+This is an external-call and collection-ownership risk, not proof of deadlock.
+
+9. UPDATED CALLBACK / LOCK MATRIX ADDITIONS
+- mProcessLock -> ProviderCall / Binder app process initialization / linkToDeath during startProcessLocked.
+- Binder DeathRecipient -> onProcessDie -> mProcessLock.
+- mProcessLock -> ProcessRecord.kill / proc cleanup / NotificationManager external cleanup.
+- ProcessManager current-record removal by (buid, processName) without checking object identity or generation.
+- BActivityThread mConfigLock -> Binder linkToDeath registration; binderDied reacquires mConfigLock and attempts re-link.
+- mRunningServiceRecords held during linkToDeath; async binderDied mutates mConnectedServices without the same monitor.
+- mActiveServices wrapper does not itself serialize independent binderDied callbacks.
+- mReceiversData lock protects scheduling/removal, while timeout Handler finishes outside the lock and leaves map state; success callback calls finishBroadcast, exception callback lacks final cleanup.
+- mUserLock and mUsers use inconsistent protection for mUsers writes and reads.
+- mProcessLock -> NotificationManager notification/channel cleanup; notification subcollections are traversed without their normal collection locks.
+
+10. REQUIRED DESIGN / TEST GATES
+- Add immutable ProcessIdentity including package, process, virtual user, BUID and monotonic incarnation. Every process index must publish and remove exact object + incarnation; stale death callback must be a no-op against a replacement.
+- Death callback must not kill a PID solely from an old record without proving PID-to-incarnation ownership; PID reuse and death timing need deterministic fake-process tests.
+- Split process start/stop into short state transitions and external initialization/kill/notification/filesystem phases outside the short-held index lock, with exact compare-and-remove commit.
+- Make all ActiveServices maps follow one explicit synchronization protocol that also includes asynchronous DeathRecipient, unbind, service destroy and running-service readers. Verify bind count is decremented exactly once.
+- Give PendingResultData one terminal state machine (PENDING -> FINISHED or TIMED_OUT / CANCELLED) with exact-once completion, timeout cancellation and registry removal in every success/error/death path.
+- Establish one mUsers lock contract and remove Package/User lock cycles through a reviewed snapshot/commit architecture.
+- Snapshot notification collection state under its own locks; release those locks before external NotificationManager calls, and do not hold ProcessManager index locks during notification cleanup.
+- Tests must run against synthetic, isolated storage with fake Binder, Handler/Looper, process, PackageMonitor and NotificationManager endpoints. Never use real accounts, passwords, userData, tokens, cookies, sessions or Clone data.
+- No local-only synchronized patch. Every existing reader, writer, and asynchronous callback must adopt the approved protocol together.
+
+11. GATE STATUS
+- Stage 9.21 Process death / Binder / Handler / UserManager source audit: findings recorded.
+- Stale ProcessRecord Binder-death exact-identity/generation guard: NOT IMPLEMENTED.
+- Unified ProcessManager mProcessMap / mPidsSelfLocked contract: NOT IMPLEMENTED / NOT APPROVED.
+- ActiveServices async DeathRecipient collection contract: NOT VERIFIED.
+- PendingResultData exact-once lifecycle and registry retirement: NOT VERIFIED.
+- UserManager mUsers common monitor contract: INVALID / NOT APPROVED.
+- Notification cleanup safe snapshot/call-out boundary: NOT IMPLEMENTED.
+- Full Engine lock/callback graph: NOT COMPLETE.
+- Synthetic isolated-root concurrency tests: NOT RUN.
+- Actual cross-Clone account/session runtime isolation: NOT VERIFIED.
+- AccountScope enforcement: NOT IMPLEMENTED.
+- Engine / AccountManager runtime patch: NOT AUTHORIZED.
+
+12. CI / PR / GOVERNANCE
+The preceding Stage 9.20 workflow run 47927192746 was pending/in_progress at the last poll; its later terminal result must be checked before validation claims. Stage 9.19 run 47927010268 ended cancelled; Room instrumentation, compatibility checks, source audit and unsigned APK compile/audit/upload were skipped.
+PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Do not modify main directly.
+No Engine code, application code, AIDL, test or workflow implementation was changed by this checkpoint. No account/session/Clone data was read or written.
+
+13. NEXT CHECKPOINT
+Stage 9.22 should complete exact call-site inventory of process/user/package cleanup and service/broadcast asynchronous completion, then produce the final list of unowned collections and reverse callback edges. Only once the graph is demonstrably complete and synthetic concurrency tests are designed can the implementation gate be presented for explicit review. No production Engine or AccountManager change is authorized yet.
+
+END OF STAGE 9.21
