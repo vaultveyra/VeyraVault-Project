@@ -256,3 +256,49 @@ No application source files or test source files changed as a result of this CI 
 No account, credential, token, cookie, Clone, or physical-device data was accessed or changed.
 Pinned Engine/upstream and main remain untouched.
 PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+
+
+14. 2026-12-07 — CONTROLLED ENGINE FORK PREREQUISITE RECONCILIATION
+
+This amendment supersedes the earlier "Controlled Engine patch prerequisite is still blocked" status only with respect to repository ownership and write access. That earlier statement accurately described the 2026-12-04 Stage 9.10 audit-time state, but it is no longer the current access state.
+
+Read-only GitHub verification on 2026-12-07:
+- Project-controlled Engine fork: https://github.com/vaultveyra/NewBlackbox.
+- GitHub repository metadata reports fork=true, parent/source=ALEX5402/NewBlackbox, default branch=main.
+- The connected GitHub identity has admin permission on vaultveyra/NewBlackbox; repository metadata exposes push=true and admin=true.
+- vaultveyra/NewBlackbox/main compares IDENTICAL to the immutable Engine pin 89b59836c66f173756a4ae258cf379a957649820.
+- Dedicated branch veyra/stage-9-11-baseline exists. Comparing it with the pinned commit reports 5 commits ahead, 0 behind, and exactly one changed path: .github/workflows/veyra-stage-9-11-baseline.yml.
+- The branch workflow declares contents:read permissions, checks that the pinned commit is an ancestor, rejects any source-tree delta, performs read-only local binary metadata inspection, and runs a Debug compile-only baseline. It has no workflow_dispatch, release signing, artifact upload, Telegram delivery, deployment or tests.
+- Engine fork CI Run 47389527149 completed SUCCESS; its single compile-only job completed all 15 steps. This verifies the recorded Debug compile baseline, not runtime AccountManager isolation.
+
+Updated decision:
+- CONTROLLED_FORK_EXISTS: VERIFIED.
+- CONNECTED_WRITE_ACCESS_TO_CONTROLLED_FORK: VERIFIED (admin/push).
+- PINNED_MAIN_BASELINE: VERIFIED.
+- DEDICATED_BASELINE_BRANCH_DELTA: VERIFIED — workflow only.
+- DEBUG_COMPILE_BASELINE: VERIFIED (Run 47389527149).
+- ORIGINAL_UPSTREAM_MUTATION: NONE; ALEX5402/NewBlackbox remains outside the write target.
+- ACCOUNTMANAGER_COMPOSITE_SCOPE_IMPLEMENTATION: NOT IMPLEMENTED.
+- TRUSTED_BINDER_SCOPE_AND_PROCESS_INCARNATION: NOT IMPLEMENTED.
+- ASYNCHRONOUS_SESSION_SCOPE_PROPAGATION: NOT IMPLEMENTED.
+- COMPOSITE PERSISTENT ACCOUNT/TOKEN STORAGE: NOT IMPLEMENTED.
+- SYNTHETIC BINDER/SESSION/TOKEN RUNTIME INTEGRATION: NOT RUN.
+- LEGACY NUMERIC ACCOUNT BUCKETS: PRESERVE; no read/re-key/copy/migrate/delete/dual-write is authorized.
+
+Remaining implementation gates are independent of fork access:
+1. Resolve the Stage 8.58 PID-list read/write monitor mismatch and complete the Stage 8.60–8.61 global lock-order/call-graph proof. The proposed local lock order is not approved while the full service lock graph remains incomplete.
+2. Define and implement a fail-closed immutable AccountScope snapshot from trusted Binder PID/UID plus a live ProcessRecord and process-incarnation token. No caller-supplied Bundle/package value may establish identity.
+3. Complete the method-by-method AIDL authorization matrix, including distinct host/system and explicit cross-user paths and separation of trusted caller identity from target-package visibility.
+4. Carry captured scope and operation/process generation through every asynchronous Session/authenticator callback, persistent token operation and cache path.
+5. Define additive composite storage for new Clone account state while leaving ambiguous legacy numeric buckets byte-for-byte unchanged and inaccessible as automatically owned state.
+6. Establish synthetic Binder/Session/token runtime fixtures and fault/concurrency tests before app integration or cleanup claims.
+
+Safety and repository invariants:
+- The only approved Engine write target for a future, separately specified implementation is the project-controlled fork vaultveyra/NewBlackbox, on a dedicated non-main branch.
+- Do not write to ALEX5402/NewBlackbox or either repository's main branch.
+- Do not modify real account/session/token/cookie/app-private/Clone data; do not globally renumber Space IDs or call whole-user delete to remove one Clone.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main.
+- This amendment is documentation-only; it does not authorize or claim any Engine, AIDL, AccountManager, Session, TokenCache, VeyraVault runtime or test-source implementation.
+
+Current status:
+FORK_AND_WRITE_ACCESS_VERIFIED; PINNED_DEBUG_BASELINE_VERIFIED; PROCESS_LOCK_GRAPH_GATE_OPEN; ACCOUNT_SCOPE_NOT_IMPLEMENTED; COMPOSITE_STORAGE_NOT_IMPLEMENTED; RUNTIME_INTEGRATION_TESTS_NOT_RUN; P0_BLOCKED.
