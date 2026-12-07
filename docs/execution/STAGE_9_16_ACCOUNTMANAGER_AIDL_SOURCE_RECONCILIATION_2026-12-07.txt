@@ -1,0 +1,174 @@
+STAGE 9.16 — ACCOUNTMANAGER AIDL SOURCE RECONCILIATION
+Date: 2026-12-07
+Status: READ-ONLY SOURCE REVALIDATION COMPLETE; COMPOSITE ACCOUNT SCOPE NOT IMPLEMENTED
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: OPEN + DRAFT + UNMERGED; base main
+Pinned Engine: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+
+1. PURPOSE AND BOUNDARY
+
+This stage revalidates the AccountManager AIDL/service boundary against the exact immutable Engine pin and reconciles it with the existing Stage 8.44, 8.47, 8.55, 8.56, 8.57 and 8.76 records.
+
+This is a read-only source audit. It does not implement AccountScope, change an AIDL transaction, change Engine runtime behavior, inspect account values, open accounts.conf, read credentials/tokens/userData/sessions, or mutate CloneStore/Space/Clone identities.
+
+The required durable scope remains (virtualPackageName, virtualUserId). A caller-supplied userId, target packageName, Bundle package name, or Account visibility entry is not authenticated caller identity.
+
+2. EXACT SOURCE PROVENANCE
+
+Pinned Engine source objects re-fetched at commit 89b59836c66f173756a4ae258cf379a957649820:
+
+- IBAccountManagerService.aidl
+  Path: Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/accounts/IBAccountManagerService.aidl
+  Blob: f2f577ac173965afb822cbe622d56606e13f4f5d
+- BAccountManagerService.java
+  Path: Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/BAccountManagerService.java
+  Blob: ed08606ac8405f2a4ae3f6c842c4fe17bf88bafb
+- BUserAccounts.java
+  Blob: b83288c7f8e67ec258b83710d82a905b8e4c6983
+- BAccount.java
+  Blob: f96af718f4da25b24aa33ebb50014d4b03f015d3
+- TokenCache.java
+  Blob: 5ff0792333c003113b8f6ca7f860c3df73a6c906
+- BAccountManager.java facade
+  Blob: 9ad0198eb22bbced0eddf463490531ce2ab9e37a
+
+Existing VeyraVault records cross-checked:
+- docs/STAGE_8_47_ACCOUNT_MANAGER_AIDL_SCOPE_MATRIX.md (blob 4ec1424acde38a005398fe6ff1af37cec97bd975)
+- docs/STAGE_8_44_ACCOUNT_MANAGER_DIRECT_API_SCOPE_AUDIT.md (blob df790e69eef6aad3487cf955c26b7e515eaf203b)
+- docs/STAGE_8_55_ACCOUNT_MANAGER_TRUSTED_BINDER_SCOPE_DESIGN.md (blob 1b1801af559c18058e1f555bbbbcde38a0154ee8)
+- docs/STAGE_8_56_ACCOUNTMANAGER_BINDER_ENTRYPOINT_AUDIT.md (blob a77b524b0df76e0b85e2f4042f84bd84fe9c2d65)
+- docs/STAGE_8_57_ACCOUNTMANAGER_SERVICE_ACCESS_AND_PROCESS_IDENTITY_AUDIT.md (blob e9ff26afea9fff60d05cb51b23de19ca783dca2a)
+- docs/STAGE_8_76_ACCOUNTMANAGER_EXACT_CLONE_OWNERSHIP_AUDIT.md (blob 8e3b39656dcc08970b37063c7a0ac4bd0a77af80)
+
+3. AIDL COUNT REVALIDATION
+
+A direct parse of the immutable pinned AIDL yields exactly 34 active method declarations. The names reconcile with the 34-method upstream inventory in Stage 8.47:
+
+getPassword
+getUserData
+getAuthenticatorTypes
+getAccountsForPackage
+getAccountsByTypeForPackage
+getAccountsAsUser
+getAccountByTypeAndFeatures
+getAccountsByFeatures
+addAccountExplicitly
+removeAccountAsUser
+removeAccountExplicitly
+copyAccountToUser
+invalidateAuthToken
+peekAuthToken
+setAuthToken
+setPassword
+clearPassword
+setUserData
+updateAppPermission
+getAuthToken
+addAccount
+addAccountAsUser
+updateCredentials
+editProperties
+confirmCredentialsAsUser
+accountAuthenticated
+getAuthTokenLabel
+getPackagesAndVisibilityForAccount
+addAccountExplicitlyWithVisibility
+setAccountVisibility
+getAccountVisibility
+getAccountsAndVisibilityForPackage
+registerAccountListener
+unregisterAccountListener
+
+The prepared VeyraVault build workspace previously documented by Stage 8.47 has 35 active methods: these 34 pinned Engine methods plus exactly one VeyraVault-only Stage 8.38 extension, getKnownAccountUserIds(). That extension is not present in the pinned Engine AIDL blob and is not an upstream transaction.
+
+CI evidence available during this audit: run 47923178276 completed the Stage 8.47 AIDL scope-matrix test at job step 122 with conclusion success. The overall run was still in progress during this document's creation; this line records only that completed test step, not overall workflow success.
+
+4. SERVICE METHOD VERSUS AIDL TRANSACTION — IMPORTANT CLARIFICATION
+
+BAccountManagerService.java also contains a public Java helper:
+getAccounts(int userId, String opPackageName)
+
+It is not declared in IBAccountManagerService.aidl and is not one of the 34 remote AIDL transactions. It must not be added to the AIDL count. Its body reads getUserAccounts(userId) and returns that bucket's accounts; opPackageName is not used in that body. This is separately relevant if an internal Java caller invokes it, but it does not create an additional Binder transaction.
+
+This distinction clarifies the service surface and prevents a public Java helper from being mislabeled as an AIDL entry point.
+
+5. TRUSTED CALLER IDENTITY REVALIDATION
+
+The pinned service has one helper named getCallingPackageName():
+
+Binder.getCallingPid()
+  -> BProcessManagerService.findProcessByPid(pid)
+  -> ProcessRecord.getPackageName()
+
+Exact source observations:
+- The helper is defined at BAccountManagerService.java line 1800.
+- It has two service call sites: getAccountByTypeAndFeatures() and getAccountsByFeatures().
+- It returns only a package-name String.
+- It does not capture an immutable (packageName, userId) tuple.
+- It does not compare the supplied AIDL userId with ProcessRecord.userId.
+- It does not capture Binder UID, a stable process-incarnation token, or an immutable ProcessRecord snapshot.
+- It returns a package field from a mutable ProcessRecord after the PID lookup returns.
+
+Therefore, the helper is not a common entry guard for the complete AIDL surface and does not implement the Stage 8.55 immutable AccountScope design.
+
+The fake-framework BAccountManager facade generally supplies BActivityThread.getUserId() to AIDL methods. This is a client-side value and does not replace server-side validation at every Binder service entry point.
+
+6. PERSISTENT STORAGE SCOPE REVALIDATION
+
+BAccountManagerService.java:
+- mUserAccountsMap is Map<Integer, BUserAccounts> (source line 87).
+- getUserAccounts(int userId) selects/creates an entry using only that numeric key (source line 1159 and following).
+
+BUserAccounts.java:
+- stores int userId and List<BAccount> accounts.
+- has no durable virtual package owner field.
+
+BAccount.java:
+- stores password, accountUserData, visibility and authTokens.
+- has no durable owner-package field.
+- visibility is keyed by package name but describes visibility/access policy, not proof of durable account ownership.
+- authTokens is a token-type-to-token-value map inside the account record and has no caller-package dimension.
+
+The persistent account schema is therefore numeric-user-bucket scoped, not keyed by the required composite Clone scope.
+
+7. TOKEN CACHE AND ASYNCHRONOUS SESSION BOUNDARIES
+
+TokenCache contains userId, Account, authTokenType and packageName, so the custom in-memory cache has a package dimension. This does not make persistent BAccount.authTokens package-scoped. The invalidation and password-change paths also include broader user/account matching and must be audited separately from cache lookup.
+
+In getAuthToken(), callerPkg is read from AccountManager.KEY_ANDROID_PACKAGE_NAME in loginOptions. This is request Bundle metadata and is not independently authenticated against the live ProcessRecord by that code path. It must not construct or replace trusted AccountScope.
+
+The Session base class stores a BUserAccounts reference (mAccounts) and accepts that bucket in its constructor. It does not capture an immutable AccountScope or process-incarnation token. Asynchronous authenticator callbacks therefore do not have the immutable composite caller scope required by Stage 8.55.
+
+8. AIDL OPERATIONS THAT NEED SEPARATE POLICY
+
+- copyAccountToUser() accepts userFrom and userTo and operates on two numeric buckets. Ordinary virtual-app callers must not gain cross-user authority by choosing these values. Any privileged cross-user operation requires a separate explicit authorization path.
+- Methods accepting packageName for visibility identify a target visibility package. The target package argument does not authenticate the Binder caller; caller scope and target authorization must be evaluated separately.
+- getAccountsAsUser() enumerates the selected numeric bucket in the service path. Package visibility must not be assumed merely because other methods accept package arguments.
+- Stage 8.47's stub inventory remains material: updateAppPermission, addAccountAsUser, confirmCredentialsAsUser, registerAccountListener and unregisterAccountListener have empty implementations in the pinned source; getPackagesAndVisibilityForAccount returns an empty map. These stubs are not working per-Clone authorization/listener capabilities.
+
+9. GATE STATUS AND REQUIRED NEXT ACTIONS
+
+Revalidated in this stage:
+- Gate 2 source inventory: AIDL count and method-name reconciliation — READ-ONLY REVALIDATED.
+- Storage schema and helper call-site observations — READ-ONLY REVALIDATED.
+- Service-only Java helper separated from the AIDL transaction count — RECORDED.
+
+Still blocked / not implemented:
+- Gate 1: complete ProcessManager global lock graph and a coherent PID/map lock contract — BLOCKED by the Stage 9.15 lock findings.
+- Immutable ProcessManager caller-identity snapshot API — NOT IMPLEMENTED.
+- Immutable AccountScope at every applicable service entry — NOT IMPLEMENTED.
+- Session/callback propagation and process-incarnation validation — NOT IMPLEMENTED.
+- Composite persistence/cache isolation — NOT IMPLEMENTED.
+- Synthetic isolated-root Binder/Session/token tests — NOT RUN.
+- Runtime cross-Clone account isolation — NOT VERIFIED.
+
+The Stage 8.52/8.53 source-contract test PASS does not prove concurrent runtime safety. The Stage 8.47 AIDL matrix test PASS proves source inventory consistency only; it does not prove AccountManager isolation.
+
+10. EXPLICIT NON-ACTIONS
+
+No source code, AIDL, runtime behavior, accounts.conf, account record, password, userData, visibility value, persistent token, custom cache entry, authenticator Session, cookie, login session, CloneStore record, Space ID, Clone ID, allocator, or user data was read or changed.
+
+No legacy numeric bucket was attributed, copied, split, re-keyed, migrated, deleted, or dual-written. No whole-user deletion was invoked. No AccountManager runtime patch is authorized by this audit.
+
+PR #4 remains OPEN + DRAFT + UNMERGED. Base main remains unchanged. Original upstream ALEX5402/NewBlackbox remains untouched.
