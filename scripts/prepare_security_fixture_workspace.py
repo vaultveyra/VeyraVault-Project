@@ -107,6 +107,104 @@ def patch_temporary_neon_probe_script(temp_root):
     probe.write_text(source.replace(old, new, 1), encoding="utf-8")
 
 
+
+def insert_guard_after_plugins_block(app_gradle, guard):
+    """Insert a normal Gradle statement after the mandatory leading plugins block."""
+    marker = "def securityFixtureHostStorePassword ="
+    if marker in app_gradle:
+        raise RuntimeError("Refusing to insert the security fixture guard more than once")
+
+    match = re.match(r"\A[ \t]*plugins[ \t]*\{", app_gradle)
+    if match is None:
+        raise RuntimeError("Generated Engine app/build.gradle must begin with a plugins {} block")
+
+    depth = 0
+    quote = None
+    triple_quote = False
+    escaped = False
+    line_comment = False
+    block_comment = False
+    index = match.end() - 1
+
+    while index < len(app_gradle):
+        char = app_gradle[index]
+        next_char = app_gradle[index + 1] if index + 1 < len(app_gradle) else ""
+
+        if line_comment:
+            if char == "\n":
+                line_comment = False
+            index += 1
+            continue
+
+        if block_comment:
+            if char == "*" and next_char == "/":
+                block_comment = False
+                index += 2
+            else:
+                index += 1
+            continue
+
+        if quote is not None:
+            if triple_quote:
+                if app_gradle.startswith(quote * 3, index):
+                    quote = None
+                    triple_quote = False
+                    index += 3
+                else:
+                    index += 1
+                continue
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            index += 1
+            continue
+
+        if char == "/" and next_char == "/":
+            line_comment = True
+            index += 2
+            continue
+        if char == "/" and next_char == "*":
+            block_comment = True
+            index += 2
+            continue
+        if app_gradle.startswith("'''", index) or app_gradle.startswith('"""', index):
+            quote = app_gradle[index]
+            triple_quote = True
+            index += 3
+            continue
+        if char in ("'", '"'):
+            quote = char
+            index += 1
+            continue
+
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                block_end = index + 1
+                tail = app_gradle[block_end:]
+                if re.match(r"\s*android[ \t]*\{", tail) is None:
+                    raise RuntimeError(
+                        "Expected android {} immediately after the leading plugins {} block"
+                    )
+                return (
+                    app_gradle[:block_end]
+                    + "\n\n"
+                    + guard.strip("\r\n")
+                    + "\n\n"
+                    + tail.lstrip("\r\n")
+                )
+            if depth < 0:
+                break
+        index += 1
+
+    raise RuntimeError("Generated Engine plugins {} block is malformed or has unmatched braces")
+
+
 def augment_generated_workspace(workspace, temp_root):
     engine = workspace / "Bcore"
     if not engine.is_dir():
@@ -144,7 +242,7 @@ if (!(securityFixtureHostStorePassword instanceof String) || securityFixtureHost
 }
 
 """
-    app_gradle = host_password_guard + app_gradle
+    app_gradle = insert_guard_after_plugins_block(app_gradle, host_password_guard)
 
     signing_block = """    signingConfigs {
         engineSecurity {
