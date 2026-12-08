@@ -1,0 +1,54 @@
+VEYRAVAULT / NEWBLACKBOX
+STAGE 9.64 — PROVIDER CALLER SECURITY FIXTURE GRADLE PLUGINS-BLOCK REPAIR
+Date: 2026-12-08
+Status: SPEC FIRST / TEST-HARNESS-ONLY REPAIR / NO PRODUCTION CHANGE
+Target branch: feat/veyra-vault-product-foundation
+Initial feature-branch HEAD: 437cc2d342b488470ac00417a221cf8c614de8d7
+PR: #4 — must remain OPEN + DRAFT + UNMERGED; base main
+Engine pin: 89b59836c66f173756a4ae258cf379a957649820
+
+1. PURPOSE
+Repair the Provider Caller Security Fixture preflight so the disposable Host APK, independent Caller APK, and untouched Release APK can be assembled. The preceding CI run reached fixture workspace preparation successfully but failed while compiling the generated Engine app/build.gradle file. The failure is in the disposable test-workspace mutator, not in production Android application source and not in pinned Engine source. This specification is written before the helper implementation change.
+
+2. OBSERVED FAILURE — EXACT ROOT CAUSE
+GitHub Actions:
+- Workflow: Provider caller security fixture preflight #12
+- Run ID: 48099381021
+- Job ID: 147620968502
+- Failed step: Assemble test-only Host, Caller and untouched Release
+The preparation step passed: pinned Engine workspace was verified at 89b59836c66f173756a4ae258cf379a957649820; engineSecurity variant and independent Caller module were added only in generated workspace; disposable signing keys created inside that workspace; tracked production inputs unchanged.
+Failing command:
+./gradlew :app:assembleEngineSecurity :security-caller:assembleDebug :app:assembleRelease
+Gradle 8.14.5 rejected generated build_workspace/app/build.gradle because prepare_security_fixture_workspace.py prepended a normal Groovy statement (def securityFixtureHostStorePassword = ...) before the existing plugins {} block. Gradle requires plugins {} before ordinary statements.
+The pinned Engine app/build.gradle begins with plugins { alias(libs.plugins.android.application); alias(libs.plugins.jetbrains.kotlin.android) } and then android {}. Current fixture mutator incorrectly does app_gradle = host_password_guard + app_gradle.
+Failure is deterministic and happens before APK assembly, release-isolation verification, emulator boot, installation, UID comparison, Provider invocation, or runtime security testing.
+
+3. LIMITED REPAIR SCOPE
+Allowed edits on the existing feature branch only:
+1) scripts/prepare_security_fixture_workspace.py — add a small testable helper that locates the leading Gradle plugins {} block and inserts the ephemeral signing-password guard immediately after its closing brace; reject missing/malformed/already-mutated input; preserve original plugins block and remaining content.
+2) scripts/test_security_fixture_plugins_order.py — standard-library unit tests for correct placement, preservation, malformed input rejection and duplicate insertion rejection.
+3) .github/workflows/provider-caller-security-fixture.yml — execute that unit test before workspace preparation and Gradle assembly.
+4) This execution specification.
+Explicitly prohibited: production app source changes; production app/build.gradle; production Manifest/AIDL/Binder/Provider/Service/Activity/Process behavior; any NewBlackbox/upstream changes; main changes; PR merge, retarget, rebase or force-push. Generated signing keys and temporary Engine project stay under disposable build_workspace and must not enter Release artifact.
+
+4. IMPLEMENTATION CONTRACT
+The insertion helper must accept original Gradle text and guard; require a leading top-level plugins {} block; find matching brace without treating comments or quoted text as structural braces; insert guard after the block and before android {}; preserve original plugins block byte-for-byte; fail closed for absent/malformed block, unmatched braces or existing guard.
+Workspace mutator must use helper instead of prepending guard. Other generated Gradle mutations remain unchanged.
+
+5. ACCEPTANCE CRITERIA
+Unit tests: insertion after plugin block; exact plugin block preservation; guard before android; no normal statement before plugins; malformed/missing block fails closed; duplicate insertion fails closed.
+Workflow: unit test passes; disposable workspace preparation passes; Gradle assembles EngineSecurity Host, independent Caller and untouched Release; Release isolation check confirms fixture-only code absent from Release; ARM64 emulator boots; both packages installed and actual Linux UIDs independently proven different; provider metadata and preflight evidence uploaded.
+Interpretation: Gradle build success is not a Provider security test pass; distinct package names alone do not prove distinct Linux UIDs; any blocked stage remains BLOCKED; only after distinct UID proof may the next safe T287 Provider call test run.
+
+6. NEXT SECURITY EXECUTION ORDER
+1. Fix and rerun test-only workspace preflight.
+2. Verify Release isolation and actual distinct UIDs.
+3. Execute C1-T287 first with raw/native UID and Java-visible hooked UID separately recorded.
+4. Stop immediately if unexpected IBActivityThread Binder is returned.
+5. Continue to Provider/Proxy matrix only if T287 is safe.
+No PendingIntent, UserSpace, Manifest, AIDL or production Proxy remediation is part of Stage 9.64.
+
+7. REPOSITORY SAFETY AND FINAL STATUS RULE
+PR #4 must remain open, draft=true, merged=false, base=main. Only the spec and test-harness repair listed above may be added to feature branch. Original upstream and both NewBlackbox/main and VeyraVault/main remain untouched.
+Stage 9.64 is IMPLEMENTED only after helper patch, unit test and workflow wiring are committed. PREFLIGHT-PASSED only after actual GitHub Actions run builds all three APKs, completes Release isolation, boots emulator and records two distinct Linux UIDs. Provider test remains NOT RUN until C1-T287 reaches Provider entry and records result.
+END OF STAGE 9.64
