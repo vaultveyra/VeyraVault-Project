@@ -1,0 +1,174 @@
+VEYRAVAULT PROJECT
+STAGE 9.42 — PROVIDER CALLER SECURITY PREFLIGHT (SOURCE-EVIDENCE SUPPLEMENT)
+Revision: 2
+Date: 2026-12-08
+Application repository: vaultveyra/VeyraVault-Project
+Target branch (last independently reported): feat/veyra-vault-product-foundation
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main (current state NOT refreshed in this session)
+Pinned Engine repository: vaultveyra/NewBlackbox
+Pinned Engine commit: 89b59836c66f173756a4ae258cf379a957649820
+
+STATUS / EVIDENCE BOUNDARY
+- This is a documentation-only supplement to the Stage 9.42 test preflight.
+- Source findings below are reconciled from prior read-only audit records stored in the project Library, including Stage 9.39, Stage 9.40, Stage 9.41 and the 2026-12-06 exported-provider audit.
+- The GitHub connector and direct GitHub page retrieval returned internal errors in this session. Exact current PR head, PR state, workflow state and repository contents were not refreshed live.
+- The pinned commit and source blob identities below are recorded in those prior audit records. They were not re-fetched from GitHub in this session. Treat this as cross-report reconciliation, not a fresh checkout or re-hash of the remote repository.
+- No external-UID instrumentation, emulator test, build, APK inspection or runtime exploit reproduction was performed in this session.
+- No source, AndroidManifest, AIDL, Parcelable, test, workflow, dependency, branch, PR or GitHub setting was modified.
+- No change is authorized by this document.
+
+1. VERIFIED-IN-PRIOR-AUDIT SOURCE MAP
+All source identities refer to vaultveyra/NewBlackbox @ 89b59836c66f173756a4ae258cf379a957649820.
+
+1.1 Core provider/bootstrap files
+- Bcore/src/main/AndroidManifest.xml
+  Blob: c8b9cecd8e9c8778a9a9dc33e94217f17995cb0e
+  Prior audit finding: ProxyContentProvider$P0..P49 declared exported=true, without provider/read/write permission attributes; authorities are host-package proxy_content_provider_N and process names :pN.
+- Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyContentProvider.java
+  Blob: 47017f9125598844e18b0696321afd6f9e4cb03f
+  Prior source range: call() lines 26-37. Handles _Black_|_init_process_, reads AppConfig from supplied Bundle, calls BActivityThread.initProcess(), and returns the ActivityThread Binder in the result Bundle.
+- Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
+  Blob: 61b9d7fae88cb4249ff405b05419209dc676c135
+  Prior source range: initProcess() lines 174-198. The existing-config guard compares packageName; the received AppConfig is then assigned to mAppConfig. The inspected method does not validate Binder caller UID/PID or compare token against a live ProcessRecord reservation.
+- Bcore/src/main/java/top/niunaijun/blackbox/entity/AppConfig.java
+  Blob: 9c4d225b3f5901cf223fb6d833e0fab05317adb0
+  Prior source range: fields/Parcelable lines 9-19 and 26-50. Identity payload includes packageName, processName, bpid, buid, uid, userId, callingBUid and IBinder token.
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java
+  Blob: 4b5bbd271a3977525ac89e894cf9201e3e095300
+  Prior source range: getClientConfig() lines 47-57. Copies process/user/package identity fields into AppConfig and assigns config.token = this; ProcessRecord extends Binder.
+- Bcore/src/main/java/top/niunaijun/blackbox/utils/provider/ProviderCall.java
+  Blob: 24bfab2a4c56f63d859f2ae2336e09b53843d2af
+  Prior source ranges: callSafely/call lines 15-26; Builder lines 29-94. Builder accepts an authority and provides call/callSafely wrappers. Full Builder-instantiation inventory remains open.
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+  Blob: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+  Prior source range: initAppProcessL() lines 149-162. Constructs AppConfig from ProcessRecord, places it in Bundle, calls ProviderCall.callSafely(record.getProviderAuthority(), _Black_|_init_process_), receives the client Binder, and proceeds to attach/create process metadata after a live Binder check.
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/service/IActivityManagerProxy.java
+  Blob: 4f571d1953e6e37b232804c57b34144042cea48f
+  Prior source range: GetContentProvider.hook lines 132-202. Separately resolves a virtual provider, starts/gets its process through the ActivityManager path, rewrites the authority to the selected Pn proxy authority and obtains/wraps the provider Binder.
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/IBActivityThread.aidl
+  Blob: 8e9530d66f427e682301a333220933d71ca51c9a
+  Prior audit identified a returned Binder surface including getActivityThread, bindApplication, restartJobService, acquireContentProviderClient, peekService, stopService, finishActivity, handleNewIntent and scheduleReceiver.
+
+1.2 Service bootstrap / caller identity files
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BActivityManagerService.java
+  Blob: 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+  Prior source ranges: acquireContentProviderClient() lines 59-72; initProcess() lines 323-327. The latter uses Binder.getCallingPid() to resolve/start process state; no direct Binder.getCallingUid() allowlist was shown in that method body.
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/SystemCallProvider.java
+  Blob: a113e5ccc63f2a88aa99f2c80c8be93f900eacba
+  Prior source range: onCreate/call lines 17-70. This is a separate SystemCallProvider channel, not one of the P0-P49 ProxyContentProvider components.
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/BlackBoxSystem.java
+  Blob: 0537f0e19c1743f206d65265e944297c5ed7686d
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/ServiceManager.java
+  Blob: bf84cada81247423c951a19942cf3a5af0801273
+
+2. CALL-SITE INVENTORY — WHAT IS MAPPED AND WHAT IS NOT
+
+2.1 Direct ProviderCall.callSafely call sites
+Stage 9.39 DEX located four direct call sites; Stage 9.40 reconciled all four to source:
+A. BlackBoxCore.java:371 — getServiceInternal(); calls ProviderCall.callSafely(ProxyManifest.getBindProvider(), "VM", ...). SystemCallProvider channel.
+B. BlackBoxCore.java:427 — isBlackProcessRunning(); same SystemCallProvider channel.
+C. BlackBoxCore.java:641 — scheduleProviderCheck(); same SystemCallProvider channel.
+D. BProcessManagerService.java:149-162 — initAppProcessL(); calls the ProcessRecord-selected Pn authority with _Black_|_init_process_. This is the single confirmed direct callSafely bootstrap call to P0-P49 in the inspected Release DEX/source mapping.
+
+Do not classify A-C as Clone initialization calls. Do not infer from these four direct call sites that no other ProviderCall.Builder or dynamic paths exist.
+
+2.2 Wrapper chain and direct resolver calls
+- ProviderCall.callSafely -> ProviderCall.call -> ContentProviderCompat.call -> ContentProviderClient.call is confirmed in the exact Stage 9.36 Release APK DEX.
+- Four direct ContentResolver.call DEX sites were identified:
+  1) ProfileRuntimeClient.beginRuntimeBinding
+  2) ProfileRuntimeClient.recordRuntimeVerification
+  3) ProfileRuntimeClient.resolveDocument
+  4) ContentProviderDelegate.init -> content://settings
+- The first three are VeyraVault profile-runtime provider operations; the fourth is Android Settings compatibility setup. None is classified as a direct P0-P49 bootstrap call by the DEX evidence.
+
+2.3 Inventory gaps that remain OPEN
+- Every ProviderCall.Builder instantiation and indirect Builder invocation across the full pinned source tree.
+- Direct ContentProviderClient.call sites not reached via the known wrapper.
+- ContentResolver.call sites in any source not included in the Release APK or loaded dynamically.
+- Reflection, Class.forName/Method.invoke, generated registries, proxy invocation handlers, native dispatch and authorities assembled dynamically.
+- External integrations or other processes that may rely on P0-P49 being exported.
+- Full Binder call graph for all AIDL methods and all possible callers.
+No-results from code search are not accepted as evidence of absence.
+
+3. TRUST-BOUNDARY FINDINGS TO RETAIN
+F1 — Exported proxy entry and caller-supplied AppConfig (SOURCE-CONFIRMED IN PRIOR AUDITS)
+The pinned Bcore manifest declares P0-P49 exported=true without explicit provider permissions. The common call handler accepts the initialization method and AppConfig from the call Bundle, then returns an IBActivityThread Binder. The actual Stage 9.36 Release APK merged manifest was separately reported to contain the same 50 exported providers. A different UID successfully invoking the provider has NOT been demonstrated in a runtime test.
+
+F2 — AppConfig token provenance without demonstrated validation (SOURCE-CONFIRMED IN INSPECTED METHODS)
+ProcessRecord creates an IBinder token by assigning the ProcessRecord Binder to AppConfig.token; AppConfig parcels it as a strong Binder. The inspected BActivityThread.initProcess() path does not compare the received token to an active/pending ProcessRecord, bind it to the Pn slot, or consume a one-time reservation before assigning mAppConfig. Token possession alone must not be treated as a complete authorization policy.
+
+F3 — Same-package reinitialization can replace profile identity fields (SOURCE-CONFIRMED; RUNTIME CONSEQUENCE OPEN)
+The inspected initProcess() check rejects an existing configuration only when packageName differs. A second AppConfig with the same packageName can replace mAppConfig including userId, bpid, buid, uid, processName and token. A separate read-only IOCore lifecycle audit records that handleBindApplication() returns early for an already-bound app and IOCore's process-static redirect map does not replace an existing source path. This raises a possible mismatch between mutable virtual identity fields and already-bound Application/context/IO redirection state. Cross-Clone impact is not runtime reproduced.
+
+F4 — Returned IBActivityThread Binder expands the exposed surface (SOURCE-CONFIRMED METHOD LIST; ABUSE NOT REPRODUCED)
+The initialization path returns the IBActivityThread Binder. The AIDL surface includes methods that can retrieve ApplicationThread, bind application state, acquire provider Binders from supplied ProviderInfo, peek/stop services, finish activities, deliver intents and schedule receivers. Prior inspection of BActivityThread did not find a general Binder caller UID/PID or active-profile-generation authorization gate. Do not claim that every method succeeds for any caller; method-specific local checks and downstream framework behavior still need to be tested.
+
+F5 — Legitimate provider-resolution paths must be preserved
+- The normal process bootstrap path is BProcessManagerService.initAppProcessL -> ProcessRecord.getProviderAuthority -> ProviderCall -> Pn ProxyContentProvider.
+- The separate GetContentProvider hook resolves the virtual provider and redirects authority to the host Pn provider.
+- The three SystemCallProvider calls from BlackBoxCore are a separate bootstrap channel. The prior merged APK audit reported SystemCallProvider exported=false; that does not protect P0-P49.
+
+4. ADDITIONAL TEST CASES TO EXTEND ORIGINAL STAGE 9.42 T01-T20
+All tests must run only in a disposable test application/emulator using synthetic packages, synthetic Clone identities and test-only tokens. A second installed APK with a genuinely distinct OS UID is required for external-caller tests.
+
+T21 SAME-PACKAGE CONFIG REPLAY
+Start a synthetic process under tuple A. Invoke initProcess again with identical packageName but different synthetic userId/bpid/buid/processName/uid/token. Expected: reject before mAppConfig replacement and preserve every field in tuple A.
+
+T22 REINITIALIZATION AFTER APPLICATION BIND
+Complete bindApplication for synthetic Clone A, then attempt same-package config replacement for synthetic Clone B. Expected: reject; Application/context identity, process name, user identity and IOCore redirect mapping remain internally consistent.
+
+T23 FOREIGN-UID IBActivityThread METHOD MATRIX
+Only if the foreign test UID can obtain the Binder in a dedicated emulator, call each AIDL method separately with harmless synthetic input. Expected: deny unauthorized callers before provider acquisition, service dispatch, ActivityThread dispatch, receiver class loading or profile mutation. If the Binder cannot be obtained, record each downstream method test as BLOCKED BY NO BINDER; do not bypass the prerequisite.
+
+T24 FORGED ProviderInfo ACQUISITION
+Pass synthetic ProviderInfo with an authority/package mismatch to acquireContentProviderClient(). Expected: reject before ContentResolver acquisition and never return an unrelated provider Binder.
+
+T25 FORGED ReceiverData DISPATCH
+Pass missing, malformed, wrong-package and wrong-profile ReceiverData to scheduleReceiver(). Expected: reject before loading or invoking a receiver class and before callback/state mutation.
+
+T26 INTENT-BASED AIDL OPERATIONS
+Exercise peekService, stopService and handleNewIntent using synthetic component/Intent values and invalid or foreign activity tokens. Expected: deny cross-package/profile operations and preserve sibling Clone state.
+
+T27 APPLICATIONTHREAD BINDER DISCLOSURE
+Call getActivityThread() from the unauthorized test Binder client. Expected: no framework ApplicationThread Binder is disclosed to an unauthorized UID/profile.
+
+T28 IDENTITY-PRESERVATION ACROSS clearCallingIdentity
+Trace and test any downstream clearCallingIdentity/restoreCallingIdentity boundaries. Authorization must use the original Binder caller identity captured before clearing; host process identity must never substitute for the untrusted caller.
+
+T29 TOKEN DEATH / REPLAY / GENERATION INVALIDATION
+Use a synthetic ProcessRecord Binder token, kill the synthetic process, then replay the stale token and stale AppConfig. Expected: reject; no new process record, Binder lease, or profile binding is created from stale capability.
+
+T30 CONCURRENT SAME-PACKAGE REINITIALIZATION
+Race two synthetic AppConfig payloads for one slot/package but different virtual identity tuples. Expected: one valid reservation wins atomically or both conflicting operations reject; no partial mAppConfig/ProcessRecord publication and no mixed tuple.
+
+T31 PROCESS-SLOT / PROVIDER-AUTHORITY CROSS-BIND
+Submit a valid synthetic tuple for P0 to P49 (and vice versa), plus an unknown slot. Expected: reject before process start; correct legitimate GetContentProvider path continues to map the exact slot.
+
+5. ADDITIONAL ACCEPTANCE CRITERIA
+AC11 Foreign UID cannot obtain or exercise an IBActivityThread Binder through any unprotected Pn provider.
+AC12 Every AIDL method that can retrieve a Binder, acquire a provider, dispatch an Intent/receiver/service or mutate activity state checks an authenticated caller/profile capability appropriate to that operation.
+AC13 AppConfig is accepted only when derived/verified against a live server-side ProcessRecord reservation and exact package + virtual user + process + bpid/slot + appId/buid + callingBUid + generation tuple; validation and reservation consumption are atomic.
+AC14 Same-package reinitialization cannot alter immutable identity fields after initialization or binding.
+AC15 ProviderInfo and ReceiverData are verified against server-side package/provider/component records; caller-supplied parcelables are not authorization sources.
+AC16 Binder capabilities and provider clients are revoked/invalidated at process death and profile deletion; stale or replayed capabilities cannot resurrect state.
+AC17 Positive controls continue to pass for legitimate Pn bootstrap, GetContentProvider routing and SystemCallProvider bootstrap on API 21, API 27 and current supported Android.
+
+6. REMEDIATION DECISION — STILL NOT AUTHORIZED
+- Do not blanket set exported=false until same-host-UID cross-process bootstrap and GetContentProvider acquisition are proven on API 21/API 27/current and no supported external consumer is found.
+- Do not add only a packageName check; same-package reinitialization is the specific gap already identified in prior source review.
+- Do not trust a caller-supplied AppConfig tuple or the presence of an IBinder token. Derive the expected tuple server-side and validate token ownership against a live single-use reservation.
+- Protect both the initial ContentProvider.call() entry and every method exposed by the returned IBActivityThread Binder. Provider-entry authentication alone does not automatically authorize later Binder calls.
+- Validate ProviderInfo/ReceiverData and process-slot ownership before side effects.
+- No production code patch is proposed as implementation-ready in this document.
+
+7. CURRENT STATUS / NEXT OPERATIONS
+- Stage 9.42 original preflight: locally prepared; not committed.
+- Stage 9.42 revision 2 supplement: locally prepared; not committed.
+- Source call-site reconciliation: four direct ProviderCall.callSafely invocations have prior DEX-to-source mapping; complete Builder/reflection/dynamic inventory remains OPEN.
+- External UID tests: NOT RUN.
+- API 21/API 27/current Android runtime matrix: NOT RUN.
+- Current PR #4 head/state and Stage 9.41 CI run 48044533062: NOT refreshed due repeated GitHub connector/API internal errors.
+- No GitHub write attempted after failing to verify the current head.
+- Do not change main, merge PR #4, convert PR #4 out of Draft, write to upstream ALEX5402/NewBlackbox, or touch real Clone/account/session data.
+
+END OF STAGE 9.42 REVISION 2 SUPPLEMENT
