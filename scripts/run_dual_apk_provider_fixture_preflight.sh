@@ -26,6 +26,7 @@ HOST_INSTALLED=0
 CALLER_INSTALLED=0
 RESULT="BLOCKED"
 CLEANUP="NOT_ATTEMPTED"
+SIGNER_TMP=""
 
 mkdir -p "$OUT_DIR"
 : > "$REPORT"
@@ -248,7 +249,7 @@ echo "[INFO] No ContentProvider.call or _Black_|_init_process_ request was sent.
   "$OPENSSL" pkcs7 -inform DER -in "$SIGNER_TMP/$label-signer.p7b" \
     -print_certs -out "$certificate_pem" 2>"$SIGNER_TMP/$label-openssl.stderr" \
     || fail "$label APK signer PKCS#7 certificate could not be parsed"
-  certificate_count="$(grep -c '-----BEGIN CERTIFICATE-----' "$certificate_pem" || true)"
+  certificate_count="$(grep -c -- '-----BEGIN CERTIFICATE-----' "$certificate_pem" || true)"
   [ "$certificate_count" -eq 1 ] \
     || fail "$label APK must contain exactly one signer certificate; found $certificate_count"
 
