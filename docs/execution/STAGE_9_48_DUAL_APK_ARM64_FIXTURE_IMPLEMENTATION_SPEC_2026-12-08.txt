@@ -115,27 +115,32 @@ by the existing workflow.
 5. ARM64 RUNNER AND EMULATOR
 ======================================================================
 - Use a dedicated workflow only; do not modify current build-and-audit.yml.
-- Build on GitHub-hosted ubuntu-24.04-arm.
-- Repository visibility was checked as public at Stage 9.47 verification.
-- Use Android Emulator image API 30 / arm64-v8a, with exact target/image
-  fingerprint recorded by the runner.
+- Use GitHub-hosted macos-15 (Apple Silicon / ARM64) for the isolated
+  fixture job. Do not use ubuntu-24.04-arm for emulator execution unless a
+  verified Linux ARM64 host emulator package is explicitly provisioned.
+- Use Android Emulator image API 30 / arm64-v8a and record exact target/image
+  fingerprint. The emulator runner action documents arm64-v8a support on
+  Apple Silicon Macs (introduced in its v2.16.0 release).
 - The pinned Engine includes Dobby for arm64-v8a; current x86_64 Debug
   emulator is not eligible.
-- The emulator action documents arm64-v8a system images and lists API 30 as
-  an available example. If the image cannot boot or native ARM libraries
-  cannot load, report BLOCKED. Do not silently downgrade ABI or substitute
-  the x86_64 Room Debug path.
+- If the Apple Silicon emulator image cannot be installed/booted, or native
+  Engine libraries cannot load, report BLOCKED. Do not silently downgrade ABI
+  or substitute the x86_64 Room Debug path.
+- Before any security assertion, verify host architecture is arm64, device ABI
+  is arm64-v8a, the Host APK contains matching native libraries, and Engine
+  startup reports ready.
 - Keep API 21 and API 27 Engine-security cells NOT RUN/BLOCKED until an
   arm64-compatible system image and successful Engine-native startup are
   separately established for those exact API levels.
 - Existing API21/API27 generic compatibility jobs remain untouched.
 
-Reference runner capabilities:
-- GitHub-hosted ARM64 labels/specs:
+Runner references:
+- GitHub-hosted runner labels and architectures:
   https://docs.github.com/en/actions/reference/runners/github-hosted-runners
-- Emulator runner configuration (including arm64-v8a and available API
-  image constraints):
+- Android Emulator Runner configuration:
   https://github.com/ReactiveCircus/android-emulator-runner
+- ARM64-v8a on Apple Silicon support (action changelog v2.16.0):
+  https://github.com/ReactiveCircus/android-emulator-runner/blob/main/CHANGELOG.md
 
 ======================================================================
 6. WORKSPACE ADAPTER CONTRACT
@@ -193,7 +198,7 @@ packages and emulator data.
 New workflow: .github/workflows/provider-caller-security-fixture.yml
 - workflow_dispatch plus push on the feature branch only.
 - Contents permission read-only.
-- Separate ARM64 job; timeout is bounded.
+- Separate macOS Apple Silicon job; timeout is bounded.
 - Java 21 and Python 3; invoke the workspace adapter.
 - Assemble only :app:assembleEngineSecurity and :security-caller:assembleDebug.
 - Run install-preflight on API30 arm64-v8a using
