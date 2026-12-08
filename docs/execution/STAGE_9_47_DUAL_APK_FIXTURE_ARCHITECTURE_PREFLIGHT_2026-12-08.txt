@@ -1,0 +1,343 @@
+VEYRAVAULT PROJECT — STAGE 9.47
+DUAL-APK PROVIDER CALLER-IDENTITY FIXTURE ARCHITECTURE PREFLIGHT
+Date: 2026-12-08
+Mode: READ-ONLY BUILD / TEST ARCHITECTURE AUDIT — PREFLIGHT ONLY
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+Pinned Engine: vaultveyra/NewBlackbox @ 89b59836c66f173756a4ae258cf379a957649820
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main
+
+======================================================================
+0. PURPOSE AND STATUS
+======================================================================
+This stage establishes a valid test architecture for the Stage 9.45
+foreign-UID Provider/Binder security matrix. It corrects a material test
+validity gap in the current GitHub Actions emulator path.
+
+This is a read-only source/build audit and test preflight. No application or
+Engine source, Manifest, AIDL, Parcelable, native code, Gradle file, workflow,
+dependency, test source, Clone record, account, credential, token, cookie or
+session data was changed or inspected by this stage.
+
+Source findings from Stages 9.38–9.44 remain confirmed source observations.
+A successful external-UID exploit has NOT been reproduced. Foreign-UID denial
+for P0-P49 is NOT VERIFIED. Production remediation remains BLOCKED pending
+runtime fixture evidence and explicit approval.
+
+======================================================================
+1. CONFIRMED CURRENT-CI BUILD ARCHITECTURE GAP
+======================================================================
+Feature-head evidence inspected at da8583f7575f36bb26fdebfff654f9c641fd8aed:
+
+1. scripts/prepare_workspace.py creates build_workspace, verifies/clones the
+   exact pinned Engine, copies the app module and writes generated Gradle.
+2. Generated app configuration uses applicationId com.veyravault.space,
+   minSdk 21, Debug applicationIdSuffix .instrumentation, Debug ABI x86_64,
+   and Release ABIs armeabi-v7a plus arm64-v8a.
+3. Generated dependencies deliberately differ:
+   - releaseImplementation project(':Bcore')
+   - debugCompileOnly project(':Bcore')
+   The script explains Debug Room instrumentation must not package the
+   ARM-only Engine/native libraries into the x86_64 emulator APK.
+4. .github/workflows/build-and-audit.yml runs API 34 Room, API 21
+   compatibility and API 27 compatibility emulator jobs with arch x86_64.
+   All invoke the Debug connected instrumentation variant.
+5. app/src/debug/AndroidManifest.xml replaces Application with
+   .RoomTestApplication, which explicitly avoids starting Engine.
+6. scripts/run_android_api27_compatibility.sh verifies API 27 boot and invokes
+   :app:connectedDebugAndroidTest. It does not install an Engine-enabled Host
+   APK plus an external Caller APK.
+
+Conclusion: the current 189-test Android 14 report and API 21/API 27 workflow
+steps are valid evidence for their existing app/Room contracts and
+compatibility paths. They are NOT evidence that ProxyContentProvider P0-P49,
+NativeCore/BinderHook, ProviderCall initialization or IBActivityThread Binder
+return behavior has been exercised. Future reports must not call these steps
+dual-APK or Engine Provider security tests.
+
+======================================================================
+2. PINNED ENGINE NATIVE-ABI GATE
+======================================================================
+The pinned Engine declares only arm64-v8a and armeabi-v7a:
+- Bcore/build.gradle ndk.abiFilters: arm64-v8a and armeabi-v7a.
+- Bcore/src/main/cpp/Application.mk APP_ABI: armeabi-v7a arm64-v8a.
+- Bcore/src/main/cpp/Android.mk imports Dobby/$(TARGET_ARCH_ABI)/libdobby.a.
+- Archive contains Dobby/arm64-v8a/libdobby.a and
+  Dobby/armeabi-v7a/libdobby.a; no x86_64 Dobby archive was found.
+
+Therefore the existing x86_64 emulator cannot be assumed to run the pinned
+Engine NativeCore Binder hook. A security fixture must use a matching ARM64
+or ARMv7 image/device and verify native library loading and hook activation.
+Do not fabricate x86_64 support or count Java-only compilation as a native
+hook test. If a compatible image is unavailable for an API, mark the cell
+BLOCKED, not PASS.
+
+======================================================================
+3. REQUIRED TWO-APK ARCHITECTURE
+======================================================================
+APK A — disposable Host/Engine fixture:
+- Unique test-only application ID, distinct from production
+  com.veyravault.space.
+- Packages the exact pinned Bcore Engine and ABI-compatible native libraries.
+- Debuggable only in the isolated test environment; never distributed as a
+  production Release APK.
+- Uses synthetic package names, virtual users and empty test state only.
+- Adds test-only observability in its generated fixture output/source set.
+- Derives P0-P49 authorities from its actual merged application ID.
+- Uses a minimal test Host Application that starts the pinned Engine but
+  avoids production CloneStore migration, real user settings and bulk Clone
+  hook reconciliation. Do not reuse RoomTestApplication: it does not start
+  Engine.
+
+APK B — external Caller / synthetic guest:
+- Separate application ID and signing certificate; no sharedUserId.
+- Installed normally by PackageManager, obtains a genuinely distinct Linux
+  app UID, and calls only the disposable Host's Pn authorities with bounded
+  inputs. This is the external-UID negative caller.
+- Contains no Engine runtime/native libraries and receives no shared UID,
+  permission or test-only grant that would invalidate the external test.
+- The same APK B is also installed into the disposable Host Engine as a
+  synthetic virtual Clone for legitimate positive controls. In virtual mode,
+  its OS process belongs to the Host fixture and its guest identity is tracked
+  separately through Engine AppConfig/ProcessRecord. This exercises the
+  real Engine bootstrap without mocking Binder UID or adding a third APK.
+  External mode and virtual-guest mode must be logged separately.
+
+Runner:
+- Builds Host and Caller independently and verifies package IDs, certificate
+  SHA-256 digests and installed app UIDs.
+- Installs both on one clean emulator/device image.
+- Proves PackageManager UID and Process.myUid() for both before any Provider
+  call; requires Caller UID != Host UID.
+- Records API, ABI, OS fingerprint, APK digests, authority and bounded logs.
+- Fails closed if UID separation, provider resolution, native loading or hook
+  installation cannot be demonstrated.
+
+A mocked Binder.getCallingUid() in one process is never an acceptable
+substitute for a distinct application UID.
+
+======================================================================
+4. FIXTURE BUILD AND OBSERVABILITY RULES
+======================================================================
+The current Debug variant cannot be reused unchanged: Bcore is compileOnly
+there and RoomTestApplication suppresses Engine startup. Create a dedicated
+test-only Host variant/workspace that explicitly packages Bcore and native
+libraries for its actual ABI. Keep Room Debug, production Release and Release
+signing unchanged.
+
+Before testing, verify:
+- Host application ID differs from production and Caller ID.
+- Host and Caller signing certificate digests differ.
+- No sharedUserId; PackageManager/Process.myUid prove distinct Linux UIDs.
+- Merged Host Manifest contains P0-P49 and generated authorities.
+- Fixture APK contains and can load the correct native ABI libraries.
+- Native Binder hook is observed active after Engine initialization.
+- Test diagnostics/fault controls are absent from Release APK.
+
+Capture per request: test ID, caller package/UID/PID, Host UID/PID, raw
+original Binder UID before NativeCore transformation, Java-visible
+Binder.getCallingUid after the hook, Binder.getCallingPid, receiving process
+UID/PID, hook phase, Pn index, provider authority, synthetic ProcessRecord
+identity and AppConfig tuple, token presence/reference match only, returned
+Binder presence/descriptor, process state and cleanup result.
+
+Do not log opaque Binder token contents or account names, passwords,
+credentials, auth tokens, cookies, sessions, real package or real Clone data.
+Raw UID must be captured at the original native UID value already obtained
+by BinderHook before transformation; the test must not change hook mapping
+or authorization behavior. No production diagnostics endpoint or telemetry.
+
+Pinned AppConfig Parcelable wire order:
+1 packageName String; 2 processName String; 3 bpid int; 4 buid int;
+5 uid int; 6 userId int; 7 callingBUid int; 8 token strong Binder.
+A test-only mirror Parcelable must match the pinned FQCN/wire order so Host
+resolves its own AppConfig type. A local Binder is only a forged negative-test
+token, never a valid ProcessRecord token.
+
+ContentProviderCompat branch: API <17 uses ContentResolver.call; API >=17
+uses ContentProviderClient.call. Supported API 21/27/34 therefore exercise
+ContentProviderClient.call; pre-17 fallback is outside minSdk 21.
+
+======================================================================
+5. ORDERED TEST MATRIX
+======================================================================
+PHASE 0 — fixture preconditions
+F01 Exact Engine pin and clean source verified.
+F02 Host/Caller package IDs differ from production and each other.
+F03 Separate certs and distinct real OS UIDs verified.
+F04 Merged Host Manifest and P0-P49 authorities verified.
+F05 Correct native ABI loads and BinderHook activation verified.
+F06 API, ABI, fingerprint, APK digests and versions recorded.
+
+PHASE 1 — UID provenance
+F07 Host main process before NativeCore.enableIO.
+F08 Host main process immediately after hook installation.
+F09 Legitimate Host :pN worker after hook installation.
+F10 External Caller invokes a benign bounded test control.
+F11 Repeat after Host :pN process death/restart.
+
+PHASE 2 — legitimate positive controls
+F12 Install APK B as synthetic virtual Clone and launch through the normal
+    Engine ProcessRecord-selected Pn path.
+F13 Guest calls synthetic provider through legitimate same-host-UID
+    GetContentProvider; capture OS and virtual identities.
+F14 Internal SystemCallProvider VM bootstrap as separate positive control;
+    it does not replace P0-P49 coverage.
+F15 Second legitimate Host worker requests another valid provider.
+
+PHASE 3 — external-UID negative controls
+F16 Caller calls P0 init with missing AppConfig.
+F17 Caller calls P25 with malformed/missing AppConfig.
+F18 Caller calls P49 with malformed/missing AppConfig.
+F19 Caller sends wire-compatible forged AppConfig and non-ProcessRecord Binder.
+F20 Repeat after hook install and after clean Host process restart.
+
+PHASE 4 — identity, token and slot mismatches
+F21 Wrong processName; F22 wrong userId; F23 wrong bpid/Pn slot.
+F24 Wrong uid/buid/callingBUid tuple; F25 missing/foreign/stale/consumed/
+    replayed token; F26 same-package reconfiguration after READY/bind.
+F27 Two concurrent init requests for one slot; at most one READY.
+F28 Process death during initialization; stale token cannot resurrect state.
+
+PHASE 5 — ProviderInfo and returned Binder
+F29 Wrong ProviderInfo packageName; F30 wrong processName.
+F31 Foreign/unrelated authority; F32 multiple authorities including an
+    unrelated authority; F33 wrong virtual user.
+F34 External Caller attempts to obtain IBActivityThread.
+F35 Authorized synthetic Host control exercises each AIDL method with valid
+    inputs after a legitimate ProcessRecord exists.
+F36 Stale/foreign tokens and forged Intent/ReceiverData rejected before
+    Activity, Service or Receiver side effects.
+F37 Host death revokes only the matching synthetic Binder/client lease.
+
+PHASE 6 — all Pn regression
+F38 After targeted controls pass, inspect P0..P49 sequentially with bounded
+    timeouts. F39 Stop on first unauthorized Binder/state change.
+F40 Verify legitimate same-UID bootstrap after cleanup. F41 Verify no
+    unexpected ProcessRecord/provider lease remains.
+
+Do not flood 50 slots concurrently. Preserve logs and stop after the first
+unauthorized Binder disclosure, process mutation or side effect.
+
+======================================================================
+6. API MATRIX AND RESULT STATES
+======================================================================
+Targets: API 21, API 27 and API 34, only where matching Engine ABI and actual
+native hook are proven. Record exact API, ABI and image fingerprint.
+
+PASS — all prerequisites verified and expected behavior observed.
+FAIL — reproducible assertion or unauthorized behavior occurred.
+BLOCKED — ABI/native loading/provider resolution/identity prerequisite failed.
+NOT RUN — deliberately not attempted.
+
+Compilation, generic compatibility tests, Manifest text checks, mocked UID or
+a version label alone can never make a security cell PASS. Stop immediately
+and preserve logs if an external UID obtains IBActivityThread, initializes or
+mutates Pn, crosses Clone boundaries, triggers side effects, leaves an
+occupied slot after cleanup, or if legitimate positives regress. Stop if
+real user data/account/session/credential/token/cookie is touched.
+
+======================================================================
+7. ACCEPTANCE CRITERIA
+======================================================================
+AC01 Two APKs, separate signing identities and distinct real OS UIDs proven.
+AC02 Host packages exact pinned Engine and matching native libraries;
+     BinderHook activation is observed, not inferred.
+AC03 Raw UID, hooked Java UID, PID, receiver UID/PID and hook phase captured.
+AC04 Legitimate same-host-UID bootstrap/GetContentProvider pass on each
+     API cell claimed as supported.
+AC05 Foreign UID cannot initialize P0/P25/P49 or obtain IBActivityThread.
+AC06 Sequential P0-P49 regression completes without unauthorized state or
+     unintended Binder disclosure.
+AC07 ProviderInfo canonicalized to active package/user/process before startup
+     or Binder acquisition.
+AC08 AppConfig token belongs to live single-use ProcessRecord reservation;
+     mismatch/replay/concurrency rejected atomically.
+AC09 Same-package reinit cannot change immutable identity after READY/bind.
+AC10 Each IBActivityThread method has operation-specific authorization and
+     argument validation before side effects.
+AC11 Diagnostics/fault controls are fixture-only and absent from Release.
+AC12 Results contain APK/cert hashes, API/ABI/fingerprint, UIDs, authority,
+     test IDs, bounded logs and cleanup outcome.
+AC13 No production patch without full results, exact diff, compatibility
+     review, rollback plan and explicit approval.
+
+======================================================================
+8. CHANGE CONTROL / NEXT STAGE
+======================================================================
+Allowed after registration: add only a dedicated test-only Host/Caller build
+path, test-only observability in generated fixture output, a standalone
+runner and an isolated fixture CI job. Do not alter the existing Room suite.
+
+Not allowed: changing production P0-P49 exported/permission declarations;
+BinderHook mapping/authorization; AppConfig Parcelable field order; AIDL
+signatures; ProcessRecord/Clone allocation or cleanup; writing to
+ALEX5402/NewBlackbox upstream; or touching real Clone/account/session data.
+
+Next Stage 9.48: implement the disposable two-APK fixture and runner on the
+feature branch in a clearly isolated test-only area. First build/install and
+verify package IDs, certificates, UIDs, ABI, native loading, authorities and
+Release diagnostic isolation. Then run legitimate positive controls before
+foreign-UID negative tests. Mark incompatible API/ABI cells BLOCKED rather
+than substituting the Room Debug suite.
+
+No production remediation is authorized by Stage 9.47. Any later production
+patch is separate and requires reproducible results, exact diff, rollback
+plan and explicit user approval.
+
+======================================================================
+9. STAGE 9.46 FINAL CI EVIDENCE
+======================================================================
+Workflow 48058343558; push; head
+da8583f7575f36bb26fdebfff654f9c641fd8aed
+Overall COMPLETED / SUCCESS
+Build/audit job 147449605405: SUCCESS
+Isolated signing job 147457032383: SKIPPED (expected for non-main push)
+Successful steps: Room Android instrumentation; API 21 compatibility;
+API 27 compatibility; source-audit contract; source audit; Release dependency
+provenance; unsigned Release compile; APK package/audit; artifact upload.
+
+Android 14 instrumentation:
+- Artifact ID 16166968340; ZIP SHA-256
+  7cdca28d1898bfe48e9d73e8b490a44e33eb19f33b090aac5769cc02cbaada0
+- Parsed XML: outputs/androidTest-results/connected/debug/
+  TEST-emulator-5554 - 14-_app-.xml
+- 189 tests; 0 failures; 0 errors; 0 skipped.
+
+Unsigned Release artifact:
+- Artifact ID 16166577724; ZIP SHA-256
+  b2306f60ec4f96522da6d5cef05820b10cd52c6ecbe8dd2965b8fa5fc3e91c3b
+- APK VeyraVault-release.apk; 6,041,216 bytes.
+- APK SHA-256
+  1c78519efae0560fae112fe12bdf2995268f7dc98e7fd169ae175ec2284880fb
+- Source audit: forbidden remote log endpoints 0; suspicious SDK hits 0.
+- Artifact unsigned; no signed APK is claimed for this PR push.
+
+API 21/API 27 steps passed but used x86_64 Debug instrumentation, which
+excludes Bcore runtime and does not start Engine. Their pass is compatibility
+evidence only. Android 14 189-test suite is the existing Room/application
+suite, not the two-APK separate-UID security fixture.
+
+PR #4 after this CI run: OPEN + DRAFT + UNMERGED; base main; head
+da8583f7575f36bb26fdebfff654f9c641fd8aed; base SHA
+12fd8a1c0c1217a1a08157ff7f217e63f3db67d1. GitHub reported mergeable=false;
+no merge, base/head change or rebase was attempted.
+
+======================================================================
+10. STAGE 9.47 FINAL STATUS
+======================================================================
+- Debug CI does not package Bcore at runtime; RoomTestApplication avoids Engine.
+- API 21/27/34 use ContentProviderClient.call (API >=17); pre-17 fallback is
+  outside minSdk 21.
+- Engine native ABI: arm64-v8a and armeabi-v7a only; no x86_64 Dobby.
+- Existing API 21/API 27 workflow is compatibility-only, not Engine security.
+- Existing Android 14 suite is 189/189, but not Provider security.
+- Two-APK Host/Caller architecture: SPECIFIED, NOT IMPLEMENTED.
+- APK B dual-use positive control: SPECIFIED, NOT IMPLEMENTED.
+- Distinct Linux UID execution: NOT RUN.
+- Raw-vs-hooked Binder UID matrix: NOT RUN.
+- Foreign-UID P0-P49 security: NOT VERIFIED.
+- Production Engine/app changes: NONE.
+- PR #4 invariant: OPEN + DRAFT + UNMERGED; base main.
+
+END OF STAGE 9.47 PREFLIGHT
