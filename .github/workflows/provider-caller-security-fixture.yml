@@ -39,6 +39,11 @@ jobs:
           java -version
           python3 --version
 
+      - name: Validate fixture shell script syntax
+        run: |
+          bash -n scripts/run_provider_fixture_arm64_emulator.sh
+          bash -n scripts/run_dual_apk_provider_fixture_preflight.sh
+
       - name: Test disposable Gradle plugins-block insertion
         run: python3 scripts/test_security_fixture_plugins_order.py
 
