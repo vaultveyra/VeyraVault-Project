@@ -1,0 +1,242 @@
+VEY RAVAULT PROJECT — STAGE 9.48
+DUAL-APK ARM64 FIXTURE IMPLEMENTATION SPECIFICATION
+Date: 2026-12-08
+Mode: TEST-ONLY BUILD AND INSTALL-PREFLIGHT — NO PROVIDER ATTACK CASES
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+Pinned Engine: vaultveyra/NewBlackbox @ 89b59836c66f173756a4ae258cf379a957649820
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main
+
+======================================================================
+0. OBJECTIVE
+======================================================================
+Implement a disposable Host/Caller two-APK fixture that can be built and
+installed on an ARM64 Android API 30 system image. This stage proves only:
+- Host is a distinct, test-only package;
+- Host packages the exact pinned Engine and arm64 native files;
+- Host starts the pinned Engine;
+- Caller is a separate normally-installed package with a distinct OS UID
+  and a different signing certificate;
+- Host P0/P25/P49 authorities resolve to the expected Host metadata from
+  the external Caller process;
+- test-only fixture classes and observability do not enter production Release.
+
+This stage does NOT call Engine P0/P49 init, obtain IBActivityThread, send
+forged AppConfig, test foreign-UID denial or change Engine policy. Those tests
+follow only after clean install/identity preflight is verified.
+
+======================================================================
+1. SPECIFICATION-FIRST CHANGE BOUNDARY
+======================================================================
+Permitted files in this stage:
+- app/src/engineSecurity/** (new, test-only source set)
+- security-caller/** (new independent test application)
+- scripts/prepare_security_fixture_workspace.py (new workspace adapter)
+- scripts/run_dual_apk_provider_fixture_preflight.sh (new install preflight)
+- .github/workflows/provider-caller-security-fixture.yml (new isolated workflow)
+- this specification document.
+
+Existing source/behavior to remain unchanged:
+- app/src/main/** and normal production VaultApp
+- app/src/debug/** and current RoomTestApplication
+- production Release build type and signing workflow
+- original Engine upstream and pinned Engine checkout
+- AIDL, Parcelable, ProviderCall, ProxyContentProvider, BinderHook and NativeCore
+- CloneStore/Room runtime, Clone IDs, app-private data, accounts/sessions/tokens
+- main branch and PR base
+
+The adapter may modify only the generated temporary build_workspace/Gradle
+files after prepare_workspace.py has verified/patched the exact pinned Engine.
+It must not rewrite tracked Gradle files or the normal build workspace used
+by the existing workflow.
+
+======================================================================
+2. HOST FIXTURE BUILD
+======================================================================
+- Add engineSecurity application build type via a generated-workspace adapter.
+- Application ID: com.veyravault.space.securityfixture.
+- BuildConfig.DEBUG must be false so HostCpuCompatibility does not take the
+  Debug pure-Java bypass and the native Engine ABI gate is used.
+- debuggable false; testOnly true in the fixture-only merged Manifest.
+- signingConfig uses a generated throwaway Host test keystore that is never
+  committed and never reused for product signing.
+- Native ABI filter: arm64-v8a.
+- Bcore is a runtime dependency in this variant.
+- Existing Debug remains x86_64, Bcore compileOnly and RoomTestApplication.
+- Existing Release remains ARMv7/ARM64; product signing unchanged.
+- Manifest overlay sets a minimal SecurityHostApplication and adds an exported
+  fixture control Activity protected by android.permission.DUMP.
+- Minimal SecurityHostApplication calls normal Engine attach/create APIs after
+  HostCpuCompatibility passes, but does NOT run normal VaultApp tasks:
+  no CloneStore recovery/migration, no location hook bulk sync, no account
+  enumeration and no UI startup.
+- Startup records a test-tagged ENGINE_CORE_READY signal only after
+  Engine.getCore() returns non-null. Missing Engine/native startup is a hard
+  failure, not a PASS.
+- No production source-set file references fixture Application/activity.
+
+======================================================================
+3. EXTERNAL CALLER APK
+======================================================================
+- Independent Android application module: security-caller.
+- Application ID: com.veyravault.securitycaller.
+- minSdk 21, targetSdk 28; no sharedUserId; no Engine runtime/native dependency.
+- Build with a generated throwaway Caller keystore different from the Host
+  fixture keystore.
+- Launcher/preflight Activity receives Host package name, then queries
+  PackageManager for the Host app and P0/P25/P49 ProviderInfo.
+- Report caller PackageManager UID and Process.myUid; Host ApplicationInfo UID;
+  each Pn ProviderInfo packageName/processName/exported/permission/authority.
+- Require Caller UID != Host UID; require all three providers resolve to the
+  Host package, process slots :p0/:p25/:p49 and exported state.
+- The APK contains a minimal synthetic probe ContentProvider for later
+  same-package/same-Host-UID controls, but this stage does not invoke it.
+- This stage does not call any Host Pn provider or send an init command.
+- No shared UID, shared permission or test-only grant may erase the foreign
+  caller identity boundary.
+
+======================================================================
+4. THROWAWAY SIGNING AND IDENTITY
+======================================================================
+- Generate separate Host and Caller JKS keys inside the ephemeral
+  build_workspace/security-fixture-keys directory.
+- Keystore passwords and aliases are test-only build inputs; no product
+  signing secret is read or written.
+- Sign Host and Caller APKs with different fixture identities.
+- Verify with apksigner that both signatures are valid and certificate
+  SHA-256 digests differ.
+- Install both with PackageManager on one clean Android system image.
+- Prove PackageManager ApplicationInfo.uid and in-process Process.myUid.
+- The test is INVALID if UIDs match, certificates match or package IDs overlap.
+- The fixture keys and password strings never leave the ephemeral runner and
+  are never uploaded as artifacts.
+
+======================================================================
+5. ARM64 RUNNER AND EMULATOR
+======================================================================
+- Use a dedicated workflow only; do not modify current build-and-audit.yml.
+- Build on GitHub-hosted ubuntu-24.04-arm.
+- Repository visibility was checked as public at Stage 9.47 verification.
+- Use Android Emulator image API 30 / arm64-v8a, with exact target/image
+  fingerprint recorded by the runner.
+- The pinned Engine includes Dobby for arm64-v8a; current x86_64 Debug
+  emulator is not eligible.
+- The emulator action documents arm64-v8a system images and lists API 30 as
+  an available example. If the image cannot boot or native ARM libraries
+  cannot load, report BLOCKED. Do not silently downgrade ABI or substitute
+  the x86_64 Room Debug path.
+- Keep API 21 and API 27 Engine-security cells NOT RUN/BLOCKED until an
+  arm64-compatible system image and successful Engine-native startup are
+  separately established for those exact API levels.
+- Existing API21/API27 generic compatibility jobs remain untouched.
+
+Reference runner capabilities:
+- GitHub-hosted ARM64 labels/specs:
+  https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+- Emulator runner configuration (including arm64-v8a and available API
+  image constraints):
+  https://github.com/ReactiveCircus/android-emulator-runner
+
+======================================================================
+6. WORKSPACE ADAPTER CONTRACT
+======================================================================
+scripts/prepare_security_fixture_workspace.py must:
+1. Invoke existing prepare_workspace.py once, preserving its exact pinned
+   Engine verification and existing source audit/hardening sequence.
+2. Fail if build_workspace does not contain the exact expected Bcore checkout.
+3. Copy tracked security-caller module into build_workspace.
+4. Add :security-caller to generated settings.gradle exactly once.
+5. Add engineSecurity build type/signing config/dependency only to generated
+   build_workspace/app/build.gradle.
+6. Generate distinct Host and Caller keystores only inside temporary workspace;
+   fail if an unexpected key/path already exists.
+7. Assert normal tracked app/build.gradle, settings.gradle, Manifest and
+   workflows are not modified by the adapter.
+8. Assert production Release still includes Bcore and its previous signing/
+   configuration block is unchanged in tracked source.
+9. Fail closed on missing anchors, duplicate generated variants, unexpected
+   source hashes or malformed Gradle text.
+
+Existing prepare_workspace.py remains the only source of Engine pinning and
+Engine hardening. Do not duplicate its patch logic in the new adapter.
+
+======================================================================
+7. INSTALL-PREFLIGHT RUNNER
+======================================================================
+scripts/run_dual_apk_provider_fixture_preflight.sh must:
+- accept explicit Host APK and Caller APK paths or documented defaults;
+- require a connected emulator-5554 and wait for complete Android boot;
+- verify ro.build.version.sdk == 30 and primary ABI includes arm64-v8a;
+- inspect APK entries for arm64-v8a native Engine libraries;
+- verify Host and Caller package IDs from APK badging;
+- verify separate apksigner certificates;
+- install both with adb install -t -r;
+- verify both installed UIDs using PackageManager/pm output;
+- launch Host fixture control Activity and require ENGINE_CORE_READY;
+- launch Caller preflight Activity with Host package;
+- require Caller UID != Host UID;
+- require P0/P25/P49 ProviderInfo resolves to Host package with expected
+  processName and exported state;
+- emit structured PASS only when all checks pass; otherwise fail/BLOCKED;
+- never call Pn provider, never send _Black_|_init_process_, never transfer
+  credentials or real data;
+- write a bounded result file with build fingerprint, API/ABI, APK/cert
+  digests, UIDs, provider metadata and cleanup outcome.
+
+No real account, Clone, cookie, credential, app data or personal session is
+used. No CloneStore entry is created. All state is limited to disposable test
+packages and emulator data.
+
+======================================================================
+8. ISOLATED WORKFLOW
+======================================================================
+New workflow: .github/workflows/provider-caller-security-fixture.yml
+- workflow_dispatch plus push on the feature branch only.
+- Contents permission read-only.
+- Separate ARM64 job; timeout is bounded.
+- Java 21 and Python 3; invoke the workspace adapter.
+- Assemble only :app:assembleEngineSecurity and :security-caller:assembleDebug.
+- Run install-preflight on API30 arm64-v8a using
+  reactivecircus/android-emulator-runner@v2.
+- Upload unsigned test APKs and bounded report, but never upload generated
+  JKS keys/passwords.
+- No signing secrets, product Release APK, main branch write or source changes.
+- Existing CI workflow remains unchanged.
+
+======================================================================
+9. ACCEPTANCE CRITERIA
+======================================================================
+AC01 Host and Caller APKs build from exact pinned Engine workspace.
+AC02 Host APK application ID is dedicated securityfixture ID.
+AC03 Host fixture is testOnly, non-debuggable and BuildConfig.DEBUG is false.
+AC04 Host APK contains arm64-v8a Engine native files and Engine starts in
+     its minimal test Application.
+AC05 Caller has a different package ID and contains no Engine native/runtime.
+AC06 Host/Caller test certificates differ and verify successfully.
+AC07 PackageManager and Process.myUid prove distinct OS application UIDs.
+AC08 P0/P25/P49 resolve to Host package and expected process slots.
+AC09 No Pn call, Binder acquisition/init command or forged AppConfig is sent.
+AC10 Test-only Application, Activity, diagnostic strings and Caller package
+     do not appear in production Release merged Manifest/APK.
+AC11 Existing Room Debug and Release build configurations are unchanged.
+AC12 Existing instrumentation/source audit workflow is untouched.
+AC13 No real Clone/account/session/credential/token/cookie data touched.
+
+======================================================================
+10. STAGE BOUNDARY AND NEXT STEP
+======================================================================
+This stage only builds, installs and proves the two APK identities and
+provider metadata. PASS here means fixture readiness only; it is NOT evidence
+that foreign UID calls are denied or authorized.
+
+Next Stage 9.49 may add bounded same-Host-UID positive controls and external
+Caller negative calls to P0/P25/P49. It must preserve raw UID/hooked UID/PID
+provenance and stop on the first unauthorized Binder return or side effect.
+Forged AppConfig, ProcessRecord token, concurrent replay and full P0-P49
+matrix remain gated until identity and native-hook preflight passes.
+
+No production remediation is authorized by Stage 9.48. Any production patch
+requires a separate spec, exact diff, compatibility review, rollback plan,
+full regression evidence and explicit user approval.
+
+END OF STAGE 9.48 SPECIFICATION
