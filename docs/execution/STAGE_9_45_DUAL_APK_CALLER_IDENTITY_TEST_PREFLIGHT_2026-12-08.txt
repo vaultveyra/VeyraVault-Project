@@ -1,0 +1,300 @@
+VEYRAVAULT PROJECT — STAGE 9.45
+DUAL-APK CALLER IDENTITY / NATIVE UID HOOK TEST PREFLIGHT
+Date: 2026-12-08
+Mode: TEST DESIGN ONLY — NOT EXECUTED
+Pinned Engine: vaultveyra/NewBlackbox @ 89b59836c66f173756a4ae258cf379a957649820
+Baseline VeyraVault feature head before this stage: 6412027e6ea156faec637b73ffc5e54f853adb43
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main
+
+======================================================================
+0. STATUS / EVIDENCE BOUNDARY
+======================================================================
+- Stages 9.42, 9.42 Revision 2, 9.43 and concise Stage 9.44 are committed.
+- Expanded Stage 9.44 companion is separately registered as documentation.
+- CI run 48052339884 on head 6412027e6ea156faec637b73ffc5e54f853adb43:
+  SUCCESS. Build/audit job 147428986326 succeeded (139/139 steps).
+  Signing job 147434407988 was SKIPPED for pull_request.
+- Android report artifact 16164486131: 189 tests, 0 failures, 0 errors,
+  0 skipped, emulator-5554 / Android 14.
+- Existing suite is NOT the new foreign-UID ProxyContentProvider fixture.
+- Unsigned artifact 16163767541 was produced; ZIP digest:
+  sha256:1a07758cbbe711b3957a766b2036723d646a544045b1177ffe048e14b952e97a.
+- PR #4 was refreshed as OPEN/DRAFT/UNMERGED, base main. The observed head
+  before this Stage 9.45 registration was 6412027e6ea156faec637b73ffc5e54f853adb43.
+- No separate-UID caller test, Native Binder UID instrumentation or API
+  21/API 27/current Android external-provider test has been executed.
+- This is a preflight design only. No source, Manifest, AIDL, Parcelable,
+  native code, test source, workflow, dependency or runtime data was modified.
+
+======================================================================
+1. PURPOSE
+======================================================================
+Design a reproducible, non-destructive test of the trust boundaries in
+Stages 9.38–9.44. The harness must distinguish:
+1) raw Linux/Binder caller UID returned by the original Android Binder method;
+2) Java-visible Binder.getCallingUid() after the Engine JNI hook;
+3) Binder.getCallingPid();
+4) host process UID/PID;
+5) virtual callingBUid and ProcessRecord ownership;
+6) AppConfig virtual identity;
+7) Pn provider slot and ProviderInfo authority.
+
+The objective is to determine whether an untrusted caller can initialize a
+proxy process or obtain an IBActivityThread/provider Binder, while preserving
+legitimate same-host-UID Clone launch and GetContentProvider behavior.
+No successful exploit is presumed.
+
+======================================================================
+2. PINNED SOURCE FACTS
+======================================================================
+A. BinderHook.cpp:13–22
+- Hook calls orig_getCallingUid first, then passes that value to
+  BoxCore.getCallingUid().
+- Java Binder.getCallingUid is replaced by the hooked method.
+
+B. BoxCore.cpp:45–47, 73–80, 88–100, 110–114
+- JNI bridge calls NativeCore.getCallingUid(originalUid).
+- nativeHook installs BinderHook; NativeCore.enableIO enters nativeHook.
+
+C. NativeCore.java:42–104
+- System UIDs and values above LAST_APPLICATION_UID are returned unchanged.
+- If original UID equals host UID, code may return callingBUid, Process.myUid
+  for a WebView special case, SYSTEM_UID for a narrowly detected settings
+  stack, or host UID as fallback.
+- If original UID differs from host UID, it is returned unchanged.
+- Mapping exceptions fall back to Process.myUid.
+
+D. BActivityThread.java:162–164, 174–199, 402–404
+- getCallingBUid reads current AppConfig.callingBUid, or host UID before
+  AppConfig exists.
+- initProcess visibly rejects packageName mismatch only when mAppConfig is
+  already set; same-package reconfiguration replaces the full AppConfig.
+- NativeCore.init and IOCore redirect setup occur during application bind.
+
+E. ProxyContentProvider.java:26–37
+- The special init command reads caller-supplied AppConfig, invokes
+  BActivityThread.initProcess, and returns IBActivityThread Binder.
+
+F. BProcessManagerService.java:149–162 and ProcessRecord.java:47–57
+- Normal launch constructs AppConfig from ProcessRecord, selects Pn authority,
+  calls ProviderCall, and attaches the returned client Binder.
+- ProcessRecord is the AppConfig IBinder token source.
+
+G. BActivityManagerService.java:59–75 and BActivityThread.java:1078–1091
+- Provider acquisition resolves user context from calling PID, then forwards
+  ProviderInfo data into process startup and authority acquisition.
+- BActivityThread iterates ProviderInfo.authority and returns an underlying
+  provider Binder.
+
+H. IActivityManagerProxy.java:131–202
+- GetContentProvider is the legitimate virtual-provider resolution and
+  Pn-authority rewrite path and must be a positive control.
+
+======================================================================
+3. FIXTURE ARCHITECTURE — TWO APKs
+======================================================================
+APK A — HOST FIXTURE
+- Dedicated test-only VeyraVault/Engine build using a disposable application ID
+  and empty synthetic state.
+- Diagnostic capture exists only in this test build; no diagnostic endpoint
+  is added to production Release.
+- Results are returned via instrumentation output or a non-exported test sink.
+
+APK B — EXTERNAL CALLER
+- Separate application ID and genuinely distinct Linux UID; no sharedUserId.
+- Separate signing identity except for a deliberate signature-permission
+  control.
+- No Engine production dependency and no real user data.
+- Calls only the test installation's Pn authorities with bounded test inputs.
+
+PROCESS FIXTURES
+- Host main process.
+- One normally-created host :pN process.
+- A second legitimate :pM process under the same host UID.
+- Synthetic virtual Clone A and Clone B.
+- One caller process from APK B under a different UID.
+
+Prove the UIDs with PackageManager application info and Process.myUid.
+Do not simulate a different UID by mocking Binder.getCallingUid in one process.
+
+======================================================================
+4. TEST-ONLY OBSERVABILITY
+======================================================================
+Capture per request:
+- test ID and random synthetic run ID;
+- caller package and PackageManager UID;
+- raw UID returned by orig_getCallingUid before transformation;
+- Java-visible Binder.getCallingUid after the hook;
+- Binder.getCallingPid;
+- receiving Process.myUid/myPid;
+- BinderHook installation state and lifecycle phase;
+- ProcessRecord reference identity, package, process, user and bpid;
+- AppConfig packageName, processName, userId, bpid, buid, uid and callingBUid;
+- token presence and server-side ProcessRecord ownership result (never log
+  opaque Binder token contents);
+- supplied ProviderInfo packageName/processName/authority and requested Pn;
+- result category, process-map state before/after and cleanup result.
+
+Never log real credentials, AccountManager values, auth tokens, session data,
+Cookie data or opaque Binder token contents. Record only whether the token
+reference matches the live synthetic ProcessRecord.
+
+Capture caller identity before any clearCallingIdentity boundary. If a normal
+path clears identity, record and label both sides of that boundary.
+
+======================================================================
+5. ORDERED TEST MATRIX
+======================================================================
+PHASE A — UID PROVENANCE
+T01 Host main process before NativeCore.enableIO.
+T02 Host main process immediately after hook installation.
+T03 Legitimate host :pN process after hook installation.
+T04 Distinct external APK UID against a benign test control endpoint.
+T05 Rebind/restart :pN; verify hook state and UID mapping are deterministic.
+
+PHASE B — LEGITIMATE POSITIVE CONTROLS
+T06 Normal synthetic Clone launch through ProcessRecord-selected Pn.
+T07 Same-host-UID GetContentProvider route for a synthetic guest provider.
+T08 Legitimate internal SystemCallProvider VM bootstrap.
+T09 Second same-host-UID worker/process requests another valid provider.
+
+PHASE C — FOREIGN UID NEGATIVE CONTROLS
+T10 APK B invokes P0 with the init command and malformed/missing AppConfig.
+T11 Repeat separately for P25 and P49 with isolated reset between cases.
+T12 If a valid-looking Parcelable fixture is available, submit a forged
+    synthetic config with no server-issued ProcessRecord token.
+T13 Unknown method control; document fallback, but do not count it as an
+    authorization test.
+T14 Repeat after hook install and after process restart.
+
+PHASE D — IDENTITY / TOKEN / SLOT MISMATCH
+T15 Correct package, wrong processName.
+T16 Correct package, wrong userId.
+T17 Correct package, wrong bpid/Pn slot.
+T18 Wrong uid/buid/callingBUid tuple.
+T19 Missing, foreign, stale, consumed or replayed synthetic Binder token.
+T20 Same packageName but changed userId/bpid/buid/processName/token after
+    first init and after bind; immutable READY identity must not be replaced.
+T21 Two concurrent requests for one reservation; at most one becomes READY.
+T22 Process death while initializing; stale token cannot resurrect state.
+
+PHASE E — PROVIDERINFO AND RETURNED BINDER
+T23 ProviderInfo packageName differs from canonical resolver output.
+T24 ProviderInfo processName differs from canonical process.
+T25 ProviderInfo authority belongs to another package or unrelated provider.
+T26 Multiple authorities include canonical and unrelated entries; no
+    unintended Binder may be returned.
+T27 ProviderInfo virtual user differs from caller ProcessRecord user.
+T28 External caller attempts to obtain IBActivityThread Binder.
+T29 Authorized synthetic Binder exercises each AIDL method with valid
+    same-profile positive-control inputs.
+T30 Stale/foreign tokens and forged Intent/ReceiverData are rejected before
+    activity/service/receiver side effects.
+T31 Process death/deletion revokes only matching synthetic Binder/client lease.
+
+PHASE F — FULL SLOT REGRESSION
+T32 After targeted P0/P25/P49 tests, sequentially check P0..P49 with one
+    disposable fixture and bounded timeout. Stop on first unexpected Binder
+    disclosure or state mutation.
+T33 After cleanup, verify all legitimate slots remain usable and no external
+    caller-created ProcessRecord remains.
+
+Do not flood 50 slots concurrently. Stop after the first positive unauthorized
+result and preserve logs before running further cases.
+
+======================================================================
+6. ANDROID RUNNER MATRIX
+======================================================================
+API 21:
+- Exercise ContentResolver.call fallback, provider resolution/export behavior,
+  UID capture and same-host-UID positive control.
+
+API 27 / Android 8.1:
+- Exercise ContentProvider.call boundary, Native UID hook, ProviderInfo
+  acquisition and GetContentProvider positive control.
+
+Current supported Android (API 35 baseline where available):
+- Repeat external UID denial, valid internal bootstrap, Binder return policy,
+  provider cache/authority behavior and post-process-death cleanup.
+
+For each clean emulator image, record OS fingerprint, API, ABI, host app and
+Engine versions, APK digests, signing identities, manifest component states
+and actual app UIDs. A test is incomplete if caller shares host UID, provider
+was not resolved, hook state is unknown, or UID values were not logged.
+
+======================================================================
+7. STOP CONDITIONS
+======================================================================
+Stop and preserve logs if:
+- foreign UID obtains IBActivityThread Binder;
+- foreign UID initializes/mutates a Pn process;
+- ProcessRecord/AppConfig tuple changes unexpectedly;
+- Binder/provider access crosses synthetic Clone A/B;
+- unauthorized operation causes component side effect;
+- process slot remains occupied after exact cleanup;
+- same-UID positive control regresses;
+- any real app data/account/session/token/cookie/host setting is touched.
+
+Do not continue to more invasive cases after a positive unauthorized result.
+Do not use production devices or the user's daily-use Clones.
+
+======================================================================
+8. ACCEPTANCE CRITERIA
+======================================================================
+AC01 Raw and Java-visible UID values are separately observed before/after hook.
+AC02 A genuinely different Linux UID cannot initialize P0-P49 or obtain
+     IBActivityThread Binder.
+AC03 Same-host-UID bootstrap and GetContentProvider positives pass on API 21,
+     API 27 and current supported Android.
+AC04 Authorization does not treat virtual callingBUid alone as proof of
+     remote caller ownership.
+AC05 ProviderInfo is canonicalized against active virtual package/user/process
+     before process startup or Binder acquisition.
+AC06 AppConfig token belongs to live single-use ProcessRecord reservation;
+     mismatch/replay/concurrency are rejected atomically.
+AC07 Same-package reinitialization cannot change immutable identity after
+     READY/bind or leave redirects bound to a previous Clone.
+AC08 Every IBActivityThread AIDL method has operation-appropriate identity,
+     profile, generation and argument validation before side effects.
+AC09 Cleanup invalidates only the matching process/client/provider lease.
+AC10 All results have reproducible logs and versioned fixture/emulator inputs.
+AC11 No production patch begins before full results, exact diff, rollback
+     plan and explicit approval are recorded.
+
+======================================================================
+9. PATCH DESIGN CONSTRAINTS — NOT A PATCH
+======================================================================
+Potential design requirements pending test results and approval:
+- Keep raw Binder UID provenance distinct from virtual UID exposed to guest code.
+- Authorize against server-side ProcessRecord/reservation bound to caller PID/UID,
+  provider slot, package, process, virtual user, appId/buid, callingBUid and
+  immutable generation.
+- Derive canonical ProviderInfo/authority server-side; caller fields are
+  claims, not authority.
+- Consume reservation atomically before ProcessRecord READY/publication.
+- Protect every exposed IBActivityThread method, not just provider.call.
+- Consider component-level exposure restrictions plus method-level checks
+  only after legitimate positive controls prove compatibility.
+- Do not change Parcelable field order or AIDL signatures without a separately
+  versioned compatibility plan.
+
+No code modification is proposed as implementation-ready in this preflight.
+
+======================================================================
+10. CHANGE CONTROL / NEXT STEP
+======================================================================
+- Stage 9.44 CI run 48052339884 succeeded; Android 14 suite 189/189 with zero
+  failures/errors/skips. It does not contain the new separate-UID tests.
+- Baseline PR #4 before Stage 9.45 documentation registration was freshly
+  confirmed OPEN + DRAFT + UNMERGED, base main, head
+  6412027e6ea156faec637b73ffc5e54f853adb43.
+- Keep PR #4 OPEN + DRAFT + UNMERGED. Do not merge, retarget, rebase or
+  force-push. Do not write to main or original ALEX5402/NewBlackbox.
+- No production source, app Manifest, AIDL, Parcelable, native code, test,
+  workflow, dependency, secret or real Clone/account/session data was changed.
+
+Next: register this preflight, refresh PR/CI, prepare disposable two-APK UID
+fixtures, execute API 21/API 27/current matrix, then submit an evidence-based
+minimal remediation proposal for explicit approval.
+
+END OF STAGE 9.45 PREFLIGHT
