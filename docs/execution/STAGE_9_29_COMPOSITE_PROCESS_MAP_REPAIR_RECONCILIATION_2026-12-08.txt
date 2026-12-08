@@ -1,0 +1,172 @@
+VEY RAVAULT STAGE 9.29 — COMPOSITE PROCESS-MAP REPAIR CONTRACT RECONCILIATION
+Date: 2026-12-08
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine input: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Prior checkpoint: Stage 9.28 commit f6bff1d2b730b483dac5734c543ca8972176dbfe
+Document type: READ-ONLY DESIGN CORRECTION + EXISTING BUILD-TRANSFORM VERIFICATION
+Decision: PRESERVE ProcessRecord.buid AS appId; RECONSTRUCT COMPOSITE KEY FROM userId + buid; RUNTIME GATE STILL BLOCKED
+
+1. PURPOSE AND CORRECTION TO STAGE 9.28
+Stage 9.28 correctly identified that the pinned Engine uses a composite outer key for mProcessMap but stores appId-only in ProcessRecord.buid. However, its preliminary candidate mapping suggested promoting ProcessRecord.buid / AppConfig.buid to composite virtualUid.
+That candidate is superseded by this checkpoint.
+The existing project-owned Stage 8.48 build transformation already specifies the compatibility-preserving design:
+- ProcessRecord.buid remains package appId.
+- ProcessRecord.userId remains virtual user scope.
+- The process-map key is reconstructed with BUserHandle.getUid(record.userId, record.buid).
+- Removal is guarded by exact ProcessRecord object identity.
+- AppConfig.buid and its Parcelable meaning are not silently redefined.
+This Stage 9.29 correction takes precedence over the preliminary field-mapping proposal in Stage 9.28. No source change is made by this document.
+
+2. NON-NEGOTIABLE SAFETY / GOVERNANCE
+- The original upstream ALEX5402/NewBlackbox repository must never receive a write, commit, branch update or PR change from this workflow.
+- The Build pipeline pins and verifies an upstream commit as a read-only input, then creates/uses a local temporary build_workspace. Existing Python transformations are applied only to that prepared working copy. No upstream Git ref is pushed or modified.
+- A persistent Engine source change, if ever separately required, must target only the project-owned vaultveyra/NewBlackbox Fork and a dedicated non-main branch, after specification update and explicit authorization.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Never modify main directly.
+- Do not inspect, migrate, split, re-key, delete, dual-write, expose or claim ownership for legacy accounts.conf buckets, actual accounts, passwords, userData, authTokens, cookies, sessions or Clone data.
+- Never use whole-user deletion to retire one Clone. Exact Clone identity remains (packageName, virtualUserId). Do not renumber Space/Clone IDs.
+- Any future integration test must use isolated synthetic storage and fake Binder/provider/process dependencies, failing closed on any attempt to access real account/session/Clone data.
+
+3. VERIFIED BUILD INPUT AND WORKSPACE FLOW
+Project file: scripts/prepare_workspace.py at project commit f6bff1d2b730b483dac5734c543ca8972176dbfe.
+Pinned constants:
+- ENGINE_REPOSITORY = https://github.com/ALEX5402/NewBlackbox.git
+- ENGINE_COMMIT = 89b59836c66f173756a4ae258cf379a957649820
+The script verifies the source checkout HEAD equals the immutable commit, origin matches the configured read-only upstream URL, and the checkout has no dirty or ignored untracked files.
+The build preparation path (main(), approx. lines 2309–2331) either verifies and copies a bundled Engine into build_workspace or clones/fetches/checks out the exact pinned upstream commit into build_workspace. It then verifies the input and runs transformations/audits in sequence:
+1. audit_worker_stale_record_call_sites
+2. audit_package_manager_lock_order
+3. harden_clone_cleanup_semantics
+4. harden_worker_process_map_cleanup
+5. harden_worker_proc_directory_cleanup
+6. audit_process_manager_pid_list_lock_ownership
+7. harden_worker_aidl_provider_info_import
+8. harden_account_manager_token_user_scope
+9. harden_account_manager_id_inventory
+10. disable_remote_log_upload
+11. audit_process_manager_call_graph
+The Engine repository itself remains unchanged; the Build consumes the prepared local workspace. This distinction must be preserved in every implementation-status statement.
+
+4. EXISTING STAGE 8.48 PROCESS-MAP TRANSFORMATION
+Project helper: scripts/prepare_workspace.py, harden_worker_process_map_cleanup(), approx. lines 1308–1379.
+Existing transformation behavior:
+A. Requires the exact pinned import/source fragments and fails closed on source drift or partial markers.
+B. Inserts removeProcessRecordFromMapLocked(ProcessRecord record).
+C. Reconstructs processMapKey = BUserHandle.getUid(record.userId, record.buid).
+D. Synchronizes on mProcessMap for the lookup and removal.
+E. Fetches the per-process-name map by processMapKey.
+F. Removes the record only when process.get(record.processName) == record.
+G. Removes the outer processMapKey bucket only when the inner map is empty.
+H. Replaces the appId-only removal in onProcessDie() and killAllByPackageName() with this helper.
+I. Explicitly documents that ProcessRecord.buid intentionally remains appId because the map key includes virtual userId.
+The existing killPackageAsUser() path already constructs the composite key from its explicit userId and package appId; it is not changed by this helper.
+This is the currently configured compatibility-preserving transformation. It is not a new patch authored or applied in Stage 9.29.
+
+5. WHY buid MUST NOT BE SILENTLY PROMOTED
+The pinned source and existing client contract show:
+- ProcessRecord.getClientConfig() copies ProcessRecord.buid, userId and callingBUid into distinct AppConfig fields.
+- AppConfig Parcelable writes/reads buid, uid, userId and callingBUid as separate ordered integers.
+- BActivityThread.getBUid() returns AppConfig.buid.
+- BActivityThread.getBAppId() derives BUserHandle.getAppId(getBUid()).
+- BActivityThread.getUserId() returns AppConfig.userId.
+- BActivityThread.getCallingBUid() returns AppConfig.callingBUid.
+- getBUidByPidOrPackageName() currently returns appId-only caller identity, and feeds callingBUid.
+A direct change of buid semantics would change a value exposed to client code and require a wider compatibility audit. The existing helper solves the map key mismatch without changing those field meanings.
+Keep these values conceptually separate:
+- package appId: app identity component.
+- virtualUserId: Engine user scope.
+- processMapKey / composite virtualUid: getUid(virtualUserId, appId).
+- callingBUid: current caller appId-only field; not the target process-map key.
+- uid: host Process.myUid() in the inspected ProcessRecord creation path.
+- bpid: proxy process slot.
+No field substitutions are authorized by this report.
+
+6. EXISTING PROJECT TEST / AUDIT CONTRACTS
+A. scripts/test_stage_8_48_worker_process_map_cleanup.py
+- Exercises the transform against an isolated synthetic source fixture.
+- Requires composite-key reconstruction from record.userId + record.buid.
+- Requires exact record identity comparison.
+- Requires the map monitor and removal markers.
+- Rejects appId-only map lookups/removals, partial markers and source drift.
+- Tests idempotence and guarded virtual proc-directory cleanup.
+- It is a fixture transformation test, not a live Android ProcessManager test.
+
+B. scripts/test_stage_8_52_process_manager_pid_lock_audit.py
+- Audits the declared PID-list mutation contexts.
+- Requires the start/death/package/bulk/PID-reader anchors.
+- Rejects an untracked writer, missing monitor context and method drift.
+- It is source-contract validation, not a runtime concurrency proof.
+
+C. scripts/test_stage_8_53_process_manager_call_graph_audit.py and prepare_workspace.audit_process_manager_call_graph()
+- Walk every Java source file under the prepared Bcore/src/main/java tree.
+- Reject direct mProcessMap or mPidsSelfLocked access outside BProcessManagerService.
+- Enforce the expected ProcessManager map reference/operation counts.
+- Inventory selected ProcessManager API declarations and exact cross-file caller counts.
+- Check Package Manager, Settings, Activity Manager, Job Manager, ActiveServices, Notification Manager and Account Manager call edges.
+- Check selected lock boundaries and external Binder/process/filesystem/notification calls.
+This is a full Bcore Java ProcessManager API/map-owner audit within its declared scope. It is not a repository-wide AppConfig/buid/callingBUid field-reference scan across every Java/Kotlin/AIDL source file.
+
+7. CI EVIDENCE — STAGE 9.28 EXACT COMMIT
+Project commit: f6bff1d2b730b483dac5734c543ca8972176dbfe.
+Push run: 47996428951 — COMPLETED / SUCCESS.
+Build job: 147240776564 — COMPLETED / SUCCESS; 139 steps; no failed step.
+Separate signing job: 147246035124 — SKIPPED.
+Verified successful step names included:
+- Test Stage 8.48 pinned Worker process-map composite-key cleanup hardening.
+- Test Stage 8.52 Process Manager PID-list source audit.
+- Test Stage 8.53 Process Manager call-graph source audit.
+- Prepare build workspace.
+- Compile unsigned release APK.
+- Package and audit APK.
+- Upload unsigned APK and audit reports.
+This confirms that the existing workspace transformation/audit path ran successfully in the Stage 9.28 Build and that the prepared source compiled and packaged. It does not prove actual device Binder-death behavior, concurrency correctness, account/session separation, or signed APK generation.
+Artifacts for that exact run:
+- android-instrumentation-reports ID 16140081437, 250403 bytes, not expired.
+- VeyraVault-unsigned-build ID 16139657160, 5130478 bytes, not expired.
+No signed APK is claimed.
+
+8. INDEPENDENT SYNTHETIC MODEL OF THE EXISTING HELPER CONTRACT
+A separate deterministic model reproduced the Stage 8.48 helper's key reconstruction and exact-object guard. It used only in-memory maps/lists and fixed synthetic IDs; no Engine, Android, Binder, filesystem, network, account/session store or Clone data was accessed.
+Test outcomes:
+T1 — non-zero user process death removes its composite bucket: PASS.
+T2 — same package/processName in user 0 and user 1; retiring user 1 preserves user 0: PASS.
+T3 — late death callback for old record does not remove a replacement record at the same user/processName: PASS.
+T4 — package-wide removal across two users removes matching appId buckets and preserves a different appId: PASS.
+T5 — removing one process retains the shared inner bucket while a sibling process remains: PASS.
+Result: 5/5 model invariants passed.
+These are model results for the proposed helper semantics, not an Android instrumentation result or actual Engine runtime test.
+
+9. REMAINING LOCK / IDENTITY RISKS
+The map-key repair is materially more precise than promoting buid, but it does not close the full lifecycle/concurrency gate:
+- killPackageAsUser() mutates mProcessMap while holding mProcessLock but does not acquire synchronized(mProcessMap); findProcessRecord() and getPackageProcessAsUser() read under synchronized(mProcessMap). Stage 8.53's current contract explicitly expects this lock regime. This reader/writer monitor mismatch needs a separate reviewed design; do not casually add a nested monitor because the existing lock-order contract currently rejects it.
+- startProcessLocked() and onProcessDie() retain external/process/filesystem/notification operations under mProcessLock in the pinned architecture; source audit detects these boundaries but does not prove freedom from runtime deadlocks or stalls.
+- The helper uses exact ProcessRecord object identity, which protects a replacement entry from an old record's late death callback in the modeled case. A durable generation/state protocol is not currently present in ProcessRecord and remains a separate design question.
+- killAllByPackageName() matches using appId; packages with shared application IDs may be intentionally included. SharedUserSetting / shared appId behavior must be explicitly specified before changing this scope.
+- The current mProcessMap outer key is (virtualUserId, appId), not packageName. Package/process-name collisions under shared appId require deliberate compatibility analysis.
+- Stage 8.53's source sweep covers Bcore Java call-graph/map ownership; complete AppConfig CREATOR/writer/reader and direct buid/callingBUid inventory across Java/Kotlin/AIDL and other modules is not yet proven.
+- No Engine-level deterministic Binder/process race test or supported-device runtime verification was run.
+
+10. DECISION AND NEXT GATE
+- Stage 9.28 preliminary suggestion to promote ProcessRecord.buid to composite virtualUid: SUPERSEDED.
+- Existing compatibility-preserving map-helper contract: VERIFIED IN PROJECT SCRIPT AND STAGE 9.28 CI BUILD PATH.
+- Stage 8.48 fixture transformation test: PASS in Stage 9.28 CI.
+- Stage 8.52 PID-list source contract: PASS in Stage 9.28 CI.
+- Stage 8.53 Bcore Java call-graph/map-owner audit: PASS in Stage 9.28 CI.
+- Independent synthetic helper model: 5/5 PASS; model only.
+- AppConfig full field consumer inventory: INCOMPLETE.
+- Shared application-ID semantics: NOT VERIFIED.
+- Map/PID unified lock protocol and out-of-lock external-call design: NOT RESOLVED.
+- Android/Binder concurrency and real-device runtime tests: NOT RUN.
+- Persistent Engine source change: NONE.
+- PR #4 state: remains OPEN + DRAFT + UNMERGED, base main.
+Overall decision: THE KEY-MISMATCH FIX IS ALREADY PART OF THE EXISTING TEMPORARY BUILD TRANSFORM; KEEP THE CURRENT appId FIELD SEMANTICS. FULL RUNTIME / CONCURRENCY RELEASE GATE REMAINS BLOCKED.
+
+11. NEXT CHECKPOINT — STAGE 9.30
+A. Reconcile all mProcessMap readers/writers and all PID-index readers/writers against the Stage 8.48 helper plus Stage 8.53 expected lock order.
+B. In particular, resolve killPackageAsUser map writes versus mProcessMap readers without introducing lock inversion or violating the existing package/process lock order.
+C. Specify behavior for shared appId / SharedUserSetting / duplicate processName across packages and virtual users.
+D. Enumerate every AppConfig construction, Parcelable CREATOR, write/read site and direct buid/userId/callingBUid consumer within Bcore Java/Kotlin/AIDL and the application integration layer.
+E. Keep all tests synthetic and isolated; no real user, account, session, Clone or host app data.
+F. No source edit until the implementation spec is updated, the lock policy is reviewed, and explicit authorization is present.
+
+END OF STAGE 9.29
