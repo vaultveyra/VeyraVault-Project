@@ -1,0 +1,223 @@
+VEY RAVAULT STAGE 9.28 — PROCESS UID FIELD CONSUMER / MUTATION-SITE RECONCILIATION
+Date: 2026-12-08
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine repository/revision: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Prior checkpoint: Stage 9.27 commit ef092c7eb6cafd541bec97ae3e0b39730470cf7d
+Document type: READ-ONLY SOURCE FIELD / CALLER / MUTATION AUDIT
+Decision: SEMANTIC SPLIT CONFIRMED; REPOSITORY-WIDE ENUMERATION INCOMPLETE; IMPLEMENTATION GATE BLOCKED
+
+1. PURPOSE
+Stage 9.27 demonstrated the ProcessRecord.buid versus mProcessMap composite-key mismatch with a deterministic synthetic model. Stage 9.28 reads the pinned source files and reconciles the known meanings and mutation sites of ProcessRecord.buid, ProcessRecord.userId, AppConfig.buid, AppConfig.callingBUid, mProcessMap and mPidsSelfLocked.
+This is a read-only, scoped source audit. It does not execute Android, Binder, ProviderCall, Engine classes, filesystem operations, application data, account/session stores or Clone storage.
+
+2. NON-NEGOTIABLE SAFETY / GOVERNANCE
+- Original upstream ALEX5402/NewBlackbox remains read-only. No upstream writes are permitted.
+- Any eventual Engine change may target only the project-owned vaultveyra/NewBlackbox fork and a dedicated non-main branch after explicit authorization.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, with base main. Do not modify main directly.
+- Do not inspect, migrate, split, re-key, delete, dual-write, expose or claim ownership for legacy accounts.conf buckets, actual accounts, passwords, userData, authTokens, cookies, sessions or Clone data.
+- Do not use whole-user deletion to retire one Clone. Exact Clone identity remains (packageName, virtualUserId). Do not renumber Space/Clone IDs.
+- Any future integration test must inject an isolated synthetic storage root and fake Binder/provider/process dependencies; fail closed if a path resolves real account/session/Clone data.
+- Stage 9.28 changes this project documentation file only. No Engine source, test source, workflow, application data or actual Clone data was changed.
+
+3. PINNED SOURCE READ-BACK SET
+Pinned revision: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+
+Core identity files:
+- BProcessManagerService.java — blob b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- ProcessRecord.java — blob 4b5bbd271a3977525ac89e894cf9201e3e095300
+- AppConfig.java — blob 9c4d225b3f5901cf223fb6d833e0fab05317adb0
+- BActivityThread.java — blob 61b9d7fae88cb4249ff405b05419209dc676c135
+- BUserHandle.java — blob 72cf5722ee23854ddce83d49ccf45dbe0b453865
+
+Selected caller / service files read:
+- BActivityManagerService.java — blob 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+- ActiveServices.java — blob 0b4faf6424925d43bd7cece33ba5b8022f0fd0d0
+- BJobManagerService.java — blob ef0115d76057ead6aa8e5f20c37e38c45da6ffe9
+- BActivityManager.java — blob 5cffce0e4247bfddb2ec682e4ca7faf121e9ffec
+- BJobManager.java — blob a97ee4ef7e6855ea69a53e70a8c7127f9b2e93a9
+- IActivityManagerProxy.java — blob 4f571d1953e6e37b232804c57b34144042cea48f
+- IJobServiceProxy.java — blob 71cc2cc46658da2ef0d1bb09f3f6ca1577a8bbc5
+- BNotificationManagerService.java — blob 331bfb6c5a382281b2fcb4c4e8f6e1f5525e5437
+- BAccountManagerService.java — blob ed08606ac8405f2a4ae3f6c842c4fe17bf88bafb
+- BPackageManagerService.java — blob d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12
+- ServiceRecord.java — blob c93fd3df736e70d11df6eb46e2f3166aff28e8ac
+- AppServiceDispatcher.java — blob a2551323b80f99d7b3ff765ec9ab3a4c95ff5425
+
+4. IDENTITY SEMANTICS VERIFIED IN SOURCE
+BUserHandle.java establishes:
+- PER_USER_RANGE = 100000.
+- MU_ENABLED = true.
+- getUid(userId, appId) = userId * PER_USER_RANGE + (appId % PER_USER_RANGE).
+- getAppId(uid) = uid % PER_USER_RANGE.
+- getUserId(uid) = uid / PER_USER_RANGE.
+
+Therefore, for enabled multi-user mode, virtualUid is composite and encodes both virtualUserId and appId. It is not interchangeable with appId alone.
+
+BProcessManagerService.startProcessLocked() lines 49–99:
+- Computes local variable buid using getUid(userId, getAppId(packageName)).
+- Uses that composite value to get/create the mProcessMap outer bucket.
+- Creates ProcessRecord, but assigns app.buid = getAppId(packageName) (appId-only).
+- Assigns app.userId = userId separately.
+- Publishes the inner process map under mProcessMap[composite local buid].
+This confirms the mismatch is in the pinned source, not only in the Stage 9.27 model.
+
+ProcessRecord.java:
+- Declares uid, buid, bpid, callingBUid and userId as separate integer fields.
+- getClientConfig() copies buid, callingBUid and userId separately into AppConfig.
+- hashCode() includes buid and userId.
+- getCallingBUid() returns callingBUid.
+
+AppConfig.java:
+- Declares buid, uid, userId and callingBUid separately.
+- Parcelable write/read order includes buid, uid, userId and callingBUid as separate integers, followed by token.
+- No explicit parcel/schema version field is present in this class.
+A future semantic change to buid does not alter this parcel layout, but mixed-version/provider compatibility has not been proven; all initialization recipients and test seams must be checked before approval.
+
+BActivityThread.java:
+- getBUid() returns AppConfig.buid.
+- getBAppId() returns BUserHandle.getAppId(getBUid()).
+- getCallingBUid() returns AppConfig.callingBUid.
+- getUserId() returns AppConfig.userId.
+This confirms that the client API already distinguishes target buid, derived target appId, caller buid and virtual userId at the accessor layer. It does not, by itself, prove every downstream consumer's expectations.
+
+5. PROCESS MANAGER READ / WRITE / INDEX MAP
+Known source sites in BProcessManagerService.java:
+
+A. startProcessLocked(), lines 49–99
+- Reads/writes mProcessMap using a locally computed composite UID.
+- Writes ProcessRecord.buid as appId-only at line 80.
+- Writes ProcessRecord.callingBUid from getBUidByPidOrPackageName() at line 81.
+- Writes ProcessRecord.userId as the supplied virtual user at line 82.
+- Adds the record to mPidsSelfLocked at line 85.
+- If initialization fails, removes the inner process entry and PID-list entry.
+
+B. onProcessDie(), lines 192–206
+- Looks up mProcessMap using record.buid, then removes the matching processName from that bucket.
+- Removes the record from mPidsSelfLocked.
+- Removes proxy proc data and deletes package notification state scoped by record.userId.
+- It does not reconstruct the composite key from record.userId and appId, and the reviewed path does not compare the current map value against the exact record/generation before retirement.
+
+C. findProcessRecord(), lines 209–219
+- Reconstructs the composite key from supplied userId + package appId, then reads mProcessMap.
+- Its lookup key differs from the appId-only ProcessRecord.buid currently stored in each record.
+
+D. killAllByPackageName(), lines 220–237
+- Compares getAppId(processRecord.buid) against the requested package appId.
+- Removes mProcessMap using processRecord.buid.
+- Removes selected records from the PID list and kills their processes.
+- The appId comparison tolerates a composite UID, but the removal key must be the same composite key that was published in mProcessMap. Under current assignment it is not.
+
+E. killPackageAsUser(), lines 239–250
+- Computes the exact composite key from the supplied userId and package appId.
+- Reads/removes that mProcessMap bucket and removes its ProcessRecords from the PID list.
+- This is a per-virtual-user operation and must remain exact-scope.
+
+F. getPackageProcessAsUser(), lines 252–262
+- Computes and reads the composite user/app key.
+- Returns a copy of the bucket's ProcessRecord values.
+
+G. getBUidByPidOrPackageName(), lines 263–270
+- If no calling ProcessRecord is found, returns the target package appId.
+- If a calling ProcessRecord is found, returns getAppId(callingProcess.buid).
+- This helper currently produces appId-only caller identity, not composite caller virtualUid. It feeds ProcessRecord.callingBUid. Do not silently convert callingBUid to target virtualUid or change its semantics as a side effect of correcting ProcessRecord.buid.
+
+H. getUserIdByCallingPid(), lines 271–277
+- Returns ProcessRecord.userId as a separate user-scope value.
+- If no calling process is found, returns 0.
+
+I. findProcessByPid(), lines 279–287
+- Searches mPidsSelfLocked by host pid; it does not use buid to determine the user scope.
+
+6. KNOWN LOCK / MUTATION PROTOCOL CONCERNS
+The selected source shows multiple synchronization objects around related registry state:
+- startProcessLocked() uses mProcessLock, and nests mProcessMap for publication; mPidsSelfLocked.add occurs under mProcessLock but not its own monitor.
+- findProcessRecord() and getPackageProcessAsUser() synchronize on mProcessMap.
+- onProcessDie() synchronizes on mProcessLock but accesses mProcessMap and mPidsSelfLocked without their own monitors.
+- killAllByPackageName() nests mProcessLock and mPidsSelfLocked, but accesses mProcessMap without mProcessMap synchronization.
+- killPackageAsUser() synchronizes on mProcessLock and changes both indexes.
+- findProcessByPid() synchronizes on mPidsSelfLocked.
+Thus a field fix alone is insufficient. A future source correction must establish a single documented registry ownership / atomic update protocol for both indexes and must not hold that registry lock across ProviderCall, Binder IPC, ActivityManager calls, filesystem operations, process start/kill or NotificationManager operations.
+
+7. SELECTED CALLER CONSUMER RECONCILIATION
+The following is a selected-file inventory, not a proof of repository-wide completeness.
+
+- BActivityManagerService.java: passes userId into ProcessManager start/find operations; uses ProcessRecord.userId when locating the appropriate UserSpace for activity lifecycle callbacks; running-process listing consumes ProcessRecord records. No direct buid/callingBUid access was found in the selected file.
+- ActiveServices.java: starts/finds processes with the supplied userId and persists processRecord.userId in ProxyServiceRecord. No direct buid/callingBUid access was found in the selected file.
+- BJobManagerService.java: resolves/finds process records by processName + userId and schedules jobs against the record/thread. No direct buid/callingBUid access was found in the selected file.
+- BActivityManager.java and IActivityManagerProxy.java: route framework calls with BActivityThread.getUserId(); these are user-scope consumers and must not be rewritten as appId consumers.
+- BJobManager.java: passes BActivityThread.getUserId() to schedule/query/cancel/cancelAll service methods.
+- IJobServiceProxy.java: no direct buid/userId/callingBUid field access was found in the selected file.
+- BNotificationManagerService.java: no direct buid/userId/callingBUid field access was found in the selected file; ProcessManager calls its notification cleanup with record.userId.
+- BAccountManagerService.java: contains its own accounts/token-cache userId fields (for example mAccounts.userId and TokenCache.userId). These are AccountManager data-scope fields, not ProcessRecord.buid. They must not be conflated or modified as part of this ProcessRecord correction.
+- BPackageManagerService.java: provides package appId resolution and contains independent installed-package userId state. getAppId(packageName) is a source of package identity, not a virtual user identifier.
+- ServiceRecord.java: no direct buid/userId/callingBUid field access was found in the selected file.
+- AppServiceDispatcher.java: calls a BlackBoxCore userId accessor for service lifecycle callbacks. Its provider/runtime behavior still requires a complete caller graph.
+- BActivityThread.java: reads AppConfig values through the accessors listed in section 4.
+
+8. PRELIMINARY FIELD MAPPING — NOT AN APPROVED CHANGE
+Current field / current observed meaning / future candidate meaning:
+- BProcessManagerService local outer-map key: composite virtualUid / remain the canonical composite registry key.
+- ProcessRecord.buid: currently package appId-only / candidate target virtualUid matching the map key, only after complete caller audit.
+- ProcessRecord.userId: virtual user scope / remain an explicit separate field.
+- AppConfig.buid: currently copies ProcessRecord.buid / candidate target virtualUid if the approved ProcessRecord contract changes.
+- ProcessRecord.callingBUid and AppConfig.callingBUid: currently caller appId-only from getBUidByPidOrPackageName / keep caller identity separate; candidate rename to callingAppId is clearer but would require compatibility audit.
+- ProcessRecord.uid / AppConfig.uid: Process.myUid() host process UID in the inspected creation path / do not reinterpret as virtualUid.
+- ProcessRecord.bpid / AppConfig.bpid: proxy process slot / keep separate from all UID fields.
+
+Shared UID / shared-user package behavior has not been fully audited. The meaning of package appId across shared packages and killAllByPackageName matching must be specified before approving the candidate mapping.
+
+9. APP CONFIG / PROVIDER COMPATIBILITY GATE
+ProcessRecord.getClientConfig() copies all identity fields into AppConfig. BProcessManagerService.initAppProcessL() packages AppConfig into a Bundle and calls ProviderCall to initialize the client. BActivityThread accessors then expose buid, callingBUid and userId independently.
+AppConfig Parcelable writes fields in an ordered positional format and has no explicit schema-version member. Before any change:
+- enumerate all AppConfig CREATOR/readers/writers and provider init recipients in the pinned tree;
+- verify whether client and host code are always shipped as one matching build;
+- preserve parcel order unless a deliberate versioned migration is separately specified;
+- add a contract test proving buid, callingBUid and userId survive round-trip without cross-field substitution;
+- ensure no appId-only caller value is accidentally promoted to a caller virtualUid.
+
+10. SEARCH COVERAGE / LIMITATION
+The GitHub repository tree was read at the pinned revision and selected files were fetched by exact path. A GitHub code-search request for buid, callingBUid and mProcessMap returned zero results with incomplete_results=true; therefore that search cannot establish absence of other references.
+This checkpoint does NOT claim an exhaustive whole-repository read/write inventory. The selected file inventory is partial; remaining AppConfig consumers, direct field references in other modules, shared-user semantics, and all test seams remain to be enumerated. The implementation gate remains blocked until that coverage is complete.
+
+11. REQUIRED FOLLOW-UP BEFORE SOURCE IMPLEMENTATION
+A. Complete a reliable whole-tree field read/write inventory for ProcessRecord.buid, ProcessRecord.userId, ProcessRecord.callingBUid, AppConfig.buid, AppConfig.userId, AppConfig.callingBUid, mProcessMap and mPidsSelfLocked. Do not treat zero-result code search as proof.
+B. Enumerate all AppConfig construction, Parcelable read/write, ProviderCall initialization and client-side consumers.
+C. Resolve shared-user/shared-appId behavior and distinguish package appId from virtualUid across every path.
+D. Specify exact ProcessIdentity(packageName, virtualUserId, processName, generation) and one lock/atomic-registry ownership protocol.
+E. Add deterministic tests for user 0 and non-zero users; same package/process across users; sibling package preservation; exact per-user kill; package-wide kill; late death after replacement; startup/death race; init failure; and map/PID index parity.
+F. Keep every test isolated from real accounts, sessions, CloneStore, userData and host private app data.
+G. Update the authoritative implementation specification and obtain explicit authorization before any Engine source/test change.
+
+12. CI EVIDENCE FOR STAGE 9.27 COMMIT
+Exact project commit: ef092c7eb6cafd541bec97ae3e0b39730470cf7d.
+Push workflow run 47994507012: COMPLETED / SUCCESS.
+Build/audit job 147234486535: COMPLETED / SUCCESS; 139 steps; no failed steps. Successful evidence included Room Android instrumentation, API 21 and API 27 compatibility tests, source audit contract, full source audit, Release runtime dependency provenance, unsigned Release compilation, APK packaging/audit and upload.
+Separate isolated signing job 147239422617: SKIPPED. No signed APK is claimed.
+Artifacts for this exact Stage 9.27 commit:
+- android-instrumentation-reports ID 16139570126, 249018 bytes, not expired.
+- VeyraVault-unsigned-build ID 16138797287, 5130478 bytes, not expired.
+CI validates the Stage 9.27 project commit and configured project tests/build. It does not prove complete Engine source search, actual Binder death behavior, physical-device behavior, signed APK output or Clone/account/session isolation.
+
+13. PR / BRANCH GOVERNANCE AT CHECKPOINT ENTRY
+PR #4 read back after Stage 9.27:
+- State OPEN.
+- Draft true.
+- Merged false.
+- Base main.
+- Head ef092c7eb6cafd541bec97ae3e0b39730470cf7d.
+No merge, PR-state transition, main-branch change, Engine source change, test source change, APK signing or deployment was performed in Stage 9.28.
+
+14. GATE STATUS
+- Composite mProcessMap key versus appId-only ProcessRecord.buid mismatch: CONFIRMED IN PINNED SOURCE.
+- Distinction between target virtualUid, package appId, caller appId, virtual userId, host uid and proxy bpid: PARTIALLY MAPPED.
+- Selected caller/service consumer inventory: COMPLETED FOR THE LISTED FILES ONLY.
+- Whole-repository read/write inventory: INCOMPLETE.
+- AppConfig / ProviderCall complete compatibility audit: INCOMPLETE.
+- Shared-user semantics: NOT VERIFIED.
+- Unified lock/atomic index protocol: NOT DESIGNED / NOT IMPLEMENTED.
+- Engine-level ProcessManager tests: NOT RUN.
+- Source patch: NOT AUTHORIZED.
+Overall decision: BLOCKED — CONTINUE READ-ONLY RECONCILIATION; NO PRODUCTION SOURCE CHANGE.
+
+END OF STAGE 9.28
