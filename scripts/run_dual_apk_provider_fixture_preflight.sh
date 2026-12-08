@@ -26,7 +26,6 @@ HOST_INSTALLED=0
 CALLER_INSTALLED=0
 RESULT="BLOCKED"
 CLEANUP="NOT_ATTEMPTED"
-SIGNER_TMP=""
 
 mkdir -p "$OUT_DIR"
 : > "$REPORT"
@@ -40,10 +39,6 @@ cleanup() {
   EXIT_CODE=$?
   trap - EXIT
   set +e
-
-  if [ -n "$SIGNER_TMP" ] && [ -d "$SIGNER_TMP" ]; then
-    rm -rf "$SIGNER_TMP"
-  fi
 
   if [ "$CALLER_INSTALLED" -eq 1 ]; then
     "$ADB" -s "$SERIAL" uninstall "$CALLER_PACKAGE_EXPECTED" >/dev/null 2>&1
@@ -101,70 +96,13 @@ if unzip -Z1 "$CALLER_APK" | grep -q '^lib/.*\.so$'; then
   fail "Caller APK unexpectedly contains native libraries"
 fi
 
-KEYTOOL="$(command -v keytool || true)"
-OPENSSL="$(command -v openssl || true)"
-[ -x "$KEYTOOL" ] || fail "keytool is unavailable"
-[ -x "$OPENSSL" ] || fail "OpenSSL is unavailable"
+python3 "$ROOT/scripts/check_provider_fixture_apk_signers.py" \
+  --host-apk "$HOST_APK" \
+  --caller-apk "$CALLER_APK" \
+  --workspace "$ROOT/build_workspace" \
+  --android-sdk "$SDK_ROOT" >> "$REPORT" \
+  || fail "Host/Caller APK signer verification failed"
 
-KEY_PROPERTIES="$ROOT/build_workspace/gradle.properties"
-HOST_KEYSTORE="$ROOT/build_workspace/security-fixture-keys/host-security-fixture.jks"
-CALLER_KEYSTORE="$ROOT/build_workspace/security-fixture-keys/caller-security-fixture.jks"
-[ -f "$KEY_PROPERTIES" ] || fail "Disposable fixture Gradle properties are missing"
-[ -f "$HOST_KEYSTORE" ] || fail "Host fixture keystore is missing"
-[ -f "$CALLER_KEYSTORE" ] || fail "Caller fixture keystore is missing"
-
-# Read exactly one property without logging it. Passwords stay in shell-local
-# variables and are never exported, echoed or written to the evidence bundle.
-read_fixture_property() {
-  python3 - "$KEY_PROPERTIES" "$1" <<'PY'
-import sys
-path, wanted = sys.argv[1:3]
-values = []
-with open(path, "r", encoding="utf-8") as handle:
-    for raw in handle:
-        line = raw.strip()
-        if not line or line.startswith(("#", "!")):
-            continue
-        key, separator, value = line.partition("=")
-        if separator and key.strip() == wanted:
-            values.append(value.strip())
-if len(values) != 1 or not values[0]:
-    raise SystemExit("Required disposable fixture property is missing or duplicated: " + wanted)
-sys.stdout.write(values[0])
-PY
-}
-
-HOST_STORE_PASSWORD="$(read_fixture_property securityFixtureHostStorePassword)" \
-  || fail "Host fixture keystore password property is invalid"
-CALLER_STORE_PASSWORD="$(read_fixture_property securityFixtureCallerStorePassword)" \
-  || fail "Caller fixture keystore password property is invalid"
-
-SIGNER_TMP="$(mktemp -d "$OUT_DIR/signer-check.XXXXXX")"
-chmod 700 "$SIGNER_TMP"
-umask 077
-printf '%s' "$HOST_STORE_PASSWORD" > "$SIGNER_TMP/host-storepass"
-printf '%s' "$CALLER_STORE_PASSWORD" > "$SIGNER_TMP/caller-storepass"
-unset HOST_STORE_PASSWORD CALLER_STORE_PASSWORD
-
-# apksigner validates the Android signing schemes. Certificate identity is
-# independently extracted from the APK's V1 PKCS#7 signer and matched to its
-# exact per-fixture JKS alias. A parser mismatch can no longer silently block
-# two genuinely different fixture keys or allow an unexpected key through.
-"$APKSIGNER" verify --verbose "$HOST_APK" > "$SIGNER_TMP/host-apksigner.txt" 2>&1 \
-  || fail "Host APK signature verification failed"
-"$APKSIGNER" verify --verbose "$CALLER_APK" > "$SIGNER_TMP/caller-apksigner.txt" 2>&1 \
-  || fail "Caller APK signature verification failed"
-
-extract_apk_v1_signer_sha256() {
-  local apk="$1"
-  local label="$2"
-  local entries
-  local entry_count
-  local signature_entry
-  local certificate_pem
-  local certificate_count
-
-  entries="$(unzip -Z1 "$apk" | grep -Ei '^META-INF/[^/]+\.(RSA|DSA|EC)
 "$ADB" -s "$SERIAL" wait-for-device
 BOOTED="false"
 for _ in $(seq 1 90); do
