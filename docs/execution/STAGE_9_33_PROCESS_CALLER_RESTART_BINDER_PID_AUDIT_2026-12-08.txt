@@ -1,0 +1,288 @@
+VEYRAVAULT PROJECT — STAGE 9.33
+PROCESS MANAGER CALLER PATH, RESTART SEMANTICS AND BINDER/PID PUBLICATION AUDIT
+Date: 2026-12-08
+Repository: vaultveyra/VeyraVault-Project
+Target branch: feat/veyra-vault-product-foundation
+Previous checkpoint: Stage 9.32
+Pinned Engine baseline: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Pinned BProcessManagerService.java blob: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+Pinned BActivityManagerService.java blob: 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+Pinned IBActivityManagerService.aidl blob: 5c7245e03e1c9c81a2bee530e69c6a65c00459ab
+Pinned IBPackageManagerService.aidl blob: 16134056358bb5e2ad4a303c8baa3e6fc1067f56
+Pinned ProcessRecord.java blob: 4b5bbd271a3977525ac89e894cf9201e3e095300
+Pinned SystemCallProvider manifest blob: c8b9cecd8e9c8778a9a9dc33e94217f17995cb0e
+Previous Stage 9.32 commit: 25ccfcd445f9293be72018e363c9a6ab94157dc0
+
+STATUS
+- Stage 9.33: DOCUMENTED / READ-ONLY SOURCE PATH AUDIT.
+- ProcessManager / Engine source changes: NONE.
+- AIDL, Parcelable, test-source, workflow, dependency and manifest changes: NONE.
+- Original pinned Engine and project-owned Engine Fork: READ-ONLY.
+- User accounts, credentials, tokens, cookies, sessions, real Clone data and legacy account stores: NOT ACCESSED.
+- Android device/Binder runtime tests: NOT RUN.
+- Repository-wide call-site exhaustiveness: NOT ESTABLISHED; GitHub Code Search returned incomplete_results=true and is not accepted as proof of absence.
+- Implementation authorization: NOT GRANTED; implementation gate remains BLOCKED.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main.
+
+1. PURPOSE
+Trace the currently visible call paths into ProcessManager APIs, identify the AIDL/facade boundary, examine restartProcess semantics, and reconcile Binder death with PID publication. This checkpoint makes source-derived observations only. It does not claim that every repository caller has been exhaustively enumerated.
+
+2. SOURCE BOUNDARY AND METHOD
+Inspected pinned sources by immutable commit:
+- BProcessManagerService.java
+- BActivityManagerService.java
+- BPackageManagerService.java
+- IBActivityManagerService.aidl
+- IBPackageManagerService.aidl
+- ProcessRecord.java
+- fake/frameworks/BActivityManager.java
+- fake/frameworks/BPackageManager.java
+- fake/frameworks/BlackManager.java
+- ServiceManager.java
+- SystemCallProvider.java
+- Bcore/src/main/AndroidManifest.xml
+
+The pinned source tree contained 1,021 entries and was not truncated. GitHub Code Search for method names returned no indexed matches with incomplete_results=true; therefore this audit relies on directly fetched call-site files and does not infer a complete absence of other callers.
+
+3. AIDL AND BINDER SERVICE BOUNDARY
+IBActivityManagerService.aidl exposes these relevant high-level operations:
+- initProcess(packageName, processName, userId)
+- restartProcess(packageName, processName, userId)
+- acquireContentProviderClient(providerInfo)
+- getRunningAppProcesses(callerPackage, userId)
+- activity callbacks that resolve the current ProcessRecord from Binder.getCallingPid().
+
+IBPackageManagerService.aidl exposes package mutation operations including:
+- uninstallPackageAsUser(packageName, userId)
+- uninstallPackage(packageName)
+- clearPackage(packageName, userId)
+- stopPackage(packageName, userId)
+- deleteUser(userId)
+
+The client-side BActivityManager and BPackageManager facades obtain these Binder interfaces through BlackManager and ServiceManager. SystemCallProvider returns a selected Binder from ServiceManager in response to its internal "VM" call. The manifest declares SystemCallProvider android:exported="false", in the black-box service process. This supports an internal service boundary; this checkpoint does not establish that arbitrary external applications can obtain the Binder.
+
+No explicit method-level comparison of Binder caller UID/package/user against the requested package owner was found in the inspected restart/init entrypoints. This is a source-review finding, not a conclusion that the whole application lacks a trusted-host boundary. The complete caller provenance and authorization policy remain open.
+
+4. OBSERVED CALLER PATH MATRIX
+
+A. Process creation — startProcessLocked
+Visible entry paths:
+1. BActivityManagerService.initProcess(packageName, processName, userId) calls startProcessLocked with Binder.getCallingPid().
+2. BActivityManagerService.acquireContentProviderClient(providerInfo) calls startProcessLocked using providerInfo.packageName/processName and a userId derived from getUserIdByCallingPid(callingPid).
+3. BActivityManagerService.restartProcess(...) forwards to restartAppProcess(...); its internal branch may call startProcessLocked.
+
+Caller-identity observations:
+- initProcess accepts packageName/processName/userId parameters and passes calling PID only to the appId-like callingBUid helper.
+- It does not compare the Binder caller's ProcessRecord packageName or virtual user with the requested packageName/userId in the inspected method.
+- acquireContentProviderClient derives userId from the tracked caller PID, but getUserIdByCallingPid returns 0 when the caller PID is not found. The requested ProviderInfo package/process fields are then used without an explicit target-owner authorization check in this method.
+- A userId fallback of 0 is ambiguous: an unresolved caller and a genuine virtual user 0 produce the same integer.
+
+Required candidate:
+Resolve a verified caller snapshot (packageName, virtualUserId, processName, processGeneration, Binder token) and explicitly authorize the requested target package/user before process creation. Unresolved caller identity must remain unresolved; it must not silently become virtual user 0.
+
+B. Process lookup — findProcessRecord
+Visible entry paths:
+- BActivityManagerService broadcast receiver scheduling/query paths call findProcessRecord using ResolveInfo packageName, processName and requested userId.
+- The manager computes appId/user map key and returns the processName entry. It does not compare the returned record's packageName with the requested ResolveInfo packageName.
+Candidate:
+Return a package-owner-scoped record/snapshot only when packageName, virtualUserId and processName match exactly, with package generation validated.
+
+C. PID resolution — findProcessByPid
+Visible entry paths:
+- BActivityManagerService activity-created/resumed/destroyed/finish callbacks resolve the caller via Binder.getCallingPid().
+- BActivityManagerService restart routing resolves Binder.getCallingPid().
+- BPackageManagerService.getPackagesForUid may use findProcessByPid(getCallingPid()) as a fallback to report the caller package.
+Candidate:
+Return an immutable, generation-stamped identity snapshot, and validate both PID and Binder token before privileged action. Do not return an unrestricted mutable ProcessRecord across service boundaries.
+
+D. Package process listing — getPackageProcessAsUser
+Visible entry path:
+- BActivityManagerService.getRunningAppProcesses(callerPackage, userId) calls getPackageProcessAsUser(callerPackage, userId), then joins records with host ActivityManager PIDs.
+Observations:
+- The supplied callerPackage/userId are passed to the lookup.
+- The lookup returns every record in the selected shared-appId bucket without a packageName filter.
+- The inspected service method does not validate callerPackage against Binder caller identity.
+Candidate:
+Filter by exact owner package and virtual user, then validate package generation and return snapshots only.
+
+E. Per-user package termination — killPackageAsUser
+Visible entry paths in BPackageManagerService:
+- uninstallPackageAsUser(packageName, userId)
+- clearPackage(packageName, userId)
+- stopPackage(packageName, userId)
+- installPackageAsUserLocked(...) before package installation is committed.
+Observations:
+- uninstallPackageAsUser enters mInstallLock then mPackages before calling killPackageAsUser.
+- clearPackage and stopPackage call the ProcessManager directly from the observed methods.
+- killPackageAsUser kills the full user/appId bucket without filtering each record by packageName.
+Candidate:
+Terminate only exact packageName + virtualUserId + packageGeneration, preserving sibling packages with a shared appId.
+
+F. Package-wide termination — killAllByPackageName
+Visible entry path:
+- BPackageManagerService.uninstallPackage(packageName).
+Observations:
+- The ProcessManager scan compares appId, so matching records may belong to another package with the same SharedUserId and may span virtual users.
+- The Stage 8.48 temporary-build transform repairs selected map removal using the composite virtual UID and exact object check, but does not narrow the candidate set from appId to packageName.
+Candidate:
+Kill the exact package across the defined virtual-user scope. Cross-package group termination must be a separate explicitly approved SharedProcessGroup operation.
+
+G. Process death — onProcessDie
+Visible entry path:
+- attachClientL registers an IBinder.DeathRecipient. binderDied() calls onProcessDie(record) for that exact ProcessRecord object.
+Observations:
+- onProcessDie removes process-map/PID state, proc state and package notification data.
+- The pinned baseline map removal uses record.buid as an outer key and removes by processName without checking the current record object.
+- The Stage 8.48 temporary transform reconstructs the composite map key from record.userId + record.buid and removes only when the current inner map value is the same ProcessRecord object.
+- No explicit package/process generation token is present in ProcessRecord.
+Candidate:
+Death cleanup must retire only the exact ProcessIdentity incarnation, exact object and Binder token. A stale callback must not remove a replacement generation. Keep filesystem/notification/process side effects outside the canonical short-held state lock.
+
+5. RESTARTPROCESS — EXACT CURRENT SEMANTICS
+Observed call chain:
+BActivityManager.restartProcess(packageName, processName, userId)
+-> IBActivityManagerService.restartProcess(...)
+-> BActivityManagerService.restartProcess(...)
+-> BProcessManagerService.restartAppProcess(...).
+
+Current restartAppProcess implementation:
+- Enters mProcessLock.
+- Reads Binder.getCallingUid() into callingUid, but the variable is not used in the shown method.
+- Reads Binder.getCallingPid() and looks up a ProcessRecord for that PID.
+- If a ProcessRecord exists, it performs no restart action for the requested package/process/user.
+- Only if no ProcessRecord exists does it ask ActivityManager for the host process name, parse a host process suffix into bpid, and call startProcessLocked for the supplied target.
+- getProcessName may throw when ActivityManager cannot find the PID.
+- If the process name is not recognized as the host's ":pN" stub, parseBPid returns -1, causing startProcessLocked to try allocating a free virtual process slot.
+- The method does not explicitly authorize the target package/user against a verified caller snapshot.
+- It calls host ActivityManager lookup while mProcessLock is held. startProcessLocked is called while this monitor is already held (Java intrinsic monitor reentrancy).
+
+Interpretation:
+The current method is caller-PID-dependent and is not a generally reliable "restart this exact package process" operation. For a tracked virtual process caller it is a no-op; for an untracked caller it follows a host-slot-derived start path. Do not rename or replace its semantics until all call sites and intended product behavior are known.
+
+Required product/API decision:
+Specify the authorized caller classes and the exact semantics:
+1. Restart an existing matching process incarnation?
+2. Stop and create a fresh process for an exact package/user/process owner?
+3. Rebind a host slot for a trusted host caller?
+These are different operations and should not be conflated. Reject unresolved or unauthorized callers. Record explicit target identity and generation.
+
+6. BINDER DEATH AND PID PUBLICATION ORDER
+
+Observed current sequence in startProcessLocked/initAppProcessL/attachClientL:
+1. Resolve ApplicationInfo and compute the virtual UID map key.
+2. Under mProcessLock, create ProcessRecord.
+3. Insert the record into the process map and mPidsSelfLocked before init completes.
+4. Perform synchronous ProviderCall.callSafely(...) while mProcessLock remains held.
+5. Check the returned appThread Binder is non-null and isBinderAlive().
+6. attachClientL attempts appThread.linkToDeath(...).
+7. On successful registration, binderDied() will call onProcessDie(record).
+8. attachClientL then assigns bActivityThread, tries to fetch appThread, and opens initLock.
+9. initAppProcessL creates proc state and returns true.
+10. Only after initAppProcessL returns does startProcessLocked query host ActivityManager for the host PID and assign record.pid.
+11. startProcessLocked releases mProcessLock and returns the ProcessRecord.
+
+Race and visibility findings:
+A. The record is published to mProcessMap and mPidsSelfLocked before it is READY. There is no explicit STARTING/READY state. Readers using mProcessMap or the PID-list monitor can observe a partially initialized record.
+B. startProcessLocked writers change mPidsSelfLocked under mProcessLock, while findProcessByPid readers use synchronized(mPidsSelfLocked). This is not a common monitor contract.
+C. findProcessRecord/getPackageProcessAsUser synchronize on mProcessMap, while some writes use mProcessLock and the Stage 8.48 selected removal helper uses synchronized(mProcessMap). Synchronization remains mixed.
+D. The Binder liveness test occurs before linkToDeath, leaving a liveness-to-registration race.
+E. If linkToDeath throws RemoteException, attachClientL logs the exception but continues to assign bActivityThread/appThread and open initLock. It does not fail initialization or explicitly kill/retire the reservation. A Binder already dead before successful death-link registration can therefore leave a record without the expected death callback.
+F. After successful linkToDeath, a death callback enters onProcessDie and blocks on mProcessLock while startProcessLocked is still running. In that path the host PID lookup normally occurs before the lock is released and cleanup can proceed. This ordering reduces one race, but does not cure the failed-link path, partial publication, lock mismatch or lack of a generation protocol.
+G. getPid returns -1 when it cannot find the host process; the observed caller assigns this result without a positive-PID validation before returning the record.
+H. ProcessRecord carries a Binder token (it extends Binder), but there is no explicit monotonically changing processGeneration or packageGeneration in the inspected structure.
+
+Candidate lifecycle protocol:
+- Reserve a unique owner+package-generation+process-name identity.
+- Keep STARTING reservations private to the lifecycle coordinator; do not expose them as READY through normal lookup/list APIs.
+- Complete provider initialization outside the canonical state lock.
+- Require successful death-link registration; on RemoteException, fail closed and retire/kill the exact reservation rather than continuing as initialized.
+- Establish an explicit protocol for PID discovery and positive-PID validation.
+- Publish READY atomically only after package/user/process identity, Binder token, process generation and host PID are verified.
+- A death callback captures immutable process identity + generation + Binder token; it can retire only the matching current incarnation.
+- Perform kill, filesystem and notification side effects outside the state lock.
+- Add an explicit failure/rollback path for all intermediate states.
+
+This protocol is a design candidate, not an implementation or runtime-verified guarantee.
+
+7. TRUST BOUNDARY / AUTHORIZATION FINDINGS
+- SystemCallProvider is declared android:exported="false" and runs in the black-box service process. This suggests that the Binder acquisition route is intended as an internal boundary.
+- ServiceManager maps internal service names to Binder interfaces. BlackManager obtains these binders and converts them to AIDL interfaces.
+- The inspected AIDL methods carry target package/user parameters, but those parameters are not by themselves proof of caller ownership.
+- No explicit Binder UID/package/user owner comparison was seen in BActivityManagerService.initProcess/restartProcess or ProcessManager.restartAppProcess.
+- restartAppProcess reads callingUid but does not use it.
+- getUserIdByCallingPid uses virtual user 0 as the unresolved-PID fallback.
+- This is not enough evidence to classify the system as externally exploitable or to conclude the provider boundary is bypassable. Full manifest-merger, provider authority, internal client call sites and caller allowlist review are still required.
+
+Required candidate authorization model:
+- Separate trusted host/system operations from virtual Clone-originated requests.
+- For Clone-originated calls, derive caller package/user from a verified Binder/PID identity snapshot, not from caller-supplied strings alone.
+- Bind any target package/user/process to an explicit authorization rule.
+- Fail closed on unknown PID, stale PID, missing Binder token or ambiguous shared-appId identity.
+- Preserve trusted host administrative operations through an explicit privileged capability/path rather than treating unknown caller as user 0.
+
+8. LOCK / PACKAGE MANAGER INTERACTION
+Observed package-manager paths:
+- uninstallPackageAsUser: mInstallLock -> mPackages -> killPackageAsUser (which enters mProcessLock).
+- uninstallPackage: mInstallLock -> mPackages -> killAllByPackageName (which enters mProcessLock and mPidsSelfLocked).
+- installPackageAsUser is entered under mInstallLock and its locked helper calls killPackageAsUser before later synchronized(mPackages) updates.
+- clearPackage and stopPackage call killPackageAsUser through their observed wrapper paths.
+- deleteUser holds mPackages and calls uninstallPackageAsUser, which acquires mInstallLock and then mPackages. This remains an inversion candidate already identified in Stage 9.30.
+- ProcessManager still performs ProviderCall/ActivityManager/process kill/proc/notification work while mProcessLock is held in the inspected paths.
+No lock refactor was performed here. The Stage 9.30 two-lock candidate and PackageManager/UserManager lock-cycle gate remain open.
+
+9. DECISIONS AND OPEN ITEMS
+CONFIRMED FROM INSPECTED PINNED SOURCE:
+- restartProcess is a caller-PID conditional operation; a tracked ProcessRecord caller takes a no-op branch.
+- callingUid is read but unused in restartAppProcess.
+- AIDL/facade route and direct ProcessManager caller paths listed above are present.
+- SystemCallProvider is declared non-exported.
+- Binder link failure is logged but not treated as init failure in attachClientL.
+- ProcessRecord is published before init completes and host PID assignment.
+- mProcessLock, mProcessMap and mPidsSelfLocked do not have one consistent synchronization contract in inspected methods.
+
+NOT ESTABLISHED:
+- Exhaustive repository-wide call-site inventory; Code Search results were incomplete.
+- Full merged-manifest/provider exposure on every build variant.
+- Intended semantics and supported caller set for restartProcess.
+- Full caller authorization policy for every AIDL operation.
+- Successful Binder death-link/PID publication race handling on Android devices.
+- Generation/reinstall/appId reassignment lifecycle.
+- Complete PackageManager/UserManager lock graph after any future design.
+
+DECISION:
+- Do not use restartAppProcess as a proven exact package restart API.
+- Do not treat caller-supplied packageName/userId as authorization.
+- Do not silently interpret an unresolved caller as virtual user 0 for privileged decisions.
+- Require successful death-link registration and verified positive PID before READY publication in a future implementation.
+- Keep package-aware owner identity and explicit generations as design candidates.
+- No source implementation is authorized by this audit.
+
+10. ACCEPTANCE TESTS REQUIRED BEFORE IMPLEMENTATION
+T1. restart from a tracked virtual Clone performs the explicitly approved operation, not a silent no-op.
+T2. unauthorized target package/user is rejected even when caller supplies valid-looking package strings.
+T3. unresolved PID cannot be treated as user 0.
+T4. getProcessName failure and unrecognized host stub name produce controlled failure, not accidental target creation.
+T5. Binder dies between isBinderAlive() and linkToDeath(); reservation fails closed and leaves no READY/stale record.
+T6. linkToDeath throws RemoteException; no READY record is returned and cleanup is exact.
+T7. Binder dies after successful link but before PID discovery; death handling and publication produce one deterministic terminal state.
+T8. getPid returns -1; READY publication is rejected and rollback cleans exact reservation.
+T9. find/list APIs do not expose STARTING or DEAD records.
+T10. PID reuse cannot authorize actions against a previous process generation.
+T11. start/find/list/kill/death/restart stress test runs under a single documented state-lock contract.
+T12. PackageManager uninstall/clear/stop and UserManager delete execute under an acyclic lock order.
+Each test result must be labeled synthetic, source-contract, Android instrumentation, or device/Binder runtime.
+
+11. CHANGE AND VERIFICATION LOG
+This checkpoint is intended to add this document only to the project feature branch.
+No source, AIDL, manifest, workflow, dependency or application data was changed.
+After commit, read the exact file back from GitHub, compare the branch against Stage 9.32, inspect CI and recheck PR #4.
+
+12. NEXT CHECKPOINT — STAGE 9.34
+A. Expand caller tracing beyond the direct facade/service files; use repository-tree/blob enumeration or local repository tooling if available rather than incomplete Code Search.
+B. Verify all direct callsites and package mutations, including PackageManager and UserManager paths, with exact line/commit evidence.
+C. Review final merged manifest and all service acquisition routes for each app build variant.
+D. Decide the intended restart API semantics and explicitly separate host-slot rebinding from package-process restart.
+E. Complete the Binder death-link/PID publication protocol and lifecycle model before any source edit.
+F. Keep source implementation blocked until the project owner approves the exact policy and test plan.
+
+END OF STAGE 9.33
