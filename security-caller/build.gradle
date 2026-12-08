@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+def securityFixtureCallerStorePassword = rootProject.findProperty("securityFixtureCallerStorePassword")
+if (!(securityFixtureCallerStorePassword instanceof String) || securityFixtureCallerStorePassword.trim().isEmpty()) {
+    throw new GradleException("Missing ephemeral securityFixtureCallerStorePassword")
+}
+
 android {
     namespace "com.veyravault.securitycaller"
     compileSdk 35
@@ -17,9 +22,9 @@ android {
     signingConfigs {
         callerFixture {
             storeFile rootProject.file("security-fixture-keys/caller-security-fixture.jks")
-            storePassword "CallerFixtureOnly-2026"
+            storePassword securityFixtureCallerStorePassword
             keyAlias "caller-fixture"
-            keyPassword "CallerFixtureOnly-2026"
+            keyPassword securityFixtureCallerStorePassword
         }
     }
 

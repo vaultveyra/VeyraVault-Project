@@ -60,7 +60,8 @@ jobs:
           target: default
           arch: arm64-v8a
           profile: pixel_2
-          emulator-options: -accel off -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          cores: 3
+          emulator-options: -accel off -feature -HVF -no-snapshot -no-window -gpu software -noaudio -no-boot-anim -verbose -show-kernel
           emulator-boot-timeout: 1800
           script: bash scripts/run_dual_apk_provider_fixture_preflight.sh
 

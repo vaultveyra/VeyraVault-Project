@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -12,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_WORKSPACE = ROOT / "build_workspace"
 ENGINE_COMMIT = "89b59836c66f173756a4ae258cf379a957649820"
 
-HOST_STORE_PASSWORD = "HostFixtureOnly-2026"
-CALLER_STORE_PASSWORD = "CallerFixtureOnly-2026"
+HOST_STORE_PASSWORD = secrets.token_urlsafe(32)
+CALLER_STORE_PASSWORD = secrets.token_urlsafe(32)
 
 
 def run(arguments, cwd=None, check=True):
@@ -32,6 +33,36 @@ def assert_tracked_product_inputs_clean():
     ]
     run(["git", "diff", "--quiet", "HEAD", "--", *guarded])
     run(["git", "diff", "--cached", "--quiet", "--", *guarded])
+
+
+def write_fixture_signing_properties(workspace):
+    """Persist per-run signing passwords only in the disposable build workspace."""
+    path = workspace / "gradle.properties"
+    existing = path.read_text(encoding="utf-8") if path.exists() else ""
+    managed_keys = {
+        "securityFixtureHostStorePassword",
+        "securityFixtureCallerStorePassword",
+    }
+    for line in existing.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("#", "!")):
+            continue
+        key = stripped.split("=", 1)[0].split(":", 1)[0].strip()
+        if key in managed_keys:
+            raise RuntimeError("Refusing to overwrite an existing ephemeral fixture signing property: " + key)
+
+    prefix = existing
+    if prefix and not prefix.endswith("\n"):
+        prefix += "\n"
+    additions = (
+        "securityFixtureHostStorePassword=" + HOST_STORE_PASSWORD + "\n"
+        "securityFixtureCallerStorePassword=" + CALLER_STORE_PASSWORD + "\n"
+    )
+    path.write_text(prefix + additions, encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError as error:
+        raise RuntimeError("Could not restrict permissions on ephemeral fixture gradle.properties") from error
 
 
 def create_test_keystore(path, alias, password, distinguished_name, workspace):
@@ -107,12 +138,20 @@ def augment_generated_workspace(workspace, temp_root):
     if "    signingConfigs {" in app_gradle:
         raise RuntimeError("Generated app already contains a signingConfigs block")
 
+    host_password_guard = """def securityFixtureHostStorePassword = rootProject.findProperty("securityFixtureHostStorePassword")
+if (!(securityFixtureHostStorePassword instanceof String) || securityFixtureHostStorePassword.trim().isEmpty()) {
+    throw new GradleException("Missing ephemeral securityFixtureHostStorePassword")
+}
+
+"""
+    app_gradle = host_password_guard + app_gradle
+
     signing_block = """    signingConfigs {
         engineSecurity {
             storeFile rootProject.file("security-fixture-keys/host-security-fixture.jks")
-            storePassword "HostFixtureOnly-2026"
+            storePassword securityFixtureHostStorePassword
             keyAlias "host-fixture"
-            keyPassword "HostFixtureOnly-2026"
+            keyPassword securityFixtureHostStorePassword
         }
     }
 
@@ -145,6 +184,8 @@ def augment_generated_workspace(workspace, temp_root):
     if app_gradle.count("engineSecurityImplementation project(':Bcore')") != 1:
         raise RuntimeError("Could not establish exactly one Engine runtime dependency")
     app_gradle_file.write_text(app_gradle, encoding="utf-8")
+
+    write_fixture_signing_properties(workspace)
 
     keys = workspace / "security-fixture-keys"
     if keys.exists():
