@@ -52,6 +52,13 @@ class ProviderFixtureApkSignerContractTest(unittest.TestCase):
         self.assertNotIn('echo "$CALLER_STORE_PASSWORD"', self.script)
         self.assertNotIn("export HOST_STORE_PASSWORD", self.script)
         self.assertNotIn("export CALLER_STORE_PASSWORD", self.script)
+        self.assertIn('-storepass:file "$SIGNER_TMP/host-storepass"', self.script)
+        self.assertIn('-storepass:file "$SIGNER_TMP/caller-storepass"', self.script)
+        self.assertIn('unset HOST_STORE_PASSWORD CALLER_STORE_PASSWORD', self.script)
+        self.assertIn('chmod 700 "$SIGNER_TMP"', self.script)
+        self.assertIn('umask 077', self.script)
+        self.assertNotIn('-storepass "$HOST_STORE_PASSWORD"', self.script)
+        self.assertNotIn('-storepass "$CALLER_STORE_PASSWORD"', self.script)
 
     def test_private_temp_directory_is_cleaned_even_on_early_failure(self):
         self.assertIn('SIGNER_TMP=""', self.script)
