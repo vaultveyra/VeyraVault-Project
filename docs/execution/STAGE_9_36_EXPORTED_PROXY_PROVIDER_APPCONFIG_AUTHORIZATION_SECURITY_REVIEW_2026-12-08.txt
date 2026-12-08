@@ -1,0 +1,177 @@
+VEYRAVAULT PROJECT — STAGE 9.36
+EXPORTED CLONE PROVIDER AUTHORIZATION AND APPCONFIG INITIALIZATION SECURITY REVIEW
+Date: 2026-12-08
+Repository: vaultveyra/VeyraVault-Project
+Target branch: feat/veyra-vault-product-foundation
+Previous checkpoint: Stage 9.35
+Previous commit: 67bdf3d541e6ae6110e5bd65e48a6dcb26414b7f
+Pinned Engine repository: vaultveyra/NewBlackbox
+Pinned Engine commit: 89b59836c66f173756a4ae258cf379a957649820
+
+STATUS
+- Stage 9.36: READ-ONLY SECURITY REVIEW AND DEFENSIVE ACCEPTANCE SPECIFICATION.
+- Stage 9.35 CI run 48018464853: BUILD/AUDIT JOB COMPLETED SUCCESS.
+- Stage 9.35 unsigned APK artifact: 16149528307 (5,130,478 bytes; unexpired at verification).
+- Stage 9.35 instrumentation report artifact: 16148797541 (250,552 bytes; unexpired at verification).
+- Stage 9.35 isolated signing job: SKIPPED for pull_request policy.
+- Engine source, AIDL, Parcelable, Manifest, tests, workflows, dependencies: NOT CHANGED.
+- Original pinned Engine and project-owned Engine Fork: READ-ONLY.
+- Real accounts, credentials, tokens, cookies, sessions, Clone data and legacy account stores: NOT ACCESSED.
+- Android external-caller/provider runtime test: NOT RUN.
+- Final merged manifests for shipping VeyraVault variants: NOT AVAILABLE in this stage.
+- Exploitability: NOT PROVEN. Source-derived externally exported IPC surface requires defensive validation.
+- Implementation authorization: NOT GRANTED; implementation gate remains BLOCKED.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main.
+
+1. PURPOSE
+Stage 9.35 identified 50 exported ProxyContentProvider entries that accept an AppConfig initialization Bundle. Stage 9.36 narrows the review to the trust boundary, the initial configuration state transition and the defensive controls/tests required before any change. This is not a penetration test and must not be used to attempt unauthorized access to a device or real Clone data.
+
+2. IMMUTABLE SOURCE REFERENCES
+Pinned source commit: 89b59836c66f173756a4ae258cf379a957649820
+
+Bcore/src/main/AndroidManifest.xml
+blob c8b9cecd8e9c8778a9a9dc33e94217f17995cb0e
+Relevant source ranges:
+- SystemCallProvider: lines 490-494.
+- ProxyBroadcastReceiver: lines 507-515.
+- ProxyContentProvider instances: lines 1806-2055 (P0-P49).
+
+Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyContentProvider.java
+blob 47017f9125598844e18b0696321afd6f9e4cb03f
+Relevant lines: 18-38.
+
+Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyManifest.java
+blob 63e8e9db9e3de844e77be500c8a9fdff1d091d84
+Relevant lines: 9-21.
+
+Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java
+blob 4b5bbd271a3977525ac89e894cf9201e3e095300
+Relevant lines: 43-57.
+
+Bcore/src/main/java/top/niunaijun/blackbox/entity/AppConfig.java
+blob 9c4d225b3f5901cf223fb6d833e0fab05317adb0
+Relevant lines: 9-50.
+
+Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
+blob 61b9d7fae88cb4249ff405b05419209dc676c135
+Relevant lines: 96, 170-195.
+
+Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+blob b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+Relevant lines: 49-99, 149-190.
+
+3. VERIFIED MANIFEST FACTS
+The pinned Bcore source manifest declares:
+- One SystemCallProvider with android:exported="false", authority ${applicationId}.blackbox.SystemCallProvider, running in the BlackBox service process.
+- Exactly 50 ProxyContentProvider components, P0 through P49.
+- Each ProxyContentProvider has an authority ${applicationId}.proxy_content_provider_N, android:exported="true", and android:process=":pN".
+- No explicit android:permission, android:readPermission or android:writePermission is declared on these 50 provider component tags.
+- ProxyManifest.getProxyAuthorities(index) constructs the matching authority using the host package and numeric index.
+- ProcessRecord.getProviderAuthority() calls getProxyAuthorities(bpid).
+
+A structural scan of component start tags in this pinned Bcore manifest found 301 explicit android:exported="true" declarations:
+- 1 ProxyBroadcastReceiver with no explicit component permission.
+- 150 proxy Activity components (ProxyActivity, TransparentProxyActivity, ProxyPendingActivity for slots P0-P49) with no explicit component permission.
+- 50 ProxyService components with no explicit component permission.
+- 50 ProxyJobService components protected by android.permission.BIND_JOB_SERVICE.
+- 50 ProxyContentProvider components with no explicit component permission.
+These are source-manifest counts only; exported status is not itself proof of a vulnerability. Component reachability, behavior, permissions, merged-manifest changes, OS policy and caller validation must be considered separately.
+
+4. VERIFIED APPCONFIG ENTRY PATH
+Observed source sequence:
+A. ProcessRecord.getProviderAuthority() derives the provider authority from bpid.
+B. BProcessManagerService.initAppProcessL() obtains ProcessRecord.getClientConfig(), places it into a Bundle under AppConfig.KEY, and calls ProviderCall.callSafely(authority, "_Black_|_init_process_", ...).
+C. ProviderCall.call() creates content://authority and delegates to ContentProviderCompat.call().
+D. ProxyContentProvider.call() checks only whether method equals "_Black_|_init_process_"; it requires extras not null, sets the classloader, reads AppConfig from the Bundle and invokes BlackBoxCore.currentActivityThread().initProcess(appConfig). It then returns the ActivityThread Binder in the response Bundle.
+E. The inspected ProxyContentProvider.call() has no explicit Binder.getCallingUid()/getCallingPid() authorization check, no nonce/reservation verification, and no package/user/process/generation validation before forwarding AppConfig.
+F. BActivityThread.initProcess() synchronizes on mConfigLock. If mAppConfig is already non-null and the incoming packageName differs, it throws. Otherwise it assigns the incoming AppConfig. On a fresh process (mAppConfig == null), the package-name mismatch guard does not validate the initial caller or the incoming package.
+G. BActivityThread.initProcess() then calls linkToDeath() on its own ActivityThread Binder (asBinder()); the inspected method does not validate AppConfig.token against a known ProcessRecord Binder or link that supplied token as the initialization authorization.
+H. AppConfig is a positional Parcelable with fields packageName, processName, bpid, buid, uid, userId, callingBUid and token. It has no explicit schema/version field. The inspected ProxyContentProvider entry does not verify these fields as a coherent tuple before passing the object to BActivityThread.
+
+Interpretation:
+The pinned Engine source exposes an initialization IPC surface on 50 providers and does not show an explicit provider-side caller/owner authorization check in the inspected call path. The current initial-state guard is insufficient to establish trusted ownership of first initialization by itself. This is a material source-level security finding requiring reachability and runtime verification. It is not evidence that an external application can successfully execute an arbitrary virtual package or obtain access to real Clone data.
+
+5. SECURITY BOUNDARY DISTINCTIONS
+- SystemCallProvider is a separate internal service-Binder broker and is declared exported=false in the pinned Engine source manifest.
+- ProxyContentProvider P0-P49 are not the same component as SystemCallProvider. The protected primary broker does not automatically protect the exported per-slot providers.
+- The provider authorities are derived from the host application ID and are discoverable from installed package metadata; do not treat obscurity of the authority string as an authorization control.
+- The 50 proxy providers run in host app secondary processes under the same application package. An internal app-to-app-process provider call must continue to work after a defensive restriction; ordinary external package callers must be rejected.
+- The source app manifest inspected in this stage is not the final merged VeyraVault manifest. No conclusion about a shipping variant is complete until merged-manifest evidence is attached.
+
+6. DEFENSIVE DESIGN CANDIDATES — NOT IMPLEMENTED
+Candidate A — Narrow the Android component boundary:
+- Prefer android:exported="false" for ProxyContentProvider P0-P49 if all legitimate callers are same-application components, as the current ProcessManager -> ProviderCall path indicates.
+- If a supported cross-package integration requirement is proven, use an explicit signature-level permission and verify the signing/permission behavior for all shipping variants.
+- Do not rely on an unguessable authority name as access control.
+- Validate the final merged manifest rather than only the library/source manifest.
+
+Candidate B — Authenticate every initialization request:
+- At the provider boundary, accept only the expected host application UID and an explicitly authorized internal caller class.
+- Validate Binder caller PID against a live, pending ProcessManager reservation rather than trusting packageName/userId strings in the Bundle.
+- Require a one-time, unforgeable reservation/challenge issued by the trusted ProcessManager for the exact provider slot.
+- Bind the reservation to packageName, virtualUserId, processName, bpid, packageGeneration and processGeneration.
+- Reject missing extras, null AppConfig, malformed/oversized fields, invalid bpid, mismatched provider slot, invalid package/user installation state and stale/replayed reservations.
+- Verify buid/appId against the installed package's expected appId. Preserve the existing semantic distinction: AppConfig.buid is appId; AppConfig.userId is virtual userId. Do not silently promote buid into a composite UID.
+- Treat token as a capability only after verifying it against the pending reservation created by the trusted service. A caller-supplied Binder object alone is not proof of ownership.
+- Make the first initialization an atomic one-time transition. Reject all subsequent reinitialization attempts unless an explicit approved lifecycle transition creates a new generation.
+
+Candidate C — State transition:
+- Use RESERVED -> INITIALIZING -> READY or FAILED.
+- Provider call does not publish READY.
+- READY is allowed only after authenticated caller, exact reservation match, AppConfig validation, successful ActivityThread death-link setup and ProcessManager confirmation of the correct process incarnation.
+- Duplicate, replayed and stale-generation initialization calls must fail closed.
+- Do not perform kill, filesystem, PackageManager, ActivityManager or notification side effects while a short-held state lock is held.
+
+No candidate is approved for implementation in this stage. The product owner must approve the exact compatibility and trust boundary before editing source or manifest.
+
+7. REQUIRED SAFE TEST PLAN
+Use only synthetic package names and isolated test processes; do not connect to a real user Clone or inspect user account/session values.
+T1. Same-app legitimate caller in host process can initialize its reserved provider slot successfully.
+T2. Same-app but unauthorized process without a pending reservation is rejected.
+T3. External synthetic package caller is rejected at Android provider boundary.
+T4. Missing extras, missing AppConfig, null fields and malformed parcel are rejected without crashing or publishing state.
+T5. Provider P(N) rejects a reservation for provider P(M).
+T6. Caller-supplied package/user/process values that differ from reservation are rejected.
+T7. Wrong appId/buid, invalid userId, invalid process name, invalid bpid and non-positive/invalid slot are rejected.
+T8. Duplicate call with same reservation is rejected or returns a typed idempotent result without mutating the READY identity.
+T9. Replayed reservation after process death or replacement generation is rejected.
+T10. Binder caller dies during initialization; state transitions to FAILED and no partial READY record remains.
+T11. The ActivityThread Binder death link must bind to the exact process incarnation and cannot be substituted by AppConfig.token from an untrusted caller.
+T12. All 50 authorities/components are checked against the merged manifest for exported status, permissions, process and authority uniqueness.
+T13. ProxyBroadcastReceiver validates sender/intent provenance using a separate test matrix.
+T14. Tests prove the real ProcessManager internal launch path remains functional after hardening.
+Each result must be labeled source-contract, synthetic, Android instrumentation or physical-device/Binder runtime. Source-contract PASS is not a runtime guarantee.
+
+8. RELEASE AND MANIFEST GATE
+Before implementation:
+- Retrieve merged manifest for each shipping product flavor/build variant from the actual Gradle manifest-merger output or a reproducible CI artifact.
+- Record variant, artifact SHA, merged manifest SHA, minSdk/targetSdk and all provider declarations.
+- Confirm whether tools:node overrides or other libraries alter exported, permission, process or authorities.
+- Verify that all legitimate ProviderCall sites originate from trusted same-UID host components.
+- Verify that host UID and Binder caller PID checks behave as expected across Android API 21, API 27 and currently supported Android releases.
+- No statement that the provider is externally reachable in a shipped VeyraVault APK is final until this evidence is collected.
+
+9. OTHER EXPORTED COMPONENTS
+ProxyBroadcastReceiver is declared exported=true without an explicit permission in the pinned manifest and decodes ProxyBroadcastRecord before scheduling a broadcast. This is a separate high-priority review item; its intent provenance and target user/package must be validated.
+The exported proxy Activity and service families have different framework contracts and must not be fixed with a blanket change. Review each component class and legitimate caller path separately.
+ProxyJobService declares BIND_JOB_SERVICE, so its permission boundary is materially different from ProxyService. Do not group their risk ratings.
+
+10. DECISION AND SCOPE
+- Security review priority: HIGH for the exported ProxyContentProvider AppConfig initialization surface.
+- Exploitability status: NOT PROVEN; no external caller test or device runtime test was run.
+- Immediate next action: retrieve VeyraVault merged manifests and verify all provider callers using the pinned full tree; then produce a narrowly scoped remediation patch proposal and tests.
+- No source/manifest patch authorized.
+- No changes to original ALEX5402/NewBlackbox or project-owned Engine Fork.
+- No main branch changes; PR #4 remains OPEN + DRAFT + UNMERGED.
+- No real Clone/account/session data access, migration, deletion, ID remapping or mutation.
+
+11. NEXT CHECKPOINT — STAGE 9.37
+A. Obtain shipping-variant merged manifests and record artifact provenance.
+B. Complete inventory of all ProviderCall callers and direct ContentResolver.call invocations for proxy authorities.
+C. Verify exact same-UID caller behavior and whether exported=false preserves legitimate Engine process initialization.
+D. Inspect each ProxyContentProvider P0-P49 declaration and authority uniqueness.
+E. Build a minimal isolated Android instrumentation harness for authorized/unauthorized synthetic callers; no production data.
+F. Complete ProxyBroadcastReceiver input provenance review separately.
+G. Only after these checks, submit a source/manifest remediation proposal for explicit owner approval.
+
+END OF STAGE 9.36
