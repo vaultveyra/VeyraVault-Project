@@ -1,0 +1,140 @@
+VEYRAVAULT PROJECT — STAGE 9.39
+RELEASE DEX PROVIDER CALL-SITE INVENTORY (READ-ONLY)
+Date: 2026-12-08
+Repository target: vaultveyra/VeyraVault-Project
+Target branch: feat/veyra-vault-product-foundation
+PR constraint: #4 stays OPEN + DRAFT + UNMERGED; base main
+Pinned Engine reference: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Input artifact: Stage 9.36 unsigned Release APK (artifact 16149962328, run 48020814609)
+
+STATUS
+- A READ-ONLY static inspection of the two DEX files inside the exact Stage 9.36 APK was completed.
+- This supplements Stage 9.38's manifest and instrumentation-report comparison with compiled Release-bytecode call-site evidence.
+- No source, test, manifest, AIDL, Parcelable, workflow, dependency or build-configuration file was edited.
+- No Android runtime test or external synthetic APK caller test was executed.
+- This is not a complete source-tree inventory. Reflection, dynamically composed paths and callers outside this APK remain outside the proof boundary.
+- GitHub read access recovered on 2026-12-08. This report is now being registered on the existing feature branch after confirming Stage 9.38 commit bb27b153e6828ecb42949f5baa63c067108c7b40.
+- Stage 9.37 CI was rechecked: run 48032724448 completed successfully; 189 instrumentation tests passed (0 failures, 0 errors, 0 skipped); signing was skipped for the PR event.
+- No runtime remediation or external caller test was performed.
+
+1. INPUT IDENTITY AND INTEGRITY
+APK: VeyraVault-release.apk
+APK bytes: 6,041,216
+APK SHA-256: 1c78519efae0560fae112fe12bdf2995268f7dc98e7fd169ae175ec2284880fb
+classes.dex bytes: 9,402,140
+classes.dex SHA-256: 0d8005efa7869a158e0445b5548890c80462c7a9bbd517cde8664599a732d704
+classes2.dex bytes: 1,566,920
+classes2.dex SHA-256: f54a7dc50a741b287d8bb6f7c59902122003cd3a532be8c515c335d1ff8e5d91
+Source archive was not part of this APK artifact. The bytecode observations below apply only to this exact APK identity.
+
+2. DEX-LEVEL DIRECT INVOCATION FINDINGS
+The DEX inspection found four direct call sites to ProviderCall.callSafely:
+
+A. classes2.dex — BlackBoxCore$2.run
+   method_id=4620; code_item_off=470120; invoke instruction code-unit pc=21
+   Calls ProviderCall.callSafely after obtaining ProxyManifest.getBindProvider.
+   The adjacent implementation logs whether SystemCallProvider is accessible.
+   Classification: SystemCallProvider/bootstrap route, not shown to target P0-P49.
+
+B. classes2.dex — BlackBoxCore.getServiceInternal
+   method_id=4695; code_item_off=472000; invoke pc=98
+   Calls ProxyManifest.getBindProvider, then ProviderCall.callSafely.
+   Classification: system-service bootstrap route; not shown to target P0-P49.
+
+C. classes2.dex — BlackBoxCore.isBlackProcessRunning
+   method_id=4720; code_item_off=473652; invoke pc=27
+   Calls ProxyManifest.getBindProvider, then ProviderCall.callSafely.
+   Classification: SystemCallProvider lookup route; not shown to target P0-P49.
+
+D. classes2.dex — BProcessManagerService.initAppProcessL
+   method_id=5125; code_item_off=524880; invoke pc=42
+   In the same method, DEX const-string at code-unit pc=39 is "_Black_|_init_process_".
+   The method obtains ProcessRecord.getClientConfig(), places the config in a Bundle under "BlackBox_client_config", obtains ProcessRecord.getProviderAuthority(), and calls ProviderCall.callSafely.
+   It then reads a returned Binder, tests isBinderAlive(), and proceeds to attachClientL or createProc.
+   Classification: confirmed compiled launch-initialization route to a ProcessRecord-selected proxy-provider authority.
+
+Important: the three BlackBoxCore callSafely call sites use ProxyManifest.getBindProvider. Do not count all four as initialization calls to the 50 proxy providers. The direct init call site is BProcessManagerService.initAppProcessL.
+
+3. CONFIRMED WRAPPER CHAIN IN THE RELEASE DEX
+- ProviderCall.callSafely -> ProviderCall.call
+  classes2.dex; ProviderCall.callSafely method_id=9643, code_item_off=847528, invoke pc=9.
+- ProviderCall.call -> ContentProviderCompat.call
+  classes2.dex; ProviderCall.call method_id=9642, code_item_off=847456, invoke pc=23.
+- ContentProviderCompat.call -> ContentProviderClient.call
+  classes2.dex; ContentProviderCompat.call method_id=9569, code_item_off=842468, invoke pc=6.
+- ContentProviderCompat.call also acquires/retries a ContentProviderClient and releases it quietly.
+- ProviderCall.call constructs a content URI from "content://" plus its supplied authority.
+This confirms that the launch route uses a ContentProviderClient IPC call through the ProviderCall wrapper. It does not prove which external UIDs can reach the exported component.
+
+4. PROXY AUTHORITY SELECTION AND PROVIDER DISPATCH
+Direct calls to ProxyManifest.getProxyAuthorities were found at:
+- ProcessRecord.getProviderAuthority — classes2.dex, method_id=5198, code_item_off=533828, invoke pc=2.
+- IActivityManagerProxy$GetContentProvider.hook — classes2.dex, method_id=7507, code_item_off=706740, invoke pc=172.
+ProxyManifest.getProxyAuthorities contains the authority format string "%s.proxy_content_provider_%d"; ProxyManifest.isProxy contains "proxy_content_provider_".
+The actual merged manifest independently confirms the 50 unique provider authorities P0-P49 and their :pN process assignments (Stage 9.36 / Stage 9.37 evidence).
+The GetContentProvider hook establishes a second provider-resolution path that must be included in the full caller/consumer compatibility inventory. It does not by itself prove that a third-party external UID is a legitimate caller.
+
+5. PROVIDER HANDLER AND INITIALIZATION BOUNDARY
+ProxyContentProvider.call is present in classes2.dex (method_id=8737, code_item_off=780772).
+Its direct method-reference sequence includes:
+- String.equals
+- Bundle.setClassLoader
+- Bundle.getParcelable
+- BlackBoxCore.currentActivityThread
+- BActivityThread.initProcess
+- BundleCompat.putBinder
+- ContentProvider.call (super call)
+Its const-string references include:
+- "_Black_|_init_process_"
+- "BlackBox_client_config"
+- "_Black_|_client_"
+The handler therefore recognizes the initialization method, reads the supplied AppConfig parcelable from the call Bundle, invokes BActivityThread.initProcess and returns a Binder through the result Bundle.
+
+BActivityThread.initProcess is present in classes2.dex (method_id=4876, code_item_off=507688). Its direct method references include String.equals, RuntimeException construction, IBActivityThread.Stub.asBinder, IBinder.linkToDeath and Throwable.printStackTrace. No direct Binder.getCallingUid or Binder.getCallingPid invocation appears in this method's decoded direct-call sequence.
+ProxyContentProvider.call's direct-call sequence likewise contains no Binder.getCallingUid or Binder.getCallingPid invocation.
+This is a bounded bytecode observation, not proof that no helper, native, reflective or framework-mediated authorization exists elsewhere. The previously inspected pinned Engine source handler also had no explicit Binder UID/PID allowlist or pending-reservation validation visible in the inspected method. No exploitability has been demonstrated.
+
+6. OTHER CONTENTRESOLVER.CALL SITES — KEEP THEM SEPARATE
+Four direct ContentResolver.call invocations were found in the APK:
+- ProfileRuntimeClient.beginRuntimeBinding — classes.dex, method_id=45864, code_item_off=3885212, invoke pc=95.
+- ProfileRuntimeClient.recordRuntimeVerification — classes.dex, method_id=45866, code_item_off=3885496, invoke pc=154.
+- ProfileRuntimeClient.resolveDocument — classes.dex, method_id=45868, code_item_off=3885952, invoke pc=67.
+- ContentProviderDelegate.init — classes2.dex, method_id=6793, code_item_off=653548, invoke pc=20; its URI constant is "content://settings".
+The first three belong to VeyraVault's profile-runtime provider client and must not be misclassified as calls to Engine ProxyContentProvider P0-P49. ContentProviderDelegate.init calls the Android settings provider for its compatibility setup; the DEX evidence does not associate it with P0-P49.
+
+7. TEST-COVERAGE AND COMPATIBILITY CONSEQUENCES
+The Stage 9.37 instrumentation XML reports 189 Android 14 instrumentation tests, 0 failures, 0 errors and 0 skipped. The relevant profile-runtime tests cover VeyraVault's own provider boundary, not foreign-UID access to Engine ProxyContentProvider P0-P49.
+The Release DEX call graph gives the next test harness concrete legitimate paths to preserve:
+- ProcessRecord-selected Pn initialization through BProcessManagerService.initAppProcessL.
+- Proxy-authority resolution through ProcessRecord.getProviderAuthority.
+- Provider resolution mediated by IActivityManagerProxy$GetContentProvider.hook.
+- SystemCallProvider bootstrap through the three BlackBoxCore getBindProvider paths.
+The isolated external-caller matrix from Stage 9.38 remains required: same host UID, distinct synthetic UID, P0/P49, wrong slot, missing/malformed AppConfig, mismatched identity fields, stale/replayed token, process death and API 21/API 27/current API. Keep all tests synthetic; no real Clone/account state.
+
+8. REMEDIATION DECISION — NOT AUTHORIZED
+- Do not set exported=false yet. The GetContentProvider hook and the internal process-launch route must first be tested on supported Android versions with same-UID worker processes.
+- Do not add Binder UID/PID checks until the complete legitimate caller/process identity contract is mapped and tested.
+- Any AppConfig validation must bind exact package, virtual user, process name, provider slot, package/process generation and a live single-use reservation; do not trust a Binder token alone.
+- ProxyBroadcastReceiver remains a separate audit item; do not blanket-change exported components.
+- Exploitability remains NOT PROVEN; remediation implementation remains NOT AUTHORIZED.
+
+9. SOURCE INVENTORY LIMITATIONS / REQUIRED FOLLOW-UP
+This DEX scan finds direct invoke instructions in the two Release DEX files only. It cannot establish:
+- source file paths and exact source line numbers;
+- methods reached by reflection, generated method handles, JNI/native dispatch or dynamically composed class/method names;
+- call sites in other integrations/apps not included in this APK;
+- whether external consumers intentionally depend on exported=true;
+- the exact Binder UID/PID at runtime for every legitimate code path.
+The complete source caller inventory still requires immutable source tree/blob inspection against the pinned Engine commit and project-owned overlay. Negative GitHub code-search results do not establish absence.
+
+10. CHANGE CONTROL / NEXT CHECKPOINT
+- Stage 9.39 is a READ-ONLY binary analysis; no implementation was performed.
+- GitHub read access recovered on 2026-12-08. PR #4 was refreshed as OPEN + DRAFT + UNMERGED, base main, head bb27b153e6828ecb42949f5baa63c067108c7b40 immediately before this report registration.
+- Stage 9.37 run 48032724448 was refreshed as completed / success. Build/audit job 147361587707 succeeded; signing was skipped for the PR event.
+- Stage 9.37 instrumentation report artifact 16155452815 was downloaded and parsed: 189 Android 14 tests, 0 failures, 0 errors, 0 skipped.
+- Stage 9.37 unsigned build artifact 16155586872 was downloaded. Its embedded Release APK is byte-identical to the Stage 9.36 APK: 6,041,216 bytes and SHA-256 1c78519efae0560fae112fe12bdf2995268f7dc98e7fd169ae175ec2284880fb.
+- The Stage 9.38 report was committed in bb27b153e6828ecb42949f5baa63c067108c7b40. This Stage 9.39 file is now being added to the same feature branch.
+- Next: inspect immutable source tree/blobs for direct, reflective and dynamically composed call-sites and reconcile with this DEX inventory. Keep PR #4 draft/open/unmerged and do not write to main or Engine source.
+- No main-branch write, PR merge, original upstream write, Engine source edit, manifest edit, test-source edit, workflow edit, Clone ID change, account migration or real session-data access occurred.
+
+END OF STAGE 9.39
