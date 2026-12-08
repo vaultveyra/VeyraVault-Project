@@ -42,6 +42,9 @@ jobs:
       - name: Test disposable Gradle plugins-block insertion
         run: python3 scripts/test_security_fixture_plugins_order.py
 
+      - name: Test ARM64 emulator runner contract
+        run: python3 scripts/test_provider_fixture_emulator_runner_contract.py
+
       - name: Prepare disposable pinned Engine fixture workspace
         run: python3 scripts/prepare_security_fixture_workspace.py
 
@@ -52,21 +55,12 @@ jobs:
       - name: Verify fixture code does not leak into production Release
         run: bash scripts/check_security_fixture_release_isolation.sh
 
-      - name: Boot ARM64 emulator with bounded TCG fallback; verify UID and Provider metadata
-        uses: reactivecircus/android-emulator-runner@v2
+      - name: Boot ARM64 emulator without input injection; verify UID and Provider metadata
         env:
           # GitHub-hosted macOS VMs may not expose nested Hypervisor.Framework.
           # Android Emulator requires this opt-in for software TCG mode.
           ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 30
-          target: default
-          arch: arm64-v8a
-          profile: pixel_2
-          cores: 3
-          emulator-options: -accel off -feature -HVF -no-snapshot -no-window -gpu software -noaudio -no-boot-anim -verbose -show-kernel
-          emulator-boot-timeout: 1800
-          script: bash scripts/run_dual_apk_provider_fixture_preflight.sh
+        run: bash scripts/run_provider_fixture_arm64_emulator.sh
 
       - name: Upload disposable APKs and bounded preflight evidence
         if: always()
@@ -81,5 +75,6 @@ jobs:
             output_artifacts/provider-caller-security-fixture/host-startup-logcat.txt
             output_artifacts/provider-caller-security-fixture/caller-preflight-logcat.txt
             output_artifacts/provider-caller-security-fixture/packages-with-uids.txt
+            output_artifacts/provider-caller-security-fixture/emulator-runtime.txt
           if-no-files-found: warn
           retention-days: 7
