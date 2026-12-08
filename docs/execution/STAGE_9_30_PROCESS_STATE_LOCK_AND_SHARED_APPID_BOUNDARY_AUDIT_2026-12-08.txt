@@ -1,0 +1,305 @@
+VEY RAVAULT STAGE 9.30 — PROCESS STATE LOCK / SHARED APP-ID BOUNDARY AUDIT
+Date: 2026-12-08
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine input: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Prior checkpoint: Stage 9.29 commit c526bd70d31d1ebaa26b4db89b669bcbde5f40b9
+Document type: READ-ONLY LOCK-OWNERSHIP MATRIX + SHARED-APP-ID SCOPE RECONCILIATION
+Decision: ONE CANONICAL PROCESS STATE LOCK IS THE DESIGN CANDIDATE; SHARED-APP-ID PACKAGE SCOPE IS UNRESOLVED; NO SOURCE PATCH AUTHORIZED
+
+1. PURPOSE
+Stage 9.30 reconciles the existing Stage 8.60 ProcessState lock proposal against the pinned Engine source, the current Stage 8.48 temporary Build transformation, Stage 8.52/8.53 source contracts, PackageManager and ActiveServices call paths, and shared-application-ID allocation.
+The objective is to specify the actual access/lock matrix and the exact gates that must be resolved before changing ProcessManager synchronization.
+This is source-only analysis plus deterministic in-memory models. It is not a runtime deadlock reproduction, Android/Binder stress test, or authorization to change Engine source.
+
+2. NON-NEGOTIABLE SAFETY / GOVERNANCE
+- The original upstream ALEX5402/NewBlackbox repository remains read-only. No branch, commit, file, PR or ref was changed there.
+- scripts/prepare_workspace.py pins and verifies the exact upstream revision, then works on a temporary local build_workspace. Existing Engine transformations are applied to that prepared working copy; they do not mutate the upstream repository.
+- Any persistent Engine edit must target only the project-owned vaultveyra/NewBlackbox fork and a dedicated non-main branch after the authoritative spec is updated and explicit authorization is given.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Do not modify main.
+- Do not inspect, migrate, split, re-key, delete, dual-write, expose or claim ownership for legacy accounts.conf buckets, actual accounts, passwords, userData, authTokens, cookies, sessions or Clone data.
+- Never use whole-user deletion to retire one Clone. Exact Clone identity remains (packageName, virtualUserId). Do not renumber Space/Clone IDs.
+- Any future behavioral test must use isolated synthetic storage and fake Binder/provider/process/notification endpoints; fail closed if any operation attempts to reach real account, session, userData or Clone storage.
+
+3. PINNED SOURCE INVENTORY
+All source facts below refer to ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+
+Primary files and exact blob IDs:
+- BProcessManagerService.java — b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- ProcessRecord.java — 4b5bbd271a3977525ac89e894cf9201e3e095300
+- BPackageManagerService.java — d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12
+- BActivityManagerService.java — 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+- ActiveServices.java — 0b4faf6424925d43bd7cece33ba5b8022f0fd0d0
+- BPackageSettings.java — 1c1f70449f4587f73cddba457c4ced13d9bf2d3b
+- Settings.java — 33edc2810d6d781f43a00112223f74c8772c1cf9
+- SharedUserSetting.java — 59aab5c4f827e1eed8c37baf596f607e8ea54c6a
+- BUserHandle.java — 72cf5722ee23854ddce83d49ccf45dbe0b453865
+
+Project-owned design and tooling:
+- docs/STAGE_8_58_PROCESS_MANAGER_PID_LIST_MUTUAL_EXCLUSION_GAP.md
+- docs/STAGE_8_59_PROCESS_STATE_LOCKING_AND_LIFECYCLE_AUDIT.md
+- docs/STAGE_8_60_PROCESS_STATE_LOCK_CONTRACT_DESIGN.md — blob 4a1dcb4a95d392cc525553be8ac6ea3390714a7b
+- docs/execution/STAGE_9_15_PROCESS_MANAGER_GLOBAL_LOCK_GRAPH_AUDIT_2026-12-07.txt
+- docs/execution/STAGE_9_19_PACKAGE_MONITOR_PROCESS_LOCK_RECONCILIATION_2026-12-07.txt
+- scripts/prepare_workspace.py — blob 432e6428bd96719e00321dcd82033b336d66d52a
+- scripts/test_stage_8_48_worker_process_map_cleanup.py — blob 7b120e21fa2fb32bc3337981813b3e7651cabbf3
+- scripts/test_stage_8_52_process_manager_pid_lock_audit.py — blob 5c1bdfcb188b1e1d55b30d53745d9bd2928bd857
+- scripts/test_stage_8_53_process_manager_call_graph_audit.py — blob 5f9552e7b1e3fc29a86b94eda9fd038caab18a4b
+
+4. CURRENT PROCESS-MANAGER CONTAINER ACCESS MATRIX
+The pinned ProcessManager declares:
+- mProcessMap: HashMap<Integer, Map<String, ProcessRecord>>.
+- mPidsSelfLocked: ArrayList<ProcessRecord>.
+- mProcessLock: separate lifecycle monitor.
+
+Observed pinned-source access behavior:
+
+A. startProcessLocked(), lines 49–99
+- Computes the outer map key from virtual userId + package appId before entering mProcessLock.
+- Under mProcessLock, reads mProcessMap and reads/writes the nested process-name HashMap.
+- Adds/removes ProcessRecord from mPidsSelfLocked while holding mProcessLock only.
+- Outer mProcessMap.put is separately inside synchronized(mProcessMap).
+- Calls getUsingBPidL / ActivityManager enumeration, getBUidByPidOrPackageName / PID lookup, initAppProcessL / ProviderCall + Binder initialization, createProc / filesystem write, and getPid / ActivityManager enumeration while mProcessLock remains held.
+- ProcessRecord is inserted into the map and PID list before initialization is complete; pid is assigned only after initAppProcessL returns.
+
+B. onProcessDie(), lines 192–206 in pristine pinned source
+- Holds mProcessLock.
+- Pristine upstream source attempts map lookup/removal using record.buid alone, which is not the composite outer map key for nonzero users.
+- Removes from mPidsSelfLocked without synchronizing mPidsSelfLocked.
+- Calls ProcessRecord.kill(), proc filesystem cleanup and NotificationManager cleanup while mProcessLock remains held.
+- In the prepared Build workspace, Stage 8.48 replaces the appId-only map cleanup with removeProcessRecordFromMapLocked(record). The helper reconstructs getUid(record.userId, record.buid), synchronizes mProcessMap and performs exact-object comparison. PID-list ownership is not repaired by that helper.
+
+C. findProcessRecord(), lines 209–219
+- Synchronizes mProcessMap.
+- Computes appId using BPackageManagerService.getAppId(packageName) while the map monitor is held.
+- Looks up the composite outer map key and then only processName in the nested map.
+- Does not compare the returned ProcessRecord.info.packageName with the requested packageName.
+
+D. killAllByPackageName(), lines 220–237
+- Takes mProcessLock, then synchronized(mPidsSelfLocked).
+- Iterates PID records, compares getAppId(record.buid) with the requested package appId, removes selected records from PID temporary list, calls the Stage 8.48 prepared map-removal helper, and kills processes while mProcessLock and the PID-list monitor remain held.
+- AppId matching is broader than an exact packageName comparison where multiple packages share one appId.
+
+E. killPackageAsUser(), lines 239–250
+- Takes mProcessLock only.
+- Computes the composite user/app key.
+- Reads the outer map, iterates the entire nested bucket, kills each value, removes PID-list entries and removes the map bucket.
+- Does not synchronize mProcessMap or mPidsSelfLocked, even though readers of those containers use their own monitors.
+- Does not filter each ProcessRecord by packageName after selecting the shared appId/user bucket.
+
+F. getPackageProcessAsUser(), lines 253–261
+- Synchronizes mProcessMap.
+- Computes appId using BPackageManagerService.getAppId(packageName) while the map monitor is held.
+- Reads the composite bucket and returns a copied List<ProcessRecord>; the ProcessRecord objects themselves remain mutable references.
+
+G. findProcessByPid(), lines 279–287
+- Synchronizes mPidsSelfLocked.
+- Returns the mutable ProcessRecord object, not an immutable identity snapshot.
+
+Conclusion for the current source/prepared overlay: neither mProcessLock, mProcessMap nor mPidsSelfLocked individually protects every read and write of both containers and every nested map. The Stage 8.48 helper repairs selected composite-key removals and object identity checks; it does not establish one common state ownership protocol.
+
+5. PACKAGE-MANAGER AND ACTIVE-SERVICES CALLER EDGES
+Observed source paths:
+- BPackageManagerService.uninstallPackageAsUser(), lines 523–549: mInstallLock -> mPackages -> killPackageAsUser().
+- BPackageManagerService.uninstallPackage(), lines 553–569: mInstallLock -> mPackages -> killAllByPackageName().
+- BPackageManagerService.deleteUser(), lines 591–598: mPackages is held while uninstallPackageAsUser is called; the nested call attempts mInstallLock then re-enters mPackages.
+- BPackageManagerService.getPackagesForUid(), lines 628–644: mPackages is held while fallback calls findProcessByPid().
+- Settings.scanPackage/updatePackageLP(), lines 190–229: mPackages is held while package refresh/recovery paths can call killAllByPackageName().
+- BActivityManagerService.peekService(), lines 100–104: per-user mActiveServices monitor is held while ActiveServices.peekService calls ProcessManager.findProcessRecord().
+- ActiveServices.peekService(), lines 250–260: after ProcessManager lookup returns, it invokes processRecord.bActivityThread.peekService() while the caller's outer mActiveServices monitor remains held.
+- Stage 9.19 also records ActiveServices.stopService holding mRunningServiceRecords while calling ProcessManager startup and client Binder stopService; this is a separate slow-call/callback boundary.
+
+Expected downstream edges for the Stage 8.60 two-lock proposal, if implemented:
+- mInstallLock -> mPackages -> mProcessLock -> mProcessStateLock.
+- mPackages -> mProcessLock -> mProcessStateLock for package scan/uninstall paths.
+- mPackages -> mProcessStateLock for getPackagesForUid -> findProcessByPid.
+- mActiveServices -> mProcessStateLock for peekService -> findProcessRecord.
+- mActiveServices -> mRunningServiceRecords -> mProcessLock -> mProcessStateLock for the relevant ActiveServices lifecycle path.
+- mProcessLock -> mProcessStateLock for lifecycle operations requiring an atomic in-memory registry update.
+
+These are selected, source-derived call edges, not a fully proven global lock order. Every future indirect callback and caller must be included before the order is approved.
+
+6. EXISTING LOCK CYCLES THAT REMAIN OPEN
+Prior Stage 9.15/9.19 source audits already identify independent Package/User Manager cycle candidates:
+A. mPackages -> mInstallLock -> mPackages:
+   deleteUser holds mPackages and calls uninstallPackageAsUser, which attempts mInstallLock then mPackages; another installer/uninstaller can hold mInstallLock while waiting for mPackages.
+B. mUsers -> mPackages -> mUsers:
+   UserManager.deleteUser retains mUsers while entering PackageManager.deleteUser; PackageManager uninstall/isInstalled can call UserManager.exists while mPackages is held.
+The source-derived graph model in this stage also retains these two cycles. A proposed mProcessStateLock used only as a leaf adds no new cycle to the selected edge set, but does not repair either existing cycle or the wider PackageMonitor/BroadcastManager/ActiveServices callback graph.
+These remain DEADLOCK_CANDIDATES from static source order; no actual runtime deadlock has been reproduced.
+
+7. PROCESS STATE LOCK CONTRACT — RECONCILED DESIGN CANDIDATE
+Stage 8.60 proposes two locks with strictly distinct roles:
+1. mProcessLock remains the lifecycle serialization monitor for create/restart/teardown orchestration.
+2. A new mProcessStateLock is the one canonical short-held monitor protecting all access to:
+   - mProcessMap outer map.
+   - every nested per-virtual-UID process-name map and its entries.
+   - mPidsSelfLocked.
+   - publication/removal and the fields needed for PID-to-identity resolution.
+
+Required rules:
+- All outer-map and nested-map gets, puts, removes, copies and iterations occur under mProcessStateLock.
+- All PID-list add/remove/clear/addAll/copy/iteration/lookup operations occur under mProcessStateLock.
+- Remove independent synchronized(mProcessMap) and synchronized(mPidsSelfLocked) ownership after every path has migrated.
+- The only permitted nested order between the lifecycle and state locks is mProcessLock -> mProcessStateLock.
+- A state-only reader may acquire mProcessStateLock without mProcessLock.
+- Code holding mProcessStateLock must never acquire mProcessLock, mPackages, mInstallLock, mUsers, mUserLock, mActiveServices, mRunningServiceRecords or any callback/notification lock.
+- No Binder/Provider IPC, ActivityManager query, process kill, filesystem access, NotificationManager call, listener callback or other external work may execute while mProcessStateLock is held.
+- Capture package identity/appId before acquiring mProcessStateLock. Do not call getAppId under the state lock and do not "fix" this by synchronizing mPackages inside getAppId; that would create a reverse lock edge against PackageManager -> ProcessManager paths.
+- Under the state lock, perform only bounded in-memory validation and atomic map/list publication/removal. Release it before external work and revalidate identity/generation when finalizing.
+
+mProcessLock is still held across significant outbound work in the pinned lifecycle methods. The two-lock proposal does not by itself solve that broad-lock contention/re-entrancy risk. The lifecycle protocol must be separately shortened or its callback/wait behavior proven safe.
+
+8. ATOMIC PUBLICATION AND IDENTITY SNAPSHOT REQUIREMENTS
+The current source publishes a mutable ProcessRecord into map and PID list before ProviderCall initialization completes and before host PID assignment. A common state lock alone is insufficient.
+Before caller identity can be trusted:
+- State must be READY.
+- host PID must be positive and tied to the current process incarnation.
+- client Binder must be present/alive.
+- packageName, processName, appId, virtualUserId and package/user installation generation must match the current registry reservation.
+- a unique process-incarnation token must distinguish process restarts and PID reuse.
+- a stale callback must remove only the same active object and incarnation.
+- no STARTING/STOPPING/DEAD record may be accepted as an authenticated PID caller.
+
+Preferred API direction from Stage 8.60:
+- Replace security-sensitive return of mutable ProcessRecord with an immutable ProcessIdentitySnapshot.
+- Snapshot packageName, processName, virtualUserId, appId, hostPid, generation/incarnation and lifecycle state atomically under mProcessStateLock.
+- Do not return or retain mutable collection elements as trusted identity outside the lock.
+- Reserve STARTING separately or mark it explicitly; do not make a pre-PID record eligible for PID lookup.
+- Perform ProviderCall/linkToDeath/ActivityManager/process/file/notification actions outside mProcessStateLock.
+- On final publication/removal, reacquire mProcessLock then mProcessStateLock and compare current object + incarnation before committing.
+
+The exact linkToDeath-before/after-READY sequence remains unresolved and needs deterministic death-during-start tests.
+
+9. SHARED APP-ID / PACKAGE SCOPE FINDING
+Shared application IDs are explicitly represented in the pinned Engine:
+- Settings.registerAppIdLPw(), lines 68–80, reads p.pkg.mSharedUserId.
+- It gets/creates SharedUserSetting by that sharedUserId.
+- For a new shared user it stores acquireAndRegisterNewAppIdLPw(p) in SharedUserSetting.userId.
+- It then assigns p.appId = sharedUserSetting.userId.
+- Thus SharedUserSetting.userId in this path is the shared package appId; it is not ProcessRecord.userId / virtual userId.
+- BPackageSettings stores appId independently for each package; BPackageManagerService.getAppId(packageName) returns that package setting's appId.
+
+The ProcessManager key uses virtualUserId + appId, then processName. packageName is not a key component.
+Consequences requiring policy resolution:
+A. findProcessRecord(packageName, processName, userId) uses packageName only to obtain appId; it then returns the processName entry without checking ProcessRecord.getPackageName() against the requested package.
+B. startProcessLocked finds an existing record by appId/user bucket + processName and may return it when its client thread is already present; the existing record's packageName is not checked against the requested package.
+C. killPackageAsUser(packageName, userId) selects the entire appId/user bucket and kills every ProcessRecord in it; it does not filter values by requested packageName.
+D. killAllByPackageName(packageName) matches records by appId only, across virtual users, not by exact packageName.
+E. If two packages share appId and processName within one virtual user, the inner map has only one entry for that processName. The code may reuse/return the existing process record rather than represent two package-owned processes. Whether that is intended shared-process behavior is not established by this static audit.
+
+These behaviors may reflect an intended SharedUserId process group, but they must not be silently treated as package-specific Clone isolation. No decision is made here to narrow or preserve the current group behavior. Explicit requirements are needed for:
+- stop/uninstall one package that shares appId with another package;
+- same shared appId with distinct processName values in one virtual user;
+- same shared appId and processName in one virtual user;
+- the same shared appId across two virtual users;
+- package-wide kill across all users;
+- package lookup returning a record whose packageName differs from requested packageName.
+
+10. DETERMINISTIC SYNTHETIC SHARED-APP-ID MODEL
+This model reproduced only the observed bucket-selection and matching rules in memory. It did not execute Engine/Android/Binder code and accessed no filesystem or account/session/Clone data.
+Synthetic input: pkg.alpha and pkg.beta share appId 11001; virtualUserId=2; PER_USER_RANGE=100000.
+T1 — package-scoped kill selection:
+- Both packages have different processName values in the same composite bucket.
+- Calling the current appId/user bucket selection for pkg.alpha selects records for both pkg.alpha and pkg.beta.
+- Result: current implementation selects the shared appId bucket, not only the requested package.
+T2 — package lookup collision:
+- A map entry belongs to pkg.alpha with processName com.shared:worker.
+- Looking up pkg.beta with the same shared appId, same userId and same processName resolves to the pkg.alpha entry because the final lookup key is only processName.
+T3 — package-wide kill scope:
+- Records sharing the appId across virtual users satisfy killAllByPackageName's appId-only comparison.
+- Result: the scope includes the shared appId group across users, not just packageName.
+
+These are deterministic source-logic observations. They do not determine the intended Android SharedUserId semantics, and they are not device/runtime test results.
+
+11. SOURCE AUDIT / TEST CONTRACT MIGRATION REQUIRED
+Current Stage 8.52/8.53 tests validate selected existing source shapes:
+- Stage 8.52 expects start/death/package PID-list changes under mProcessLock, a separate mPidsSelfLocked monitor in bulk cleanup, and a PID-list monitor in findProcessByPid.
+- Stage 8.53 checks direct container ownership, expected map reference and operation counts, selected method fragments and lock contexts; it explicitly rejects some monitor-shape changes such as adding mProcessMap synchronization to killPackageAsUser.
+- Stage 8.48 checks the temporary composite-key helper, exact ProcessRecord object identity and idempotent transformation.
+These tests currently protect the known baseline/temporary overlay contract. They do not prove all map/list reads and writes share one canonical monitor.
+Before implementing the Stage 8.60 state-lock design:
+A. Update the authoritative spec first.
+B. Introduce a new source-contract test for mProcessStateLock and migrate every reader/writer together.
+C. Replace or version the Stage 8.52/8.53 assertions that encode the old monitor structure; do not simply remove or weaken the tests.
+D. Add negative fixtures that remove the state monitor from every individual read/write, introduce reverse state->lifecycle/package lock acquisition, call an external boundary under state lock, or leave any nested map access outside the canonical monitor.
+E. Keep Stage 8.48 composite-key test and identity guard; add package/shared-appId semantic tests.
+F. Verify the prepared workspace contains the intended transformation and run the complete Build before claiming the source contract is implemented.
+
+12. REQUIRED TEST MATRIX BEFORE APPROVAL
+- State-lock coverage: every outer-map/nested-map/PID-list read and write is protected by mProcessStateLock.
+- Atomic map/PID parity after every transition.
+- No independent mProcessMap or mPidsSelfLocked monitor remains after migration.
+- mProcessLock -> mProcessStateLock is the only nested lifecycle/state acquisition order.
+- No state-lock-held method can reach mProcessLock, mPackages, mInstallLock, UserManager, ActiveServices, Binder/Provider, ActivityManager, process kill, filesystem, notifications or callbacks.
+- getAppId/package settings access is snapshotted before state lock acquisition.
+- STARTING records are not returned as trusted caller identities.
+- READY lookup returns one immutable ProcessIdentitySnapshot.
+- Unknown PID, dead Binder and stale generation fail closed.
+- Old death callback cannot remove a new process record.
+- Start/death/failed-init/PID-reuse races leave no stale map or PID entries.
+- SharedUserId package-specific stop/uninstall behavior matches an explicitly approved policy.
+- Same shared appId/processName collision is represented or rejected deterministically.
+- Per-user kill preserves other virtual users and unrelated package processes.
+- Package-wide kill includes only explicitly intended shared-app groups and virtual users.
+- PackageMonitor/ActiveServices callback re-entry and previously identified PM/User lock cycles receive their own isolated stress/timeout tests.
+All tests must use synthetic identities, temporary storage and fake endpoints.
+
+13. STATIC LOCK-GRAPH RESULT
+Selected source edges plus the proposed ProcessState leaf were represented as a directed graph:
+- mInstallLock -> mPackages.
+- mPackages -> mInstallLock (deleteUser nested uninstall path).
+- mPackages -> mProcessLock.
+- mProcessLock -> mProcessStateLock (proposed).
+- mPackages -> mProcessStateLock (PID fallback lookup).
+- mActiveServices -> mProcessStateLock (peek service lookup).
+- mActiveServices -> mRunningServiceRecords -> mProcessLock -> mProcessStateLock (selected service lifecycle path).
+- mUserLock -> mUsers.
+- mUsers -> mPackages.
+- mPackages -> mUsers.
+
+The static graph contains two existing cycles:
+- mInstallLock -> mPackages -> mInstallLock.
+- mUsers -> mPackages -> mUsers.
+The proposed mProcessStateLock is a leaf in the selected graph and is not part of either detected cycle. This graph calculation is not proof of global deadlock freedom: the selected graph is incomplete, and callback/framework behavior has not been executed.
+
+14. CI EVIDENCE — STAGE 9.29 EXACT COMMIT
+Project commit: c526bd70d31d1ebaa26b4db89b669bcbde5f40b9.
+Push run: 47998640226 — COMPLETED / SUCCESS.
+Build job: 147248080691 — COMPLETED / SUCCESS; 139 steps; no failed steps.
+Separate isolated signing job: 147253702546 — SKIPPED.
+Verified successful steps included:
+- Stage 8.48 pinned Worker process-map composite-key cleanup hardening.
+- Stage 8.52 Process Manager PID-list source audit.
+- Stage 8.53 Process Manager call-graph source audit.
+- Prepare build workspace.
+- Unsigned Release compilation.
+- APK packaging and audit.
+- Unsigned artifact and audit report upload.
+Artifacts for that exact run:
+- android-instrumentation-reports ID 16139943447, 251103 bytes, not expired.
+- VeyraVault-unsigned-build ID 16139354825, 5130478 bytes, not expired.
+This validates the Stage 9.29 documentation commit, current source transformation/audit path and unsigned build. It does not validate the proposed ProcessState lock, SharedUserId package scope, live Binder behavior, runtime deadlock freedom or a signed APK.
+
+15. GATE STATUS
+- Stage 8.48 composite-key cleanup helper: VERIFIED IN THE PROJECT PREPARATION SCRIPT AND PASSING IN CI.
+- Stage 8.52/8.53 current source contracts: PASSING, but encode the present monitor model rather than a canonical state-lock regime.
+- mProcessMap and mPidsSelfLocked common ownership: NOT IMPLEMENTED.
+- Stage 8.60 mProcessStateLock design: EXISTING DESIGN CANDIDATE; not yet fully reconciled against every callback.
+- mProcessLock external-call / long-hold risk: OPEN.
+- STARTING/READY/STOPPING lifecycle and immutable identity snapshot: NOT IMPLEMENTED.
+- SharedUserId package/ProcessRecord scope: AMBIGUOUS / NOT APPROVED.
+- Existing mInstallLock/mPackages and mUsers/mPackages deadlock candidates: OPEN.
+- Runtime Binder/process concurrency tests: NOT RUN.
+- Persistent Engine source change: NONE.
+- PR #4: OPEN + DRAFT + UNMERGED; base main.
+Overall decision: DESIGN IS SUFFICIENTLY SPECIFIED FOR A FORMAL REVIEW, BUT IMPLEMENTATION GATE REMAINS BLOCKED. DO NOT CHANGE SOURCE UNTIL LOCK ORDER, SHARED-APP-ID SCOPE, AUDIT MIGRATION AND SYNTHETIC TEST PLAN ARE APPROVED.
+
+16. NEXT CHECKPOINT — STAGE 9.31
+A. Complete SharedUserId ownership and package-scope decision using the pinned Settings/BPackageSettings semantics; define package-specific versus shared-process-group termination explicitly.
+B. Complete the immutable ProcessIdentitySnapshot and STARTING/READY/STOPPING protocol, including the linkToDeath race.
+C. Produce a final caller-by-caller lock-order table for all known mProcessLock and ActiveServices/PackageMonitor callbacks; identify any reverse or unmodeled edge.
+D. Update the authoritative implementation spec and new source-contract test plan before any source edit.
+E. No Engine source, AIDL, test implementation or workflow mutation is authorized by Stage 9.30.
+
+END OF STAGE 9.30
