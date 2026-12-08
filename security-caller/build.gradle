@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace "com.veyravault.securitycaller"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.veyravault.securitycaller"
+        minSdk 21
+        targetSdk 28
+        versionCode 1
+        versionName "1.0-security-fixture"
+    }
+
+    signingConfigs {
+        callerFixture {
+            storeFile rootProject.file("security-fixture-keys/caller-security-fixture.jks")
+            storePassword "CallerFixtureOnly-2026"
+            keyAlias "caller-fixture"
+            keyPassword "CallerFixtureOnly-2026"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.callerFixture
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
