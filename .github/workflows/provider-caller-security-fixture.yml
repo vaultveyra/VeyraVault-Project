@@ -45,6 +45,9 @@ jobs:
       - name: Test ARM64 emulator runner contract
         run: python3 scripts/test_provider_fixture_emulator_runner_contract.py
 
+      - name: Test APK signer fingerprint verification contract
+        run: python3 scripts/test_provider_fixture_apk_signer_contract.py
+
       - name: Prepare disposable pinned Engine fixture workspace
         run: python3 scripts/prepare_security_fixture_workspace.py
 
