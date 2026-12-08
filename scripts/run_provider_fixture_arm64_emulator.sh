@@ -150,7 +150,7 @@ echo "package_manager_ready=PASS" >> "$EMULATOR_LOG"
 echo "activity_manager_ready=PASS" >> "$EMULATOR_LOG"
 
 # Diagnostic only: InputManager is not required by this headless shell-driven
-# fixture. Do not send input keyevent/tap/swipe commands.
+# fixture. No keyboard, touch, or gesture events are injected.
 INPUT_SERVICE="$("$ADB" -s "$SERIAL" shell service check input 2>&1 || true)"
 echo "input_service_diagnostic=$INPUT_SERVICE" >> "$EMULATOR_LOG"
 echo "[INFO] InputManager status recorded; no user input will be injected" | tee -a "$EMULATOR_LOG"
