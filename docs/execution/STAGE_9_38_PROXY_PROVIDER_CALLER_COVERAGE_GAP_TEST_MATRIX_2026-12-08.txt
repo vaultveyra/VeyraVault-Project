@@ -1,0 +1,189 @@
+VEYRAVAULT PROJECT — STAGE 9.38
+PROXY PROVIDER CALLER-COVERAGE GAP AND DEFENSIVE REMEDIATION TEST MATRIX
+Date: 2026-12-08
+Repository: vaultveyra/VeyraVault-Project
+Target branch: feat/veyra-vault-product-foundation
+Previous checkpoint: Stage 9.37
+Previous commit: b94870fe1dcaf61f2dbfcd570a4300815214b0a2
+Pinned Engine: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Release APK evidence: Stage 9.36 CI run 48020814609, artifact 16149962328
+
+STATUS
+- Stage 9.38 is a READ-ONLY test-coverage reconciliation and remediation acceptance matrix.
+- Stage 9.36 Release APK merged-manifest inspection was completed using the actual unsigned Release APK, not only the source manifest.
+- Stage 9.36 instrumentation XML: 189 tests, 0 failures, 0 errors, 0 skipped.
+- Stage 9.36 isolated signing job: skipped for pull_request policy.
+- Stage 9.37 CI run 48032724448 was rechecked on 2026-12-08: completed SUCCESS. Build/audit job 147361587707 succeeded; isolated signing job was SKIPPED for the pull_request event. The instrumentation report artifact 16155452815 contains 189 Android 14 tests, 0 failures, 0 errors and 0 skipped. The unsigned build artifact 16155586872 contains an APK byte-identical to the Stage 9.36 APK: 6,041,216 bytes, SHA-256 1c78519efae0560fae112fe12bdf2995268f7dc98e7fd169ae175ec2284880fb.
+- PR #4 was refreshed on 2026-12-08: OPEN + DRAFT + UNMERGED, base main, head b94870fe1dcaf61f2dbfcd570a4300815214b0a2. The feature branch name is feat/veyra-vault-product-foundation.
+- At the start of this checkpoint, this report was local-only and not yet committed. It is being registered on the existing feature branch after confirming the PR head and the file path was absent.
+- Engine source, AIDL, Parcelable, Manifest, tests, workflows, dependencies: NOT CHANGED.
+- Original pinned Engine and project-owned Engine Fork: READ-ONLY.
+- Real accounts, credentials, tokens, cookies, sessions, Clone data and legacy account stores: NOT ACCESSED.
+- External synthetic caller/provider runtime tests: NOT RUN.
+- Exploitability: NOT PROVEN.
+- Implementation authorization: NOT GRANTED; remediation gate remains BLOCKED.
+
+1. RELEASE APK BASELINE
+GitHub Actions run: 48020814609.
+Artifact ID: 16149962328 (VeyraVault-unsigned-build).
+APK: VeyraVault-release.apk; 6,041,216 bytes.
+APK SHA-256: 1c78519efae0560fae112fe12bdf2995268f7dc98e7fd169ae175ec2284880fb
+Extracted binary AndroidManifest.xml SHA-256: c272ce5a0f452a1ba7509ff401ca41c5bcaaf4c4b5f882af07e0e9aa28a8b470
+Package: com.veyravault.space
+Version: 2.0.0-Enterprise (versionCode 200)
+minSdk 21; targetSdk 28; compileSdk 35.
+
+2. CONFIRMED MANIFEST FINDING
+The actual Stage 9.36 Release APK contains exactly 50 ProxyContentProvider components P0-P49:
+- All 50 explicitly have android:exported="true".
+- All 50 lack android:permission, android:readPermission and android:writePermission on the component tag.
+- Authorities are unique and match com.veyravault.space.proxy_content_provider_N.
+- Process names are :pN and correspond to provider slot N.
+- SystemCallProvider is a separate component with android:exported="false"; its setting does not restrict the 50 proxy providers.
+- ProxyBroadcastReceiver is also exported=true with no explicit component permission in the inspected APK.
+These are findings from the actual merged Release APK manifest, not merely the Bcore source manifest.
+
+3. EXISTING INSTRUMENTATION COVERAGE — IMPORTANT DISTINCTION
+The Stage 9.36 instrumentation XML was extracted from report artifact 16150121565:
+outputs/androidTest-results/connected/debug/TEST-emulator-5554 - 14-_app-.xml
+Root summary:
+- tests=189
+- failures=0
+- errors=0
+- skipped=0
+- device=emulator-5554 - 14
+
+Relevant test names present:
+- ProfileRuntimeApplierInstrumentationTest.runtimeProviderCallerIdentityRejectsCrossCloneAndUserAndProcess
+- ProfileRuntimeApplierInstrumentationTest.typedProviderRuntimeResolutionHonorsCloneSafeDefaultAndInheritGlobal
+- ProfileRuntimeConcurrentCloneResolutionInstrumentationTest.concurrentProviderRequestsKeepCompositeCloneProfilesSeparated
+- ProfileRuntimeProviderCleanupInstrumentationTest.providerRejectsOnlyExactCleanupIdentityAndKeepsBothSiblingFormsReadable
+- ProfileRuntimeBindingRegistryInstrumentationTest.multipleWorkerPidsCanBindSeparateProcessesForTheSameClone
+
+These tests validate VeyraVault profile/runtime provider and binding contracts. They do not prove that the Engine ProxyContentProvider P0-P49 rejects a foreign UID/Binder caller or authenticates the incoming AppConfig initialization request.
+Coverage status:
+- VeyraVault profile-provider identity coverage: PRESENT.
+- Engine ProxyContentProvider foreign-caller authorization test: NOT IDENTIFIED in this Stage 9.36 result XML.
+- AppConfig pending-reservation/token validation at the Engine provider boundary: NOT ESTABLISHED.
+- Same-UID internal initialization after exported=false: NOT TESTED.
+Do not conflate the profile-provider tests with the Engine proxy-provider trust boundary.
+
+4. SOURCE-TO-TEST GAP
+Previously inspected pinned Engine call chain:
+ProcessRecord.getProviderAuthority()
+-> ProxyManifest.getProxyAuthorities(bpid)
+-> BProcessManagerService.initAppProcessL()
+-> ProviderCall.callSafely(authority, "_Black_|_init_process_", extras)
+-> ContentProviderCompat / ContentResolver.call()
+-> ProxyContentProvider.call()
+-> BActivityThread.initProcess(appConfig)
+
+Source observations:
+- ProxyContentProvider reads AppConfig from the supplied Bundle for "_Black_|_init_process_".
+- No explicit Binder calling UID/PID authorization or pending-reservation validation was visible in the inspected provider handler.
+- BActivityThread.initProcess rejects package mismatch only when mAppConfig is already non-null; the first initialization of a fresh process does not by itself authenticate the caller.
+- AppConfig contains packageName, processName, bpid, buid, uid, userId, callingBUid and token, serialized positionally.
+- The current inspection does not establish a verified, one-time reservation binding between caller identity, provider slot and AppConfig token.
+This is a source-derived trust-boundary finding, not proof of an exploit or arbitrary code execution.
+
+5. MINIMUM DEFENSIVE TEST MATRIX — NO PATCH YET
+Use isolated emulator test applications, synthetic package names and synthetic state only.
+T1. Legitimate same-UID host process can call its reserved Pn provider after exported=false.
+T2. A separate synthetic APK with a different UID cannot resolve/call Pn after exported=false.
+T3. Repeat on API 21, API 27 and one currently supported API image; record exact API/device values.
+T4. All P0-P49 remain present, authority-unique, mapped to :pN and callable by the legitimate internal process.
+T5. The merged Release manifest matches the reviewed source transformation.
+T6. Missing extras, null AppConfig and malformed Parcelable fail closed without partial initialization.
+T7. Reservation for Pn cannot initialize Pm.
+T8. Wrong packageName, virtualUserId, processName, bpid, appId/buid, package generation or process generation is rejected.
+T9. AppConfig.token not matching the exact pending ProcessManager reservation is rejected.
+T10. Duplicate, stale and replayed reservations cannot replace a current READY identity.
+T11. Binder death during initialization produces one deterministic terminal outcome and no stale READY record.
+T12. Unauthorized calls do not trigger package initialization or return a usable ActivityThread Binder.
+T13. Normal internal Clone launch, provider acquisition, profile resolution and locale/time-zone integration still work.
+T14. Existing VeyraVault profile-provider identity tests remain green.
+T15. No host app data reset, real Clone launch, account/session inspection, Clone ID mutation or whole-user deletion.
+
+Each result must be labeled static manifest, source inspection, source-contract, synthetic, Android instrumentation or physical-device/Binder runtime. Source-contract PASS is not a runtime guarantee.
+
+6. MINIMUM PATCH CANDIDATE — SUBJECT TO OWNER APPROVAL
+Candidate A:
+- Set ProxyContentProvider P0-P49 to android:exported=false only after complete caller inventory confirms that every legitimate caller is a same-UID host component.
+- Keep SystemCallProvider's separate exported=false policy unchanged.
+- Review ProxyBroadcastReceiver separately; do not blanket-change all proxy components.
+
+Candidate B, defense in depth:
+- Validate Binder caller UID/PID against a live trusted ProcessManager reservation.
+- Bind the reservation to exact provider index, packageName, virtualUserId, processName, packageGeneration, processGeneration and validated appId.
+- Treat received AppConfig as untrusted until every field matches the reservation.
+- Require a single-use reservation; reject replay and stale generation.
+- Do not accept AppConfig.token merely because it is a Binder reference.
+- Publish READY only after authenticated initialization and lifecycle/death-link verification.
+- Keep expensive Binder, Provider, ActivityManager, PackageManager, filesystem and notification operations outside short-held identity-state locks.
+No patch is approved or implemented in this checkpoint.
+
+7. CALLER INVENTORY STILL OPEN
+A complete inventory of all ProviderCall.callSafely, ProviderCall.call, ContentProviderCompat.call and direct ContentResolver.call paths to proxy authorities has not been proven.
+Earlier GitHub code-search queries returned no usable matches; negative code-search results are not accepted as proof of absence.
+The next source audit must enumerate all relevant immutable source blobs and record:
+- file path, blob SHA, exact line range;
+- caller principal and process;
+- URI/authority source and method string;
+- package/user/process identity source;
+- authorization performed before the call;
+- fallback behavior;
+- whether caller can originate outside the host UID.
+Uninspected, reflective and string-built paths remain unresolved.
+
+8. CI VALIDATION BOUNDARY
+Stage 9.36 run 48020814609:
+- Build and audit unsigned APK: SUCCESS.
+- Instrumentation XML: 189 tests, 0 failures, 0 errors, 0 skipped.
+- API 21/API 27 compatibility steps, source audit, dependency provenance, unsigned Release compile/package/upload: SUCCESS.
+- Isolated signing job: SKIPPED for pull_request.
+Stage 9.37 run 48032724448:
+- Run status: completed / success.
+- Build/audit job 147361587707: success; isolated signing job: skipped for pull_request policy.
+- Instrumentation report artifact 16155452815: 189 tests, 0 failures, 0 errors, 0 skipped, emulator-5554 / Android 14.
+- Unsigned build artifact 16155586872: APK extracted and byte-compared against Stage 9.36; both are 6,041,216 bytes and have SHA-256 1c78519efae0560fae112fe12bdf2995268f7dc98e7fd169ae175ec2284880fb.
+- The Stage 9.36 and 9.37 ZIP containers differ; their embedded APK binaries are byte-identical.
+
+9. CHANGE CONTROL AND SAFETY
+- Read-only analysis/specification only.
+- No Engine source/Fork changes, AIDL/Parcelable edits, application Manifest changes, workflow changes or test-source additions.
+- No writes to original ALEX5402/NewBlackbox or project-owned Engine Fork.
+- No changes to main. PR #4 must remain OPEN + DRAFT + UNMERGED.
+- No real Clone/account/credential/token/cookie/session data access.
+- No Clone ID remapping/reuse, account migration, legacy store rewrite, whole-user deletion or host app data reset.
+
+10. NEXT CHECKPOINT — STAGE 9.40
+A. Complete immutable source-tree/blob call-site inventory and reconcile it with the direct DEX call sites in Stage 9.39.
+B. Inspect GetContentProvider hook, reflective paths and any dynamically composed provider authority routes.
+C. Identify all legitimate callers and establish their runtime UID/process ownership on supported API levels.
+D. Finalize the minimal remediation proposal and obtain explicit owner authorization.
+E. Only after authorization, add isolated synthetic external-caller tests and validate API 21/API 27/current.
+F. Do not implement until caller inventory and compatibility evidence are complete.
+
+END OF STAGE 9.38
+
+11. INDEPENDENT ARTIFACT RECHECK DURING CONTINUATION
+The Stage 9.36 report ZIP was independently opened in the current continuation session and its exact instrumentation XML was parsed again.
+- Reports ZIP SHA-256: fd20f3aa93c7cd55931f4df06cd282ee034aaab205cfc65c8824362902b6ef71
+- Unsigned-build ZIP SHA-256: 70473d7723a7aa18b5251d1ae7412bae7148f6b557d9f1ad2f522ba207a6c165
+- XML root summary re-read: tests=189, failures=0, errors=0, skipped=0; device=emulator-5554 - 14.
+- XML contains exactly four method names matching the focused terms provider/caller/AppConfig/ContentResolver/proxy:
+  1. ProfileRuntimeApplierInstrumentationTest.runtimeProviderCallerIdentityRejectsCrossCloneAndUserAndProcess
+  2. ProfileRuntimeApplierInstrumentationTest.typedProviderRuntimeResolutionHonorsCloneSafeDefaultAndInheritGlobal
+  3. ProfileRuntimeConcurrentCloneResolutionInstrumentationTest.concurrentProviderRequestsKeepCompositeCloneProfilesSeparated
+  4. ProfileRuntimeProviderCleanupInstrumentationTest.providerRejectsOnlyExactCleanupIdentityAndKeepsBothSiblingFormsReadable
+- Separately, ProfileRuntimeBindingRegistryInstrumentationTest.multipleWorkerPidsCanBindSeparateProcessesForTheSameClone is present and validates worker/Clone binding registry semantics.
+- No test case name in this XML identifies Engine ProxyContentProvider P0-P49, the Engine initialization method _Black_|_init_process_, or a foreign-UID external APK caller. This is a focused result-XML observation, not a claim that no such test exists elsewhere in the entire repository.
+- On 2026-12-08 the GitHub connector recovered. PR #4, branch and Stage 9.37 jobs/artifacts were re-read successfully. The report file path was confirmed absent on the feature branch immediately before its planned registration. This report is now being registered to that branch; no write to main is made.
+
+12. REGISTRATION AND VERIFICATION
+- Current PR #4 was refreshed as OPEN + DRAFT + UNMERGED, base main, head b94870fe1dcaf61f2dbfcd570a4300815214b0a2.
+- Stage 9.37 run 48032724448 was refreshed as completed / success; unsigned build and instrumentation artifacts were downloaded and inspected.
+- Register this updated report only on feat/veyra-vault-product-foundation. Re-read the committed blob and verify the resulting commit is the new PR head.
+- PR #4 must remain OPEN + DRAFT + UNMERGED. No force push, merge, main write or Engine source change.
+
+END OF CONTINUATION ADDENDUM
