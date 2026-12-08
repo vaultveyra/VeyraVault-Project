@@ -49,15 +49,19 @@ jobs:
       - name: Verify fixture code does not leak into production Release
         run: bash scripts/check_security_fixture_release_isolation.sh
 
-      - name: Install and verify separate UID and Provider metadata
+      - name: Boot ARM64 emulator with bounded TCG fallback; verify UID and Provider metadata
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted macOS VMs may not expose nested Hypervisor.Framework.
+          # Android Emulator requires this opt-in for software TCG mode.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 30
           target: default
           arch: arm64-v8a
           profile: pixel_2
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          emulator-boot-timeout: 900
+          emulator-options: -accel off -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-boot-timeout: 1800
           script: bash scripts/run_dual_apk_provider_fixture_preflight.sh
 
       - name: Upload disposable APKs and bounded preflight evidence
