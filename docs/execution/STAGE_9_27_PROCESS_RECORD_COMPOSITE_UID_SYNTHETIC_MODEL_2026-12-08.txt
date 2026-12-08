@@ -1,0 +1,204 @@
+VEY RAVAULT STAGE 9.27 — PROCESS RECORD COMPOSITE UID / INDEX INVARIANT SYNTHETIC MODEL REPORT
+Date: 2026-12-08
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine repository/revision: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Prior checkpoint: Stage 9.26 commit 7ab742a6149ded5099fb9c194d38a4836d56798c
+Document type: READ-ONLY SOURCE RECONCILIATION + DETERMINISTIC SYNTHETIC MODEL REPORT
+Decision: COMPOSITE-UID INVARIANT FAILURE CONFIRMED IN MODEL; SOURCE PATCH NOT AUTHORIZED
+
+1. PURPOSE
+Stage 9.26 identified a mismatch between the ProcessManager's composite mProcessMap key and ProcessRecord.buid. Stage 9.27 performs a deterministic, isolated model of start, death retirement, cross-user same-package process entries, package-wide kill retirement and a candidate composite-key representation.
+The model mirrors the relevant source statements but does not execute Android, Binder, ProviderCall, actual Engine classes, filesystem, app data, account/session stores or Clone storage. Results must be understood as source-logic/model verification, not device/runtime reproduction.
+
+2. NON-NEGOTIABLE SAFETY / GOVERNANCE
+- Original upstream ALEX5402/NewBlackbox remains read-only and must never receive changes.
+- Any eventual Engine change may target only the project-owned vaultveyra/NewBlackbox fork and a dedicated non-main branch after explicit authorization.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. Do not modify main directly.
+- Never inspect, migrate, split, re-key, delete, dual-write, expose or claim ownership for legacy accounts.conf buckets, actual accounts, passwords, userData, authTokens, cookies, sessions or Clone data.
+- Never use whole-user deletion to retire one Clone. Exact Clone identity remains (packageName, virtualUserId). Do not renumber Space/Clone IDs.
+- Every future source-level/runtime concurrency test must inject a newly created synthetic storage root and fake endpoints. Tests must fail closed if they attempt to resolve real accounts.conf, CloneStore, app-private account/session stores or actual Clone files.
+- This stage changes documentation only. No Engine source, test source, workflow, production account data or real Clone data was read or changed.
+
+3. PINNED SOURCE FACTS — EXACT READ-BACK ANCHORS
+Repository/revision: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+BProcessManagerService.java blob: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+ProcessRecord.java blob: 4b5bbd271a3977525ac89e894cf9201e3e095300
+BUserHandle.java blob: 72cf5722ee23854ddce83d49ccf45dbe0b453865
+AppConfig.java blob: 9c4d225b3f5901cf223fb6d833e0fab05317adb0
+BActivityThread.java blob: 61b9d7fae88cb4249ff405b05419209dc676c135
+Relevant source ranges:
+- BProcessManagerService.startProcessLocked(): lines 49–104.
+- BProcessManagerService.initAppProcessL(): lines 145–163.
+- BProcessManagerService.attachClientL(): lines 165–190.
+- BProcessManagerService.onProcessDie(): lines 192–206.
+- BProcessManagerService.findProcessRecord(): lines 209–219.
+- BProcessManagerService.killAllByPackageName(): lines 220–237.
+- BProcessManagerService.killPackageAsUser(): lines 239–250.
+- BProcessManagerService.getPackageProcessAsUser(): lines 252–262.
+- BProcessManagerService.getBUidByPidOrPackageName(): lines 264–270.
+- BUserHandle.java: PER_USER_RANGE=100000; getUid(userId, appId) returns userId * PER_USER_RANGE + (appId % PER_USER_RANGE); getAppId(uid) returns uid % PER_USER_RANGE.
+- BActivityThread.java: getBUid() returns AppConfig.buid; getBAppId() returns BUserHandle.getAppId(getBUid()).
+- AppConfig contains separate buid, userId, callingBUid fields.
+
+4. SOURCE-LEVEL INVARIANT
+Current startProcessLocked performs these operations:
+A. Computes a local composite key:
+   mapKey = BUserHandle.getUid(userId, getAppId(packageName)).
+B. Retrieves/creates the per-process-name map from mProcessMap using mapKey.
+C. Creates ProcessRecord.
+D. Assigns:
+   record.buid = getAppId(packageName)
+   record.userId = userId
+E. Publishes the inner process-name map under mProcessMap[mapKey].
+Thus mProcessMap's outer key is a composite virtual UID, while ProcessRecord.buid is only the appId.
+
+Current onProcessDie then performs:
+A. process = mProcessMap.get(record.buid)
+B. if process != null, process.remove(record.processName)
+C. mPidsSelfLocked.remove(record)
+It does not use record.userId to reconstruct the composite key, and the reviewed path does not compare the indexed ProcessRecord object or a process generation before removal.
+
+For userId=0, composite mapKey == appId, so the two values happen to match.
+For userId=1 and appId=10001:
+- composite mapKey = 110001
+- ProcessRecord.buid = 10001
+These values differ.
+This is a deterministic source-level invariant mismatch.
+
+5. ADDITIONAL CONSEQUENCE IN killAllByPackageName()
+The current method:
+- Iterates mPidsSelfLocked.
+- Compares getAppId(processRecord.buid) with the requested package appId.
+- Removes mProcessMap using processRecord.buid.
+- Removes records from the PID list and kills their processes.
+Since the record currently holds appId-only buid but the map is keyed by composite virtual UID, this method can remove the userId=0 bucket but leave non-zero virtual-user buckets stale after removing their ProcessRecord objects from the PID index.
+The model below tests one package represented in virtual users 0 and 1. This is not an analysis of actual host process termination; it tests only index invariants.
+
+6. DETERMINISTIC SYNTHETIC MODEL
+Fixed synthetic inputs:
+- appId = 10001
+- processName = org.demo.clone
+- PER_USER_RANGE = 100000
+- mapKey(userId) = userId * PER_USER_RANGE + appId
+- no filesystem, network, Binder, Android runtime, account/session data or persistent state
+Model operations reproduce the current key calculation, record field assignment, onProcessDie index lookup, killAllByPackageName outer-map removal, and PID-index removal. A separate candidate model sets record.buid to the composite map key solely to test whether the same index protocol becomes internally consistent. No repository code was changed to run this model.
+
+Observed model results:
+T1 — userId=0, single process, death:
+- Composite key = 10001; record.buid = 10001.
+- Outer map entry removed; PID entry removed.
+- PASS for current source behavior (base case).
+
+T2 — userId=1, single process, death:
+- Composite key = 110001; record.buid = 10001.
+- PID entry removed.
+- Outer map entry at 110001 remains stale.
+- FAIL for current source behavior.
+
+T3 — same package and processName in userId=0 and userId=1; userId=1 record dies:
+- userId=0 outer map bucket is selected because record.buid = 10001.
+- userId=0 map entry is removed even though its ProcessRecord remains in PID index.
+- userId=1 map entry remains stale even though its ProcessRecord is removed from PID index.
+- FAIL for current source behavior; demonstrates cross-user index corruption in the model.
+
+T4 — candidate model with record.buid equal to composite outer-map key; userId=1 death:
+- userId=0 index remains untouched.
+- userId=1 index is removed.
+- PID entry removed.
+- PASS for candidate model only.
+
+T5 — current killAllByPackageName model for one package in userId=0 and userId=1:
+- userId=0 map bucket removed.
+- userId=1 map bucket remains stale.
+- PID index becomes empty.
+- FAIL for current source behavior.
+
+T6 — candidate model with composite record.buid during package-wide retirement:
+- both composite map buckets removed.
+- PID index becomes empty.
+- PASS for candidate model only.
+
+Summary: 3 of 6 deterministic model cases pass; 3 of 6 fail under the current source-equivalent field/key semantics. The candidate composite-key model passes the 3 targeted invariant checks. These are model outcomes, not Android test results.
+
+7. STALE PROCESS REUSE RISK — SOURCE-DERIVED, NOT MODELLED AS RUNTIME
+startProcessLocked checks an existing ProcessRecord in its user/app map; if initLock is present it blocks, then returns that record when bActivityThread != null.
+The reviewed ProcessRecord has no lifecycle enum or incarnation generation. onProcessDie removes the PID index entry and invokes cleanup but does not visibly clear bActivityThread or mark the record DEAD.
+Combined with the T2/T3 stale outer-map condition, a subsequent start can find the stale entry and return a ProcessRecord with a non-null client-thread reference after the Binder death path. This is a source-derived risk only; no dead Binder was constructed and no actual start/restart was run.
+Required follow-up test: old Binder DeathRecipient after replacement must be a no-op and must not remove or return the replacement ProcessRecord.
+
+8. CANDIDATE CORRECTION CONTRACT — NOT AN APPROVED PATCH
+Do not apply a one-line field substitution without reconciling all consumers. The required implementation contract for a future, explicitly approved patch is:
+1. Define one canonical immutable ProcessIdentity(packageName, virtualUserId, processName, generation).
+2. Define separate, non-ambiguous values:
+   - appId: package/application identity component.
+   - virtualUid: BUserHandle.getUid(virtualUserId, appId), the exact mProcessMap outer key.
+   - process generation: monotonic or otherwise collision-safe incarnation identifier.
+3. Ensure ProcessRecord/AppConfig carry the exact virtualUid used as the outer map key; preserve appId as a separately derived value where callers need it. Keep calling-app identity distinct from target process identity.
+4. Every add/find/remove/kill/restart path uses the same canonical composite identity and exact record/generation comparison.
+5. onProcessDie must remove only when the current registry entry is the same ProcessRecord and generation; late death callbacks from a retired process must not touch the replacement.
+6. killPackageAsUser must remove only the exact package + virtualUserId scope.
+7. killAllByPackageName must match the intended package scope, retire every selected composite key, and leave no map/PID divergence. Shared application-ID behavior, if supported, must be specified rather than implicitly assumed.
+8. All process maps and the PID index must be protected by one explicit owner/atomic protocol. The registry lock must not span ProviderCall, Binder IPC, ActivityManager calls, filesystem operations, process start/kill or NotificationManager operations.
+9. Failed initialization must retire only its reservation and must not leave a published map entry or PID reservation.
+10. No legacy account or Clone storage migration is part of this fix.
+
+BActivityThread.getBUid() returns AppConfig.buid, while getBAppId() explicitly extracts the appId portion via BUserHandle.getAppId. This supports evaluating composite virtualUid semantics, but every consumer still must be enumerated before approving any exact field mapping.
+
+9. REQUIRED ENGINE-LEVEL TESTS BEFORE SOURCE PATCH
+All tests must be deterministic and synthetic:
+- userId=0 and userId>0 start/death.
+- Same package + same processName in user 0 and user 1; each death must affect only its own index.
+- Same package + different processName in multiple users.
+- Two different packages and two different user IDs.
+- killPackageAsUser on one user must leave sibling user and sibling package records untouched.
+- killAllByPackageName must retire all intended package records and no unrelated package records; verify SharedUserSetting behavior explicitly.
+- Death callback arrives after replacement; exact old record/generation comparison must preserve the new record.
+- Start racing with death; only one current generation is published.
+- Initialization failure after index reservation cleans both outer map and PID index exactly once.
+- PID/BPID reuse cannot bind a stale record to a new process.
+- After every operation assert:
+  a. each live ProcessRecord appears under exactly one matching composite map key;
+  b. each live ProcessRecord appears exactly once in PID index;
+  c. no dead/retired record remains in either index;
+  d. map key's virtual user/app identity matches record package/user;
+  e. siblings are unchanged.
+- Inject a guard rejecting any file access outside the synthetic root. This particular registry model may avoid filesystem entirely; any integration test that uses storage must inject the fake storage root.
+
+10. CI EVIDENCE AND LIMITS
+Stage 9.26 commit: 7ab742a6149ded5099fb9c194d38a4836d56798c.
+Push workflow run 47991899001: COMPLETED / SUCCESS.
+Verified successful steps included KVM setup, Room Android instrumentation, Android API 21 compatibility, Android API 27 compatibility, source audit contract, full source audit, Release runtime dependency provenance, unsigned Release compilation, APK packaging/audit and upload.
+Separate isolated signing job: SKIPPED. No signed APK is claimed.
+Artifacts for that exact Stage 9.26 commit:
+- VeyraVault-unsigned-build ID 16138022992, not expired.
+- android-instrumentation-reports ID 16137842653, not expired.
+CI validates the Stage 9.26 documentation commit and configured project tests/build. It does NOT run the synthetic ProcessRecord model described in this document, execute Android Engine classes, reproduce a Binder death race, prove physical-device behavior or prove Clone/account/session isolation. No Stage 9.27 CI run exists at document creation time.
+
+11. GATE STATUS
+- Source mismatch between composite mProcessMap key and ProcessRecord.buid: IDENTIFIED.
+- Source-equivalent deterministic model: EXECUTED; 3 current-model failures and 3 candidate-model invariant passes.
+- Actual Android/Engine Binder/Handler ProcessManager tests: NOT RUN.
+- Exact ProcessIdentity API and all field consumers: NOT FULLY MAPPED.
+- Lock ownership and external-call boundary: NOT IMPLEMENTED.
+- ProcessRegistry source patch: NOT AUTHORIZED.
+- Cross-Clone AccountManager/session runtime isolation: NOT VERIFIED.
+- PackageMonitor/ProviderCall/IntentSender full caller graph: STILL PARTIAL.
+- Production Engine/AIDL/test/workflow code changes: NOT AUTHORIZED.
+Overall decision: BLOCKED. The model supports a high-priority P0 correction specification, not a production patch or release readiness claim.
+
+12. NEXT CHECKPOINT
+Stage 9.28 must complete the field-consumer and mutation-site reconciliation before any source implementation:
+A. Enumerate every read/write of ProcessRecord.buid, ProcessRecord.userId, AppConfig.buid, AppConfig.callingBUid and every mProcessMap/PID-index access.
+B. Confirm the semantics of target virtualUid, package appId and calling app identity separately, including shared-UID packages if supported.
+C. Produce an exact API/field migration table and backward-compatibility plan for AppConfig Binder payload consumers.
+D. Extend the synthetic matrix into repository test code only after updating the authoritative implementation spec and confirming the existing test module can inject fake Binder/Process/Provider dependencies without touching real user data.
+E. Keep the implementation gate BLOCKED until all consumer sites and test seams are proven complete.
+No production source edit is authorized merely because this model passes.
+
+13. PR / BRANCH GOVERNANCE AT CHECKPOINT ENTRY
+PR #4 was read back before writing this checkpoint: OPEN, DRAFT=true, MERGED=false, base=main. Entry head: 7ab742a6149ded5099fb9c194d38a4836d56798c (Stage 9.26).
+Stage 9.26 push CI run 47991899001 completed successfully; signing was skipped.
+Stage 9.27 is intended as a documentation-only commit. No PR transition, merge, main-branch change, Engine source change, test source change, workflow change, APK signing or deployment is performed in this stage.
+
+END OF STAGE 9.27
