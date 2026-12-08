@@ -312,3 +312,119 @@ Android reference:
 https://developer.android.com/studio/run/emulator-commandline
 
 END OF REVISION 1
+
+
+======================================================================
+REVISION 2 — 2026-12-08 — TCG/HVF DIAGNOSTIC AND EPHEMERAL SIGNING INPUTS
+======================================================================
+Observed current feature head:
+  cbb95b45cd40dfd39af42cefb9b4138de80ed5bb
+
+A. Stage 9.48 execution attempt 48074051327
+- Job 147504242949 completed with failure.
+- Steps that PASSED:
+  * checkout, Java 21 and Python setup;
+  * Apple Silicon runner architecture verification;
+  * disposable pinned Engine workspace preparation;
+  * :app:assembleEngineSecurity;
+  * :security-caller:assembleDebug;
+  * :app:assembleRelease;
+  * production Release fixture-isolation audit.
+- Fixture artifact was uploaded:
+  * artifact ID 16177112615;
+  * name provider-caller-arm64-fixture-preflight;
+  * size 5,217,916 bytes;
+  * ZIP SHA-256 2c2b3d511bc349087cbc2e7cbe93b029de0db592603d43950127388d7b28c983.
+- The ARM64 API30 emulator did NOT boot. Its launch command already contained
+  ANDROID_I_WANT_MY_TCG=yes and -accel off, but Android Emulator 37.3.10 still
+  emitted:
+    HVF error: HV_UNSUPPORTED
+    qemu-system-aarch64-headless: failed to initialize HVF: Invalid argument
+- ADB never discovered emulator-5554; the action timed out at its 1800-second
+  bound. The install-preflight shell script did not execute.
+- Therefore Host/Caller APKs were built and Release-isolation checked, but
+  neither APK was installed; distinct PackageManager/Process.myUid values,
+  Engine startup on-device and P0/P25/P49 ProviderInfo resolution remain
+  NOT VERIFIED. No ContentProvider.call or init command was sent.
+
+B. Corrective hypothesis — explicitly disable the classic emulator HVF feature
+The current log shows that -accel off alone did not prevent the classic
+Android Emulator/QEMU path from initializing HVF on this hosted VM.
+
+A community report dated 2026-12-06 describes the same classic-emulator
+HVF_UNSUPPORTED failure and reports that adding -feature -HVF together with
+ANDROID_I_WANT_MY_TCG=yes and -accel off prevents the classic QEMU 2.12 path
+from trying to initialize HVF. The same report warns that classic TCG remains
+slow and may show a black display. This is a bounded experimental workaround,
+not an official Android guarantee and not yet verified on GitHub Actions:
+https://github.com/utmapp/UTM/discussions/8265
+
+Next CI-only attempt, preserving the identical Android API30 / arm64-v8a image:
+1. Keep ANDROID_I_WANT_MY_TCG=yes.
+2. Keep -accel off and add -feature -HVF before the remaining emulator flags.
+3. Use -gpu software (headless; this test needs ADB/control, not screenshots).
+4. Set emulator cores to 3, matching the standard macos-15 ARM runner's
+   published three-core capacity; do not request unavailable extra CPUs.
+5. Keep the 1800-second emulator boot bound and 90-minute job bound.
+6. Record the full emulator launch command, first 100 emulator log lines,
+   HVF/TCG messages and adb devices output. Do not start installation tests
+   unless emulator-5554 is online and sys.boot_completed=1.
+
+If explicit -feature -HVF still fails or TCG cannot finish boot within the
+bound, stop using the classic emulator on this hosted runner. Mark Stage 9.48
+BLOCKED and evaluate a dedicated bare-metal/self-hosted Apple Silicon runner
+with working HVF, or a separately reviewed QEMU 11 preview path with a
+compatible newer ARM64 system image. Do not silently downgrade ABI, count a
+failed boot as a test result, or call the API30 cell PASS.
+
+C. Ephemeral signing-input correction
+The tracked workspace adapter and Caller Gradle file currently contain
+fixed, test-only keystore password literals. They are not product signing
+secrets, and no private keystore files are committed, but this contradicts
+the earlier statement that fixture password strings remain only inside the
+ephemeral runner.
+
+Before the next fixture build:
+- Generate independent random Host and Caller keystore passwords at runtime.
+- Write them only to the generated build_workspace/gradle.properties.
+- Make the generated Host signing block and tracked security-caller/build.gradle
+  read the matching Gradle properties and fail closed if a property is missing.
+- Keep generated JKS files and gradle.properties inside build_workspace.
+- Do not upload build_workspace/security-fixture-keys or gradle.properties.
+- Retain the existing artifact allowlist (unsigned test APKs and bounded reports).
+- Do not change Release signing configuration or product signing inputs.
+
+D. Coexisting general CI attempt 48074051360
+- Build/audit steps and all recorded instrumentation/compatibility steps,
+  including the existing Android 14 report, completed successfully; the
+  parsed Stage 9.46 evidence remains 189/189. The only failed step in the
+  build/audit job was the final VeyraVault-unsigned-build artifact upload.
+- GitHub Actions ArtifactService CreateArtifact timed out on all five
+  attempts. This is a CI artifact-service transport failure, not a source
+  audit/test assertion failure. The run is still reported as FAILED because
+  the required artifact upload did not complete.
+- The workflow's test results must not be relabelled as a fully green workflow.
+  Re-run the failed build/audit job after the fixture workflow correction and
+  preserve the new run/attempt evidence.
+
+E. Governance / execution state
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. Observed feature head:
+  cbb95b45cd40dfd39af42cefb9b4138de80ed5bb.
+- VeyraVault main is untouched. Engine Fork main and original upstream main
+  remain pinned/read-only at 89b59836c66f173756a4ae258cf379a957649820.
+- No production Manifest, AIDL, Parcelable, Provider, NativeCore, BinderHook,
+  Binder authorization, AppConfig or Engine behavior change is authorized.
+- Stage 9.49 provider-call tests remain blocked until Stage 9.48 has proven
+  Engine startup plus distinct Host/Caller UIDs and expected provider metadata.
+
+Acceptance update:
+AC17 The classic emulator launch disables HVF explicitly when using hosted
+     TCG; launch logs must prove the selected path or remain BLOCKED.
+AC18 The runner resource request does not exceed the published standard
+     macos-15 ARM runner capacity.
+AC19 Host/Caller keystore passwords are generated per run and exist only in
+     the ephemeral workspace, never tracked or uploaded.
+AC20 The preflight report records the emulator launch and boot outcome; no
+     UID/provider assertion can run before a live, fully booted ARM64 device.
+
+END OF REVISION 2
