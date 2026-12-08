@@ -33,6 +33,7 @@ Permitted files in this stage:
 - security-caller/** (new independent test application)
 - scripts/prepare_security_fixture_workspace.py (new workspace adapter)
 - scripts/run_dual_apk_provider_fixture_preflight.sh (new install preflight)
+- scripts/check_security_fixture_release_isolation.sh (new Release isolation check)
 - .github/workflows/provider-caller-security-fixture.yml (new isolated workflow)
 - this specification document.
 
@@ -66,8 +67,11 @@ by the existing workflow.
 - Existing Release remains ARMv7/ARM64; product signing unchanged.
 - Manifest overlay sets a minimal SecurityHostApplication and adds an exported
   fixture control Activity protected by android.permission.DUMP.
-- Minimal SecurityHostApplication calls normal Engine attach/create APIs after
-  HostCpuCompatibility passes, but does NOT run normal VaultApp tasks:
+- SecurityHostApplication subclasses VaultApp and reuses only its safe
+  attachBaseContext path so VaultApp's static Host Application identity is
+  correct and the normal Engine attach path runs. It overrides onCreate and
+  deliberately does NOT call VaultApp.onCreate, so production startup tasks
+  are skipped. The fixture Application does NOT run normal VaultApp tasks:
   no CloneStore recovery/migration, no location hook bulk sync, no account
   enumeration and no UI startup.
 - Startup records a test-tagged ENGINE_CORE_READY signal only after
@@ -200,11 +204,15 @@ New workflow: .github/workflows/provider-caller-security-fixture.yml
 - Contents permission read-only.
 - Separate macOS Apple Silicon job; timeout is bounded.
 - Java 21 and Python 3; invoke the workspace adapter.
-- Assemble only :app:assembleEngineSecurity and :security-caller:assembleDebug.
+- Assemble :app:assembleEngineSecurity, :security-caller:assembleDebug and
+  :app:assembleRelease; Release is built only for a test-only source/Manifest
+  isolation check.
+- Run scripts/check_security_fixture_release_isolation.sh and require PASS.
 - Run install-preflight on API30 arm64-v8a using
   reactivecircus/android-emulator-runner@v2.
-- Upload unsigned test APKs and bounded report, but never upload generated
-  JKS keys/passwords.
+- Upload only the unsigned Host/Caller test APKs and bounded reports; the
+  product Release APK is used for the isolation check but is not uploaded.
+  Never upload generated JKS keys/passwords.
 - No signing secrets, product Release APK, main branch write or source changes.
 - Existing CI workflow remains unchanged.
 
