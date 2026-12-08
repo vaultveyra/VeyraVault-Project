@@ -90,7 +90,10 @@ by the existing workflow.
 - Launcher/preflight Activity receives Host package name, then queries
   PackageManager for the Host app and P0/P25/P49 ProviderInfo.
 - Report caller PackageManager UID and Process.myUid; Host ApplicationInfo UID;
-  each Pn ProviderInfo packageName/processName/exported/permission/authority.
+  each Pn ProviderInfo packageName/processName/exported/readPermission/
+  writePermission/authority. ProviderInfo exposes effective read/write
+  permission fields; the verifier must not depend on a non-existent
+  ProviderInfo.permission member.
 - Require Caller UID != Host UID; require all three providers resolve to the
   Host package, process slots :p0/:p25/:p49 and exported state.
 - The APK contains a minimal synthetic probe ContentProvider for later
