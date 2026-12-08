@@ -1,0 +1,124 @@
+VEYRAVAULT / NEWBLACKBOX SECURITY AUDIT
+STAGE 9.72 — PROVIDER FIXTURE SIGNER FINGERPRINT VERIFICATION REPAIR
+Date: 2026-12-08
+Status: SPECIFICATION FIRST / TEST-HARNESS-ONLY / NOT YET IMPLEMENTED
+Target: feat/veyra-vault-product-foundation
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main
+Observed HEAD: 89a23cad6684fc8d938a9d7b598ff97b0abe2467
+Engine pin: 89b59836c66f173756a4ae258cf379a957649820
+
+1. PURPOSE
+Correct the disposable Provider fixture preflight's APK signer identity check.
+Run #24 successfully booted the API 30 ARM64 Emulator and passed both Gradle
+contract suites, workspace preparation, three-APK assembly and Release isolation.
+It then stopped before installing either test APK because the current script
+reported identical Host and Caller signing fingerprints. Independent binary
+inspection of the actual APKs proves their V1 and V2 signer certificates are
+not identical. The preflight fingerprint extraction is therefore untrustworthy
+and must be replaced with a cross-check against the two dedicated disposable
+JKS keystores.
+
+2. OBSERVED RUN #24
+Workflow Run ID: 48155182869; Job ID: 147792511180; head:
+89a23cad6684fc8d938a9d7b598ff97b0abe2467.
+Results:
+- Gradle plugins-block unit tests: 7/7 PASS.
+- Emulator-runner contract tests: 9/9 PASS.
+- Pinned disposable workspace preparation: PASS.
+- Host engineSecurity APK, Caller debug APK and untouched Release APK assembly: PASS.
+- Release isolation: PASS (fixture application/activity, Caller package and
+testOnly markers absent from Release).
+- Custom ARM64 emulator: boot complete, API 30, primary ABI arm64-v8a.
+- PackageManager and ActivityManager readiness: PASS.
+- Input service: present; no input event was injected.
+- Preflight stopped before installation with:
+  [BLOCKED] Host and Caller signing identities are identical
+- Cleanup: PASS. No package install occurred, no package UID was recorded,
+and no Provider call or T287 request occurred.
+Artifact ID: 16219760067
+Artifact ZIP SHA-256:
+1fc9ee16b1c43bb71e9e597621409e394ee93785cbe8c519e715f8976bbd34fe
+
+3. INDEPENDENT APK BINARY EVIDENCE
+APK SHA-256:
+Host:
+5ecd3b85dfed25453c71396b65741155bb3292df245137398092b68dc3636fac
+Caller:
+69f11950087e70ab709f7be2b0bafb4463264abf9d58ef9c68df9f2b3fae0aa4
+V1 and V2 signer certificate SHA-256:
+Host:
+ab6d6c28fd7b8d668b8febf9c7c1c877ad832fdc2c1378cc16518d42d4f38124
+CN=VeyraVault Disposable Host Fixture
+Caller:
+ff4807421391a60bb23f2a5676eb6a1a926b3807da17ef1e1eb444ecac67e2d2
+CN=VeyraVault Disposable Caller Fixture
+The APK Signing Block V2 signer certificate DER hashes independently match
+those same respective V1 certificate hashes. Thus actual APK signer certificates
+are distinct, and the previous preflight equality assertion is a false block.
+
+4. ROOT CAUSE BOUNDARY
+The workspace mutator creates two separately named JKS stores, aliases,
+passwords and distinguished names:
+- host-security-fixture.jks / host-fixture / CN=VeyraVault Disposable Host Fixture
+- caller-security-fixture.jks / caller-fixture / CN=VeyraVault Disposable Caller Fixture
+Both generated APKs contain their respective distinct signer certificates.
+The current run_dual_apk_provider_fixture_preflight.sh obtains a signer digest
+from apksigner verify --print-certs using an awk field parser. Its comparison
+reported equality despite independently verified different APK signer certs.
+The exact defect inside that parser/tool-output interaction is not claimed
+proven. The observed false-equality result is proven.
+
+5. LIMITED REPAIR — TEST HARNESS ONLY
+A. Replace the fragile apksigner --print-certs digest text parser in
+scripts/run_dual_apk_provider_fixture_preflight.sh with two-sided verification:
+   1. Run apksigner verify --verbose on each APK; fail if either signature fails.
+   2. Read each expected ephemeral keystore password from the restricted
+      build_workspace/gradle.properties without printing or exporting it.
+   3. Use keytool -exportcert with the matching alias and JKS path to derive
+      expected signer certificate SHA-256.
+   4. Extract exactly one META-INF/*.RSA, *.DSA or *.EC signer certificate
+      from each APK; parse its first X.509 certificate with OpenSSL; derive
+      SHA-256 from DER bytes.
+   5. Require Host APK certificate == Host JKS certificate and Caller APK
+      certificate == Caller JKS certificate.
+   6. Require Host and Caller APK signer fingerprints to be different.
+   7. Record only non-secret fingerprints in install-preflight.txt.
+   Never write passwords, private keys or complete keystore content to logs
+   or artifacts. Use a private temporary directory and remove it on exit.
+B. Add scripts/test_provider_fixture_apk_signer_contract.py with standard
+   library tests for strict one-certificate extraction, fail-closed missing or
+   multiple signer entries, matching-key checks, distinct signer enforcement,
+   signature verification invocation, secret non-disclosure and cleanup.
+C. Wire the new test before workspace preparation in the Provider fixture
+   workflow. Keep the existing 7+9 test suites.
+D. Do not edit the production build.gradle, caller source, Engine source,
+   production Manifest, Provider, Binder or AIDL.
+
+6. ACCEPTANCE
+- Existing Gradle insertion tests: 7/7.
+- Existing emulator runner contract tests: 9/9.
+- New signer contract tests: all pass.
+- Host and Caller APK each pass apksigner signature verification.
+- Each APK's extracted signer certificate matches its own expected JKS alias.
+- Host and Caller APK signer fingerprints are demonstrably distinct.
+- API 30 ARM64 emulator boots; PackageManager/ActivityManager readiness passes.
+- Both APKs install; PackageManager reports two distinct Linux UIDs.
+- Host startup and Caller P0/P25/P49 metadata checks pass.
+- Cleanup uninstalls only fixture packages and terminates only the owned emulator.
+- No ContentProvider.call and no _Black_|_init_process_ request is sent in this
+  preflight stage.
+
+7. PROHIBITIONS AND NEXT GATE
+No production app or Engine changes, main/upstream modifications, PR merge,
+retarget, rebase or force-push. No real clone, package-private data, account,
+session, credential, token or cookie access. T287 remains NOT RUN until the
+updated preflight establishes distinct Linux UIDs. If a later T287 unexpectedly
+returns IBActivityThread Binder, stop and do not call any AIDL methods.
+
+8. CURRENT STATUS
+Stage 9.72 specification written before implementation. Implementation,
+contract tests and CI rerun are pending. Run #24 is a failed preflight despite
+successful APK assembly and successful ARM64 emulator boot. The false signer
+comparison has not been bypassed; this stage replaces it with a verifiable
+per-keystore/per-APK certificate cross-check.
+END OF STAGE 9.72
