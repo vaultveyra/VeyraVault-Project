@@ -141,6 +141,10 @@ CALLER_STORE_PASSWORD="$(read_fixture_property securityFixtureCallerStorePasswor
 
 SIGNER_TMP="$(mktemp -d "$OUT_DIR/signer-check.XXXXXX")"
 chmod 700 "$SIGNER_TMP"
+umask 077
+printf '%s' "$HOST_STORE_PASSWORD" > "$SIGNER_TMP/host-storepass"
+printf '%s' "$CALLER_STORE_PASSWORD" > "$SIGNER_TMP/caller-storepass"
+unset HOST_STORE_PASSWORD CALLER_STORE_PASSWORD
 
 # apksigner validates the Android signing schemes. Certificate identity is
 # independently extracted from the APK's V1 PKCS#7 signer and matched to its
@@ -263,11 +267,11 @@ CALLER_CERT="$(extract_apk_v1_signer_sha256 "$CALLER_APK" caller)" \
   || fail "Caller APK signer certificate extraction failed"
 
 HOST_KEY_CERT="$(keytool -exportcert -keystore "$HOST_KEYSTORE" -storetype JKS \
-  -storepass "$HOST_STORE_PASSWORD" -alias host-fixture 2>"$SIGNER_TMP/host-keytool.stderr" \
+  -storepass:file "$SIGNER_TMP/host-storepass" -alias host-fixture 2>"$SIGNER_TMP/host-keytool.stderr" \
   | shasum -a 256 | awk '{print tolower($1)}')" \
   || fail "Host fixture keystore certificate export failed"
 CALLER_KEY_CERT="$(keytool -exportcert -keystore "$CALLER_KEYSTORE" -storetype JKS \
-  -storepass "$CALLER_STORE_PASSWORD" -alias caller-fixture 2>"$SIGNER_TMP/caller-keytool.stderr" \
+  -storepass:file "$SIGNER_TMP/caller-storepass" -alias caller-fixture 2>"$SIGNER_TMP/caller-keytool.stderr" \
   | shasum -a 256 | awk '{print tolower($1)}')" \
   || fail "Caller fixture keystore certificate export failed"
 
