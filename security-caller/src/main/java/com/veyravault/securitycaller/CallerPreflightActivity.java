@@ -65,7 +65,6 @@ public final class CallerPreflightActivity extends Activity {
                             && provider.exported
                             && provider.applicationInfo != null
                             && provider.applicationInfo.uid == hostUid
-                            && provider.permission == null
                             && provider.readPermission == null
                             && provider.writePermission == null;
 
