@@ -2,20 +2,22 @@
 """Prepare a disposable Engine-enabled Host + external Caller build workspace."""
 
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKSPACE = ROOT / "build_workspace"
+OUTPUT_WORKSPACE = ROOT / "build_workspace"
 ENGINE_COMMIT = "89b59836c66f173756a4ae258cf379a957649820"
 
 HOST_STORE_PASSWORD = "HostFixtureOnly-2026"
 CALLER_STORE_PASSWORD = "CallerFixtureOnly-2026"
 
 
-def run(arguments, cwd=None):
-    return subprocess.run(arguments, cwd=cwd or ROOT, check=True,
+def run(arguments, cwd=None, check=True):
+    return subprocess.run(arguments, cwd=cwd or ROOT, check=check,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
@@ -25,13 +27,14 @@ def assert_tracked_product_inputs_clean():
         "settings.gradle",
         "app/src/main",
         "app/src/debug",
+        "scripts/build_neon_probe.py",
         ".github/workflows/build-and-audit.yml",
     ]
     run(["git", "diff", "--quiet", "HEAD", "--", *guarded])
     run(["git", "diff", "--cached", "--quiet", "--", *guarded])
 
 
-def create_test_keystore(path, alias, password, distinguished_name):
+def create_test_keystore(path, alias, password, distinguished_name, workspace):
     if path.exists():
         raise RuntimeError("Refusing to overwrite an existing fixture keystore: " + str(path))
     command = [
@@ -48,38 +51,53 @@ def create_test_keystore(path, alias, password, distinguished_name):
         "-validity", "3650",
         "-dname", distinguished_name,
     ]
-    run(command, cwd=WORKSPACE)
+    run(command, cwd=workspace)
 
 
-def main():
-    assert_tracked_product_inputs_clean()
+def patch_temporary_neon_probe_script(temp_root):
+    probe = temp_root / "scripts" / "build_neon_probe.py"
+    source = probe.read_text(encoding="utf-8")
+    old = (
+        '    toolchain = sdk / "ndk" / NDK_VERSION / "toolchains" / "llvm" / '
+        '"prebuilt" / "linux-x86_64"\n'
+    )
+    new = (
+        '    prebuilt = sdk / "ndk" / NDK_VERSION / "toolchains" / "llvm" / "prebuilt"\n'
+        '    host_tag = next((name for name in ("darwin-arm64", "darwin-x86_64", '
+        '"linux-x86_64") if (prebuilt / name).is_dir()), None)\n'
+        '    if host_tag is None:\n'
+        '        fail("No NDK LLVM host toolchain is installed for this runner")\n'
+        '    toolchain = prebuilt / host_tag\n'
+    )
+    if source.count(old) != 1:
+        raise RuntimeError("Temporary NEON probe host-toolchain anchor is missing or ambiguous")
+    # This edit exists only in the detached temporary Git worktree. The
+    # tracked repository script is asserted clean before and after preparation.
+    probe.write_text(source.replace(old, new, 1), encoding="utf-8")
 
-    prepare = ROOT / "scripts" / "prepare_workspace.py"
-    if not prepare.is_file():
-        raise RuntimeError("Existing pinned Engine workspace preparation script is missing")
-    run([sys.executable, str(prepare)])
 
-    engine = WORKSPACE / "Bcore"
+def augment_generated_workspace(workspace, temp_root):
+    engine = workspace / "Bcore"
     if not engine.is_dir():
         raise RuntimeError("Prepared workspace is missing the pinned Bcore module")
-    actual_commit = run(["git", "-C", str(WORKSPACE), "rev-parse", "HEAD"]).stdout.strip()
+    actual_commit = run(["git", "-C", str(workspace), "rev-parse", "HEAD"]).stdout.strip()
     if actual_commit != ENGINE_COMMIT:
         raise RuntimeError("Prepared Engine HEAD does not match the immutable Stage 9.44 pin")
 
-    source_caller = ROOT / "security-caller"
-    target_caller = WORKSPACE / "security-caller"
+    source_caller = temp_root / "security-caller"
+    target_caller = workspace / "security-caller"
     if not source_caller.is_dir() or target_caller.exists():
         raise RuntimeError("Caller fixture source is missing or workspace destination already exists")
     shutil.copytree(source_caller, target_caller)
 
-    settings_file = WORKSPACE / "settings.gradle"
+    settings_file = workspace / "settings.gradle"
     settings = settings_file.read_text(encoding="utf-8")
     include_line = "include ':security-caller'"
     if include_line in settings:
         raise RuntimeError("security-caller module was already included")
     settings_file.write_text(settings.rstrip() + "\n" + include_line + "\n", encoding="utf-8")
 
-    app_gradle_file = WORKSPACE / "app" / "build.gradle"
+    app_gradle_file = workspace / "app" / "build.gradle"
     app_gradle = app_gradle_file.read_text(encoding="utf-8")
     build_types_anchor = "    buildTypes {\n"
     if app_gradle.count(build_types_anchor) != 1:
@@ -128,25 +146,54 @@ def main():
         raise RuntimeError("Could not establish exactly one Engine runtime dependency")
     app_gradle_file.write_text(app_gradle, encoding="utf-8")
 
-    keys = WORKSPACE / "security-fixture-keys"
+    keys = workspace / "security-fixture-keys"
     if keys.exists():
         raise RuntimeError("Refusing to reuse an existing security fixture key directory")
     keys.mkdir(parents=True)
     create_test_keystore(keys / "host-security-fixture.jks", "host-fixture",
-                         HOST_STORE_PASSWORD, "CN=VeyraVault Disposable Host Fixture")
+                         HOST_STORE_PASSWORD, "CN=VeyraVault Disposable Host Fixture",
+                         workspace)
     create_test_keystore(keys / "caller-security-fixture.jks", "caller-fixture",
-                         CALLER_STORE_PASSWORD, "CN=VeyraVault Disposable Caller Fixture")
+                         CALLER_STORE_PASSWORD, "CN=VeyraVault Disposable Caller Fixture",
+                         workspace)
 
-    # The adapter is allowed to modify only build_workspace; tracked production
-    # manifests, Gradle and the established workflow must stay untouched.
+
+def main():
+    assert_tracked_product_inputs_clean()
+    if OUTPUT_WORKSPACE.exists():
+        raise RuntimeError("Refusing to overwrite existing build_workspace")
+
+    # Prepare in a detached worktree so macOS can select its own NDK host tag
+    # without editing the tracked Linux CI probe script.
+    runner_temp = os.environ.get("RUNNER_TEMP")
+    with tempfile.TemporaryDirectory(prefix="veyra-security-fixture-", dir=runner_temp) as temp:
+        temp_root = Path(temp) / "checkout"
+        run(["git", "worktree", "add", "--detach", str(temp_root), "HEAD"])
+        try:
+            patch_temporary_neon_probe_script(temp_root)
+            prepare = temp_root / "scripts" / "prepare_workspace.py"
+            if not prepare.is_file():
+                raise RuntimeError("Pinned Engine workspace preparation script is missing")
+            run([sys.executable, str(prepare)], cwd=temp_root)
+
+            workspace = temp_root / "build_workspace"
+            if not workspace.is_dir():
+                raise RuntimeError("Pinned Engine workspace preparation did not produce build_workspace")
+            augment_generated_workspace(workspace, temp_root)
+            shutil.copytree(workspace, OUTPUT_WORKSPACE)
+        finally:
+            run(["git", "worktree", "remove", "--force", str(temp_root)],
+                check=False)
+
     assert_tracked_product_inputs_clean()
 
     print("[PASS] Pinned Engine workspace verified: " + ENGINE_COMMIT)
     print("[PASS] Dedicated engineSecurity variant added only to generated workspace")
     print("[PASS] Independent security-caller module added only to generated workspace")
     print("[PASS] Distinct disposable signing keys created inside build_workspace")
-    print("[PASS] Tracked production Gradle, Manifest and workflow inputs unchanged")
-    print("[INFO] Build only :app:assembleEngineSecurity and :security-caller:assembleDebug")
+    print("[PASS] Linux/macOS NDK host selection applied only in detached worktree")
+    print("[PASS] Tracked production Gradle, Manifest, NEON probe and workflow unchanged")
+    print("[INFO] Build :app:assembleEngineSecurity, :security-caller:assembleDebug and :app:assembleRelease")
 
 
 if __name__ == "__main__":
