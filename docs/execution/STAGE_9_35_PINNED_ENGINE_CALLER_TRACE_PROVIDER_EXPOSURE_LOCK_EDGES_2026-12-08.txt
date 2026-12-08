@@ -1,0 +1,206 @@
+VEYRAVAULT PROJECT — STAGE 9.35
+PINNED-ENGINE PROCESS CALLER TRACE, PROVIDER EXPOSURE AND LOCK-EDGE FINDINGS
+Date: 2026-12-08
+Repository: vaultveyra/VeyraVault-Project
+Target branch: feat/veyra-vault-product-foundation
+Previous checkpoint: Stage 9.34
+Previous commit: 5921db659b63eb6ad1e3fd38753e735698479d8c
+Pinned Engine repository: vaultveyra/NewBlackbox
+Pinned Engine commit: 89b59836c66f173756a4ae258cf379a957649820
+
+STATUS
+- Stage 9.35: READ-ONLY, TREE-BASED TARGETED CALLER AND SERVICE-EXPOSURE AUDIT.
+- Stage 9.34 CI run 48015828871: build/audit job SUCCESS; unsigned APK and instrumentation report artifacts uploaded.
+- Stage 9.34 isolated signing job: SKIPPED for pull_request policy; no signed APK validation is claimed.
+- Engine source, AIDL, Parcelable, manifests, tests, workflows, dependencies: NOT CHANGED.
+- Original pinned Engine and project-owned Engine Fork: READ-ONLY.
+- Real accounts, credentials, tokens, cookies, sessions, Clone data and legacy account stores: NOT ACCESSED.
+- Android device/Binder runtime tests: NOT RUN.
+- Final merged VeyraVault application manifest: NOT AVAILABLE IN THIS AUDIT; pinned Engine source manifest only was inspected.
+- Repository-wide callsite inventory: PARTIAL / NOT COMPLETE. Full tree was enumerated without truncation, but not all 560 Bcore source files were blob-fetched and content-searched.
+- Implementation authorization: NOT GRANTED; implementation gate remains BLOCKED.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main.
+
+1. IMMUTABLE SOURCE BASELINE AND ENUMERATION
+The pinned Engine Git tree was fetched recursively at commit:
+89b59836c66f173756a4ae258cf379a957649820
+
+Tree enumeration result:
+- Tree entries: 1,021.
+- GitHub response truncated: false.
+- Java/Kotlin/AIDL/XML source files: 674.
+- Matching Bcore source files: 560.
+- This is proof that the tree listing was complete, not proof that every source blob was content-inspected.
+
+Primary inspected source paths and immutable blob identifiers:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+  b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BActivityManagerService.java
+  6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java
+  d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageInstallerService.java
+  2454921d840270824f58cfa71ab4ac90d011b26c
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/user/BUserManagerService.java
+  4a256a18fb7ef21a39ea2833e37c6aefd6d32552
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/IBActivityManagerService.aidl
+  5c7245e03e1c9c81a2bee530e69c6a65c00459ab
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/pm/IBPackageManagerService.aidl
+  16134056358bb5e2ad4a303c8baa3e6fc1067f56
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/pm/IBPackageInstallerService.aidl
+  b352e0366ae2d7e6b5f9c752fb791183af65c214
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/user/IBUserManagerService.aidl
+  896e8658f0bde0538dc06916b338f47f039e60c6
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BActivityManager.java
+  5cffce0e4247bfddb2ec682e4ca7faf121e9ffec
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BPackageManager.java
+  bfeaa90780af167757fc27490b334e16aff54711
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BUserManager.java
+  1963c3ec4a77c44c0c0ce6b1fff231d917cddc39
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BlackManager.java
+  9142a0617dd679d5ad5fab4050d33a288eadeab0
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/SystemCallProvider.java
+  a113e5ccc63f2a88aa99f2c80c8be93f900eacba
+- Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java
+  766bfaeaa3a98a580bbc56caaedc105f986f4219
+- Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyContentProvider.java
+  47017f9125598844e18b0696321afd6f9e4cb03f
+- Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyManifest.java
+  63e8e9db9e3de844e77be500c8a9fdff1d091d84
+- Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyBroadcastReceiver.java
+  b6d5cfbaaf885437f524df15e56a3417bba31aa7
+- Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
+  61b9d7fae88cb4249ff405b05419209dc676c135
+- Bcore/src/main/AndroidManifest.xml
+  c8b9cecd8e9c8778a9a9dc33e94217f17995cb0e
+- app/src/main/AndroidManifest.xml
+  66ec39feaf715cf1c92bb7e0377035c8f46e4c10
+
+2. VERIFIED PROCESS CALLER PATHS
+A. Creation and restart:
+- BActivityManagerService.initProcess (lines 323-328) calls BProcessManagerService.startProcessLocked with the target package/process/user and Binder.getCallingPid().
+- BActivityManagerService.restartProcess (lines 330-333) directly forwards target package/process/user to restartAppProcess.
+- BProcessManagerService.startProcessLocked (lines 49-99) resolves ApplicationInfo, computes composite map key from virtual user + appId, stores ProcessRecord.buid as appId, and inserts the ProcessRecord into process and PID collections before initialization returns and host PID is assigned.
+- The existing-process reuse branch checks processName and bActivityThread, but not exact packageName equality.
+- BProcessManagerService.restartAppProcess (lines 119-129) reads callingUid but does not use it. A caller PID already represented in mPidsSelfLocked takes no restart action; only an untracked caller enters the host-process-name / startProcessLocked path. This remains an unreliable exact package restart API.
+
+B. Provider process acquisition:
+- BActivityManagerService.acquireContentProviderClient (lines 59-75) takes ProviderInfo.packageName/processName and obtains userId from getUserIdByCallingPid(Binder.getCallingPid()).
+- The helper returns 0 when the caller PID is not tracked (BProcessManagerService lines 271-277). Thus unresolved caller identity is converted to a valid virtual user-0 value.
+- The method does not visibly compare the provider target package/user against a verified caller owner snapshot before process creation.
+
+C. Activity callbacks and PID identity:
+- BActivityManagerService onActivityCreated, onActivityResumed, onActivityDestroyed and onFinishActivity (lines 108-158) resolve Binder.getCallingPid() through findProcessByPid and then use the ProcessRecord userId.
+- findProcessByPid (BProcessManagerService lines 279-286) reads the mutable ProcessRecord from mPidsSelfLocked.
+- These callback paths are PID-indexed; no immutable generation-stamped caller snapshot is created in the inspected implementation.
+
+D. Package process listing and broadcasts:
+- getRunningAppProcesses (BActivityManagerService lines 160-179) accepts callerPackage/userId and passes them to getPackageProcessAsUser.
+- getPackageProcessAsUser (BProcessManagerService lines 253-260) resolves appId + virtual user and returns every ProcessRecord in that bucket; it does not filter values by ProcessRecord.info.packageName.
+- sendBroadcast / scheduleBroadcastReceiver paths resolve package/process using ResolveInfo and call findProcessRecord (BActivityManagerService lines 77-90 and 188-207).
+- findProcessRecord (BProcessManagerService lines 209-217) uses appId + virtual user + processName and does not verify returned record packageName against requested packageName.
+- These observations are consistent with the Stage 9.31 Shared UID finding: appId is a compatibility UID attribute, not a sufficient package-owner identity.
+
+E. Package lifecycle termination:
+- uninstallPackageAsUser (BPackageManagerService lines 523-549) holds mInstallLock then mPackages, calls killPackageAsUser, and executes uninstall work while both monitors remain held.
+- uninstallPackage (lines 553-570) holds mInstallLock then mPackages and calls killAllByPackageName before running per-user uninstall executors.
+- clearPackage (lines 574-583) and stopPackage (lines 586-588) call killPackageAsUser from their observed wrappers.
+- installPackageAsUserLocked path calls killPackageAsUser for the target package/user before installer execution (line 703).
+- killPackageAsUser (BProcessManagerService lines 239-250) selects a whole user/appId process bucket without filtering each record packageName.
+- killAllByPackageName (lines 220-237) compares appId across the PID list and can select sibling packages sharing that appId. The Stage 8.48 temporary map-removal transform does not correct this candidate-selection scope.
+
+F. User deletion:
+- BUserManagerService.deleteUser (lines 82-91) holds mUserLock then mUsers while calling BPackageManagerService.deleteUser, removing user metadata, saving user state, and deleting user directories.
+- BPackageManagerService.deleteUser (lines 591-597) holds mPackages while iterating package settings and calling uninstallPackageAsUser.
+- uninstallPackageAsUser acquires mInstallLock then mPackages. This creates a lock-order edge from mPackages to mInstallLock in the delete-user path, while normal uninstall enters mInstallLock before mPackages.
+- UserManager also performs save and filesystem deletion under its outer locks.
+- This is a source-derived lock inversion / lock-scope finding; no deadlock was reproduced on a device.
+
+3. AIDL AND FACADE BOUNDARY
+Inspected AIDL declarations:
+- IBActivityManagerService declares 29 transactions, including initProcess, restartProcess, provider acquisition, running process listing, activity callbacks and broadcast scheduling.
+- IBPackageManagerService declares 25 transactions, including package install/uninstall/clear/stop/delete-user.
+- IBPackageInstallerService declares 4 transactions.
+- IBUserManagerService declares 5 transactions.
+
+Facade/service retrieval:
+- BActivityManager and BPackageManager delegate through BlackManager to BlackBoxCore.getService(name).
+- BlackBoxCore.getService (lines 332-395) asks ProviderCall.callSafely(ProxyManifest.getBindProvider(), "VM", ...) for the service Binder.
+- SystemCallProvider.call (lines 43-70) handles "VM" by looking up ServiceManager.getService(name) and returning the Binder in a Bundle.
+- The primary SystemCallProvider is declared android:exported="false" in the pinned Engine manifest (lines 490-494). This is an evidence-backed internal Binder acquisition boundary for that provider route.
+- The inspected SystemCallProvider.call implementation does not perform an explicit Binder caller UID/package allowlist check. Its non-exported manifest entry is therefore important to the route's platform restriction; verify that no manifest overlay changes it.
+
+4. ADDITIONAL EXPORTED PROXY PROVIDER FINDING — HIGH PRIORITY REVIEW
+The same pinned Bcore manifest declares 50 ProxyContentProvider instances:
+- ProxyContentProvider$P0 through ProxyContentProvider$P49.
+- Each provider has android:exported="true".
+- Each uses authority ${applicationId}.proxy_content_provider_N and process :pN.
+- The component entries have no explicit android:permission attribute in the inspected manifest.
+- ProxyManifest.getProxyAuthorities(index) constructs the matching authority using the host package and index.
+- ProxyContentProvider.call (lines 26-37) recognizes "_Black_|_init_process_", reads AppConfig from the caller-supplied Bundle, calls BlackBoxCore.currentActivityThread().initProcess(appConfig), then returns the client Binder.
+- BActivityThread.initProcess (lines 174-183) rejects a different package only when mAppConfig is already non-null; on a fresh process it assigns the supplied AppConfig. No caller UID/package ownership verification is visible in these inspected methods.
+- This is an exported IPC entry point that must be treated as a security-sensitive initialization surface. The source inspection establishes export and the absence of an explicit caller check in these methods; it does not prove a complete exploit chain or successful arbitrary app execution.
+- Required next security review: verify merged manifest, platform target SDK/provider behavior, caller reachability, package/user/install-state validation, Binder caller identity propagation, and whether a host-side authorization layer exists before accepting any AppConfig.
+- Do not publish, exploit, or turn this observation into a runtime attack demonstration. The appropriate immediate action is defensive validation and, if confirmed reachable, a narrowly scoped provider caller authorization design plus regression tests.
+
+5. OTHER EXPORTED PROXY COMPONENTS
+A structural scan of component start tags in the pinned Bcore source manifest found 301 explicit android:exported="true" declarations:
+- 1 ProxyBroadcastReceiver (no explicit permission).
+- 150 proxy Activity components: ProxyActivity, TransparentProxyActivity and ProxyPendingActivity for slots P0-P49 (no explicit permission).
+- 50 ProxyService components (no explicit permission).
+- 50 ProxyJobService components with android.permission.BIND_JOB_SERVICE.
+- 50 ProxyContentProvider components (no explicit permission).
+The exported ProxyBroadcastReceiver (manifest lines 507-515) forwards a decoded ProxyBroadcastRecord to BActivityManager.scheduleBroadcastReceiver (ProxyBroadcastReceiver.java lines 17-26). This is another externally addressable entry surface that needs caller/data validation review.
+ProxyActivity is a forwarding activity that finishes and starts the decoded target intent (ProxyActivity.java lines 19-36). This source behavior alone does not establish an exploitable privilege boundary.
+The 301 count is from explicit declarations in the pinned Bcore source manifest, not from a final merged VeyraVault APK manifest. Some declarations may be expected framework proxy components. Do not equate exported=true with a vulnerability without component-specific authorization and reachability analysis.
+
+6. MANIFEST VERIFICATION LIMIT
+The app/src/main/AndroidManifest.xml and Bcore/src/main/AndroidManifest.xml source files were inspected. The final merged manifest for the VeyraVault product flavors/build variants was not retrieved in this stage. Manifest placeholders, overlays, Gradle variant merging and target SDK implications therefore remain unverified.
+The primary SystemCallProvider exported=false finding and the 50 exported ProxyContentProvider declarations must be rechecked against the actual merged manifest before a release security conclusion.
+
+7. LOCK-EDGE TABLE — VERIFIED SOURCE EDGES
+- BPackageManagerService.uninstallPackageAsUser: mInstallLock -> mPackages -> ProcessManager call.
+- BPackageManagerService.uninstallPackage: mInstallLock -> mPackages -> ProcessManager call.
+- BPackageManagerService.deleteUser: mPackages -> uninstallPackageAsUser -> mInstallLock -> mPackages.
+- BUserManagerService.deleteUser: mUserLock -> mUsers -> PackageManager.deleteUser; user persistence and filesystem cleanup occur before outer locks exit.
+- BProcessManagerService.startProcessLocked: mProcessLock -> provider initialization call -> Binder setup / ActivityManager host PID lookup path.
+- BProcessManagerService.onProcessDie: mProcessLock -> kill / map/PID cleanup / proc cleanup / notification cleanup.
+- ProcessManager map accessors use mProcessMap in some methods while lifecycle writers use mProcessLock and a nested mProcessMap section; PID readers use mPidsSelfLocked while some writers are synchronized only through mProcessLock.
+These are the concrete edges observed in the inspected files. This is not a complete global lock graph for every Engine class. The existing Stage 9.30 lock-order candidate must not be applied until the remaining edges are enumerated and checked for cycles.
+
+8. INSTALLER FAILURE SEMANTICS RECONFIRMED
+BPackageInstallerService executes sequential executor lists and returns immediately on the first non-zero result:
+- install: CreateUserExecutor -> CreatePackageExecutor -> CopyExecutor.
+- uninstall: optional RemoveAppExecutor -> RemoveUserExecutor.
+- clear: RemoveUserExecutor -> CreateUserExecutor.
+- update: CreatePackageExecutor -> CopyExecutor.
+No compensating rollback journal or reverse executor sequence is visible in this service method. Failure may leave partially completed work; exact executor side effects and recovery safety require their own bounded audit. This is carried forward, not fixed here.
+
+9. DECISIONS
+- Package owner must not be inferred from appId alone; preserve exact packageName + virtualUserId identity.
+- Do not change ProcessRecord.buid/AppConfig.buid semantics in this stage.
+- Do not implement restart, kill-scope, lock refactoring or exported-provider changes until full caller mapping and tests are reviewed.
+- Treat the 50 exported ProxyContentProviders and exported ProxyBroadcastReceiver as high-priority security review items; do not call them proven vulnerabilities until merged-manifest and caller reachability checks complete.
+- Maintain Stage 8.48 only as the existing temporary build transform. No new persistent Engine source patch.
+- No real Clone/account/session data access, migration, deletion, ID remapping or mutation.
+
+10. ACCEPTANCE GATES BEFORE SOURCE CHANGES
+T1. Complete blob-level callsite inventory for remaining Bcore sources and all relevant façade/proxy classes; explicitly list skipped files.
+T2. Reconcile all AIDL transactions against service implementation and callers, including inherited/default/generated paths.
+T3. Obtain merged manifests for all shipping variants and enumerate exported components, authorities, process names and permissions.
+T4. Test ProxyContentProvider authorization using synthetic packages in isolated instrumentation; verify that unauthenticated external callers cannot initialize or replace AppConfig.
+T5. Test ProxyBroadcastReceiver and exported proxy components with malformed and unauthorized synthetic inputs; no real user data.
+T6. Validate process owner boundaries under Shared UID and multiple virtual users.
+T7. Build an acyclic lock graph across ProcessManager, PackageManager, Installer and UserManager with stress tests.
+T8. Add exact rollback/recovery tests for installer partial failure.
+Each result must be labeled tree inventory, source inspection, source-contract, synthetic, Android instrumentation or physical-device/Binder runtime.
+
+11. NEXT CHECKPOINT — STAGE 9.36
+- Continue blob enumeration across the uninspected Bcore Java/Kotlin source set.
+- Search for every use of BActivityManager, BPackageManager, BUserManager, IBActivityManagerService, IBPackageManagerService, BProcessManagerService and ProxyContentProvider, including reflection and string-based service names.
+- Inspect manifest component classes and all provider call routes.
+- Retrieve the actual VeyraVault merged manifests for the shipping variants from the project build artifacts or local build output.
+- Complete installer executor side-effect and rollback inventory.
+- Keep source implementation blocked until the owner authorization and exact patch/test scope are documented.
+
+END OF STAGE 9.35
