@@ -1,0 +1,81 @@
+VEYRAVAULT / NEWBLACKBOX SECURITY AUDIT
+STAGE 9.71 — PROVIDER FIXTURE ARM64 EMULATOR BOOT WORKAROUND
+Date: 2026-12-08
+Status: SPECIFICATION FIRST / TEST-HARNESS-ONLY / NOT YET IMPLEMENTED
+Target: feat/veyra-vault-product-foundation
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main
+Observed HEAD: ca00bcf5b34b18804138d79614c7bce5583dde5f
+Engine pin: 89b59836c66f173756a4ae258cf379a957649820
+
+1. PURPOSE
+Replace only the Provider fixture emulator startup, preserving the successful
+Gradle assembly and Release-isolation stages. Remove the action's unnecessary
+input-key injection; do not add or execute a Provider call or T287 in this stage.
+
+2. RUN #17 ROOT CAUSE
+Run ID 48136572546 / Job ID 147726580593 / head ca00bcf5b34b18804138d79614c7bce5583dde5f.
+Steps 1–9 passed: workspace preparation, 7/7 Gradle parser tests, three APK
+assembly and Release isolation. Step 10 failed after sys.boot_completed=1 and
+"Emulator booted": reactivecircus/android-emulator-runner at commit
+a421e43855164a8197daf9d8d40fe71c6996bb0d unconditionally ran
+adb shell input keyevent 82. Android returned:
+ServiceNotFoundException: No service published for: input
+The action failed before the configured script began. No APK was installed and
+no UID or Provider metadata was collected.
+Artifact 16208219005, SHA-256
+ae3190fc4947ef9256670272d78110032820af1a82be824f59f82cb7a623dff8:
+Host APK, Caller APK and release-isolation.txt only.
+Release isolation result=PASS; fixture_application/activity, caller_package and
+testOnly markers are absent from the production Release.
+
+3. ALLOWED TEST-HARNESS-ONLY CHANGES
+A. .github/workflows/provider-caller-security-fixture.yml:
+   replace only the reactivecircus emulator action with repository-owned
+   Android SDK/AVD boot orchestration and run the existing fixture script.
+B. Add scripts/run_provider_fixture_arm64_emulator.sh:
+   install command-line tools if required, accept SDK licenses, install
+   build-tools 37.0.0, platform-tools, platform 30, emulator and
+   system-images;android-30;default;arm64-v8a. Create disposable pixel_2 AVD.
+   Launch on port 5554 using the existing ARM64 TCG/software-renderer flags.
+   Wait boundedly (max 1800 seconds) for sys.boot_completed=1 and for
+   PackageManager/ActivityManager shell readiness. Do not inject any key,
+   tap, swipe or gesture. Record input service status for diagnosis only.
+   Run the existing scripts/run_dual_apk_provider_fixture_preflight.sh
+   unchanged. Terminate only the disposable emulator on exit.
+C. Add standard-library contract tests for API/ABI/image choice, TCG flags,
+   bounded boot/core-service waits, no input injection, existing runner call
+   and emulator cleanup; run the tests before fixture preparation.
+D. Full specification saved at:
+   /این فضای چندگانه ما/04_NewBlackbox_Engine_Audit/STAGE_9_71_PROVIDER_FIXTURE_EMULATOR_BOOT_WORKAROUND_SPEC_2026-12-08.txt
+
+4. ACCEPTANCE
+- Existing Gradle insertion tests 7/7 and new runner contract tests pass.
+- Pinned workspace prep, Host/Caller/Release assembly and Release isolation pass.
+- ARM64/API30 emulator reaches boot complete and core service shell checks pass.
+- Both APKs install; signer fingerprints and APK hashes are recorded.
+- PackageManager proves two distinct Linux UIDs; later Process.myUid/PID is
+  recorded by Host/Caller fixture.
+- Host Engine startup and Caller P0/P25/P49 metadata preflight pass.
+- No ContentProvider.call and no _Black_|_init_process_ request is sent.
+- Artifact includes install-preflight.txt, release-isolation.txt,
+  packages-with-uids.txt, bounded Host/Caller logs and emulator diagnostics.
+- Both test packages are uninstalled and emulator is terminated.
+
+A booted emulator alone is not a preflight pass. Missing UID output, incomplete
+core services, failed install or failed cleanup is BLOCKED/FAIL.
+
+5. PROHIBITIONS
+No production app or Engine code, Manifest, AIDL, Binder or Provider changes.
+No VeyraVault main / NewBlackbox Fork main / upstream changes.
+No PR merge, retarget, rebase, force-push, release or secret changes.
+No real Clone, account, session, token, cookie or app-private data.
+No broad Provider probing and no T287 in Stage 9.71.
+
+6. NEXT GATE
+After full preflight proof, re-check PR #4 OPEN + DRAFT + UNMERGED and exact
+feature HEAD; then execute only one C1-T287 request against one fresh unused
+synthetic P0, record raw/native and Java-visible UIDs separately, and stop
+immediately on any unexpected IBActivityThread Binder. Security approval is
+NOT GRANTED by this stage.
+
+END OF STAGE 9.71 SPECIFICATION
