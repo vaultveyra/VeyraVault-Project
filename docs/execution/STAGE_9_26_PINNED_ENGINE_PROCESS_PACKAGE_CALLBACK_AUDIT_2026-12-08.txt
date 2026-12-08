@@ -1,0 +1,200 @@
+VEY RAVAULT STAGE 9.26 — PINNED ENGINE PACKAGE / PROCESS / CALLBACK CALL-SITE AUDIT
+Date: 2026-12-08
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine repository/revision: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Document type: READ-ONLY SOURCE AUDIT CHECKPOINT
+Decision: NEW PROCESS IDENTITY INVARIANT MISMATCH IDENTIFIED; PACKAGE / CALLBACK COVERAGE PARTIAL; IMPLEMENTATION GATE BLOCKED
+
+1. PURPOSE
+Stage 9.25 identified the remaining source families required before an implementation specification can be approved. Stage 9.26 directly re-reads the pinned Engine source for package installer sequencing, package monitor delivery, PackageManager recovery, ProcessManager identity publication/retirement, JobScheduler hooks, IntentSender bookkeeping, ServiceRecord connection cleanup and AccountManager facade/AIDL boundaries.
+This is source-level audit only. It does not claim that every callsite in the full repository has been enumerated, nor that any potential race or stale-record behavior has been reproduced at runtime.
+
+2. NON-NEGOTIABLE SAFETY / GOVERNANCE
+- Original upstream ALEX5402/NewBlackbox must remain untouched.
+- Any eventual Engine change may target only the project-owned vaultveyra/NewBlackbox fork and a dedicated non-main branch after explicit authorization.
+- PR #4 remains OPEN + DRAFT + UNMERGED, base main. Do not modify main directly.
+- Never inspect, migrate, split, re-key, delete, dual-write, expose or claim ownership for legacy accounts.conf buckets, actual accounts, passwords, userData, authTokens, cookies, sessions or Clone data.
+- Never use whole-user deletion to retire one Clone. Exact Clone identity remains (packageName, virtualUserId). Do not renumber Space/Clone IDs.
+- Every future concurrency test must inject a newly created synthetic storage root and fake Binder/Provider/Handler/Process/Notification endpoints. Any attempt to resolve real accounts.conf, CloneStore, app-private account/session data or actual Clone storage must fail the test.
+- This stage reads source text and metadata only. No account values, passwords, tokens, cookies, sessions or real Clone records were read or changed.
+
+3. PINNED SOURCE IDENTITY — READ-BACK CONFIRMED
+All following source files were fetched from vaultveyra/NewBlackbox at exact revision 89b59836c66f173756a4ae258cf379a957649820. Blob IDs:
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java — b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java — 4b5bbd271a3977525ac89e894cf9201e3e095300
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/user/BUserHandle.java — 72cf5722ee23854ddce83d49ccf45dbe0b453865
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java — d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageInstallerService.java — 2454921d840270824f58cfa71ab4ac90d011b26c
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/Settings.java — 33edc2810d6d781f43a00112223f74c8772c1cf9
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/PackageMonitor.java — 1cb84af95b8c36dccd5e6eceb6f9026e9e72fb34
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/CreateUserExecutor.java — 7aa74f5af2f087e29aa44010b51ac71e478e69ef
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/CreatePackageExecutor.java — fc5375ede463a0b8c994ace33783f61415b485de
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/RemoveUserExecutor.java — 2a8aace43b3d2f21bc8e4bfa93fec3d8ce7860fc
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/RemoveAppExecutor.java — e13111bbb687135b2187dcd835c9a68e4111547c
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BActivityManagerService.java — 6ef4967531c8c75e7bab170d5a6b97aa7f51b345
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/UserSpace.java — 1fee9cc68c744ccc4287ea18eabe213a4d80e9ca
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/PendingIntentRecord.java — 58cc0ec19019d8d8117821e346dba685fd6634b5
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/service/IActivityManagerProxy.java — 4f571d1953e6e37b232804c57b34144042cea48f
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/BJobManagerService.java — ef0115d76057ead6aa8e5f20c37e38c45da6ffe9
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BJobManager.java — a97ee4ef7e6855ea69a53e70a8c7127f9b2e93a9
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/service/IJobServiceProxy.java — 71cc2cc46658da2ef0d1bb09f3f6ca1577a8bbc5
+- Bcore/src/main/java/top/niunaijun/blackbox/entity/ServiceRecord.java — c93fd3df736e70d11df6eb46e2f3166aff28e8ac
+- Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/BAccountManagerService.java — ed08606ac8405f2a4ae3f6c842c4fe17bf88bafb
+- Bcore/src/main/aidl/top/niunaijun/blackbox/core/system/accounts/IBAccountManagerService.aidl — f2f577ac173965afb822cbe622d56606e13f4f5d
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BAccountManager.java — 9ad0198eb22bbced0eddf463490531ce2ab9e37a
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/service/IAccountManagerProxy.java — 830904ee1a394df8a3ed948cc014997c7dbc9d66
+- Bcore/src/main/java/top/niunaijun/blackbox/utils/provider/ProviderCall.java — 24bfab2a4c56f63d859f2ae2336e09b53843d2af
+- Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java — 766bfaeaa3a98a580bbc56caaedc105f986f4219
+- Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BActivityManager.java — 5cffce0e4247bfddb2ec682e4ca7faf121e9ffec
+
+4. NEW P0 PROCESS IDENTITY FINDING — BUId INDEX / RECORD VALUE MISMATCH
+Exact source sequence in BProcessManagerService:
+- startProcessLocked computes a map key with BUserHandle.getUid(userId, getAppId(packageName)).
+- The ProcessRecord is then populated with app.buid = getAppId(packageName), not the computed composite map key.
+- The process is inserted into mProcessMap under the computed composite key.
+- onProcessDie later looks up mProcessMap using record.buid and removes by processName.
+- findProcessRecord looks up mProcessMap with BUserHandle.getUid(userId, appId).
+BUserHandle.getUid(userId, appId) returns userId * PER_USER_RANGE + (appId % PER_USER_RANGE); PER_USER_RANGE is 100000. Therefore, for non-zero virtual userId, the stored record.buid (plain appId) is not equal to the composite map key, unless a different invariant is introduced elsewhere.
+Additional stale-record path:
+- startProcessLocked checks an existing map entry; after initLock.block(), it returns that entry when bActivityThread != null.
+- onProcessDie removes from mPidsSelfLocked but does not visibly clear bActivityThread or retire a lifecycle generation on the record.
+Potential consequence: a death callback for a non-zero virtual user may fail to remove the current composite-key entry; a later start may encounter and return a stale ProcessRecord whose Binder/client thread is already dead. This is a source-visible invariant mismatch and a high-priority test target, not a claim that the failure was reproduced on a device.
+Required correction design (not implementation authorization):
+1. Define one explicit ProcessIdentity and one canonical composite index key.
+2. Keep any appId-only field semantically separate from composite virtual UID; do not overload a field named buid for both.
+3. Death/failed-init/kill removal must compare exact composite scope + generation + record instance.
+4. Successful restart must publish a new generation and not reuse a dead record.
+5. Tests must cover userId=0 and non-zero userId, two packages sharing numeric virtual user, same package in two users, late old Binder death after restart, and same-process-name recreation.
+Required tests: synthetic only, fake Binder and process IDs, injected registry state; no real user or Clone storage.
+
+5. PROCESS LOCK / PROVIDER CALLBACK BOUNDARY — CONFIRMED
+- startProcessLocked holds mProcessLock while reserving and publishing ProcessRecord and calls initAppProcessL before leaving the synchronized region.
+- initAppProcessL invokes ProviderCall.callSafely, which calls ContentProviderCompat.call; this is a synchronous provider/IPC boundary inside the ProcessManager lock.
+- startProcessLocked also calls getUsingBPidL under the lock; that reads host ActivityManager running-process state.
+- An existing ProcessRecord can invoke initLock.block() while mProcessLock is held.
+- restartAppProcess also retains mProcessLock while it calls startProcessLocked (Java intrinsic monitor re-entry is possible), extending the same critical section.
+- onProcessDie keeps mProcessLock while record.kill(), index cleanup, proc filesystem cleanup and BNotificationManagerService.deletePackageNotification. That notification path calls the platform NotificationManager.
+- mProcessMap, mPidsSelfLocked and mProcessLock use separate synchronization domains, while readers and writers do not consistently share one lock.
+No deadlock or hang is claimed as runtime reproduced. The acceptance requirement remains: no synchronous Binder/ProviderCall/ActivityManager/filesystem/process/NotificationManager operation while holding the short-lived registry lock.
+
+6. PACKAGE INSTALLER AND RECOVERY — PARTIAL TRANSACTION MODEL
+BPackageInstallerService executes sequential executor lists:
+- install: CreateUserExecutor -> CreatePackageExecutor -> CopyExecutor.
+- uninstall: optional RemoveAppExecutor -> RemoveUserExecutor.
+- clear: RemoveUserExecutor -> CreateUserExecutor.
+- update: CreatePackageExecutor -> CopyExecutor.
+Each executor's non-zero result causes immediate return. The orchestrator contains no rollback journal or compensation sequence.
+Scope details from the executor sources:
+- CreateUserExecutor deletes the per-package/per-user data-lib directory, then recreates user data/cache/files/databases/device-encrypted directories.
+- CreatePackageExecutor deletes and recreates the package-level app directory and app-lib directory.
+- RemoveUserExecutor deletes package/user data, device-encrypted data and external data.
+- RemoveAppExecutor deletes the package-level app directory.
+BPackageManagerService determines package removal and user scope, kills package process(es), calls installer, updates persistent installed state/component resolver and calls package monitors. The call graph includes work under mInstallLock/mPackages already recorded in Stage 9.19/9.25.
+Settings.scanPackage holds mPackages while scanning package directories and reading package configuration. Its error path deletes the package app directory, removes package settings, kills package processes and invokes onPackageUninstalled before returning from the scan path.
+Implications:
+- A failure part-way through an executor list may leave partial filesystem state; there is no transaction recovery protocol inside this installer orchestrator.
+- Package/user lifecycle needs explicit admission, operation ID, staged state, idempotent retry, rollback/compensation, exact per-user postconditions, and callback delivery after locks release.
+- Scan recovery combines filesystem/package mutations and package-monitor callbacks under the mPackages monitor.
+No install/uninstall/recovery was run against real packages or user data.
+
+7. PACKAGE MONITOR REGISTRY — COLLECTION OWNERSHIP GAP
+BPackageManagerService stores mPackageMonitors in an ArrayList:
+- addPackageMonitor and removePackageMonitor mutate it without a visible common lock.
+- onPackageInstalled and onPackageUninstalled iterate the list synchronously without a visible snapshot/lock.
+- Uninstall/install callsites and Settings.scanPackage error recovery can invoke these callbacks while outer package locks are retained.
+At least two concrete monitor registrations are confirmed:
+- BAccountManagerService registers itself in its constructor; uninstall reloads the authenticator cache.
+- BroadcastManager registers during startup; callbacks unregister/register Android Context receivers while holding its own mReceivers monitor.
+The complete repository-wide implementation/registration set has not yet been exhaustively proven; do not claim these are the only implementors.
+Required: one registry owner, immutable event snapshot, callback dispatch outside package/install/state locks, explicit listener registration lifecycle and failure policy. Tests must cover callback re-entry, add/remove during dispatch, listener failure and package install/uninstall interleaving.
+
+8. JOB SCHEDULER ADAPTER — SECONDARY FALLBACK PATH NEEDS SCOPE REVIEW
+- BJobManager facade supplies BActivityThread.getUserId() to schedule/query/cancel/cancelAll.
+- Central BJobManager key and no-op cancel behavior remain as documented in Stage 9.22/9.23.
+- IJobServiceProxy routes JobInfo schedule to the virtual BJobManager and replaces the target JobInfo with proxy job metadata when successful.
+- On virtual JobManager failure it can fall back to the host JobScheduler path through scheduleWithUIDSpoofing.
+- The WorkManager string-ID path is handled separately by handleNonJobInfoSchedule and may invoke the original host method.
+- cancel/cancelAll call the virtual manager and then invoke the host method; central retirement and host scheduler state are not one atomic transition.
+This is a fallback/consistency boundary requiring an explicit tenant-scope policy. It is not proof that one Clone has already received another Clone's job.
+Required tests: synthetic same processName/jobId across package/user scopes; virtual manager failure and host fallback; WorkManager string-ID route; cancel/re-schedule races; host and virtual scheduler consistency.
+
+9. INTENT SENDER / PENDING INTENT REGISTRY — RETIREMENT PATH NOT EXPLICIT
+- BActivityManagerService keeps UserSpace instances in mUserSpace by virtual userId; UserSpace contains mIntentSenderRecords keyed by IBinder.
+- getIntentSender stores packageName and uid under the per-user map monitor.
+- getPackageForIntentSender and getUidForIntentSender read under that monitor.
+- IActivityManagerProxy adapts getIntentSender/getIntentSenderWithFeature/getIntentSenderWithSourceToken and records the returned Binder in the Veyra/Engine bookkeeping path.
+- No explicit IntentSender Binder death recipient or remove/retire transaction is visible in the reviewed BActivityManagerService AIDL/service methods. The whole lifecycle and user-space retirement still need a full caller search.
+This is classified as a lifecycle/cleanup gap, not evidence of unauthorized PendingIntent use.
+Required tests: binder death, cancellation, sender recreation, same package in different users, user retirement, stale binder reuse and exact cleanup.
+
+10. SERVICE RECORD CALLBACK OWNERSHIP — ADDITIONAL FINDING
+ServiceRecord maintains a mutable mBounds HashMap keyed by Intent.FilterComparison. addBinder links a Binder DeathRecipient; binderDied removes the entry directly from mBounds without synchronization. Other methods getOrCreateBoundInfo, increment/decrement bind count and remove/query the same map without one explicit owner.
+This extends the Stage 9.22 AppServiceDispatcher / ActiveServices findings to per-ServiceRecord bound connection state. A serial owner or asserted main-Looper confinement must cover every callback, including binderDied, not only the ordinary start/bind/unbind methods.
+No runtime Binder-death race is claimed as reproduced.
+
+11. ACCOUNTMANAGER FACADE / AIDL / SERVICE BOUNDARY
+- The pinned IBAccountManagerService AIDL has 34 active method declarations (excluding commented-out methods).
+- The BAccountManager facade generally fills userId from BActivityThread.getUserId(); this is client-derived context and not independent server authorization.
+- IAccountManagerProxy redirects selected platform account calls to this facade. The complete facade/proxy/service crosswalk for every active transaction remains a required acceptance artifact.
+- BAccountManagerService uses a numeric userId-keyed mUserAccountsMap and saveAllAccounts persists the map in accounts.conf.
+- getCallingPackageName resolves Binder PID to ProcessRecord and returns packageName only. Stage 9.16 identified its limited callsite usage; it is not a full immutable package+virtualUserId+process-generation identity.
+- getAuthToken takes the accounts bucket from supplied userId; the custom-token package key is read from loginOptions KEY_ANDROID_PACKAGE_NAME. That value is not independent proof of caller package ownership.
+- updateAppPermission is an empty method body in the pinned service.
+No accounts.conf contents or real account data were inspected. No migration or cross-user account operation was run.
+Acceptance: all 34 AIDL methods must be mapped to one service implementation, client/fake-service callsite and caller-scope check. Any unimplemented/stub method must be explicitly classified and fail safely where needed. Session, authenticator and Binder callback continuations must retain the immutable authenticated scope and process generation.
+
+12. PROVIDER / CONTENT PROVIDER CALL-SITE STATUS
+- ProviderCall.callSafely delegates to ContentProviderCompat.call with a retry count.
+- ProcessManager initAppProcessL uses ProviderCall synchronously while mProcessLock is held.
+- BlackBoxCore contains additional ProviderCall.callSafely callsites for process/VM bootstrap and validation paths.
+- BActivityManagerService acquireContentProviderClient starts/resolves a virtual provider process and calls its Binder client; BActivityThread acquires the client through ContentResolver.
+- ProxyContentProvider, ContentProviderDelegate and IContentProviderProxy are part of the call boundary; their complete callsite/lock graph was not exhaustively audited here.
+Acceptance: enumerate every ProviderCall / ContentProvider acquisition/release path and the lock/Looper context at each call. Test remote exception, retry, timeout, provider death and callback re-entry with fakes.
+
+13. CI EVIDENCE — STAGE 9.25 STATUS UPDATED
+Stage 9.25 commit: 7a7e3017929e7f2372ae54e482e09317c7c65c14.
+Push workflow run 47933999489: COMPLETED / SUCCESS.
+Verified successful steps:
+- KVM setup and Room Android instrumentation.
+- Android API 21 compatibility smoke.
+- Android API 27 compatibility instrumentation.
+- Source audit contract and full source audit.
+- Release runtime dependency provenance.
+- Unsigned Release APK compilation, packaging/audit and upload.
+Separate isolated signing job: SKIPPED. No signed APK is claimed.
+Artifacts for that exact Stage 9.25 commit:
+- VeyraVault-unsigned-build ID 16109744352, 5,130,478 bytes, not expired.
+- android-instrumentation-reports ID 16112415763, 249,282 bytes, not expired.
+This CI evidence validates the Stage 9.25 documentation commit and configured build/test suite. It does not validate the new Stage 9.26 source observations, implement any of these findings, reproduce concurrency behavior or prove physical-device / Clone account isolation.
+The previous Stage 9.23 run 47930424911 remains validation for its own earlier commit only.
+
+14. IMPLEMENTATION GATE
+- ProcessRecord BUID/index-key invariant: NEW CRITICAL SOURCE FINDING; NOT FIXED / NOT RUNTIME-REPRODUCED.
+- ProcessRegistry single lock owner and no external calls under lock: NOT IMPLEMENTED.
+- PackageInstaller transaction/rollback/recovery: NOT IMPLEMENTED.
+- PackageMonitor collection ownership and out-of-lock delivery: NOT IMPLEMENTED.
+- Job composite identity, cancellation and fallback consistency: NOT IMPLEMENTED.
+- IntentSender exact binder-death/retirement lifecycle: NOT VERIFIED.
+- ServiceRecord bound-map callback ownership: NOT IMPLEMENTED / NOT VERIFIED.
+- AccountScope enforcement over all 34 AIDL transactions: NOT IMPLEMENTED / NOT VERIFIED.
+- Complete ProviderCall/content-provider callsite lock graph: PARTIAL.
+- Synthetic isolated-root tests for these new findings: NOT RUN.
+- Cross-Clone AccountManager/session runtime isolation: NOT VERIFIED.
+- Production Engine/AIDL/test/workflow source changes: NOT AUTHORIZED.
+Overall decision: BLOCKED. No release-ready or production-safe Clone/account isolation claim is permitted.
+
+15. NEXT CHECKPOINT
+Stage 9.27 must focus first on the new ProcessRecord BUID/index-key invariant:
+1. Build a deterministic synthetic ProcessRegistry model for virtual userId 0 and non-zero users.
+2. Test create -> publish -> Binder death -> exact retirement -> restart, including late old DeathRecipient after replacement.
+3. Assert map key, ProcessRecord identity, PID list and record lifecycle all agree after every transition.
+4. Verify package/user-specific cleanup does not remove a sibling Clone or a same-package different-user record.
+5. Then finish the incomplete whole-tree caller lists for PackageMonitor, ProcessManager, IntentSender, JobScheduler fallback and ProviderCall.
+A source patch may be proposed only after the authoritative implementation spec is updated, the synthetic test contract passes, and explicit implementation authorization is given. This Stage 9.26 checkpoint grants no such authorization.
+
+16. PR / BRANCH GOVERNANCE AT CHECKPOINT ENTRY
+PR #4 was read back before writing this checkpoint: OPEN, DRAFT=true, MERGED=false, base=main. Entry head: 7a7e3017929e7f2372ae54e482e09317c7c65c14 (Stage 9.25).
+No PR state transition, merge, main-branch change, Engine source change, test source change, workflow change, APK signing or deployment was performed in Stage 9.26.
+
+END OF STAGE 9.26
