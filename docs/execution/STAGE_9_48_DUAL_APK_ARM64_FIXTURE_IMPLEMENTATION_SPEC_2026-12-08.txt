@@ -130,9 +130,15 @@ by the existing workflow.
   Apple Silicon Macs (introduced in its v2.16.0 release).
 - The pinned Engine includes Dobby for arm64-v8a; current x86_64 Debug
   emulator is not eligible.
-- If the Apple Silicon emulator image cannot be installed/booted, or native
-  Engine libraries cannot load, report BLOCKED. Do not silently downgrade ABI
-  or substitute the x86_64 Room Debug path.
+- The GitHub-hosted macOS runner may not expose nested Hypervisor.Framework
+  (HVF). If the emulator exits with an HVF initialization error, retry the same
+  ARM64 API30 image using QEMU software translation (TCG), not a different ABI.
+- For TCG mode, set ANDROID_I_WANT_MY_TCG=yes and pass -accel off to the
+  emulator. Android's current command-line documentation explicitly marks
+  software emulation as unsupported and very slow; use a bounded 1800-second
+  boot timeout and preserve the 90-minute job limit.
+- If the ARM64 image still cannot boot under the bounded TCG attempt, report
+  BLOCKED. Do not silently downgrade ABI or substitute x86_64 Room Debug.
 - Before any security assertion, verify host architecture is arm64, device ABI
   is arm64-v8a, the Host APK contains matching native libraries, and Engine
   startup reports ready.
@@ -256,3 +262,53 @@ requires a separate spec, exact diff, compatibility review, rollback plan,
 full regression evidence and explicit user approval.
 
 END OF STAGE 9.48 SPECIFICATION
+
+======================================================================
+REVISION 1 — 2026-12-08 — ARM64 EMULATOR HVF FALLBACK
+======================================================================
+Observed Stage 9.48 attempt 48067531569:
+- Host, Caller and untouched Release APKs assembled successfully.
+- Release isolation audit passed: fixture Application, Activity, Caller package
+  and testOnly marker were absent from the production Release.
+- The emulator process exited immediately with:
+  qemu-system-aarch64: failed to initialize HVF: Invalid argument
+- The action then timed out waiting for emulator-5554; no APK was installed,
+  no UID comparison ran, and no Provider metadata assertion ran.
+- This is a runner hypervisor availability failure, not a test assertion and
+  not evidence of a Provider authorization outcome.
+
+Corrective CI-only decision:
+- Keep macos-15 Apple Silicon and the exact API30 arm64-v8a system image.
+- Set ANDROID_I_WANT_MY_TCG=yes for the emulator action step.
+- Add -accel off to emulator-options so QEMU uses software translation
+  instead of retrying an unavailable HVF backend.
+- Increase emulator-boot-timeout from 900 to 1800 seconds, still bounded by
+  the existing 90-minute job timeout.
+- Do not use ubuntu-24.04-arm as a substitute: hosted ARM64 Linux runners are
+  virtual machines and nested KVM is not exposed according to current runner
+  platform evidence. Do not use x86_64 or omit native ARM64 checks.
+- If TCG cannot boot within the bounded interval, retain BLOCKED status and
+  evaluate a bare-metal/self-hosted ARM64 runner with working HVF/KVM. Never
+  turn timeout or missing device into PASS.
+
+Specification and safety boundary:
+- This revision changes only the test workflow's emulator launch strategy.
+- No production source, Engine source, Manifest, AIDL, Binder policy, Clone
+  data, account/session data, signing secret or product artifact is modified.
+- The workflow still performs only install/readiness/UID/provider-metadata
+  preflight. It still sends no ContentProvider.call, no _Black_|_init_process_,
+  and retrieves no IBActivityThread Binder.
+- Stage 9.49 remains gated on a successful Stage 9.48 identity/native startup
+  preflight.
+
+Acceptance update:
+AC14 Workflow explicitly enables TCG only as a fallback for unavailable HVF.
+AC15 Emulator boot remains bounded at 1800 seconds and must prove API30,
+     arm64-v8a and Engine readiness before continuing.
+AC16 An unavailable/failed emulator remains BLOCKED; no ABI downgrade or
+     false-positive UID result is permitted.
+
+Android reference:
+https://developer.android.com/studio/run/emulator-commandline
+
+END OF REVISION 1
