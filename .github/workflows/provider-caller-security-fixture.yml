@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: provider-caller-security-fixture
+  cancel-in-progress: true
+
 jobs:
   arm64-two-apk-preflight:
     name: Build and install ARM64 Host/Caller fixture
