@@ -38,7 +38,7 @@ cleanup() {
   local exit_code=$?
   trap - EXIT
   set +e
-  if [[ -x "$ADB" ]]; then
+  if [[ -n "$EMULATOR_PID" ]] && [[ -x "$ADB" ]]; then
     "$ADB" -s "$SERIAL" emu kill >> "$EMULATOR_LOG" 2>&1
   fi
   if [[ -n "$EMULATOR_PID" ]]; then
