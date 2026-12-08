@@ -1,0 +1,171 @@
+VEYRAVAULT PROJECT
+STAGE 9.42 — PROVIDER CALLER SECURITY TEST PREFLIGHT
+Date: 2026-12-08
+Status: PREFLIGHT DOCUMENT PREPARED LOCALLY — NOT COMMITTED
+Target repository: vaultveyra/VeyraVault-Project
+Target feature branch (last reported): feat/veyra-vault-product-foundation
+PR constraint: PR #4 must remain OPEN + DRAFT + UNMERGED; base main
+Pinned Engine reference (previously recorded): ALEX5402/NewBlackbox @ 89b59836c66f173756a4ae258cf379a957649820
+
+IMPORTANT EVIDENCE BOUNDARY
+This document is a test-design/preflight artifact. It does not claim that Stage 9.42 source inspection,
+external-UID instrumentation, Android emulator execution, GitHub commit, or CI verification has occurred.
+The previous conversation reported Stage 9.41 commit 316e331f6fee8d3343d769091fd6cd4565a98281 and
+CI run 48044533062 as IN PROGRESS. Those claims were not independently refreshed in this session because
+GitHub connector calls repeatedly failed with internal errors. The current PR head, PR state, and CI result
+must be fetched again before any write operation.
+
+1. PURPOSE
+Prepare a safe, reproducible validation plan for the trust boundary of Engine ProxyContentProvider P0-P49,
+including the `_Black_|_init_process_` command and AppConfig handoff. Determine whether untrusted callers
+can cause process initialization, state mutation, clone cross-talk, or denial of service. Preserve all
+legitimate in-app Clone startup and virtual Provider resolution behavior.
+
+2. KNOWN PRIOR FINDINGS TO RE-VERIFY AGAINST PINNED SOURCE AND RELEASE APK
+- Prior source/manifest review reported 50 ProxyContentProvider declarations (P0-P49) as exported=true
+  and no explicit component-level permission on those declarations.
+- Prior review reported SystemCallProvider as exported=false. This does not, by itself, authenticate
+  requests arriving through ProxyContentProvider P0-P49.
+- Prior DEX/source trace reported BProcessManagerService.initAppProcessL as the direct Clone bootstrap
+  caller through ProviderCall, and ProxyContentProvider.call forwarding AppConfig into
+  BActivityThread.initProcess.
+- Prior review reported AppConfig.token originating from a Binder object associated with ProcessRecord,
+  but no explicit validation of that token in the inspected BActivityThread initialization path.
+- Prior review reported IActivityManagerProxy.GetContentProvider as a separate legitimate virtual-provider
+  resolution path that must not be broken by a blanket exported=false change.
+These are inherited audit leads, not freshly re-read source evidence in this session. Re-fetch exact source
+files and line numbers at the pinned commit before treating any item as a verified current fact.
+
+3. SCOPE
+IN SCOPE:
+- All ProxyContentProvider P0-P49 declarations and the common implementation.
+- `call`, command routing, `_Black_|_init_process_`, AppConfig deserialization, token use, and process init.
+- ProviderCall direct call sites, ProviderCall.Builder call sites, ContentResolver.call usage, reflection,
+  generated/proxy invocation paths, and relevant Binder identity APIs.
+- ProcessRecord reservation and cleanup boundaries, exact Clone identity, user/package/process scoping.
+- Legitimate GetContentProvider and SystemCallProvider paths as compatibility controls.
+- Synthetic, disposable test APKs and emulator-only test data.
+
+OUT OF SCOPE / PROHIBITED:
+- No production Engine source, AndroidManifest, AIDL, Parcelable, CI workflow, or test-source edits during
+  this preflight stage.
+- No edits to ALEX5402/NewBlackbox or any upstream repository.
+- No changes to main; no PR merge or conversion out of Draft.
+- No real account/session/token/cookie/Clone data inspection, mutation, migration, or deletion.
+- No real device/SIM/network spoofing.
+- No whole-user deletion APIs for single-Clone cleanup.
+
+4. REQUIRED SOURCE INVENTORY (NOT YET EXECUTED IN THIS SESSION)
+A. Enumerate every ProxyContentProvider declaration and verify authority, process, exported, permission,
+   readPermission, writePermission, enabled, grantUriPermissions, and API-compatibility behavior.
+B. Enumerate every direct ProviderCall.call/callSafely and ProviderCall.Builder construction; record caller,
+   authority source, bundle keys, command, calling process, and expected trust level.
+C. Enumerate ContentResolver.call and ContentProviderClient.call across source, including wrappers.
+D. Search reflective and indirect paths: Class.forName, Method.invoke, proxy invocation handlers, generated
+   registries, string-based command dispatch, and service/provider authority construction.
+E. Trace every AppConfig token read/write/parcel/clone/copy/compare. Record whether it is validated, where,
+   against which immutable reservation, for what lifetime, and whether validation is atomic with process
+   publication.
+F. Trace Binder.getCallingUid/getCallingPid/clearCallingIdentity/restoreCallingIdentity in provider entry,
+   helper methods, and downstream initialization. Distinguish caller identity from process identity.
+G. Trace rejection and cleanup paths. Rejection must occur before ProcessRecord publication, process start,
+   callback registration, or mutation of Clone-owned state.
+H. Record all findings with pinned commit SHA, exact file path, line range, and source excerpt hash.
+
+5. EXTERNAL-CALLER TEST MATRIX
+All tests must use disposable synthetic packages, synthetic Clone IDs, and non-sensitive values.
+A separate caller APK with a genuinely distinct Linux UID is required. Do not simulate a foreign UID by
+mocking Binder.getCallingUid inside the target process; that does not validate the OS Binder boundary.
+
+T01 Legitimate same-app bootstrap: authorized Engine caller issues the expected bootstrap command with a
+    valid test reservation/token; expected: exactly one intended synthetic process is initialized.
+T02 Foreign UID bootstrap: second test APK calls each proxy authority with `_Black_|_init_process_`;
+    expected: rejected before process creation and before any Clone state mutation.
+T03 Foreign UID malformed AppConfig: missing, truncated, wrong parcel type, or malformed fields;
+    expected: deterministic rejection, no crash, no process publication.
+T04 Missing token: valid-looking config without token; expected: reject.
+T05 Invalid token: random synthetic token; expected: reject.
+T06 Cross-Clone token: token A with Clone identity B; expected: reject and preserve both Clone records.
+T07 Cross-user token: token for virtual user A submitted for user B; expected: reject.
+T08 Cross-package token: package name does not match reservation; expected: reject, including SharedUserId cases.
+T09 Cross-process token: token reserved for process A submitted for process B; expected: reject.
+T10 Replay: reuse a consumed or invalidated synthetic token; expected: reject or idempotent behavior explicitly
+    documented; never allocate a second unrelated process.
+T11 Concurrent replay: simultaneous requests using one reservation; expected: at most one successful bind/start,
+    deterministic loser rejection, and no duplicate ProcessRecord publication.
+T12 Unknown command / unknown authority / malformed Bundle: expected: reject without fallback to privileged path.
+T13 Caller identity propagation: verify identity is captured before any clearCallingIdentity and is not replaced
+    by host process identity before authorization.
+T14 Legitimate virtual provider lookup via GetContentProvider: expected: existing Clone isolation and authority
+    routing remain intact.
+T15 Legitimate SystemCallProvider flows: expected: allowed only through the established internal route and
+    no regression in supported system operations.
+T16 Process death and exact cleanup: only the matching synthetic process reservation is removed; sibling Clone
+    and same-appId package records remain readable.
+T17 API 21 compatibility: test exported/provider resolution and Binder rejection behavior on min supported API.
+T18 API 27 compatibility: repeat relevant authorization and provider-resolution cases.
+T19 Current Android compatibility: repeat on the supported current emulator API used by CI.
+T20 Parallel cross-Clone traffic: independent Clone A/B calls remain isolated under contention.
+
+6. TEST HARNESS REQUIREMENTS
+- Use two separately installed test APK packages with distinct UIDs: the VeyraVault/Engine test target and an
+  untrusted caller fixture. Confirm actual package UIDs at runtime and store them in test output.
+- The caller fixture must not share UID, signature-level permission, instrumentation process, or test-only
+  privileged identity with the target.
+- Run only synthetic requests against a dedicated test build/emulator. Do not aim malformed requests at a
+  user's installed production app or real Clone data.
+- Capture caller UID/PID at provider entry, command, authority, sanitized synthetic Clone ID, decision, and
+  side-effect counters. Never log real tokens or serialized account/session data; use a one-way hash of
+  test-only tokens if correlation is necessary.
+- Assert both security outcome and absence of side effects: no process start, no ProcessRecord publication,
+  no callback registration, no reservation consumption, no sibling-state mutation.
+- Include positive controls so a security change cannot silently disable legitimate Clone startup.
+
+7. ACCEPTANCE CRITERIA
+AC1 Every reachable ProxyContentProvider authority and call path is inventoried with pinned source evidence.
+AC2 Every direct, builder-based, reflective, and string-dispatched call path is classified as trusted internal,
+    OS/system, or untrusted/external.
+AC3 A real second-UID test caller is demonstrated; caller UID is not mocked.
+AC4 All foreign-UID bootstrap and malformed-input cases reject before side effects.
+AC5 Token binding covers exact Clone identity (virtual user + package + process + reservation generation),
+    or the report documents a narrower proven invariant. appId alone is insufficient where SharedUserId or
+    same-appId sibling packages can exist.
+AC6 Authorization and reservation consumption are atomic under concurrent requests.
+AC7 Positive-control startup and GetContentProvider resolution continue to pass on API 21, API 27, and current.
+AC8 Exact cleanup cannot remove sibling Clone/process records.
+AC9 Any proposed change has a rollback plan and is reviewed against the actual merged release manifest.
+AC10 CI report, APK identity/hash, test XML, artifact IDs, PR state, and commit SHA are recorded and read back.
+
+8. DECISION GATE — DO NOT IMPLEMENT YET
+Do not set exported=false on all ProxyContentProvider components merely because the current review found them
+exported. First prove all legitimate same-app and cross-process call paths, including virtual GetContentProvider.
+Do not add a token check until the token's lifecycle, binding, transport, invalidation, and exact identity tuple
+are documented. A Binder object handle alone must not be assumed to be an unforgeable Clone authorization
+without a working comparison/ownership rule and real cross-UID tests.
+Do not claim this is exploitable or safe based only on manifest flags or absence of a call in a partial method.
+
+9. CURRENT EXECUTION STATUS
+- Previous Stage 9.41 status in prior conversation: commit `316e331f6fee8d3343d769091fd6cd4565a98281` reported;
+  CI run `48044533062` reported IN PROGRESS. Not independently revalidated in this session.
+- Current GitHub PR/branch/CI refresh: BLOCKED; connector calls for PR info, PR search, and GitHub API fetch
+  returned internal errors in this session.
+- Current source inventory: NOT STARTED in this session because pinned source content is not available in the
+  active workspace and GitHub retrieval failed.
+- External UID instrumentation: NOT STARTED.
+- Android API 21/API 27/current matrix: NOT RUN.
+- Production source/manifest changes: NONE.
+- Stage 9.42 GitHub commit: NOT CREATED.
+- Main branch / PR #4 state: no mutation attempted; exact current state requires refresh.
+
+10. NEXT SAFE OPERATIONS
+1. Restore GitHub read access; fetch PR #4 metadata and feature branch head. Abort any write if branch head
+   differs from the last known expected head until the difference is reviewed.
+2. Fetch Stage 9.41 document and pinned Engine source files at the exact pinned commit; re-check their hashes.
+3. Complete Section 4 inventory and add exact paths/line ranges/source hashes to a separate Stage 9.42 audit.
+4. Review this preflight against the source, then implement synthetic test fixtures only after the source-derived
+   test contract is approved.
+5. Commit documentation/test-plan changes only to `feat/veyra-vault-product-foundation`; verify readback and
+   PR #4 remains OPEN + DRAFT + UNMERGED.
+6. Run CI, fetch jobs/steps/artifacts, inspect the test XML and APK manifest, and record exact outcomes.
+
+END OF STAGE 9.42 PREFLIGHT
