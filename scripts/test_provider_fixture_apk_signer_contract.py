@@ -15,6 +15,7 @@ from check_provider_fixture_apk_signers import (  # noqa: E402
     require_matching_distinct_signers,
     sha256,
     unique_v1_signature_entry,
+    verify_apk,
 )
 
 
@@ -104,10 +105,25 @@ class ProviderFixtureApkSignerContractTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "share one signer certificate"):
             require_matching_distinct_signers("same", "same", "same", "same")
 
+    def test_apksigner_verification_is_required_for_each_apk(self):
+        with mock.patch(
+            "check_provider_fixture_apk_signers.checked",
+            return_value=b"",
+        ) as checked:
+            verify_apk("/sdk/build-tools/37.0.0/apksigner", Path("/fixture/host.apk"))
+        checked.assert_called_once_with([
+            "/sdk/build-tools/37.0.0/apksigner",
+            "verify",
+            "--verbose",
+            "/fixture/host.apk",
+        ])
+
     def test_shell_preflight_invokes_helper_and_workflow_runs_tests_before_prep(self):
         preflight = (ROOT / "scripts/run_dual_apk_provider_fixture_preflight.sh").read_text(encoding="utf-8")
         workflow = (ROOT / ".github/workflows/provider-caller-security-fixture.yml").read_text(encoding="utf-8")
         self.assertIn("scripts/check_provider_fixture_apk_signers.py", preflight)
+        self.assertNotIn("HOST_CERT", preflight)
+        self.assertIn("bash -n scripts/run_dual_apk_provider_fixture_preflight.sh", workflow)
         self.assertIn("python3 scripts/test_provider_fixture_apk_signer_contract.py", workflow)
         self.assertLess(
             workflow.index("python3 scripts/test_provider_fixture_apk_signer_contract.py"),
