@@ -59,6 +59,7 @@ class ProviderFixtureEmulatorRunnerContractTest(unittest.TestCase):
 
     def test_terminates_only_the_disposable_emulator(self):
         self.assertIn('SERIAL="emulator-5554"', self.runner)
+        self.assertIn('if [[ -n "$EMULATOR_PID" ]] && [[ -x "$ADB" ]]; then', self.runner)
         self.assertIn('"$ADB" -s "$SERIAL" emu kill', self.runner)
         self.assertIn("trap cleanup EXIT", self.runner)
 
