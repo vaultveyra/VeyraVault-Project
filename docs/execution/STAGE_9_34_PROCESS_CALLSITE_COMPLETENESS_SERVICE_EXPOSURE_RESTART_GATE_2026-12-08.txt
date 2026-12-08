@@ -1,0 +1,178 @@
+VEYRAVAULT PROJECT — STAGE 9.34
+PROCESS CALL-SITE COMPLETENESS PLAN, SERVICE EXPOSURE AND RESTART CONTRACT GATE
+Date: 2026-12-08
+Repository: vaultveyra/VeyraVault-Project
+Target branch: feat/veyra-vault-product-foundation
+Previous checkpoint: Stage 9.33
+Previous commit: 0a079f53fa98ad6b47c19c12d3c99bc83e83751a
+Pinned Engine baseline: vaultveyra/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+
+STATUS
+- Stage 9.34: READ-ONLY AUDIT PLAN AND ACCEPTANCE GATE.
+- Stage 9.33 CI run 48012621615: COMPLETED / SUCCESS for unsigned build and audit job.
+- Android Room instrumentation, API 21, API 27, source audit, dependency provenance, unsigned Release compile/package and artifact upload steps: SUCCESS.
+- Signing job: SKIPPED (pull_request workflow policy); no signed APK is claimed.
+- Unsigned artifact ID: 16145634049 (5,130,478 bytes; not expired at verification).
+- Instrumentation report artifact ID: 16145973086 (249,911 bytes; not expired at verification).
+- ProcessManager / Engine source changes: NONE.
+- AIDL, Parcelable, test-source, workflow, dependency and manifest changes: NONE.
+- Original pinned Engine and project-owned Engine Fork: READ-ONLY.
+- User accounts, credentials, tokens, cookies, sessions, real Clone data and legacy account stores: NOT ACCESSED.
+- Android device/Binder runtime tests: NOT RUN.
+- Complete repository-wide caller inventory: NOT YET ESTABLISHED.
+- Implementation authorization: NOT GRANTED; implementation gate remains BLOCKED.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main.
+
+1. PURPOSE
+Stage 9.33 established concrete ProcessManager caller paths and lifecycle risks, but explicitly did not claim exhaustive repository-wide call-site coverage. Stage 9.34 converts that limitation into a bounded, reproducible inventory procedure and closes the next design questions without changing runtime behavior.
+
+2. BASELINE AND EVIDENCE
+Stage 9.33 document:
+docs/execution/STAGE_9_33_PROCESS_CALLER_RESTART_BINDER_PID_AUDIT_2026-12-08.txt
+Stage 9.33 commit:
+0a079f53fa98ad6b47c19c12d3c99bc83e83751a
+Pinned Engine commit:
+89b59836c66f173756a4ae258cf379a957649820
+
+Stage 9.33 CI run 48012621615 was rechecked:
+- Build and audit unsigned APK job completed with conclusion success.
+- The observed job step list completed through artifact upload; no failed step was present.
+- Android Room instrumentation, API 21 compatibility, API 27 compatibility, source audit contract, full source audit, dependency provenance, unsigned Release compile, APK packaging/audit and upload completed successfully.
+- Isolated signing job was skipped. This is expected for the pull_request event and is not signing validation.
+- Artifacts were present and unexpired at the time of this audit: unsigned APK artifact 16145634049; instrumentation reports artifact 16145973086.
+These results validate the hosted CI job and its configured tests only; they do not prove physical-device Binder lifecycle correctness.
+
+3. STAGE 9.33 FINDINGS CARRIED FORWARD
+The following are source-derived observations from the pinned baseline, not runtime reproductions:
+- restartAppProcess reads Binder.getCallingUid() but does not use it in the inspected implementation.
+- A caller PID already represented by a ProcessRecord follows a no-op branch in restartAppProcess.
+- initProcess/restartProcess accept target package/process/user parameters; those parameters are not by themselves authenticated caller identity.
+- getUserIdByCallingPid returns virtual user 0 when the PID is unresolved, conflating unknown identity with a valid user-0 identity.
+- attachClientL logs RemoteException from linkToDeath and continues rather than treating failed death-link registration as initialization failure.
+- ProcessRecord is published into shared structures before initialization and positive host PID verification complete.
+- The mProcessLock, mProcessMap and mPidsSelfLocked monitor usage remains inconsistent in inspected paths.
+- PackageManager uninstall/clear/stop and UserManager delete paths cross process/package/user locks; the full lock graph is not yet closed.
+- The Stage 8.48 temporary-build transform repairs selected map-removal identity checks only. It does not resolve package ownership filtering, caller authorization, lifecycle publication or the complete lock graph.
+
+4. REQUIRED CALL-SITE INVENTORY METHOD
+Do not use GitHub Code Search negative results as proof of absence. Stage 9.33 recorded incomplete_results=true.
+The next source audit must enumerate the pinned Engine repository tree at the exact immutable commit, then inspect candidate source blobs directly. Search terms are discovery hints, not completeness proof.
+
+Required inventory domains:
+A. Direct ProcessManager service methods:
+- startProcessLocked
+- initAppProcessL
+- attachClientL
+- restartAppProcess
+- findProcessRecord
+- getPackageProcessAsUser
+- findProcessByPid
+- getBUidByPidOrPackageName
+- getUserIdByCallingPid
+- killPackageAsUser
+- killAllByPackageName
+- onProcessDie
+- Stage 8.48 removeProcessRecordFromMapLocked transformation.
+
+B. Binder and facade entrypoints:
+- IBActivityManagerService and IBPackageManagerService declarations.
+- Implementations of every declared transaction in the pinned service.
+- BActivityManager, BPackageManager, BlackManager, ServiceManager and provider-mediated Binder acquisition.
+- All direct references to service interfaces and all transaction invocations, including reflective or wrapper-mediated paths found in the tree.
+
+C. Package and user lifecycle:
+- install, update, uninstall, clear, stop, delete-user, package-scan, package-monitor and user-removal callbacks.
+- Identify the lock held at each callsite and whether ProcessManager, ActivityManager, ProviderCall, filesystem, notification or listener work is invoked while held.
+- Preserve exact package/user identity through each wrapper; do not infer package ownership from shared appId alone.
+
+D. Process identity consumers:
+- ProcessRecord.buid, userId, callingBUid, pid, bpid, info.packageName and Binder token.
+- AppConfig fields and Parcelable positional order.
+- Every read/write/serialization consumer of these fields across Java, Kotlin, AIDL and manifest/service code.
+- Keep buid/appId and virtual userId semantically separate unless an independently approved migration explicitly changes the ABI.
+
+E. Service exposure:
+- Inspect the final merged manifest for every build variant/flavor and relevant process declaration.
+- Resolve provider authority, exported status, permissions, process, grantUriPermissions and any aliases/manifest overlays.
+- Enumerate every service Binder acquisition route and determine which caller principals can reach it.
+- A non-exported provider is evidence of one boundary, not proof that every Binder path is private.
+- Do not label the service externally exploitable or fully protected without complete route evidence.
+
+5. REQUIRED OUTPUT FORMAT FOR THE INVENTORY
+For every discovered callsite, record:
+- Immutable repository commit and source blob SHA.
+- File path and exact line range.
+- Caller method and callee method/transaction.
+- Caller principal: trusted host, virtual Clone, system, callback, or unresolved.
+- Target packageName and virtualUserId source.
+- Whether target identity is caller-derived, supplied, provider-derived, or fallback-derived.
+- Authorization check and its exact evidence; write NONE if no check is visible in that method.
+- Locks held at entry and locks acquired downstream.
+- Side effects performed while locks are held.
+- Error, timeout, Binder death and partial-failure behavior.
+- Coverage status: inspected, unresolved, generated/reflection, or not applicable.
+Never convert an uninspected path into a statement that no path exists.
+
+6. RESTART API DECISION GATE
+Do not change the existing restartProcess method until the product owner selects and documents its semantics. The API must not combine these distinct operations:
+R1. Restart an exact package-owned virtual process incarnation.
+R2. Rebind or recycle a host process slot.
+R3. Ensure/start a process if no matching incarnation exists.
+R4. Stop an exact package process without starting a replacement.
+
+Candidate contract for a future explicit package restart:
+- Inputs identify exact packageName, virtualUserId, processName and expected package/process generation.
+- Caller principal is resolved from a trusted immutable caller snapshot.
+- Authorization is evaluated independently from target lookup.
+- Unknown PID, stale PID, missing Binder token or ambiguous shared-appId ownership fails closed.
+- The requested operation returns a typed result: REJECTED, NOT_FOUND, ALREADY_STOPPING, RESTART_REQUESTED, START_FAILED, READY, or FAILED. Do not report READY until the new incarnation passes its publication checks.
+- Host-slot rebinding remains a separate privileged operation and cannot be inferred from a Clone caller's package strings.
+
+This is a candidate contract only; no API or implementation is approved.
+
+7. BINDER/PID PUBLICATION ACCEPTANCE GATE
+A future lifecycle implementation must define one deterministic state machine and one documented lock contract.
+Minimum states: RESERVED, STARTING, READY, STOPPING, DEAD, FAILED.
+Minimum identity: packageName, virtualUserId, processName, packageGeneration, processGeneration, appId compatibility attribute, hostPid, Binder token.
+Required invariants:
+- STARTING and FAILED records are not visible through READY lookup/list APIs.
+- linkToDeath must succeed before READY publication.
+- If Binder death races with linkToDeath or PID discovery, exactly one terminal outcome wins.
+- PID must be positive and tied to the same host process/Binder incarnation before READY.
+- A stale callback can retire only the exact current object and generation.
+- External calls (Binder/ProviderCall, ActivityManager, kill, filesystem, notifications and listeners) do not execute while the canonical short-held state lock is held.
+- All failure paths retire the exact reservation and release host resources without touching sibling package/user records.
+- Lock order is acyclic across ProcessManager, PackageManager, UserManager and InstallManager.
+
+8. SYNTHETIC AND RUNTIME TEST PLAN
+Before any source patch, add independently reviewed tests in isolated fixtures:
+- Caller identity: spoofed package string, wrong virtual user, unresolved PID, stale PID reuse, missing Binder token.
+- Shared UID: two packages with same appId, same/different process names and multiple virtual users; lookup/list/kill/restart never cross package owner boundaries unless an explicit SharedProcessGroup contract is approved.
+- Restart semantics: each R1–R4 operation has a distinct expected result and authorization matrix.
+- Binder lifecycle: death before linkToDeath, RemoteException during link, death immediately after link, death before PID, invalid PID, duplicate death callback, old generation callback after replacement.
+- Concurrency: simultaneous start/find/list/kill/uninstall/delete-user under stress and lock-order assertions.
+- Service exposure: merged manifest tests for every supported variant and provider/Binder acquisition contract.
+Every result must be labeled synthetic, source-contract, Android instrumentation, or physical-device/Binder runtime. A source-contract PASS is not a runtime guarantee.
+
+9. SAFETY AND NON-DESTRUCTIVE LIMITS
+- No access to real account, credential, token, cookie, session or private Clone payloads.
+- No account-bucket inspection or migration, no Clone ID remapping/reuse, no whole-user delete, no legacy store rewrite.
+- Never call Engine deleteUser(userId) to retire one package Clone.
+- No spoofing of real device/SIM/network identifiers.
+- No changes to original ALEX5402/NewBlackbox or project-owned Engine Fork in this stage.
+- No changes to main branch.
+- PR #4 remains OPEN + DRAFT + UNMERGED.
+
+10. IMPLEMENTATION GATE
+BLOCKED.
+The inventory is not yet complete; restart semantics, caller allowlist, package-generation rules, process-generation publication and global lock ordering are not approved. No source change is justified by the present evidence.
+
+11. NEXT CHECKPOINT — STAGE 9.35
+- Execute the tree/blob-based callsite inventory with immutable source references.
+- Reconcile every AIDL transaction with its implementation and callers.
+- Inspect merged manifest/service exposure for the actual project build variants.
+- Produce a complete lock-edge table for ProcessManager/PackageManager/UserManager/InstallManager.
+- Return unresolved paths explicitly; do not mark complete merely because search returned no matches.
+- Update this specification before any future source implementation request.
+
+END OF STAGE 9.34
