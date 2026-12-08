@@ -1,0 +1,355 @@
+VEY RAVAULT STAGE 9.31 — SHARED-UID PACKAGE OWNERSHIP / PROCESS IDENTITY CONTRACT
+Date: 2026-12-08
+Project repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine input: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Prior checkpoint: Stage 9.30 commit a3215c1746e73ed7746f3fd1ffde5696f52b7fff
+Document type: READ-ONLY SHARED-UID / PACKAGE-SCOPE / APP CONFIG CALL-PATH AUDIT + SYNTHETIC MODEL
+Decision: PACKAGE NAME MUST REMAIN AN INDEPENDENT PROCESS OWNER IDENTITY; SHARED PROCESS GROUP IS NOT IMPLICIT; NO SOURCE PATCH AUTHORIZED
+
+1. PURPOSE
+Stage 9.31 traces SharedUserSetting appId allocation, package-scoped ProcessManager APIs, process-name map lookup, AppConfig transport, and the client-side package guard.
+It records a conservative candidate policy for VeyraVault Clone isolation:
+- packageName and virtualUserId remain the strict Clone owner identity;
+- a shared appId is a UID relationship, not package identity equivalence;
+- package-scoped ProcessManager lookup/stop must not silently resolve or terminate a sibling package;
+- cross-package shared-process behavior, if required, must be represented explicitly as a shared process group with owner membership and lifecycle rules.
+This is a read-only architecture checkpoint. No source, AIDL, test, workflow, runtime or persisted data is changed.
+
+2. NON-NEGOTIABLE SAFETY / GOVERNANCE
+- Original upstream ALEX5402/NewBlackbox remains strictly read-only. No branch, commit, file, PR or ref is modified there.
+- Existing build preparation verifies the pinned upstream revision and applies VeyraVault transformations only to a temporary local build_workspace. This does not constitute a persistent Engine source change.
+- A persistent Engine change may target only the project-owned vaultveyra/NewBlackbox Fork and a dedicated non-main branch after the authoritative implementation spec is updated and explicit authorization is given.
+- PR #4 must remain OPEN + DRAFT + UNMERGED, base main. Do not modify main.
+- Do not inspect, migrate, split, re-key, delete, dual-write, expose or claim ownership for legacy accounts.conf buckets, actual accounts, passwords, userData, authTokens, cookies, sessions or Clone data.
+- Never call whole-user deletion to retire one Clone. Strict Clone identity remains (packageName, virtualUserId). Do not renumber Space/Clone IDs.
+- Any future behavior test must use isolated synthetic identities, temporary storage and fake Binder/provider/process endpoints, with guards preventing access to real account/session/Clone data.
+
+3. PINNED SOURCE ANCHORS
+All Engine facts below refer to ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820.
+
+- Settings.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/Settings.java
+  Blob: 33edc2810d6d781f43a00112223f74c8772c1cf9
+- SharedUserSetting.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/SharedUserSetting.java
+  Blob: 59aab5c4f827e1eed8c37baf596f607e8ea54c6a
+- BPackageSettings.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageSettings.java
+  Blob: 1c1f70449f4587f73cddba457c4ced13d9f2d3b
+- BPackageManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java
+  Blob: d5d0a05f8ce3348ed18b7f46ca98127cbb11ab12
+- BProcessManagerService.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/BProcessManagerService.java
+  Blob: b699bcbaf356b2ac45b4d4368a52e3cc2bb0b51c
+- ProcessRecord.java — Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java
+  Blob: 4b5bbd271a3977525ac89e894cf9201e3e095300
+- AppConfig.java — Bcore/src/main/java/top/niunaijun/blackbox/entity/AppConfig.java
+  Blob: 9c4d225b3f5901cf223fb6d833e0fab05317adb0
+- BActivityThread.java — Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
+  Blob: 61b9d7fae88cb4249ff405b05419209dc676c135
+- ProxyContentProvider.java — Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyContentProvider.java
+  Blob: 47017f9125598844e18b0696321afd6f9e4cb03f
+- ProviderCall.java — Bcore/src/main/java/top/niunaijun/blackbox/utils/provider/ProviderCall.java
+  Blob: 24bfab2a4c56f63d859f2ae2336e09b53843d2af
+- IBActivityThread.aidl — Bcore/src/main/aidl/top/niunaijun/blackbox/core/IBActivityThread.aidl
+  Blob: 8e9530d66f427e682301a333220933d71ca51c9a
+
+4. SHARED APP-ID ALLOCATION — SOURCE FACTS
+Settings.registerAppIdLPw(), approx. lines 68–90:
+A. Reads p.pkg.mSharedUserId.
+B. When sharedUserId is present, looks up mSharedUsers by that declared shared-user name.
+C. If no SharedUserSetting exists, creates one and assigns its userId field from acquireAndRegisterNewAppIdLPw(p).
+D. When the SharedUserSetting exists, assigns p.appId = sharedUserSetting.userId.
+E. The same shared-user declaration therefore causes package settings to receive the same appId.
+BPackageSettings stores package metadata and appId separately; BPackageManagerService.getAppId(packageName) returns that package's BPackageSettings.appId.
+
+Naming warning:
+- SharedUserSetting.userId is the allocated shared application ID in this code path.
+- ProcessRecord.userId / AppConfig.userId is the Engine virtual user ID.
+- They are not the same identity dimension despite the same field name being used in SharedUserSetting.
+
+SharedUserSetting is persistent metadata keyed by the declared shared-user name. This source audit only reads its class definition. It does not open or inspect the actual SharedUserSetting persisted file, package records or any account/Clone runtime data.
+
+5. PROCESS MAP DOES NOT CURRENTLY CONTAIN PACKAGE NAME IN ITS KEY
+Pinned BProcessManagerService structure:
+- mProcessMap outer key: composite virtual UID, built from virtual userId + appId.
+- Inner key: processName.
+- Current ProcessRecord contains info.packageName through its ApplicationInfo reference, plus processName, buid/appId and userId as separate fields.
+Therefore the actual key used for a process record is effectively:
+   (virtualUserId, appId, processName)
+not:
+   (packageName, virtualUserId, processName, generation)
+The process record retains packageName, but lookup/creation/kill paths do not consistently compare that package owner after selecting the appId bucket.
+
+6. PACKAGE-TO-PROCESS CALL PATH FINDINGS
+A. startProcessLocked(packageName, processName, userId,...)
+- Computes map key from BPackageManagerService.getAppId(packageName) and userId.
+- Reads the inner map by processName.
+- If an existing record is found and its initLock is open / bActivityThread is non-null, it returns the existing ProcessRecord.
+- It does not verify that the existing ProcessRecord.getPackageName() equals the requested packageName before returning it.
+- A package with the same shared appId, same virtual user and same processName can therefore select an existing record owned by a different package in the current source logic.
+
+B. findProcessRecord(packageName, processName, userId)
+- Computes appId from packageName.
+- Reads the composite user/app bucket.
+- Returns the inner map entry by processName.
+- It does not verify returned record packageName against the requested packageName.
+
+C. killPackageAsUser(packageName, userId)
+- Selects the entire composite user/appId bucket.
+- Iterates every ProcessRecord in that bucket, kills each one, removes each from the PID list and removes the entire bucket.
+- It does not filter records by ProcessRecord.getPackageName() == requested packageName.
+
+D. killAllByPackageName(packageName)
+- Obtains package appId.
+- Compares each process record's appId portion against the requested appId.
+- The current Stage 8.48 temporary Build helper repairs selected map removals with composite keys and exact object identity, but the outer selection remains appId-based.
+- A second package sharing the same appId can be selected across virtual users.
+
+E. getPackageProcessAsUser(packageName, userId)
+- Selects the composite user/appId bucket and returns all values.
+- It does not filter returned ProcessRecord package names to the requested packageName.
+
+These are observed source behaviors. Whether the engine intends to treat a shared appId as one process/security group is not settled by these methods and cannot be inferred safely from the numeric appId alone.
+
+7. CLIENT INIT / APP CONFIG TRANSPORT AND PACKAGE GUARD
+ProcessRecord.getClientConfig():
+- Copies info.packageName and processName.
+- Copies bpid, buid/appId, uid, userId and callingBUid into distinct AppConfig fields.
+- Places the ProcessRecord Binder as AppConfig.token.
+
+BProcessManagerService.initAppProcessL():
+- Creates AppConfig from the record.
+- Places it in a Bundle under AppConfig.KEY.
+- Calls ProviderCall.callSafely(record.getProviderAuthority(), "_Black_|_init_process_", ..., bundle).
+
+ProxyContentProvider.call():
+- Recognizes "_Black_|_init_process_".
+- Sets the Bundle class loader to AppConfig.class.getClassLoader().
+- Reads AppConfig by AppConfig.KEY.
+- Calls BlackBoxCore.currentActivityThread().initProcess(appConfig).
+- Returns the client IBActivityThread Binder.
+
+BActivityThread.initProcess(AppConfig):
+- Runs under mConfigLock.
+- If an existing mAppConfig is already present for a different packageName, it throws a RuntimeException rejecting the initialization.
+- It then stores the AppConfig and links its own Binder to death to clear mAppConfig on client-side death.
+
+This is strong source evidence that one BActivityThread instance is not intended to silently accept a second packageName's AppConfig. Yet ProcessManager's existing appId/user/processName lookup can return a record initialized for a different package before a second initialization is attempted. This is a package-owner collision risk.
+
+AppConfig Parcelable compatibility:
+- AppConfig.java has fields packageName, processName, bpid, buid, uid, userId, callingBUid, token.
+- writeToParcel/read constructor use a fixed positional order; there is no explicit schema-version member.
+- AppConfig.aidl declares parcelable AppConfig; IBActivityThread.aidl itself does not declare an AppConfig initialization transaction.
+- The observed init transfer is through Bundle/ContentProvider, not an AppConfig Binder method in IBActivityThread.aidl.
+Do not reinterpret buid or alter the positional parcel layout as a side effect of this package-scope correction. Keep AppConfig.buid as appId and userId as virtual user ID until a separately versioned compatibility contract is designed.
+
+8. CALLER IDENTITY LIMIT
+BProcessManagerService.getBUidByPidOrPackageName() currently returns:
+- package appId fallback if no ProcessRecord is found by PID; or
+- BUserHandle.getAppId(callingProcess.buid) when a record is found.
+That value is stored as ProcessRecord.callingBUid and then AppConfig.callingBUid.
+With SharedUserId, multiple package names can have the same appId. Therefore callingBUid alone is not enough to reconstruct a trusted caller package identity.
+Do not change its semantics blindly. A future trusted caller snapshot must carry caller packageName, caller virtualUserId, appId and process incarnation separately, or reject ambiguous/untrusted caller identity. Package fallback and virtual-user-0 fallback must not be used as trusted authentication.
+
+9. CONSERVATIVE PACKAGE-OWNER POLICY CANDIDATE
+Recommended default for VeyraVault Clone isolation review:
+1. Treat (packageName, virtualUserId) as the owner identity for one Clone.
+2. Treat appId/sharedUserId as an Android UID compatibility attribute, not as proof that two packages are the same Clone owner.
+3. Do not reuse a ProcessRecord across packageName boundaries merely because appId/userId/processName match.
+4. A package-scoped lookup must validate exact packageName as well as virtualUserId and processName.
+5. A package-scoped stop/uninstall must select only ProcessRecords owned by that packageName + virtualUserId, not every record sharing its appId.
+6. killAllByPackageName must select exact package owners across the intended virtual-user range, not all packages that happen to share the appId.
+7. If cross-package process sharing is a required Android compatibility feature, model it as an explicit SharedProcessGroup with:
+   - declared shared-user identity;
+   - a set of package owners;
+   - virtual-user scope;
+   - processName;
+   - one process incarnation/generation;
+   - membership add/remove rules;
+   - termination rule when the final member leaves;
+   - explicit behavior when one owner is uninstalled or updated.
+8. Do not infer this group solely from matching appId. Do not implement a reference count without a transactional owner-membership contract.
+
+This is a design recommendation for review, not a user-approved product policy or implementation authorization. Until an explicit shared-process-group contract exists, the conservative implementation gate is to reject ambiguous cross-package reuse and preserve sibling package ownership.
+
+10. CANONICAL PROCESS IDENTITY CANDIDATE
+The server-side process registry identity should include at least:
+- packageName (exact owner);
+- appId (shared UID attribute, not unique owner);
+- virtualUserId;
+- processName;
+- process generation/incarnation;
+- lifecycle state;
+- host PID only after assignment and verification.
+Keep bpid (proxy process slot) and uid (host process UID) as separate execution attributes.
+Keep calling identity separate from target process identity.
+
+Candidate identity:
+   ProcessIdentity(packageName, virtualUserId, processName, generation)
+with appId and bpid/hostPid as validated attributes.
+The process-map index may include appId for lookup performance, but the final record match must confirm exact packageName, virtualUserId, processName and generation.
+Do not change the existing buid meaning to a composite UID. Preserve:
+- ProcessRecord.buid / AppConfig.buid = package appId;
+- ProcessRecord.userId / AppConfig.userId = virtual user ID;
+- AppConfig.packageName = exact package owner;
+- AppConfig.callingBUid = existing caller appId field until a separate caller-identity design is approved.
+
+11. STARTING / READY / STOPPING / DEAD PROTOCOL REQUIREMENTS
+The current source:
+- creates a mutable ProcessRecord;
+- places it in map and PID list before initAppProcessL completes;
+- obtains the Provider/Binder client during initAppProcessL;
+- links to client Binder death in attachClientL;
+- only assigns host PID after initAppProcessL returns.
+There is no explicit state enum or immutable generation field in ProcessRecord.
+
+Candidate transition rules:
+A. RESERVE
+- Create a unique incarnation token and STARTING reservation using exact packageName + userId + processName.
+- A STARTING record is not eligible for authenticated PID lookup or client dispatch.
+B. INITIALIZE OUTSIDE STATE LOCK
+- Run ProviderCall, Binder setup, ActivityManager query, filesystem and other external operations without the short-held process-state monitor.
+- Capture the Binder death signal in a race-safe holder before publishing READY.
+C. VALIDATE
+- Require exact package owner, virtual user, processName, current package/user generation, positive host PID and live client Binder.
+- Recheck that the reservation/incarnation is still current.
+D. PUBLISH READY
+- Under mProcessLock -> mProcessStateLock, atomically publish the record to every index only if all READY preconditions still hold.
+E. DEATH / FAILED INIT
+- An early death signal must cancel READY publication.
+- A late death callback must remove only the same object and generation.
+- STOPPING / DEAD is immediately rejected by caller identity lookup.
+- External process kill, Binder IPC, filesystem and notification cleanup run after releasing the short-held process-state lock.
+F. SNAPSHOT
+- Return an immutable ProcessIdentitySnapshot to security-sensitive callers instead of a mutable ProcessRecord.
+- Snapshot at least packageName, appId, virtualUserId, processName, hostPid, generation and lifecycle state.
+- Never expose a mutable registry collection or trust unknown PID, non-ready state, dead Binder or stale generation.
+
+The exact ordering of linkToDeath, host PID assignment, READY publication and immediate death handling is still unresolved and requires deterministic death-during-start tests.
+
+12. DETERMINISTIC SYNTHETIC MODEL
+A small in-memory model reproduced the observed ProcessManager bucket selection and candidate package-owner key. It uses no Engine/Android/Binder classes, filesystem, network, account/session store or Clone data.
+Synthetic input:
+- pkg.alpha and pkg.beta share appId 11001.
+- virtualUserId = 2.
+- processName = shared.worker.
+- PER_USER_RANGE = 100000.
+
+Observed-current-logic scenarios:
+T1 — package B lookup with same shared appId/user/processName:
+- Existing map entry belongs to pkg.alpha.
+- pkg.beta lookup selects the same composite bucket and processName entry.
+- Observation: lookup resolves pkg.alpha's ProcessRecord, because packageName is not checked.
+
+T2 — package B start with an initialized matching bucket/processName:
+- Existing ProcessRecord has a non-null client-thread marker and belongs to pkg.alpha.
+- Existing start path returns that ProcessRecord without a packageName comparison.
+- Observation: cross-package record reuse is possible in source logic.
+
+T3 — package A per-user termination with a second shared-appId package under another processName:
+- Entire (virtualUserId, appId) bucket is selected.
+- Observation: pkg.beta's process record is included in the kill set.
+
+T4 — package A bulk termination:
+- AppId matching is evaluated across PID records and virtual users.
+- Observation: pkg.beta records sharing the appId are included in the selection.
+
+Candidate package-owner invariants:
+T5 — package-aware key:
+- Both packages with same appId, userId and processName can occupy distinct package-owner records.
+- Observation: exact package lookup returns the matching package record.
+
+T6 — package-scoped termination:
+- Selecting pkg.alpha + user 2 removes only pkg.alpha.
+- Observation: pkg.beta sibling record remains.
+
+Model summary:
+- Four scenarios confirm current-source selection/reuse behavior that needs policy review.
+- Two candidate invariants pass under the package-aware model.
+- These are deterministic model outcomes, not an Android instrumentation result or actual Engine runtime test.
+
+13. LOCK / PROCESS STATE DESIGN REMAINS SEPARATE
+Stage 9.30's two-lock candidate remains:
+- mProcessLock for lifecycle serialization.
+- mProcessStateLock as the sole short-held owner of mProcessMap, all nested maps, mPidsSelfLocked and READY identity publication/removal.
+- only nested lock order: mProcessLock -> mProcessStateLock.
+- no external IPC, ProviderCall, ActivityManager, process kill, filesystem, NotificationManager or callback under mProcessStateLock.
+- every reader and writer must migrate together; no independent mProcessMap/mPidsSelfLocked monitor regime remains.
+This is not implemented. Existing mInstallLock/mPackages and mUsers/mPackages static lock-cycle candidates remain unresolved. The Stage 9.31 package-owner design does not close those lock cycles.
+
+14. REQUIRED TESTS BEFORE ANY SOURCE PATCH
+A. Shared UID identity:
+- two package names with same appId, same virtual user, different processName;
+- two package names with same appId, same virtual user, same processName;
+- same shared appId across different virtual users;
+- package A lookup must never return package B record under the default package-isolated policy;
+- package A stop/uninstall must preserve package B unless an explicitly approved shared-group rule requires coordinated shutdown.
+
+B. Package lifecycle:
+- appId changes or SharedUserSetting removal/reassignment must invalidate the old package generation;
+- package update/uninstall racing with process start must not publish stale ProcessIdentity;
+- explicit shared process group membership addition/removal and final-member termination, only if that feature is approved.
+
+C. Process lifecycle:
+- STARTING record not returned by PID lookup;
+- Binder death immediately before READY publication blocks publication;
+- Binder death immediately after READY publication removes only matching incarnation;
+- old Binder death after replacement preserves new record;
+- PID reuse cannot authenticate old generation;
+- init failure retires only its exact reservation.
+
+D. Parcelable / Provider boundary:
+- AppConfig packageName, processName, buid/appId, userId, callingBUid, bpid, uid and Binder token survive the current Bundle/Parcelable round-trip without field substitution;
+- current positional parcel order remains unchanged unless an explicit versioned migration is separately designed;
+- ProxyContentProvider rejects a mismatched package owner before the client process binds application context.
+
+E. Lock / registry:
+- every map/list read and write uses mProcessStateLock;
+- no reverse state -> lifecycle/package lock order;
+- no external boundary under state lock;
+- map and PID indexes remain atomically consistent after every operation;
+- package manager/user manager lock-cycle and callback re-entry tests use synthetic fake endpoints and timeouts.
+
+All tests must use isolated synthetic state. Never use actual account data, credentials, sessions, userData, CloneStore or production application-private data.
+
+15. CI EVIDENCE — STAGE 9.30 EXACT COMMIT
+Project commit: a3215c1746e73ed7746f3fd1ffde5696f52b7fff.
+Push run: 48001069542 — COMPLETED / SUCCESS.
+Build job: 147256021288 — COMPLETED / SUCCESS; 139 steps; no failed steps.
+Successful steps explicitly read back:
+- Stage 8.48 pinned Worker process-map composite-key cleanup hardening.
+- Stage 8.52 Process Manager PID-list source audit.
+- Stage 8.53 Process Manager call-graph source audit.
+- Prepare build workspace.
+- Compile unsigned release APK.
+- Package and audit APK.
+- Upload unsigned APK and audit reports.
+Separate isolated signing job: 147260753118 — SKIPPED.
+Artifacts for that exact run:
+- android-instrumentation-reports ID 16141951679, 248633 bytes, not expired.
+- VeyraVault-unsigned-build ID 16140854215, 5130478 bytes, not expired.
+This validates the Stage 9.30 documentation commit, current preparation transforms/contracts and unsigned build. It does not validate SharedUserId runtime isolation, Android process reuse, Binder death races, lock deadlock freedom, signed APK output or real-device behavior.
+
+16. GATE STATUS
+- SharedUserSetting assigns the same appId to packages sharing the declared sharedUserId: CONFIRMED IN SOURCE.
+- ProcessManager map key omits packageName: CONFIRMED IN SOURCE.
+- start/find methods can select/reuse a record without validating requested packageName: CONFIRMED IN SOURCE.
+- per-user and bulk package termination are appId-bucket scoped: CONFIRMED IN SOURCE.
+- BActivityThread.initProcess rejects a different packageName on an already configured thread: CONFIRMED IN SOURCE.
+- AppConfig/ProviderCall packageName transport and positional Parcelable boundary: MAPPED FOR THE INSPECTED PATH.
+- Conservative package-owner policy: PROPOSED, NOT FORMALLY APPROVED.
+- SharedProcessGroup semantics: NOT SPECIFIED / NOT IMPLEMENTED.
+- ProcessIdentitySnapshot and lifecycle generation: NOT IMPLEMENTED.
+- Canonical mProcessStateLock: DESIGN CANDIDATE ONLY.
+- Package/User lock cycles and callback graph: OPEN.
+- Android/Binder concurrency and device runtime tests: NOT RUN.
+- Persistent Engine source changes: NONE.
+- PR #4: OPEN + DRAFT + UNMERGED; base main.
+Overall decision: PACKAGE OWNER IDENTITY MUST NOT BE COLLAPSED INTO appId. KEEP THE CURRENT buid/appId AND userId FIELD MEANINGS. IMPLEMENTATION GATE REMAINS BLOCKED UNTIL PACKAGE-SCOPE POLICY, SHARED-PROCESS-GROUP RULES, LOCK CONTRACT AND SYNTHETIC TEST PLAN ARE REVIEWED.
+
+17. NEXT CHECKPOINT — STAGE 9.32
+A. Turn the package-owner candidate into an exact compatibility matrix for every ProcessManager API: start, find, list, per-user stop, package-wide kill, restart and death cleanup.
+B. Define how sharedUserId membership maps to one or more ProcessIdentity owners without reusing another package's ProcessRecord.
+C. Reconcile package generation/install generation and appId reassignment with process reservations and late death callbacks.
+D. Complete the canonical state-lock/source-contract migration plan and include the remaining PM/User lock/callback cycles.
+E. Update the authoritative implementation specification and obtain explicit authorization before any Engine/AIDL/test source edit.
+
+END OF STAGE 9.31
