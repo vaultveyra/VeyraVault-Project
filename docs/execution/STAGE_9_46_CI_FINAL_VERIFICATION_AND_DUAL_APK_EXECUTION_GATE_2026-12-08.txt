@@ -1,0 +1,177 @@
+VEYRAVAULT PROJECT — STAGE 9.46
+CI FINAL VERIFICATION AND DUAL-APK EXECUTION GATE
+Date: 2026-12-08
+Mode: READ-ONLY CI EVIDENCE VERIFICATION + DOCUMENTATION ONLY
+Application repository: vaultveyra/VeyraVault-Project
+Feature branch: feat/veyra-vault-product-foundation
+Pinned Engine: vaultveyra/NewBlackbox @ 89b59836c66f173756a4ae258cf379a957649820
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main
+
+======================================================================
+0. PURPOSE AND EVIDENCE BOUNDARY
+======================================================================
+This stage closes the CI verification loop after registering Stage 9.45's
+Dual-APK Caller Identity Test Preflight. It distinguishes:
+1) the existing project CI/build/test suite, which has now passed on the
+   Stage 9.45 documentation head; and
+2) the new external-caller security fixture, which remains NOT EXECUTED.
+
+A successful ordinary CI run is not evidence that a foreign Linux UID is
+blocked from P0-P49, nor evidence that a returned IBActivityThread Binder is
+protected. Runtime exploitability remains NOT REPRODUCED.
+
+======================================================================
+1. FINAL CI RUN — VERIFIED
+======================================================================
+Workflow run: 48055647559
+Event/head: push; feat/veyra-vault-product-foundation
+Head SHA: 660899a9b718f447391e27b62ffb7bbba0bf6995
+Build/audit job: 147440390756 — COMPLETED / SUCCESS
+Isolated signing job: 147447646842 — SKIPPED (expected for this event/config)
+
+The completed build/audit job reports success for its build, source audit,
+Android test and artifact steps. Specifically:
+- Run Room Android instrumentation tests — SUCCESS.
+- Run Android API 21 legacy compatibility smoke tests — SUCCESS.
+- Run Android 8.1 API 27 target-device compatibility instrumentation tests —
+  SUCCESS.
+- Test source audit contract — SUCCESS.
+- Run source audit — SUCCESS.
+- Compile unsigned release APK — SUCCESS.
+- Package and audit APK — SUCCESS.
+- Upload unsigned APK and audit reports — SUCCESS.
+
+These are step-level outcomes. Do not infer a separate-UID Provider P0-P49
+result or an API-specific test count from these green steps.
+
+======================================================================
+2. ANDROID 14 INSTRUMENTATION REPORT — PARSED
+======================================================================
+Artifact: android-instrumentation-reports
+Artifact ID: 16165972220
+Artifact ZIP digest:
+  sha256:427fdf7d2d726ddd6a274b709f4ecf845d1a3276d9b31e0c5824d91a109beb5c
+Parsed XML:
+  outputs/androidTest-results/connected/debug/TEST-emulator-5554 - 14-_app-.xml
+Device: emulator-5554 / Android 14
+Tests: 189
+Failures: 0
+Errors: 0
+Skipped: 0
+
+The XML report was downloaded from the exact workflow artifact and parsed.
+The 189 tests are the existing VeyraVault instrumentation suite. No test in
+this artifact demonstrates a genuinely distinct external APK UID calling
+Engine ProxyContentProvider P0, P25 or P49, or obtaining IBActivityThread.
+
+======================================================================
+3. RELEASE BUILD ARTIFACT — VERIFIED METADATA
+======================================================================
+Artifact: VeyraVault-unsigned-build
+Artifact ID: 16166995163
+Artifact ZIP digest:
+  sha256:412e6cb5ba7e2bd9304db3479fdfa2639691697ac73777ce567c292e2d401ac0
+Artifact is available from workflow run 48055647559.
+
+This digest is the GitHub Actions artifact ZIP digest, not a separately
+claimed APK-file digest. The artifact is an unsigned PR/push build; the
+isolated signing job was skipped and no signed release is claimed here.
+
+======================================================================
+4. PR / BRANCH SAFETY RECHECK
+======================================================================
+PR #4: https://github.com/vaultveyra/VeyraVault-Project/pull/4
+State: OPEN
+Draft: TRUE
+Merged: FALSE
+Base branch: main
+Base SHA observed: 12fd8a1c0c1217a1a08157ff7f217e63f3db67d1
+Head branch: feat/veyra-vault-product-foundation
+Head SHA observed: 660899a9b718f447391e27b62ffb7bbba0bf6995
+
+GitHub's PR metadata at verification time returned mergeable=false. This
+stage does not change the base/head, attempt a merge, rebase or force-push,
+or modify main. The PR remains open and Draft.
+
+======================================================================
+5. STAGE 9.45 SECURITY MATRIX — CURRENT EXECUTION STATUS
+======================================================================
+Stage 9.45 designed 33 tests (T01-T33) for:
+- raw Binder UID vs hooked Java-visible UID, before/after NativeCore hook;
+- legitimate same-host-UID Clone/Pn bootstrap positive controls;
+- a caller APK with a genuinely distinct Linux UID;
+- forged/stale/replayed AppConfig and ProcessRecord token cases;
+- ProviderInfo package/process/user/authority/Pn mismatches;
+- returned IBActivityThread AIDL method and Binder lease checks;
+- sequential P0..P49 regression and exact cleanup.
+
+Status after this CI run:
+- Existing Android 14 suite: VERIFIED PASS, 189/189.
+- API 21 compatibility smoke step: VERIFIED SUCCESS at workflow-step level.
+- API 27 compatibility instrumentation step: VERIFIED SUCCESS at workflow-step level.
+- Stage 9.45 separate-UID two-APK fixture: NOT BUILT / NOT EXECUTED.
+- Raw-vs-hooked Binder UID capture in the dual-APK security fixture: NOT
+  EXECUTED.
+- Foreign-UID denial for P0/P25/P49 or all P0-P49: NOT VERIFIED.
+- IBActivityThread Binder non-disclosure and per-AIDL method authorization:
+  NOT VERIFIED.
+- API 21/API 27/current-Android dual-APK security matrix: NOT EXECUTED.
+- No successful exploit has been reproduced; no absence-of-exploit conclusion
+  is justified from the current CI suite.
+
+======================================================================
+6. CHANGE SCOPE / SAFETY
+======================================================================
+This Stage 9.46 verification changed no production source, test source,
+Manifest, AIDL, Parcelable, native implementation, workflow, dependency,
+Engine source or runtime data. No Clone IDs, CloneStore records, app-private
+Clone data, accounts, credentials, tokens, cookies or sessions were read or
+mutated by this stage.
+
+Do not apply a speculative production fix based solely on exported=true or
+source-level data flow. In particular, do not globally set P0-P49
+exported=false or add a simplistic Binder.getCallingUid allowlist before the
+legitimate same-host-UID positive controls and raw UID provenance tests pass.
+
+======================================================================
+7. NEXT EXECUTION GATE — STAGE 9.47
+======================================================================
+Build a disposable, test-only dual-APK fixture and runner on an isolated
+feature branch after registering the fixture specification and test-only
+change list. The host fixture must use a disposable application ID and
+synthetic state; the external caller must have a distinct package, signing
+identity and proven Linux UID. No test endpoint or diagnostic instrumentation
+is to be added to the production Release build.
+
+Required order:
+1. Verify app UIDs and host/caller process IDs before any provider request.
+2. Capture raw original Binder UID, Java-visible UID, Binder PID, receiver
+   Process.myUid/myPid, hook installation phase and server ProcessRecord.
+3. Run legitimate same-host-UID bootstrap/GetContentProvider positive controls.
+4. Run foreign-UID negative controls against P0, P25 and P49 first; stop on
+   any unexpected Binder disclosure, process mutation or side effect.
+5. Exercise immutable AppConfig/token and canonical ProviderInfo mismatch
+   cases with disposable data only.
+6. Continue to sequential P0..P49 coverage only after targeted controls pass.
+7. Run API 21, API 27 and current supported Android images; store APK hashes,
+   signing identities, OS fingerprint, API, ABI, UIDs and bounded logs.
+8. Revoke and verify exact fixture/provider/Binder cleanup after each run.
+
+Acceptance remains the Stage 9.45 AC01-AC11 matrix. No production patch is
+authorized by this report. Any proposed patch must be a minimal exact diff
+with compatibility analysis, rollback plan and full regression evidence, and
+must receive explicit approval before application.
+
+======================================================================
+8. FINAL STATE
+======================================================================
+- Current CI on head 660899a9b718f447391e27b62ffb7bbba0bf6995: SUCCESS.
+- Android 14 instrumentation: 189 passed, 0 failed, 0 errors, 0 skipped.
+- API 21 and API 27 compatibility steps: SUCCESS at workflow-step level.
+- Unsigned build and APK audit: SUCCESS; artifact ZIP digest recorded above.
+- PR #4: OPEN + DRAFT + UNMERGED; main unchanged.
+- Provider P0-P49 separate-UID security behavior: NOT YET VERIFIED.
+- Production remediation: BLOCKED pending Stage 9.47 dual-APK test evidence
+  and explicit approval.
+
+END OF STAGE 9.46
