@@ -39,6 +39,9 @@ jobs:
           java -version
           python3 --version
 
+      - name: Test disposable Gradle plugins-block insertion
+        run: python3 scripts/test_security_fixture_plugins_order.py
+
       - name: Prepare disposable pinned Engine fixture workspace
         run: python3 scripts/prepare_security_fixture_workspace.py
 
