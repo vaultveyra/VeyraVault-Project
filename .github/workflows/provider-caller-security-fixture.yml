@@ -67,7 +67,6 @@ jobs:
           name: provider-caller-arm64-fixture-preflight
           path: |
             build_workspace/app/build/outputs/apk/engineSecurity/*.apk
-            build_workspace/app/build/outputs/apk/release/*.apk
             build_workspace/security-caller/build/outputs/apk/debug/*.apk
             output_artifacts/provider-caller-security-fixture/install-preflight.txt
             output_artifacts/provider-caller-security-fixture/release-isolation.txt
