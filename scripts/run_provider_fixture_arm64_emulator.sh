@@ -20,7 +20,7 @@ AVDMANAGER="$CMDLINE_DIR/latest/bin/avdmanager"
 ADB="$SDK_ROOT/platform-tools/adb"
 EMULATOR="$SDK_ROOT/emulator/emulator"
 AVD_NAME="provider-caller-arm64-fixture"
-SYSTEM_IMAGE="system-images;android-30;default;arm64-v8a"
+SYSTEM_IMAGE="system-images;android-30;google_apis;arm64-v8a"
 SERIAL="emulator-5554"
 OUT_DIR="$ROOT/output_artifacts/provider-caller-security-fixture"
 EMULATOR_LOG="$OUT_DIR/emulator-runtime.txt"
@@ -70,7 +70,7 @@ export PATH="$SDK_ROOT/platform-tools:$SDK_ROOT/emulator:$CMDLINE_DIR/latest/bin
 
 echo "[INFO] Accepting Android SDK licenses" | tee -a "$EMULATOR_LOG"
 printf 'y\n%.0s' {1..100} | "$SDKMANAGER" --licenses >/dev/null
-echo "[INFO] Installing pinned emulator fixture components" | tee -a "$EMULATOR_LOG"
+echo "[INFO] Installing API-30 Google APIs ARM64 emulator fixture components" | tee -a "$EMULATOR_LOG"
 printf 'y\n%.0s' {1..100} | "$SDKMANAGER" --install \
   "build-tools;37.0.0" platform-tools "platforms;android-30" emulator "$SYSTEM_IMAGE" \
   >/dev/null
