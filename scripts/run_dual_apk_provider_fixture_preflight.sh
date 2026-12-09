@@ -86,6 +86,7 @@ cleanup() {
 
   echo "[INFO] Preflight result=$RESULT cleanup=$CLEANUP report=$REPORT"
   exit "$EXIT_CODE"
+}
 trap cleanup EXIT
 
 [ -x "$ADB" ] || fail "Android adb is not executable: $ADB"
