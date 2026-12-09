@@ -62,7 +62,7 @@ class Stage974PackageInstallerRepairTests(unittest.TestCase):
         self.assertLess(service_gate, smoke_install)
         self.assertLess(smoke_install, host_install)
         self.assertIn("Android Package Manager service is unavailable; smoke install is forbidden", PREFLIGHT)
-        self.assertIn("service check package", PACKAGE_SERVICE_HELPER)
+        self.assertIn('base + ["service", "check", "package"]', PACKAGE_SERVICE_HELPER)
         self.assertIn("cmd", PACKAGE_SERVICE_HELPER)
         self.assertIn("system_server_package_logcat", PACKAGE_SERVICE_HELPER)
 
