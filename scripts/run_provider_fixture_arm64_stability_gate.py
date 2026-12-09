@@ -467,7 +467,7 @@ def main() -> int:
                     emulator_process.kill()
                     emulator_process.wait(timeout=5)
         if avd_created and avdmanager.is_file():
-            run_command([str(avdmanager), "delete", "avd", "-n", AVD_NAME], timeout=30)
+            run_command([str(avdmanager), "delete", "avd", "-n", AVD_NAME], timeout=30, input_text="yes\n")
         with runtime_log.open("a", encoding="utf-8") as stream:
             stream.write("\n[cleanup] disposable_emulator_stopped=true\n")
             stream.write("[cleanup] disposable_avd_delete_attempted=" +
