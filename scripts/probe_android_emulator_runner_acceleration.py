@@ -161,6 +161,38 @@ def classify_candidate(
     return "BLOCKED", reasons
 
 
+def locate_sdkmanager(sdk_root: Path) -> Path | None:
+    candidate = shutil.which("sdkmanager")
+    if candidate:
+        return Path(candidate)
+    matches = sorted((sdk_root / "cmdline-tools").glob("*/bin/sdkmanager"))
+    return matches[-1] if matches else None
+
+
+def install_official_sdk_packages(sdk_root: Path) -> dict[str, Any]:
+    """Best-effort install from Google's SDK repository with a hard timeout."""
+    manager = locate_sdkmanager(sdk_root)
+    if manager is None or not manager.is_file():
+        return {
+            "status": "BLOCKED_SDKMANAGER_MISSING",
+            "exit_code": 127,
+            "stdout": "",
+            "stderr": "official sdkmanager executable is missing",
+            "timed_out": False,
+        }
+    redactions = (str(Path.home()), str(sdk_root))
+    result = run_bounded(
+        [
+            str(manager), "--install", "emulator", "platform-tools",
+            "system-images;android-30;google_apis;arm64-v8a",
+        ],
+        timeout=360,
+        redactions=redactions,
+    )
+    result["status"] = "PASS" if result["exit_code"] == 0 and not result["timed_out"] else "BLOCKED"
+    return result
+
+
 def gather_host_probe() -> dict[str, Any]:
     system = platform.system()
     machine = platform.machine()
@@ -203,6 +235,8 @@ def main() -> int:
     parser.add_argument("--sdk-root", required=True)
     parser.add_argument("--report", required=True)
     parser.add_argument("--emulator", default=None)
+    parser.add_argument("--install-sdk-packages", action="store_true",
+                        help="best-effort install official Emulator and API-30 ARM64 image")
     args = parser.parse_args()
 
     sdk_root = Path(args.sdk_root).expanduser()
@@ -226,6 +260,9 @@ def main() -> int:
         "emulator": {},
     }
 
+    if args.install_sdk_packages:
+        report["sdk"]["official_package_install"] = install_official_sdk_packages(sdk_root)
+
     if emulator.is_file():
         redactions = (str(Path.home()), str(sdk_root))
         report["emulator"]["version"] = run_bounded([str(emulator), "-version"], VERSION_TIMEOUT_SECONDS, redactions)
@@ -247,6 +284,8 @@ def main() -> int:
     elif "x86-64" in file_type or "x86_64" in file_type:
         native_arch = "x86_64"
     report["emulator"]["native_arch"] = native_arch
+    report["sdk"]["arm64_system_image_available"] = (sdk_root / TARGET_IMAGE_RELATIVE).is_dir()
+    report["sdk"]["emulator_binary_present"] = emulator.is_file()
 
     version = report["emulator"]["version"]
     emulator_available = version.get("exit_code") == 0 and not version.get("timed_out")
