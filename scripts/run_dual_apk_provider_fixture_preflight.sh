@@ -36,25 +36,36 @@ fail() {
   exit 1
 }
 
+remove_if_installed() {
+  local package="$1"
+  local installed
+  installed="$("$ADB" -s "$SERIAL" shell pm list packages "$package" 2>/dev/null | tr -d '\\r' || true)"
+  if printf '%s\\n' "$installed" | grep -Fqx "package:$package"; then
+    "$ADB" -s "$SERIAL" uninstall "$package" >/dev/null 2>&1
+    return $?
+  fi
+  return 0
+}
+
 cleanup() {
   EXIT_CODE=$?
   trap - EXIT
   set +e
 
   if [ "$SMOKE_ATTEMPTED" -eq 1 ]; then
-    "$ADB" -s "$SERIAL" uninstall com.veyravault.securityfixture.installsmoke >/dev/null 2>&1
+    remove_if_installed "com.veyravault.securityfixture.installsmoke"
     SMOKE_REMOVE=$?
   else
     SMOKE_REMOVE=0
   fi
   if [ "$CALLER_INSTALLED" -eq 1 ]; then
-    "$ADB" -s "$SERIAL" uninstall "$CALLER_PACKAGE_EXPECTED" >/dev/null 2>&1
+    remove_if_installed "$CALLER_PACKAGE_EXPECTED"
     CALLER_REMOVE=$?
   else
     CALLER_REMOVE=0
   fi
   if [ "$HOST_INSTALLED" -eq 1 ]; then
-    "$ADB" -s "$SERIAL" uninstall "$HOST_PACKAGE_EXPECTED" >/dev/null 2>&1
+    remove_if_installed "$HOST_PACKAGE_EXPECTED"
     HOST_REMOVE=$?
   else
     HOST_REMOVE=0
@@ -75,7 +86,6 @@ cleanup() {
 
   echo "[INFO] Preflight result=$RESULT cleanup=$CLEANUP report=$REPORT"
   exit "$EXIT_CODE"
-}
 trap cleanup EXIT
 
 [ -x "$ADB" ] || fail "Android adb is not executable: $ADB"
