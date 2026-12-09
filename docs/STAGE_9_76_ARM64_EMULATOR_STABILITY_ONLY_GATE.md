@@ -109,10 +109,10 @@ application data. The emulator is an empty disposable fixture.
 
 ## 8. Dedicated workflow
 
-- Use macos-15 only, with a bounded 30-minute job timeout.
+- Use the candidate runner only after Stage 9.77 qualifies actual ARM64 guest launch; a hosted macos-15 runner is not eligible. Keep the job timeout bounded to 30 minutes.
 - Run stability-gate contract tests before SDK/emulator boot.
 - Use SHA-pinned official GitHub Actions.
-- Upload emulator-runtime.txt, emulator-stability.txt and emulator-diagnostics.txt
+- Upload emulator-runtime.txt, emulator-stability.json and emulator-diagnostics.txt
   with if: always() and 7-day retention.
 - No workflow path may invoke scripts/run_dual_apk_provider_fixture_preflight.sh.
 - Do not automatically continue to Stage 9.74 after stability PASS; keep the
@@ -132,11 +132,11 @@ application data. The emulator is an empty disposable fixture.
 
 ## 10. Tracking
 
-- [x] Stage 9.75 runner qualification completed; macos-15 ARM64 selected.
+- [x] Stage 9.75 diagnostic inventory completed; its macos-15 ARM64 selection was later invalidated by actual QEMU launch evidence.
 - [x] Stage 9.76 specification written before implementation.
-- [ ] Implement stability-only shell runner and bounded diagnostics.
-- [ ] Add contract tests and dedicated macos-15 workflow.
-- [ ] Run stability-only CI and inspect full artifact.
+- [x] Implement stability-only shell runner and bounded diagnostics.
+- [x] Add contract tests and dedicated workflow (boot now disabled pending Stage 9.77).
+- [x] Run stability-only CI and inspect full artifact; Run #4 BLOCKED before ADB readiness.
 - [ ] If PASS, update Stage 9.74 gate and request/resume the separately scoped
       synthetic smoke-install + UID + uninstall preflight.
 
@@ -164,3 +164,66 @@ application data. The emulator is an empty disposable fixture.
 - [ ] Install official ARM64 image and boot accelerated emulator.
 - [ ] Pass all 13 stability samples spanning 120 seconds.
 - [ ] Only after Stage 9.76 PASS, resume Stage 9.74 smoke install + UID + uninstall.
+
+
+## Corrected CI result — actual HVF launch failure (2026-12-09)
+
+Stage 9.76 Run #4 completed and is the first valid run that passed both
+contract tests and official SDK/API-30 ARM64 image installation before
+attempting the real Emulator launch.
+
+- Workflow Run #4: 48343400929.
+- Job: 148450959211, `macOS ARM64 emulator core-service stability`.
+- Job conclusion: FAILURE. Contract-test step: SUCCESS. SDK package step:
+  SUCCESS. Emulator stability step: FAILURE. Bounded artifact upload: SUCCESS.
+- Artifact ID: 16304838849; filename: `stage-9-76-run-48343400929.zip`.
+- Preflight identified Android Emulator 37.3.10.0, native arm64 executable,
+  API-30 Google APIs ARM64 image, and Hypervisor.Framework.
+- Actual QEMU launch attempted `-enable-hvf` and exited with:
+  `HVF error: HV_UNSUPPORTED`;
+  `qemu-system-aarch64-headless: failed to initialize HVF: Invalid argument`.
+- The emulator process exited before ADB device readiness. The JSON report
+  states `result=BLOCKED`, `boot_completed=false`,
+  `samples_expected=13`, `samples_passed=0`; no zygote/system_server PID
+  was observed.
+- No APK install, app launch, UID test, Provider call, Binder acquisition,
+  AIDL operation or T287 occurred.
+
+### Root-cause correction
+
+The Stage 9.75 `emulator -accel-check` success did not prove that the hosted
+macOS virtual machine could create a nested Hypervisor.Framework guest.
+GitHub's larger-runner reference now explicitly documents that nested
+virtualization is not supported on macOS larger runners. GitHub's ARM64
+runner-images issue #14062 reports that the GitHub-hosted ARM64 fleet does not
+expose nested KVM. The actual Stage 9.76 QEMU error independently confirms the
+limitation for this runner.
+
+Consequently, Stage 9.76 is **BLOCKED**, not passed. The previous macOS runner
+selection is withdrawn. Stage 9.77 now specifies qualification of a
+user-controlled bare-metal ARM64/KVM host or an independently proven
+ARM64 nested-virtualization host. No paid resource or self-hosted runner is
+being provisioned automatically.
+
+### Corrective containment
+
+- The macOS-hosted Emulator boot step is disabled until Stage 9.77 qualifies a
+  real ARM64/KVM host.
+- No Stage 9.74 smoke install, UID proof, Host/Caller install, Provider test,
+  Binder, AIDL or T287 may start before Stage 9.77 qualification and a fresh
+  Stage 9.76 stability PASS.
+- Stage 9.75 documentation is amended to mark its macOS ARM64 selection as
+  provisional and superseded by this real-launch evidence.
+
+### Updated tracking
+
+- [x] Contract tests passed on corrected Run #4.
+- [x] Official API-30 ARM64 image installation passed.
+- [x] Actual launch failure captured in the bounded artifact.
+- [x] Exact HVF failure and zero-sample outcome recorded.
+- [x] No APK install or protected Provider/Binder/AIDL/T287 operation occurred.
+- [x] Stage 9.77 prerequisite specification created first.
+- [x] Disable further Emulator boot attempts on hosted macOS.
+- [ ] Obtain and approve an eligible ARM64/KVM host.
+- [ ] Rerun actual launch qualification, then Stage 9.76 stability gate.
+- [ ] Reconsider Stage 9.74 only after all previous gates pass.
