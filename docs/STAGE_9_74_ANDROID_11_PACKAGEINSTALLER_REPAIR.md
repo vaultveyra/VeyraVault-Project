@@ -109,3 +109,12 @@ Revert only Stage 9.74 harness/test/workflow commits on the feature branch. Pres
 - Stage 9.74 contract tests now cover ordering, both independent readiness signals, fail-closed behavior, and diagnostic collection.
 - Implementation commits: helper `6514fff`; install wiring `429df89`; contract tests `636c44a`.
 - CI validation pending; do not mark the gate verified until the new workflow artifact confirms it.
+
+
+## Follow-up — live-service gate contract test correction (2026-12-09)
+
+- Run `48294472354` stopped before fixture workspace preparation because two new Stage 9.74 contract tests failed.
+- First failure: the static contract expected the literal contiguous phrase `service check package`, while the helper correctly constructs the command as a tokenized argument list. The contract must assert the argument list, not an incidental phrase.
+- Second failure exposed a genuine test weakness: checking whether the string contains `found` also accepted `not found`. Tighten the service probe to require the exact positive status suffix `: found` and reject all negative/unrecognized responses.
+- No emulator or APK install was attempted in this run; all earlier test suites passed, and the new Stage 9.74 suite failed closed before fixture preparation. No artifact was produced.
+- Next change is limited to the service-status parser and its contract assertions; do not alter install gates or weaken checks.
