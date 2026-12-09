@@ -45,8 +45,8 @@ def read_property(path, wanted):
 def write_apksigner_password_file(path, password):
     """Provide one private password-file line for each apksigner password read."""
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(descriptor, "w", encoding="utf-8", newline="\\n") as stream:
-        stream.write(password + "\\n" + password + "\\n")
+    with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
+        stream.write(password + "\n" + password + "\n")
     os.chmod(path, 0o600)
 
 
