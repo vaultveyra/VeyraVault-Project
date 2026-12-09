@@ -118,3 +118,41 @@ Revert only Stage 9.74 harness/test/workflow commits on the feature branch. Pres
 - Second failure exposed a genuine test weakness: checking whether the string contains `found` also accepted `not found`. Tighten the service probe to require the exact positive status suffix `: found` and reject all negative/unrecognized responses.
 - No emulator or APK install was attempted in this run; all earlier test suites passed, and the new Stage 9.74 suite failed closed before fixture preparation. No artifact was produced.
 - Next change is limited to the service-status parser and its contract assertions; do not alter install gates or weaken checks.
+
+
+## Follow-up — Run #78 cancelled during unstable ARM64 TCG emulator startup (2026-12-09)
+
+- Provider fixture workflow Run #78: `48294877795`; Job `148271592308`; head `5c47ae9bab84c43e5de19255b42106e71be2bceb`; conclusion **CANCELLED** (not PASS and not an ordinary test failure).
+- The contract suites for Gradle insertion, emulator runner, signer verification, Stage 9.73 and Stage 9.74 all completed successfully. Disposable pinned Engine workspace preparation, Host/Caller/Release assembly and Release isolation also passed.
+- Release isolation artifact: `result=PASS`, with fixture application, fixture Activity, Caller package and `testOnly` absent.
+- The API 30 Google APIs ARM64 emulator started in forced TCG/software mode (`-accel off -feature -HVF`). The log reports boot completion after approximately 4,806,203 ms (~80 minutes). The runner then entered its 180-second PackageManager/ActivityManager shell readiness loop.
+- The emulator log records repeated `zygote` SIGKILL exits (with Android init restarting dependent services), Binder transaction failures, a Broken pipe while the emulator attempted a `settings` service command, and subsequent `Can't find service: settings` output. The cause of the `zygote` SIGKILL is **not established** by the available log; no OOM or LMK cause is proven. Do not label this an Android PackageInstaller defect.
+- Job log records the cancellation while the PackageManager/ActivityManager readiness loop was running. The job-level `timeout-minutes: 90` and workflow `cancel-in-progress: true` are relevant configuration; the exact cancellation trigger is not proven by the available log.
+- Artifact ID `16290680323`; ZIP SHA-256 `99e661b4218ebabb36bc2e7c29131e53233aca0b35fd499547c61fae9be5be6b`. It contains Host APK, Caller APK, Release isolation report and emulator runtime log only. `install-preflight.txt`, `smoke-install.txt` and UID evidence were not created, confirming the preflight/install stage was never reached.
+- No smoke APK installation, smoke UID, smoke uninstall, Host/Caller install, distinct Linux UID proof, Host startup or Caller metadata preflight occurred. No Provider call, Binder acquisition/AIDL operation or T287 occurred.
+- Related generic VeyraVault Build and audit workflow Run `48294877891` completed **SUCCESS** on the same head. This validates that workflow only; it is not evidence of the separate security-fixture runtime gate.
+- PR #4 was rechecked after the run: **Open + Draft + Unmerged**, base `main`, head remains this feature branch at the above SHA.
+- Scope remained test-harness-only. Production sources, `main` and upstream Engine were not changed.
+
+### Engineering interpretation and next gate
+
+- The latest failure is no longer the smoke APK signing issue. The current blocker is an extremely slow and unstable **unaccelerated ARM64 TCG emulator** on the `macos-15` hosted runner. `sys.boot_completed=1` alone did not establish a stable framework; the later Binder/service failures prove that boot completion is insufficient.
+- Do not retry the same 90-minute TCG boot unchanged. First qualify a runner with working hardware virtualization / Android Emulator acceleration using a short, non-installing capability probe. The probe must record host architecture, OS, `emulator -accel-check` result and the relevant host capability (`/dev/kvm` on Linux or Hypervisor.framework capability on macOS) and exit quickly if acceleration is unavailable.
+- Do not switch to a Linux ARM64 runner blindly: Android Linux ARM64 emulator distribution and KVM availability must be independently proven. Do not use unofficial emulator binaries for this security fixture.
+- Only a runner that passes the capability probe may proceed to the API-30 ARM64 emulator stability check. Add repeated stable PackageManager + ActivityManager checks after boot; any service loss or `zygote` restart must stop the run and preserve bounded diagnostics.
+- The existing smoke-install / UID / uninstall sequence remains unchanged and fail-closed. It may run only after the stable-emulator gate passes. Host/Caller installation remains downstream of smoke PASS.
+- No weakening of signer verification, unique numeric UID proof, Release isolation, cleanup, API level or ABI requirements. No Provider/Binder/T287.
+
+### Updated tracking after Run #78
+
+- [x] Re-read Run #78 status, job step results and complete job log.
+- [x] Download and inspect Artifact `16290680323`; compute ZIP digest and inventory files.
+- [x] Reconfirm PR #4 state and base/head refs.
+- [x] Record that all Stage 9.74 contract suites and Release isolation passed.
+- [x] Record the emulator cancellation and evidence gap without inferring an unproven SIGKILL cause.
+- [ ] Add Stage 9.75 runner-acceleration qualification specification before implementation.
+- [ ] Add a short capability-only workflow for standard runner candidates; no APK install or Provider operation.
+- [ ] Select only a runner with proven hardware acceleration and stable emulator boot.
+- [ ] Rerun API30 ARM64 stability gate and demonstrate continuously available core services.
+- [ ] Prove smoke install + UID + uninstall.
+- [ ] Prove Host/Caller distinct numeric UIDs, Host startup, Caller metadata preflight and Release isolation.
