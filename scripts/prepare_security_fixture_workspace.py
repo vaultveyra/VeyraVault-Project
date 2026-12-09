@@ -18,9 +18,10 @@ HOST_STORE_PASSWORD = secrets.token_urlsafe(32)
 CALLER_STORE_PASSWORD = secrets.token_urlsafe(32)
 
 
-def run(arguments, cwd=None, check=True):
+def run(arguments, cwd=None, check=True, timeout=None):
     return subprocess.run(arguments, cwd=cwd or ROOT, check=check,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                          timeout=timeout)
 
 
 def assert_tracked_product_inputs_clean():
@@ -69,21 +70,30 @@ def write_fixture_signing_properties(workspace):
 def create_test_keystore(path, alias, password, distinguished_name, workspace):
     if path.exists():
         raise RuntimeError("Refusing to overwrite an existing fixture keystore: " + str(path))
-    command = [
-        shutil.which("keytool") or "keytool",
-        "-genkeypair",
-        "-noprompt",
-        "-storetype", "JKS",
-        "-keystore", str(path),
-        "-storepass", password,
-        "-keypass", password,
-        "-alias", alias,
-        "-keyalg", "RSA",
-        "-keysize", "2048",
-        "-validity", "3650",
-        "-dname", distinguished_name,
-    ]
-    run(command, cwd=workspace)
+    # keytool supports file-backed password options; the secret itself must
+    # never appear in argv. The temporary directory and file are private and
+    # are removed by TemporaryDirectory on success, error or timeout.
+    with tempfile.TemporaryDirectory(prefix="veyra-keytool-", dir=workspace) as temp_dir:
+        password_file = Path(temp_dir) / "keytool-password.txt"
+        descriptor = os.open(password_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(password)
+        os.chmod(password_file, 0o600)
+        command = [
+            shutil.which("keytool") or "keytool",
+            "-genkeypair",
+            "-noprompt",
+            "-storetype", "JKS",
+            "-keystore", str(path),
+            "-storepass:file", str(password_file),
+            "-keypass:file", str(password_file),
+            "-alias", alias,
+            "-keyalg", "RSA",
+            "-keysize", "2048",
+            "-validity", "3650",
+            "-dname", distinguished_name,
+        ]
+        run(command, cwd=workspace, timeout=60)
 
 
 def patch_temporary_neon_probe_script(temp_root):
