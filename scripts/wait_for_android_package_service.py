@@ -22,7 +22,7 @@ def probe(adb, serial):
     base = [str(adb), "-s", serial, "shell"]
     service_code, service_output = run_command(base + ["service", "check", "package"])
     cmd_code, cmd_output = run_command(base + ["cmd", "package", "list", "packages"])
-    service_ok = service_code == 0 and "found" in service_output.lower()
+    service_ok = service_code == 0 and service_output.strip().lower().endswith(": found")
     cmd_ok = cmd_code == 0 and "package:" in cmd_output
     return service_ok and cmd_ok, service_output.strip(), cmd_output.strip()
 
