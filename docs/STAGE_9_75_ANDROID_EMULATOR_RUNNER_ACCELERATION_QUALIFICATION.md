@@ -133,3 +133,37 @@ review. Do not select or enable a paid or self-hosted runner automatically.
 - [ ] Add diagnostic-only runner matrix workflow; no Emulator boot/install.
 - [ ] Run matrix and select only an evidence-qualified ARM64 runner.
 - [ ] Update Stage 9.74 only after an eligible runner is proven.
+
+
+## Interim CI evidence — runner matrix Run #2 (2026-12-09)
+
+- Workflow: Provider ARM64 emulator runner acceleration qualification, Run #2 (48340510786), head a8dc63e2627e135865556cf00b6d72b4c99e64db.
+- The Stage 9.75 contract test job completed SUCCESS. All 12 standard-library contract tests passed, including ARM64-only eligibility, fail-closed acceleration parsing, bounded command timeout/output redaction, pinned artifact action reference, and proof that the legacy fixture runner no longer permits TCG.
+- Three candidate probes completed with artifacts. The Mac ARM64 candidate remained queued at the time of this interim update. This is not yet a complete matrix result.
+
+### Ubuntu ARM64 (ubuntu-24.04-arm)
+
+- Artifact ID 16303081944; digest sha256:4162dc5d7c3ec71c9cca59fa00b499eb98f1f0d197de0af5cf3a5fa555cb08f0.
+- Host architecture aarch64, 4 CPUs, ~16 GiB RAM. /dev/kvm was absent.
+- The official Google SDK repository did not provide the emulator package for this runner (Failed to find package 'emulator'); therefore no Emulator executable, API-30 ARM64 image, or usable KVM acceleration was available.
+- Result: BLOCKED. Do not try to substitute an unofficial binary or assume Linux ARM64 support is available through the standard SDK package.
+
+### Ubuntu x86_64 (ubuntu-24.04)
+
+- Artifact ID 16303981271; digest sha256:7ede312a19e8acbde76ea721be183aa63fbf4eed4447f469a5261bae3e3a1564.
+- Host architecture x86_64, 4 CPUs, ~15.6 GiB RAM; /dev/kvm present/readable/writable; emulator -accel-check confirmed KVM (version 12) is installed and usable.
+- Official SDK package installation and API-30 ARM64 image download succeeded. The installed Emulator executable was x86_64, and its -version invocation failed because the runner lacked libpulse.so.0.
+- Result: ACCELERATED_BUT_ABI_MISMATCH. KVM alone does not make this runner suitable: the pinned fixture Host is ARM64-only and cannot be tested as an x86_64 host process. The missing libpulse.so.0 is an additional Emulator runtime dependency blocker; no attempt was made to modify the runner to hide it.
+
+### macOS Intel (macos-15-intel)
+
+- Artifact ID 16303207140; digest sha256:f16ecd72046332cf79ae3dab984f79bded377b16f543142a48b9edfa831417ae.
+- Host architecture and installed Emulator binary were both x86_64. kern.hv_support=1 and emulator -accel-check confirmed Hypervisor.Framework is installed.
+- Official Emulator version check and API-30 ARM64 image installation succeeded, but the host and Emulator binary remain the wrong architecture for the pinned ARM64 Host fixture.
+- Result: ACCELERATED_BUT_ABI_MISMATCH. It cannot be selected for the primary ARM64 security fixture.
+
+### Safety boundary
+
+- All three reports explicitly show emulator_boot_attempted=false, apk_install_attempted=false, provider_call_attempted=false, binder_acquisition_attempted=false and t287_attempted=false.
+- No AVD was created, no emulator was booted, no APK was installed, and no user or Clone data was accessed.
+- Mac ARM64 remains pending. Runner selection stays BLOCKED until that candidate's exact report is inspected and all hard eligibility rules pass.
