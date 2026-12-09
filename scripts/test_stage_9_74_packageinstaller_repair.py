@@ -59,7 +59,7 @@ class Stage974PackageInstallerRepairTests(unittest.TestCase):
         self.assertLess(uid_check, host_start)
         self.assertLess(uid_check, caller_start)
         self.assertIn("No ContentProvider.call or _Black_|_init_process_ request was sent", PREFLIGHT)
-        self.assertNotRegex(PREFLIGHT, r"\\.call\\(")
+        self.assertNotRegex(PREFLIGHT, r"\.call\(")
 
     def test_artifact_upload_includes_smoke_and_uid_evidence(self):
         self.assertIn("if: always()", WORKFLOW)
