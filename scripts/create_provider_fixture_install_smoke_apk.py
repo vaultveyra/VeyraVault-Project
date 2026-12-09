@@ -15,7 +15,7 @@ def run(args, timeout=30, redactions=()):
     except subprocess.CalledProcessError as error:
         # Keep diagnostics useful without echoing argv (which may contain secret-file paths)
         # or any explicitly supplied sensitive values.
-        diagnostic = "\\n".join(
+        diagnostic = "\n".join(
             part for part in (error.stdout or "", error.stderr or "") if part
         )
         for secret in redactions:
@@ -24,7 +24,7 @@ def run(args, timeout=30, redactions=()):
         diagnostic = diagnostic[-4000:] if diagnostic else "No stdout/stderr was produced"
         raise RuntimeError(
             "Android build tool failed with exit code "
-            + str(error.returncode) + ":\\n" + diagnostic
+            + str(error.returncode) + ":\n" + diagnostic
         ) from error
 
 
