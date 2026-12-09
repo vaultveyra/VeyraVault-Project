@@ -8,9 +8,24 @@ import subprocess
 import tempfile
 
 
-def run(args, timeout=30):
-    return subprocess.run(args, check=True, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, text=True, timeout=timeout)
+def run(args, timeout=30, redactions=()):
+    try:
+        return subprocess.run(args, check=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, timeout=timeout)
+    except subprocess.CalledProcessError as error:
+        # Keep diagnostics useful without echoing argv (which may contain secret-file paths)
+        # or any explicitly supplied sensitive values.
+        diagnostic = "\\n".join(
+            part for part in (error.stdout or "", error.stderr or "") if part
+        )
+        for secret in redactions:
+            if secret:
+                diagnostic = diagnostic.replace(secret, "[REDACTED]")
+        diagnostic = diagnostic[-4000:] if diagnostic else "No stdout/stderr was produced"
+        raise RuntimeError(
+            "Android build tool failed with exit code "
+            + str(error.returncode) + ":\\n" + diagnostic
+        ) from error
 
 
 def read_property(path, wanted):
@@ -64,7 +79,7 @@ def create_smoke_apk(workspace, android_sdk, output):
              "-F", str(unsigned)], timeout=30)
         run([str(apksigner), "sign", "--ks", str(keystore), "--ks-key-alias", "caller-fixture",
              "--ks-pass", "file:" + str(password_file), "--key-pass", "file:" + str(password_file),
-             "--out", str(output), str(unsigned)], timeout=30)
+             "--out", str(output), str(unsigned)], timeout=30, redactions=(password,))
         run([str(apksigner), "verify", "--verbose", str(output)], timeout=30)
     return output
 
