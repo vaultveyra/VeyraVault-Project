@@ -24,6 +24,7 @@ OUT_DIR="$ROOT/output_artifacts/provider-caller-security-fixture"
 REPORT="$OUT_DIR/install-preflight.txt"
 HOST_INSTALLED=0
 CALLER_INSTALLED=0
+SMOKE_ATTEMPTED=0
 RESULT="BLOCKED"
 CLEANUP="NOT_ATTEMPTED"
 
@@ -40,6 +41,12 @@ cleanup() {
   trap - EXIT
   set +e
 
+  if [ "$SMOKE_ATTEMPTED" -eq 1 ]; then
+    "$ADB" -s "$SERIAL" uninstall com.veyravault.securityfixture.installsmoke >/dev/null 2>&1
+    SMOKE_REMOVE=$?
+  else
+    SMOKE_REMOVE=0
+  fi
   if [ "$CALLER_INSTALLED" -eq 1 ]; then
     "$ADB" -s "$SERIAL" uninstall "$CALLER_PACKAGE_EXPECTED" >/dev/null 2>&1
     CALLER_REMOVE=$?
@@ -53,7 +60,7 @@ cleanup() {
     HOST_REMOVE=0
   fi
 
-  if [ "$CALLER_REMOVE" -eq 0 ] && [ "$HOST_REMOVE" -eq 0 ]; then
+  if [ "$CALLER_REMOVE" -eq 0 ] && [ "$HOST_REMOVE" -eq 0 ] && [ "$SMOKE_REMOVE" -eq 0 ]; then
     CLEANUP="PASS"
   else
     CLEANUP="FAIL"
