@@ -160,7 +160,7 @@ SMOKE_REPORT="$OUT_DIR/smoke-install.txt"
 python3 "$ROOT/scripts/create_provider_fixture_install_smoke_apk.py" \
   --workspace "$ROOT/build_workspace" \
   --android-sdk "$SDK_ROOT" \
-  --output "$SMOKE_APK" > "$SMOKE_REPORT" \
+  --output "$SMOKE_APK" > "$SMOKE_REPORT" 2>&1 \
   || fail "Could not build and verify synthetic install smoke APK"
 SMOKE_ATTEMPTED=1
 echo "smoke_install_mode=non-streaming" >> "$SMOKE_REPORT"
