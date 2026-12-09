@@ -1,0 +1,106 @@
+name: Provider ARM64 emulator runner acceleration qualification
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/veyra-vault-product-foundation
+    paths:
+      - 'scripts/probe_android_emulator_runner_acceleration.py'
+      - 'scripts/test_stage_9_75_runner_acceleration_probe.py'
+      - '.github/workflows/provider-runner-acceleration-qualification.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-runner-acceleration-qualification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  contract-tests:
+    name: Validate diagnostic-only runner probe contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Run Stage 9.75 contract tests
+        run: python3 scripts/test_stage_9_75_runner_acceleration_probe.py
+
+  runner-probe:
+    name: Probe ${{ matrix.id }}
+    needs: contract-tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: ubuntu-x64
+            runner: ubuntu-24.04
+          - id: ubuntu-arm64
+            runner: ubuntu-24.04-arm
+          - id: macos-arm64
+            runner: macos-15
+          - id: macos-intel
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - name: Checkout feature branch
+        id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+
+      - name: Set up Java for official Android SDK tools
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up official Android SDK command-line tools
+        id: android-sdk
+        continue-on-error: true
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ''
+
+      - name: Grant disposable runner access to existing Linux KVM device
+        if: runner.os == 'Linux'
+        run: |
+          if [[ -e /dev/kvm ]]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+            sudo chmod 0666 /dev/kvm
+          else
+            echo "kvm_device=ABSENT"
+          fi
+
+      - name: Install official Emulator and API-30 ARM64 image, then probe acceleration
+        if: always() && steps.checkout.outcome == 'success'
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.android/sdk}}"
+          python3 scripts/probe_android_emulator_runner_acceleration.py \
+            --sdk-root "$SDK_ROOT" \
+            --report "output_artifacts/runner-acceleration/${{ matrix.id }}.json" \
+            --install-sdk-packages
+
+      - name: Upload bounded runner capability evidence
+        if: always() && steps.checkout.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: provider-runner-acceleration-${{ matrix.id }}
+          path: output_artifacts/runner-acceleration/${{ matrix.id }}.json
+          if-no-files-found: warn
+          retention-days: 7
