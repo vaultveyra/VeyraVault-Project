@@ -45,7 +45,16 @@ def bounded_text(value: Any, limit: int = MAX_OUTPUT_CHARS) -> str:
     return text
 
 
-def run_bounded(arguments: list[str], timeout: int) -> dict[str, Any]:
+def redact_output(value: Any, redactions: tuple[str, ...] = ()) -> str:
+    text = bounded_text(value)
+    for value_to_redact in redactions:
+        if value_to_redact:
+            text = text.replace(value_to_redact, "[REDACTED_PATH]")
+    return text
+
+
+def run_bounded(arguments: list[str], timeout: int,
+                redactions: tuple[str, ...] = ()) -> dict[str, Any]:
     """Run one fixed argument vector without a shell and cap returned output."""
     try:
         result = subprocess.run(
@@ -60,8 +69,8 @@ def run_bounded(arguments: list[str], timeout: int) -> dict[str, Any]:
         )
         return {
             "exit_code": result.returncode,
-            "stdout": bounded_text(result.stdout),
-            "stderr": bounded_text(result.stderr),
+            "stdout": redact_output(result.stdout, redactions),
+            "stderr": redact_output(result.stderr, redactions),
             "timed_out": False,
         }
     except subprocess.TimeoutExpired as error:
@@ -75,7 +84,7 @@ def run_bounded(arguments: list[str], timeout: int) -> dict[str, Any]:
         return {
             "exit_code": 126,
             "stdout": "",
-            "stderr": "executable unavailable: " + type(error).__name__ + ": " + str(error),
+            "stderr": "executable unavailable: " + type(error).__name__,
             "timed_out": False,
         }
 
@@ -218,10 +227,11 @@ def main() -> int:
     }
 
     if emulator.is_file():
-        report["emulator"]["version"] = run_bounded([str(emulator), "-version"], VERSION_TIMEOUT_SECONDS)
-        report["emulator"]["accel_check"] = run_bounded([str(emulator), "-accel-check"], ACCEL_TIMEOUT_SECONDS)
+        redactions = (str(Path.home()), str(sdk_root))
+        report["emulator"]["version"] = run_bounded([str(emulator), "-version"], VERSION_TIMEOUT_SECONDS, redactions)
+        report["emulator"]["accel_check"] = run_bounded([str(emulator), "-accel-check"], ACCEL_TIMEOUT_SECONDS, redactions)
         report["emulator"]["file_type"] = (
-            run_bounded(["file", str(emulator)], FILE_TIMEOUT_SECONDS)
+            run_bounded(["file", str(emulator)], FILE_TIMEOUT_SECONDS, redactions)
             if shutil.which("file")
             else {"exit_code": None, "stdout": "", "stderr": "file utility not available", "timed_out": False}
         )
