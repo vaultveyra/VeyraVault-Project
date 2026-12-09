@@ -99,3 +99,13 @@ Revert only Stage 9.74 harness/test/workflow commits on the feature branch. Pres
 - [ ] Add contract tests for health-gate ordering and fail-closed behavior.
 - [ ] Rerun CI; prove smoke install + UID + uninstall before Host/Caller install.
 - [ ] Prove Host/Caller distinct numeric UIDs, Host startup, Caller metadata preflight, and Release isolation.
+
+
+## Package Manager live-service gate implementation
+
+- Added `scripts/wait_for_android_package_service.py`: bounded 60-second readiness check requires both `service check package` to report the Binder service as found and `cmd package list packages` to return package records.
+- On failure, helper records bounded service-check, package-command, dumpsys service-list and filtered system_server/PackageManager/PackageInstaller logcat diagnostics. Individual adb probes have bounded timeouts.
+- The smoke-install preflight now invokes this health gate immediately after smoke APK signature verification and immediately before setting the install-attempt flag and calling `adb install`. If the service is unavailable, the run blocks before any install attempt.
+- Stage 9.74 contract tests now cover ordering, both independent readiness signals, fail-closed behavior, and diagnostic collection.
+- Implementation commits: helper `6514fff`; install wiring `429df89`; contract tests `636c44a`.
+- CI validation pending; do not mark the gate verified until the new workflow artifact confirms it.
