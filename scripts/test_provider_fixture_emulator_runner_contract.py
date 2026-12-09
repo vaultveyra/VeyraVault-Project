@@ -21,9 +21,15 @@ class ProviderFixtureEmulatorRunnerContractTest(unittest.TestCase):
         self.assertIn('DEVICE_ABI" == "arm64-v8a"', self.runner)
         self.assertIn('ABI_LIST" == *"arm64-v8a"*', self.runner)
 
-    def test_preserves_tcg_software_emulator_flags(self):
-        self.assertIn("ANDROID_I_WANT_MY_TCG=yes", self.runner)
-        self.assertIn("-accel off -feature -HVF", self.runner)
+    def test_requires_hardware_acceleration_and_forbids_tcg(self):
+        self.assertNotIn("ANDROID_I_WANT_MY_TCG=yes", self.runner)
+        self.assertNotIn("-accel off", self.runner)
+        self.assertNotIn("-feature -HVF", self.runner)
+        self.assertIn('"$EMULATOR" -accel-check', self.runner)
+        self.assertIn("-accel on", self.runner)
+        self.assertIn("KVM", self.runner)
+        self.assertIn("Hypervisor\\.Framework", self.runner)
+        self.assertIn("software TCG fallback is forbidden", self.runner)
         self.assertIn("-gpu software", self.runner)
         self.assertIn("-no-snapshot", self.runner)
         self.assertIn("-no-boot-anim", self.runner)
