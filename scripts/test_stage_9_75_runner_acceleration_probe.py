@@ -140,9 +140,17 @@ class RunnerAccelerationProbeTests(unittest.TestCase):
         for runner in ("ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "macos-15-intel"):
             self.assertIn(runner, workflow)
         self.assertIn("if: always()", workflow)
-        self.assertIn("upload-artifact@v4", workflow)
+        self.assertIn("uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02", workflow)
         self.assertNotIn("adb install", workflow)
         self.assertNotIn("Provider.call", workflow)
+
+    def test_existing_runner_refuses_unaccelerated_tcg(self):
+        runner = (ROOT / "scripts" / "run_provider_fixture_arm64_emulator.sh").read_text(encoding="utf-8")
+        self.assertIn('"$EMULATOR" -accel-check', runner)
+        self.assertIn("-accel on", runner)
+        self.assertNotIn("-accel off", runner)
+        self.assertNotIn("ANDROID_I_WANT_MY_TCG=yes", runner)
+        self.assertIn("hardware_acceleration=PASS", runner)
 
     def test_legacy_tcg_boot_remains_disabled_until_a_runner_is_qualified(self):
         workflow = (ROOT / ".github" / "workflows" / "provider-caller-security-fixture.yml").read_text(encoding="utf-8")
