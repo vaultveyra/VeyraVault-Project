@@ -43,7 +43,7 @@ class Stage974PackageInstallerRepairTests(unittest.TestCase):
             path = Path(temp) / "passwords.txt"
             secret = "synthetic-fixture-secret"
             SMOKE_MODULE.write_apksigner_password_file(path, secret)
-            self.assertEqual(path.read_bytes(), (secret + "\\n" + secret + "\\n").encode())
+            self.assertEqual(path.read_bytes(), (secret + "\n" + secret + "\n").encode())
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             self.assertEqual(len(path.read_text(encoding="utf-8").splitlines()), 2)
 
