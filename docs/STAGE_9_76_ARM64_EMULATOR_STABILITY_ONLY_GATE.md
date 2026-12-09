@@ -139,3 +139,28 @@ application data. The emulator is an empty disposable fixture.
 - [ ] Run stability-only CI and inspect full artifact.
 - [ ] If PASS, update Stage 9.74 gate and request/resume the separately scoped
       synthetic smoke-install + UID + uninstall preflight.
+
+
+## First CI attempt — contract assertion mismatch, emulator not booted (2026-12-09)
+
+- Stage 9.76 Workflow Run #1: 48342961018; Job 148442215649; head 85aee488a9d6faa656f3125a7101c8c04839ccd3.
+- Nine of ten contract tests passed. The one failure was a static assertion looking for a source spelling of the -accel-check argument that did not match the actual argv form. The runner implementation itself was not executed by that failing assertion.
+- Because the first workflow revision used an always() condition on the boot step, the boot script was invoked despite the contract test failure and SDK-package step being skipped. It immediately failed closed with "API-30 Google APIs ARM64 system image is missing".
+- Artifact 16303564518 reports result=BLOCKED, api30_arm64_image_available=false, boot_completed=false and samples_passed=0. Runtime log is empty. Diagnostics show ADB device emulator-5554 was not present. No AVD was created; no emulator boot occurred; no APK, Provider, Binder, AIDL or T287 activity occurred.
+- Corrective changes:
+  - The boot step now requires success() AND successful contract-tests AND successful sdk-packages steps. Artifact upload remains always().
+  - The static assertion now checks the actual command argv: str(emulator), "-accel-check".
+  - The runner explicitly responds "no" to the AVD creation prompt and "yes" when deleting only its disposable AVD.
+- A rerun was triggered by these changes. Run #2 (48343129461, head c992f567ab1435dd7a81fcd5428d4e5700019a08) was queued; Run #3 (48343258114, head 972b7d2592953c45f83920a0531e2e26f7d3da46) was cancelled by the subsequent test correction; Run #4 (48343400929, head 195b0755334debb94b735d8461ae5236f357518b) is pending at this checkpoint.
+- Do not interpret Run #1 as an Emulator/Hypervisor failure or stability result. The next valid stability result must come from the corrected workflow where contract-tests and sdk-packages both pass before boot can start.
+
+### Updated tracking after first attempt
+
+- [x] Record first-run contract assertion mismatch and fail-closed missing-image outcome.
+- [x] Prevent boot when contract tests or official SDK package install fail.
+- [x] Correct the -accel-check contract assertion.
+- [x] Make disposable AVD create/delete prompts explicit.
+- [ ] Obtain a corrected 10-test contract PASS.
+- [ ] Install official ARM64 image and boot accelerated emulator.
+- [ ] Pass all 13 stability samples spanning 120 seconds.
+- [ ] Only after Stage 9.76 PASS, resume Stage 9.74 smoke install + UID + uninstall.
