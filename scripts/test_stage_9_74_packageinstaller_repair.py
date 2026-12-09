@@ -2,7 +2,10 @@
 """Stage 9.74 contracts for API-30 PackageInstaller smoke gating."""
 from pathlib import Path
 import re
+import subprocess
 import unittest
+from unittest.mock import patch
+import importlib.util
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER = (ROOT / "scripts/run_provider_fixture_arm64_emulator.sh").read_text()
@@ -10,6 +13,11 @@ PREFLIGHT = (ROOT / "scripts/run_dual_apk_provider_fixture_preflight.sh").read_t
 WORKFLOW = (ROOT / ".github/workflows/provider-caller-security-fixture.yml").read_text()
 SMOKE_BUILDER = (ROOT / "scripts/create_provider_fixture_install_smoke_apk.py").read_text()
 SPEC = (ROOT / "docs/STAGE_9_74_ANDROID_11_PACKAGEINSTALLER_REPAIR.md").read_text()
+SMOKE_SPEC = importlib.util.spec_from_file_location(
+    "smoke_builder", ROOT / "scripts/create_provider_fixture_install_smoke_apk.py"
+)
+SMOKE_MODULE = importlib.util.module_from_spec(SMOKE_SPEC)
+SMOKE_SPEC.loader.exec_module(SMOKE_MODULE)
 
 
 class Stage974PackageInstallerRepairTests(unittest.TestCase):
@@ -26,6 +34,28 @@ class Stage974PackageInstallerRepairTests(unittest.TestCase):
         self.assertNotIn('"--ks-pass", "pass:', SMOKE_BUILDER)
         self.assertIn("0o600", SMOKE_BUILDER)
         self.assertIn("smoke_contains_code=false", SMOKE_BUILDER)
+
+    def test_signer_failure_surfaces_bounded_stdout_stderr_and_redacts_secret(self):
+        failure = subprocess.CalledProcessError(
+            2, ["apksigner", "--ks-pass", "file:/private/path"],
+            output="stdout diagnostic", stderr="bad keystore password: fixture-secret"
+        )
+        with patch.object(SMOKE_MODULE.subprocess, "run", side_effect=failure):
+            with self.assertRaises(RuntimeError) as caught:
+                SMOKE_MODULE.run(["apksigner"], redactions=("fixture-secret",))
+        message = str(caught.exception)
+        self.assertIn("stdout diagnostic", message)
+        self.assertIn("bad keystore password", message)
+        self.assertIn("[REDACTED]", message)
+        self.assertNotIn("fixture-secret", message)
+        self.assertNotIn("/private/path", message)
+
+    def test_signer_failure_diagnostics_are_bounded(self):
+        failure = subprocess.CalledProcessError(2, ["apksigner"], stderr="x" * 6000)
+        with patch.object(SMOKE_MODULE.subprocess, "run", side_effect=failure):
+            with self.assertRaises(RuntimeError) as caught:
+                SMOKE_MODULE.run(["apksigner"])
+        self.assertLessEqual(len(str(caught.exception)), 4100)
 
     def test_smoke_install_is_first_and_blocks_host_caller_install_on_failure(self):
         build = PREFLIGHT.index("create_provider_fixture_install_smoke_apk.py")
@@ -74,6 +104,7 @@ class Stage974PackageInstallerRepairTests(unittest.TestCase):
 
     def test_spec_keeps_t287_blocked_until_all_evidence_passes(self):
         self.assertIn("no T287", SPEC)
+        self.assertIn("stdout/stderr", SPEC)
         self.assertIn("PackageInstaller", SPEC)
         self.assertIn("distinct numeric UIDs", SPEC)
 
