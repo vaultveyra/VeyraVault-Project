@@ -16,7 +16,7 @@ class ProviderFixtureEmulatorRunnerContractTest(unittest.TestCase):
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
 
     def test_uses_exact_arm64_api30_system_image(self):
-        self.assertIn("system-images;android-30;default;arm64-v8a", self.runner)
+        self.assertIn("system-images;android-30;google_apis;arm64-v8a", self.runner)
         self.assertIn('API_LEVEL" == "30"', self.runner)
         self.assertIn('DEVICE_ABI" == "arm64-v8a"', self.runner)
         self.assertIn('ABI_LIST" == *"arm64-v8a"*', self.runner)
