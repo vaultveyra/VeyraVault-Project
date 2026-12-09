@@ -167,3 +167,45 @@ review. Do not select or enable a paid or self-hosted runner automatically.
 - All three reports explicitly show emulator_boot_attempted=false, apk_install_attempted=false, provider_call_attempted=false, binder_acquisition_attempted=false and t287_attempted=false.
 - No AVD was created, no emulator was booted, no APK was installed, and no user or Clone data was accessed.
 - Mac ARM64 remains pending. Runner selection stays BLOCKED until that candidate's exact report is inspected and all hard eligibility rules pass.
+
+
+## Final runner matrix evidence — Run #2 completed (2026-12-09)
+
+- Workflow Run #2 (48340510786) completed **SUCCESS**. All five jobs succeeded: contract-tests plus all four candidate probes. The diagnostic workflow did not boot an emulator or install any APK.
+- Contract tests: 12/12 PASS.
+- Artifacts:
+  - Ubuntu ARM64: 16303081944.
+  - Ubuntu x86_64: 16303981271.
+  - macOS Intel: 16303207140.
+  - macOS ARM64: 16304092408; digest sha256:0c3fe99bd6c74e95aee07775fc1ec6f4ce7b68ccecc1aa1d1c0dab6147474909.
+
+### macOS ARM64 — ELIGIBLE
+
+- Runner host: Darwin arm64, 3 CPUs, 7 GiB memory.
+- Official Android Emulator package: installed successfully; Android Emulator version 37.3.10.0.
+- Emulator executable: Mach-O 64-bit arm64.
+- API-30 Google APIs ARM64 system image: installed successfully.
+- emulator -accel-check: exit 0; output "Hypervisor.Framework OS X Version 15.8".
+- Candidate eligibility: ELIGIBLE_ARM64_ACCELERATED; no eligibility reasons.
+- The auxiliary sysctl kern.hv_support probe returned exit 1 / unavailable on this runner, but the Android Emulator's own -accel-check succeeded and is the authoritative acceleration signal for this gate. Do not rely on the unavailable sysctl result as a substitute.
+- Strict limitation: this was a capability probe only. No AVD was created, emulator boot was not attempted, PackageManager/ActivityManager runtime stability was not tested, no APK was installed, and no UID/Provider/Binder/T287 activity occurred.
+
+### Final selection
+
+- The only standard GitHub-hosted runner candidate that satisfies Stage 9.75 architecture, official SDK/image, emulator binary and acceleration criteria is macOS ARM64 (macos-15).
+- Ubuntu ARM64 remains blocked because the official Android SDK repository did not provide the Emulator package and /dev/kvm was absent.
+- Ubuntu x86_64 and macOS Intel both have usable hardware virtualization but have x86_64 host/emulator binaries and cannot validate the pinned ARM64 Host fixture. Ubuntu x86_64 additionally had a missing libpulse.so.0 dependency at Emulator version startup.
+- Selection for the next diagnostic phase: macos-15 ARM64 only.
+- Stage 9.75 is **COMPLETE for runner capability qualification**. Stage 9.74 is **NOT COMPLETE**; it remains blocked on a separate accelerated emulator boot/stability proof before the smoke installer can run.
+
+### Updated tracking after Run #2
+
+- [x] Run all 4 standard GitHub-hosted runner candidates.
+- [x] Verify official Android Emulator executable architecture and version.
+- [x] Verify API-30 Google APIs ARM64 image availability.
+- [x] Verify hardware acceleration with emulator -accel-check.
+- [x] Confirm macos-15 is the sole eligible standard ARM64 candidate.
+- [x] Confirm no emulator boot, APK install, Provider call, Binder acquisition or T287 occurred.
+- [ ] Run a separate macOS ARM64 emulator stability-only gate. It must not build/install Host, Caller or smoke APKs.
+- [ ] Require PackageManager, ActivityManager, zygote and system_server to remain stable across a bounded observation window.
+- [ ] Only after stability PASS, resume Stage 9.74 smoke install + numeric UID + uninstall.
