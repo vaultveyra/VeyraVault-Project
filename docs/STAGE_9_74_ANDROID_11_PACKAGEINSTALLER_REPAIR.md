@@ -182,3 +182,22 @@ Revert only Stage 9.74 harness/test/workflow commits on the feature branch. Pres
 - [ ] Prove smoke install + numeric UID + uninstall.
 - [ ] Prove Host/Caller distinct numeric UIDs, Host startup, Caller metadata preflight and Release isolation.
 - [ ] Only after all prior gates pass, seek explicit authorization for the separate Provider/Binder test stage; T287 remains blocked.
+
+
+## Stage 9.75 final decision — eligible standard ARM64 runner found (2026-12-09)
+
+- Stage 9.75 runner qualification Run #2 (48340510786) completed SUCCESS; all five jobs passed, including 12/12 contract tests and the four runner probes.
+- Only macos-15 (Apple Silicon ARM64) met the Stage 9.75 hard criteria. Its artifact 16304092408 proves: host arm64; official Android Emulator 37.3.10.0 Mach-O arm64; API-30 Google APIs arm64-v8a image installed; emulator -accel-check exit 0 with Hypervisor.Framework OS X Version 15.8; 3 CPUs and 7 GiB memory.
+- The other three runner candidates were excluded: Ubuntu ARM64 lacked an official Emulator package and /dev/kvm; Ubuntu x86_64 and macOS Intel had usable acceleration but host and Emulator binary architectures were x86_64, incompatible with the pinned ARM64 Host fixture.
+- Stage 9.75 is complete for capability qualification. It did not boot an emulator and did not install any APK.
+- Selected candidate for the next gate: macos-15 ARM64 only.
+- Stage 9.74 remains BLOCKED until a separate stability-only test proves the accelerated Emulator boots and keeps PackageManager, ActivityManager, zygote and system_server stable for a bounded observation window. That test must not install a smoke, Host or Caller APK.
+- After stability-only PASS, and only then, resume the existing unchanged smoke install + numeric UID + uninstall gate. Host/Caller install and UID proofs remain downstream. Provider/Binder/AIDL/T287 remain separately blocked.
+
+### Stage tracking update
+
+- [x] Stage 9.75 runner matrix completed; macos-15 ARM64 selected based on exact artifact.
+- [ ] Stage 9.76 stability-only emulator boot and core-service lifetime proof.
+- [ ] Stage 9.74 synthetic smoke APK install, numeric UID and uninstall.
+- [ ] Host/Caller install, distinct numeric UID proof, Host startup and Caller metadata preflight.
+- [ ] Final security review before a separate Provider/Binder test stage; no T287 in Stage 9.74.
