@@ -162,7 +162,7 @@ python3 - "$SMOKE_UID_LINE" <<'PY'
 import re
 import sys
 lines = [line.strip() for line in sys.argv[1].splitlines() if line.strip()]
-if len(lines) != 1 or re.fullmatch(r"package:com\\.veyravault\\.securityfixture\\.installsmoke uid:[0-9]+", lines[0]) is None:
+if len(lines) != 1 or re.fullmatch(r"package:com\.veyravault\.securityfixture\.installsmoke uid:[0-9]+", lines[0]) is None:
     raise SystemExit("[BLOCKED] Smoke package did not receive exactly one numeric UID")
 print("smoke_uid=" + lines[0].rsplit(":", 1)[1])
 PY
