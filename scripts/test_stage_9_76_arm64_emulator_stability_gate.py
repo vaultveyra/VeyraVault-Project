@@ -91,7 +91,7 @@ class StabilityGateContractTests(unittest.TestCase):
     def test_script_requires_arm64_and_hypervisor_acceleration(self):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn('normalize_arch(platform.machine())', source)
-        self.assertIn('["-accel-check"]', source)
+        self.assertIn('str(emulator), "-accel-check"', source)
         self.assertIn('"-accel", "on"', source)
         self.assertIn('Hypervisor\\.Framework', source)
         self.assertNotIn('"-accel", "off"', source)
@@ -134,6 +134,7 @@ class StabilityGateContractTests(unittest.TestCase):
         self.assertIn("if: always()", workflow)
         self.assertIn("upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02", workflow)
         self.assertIn("scripts/run_provider_fixture_arm64_stability_gate.py", workflow)
+        self.assertIn("if: success() && steps.contract-tests.outcome == 'success' && steps.sdk-packages.outcome == 'success'", workflow)
         self.assertNotIn("run_dual_apk_provider_fixture_preflight.sh", workflow)
         self.assertNotIn("adb install", workflow)
         self.assertNotIn("Provider.call", workflow)
