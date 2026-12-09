@@ -35,7 +35,8 @@ class Stage973FixturePreflightTests(unittest.TestCase):
         caller_start = PREFLIGHT.index('am start -W -n "$CALLER_ACTIVITY"')
         self.assertLess(uid_check, host_start)
         self.assertLess(uid_check, caller_start)
-        self.assertIn("distinct_uids=true", PREFLIGHT)
+        uid_verifier = (ROOT / "scripts/verify_provider_fixture_uids.py").read_text()
+        self.assertIn("distinct_uids=true", uid_verifier)
         self.assertIn("No ContentProvider.call", PREFLIGHT)
 
     def test_uid_parser_accepts_only_one_distinct_numeric_uid_per_package(self):
