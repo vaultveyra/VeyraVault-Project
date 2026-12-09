@@ -1,6 +1,6 @@
 # Stage 9.74 — Android 11 ARM64 PackageInstaller preflight repair
 
-Status: IMPLEMENTED WITH A FAIL-CLOSED BLOCKER — latest CI exposed a two-read password-file formatting defect in the synthetic smoke APK signer input; apply a narrowly scoped harness-only correction.
+Status: IMPLEMENTED WITH A FAIL-CLOSED BLOCKER — signer input fixed and smoke APK signature verified; latest CI found Package Manager service unavailable at install time. Add a bounded live-service health gate and diagnostics before retrying installation.
 
 ## Context and evidence
 Stage 9.73 Run #47 (workflow run 48234728281; job 148066870273) completed with failure during fixture installation. The uploaded artifact `provider-caller-arm64-fixture-preflight` (artifact 16253249893) proves:
@@ -75,4 +75,27 @@ Revert only Stage 9.74 harness/test/workflow commits on the feature branch. Pres
 - [ ] Correct the private smoke password file to contain two newline-terminated password entries.
 - [ ] Add regression coverage for two password reads and verify secret remains absent from argv/logs.
 - [ ] Rerun CI and prove smoke install + UID + uninstall before Host/Caller install.
+- [ ] Prove Host/Caller distinct numeric UIDs, Host startup, Caller metadata preflight, and Release isolation.
+
+
+## Follow-up evidence — Run 48281973032 (2026-12-09)
+
+- Feature-branch head: `8ea8e867ae4dd2f07bccaf3b0de2ee63af7b6e5c`; Provider fixture workflow Run `48281973032` completed **FAILURE**; job `148226653540`.
+- All contract suites passed, disposable pinned Engine workspace preparation passed, Host/Caller/Release assembly passed, Release-isolation passed, and API 30 Google APIs ARM64 emulator reached the earlier shell-readiness gate.
+- The smoke APK was successfully built and signed: `smoke_signature=verified`; its install command used non-streaming mode.
+- Installation then failed with exact Android output: `cmd: Can't find service: package` followed by `Performing Push Install`. The artifact has no evidence that PackageInstaller session creation or app installation occurred.
+- Host and Caller installation were correctly blocked. No smoke UID, Host/Caller UID proof, app startup, Caller metadata preflight, Provider call, Binder acquisition or T287 occurred. Cleanup reports PASS. Release isolation remains PASS.
+- Artifact `16275102042`, SHA-256 `736be6460816ddad08cf25d6b52d5c8ad30bfd6c8f95bca90579ce90a09fd81f`.
+- The emulator runner's earlier readiness gate only observes a successful `pm list packages -U` and `am get-current-user`; it does not prove that the Package Manager Binder service remains alive immediately before installation. Emulator boot is very slow under ARM64 TCG/software mode and internal emulator commands time out. Do not infer the root cause beyond the observed unavailable service.
+- Required next harness-only patch: immediately before smoke install, probe `service check package` and a bounded `cmd package list packages`; retry readiness for a short bounded window; if unavailable, capture bounded package-service, system_server/logcat diagnostics and block without calling install. Recheck the service after any wait. Add contract tests that this health gate is before install and Host/Caller remain downstream of smoke PASS. Do not weaken smoke install, UID, or cleanup gates.
+- Do not change production code, pinned Engine source, main, upstream, or PR #4 state.
+
+## Updated tracking after Run 48281973032
+- [x] Correct the two-read apksigner password file and add regression coverage.
+- [x] Verify smoke APK signing succeeds in CI.
+- [x] Inspect failed run artifact and identify exact Package Manager service error.
+- [ ] Add bounded Package Manager Binder health gate immediately before smoke install.
+- [ ] Capture bounded Package Manager/system_server diagnostics on service loss.
+- [ ] Add contract tests for health-gate ordering and fail-closed behavior.
+- [ ] Rerun CI; prove smoke install + UID + uninstall before Host/Caller install.
 - [ ] Prove Host/Caller distinct numeric UIDs, Host startup, Caller metadata preflight, and Release isolation.
