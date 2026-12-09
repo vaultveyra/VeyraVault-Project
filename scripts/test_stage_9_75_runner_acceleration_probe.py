@@ -126,7 +126,6 @@ class RunnerAccelerationProbeTests(unittest.TestCase):
 
     def test_script_is_diagnostic_only_and_never_boots_or_installs(self):
         source = MODULE_PATH.read_text(encoding="utf-8")
-        self.assertIn('" -accel-check"', source.replace('"', '"') if False else source)
         self.assertIn('"-accel-check"', source)
         self.assertNotIn('"adb"', source)
         self.assertNotIn('".call("', source)
