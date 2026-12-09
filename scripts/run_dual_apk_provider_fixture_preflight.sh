@@ -145,11 +145,40 @@ esac
 } >> "$REPORT"
 
 "$ADB" -s "$SERIAL" logcat -c
-echo "install_mode=non-streaming" >> "$REPORT"
-"$ADB" -s "$SERIAL" install --no-streaming -t -r "$HOST_APK" | tee -a "$REPORT"
+SMOKE_APK="$ROOT/build_workspace/security-fixture-install-smoke.apk"
+SMOKE_REPORT="$OUT_DIR/smoke-install.txt"
+python3 "$ROOT/scripts/create_provider_fixture_install_smoke_apk.py" \
+  --workspace "$ROOT/build_workspace" \
+  --android-sdk "$SDK_ROOT" \
+  --output "$SMOKE_APK" > "$SMOKE_REPORT" \
+  || fail "Could not build and verify synthetic install smoke APK"
+SMOKE_ATTEMPTED=1
+echo "smoke_install_mode=non-streaming" >> "$SMOKE_REPORT"
+"$ADB" -s "$SERIAL" install --no-streaming "$SMOKE_APK" >> "$SMOKE_REPORT" 2>&1 \
+  || fail "Synthetic PackageInstaller smoke install failed; Host/Caller install is forbidden"
+SMOKE_UID_LINE="$("$ADB" -s "$SERIAL" shell pm list packages -U com.veyravault.securityfixture.installsmoke | tr -d '\r')"
+printf '%s\n' "$SMOKE_UID_LINE" >> "$SMOKE_REPORT"
+python3 - "$SMOKE_UID_LINE" <<'PY'
+import re
+import sys
+lines = [line.strip() for line in sys.argv[1].splitlines() if line.strip()]
+if len(lines) != 1 or re.fullmatch(r"package:com\\.veyravault\\.securityfixture\\.installsmoke uid:[0-9]+", lines[0]) is None:
+    raise SystemExit("[BLOCKED] Smoke package did not receive exactly one numeric UID")
+print("smoke_uid=" + lines[0].rsplit(":", 1)[1])
+PY
+"$ADB" -s "$SERIAL" uninstall com.veyravault.securityfixture.installsmoke >> "$SMOKE_REPORT" 2>&1 \
+  || fail "Synthetic smoke package uninstall failed"
+SMOKE_ATTEMPTED=0
+if "$ADB" -s "$SERIAL" shell pm list packages com.veyravault.securityfixture.installsmoke | grep -q 'package:'; then
+  fail "Synthetic smoke package remained installed after uninstall"
+fi
+echo "smoke_install=PASS" >> "$REPORT"
+echo "smoke_uninstall=PASS" >> "$REPORT"
+
 HOST_INSTALLED=1
-"$ADB" -s "$SERIAL" install --no-streaming -r "$CALLER_APK" | tee -a "$REPORT"
+"$ADB" -s "$SERIAL" install --no-streaming -t -r "$HOST_APK" | tee -a "$REPORT"
 CALLER_INSTALLED=1
+"$ADB" -s "$SERIAL" install --no-streaming -r "$CALLER_APK" | tee -a "$REPORT"
 
 "$ADB" -s "$SERIAL" shell pm list packages -U > "$OUT_DIR/packages-with-uids.txt"
 python3 "$ROOT/scripts/verify_provider_fixture_uids.py" \
