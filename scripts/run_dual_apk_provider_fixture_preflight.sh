@@ -163,6 +163,12 @@ python3 "$ROOT/scripts/create_provider_fixture_install_smoke_apk.py" \
   --android-sdk "$SDK_ROOT" \
   --output "$SMOKE_APK" > "$SMOKE_REPORT" 2>&1 \
   || fail "Could not build and verify synthetic install smoke APK"
+python3 "$ROOT/scripts/wait_for_android_package_service.py" \
+  --adb "$ADB" \
+  --serial "$SERIAL" \
+  --report "$SMOKE_REPORT" \
+  --timeout-seconds 60 \
+  || fail "Android Package Manager service is unavailable; smoke install is forbidden"
 SMOKE_ATTEMPTED=1
 echo "smoke_install_mode=non-streaming" >> "$SMOKE_REPORT"
 "$ADB" -s "$SERIAL" install --no-streaming "$SMOKE_APK" >> "$SMOKE_REPORT" 2>&1 \
