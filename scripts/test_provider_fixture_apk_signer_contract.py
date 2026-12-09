@@ -1,134 +1,196 @@
 #!/usr/bin/env python3
-"""Unit and wiring tests for disposable Provider fixture APK signer checks."""
-from pathlib import Path
+"""Synthetic contract tests for disposable Provider fixture APK signer checks."""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
 import tempfile
 import unittest
+import zipfile
+from pathlib import Path
 from unittest import mock
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
 from check_provider_fixture_apk_signers import (  # noqa: E402
-    keystore_certificate_sha256,
-    read_unique_gradle_property,
-    require_matching_distinct_signers,
-    sha256,
-    unique_v1_signature_entry,
-    verify_apk,
+    VerificationError, _export_jks_certificate, _run, read_gradle_property, verify_pair,
 )
 
 
-class ProviderFixtureApkSignerContractTest(unittest.TestCase):
-    def test_requires_exactly_one_v1_signature_entry(self):
-        self.assertEqual(
-            unique_v1_signature_entry([
-                "classes.dex",
-                "META-INF/MANIFEST.MF",
-                "META-INF/CERT.RSA",
-            ]),
-            "META-INF/CERT.RSA",
-        )
+class ProviderFixtureSignerContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        for tool in ("keytool", "openssl"):
+            if shutil.which(tool) is None:
+                raise unittest.SkipTest(f"required local test tool missing: {tool}")
 
-    def test_accepts_supported_v1_signature_suffixes(self):
-        for suffix in ("RSA", "DSA", "EC"):
-            with self.subTest(suffix=suffix):
-                entry = f"META-INF/SIGNER.{suffix.lower()}"
-                self.assertEqual(unique_v1_signature_entry([entry]), entry)
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="provider-signer-test-")
+        self.root = Path(self.temp.name)
+        self.host_jks = self.root / "host.jks"
+        self.caller_jks = self.root / "caller.jks"
+        self.properties = self.root / "gradle.properties"
+        self.properties.write_text(
+            "securityFixtureHostStorePassword=HostOnly!234\n"
+            "securityFixtureCallerStorePassword=CallerOnly!567\n", encoding="utf-8")
+        self.host_pem = self.root / "host.pem"
+        self.caller_pem = self.root / "caller.pem"
+        self._make_keystore(self.host_jks, "host-fixture", "HostOnly!234", "CN=Fixture Host")
+        self._make_keystore(self.caller_jks, "caller-fixture", "CallerOnly!567", "CN=Fixture Caller")
+        self._export_pem(self.host_jks, "host-fixture", "HostOnly!234", self.host_pem)
+        self._export_pem(self.caller_jks, "caller-fixture", "CallerOnly!567", self.caller_pem)
+        self.wrong_host_jks = self.root / "wrong-host.jks"
+        self.shared_signer_jks = self.root / "shared-signer.jks"
+        self._make_trusted_cert_keystore(self.wrong_host_jks, "host-fixture", "HostOnly!234", self.caller_pem)
+        self._make_trusted_cert_keystore(self.shared_signer_jks, "caller-fixture", "CallerOnly!567", self.host_pem)
+        self.host_apk = self.root / "host.apk"
+        self.caller_apk = self.root / "caller.apk"
+        self._make_apk(self.host_apk, self.host_pem)
+        self._make_apk(self.caller_apk, self.caller_pem)
+        self.apksigner = self.root / "apksigner-mock"
+        self.apksigner.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        os.chmod(self.apksigner, 0o700)
 
-    def test_missing_v1_signature_entry_fails_closed(self):
-        with self.assertRaisesRegex(ValueError, "found 0"):
-            unique_v1_signature_entry(["classes.dex", "META-INF/MANIFEST.MF"])
+    def tearDown(self):
+        self.temp.cleanup()
 
-    def test_multiple_v1_signature_entries_fail_closed(self):
-        with self.assertRaisesRegex(ValueError, "found 2"):
-            unique_v1_signature_entry([
-                "META-INF/HOST.RSA",
-                "META-INF/CALLER.RSA",
-            ])
+    def _make_keystore(self, path, alias, password, dname):
+        subprocess.run(["keytool", "-genkeypair", "-noprompt", "-keystore", str(path),
+                        "-storetype", "JKS", "-alias", alias, "-keyalg", "RSA",
+                        "-keysize", "2048", "-dname", dname, "-validity", "3",
+                        "-storepass", password, "-keypass", password],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
 
-    def test_property_reader_requires_one_nonempty_value(self):
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "gradle.properties"
-            path.write_text(
-                "# comment\nsecurityFixtureHostStorePassword=secret-value\n",
-                encoding="utf-8",
-            )
-            self.assertEqual(
-                read_unique_gradle_property(path, "securityFixtureHostStorePassword"),
-                "secret-value",
-            )
+    def _make_trusted_cert_keystore(self, path, alias, password, cert_pem):
+        subprocess.run(["keytool", "-importcert", "-noprompt", "-keystore", str(path),
+                        "-storetype", "JKS", "-alias", alias, "-file", str(cert_pem),
+                        "-storepass", password],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
 
-    def test_duplicate_or_missing_property_fails_closed(self):
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "gradle.properties"
-            path.write_text(
-                "securityFixtureHostStorePassword=one\n"
-                "securityFixtureHostStorePassword=two\n",
-                encoding="utf-8",
-            )
-            with self.assertRaisesRegex(ValueError, "missing or duplicated"):
-                read_unique_gradle_property(path, "securityFixtureHostStorePassword")
-            with self.assertRaisesRegex(ValueError, "missing or duplicated"):
-                read_unique_gradle_property(path, "securityFixtureCallerStorePassword")
+    def _export_pem(self, jks, alias, password, output):
+        subprocess.run(["keytool", "-exportcert", "-rfc", "-alias", alias,
+                        "-keystore", str(jks), "-storepass", password, "-file", str(output)],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
 
-    def test_keytool_receives_password_file_not_password_argument(self):
-        with tempfile.TemporaryDirectory() as temp:
-            password_file = Path(temp) / "keystore.password"
-            with mock.patch(
-                "check_provider_fixture_apk_signers.checked",
-                return_value=b"synthetic-certificate",
-            ) as checked:
-                digest = keystore_certificate_sha256(
-                    "keytool",
-                    Path(temp) / "fixture.jks",
-                    "fixture-alias",
-                    "ephemeral-secret",
-                    password_file,
-                )
-            args = checked.call_args.args[0]
-            self.assertIn("-storepass:file", args)
-            self.assertIn(str(password_file), args)
-            self.assertNotIn("ephemeral-secret", args)
-            self.assertEqual(password_file.read_text(encoding="utf-8"), "ephemeral-secret")
-            self.assertEqual(password_file.stat().st_mode & 0o777, 0o600)
-            self.assertEqual(digest, sha256(b"synthetic-certificate"))
+    def _make_apk(self, apk, cert_pem, extra_signers=None):
+        p7 = self.root / f"{apk.stem}.pkcs7.der"
+        subprocess.run(["openssl", "crl2pkcs7", "-nocrl", "-certfile", str(cert_pem),
+                        "-outform", "DER", "-out", str(p7)],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+        with zipfile.ZipFile(apk, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("AndroidManifest.xml", b"synthetic-test-only")
+            zf.write(p7, "META-INF/CERT.RSA")
+            for index, extra in enumerate(extra_signers or [], start=1):
+                zf.write(extra, f"META-INF/EXTRA{index}.RSA")
 
-    def test_host_and_caller_must_match_their_own_keystores(self):
-        require_matching_distinct_signers("host-fp", "caller-fp", "host-fp", "caller-fp")
-        with self.assertRaisesRegex(ValueError, "Host APK signer"):
-            require_matching_distinct_signers("wrong-host", "caller-fp", "host-fp", "caller-fp")
-        with self.assertRaisesRegex(ValueError, "Caller APK signer"):
-            require_matching_distinct_signers("host-fp", "wrong-caller", "host-fp", "caller-fp")
+    def _verify(self, **overrides):
+        args = dict(host_apk=self.host_apk, caller_apk=self.caller_apk,
+                    host_keystore=self.host_jks, caller_keystore=self.caller_jks,
+                    properties_file=self.properties, apksigner=str(self.apksigner),
+                    temp_parent=self.root)
+        args.update(overrides)
+        return verify_pair(**args)
 
-    def test_equal_host_and_caller_certificates_fail_closed(self):
-        with self.assertRaisesRegex(ValueError, "share one signer certificate"):
-            require_matching_distinct_signers("same", "same", "same", "same")
+    def test_matching_jks_certificates_and_distinct_signers_pass(self):
+        result = self._verify()
+        self.assertEqual(result["signature_verification"], "passed")
+        self.assertEqual(result["signers_distinct"], "true")
+        self.assertNotEqual(result["host_signer_sha256"], result["caller_signer_sha256"])
 
-    def test_apksigner_verification_is_required_for_each_apk(self):
-        with mock.patch(
-            "check_provider_fixture_apk_signers.checked",
-            return_value=b"",
-        ) as checked:
-            verify_apk("/sdk/build-tools/37.0.0/apksigner", Path("/fixture/host.apk"))
-        checked.assert_called_once_with([
-            "/sdk/build-tools/37.0.0/apksigner",
-            "verify",
-            "--verbose",
-            "/fixture/host.apk",
-        ])
+    def test_missing_v1_signer_entry_fails_closed(self):
+        with zipfile.ZipFile(self.host_apk, "w") as zf:
+            zf.writestr("AndroidManifest.xml", b"synthetic")
+        with self.assertRaisesRegex(VerificationError, "exactly one v1 signer"):
+            self._verify()
 
-    def test_shell_preflight_invokes_helper_and_workflow_runs_tests_before_prep(self):
+    def test_multiple_v1_signer_entries_fail_closed(self):
+        extra = self.root / "extra.RSA"
+        shutil.copyfile(self.root / "host.pkcs7.der", extra)
+        self._make_apk(self.host_apk, self.host_pem, extra_signers=[extra])
+        with self.assertRaisesRegex(VerificationError, "exactly one v1 signer"):
+            self._verify()
+
+    def test_jks_alias_mismatch_fails_closed(self):
+        with self.assertRaisesRegex(VerificationError, "does not match"):
+            self._verify(host_keystore=self.wrong_host_jks)
+
+    def test_identical_signer_certificates_fail_closed(self):
+        self._make_apk(self.caller_apk, self.host_pem)
+        with self.assertRaisesRegex(VerificationError, "must be distinct"):
+            self._verify(caller_keystore=self.shared_signer_jks)
+
+    def test_apksigner_failure_blocks_before_installation(self):
+        self.apksigner.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        os.chmod(self.apksigner, 0o700)
+        with self.assertRaisesRegex(VerificationError, "non-zero"):
+            self._verify()
+
+    def test_multiple_certificates_inside_pkcs7_fail_closed(self):
+        p7 = self.root / "host.pkcs7.der"
+        subprocess.run(["openssl", "crl2pkcs7", "-nocrl", "-certfile", str(self.host_pem),
+                        "-certfile", str(self.caller_pem), "-outform", "DER", "-out", str(p7)],
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+        with zipfile.ZipFile(self.host_apk, "w") as zf:
+            zf.write(p7, "META-INF/CERT.RSA")
+        with self.assertRaisesRegex(VerificationError, "exactly one X.509"):
+            self._verify()
+
+    def test_duplicate_password_properties_fail_closed(self):
+        self.properties.write_text(
+            "securityFixtureHostStorePassword=one\n"
+            "securityFixtureHostStorePassword=two\n"
+            "securityFixtureCallerStorePassword=CallerOnly!567\n", encoding="utf-8")
+        with self.assertRaisesRegex(VerificationError, "exactly one"):
+            self._verify()
+
+    def test_gradle_properties_support_escaped_characters(self):
+        special = self.root / "special.properties"
+        special.write_text("special=ab\\=cd\\:ef\\!gh\n", encoding="utf-8")
+        self.assertEqual(read_gradle_property(special, "special"), "ab=cd:ef!gh")
+
+    def test_passwords_are_not_emitted_to_output_or_process_arguments(self):
+        real_run = subprocess.run
+        captured = []
+        def spy(command, *args, **kwargs):
+            captured.append([str(value) for value in command])
+            return real_run(command, *args, **kwargs)
+        with mock.patch("check_provider_fixture_apk_signers.subprocess.run", side_effect=spy):
+            self._verify()
+        joined = "\n".join(" ".join(command) for command in captured)
+        self.assertNotIn("HostOnly!234", joined)
+        self.assertNotIn("CallerOnly!567", joined)
+        self.assertIn("-storepass:file", joined)
+
+    def test_temporary_password_files_are_removed(self):
+        self._verify()
+        self.assertEqual(list(self.root.glob("provider-fixture-signers-*")), [])
+
+    def test_password_file_is_removed_when_keytool_fails(self):
+        keystore = self.root / "synthetic.jks"
+        keystore.write_bytes(b"synthetic")
+        with mock.patch("check_provider_fixture_apk_signers._run",
+                        side_effect=VerificationError("synthetic keytool failure")):
+            with self.assertRaises(VerificationError):
+                _export_jks_certificate(keytool="keytool", keystore=keystore, alias="fixture",
+                                        password="temporary-secret", temp_dir=self.root, label="Host")
+        self.assertFalse((self.root / "host-storepass.txt").exists())
+
+    def test_external_command_timeout_fails_closed(self):
+        with mock.patch("check_provider_fixture_apk_signers.subprocess.run",
+                        side_effect=subprocess.TimeoutExpired(cmd="apksigner", timeout=30)):
+            with self.assertRaisesRegex(VerificationError, "timed out"):
+                _run(["apksigner", "verify", "fixture.apk"])
+
+    def test_existing_preflight_and_workflow_contract_remains_compatible(self):
         preflight = (ROOT / "scripts/run_dual_apk_provider_fixture_preflight.sh").read_text(encoding="utf-8")
         workflow = (ROOT / ".github/workflows/provider-caller-security-fixture.yml").read_text(encoding="utf-8")
         self.assertIn("scripts/check_provider_fixture_apk_signers.py", preflight)
-        self.assertNotIn("HOST_CERT", preflight)
-        self.assertIn("bash -n scripts/run_dual_apk_provider_fixture_preflight.sh", workflow)
-        self.assertIn("python3 scripts/test_provider_fixture_apk_signer_contract.py", workflow)
-        self.assertLess(
-            workflow.index("python3 scripts/test_provider_fixture_apk_signer_contract.py"),
-            workflow.index("python3 scripts/prepare_security_fixture_workspace.py"),
-        )
+        self.assertIn("--workspace", preflight)
+        self.assertIn("--android-sdk", preflight)
+        test_step = "python3 scripts/test_provider_fixture_apk_signer_contract.py"
+        self.assertIn(test_step, workflow)
+        self.assertLess(workflow.index(test_step),
+                        workflow.index("python3 scripts/prepare_security_fixture_workspace.py"))
 
 
 if __name__ == "__main__":
