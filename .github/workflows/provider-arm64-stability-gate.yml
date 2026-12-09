@@ -44,9 +44,11 @@ jobs:
           packages: ''
 
       - name: Run Stage 9.76 contract tests
+        id: contract-tests
         run: python3 scripts/test_stage_9_76_arm64_emulator_stability_gate.py
 
       - name: Install official Android Emulator and API-30 ARM64 image
+        id: sdk-packages
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
@@ -61,7 +63,7 @@ jobs:
           "$SDKMANAGER" --install emulator platform-tools "platforms;android-30" "system-images;android-30;google_apis;arm64-v8a"
 
       - name: Boot disposable ARM64 emulator and verify core-service stability only
-        if: always() && steps.checkout.outcome == 'success'
+        if: success() && steps.contract-tests.outcome == 'success' && steps.sdk-packages.outcome == 'success'
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
