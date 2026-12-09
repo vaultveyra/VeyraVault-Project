@@ -156,3 +156,29 @@ Revert only Stage 9.74 harness/test/workflow commits on the feature branch. Pres
 - [ ] Rerun API30 ARM64 stability gate and demonstrate continuously available core services.
 - [ ] Prove smoke install + UID + uninstall.
 - [ ] Prove Host/Caller distinct numeric UIDs, Host startup, Caller metadata preflight and Release isolation.
+
+
+## Stage 9.75 runner qualification gate (2026-12-09)
+
+- Opened Stage 9.75 in docs/STAGE_9_75_ANDROID_EMULATOR_RUNNER_ACCELERATION_QUALIFICATION.md after Run #78 showed that the forced TCG/software ARM64 boot was extremely slow and lost core Binder services.
+- The legacy boot step in provider-caller-security-fixture.yml is now explicitly disabled (if: false) until an accelerated ARM64 runner is proven. Its push trigger is scoped to the fixture inputs so documentation-only changes do not re-run the emulator.
+- scripts/run_provider_fixture_arm64_emulator.sh now requires emulator -accel-check to prove usable KVM or Hypervisor.Framework before AVD creation and launches with -accel on. It refuses software TCG fallback. Contract tests were updated to enforce this.
+- The first diagnostic-only Stage 9.75 matrix Run #2 (48340510786) passed all 12 Stage 9.75 contract tests. Its first three candidate findings are recorded in the Stage 9.75 specification; Mac ARM64 remained queued at the time of this update.
+- Ubuntu ARM64 did not provide the official SDK Emulator package and had no /dev/kvm. Ubuntu x86_64 proved KVM but was ABI-incompatible with the ARM64-only fixture; its Emulator -version also exposed a missing libpulse.so.0 dependency. macOS Intel proved Hypervisor.Framework but had an x86_64 host and Emulator binary, so it was also ABI-incompatible.
+- Do not retry the Stage 9.74 boot/install flow until the Mac ARM64 probe or another reviewed host candidate meets every Stage 9.75 eligibility rule. Keep the synthetic smoke-install, numeric UID, uninstall, Host/Caller install, distinct UID, startup and metadata gates unchanged.
+- No AVD was booted, no APK was installed, no UID was read, and no Provider/Binder/AIDL/T287 operation occurred during Stage 9.75.
+
+### Updated tracking after Run #78 and Stage 9.75 interim probe
+
+- [x] Record Run #78 cancellation and inspect the uploaded emulator diagnostics.
+- [x] Document Stage 9.75 runner-acceleration qualification before new runner work.
+- [x] Disable the legacy TCG boot step until an ARM64 accelerated runner is qualified.
+- [x] Add an explicit -accel-check / -accel on gate to the legacy fixture runner.
+- [x] Add diagnostic-only runner matrix and contract tests; 12/12 contract tests passed in Run #2.
+- [x] Record first three Stage 9.75 runner reports and exclude ABI-mismatched candidates.
+- [ ] Inspect the final Mac ARM64 report and complete the candidate matrix.
+- [ ] If no standard ARM64 candidate qualifies, obtain a separate cost/security decision before considering larger or self-hosted hardware.
+- [ ] Prove stable PackageManager and ActivityManager service availability on the selected accelerated ARM64 runner.
+- [ ] Prove smoke install + numeric UID + uninstall.
+- [ ] Prove Host/Caller distinct numeric UIDs, Host startup, Caller metadata preflight and Release isolation.
+- [ ] Only after all prior gates pass, seek explicit authorization for the separate Provider/Binder test stage; T287 remains blocked.
