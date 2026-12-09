@@ -123,7 +123,7 @@ application data. The emulator is an empty disposable fixture.
 - Contract tests pass.
 - ARM64 executable/image/Hypervisor preflight passes.
 - Emulator boots within 600 seconds.
-- All 12 stability samples pass continuously for 120 seconds.
+- All 13 stability samples pass continuously for 120 seconds.
 - PackageManager, ActivityManager, zygote and system_server remain alive and
   stable with unchanged PIDs for the full observation window.
 - Artifact contains bounded runtime/stability reports.
