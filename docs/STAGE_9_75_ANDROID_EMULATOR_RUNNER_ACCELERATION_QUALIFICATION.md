@@ -209,3 +209,52 @@ review. Do not select or enable a paid or self-hosted runner automatically.
 - [ ] Run a separate macOS ARM64 emulator stability-only gate. It must not build/install Host, Caller or smoke APKs.
 - [ ] Require PackageManager, ActivityManager, zygote and system_server to remain stable across a bounded observation window.
 - [ ] Only after stability PASS, resume Stage 9.74 smoke install + numeric UID + uninstall.
+
+
+## Post-qualification correction — real Emulator launch disproved hosted macOS selection (2026-12-09)
+
+The Stage 9.75 result above is a capability-probe result only. It must not be
+read as proof that the hosted macOS VM can actually launch an accelerated
+ARM64 guest.
+
+- Stage 9.76 Run #4 (48343400929), job 148450959211, used the selected
+  `macos-15` ARM64 runner and passed the Stage 9.76 contract suite and official
+  SDK/API-30 ARM64 image installation.
+- The real Android Emulator 37.3.10.0 process launched QEMU with
+  `-enable-hvf`, but QEMU exited immediately:
+  `HVF error: HV_UNSUPPORTED`;
+  `qemu-system-aarch64-headless: failed to initialize HVF: Invalid argument`.
+- Artifact 16304838849 records `result=BLOCKED`, `boot_completed=false`,
+  `samples_expected=13`, `samples_passed=0`; ADB did not become ready.
+- No APK install, Provider call, Binder acquisition, AIDL operation or T287
+  occurred.
+- GitHub's current larger-runner documentation explicitly says nested
+  virtualization is not supported on macOS larger runners. GitHub's ARM64
+  runner-images issue #14062 records that the hosted ARM64 fleet does not
+  expose nested KVM. See:
+  https://docs.github.com/en/actions/reference/runners/larger-runners
+  https://github.com/actions/runner-images/issues/14062
+- Therefore, the earlier `ELIGIBLE_ARM64_ACCELERATED` label is superseded.
+  The macOS ARM64 runner is **NOT QUALIFIED** for actual ARM64 Emulator boot.
+  `emulator -accel-check` is only a capability hint and is not sufficient
+  acceptance evidence.
+
+### Corrected decision
+
+- Stage 9.75 remains complete only as a diagnostic inventory of standard
+  hosted candidates; its macOS ARM64 execution selection is invalidated.
+- No standard GitHub-hosted ARM64 runner has yet demonstrated an accelerated
+  ARM64 guest launch in this project.
+- A bare-metal ARM64 host with usable KVM, or an independently proven ARM64
+  host with genuine nested virtualization, is now a prerequisite.
+- Stage 9.77 owns this runner qualification. Do not retry macOS hosted runners,
+  assume KVM exists on hosted ARM64 Linux, use x86_64 KVM for ARM64, or fall
+  back to TCG.
+
+### Corrected tracking
+
+- [x] Record Stage 9.76 actual QEMU launch failure and the exact HVF error.
+- [x] Review current GitHub documentation on hosted-runner nested virtualization.
+- [x] Supersede macOS ARM64's earlier provisional eligibility.
+- [ ] Obtain an approved ARM64 host with working KVM/nested virtualization.
+- [ ] Qualify actual Emulator launch on that host.
