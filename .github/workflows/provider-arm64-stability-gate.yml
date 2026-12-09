@@ -62,8 +62,10 @@ jobs:
           fi
           "$SDKMANAGER" --install emulator platform-tools "platforms;android-30" "system-images;android-30;google_apis;arm64-v8a"
 
+      # GitHub-hosted macOS ARM64 VMs do not support nested virtualization.
+      # Do not retry HVF_UNSUPPORTED; Stage 9.77 must qualify a real ARM64/KVM host first.
       - name: Boot disposable ARM64 emulator and verify core-service stability only
-        if: success() && steps.contract-tests.outcome == 'success' && steps.sdk-packages.outcome == 'success'
+        if: false
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
