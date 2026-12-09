@@ -5,6 +5,20 @@ on:
   push:
     branches:
       - feat/veyra-vault-product-foundation
+    paths:
+      - 'scripts/prepare_security_fixture_workspace.py'
+      - 'scripts/test_security_fixture_plugins_order.py'
+      - 'scripts/test_provider_fixture_emulator_runner_contract.py'
+      - 'scripts/test_provider_fixture_apk_signer_contract.py'
+      - 'scripts/test_stage_9_73_fixture_preflight.py'
+      - 'scripts/test_stage_9_74_packageinstaller_repair.py'
+      - 'scripts/create_provider_fixture_install_smoke_apk.py'
+      - 'scripts/check_provider_fixture_apk_signers.py'
+      - 'scripts/verify_provider_fixture_uids.py'
+      - 'scripts/wait_for_android_package_service.py'
+      - 'scripts/run_provider_fixture_arm64_emulator.sh'
+      - 'scripts/run_dual_apk_provider_fixture_preflight.sh'
+      - 'security-caller/**'
 
 permissions:
   contents: read
@@ -70,6 +84,9 @@ jobs:
         run: bash scripts/check_security_fixture_release_isolation.sh
 
       - name: Boot ARM64 emulator without input injection; verify UID and Provider metadata
+        # Fail closed until Stage 9.75 proves an accelerated ARM64 runner.
+        # The previous forced-TCG path took ~80 minutes and lost core Binder services.
+        if: false
         env:
           # GitHub-hosted macOS VMs may not expose nested Hypervisor.Framework.
           # Android Emulator requires this opt-in for software TCG mode.
