@@ -1,0 +1,85 @@
+name: Provider ARM64 emulator stability-only gate
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/veyra-vault-product-foundation
+    paths:
+      - 'scripts/run_provider_fixture_arm64_stability_gate.py'
+      - 'scripts/test_stage_9_76_arm64_emulator_stability_gate.py'
+      - '.github/workflows/provider-arm64-stability-gate.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-arm64-stability-gate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stability-only:
+    name: macOS ARM64 emulator core-service stability
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout feature branch
+        id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+
+      - name: Set up Java for official Android SDK tools
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up official Android SDK command-line tools
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ''
+
+      - name: Run Stage 9.76 contract tests
+        run: python3 scripts/test_stage_9_76_arm64_emulator_stability_gate.py
+
+      - name: Install official Android Emulator and API-30 ARM64 image
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            echo "[BLOCKED] Official sdkmanager is missing" >&2
+            exit 2
+          fi
+          "$SDKMANAGER" --install emulator platform-tools "platforms;android-30" "system-images;android-30;google_apis;arm64-v8a"
+
+      - name: Boot disposable ARM64 emulator and verify core-service stability only
+        if: always() && steps.checkout.outcome == 'success'
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          python3 scripts/run_provider_fixture_arm64_stability_gate.py \
+            --sdk-root "$SDK_ROOT" \
+            --output-dir "output_artifacts/provider-arm64-stability"
+
+      - name: Upload bounded emulator stability evidence
+        if: always() && steps.checkout.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: provider-arm64-emulator-stability
+          path: |
+            output_artifacts/provider-arm64-stability/emulator-runtime.txt
+            output_artifacts/provider-arm64-stability/emulator-stability.json
+            output_artifacts/provider-arm64-stability/emulator-diagnostics.txt
+          if-no-files-found: warn
+          retention-days: 7
