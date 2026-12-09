@@ -79,8 +79,8 @@ printf 'y\n%.0s' {1..100} | "$SDKMANAGER" --install \
 
 echo "[INFO] Requiring native ARM64 hardware virtualization before AVD creation" | tee -a "$EMULATOR_LOG"
 ACCEL_OUTPUT="$("$EMULATOR" -accel-check 2>&1)" || fail "Android Emulator -accel-check failed; software TCG fallback is forbidden"
-printf '%s\\n' "$ACCEL_OUTPUT" | tail -c 4000 >> "$EMULATOR_LOG"
-if ! grep -Eiq 'KVM \\(version [0-9]+\\) is installed and usable|Hypervisor\\.Framework .*Version' <<< "$ACCEL_OUTPUT"; then
+printf '%s\n' "$ACCEL_OUTPUT" | tail -c 4000 >> "$EMULATOR_LOG"
+if ! grep -Eiq 'KVM \(version [0-9]+\) is installed and usable|Hypervisor\.Framework .*Version' <<< "$ACCEL_OUTPUT"; then
   fail "No usable KVM or Hypervisor.Framework accelerator; refusing unaccelerated ARM64 boot"
 fi
 echo "hardware_acceleration=PASS" >> "$EMULATOR_LOG"
