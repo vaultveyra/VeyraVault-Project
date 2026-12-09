@@ -1,0 +1,141 @@
+# Stage 9.76 — ARM64 emulator stability-only gate
+
+Date: 2026-12-09
+Status: SPEC FIRST / DIAGNOSTIC-ONLY TEST HARNESS / NOT IMPLEMENTED
+Target branch: feat/veyra-vault-product-foundation
+PR #4 invariant: OPEN + DRAFT + UNMERGED; base main
+Engine pin: 89b59836c66f173756a4ae258cf379a957649820
+Parent: docs/STAGE_9_74_ANDROID_11_PACKAGEINSTALLER_REPAIR.md
+Runner qualification: Stage 9.75 Run #2 (48340510786), macos-15 ARM64 only
+
+## 1. Purpose
+
+Prove that the Stage 9.75-qualified Apple Silicon ARM64 runner can boot the
+official Android API-30 Google APIs ARM64 emulator using Hypervisor.Framework
+and keep Android core services alive for a bounded observation window.
+
+This is a stability-only test. It is not the Stage 9.74 install preflight and
+must not install any APK, start any application activity, acquire Binder,
+call a Provider or exercise AIDL/T287.
+
+## 2. Selected runner evidence
+
+Stage 9.75 Run #2 completed SUCCESS with all five jobs and 12/12 contract
+tests passing. macOS ARM64 artifact 16304092408 proves:
+- host architecture: arm64; CPU count: 3; memory: 7 GiB;
+- official Android Emulator 37.3.10.0, native Mach-O arm64;
+- API-30 Google APIs arm64-v8a system image installed;
+- emulator -accel-check returned exit code 0 and
+  "Hypervisor.Framework OS X Version 15.8";
+- eligibility status ELIGIBLE_ARM64_ACCELERATED.
+
+No emulator was booted in Stage 9.75. Stage 9.76 must establish runtime
+stability, not infer it from -accel-check.
+
+## 3. Allowed scope
+
+1. Add scripts/run_provider_fixture_arm64_stability_gate.sh.
+2. Add standard-library contract tests for the stability script.
+3. Add a dedicated diagnostic workflow restricted to macos-15.
+4. Use only a newly created disposable AVD and the official Google SDK
+   Emulator/API-30 ARM64 image.
+5. Collect bounded, secret-free emulator runtime/stability reports and
+   diagnostics on success or failure.
+6. Keep Stage 9.74 install workflow's emulator step disabled until this
+   stability gate has a verified PASS.
+
+## 4. Runner preflight
+
+Before creating the AVD:
+- require uname -m == arm64;
+- require the official Emulator executable to be native arm64;
+- require the API-30 Google APIs ARM64 image directory;
+- require emulator -version to exit 0;
+- require emulator -accel-check to exit 0 and positively report
+  Hypervisor.Framework;
+- launch only with -accel on. Do not set ANDROID_I_WANT_MY_TCG; never pass
+  -accel off or a TCG/HVF-disabling flag.
+- if any condition fails, mark BLOCKED and stop before AVD creation.
+
+## 5. Bounded boot and stability checks
+
+- Create only the disposable AVD provider-caller-arm64-stability.
+- Launch on a fixed, private emulator serial and record PID and process exit.
+- Wait up to 180 seconds for ADB device readiness.
+- Wait up to 600 seconds for sys.boot_completed=1. Timeout is BLOCKED.
+- After boot, require both PackageManager and ActivityManager readiness.
+- Start a 120-second continuous observation window, sampled every 10 seconds
+  (12 samples). Every sample must satisfy all:
+  - sys.boot_completed remains 1;
+  - service check package reports exactly a positive ": found" result;
+  - cmd package list packages exits 0 and contains package records;
+  - service check activity reports exactly a positive ": found" result;
+  - am get-current-user exits 0 and returns exactly one numeric user ID;
+  - zygote64 (or the platform's explicit zygote process if named differently)
+    and system_server both have observable process IDs;
+  - zygote and system_server PIDs remain identical across all samples;
+  - emulator process remains alive.
+- Any missing response, command timeout, PID change, process disappearance,
+  service loss or failed sample makes the gate BLOCKED. Do not retry by
+  disabling acceleration or by increasing the wait beyond these bounds.
+
+## 6. Failure diagnostics
+
+On any failure, collect a bounded report containing:
+- last failed service/process/sample observation;
+- service check package and activity;
+- cmd package list packages and am get-current-user;
+- sys.boot_completed, zygote/system_server PID observations;
+- dumpsys -l and ps -A (bounded);
+- filtered logcat for init, zygote, system_server, PackageManager,
+  PackageInstaller, ServiceManager, Binder, FATAL EXCEPTION and Watchdog;
+- Emulator process exit code and bounded tail of emulator runtime log.
+
+Never upload passwords, signing secrets, tokens, cookies, user data or full
+application data. The emulator is an empty disposable fixture.
+
+## 7. Explicit prohibitions
+
+- No APK build or install. No adb install, pm install or PackageInstaller
+  session.
+- No Host, Caller or smoke app package creation.
+- No app activity launch and no user-input/key/touch injection.
+- No ContentProvider.call, no _Black_|_init_process_ request, no Binder
+  acquisition/returned-object operation, no AIDL operation and no T287.
+- No production source, manifest, provider, Binder, AIDL or pinned Engine
+  modification.
+- No ABI downgrade, unofficial Emulator binary or TCG/software CPU fallback.
+- No main/upstream/PR base/state changes.
+
+## 8. Dedicated workflow
+
+- Use macos-15 only, with a bounded 30-minute job timeout.
+- Run stability-gate contract tests before SDK/emulator boot.
+- Use SHA-pinned official GitHub Actions.
+- Upload emulator-runtime.txt, emulator-stability.txt and emulator-diagnostics.txt
+  with if: always() and 7-day retention.
+- No workflow path may invoke scripts/run_dual_apk_provider_fixture_preflight.sh.
+- Do not automatically continue to Stage 9.74 after stability PASS; keep the
+  install workflow disabled until its own explicit reviewed change.
+
+## 9. Acceptance criteria
+
+- Contract tests pass.
+- ARM64 executable/image/Hypervisor preflight passes.
+- Emulator boots within 600 seconds.
+- All 12 stability samples pass continuously for 120 seconds.
+- PackageManager, ActivityManager, zygote and system_server remain alive and
+  stable with unchanged PIDs for the full observation window.
+- Artifact contains bounded runtime/stability reports.
+- No APK install, Provider, Binder, AIDL or T287 activity is present.
+- PR #4 remains Open + Draft + Unmerged, base main.
+
+## 10. Tracking
+
+- [x] Stage 9.75 runner qualification completed; macos-15 ARM64 selected.
+- [x] Stage 9.76 specification written before implementation.
+- [ ] Implement stability-only shell runner and bounded diagnostics.
+- [ ] Add contract tests and dedicated macos-15 workflow.
+- [ ] Run stability-only CI and inspect full artifact.
+- [ ] If PASS, update Stage 9.74 gate and request/resume the separately scoped
+      synthetic smoke-install + UID + uninstall preflight.
