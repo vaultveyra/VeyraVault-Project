@@ -11,7 +11,6 @@ fi
 export ANDROID_HOME="$SDK_ROOT"
 export ANDROID_SDK_ROOT="$SDK_ROOT"
 export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
-export ANDROID_I_WANT_MY_TCG=yes
 mkdir -p "$ANDROID_AVD_HOME"
 
 CMDLINE_DIR="$SDK_ROOT/cmdline-tools"
@@ -78,6 +77,14 @@ printf 'y\n%.0s' {1..100} | "$SDKMANAGER" --install \
 [[ -x "$ADB" ]] || fail "adb is unavailable"
 [[ -x "$EMULATOR" ]] || fail "Android emulator binary is unavailable"
 
+echo "[INFO] Requiring native ARM64 hardware virtualization before AVD creation" | tee -a "$EMULATOR_LOG"
+ACCEL_OUTPUT="$("$EMULATOR" -accel-check 2>&1)" || fail "Android Emulator -accel-check failed; software TCG fallback is forbidden"
+printf '%s\\n' "$ACCEL_OUTPUT" | tail -c 4000 >> "$EMULATOR_LOG"
+if ! grep -Eiq 'KVM \\(version [0-9]+\\) is installed and usable|Hypervisor\\.Framework .*Version' <<< "$ACCEL_OUTPUT"; then
+  fail "No usable KVM or Hypervisor.Framework accelerator; refusing unaccelerated ARM64 boot"
+fi
+echo "hardware_acceleration=PASS" >> "$EMULATOR_LOG"
+
 echo "[INFO] Creating disposable AVD: $AVD_NAME" | tee -a "$EMULATOR_LOG"
 printf 'no\n' | "$AVDMANAGER" create avd --force -n "$AVD_NAME" \
   --package "$SYSTEM_IMAGE" --device pixel_2 >/dev/null
@@ -85,8 +92,8 @@ AVD_CONFIG="$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini"
 [[ -f "$AVD_CONFIG" ]] || fail "AVD config was not created"
 printf '\nhw.cpu.ncore=3\n' >> "$AVD_CONFIG"
 
-echo "[INFO] Launching ARM64 emulator in TCG/software mode" | tee -a "$EMULATOR_LOG"
-"$EMULATOR" -port 5554 -avd "$AVD_NAME" -accel off -feature -HVF \
+echo "[INFO] Launching ARM64 emulator with hardware acceleration required" | tee -a "$EMULATOR_LOG"
+"$EMULATOR" -port 5554 -avd "$AVD_NAME" -accel on \
   -no-snapshot -no-window -gpu software -noaudio -no-boot-anim \
   -verbose -show-kernel >> "$EMULATOR_LOG" 2>&1 &
 EMULATOR_PID=$!
