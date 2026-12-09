@@ -42,6 +42,14 @@ def read_property(path, wanted):
     return values[0]
 
 
+def write_apksigner_password_file(path, password):
+    """Provide one private password-file line for each apksigner password read."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8", newline="\\n") as stream:
+        stream.write(password + "\\n" + password + "\\n")
+    os.chmod(path, 0o600)
+
+
 def create_smoke_apk(workspace, android_sdk, output):
     workspace = Path(workspace).resolve()
     sdk = Path(android_sdk).resolve()
@@ -71,10 +79,7 @@ def create_smoke_apk(workspace, android_sdk, output):
             '</manifest>',
             encoding="utf-8",
         )
-        fd = os.open(password_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            stream.write(password)
-        os.chmod(password_file, 0o600)
+        write_apksigner_password_file(password_file, password)
         run([str(aapt), "package", "-f", "-M", str(manifest), "-I", str(android_jar),
              "-F", str(unsigned)], timeout=30)
         run([str(apksigner), "sign", "--ks", str(keystore), "--ks-key-alias", "caller-fixture",
