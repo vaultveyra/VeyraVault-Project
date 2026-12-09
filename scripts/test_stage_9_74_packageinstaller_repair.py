@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Stage 9.74 contracts for API-30 PackageInstaller smoke gating."""
 from pathlib import Path
+import os
+import tempfile
 import re
 import subprocess
 import unittest
@@ -33,7 +35,17 @@ class Stage974PackageInstallerRepairTests(unittest.TestCase):
         self.assertIn('"--key-pass", "file:" + str(password_file)', SMOKE_BUILDER)
         self.assertNotIn('"--ks-pass", "pass:', SMOKE_BUILDER)
         self.assertIn("0o600", SMOKE_BUILDER)
+        self.assertIn("write_apksigner_password_file(password_file, password)", SMOKE_BUILDER)
         self.assertIn("smoke_contains_code=false", SMOKE_BUILDER)
+
+    def test_apksigner_password_file_has_two_newline_terminated_entries_and_private_mode(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "passwords.txt"
+            secret = "synthetic-fixture-secret"
+            SMOKE_MODULE.write_apksigner_password_file(path, secret)
+            self.assertEqual(path.read_bytes(), (secret + "\\n" + secret + "\\n").encode())
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+            self.assertEqual(len(path.read_text(encoding="utf-8").splitlines()), 2)
 
     def test_signer_failure_surfaces_bounded_stdout_stderr_and_redacts_secret(self):
         failure = subprocess.CalledProcessError(
