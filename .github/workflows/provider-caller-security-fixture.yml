@@ -87,10 +87,6 @@ jobs:
         # Fail closed until Stage 9.75 proves an accelerated ARM64 runner.
         # The previous forced-TCG path took ~80 minutes and lost core Binder services.
         if: false
-        env:
-          # GitHub-hosted macOS VMs may not expose nested Hypervisor.Framework.
-          # Android Emulator requires this opt-in for software TCG mode.
-          ANDROID_I_WANT_MY_TCG: "yes"
         run: bash scripts/run_provider_fixture_arm64_emulator.sh
 
       - name: Upload disposable APKs and bounded preflight evidence
