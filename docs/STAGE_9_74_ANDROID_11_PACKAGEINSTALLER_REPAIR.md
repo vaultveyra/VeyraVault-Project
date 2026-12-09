@@ -1,6 +1,6 @@
 # Stage 9.74 — Android 11 ARM64 PackageInstaller preflight repair
 
-Status: SPECIFICATION CREATED — implementation not started.
+Status: IMPLEMENTED WITH A FAIL-CLOSED BLOCKER — smoke APK signing failed in CI; diagnostic improvement is the next harness-only patch.
 
 ## Context and evidence
 Stage 9.73 Run #47 (workflow run 48234728281; job 148066870273) completed with failure during fixture installation. The uploaded artifact `provider-caller-arm64-fixture-preflight` (artifact 16253249893) proves:
@@ -9,6 +9,15 @@ Stage 9.73 Run #47 (workflow run 48234728281; job 148066870273) completed with f
 - Release isolation check passed: fixture application, fixture activity, caller package, and testOnly markers are absent.
 - Installation is blocked before package UID evidence is generated. Android 11 PackageInstaller throws a NullPointerException in `StorageManagerService.allocateBytes`, calling `PackageManagerInternal.freeStorage(...)` on a null reference from `PackageInstallerSession.doWriteInternal`.
 - Cleanup reports PASS. No Host/Caller package installation, package UID proof, app startup, Provider call, Binder acquisition, or T287 test is proven.
+
+## Stage 9.74 implementation evidence — Run #60 (2026-12-09)
+
+- Feature-branch head: `0119e42c1c5d68d33b811a558ced4e238962deab`; Provider fixture workflow Run #60 (`48247749130`) completed **FAILURE**.
+- Contract tests, shell syntax validation, fixture preparation/build and Release-isolation check passed. API 30 Google APIs ARM64 emulator booted; PackageManager and ActivityManager readiness passed.
+- The synthetic smoke APK build stopped at `apksigner sign` with exit code 2. The helper captured stdout/stderr internally but its exception summary did not include either stream, so the precise signer error is not yet known. This is a diagnostics gap, not evidence that PackageInstaller failed.
+- The fail-closed gate worked: Host/Caller installation was not attempted; no package UID evidence, Host startup, Caller preflight, Provider call, Binder acquisition or T287 occurred. Cleanup reported PASS. Release isolation reported PASS.
+- Artifact `16259626160` SHA-256 `f406344a04923602637c08ce07008368fb6e5f5feb2ecdfe31d021363d974514` contains the bounded reports and synthetic APK build failure summary.
+- Next patch must surface bounded `apksigner` stdout/stderr (never command-line secrets or password contents), add contract coverage for diagnostic propagation and secret redaction, then rerun the same fail-closed pipeline. Do not guess the signer cause or weaken signing checks.
 
 ## Goal
 Repair only the disposable security-fixture emulator/install harness so it can reliably install two separately signed APKs and obtain real, distinct Android application UIDs. Do not change production app or pinned Engine source.
@@ -41,8 +50,10 @@ Revert only Stage 9.74 harness/test/workflow commits on the feature branch. Pres
 ## Tracking
 - [x] Stage 9.73 failure evidence retrieved and root cause identified.
 - [x] Stage 9.74 specification committed before implementation.
-- [ ] Inspect image availability and smoke-test implementation details.
-- [ ] Add synthetic smoke APK and contract tests.
-- [ ] Update disposable ARM64 emulator runner and preflight scripts.
-- [ ] Run GitHub Actions and inspect full artifact evidence.
-- [ ] Reconfirm PR #4 remains Open + Draft + Unmerged.
+- [x] Inspect image availability and implement API-30 Google APIs ARM64 smoke gate.
+- [x] Add synthetic smoke APK and Stage 9.74 contract tests.
+- [x] Update disposable ARM64 emulator runner and preflight scripts.
+- [x] Run GitHub Actions and inspect full artifact evidence; Run #60 is BLOCKED at smoke APK signing.
+- [x] Reconfirm PR #4 remains Open + Draft + Unmerged.
+- [ ] Add bounded signer stdout/stderr diagnostics with secret redaction and tests.
+- [ ] Rerun CI; prove smoke install + UID + uninstall before any Host/Caller install.
