@@ -56,6 +56,9 @@ jobs:
       - name: Test Stage 9.73 UID, install and keystore contracts
         run: python3 scripts/test_stage_9_73_fixture_preflight.py
 
+      - name: Test Stage 9.74 PackageInstaller smoke gate
+        run: python3 scripts/test_stage_9_74_packageinstaller_repair.py
+
       - name: Prepare disposable pinned Engine fixture workspace
         run: python3 scripts/prepare_security_fixture_workspace.py
 
@@ -82,6 +85,7 @@ jobs:
             build_workspace/app/build/outputs/apk/engineSecurity/*.apk
             build_workspace/security-caller/build/outputs/apk/debug/*.apk
             output_artifacts/provider-caller-security-fixture/install-preflight.txt
+            output_artifacts/provider-caller-security-fixture/smoke-install.txt
             output_artifacts/provider-caller-security-fixture/release-isolation.txt
             output_artifacts/provider-caller-security-fixture/host-startup-logcat.txt
             output_artifacts/provider-caller-security-fixture/caller-preflight-logcat.txt
