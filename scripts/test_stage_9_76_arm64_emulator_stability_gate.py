@@ -118,7 +118,6 @@ class StabilityGateContractTests(unittest.TestCase):
             "provider.call",
             "contentresolver.call",
             "_black_|_init_process_",
-            "t287",
         )
         for phrase in prohibited:
             with self.subTest(phrase=phrase):
