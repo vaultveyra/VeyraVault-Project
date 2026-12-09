@@ -1,6 +1,6 @@
 # Stage 9.74 — Android 11 ARM64 PackageInstaller preflight repair
 
-Status: IMPLEMENTED WITH A FAIL-CLOSED BLOCKER — smoke APK signing failed in CI; diagnostic improvement is the next harness-only patch.
+Status: IMPLEMENTED WITH A FAIL-CLOSED BLOCKER — latest CI exposed a two-read password-file formatting defect in the synthetic smoke APK signer input; apply a narrowly scoped harness-only correction.
 
 ## Context and evidence
 Stage 9.73 Run #47 (workflow run 48234728281; job 148066870273) completed with failure during fixture installation. The uploaded artifact `provider-caller-arm64-fixture-preflight` (artifact 16253249893) proves:
@@ -57,3 +57,22 @@ Revert only Stage 9.74 harness/test/workflow commits on the feature branch. Pres
 - [x] Reconfirm PR #4 remains Open + Draft + Unmerged.
 - [ ] Add bounded signer stdout/stderr diagnostics with secret redaction and tests.
 - [ ] Rerun CI; prove smoke install + UID + uninstall before any Host/Caller install.
+
+
+## Follow-up evidence — Run 48266066134 (2026-12-09)
+
+- Feature-branch head: `414d331d8a6db886ad277fbb699855b9f1d5d426`; Provider fixture workflow Run `48266066134` completed **FAILURE**; generic Build and audit workflow Run `48266066029` completed **SUCCESS**.
+- Contract tests, disposable pinned Engine workspace preparation, Host/Caller/Release assembly, Release-isolation check, API 30 ARM64 emulator boot, PackageManager readiness, and ActivityManager readiness passed.
+- Artifact `16268649426` (SHA-256 `faeefef85e871048856f0f748ed7f6cae1ab385c56660227dda168c7ae8d1a0`) shows the synthetic smoke APK signing stopped because the password file ended after the first read: apksigner successfully read the keystore password, then reported EOF while reading the private-key password for alias `caller-fixture`.
+- Root cause: the builder passed the same `file:` password source to both `--ks-pass` and `--key-pass`, but wrote only one password line. apksigner consumes one line for each password source read. This is a fixture-input formatting defect, not evidence of an Android PackageInstaller failure or bad key material.
+- Host and Caller signatures remain distinct and verified; Release isolation passed. The smoke APK was not produced, so it was not installed. Host/Caller installation, numeric UID proof, app startup, Caller metadata preflight, Provider call, Binder acquisition and T287 remain unperformed.
+- Required narrow fix: write the same disposable password twice as two newline-terminated lines in the private mode-0600 temporary password file; retain file-backed password arguments, redaction, bounded diagnostics, cleanup, and no-secret-in-argv policy. Add a contract test proving two lines are written for the two apksigner password reads, without exposing the secret. Then rerun the pipeline.
+- No changes to production code, pinned Engine source, main, upstream, or PR #4 state.
+
+## Updated tracking
+- [x] Retrieve and inspect Run 48266066134 artifact and exact signer diagnostic.
+- [x] Identify the password-file EOF cause from apksigner stderr.
+- [ ] Correct the private smoke password file to contain two newline-terminated password entries.
+- [ ] Add regression coverage for two password reads and verify secret remains absent from argv/logs.
+- [ ] Rerun CI and prove smoke install + UID + uninstall before Host/Caller install.
+- [ ] Prove Host/Caller distinct numeric UIDs, Host startup, Caller metadata preflight, and Release isolation.
