@@ -15,6 +15,12 @@ PREFLIGHT = (ROOT / "scripts/run_dual_apk_provider_fixture_preflight.sh").read_t
 WORKFLOW = (ROOT / ".github/workflows/provider-caller-security-fixture.yml").read_text()
 SMOKE_BUILDER = (ROOT / "scripts/create_provider_fixture_install_smoke_apk.py").read_text()
 SPEC = (ROOT / "docs/STAGE_9_74_ANDROID_11_PACKAGEINSTALLER_REPAIR.md").read_text()
+PACKAGE_SERVICE_HELPER = (ROOT / "scripts/wait_for_android_package_service.py").read_text()
+PACKAGE_SERVICE_SPEC = importlib.util.spec_from_file_location(
+    "package_service_probe", ROOT / "scripts/wait_for_android_package_service.py"
+)
+PACKAGE_SERVICE_MODULE = importlib.util.module_from_spec(PACKAGE_SERVICE_SPEC)
+PACKAGE_SERVICE_SPEC.loader.exec_module(PACKAGE_SERVICE_MODULE)
 SMOKE_SPEC = importlib.util.spec_from_file_location(
     "smoke_builder", ROOT / "scripts/create_provider_fixture_install_smoke_apk.py"
 )
@@ -46,6 +52,32 @@ class Stage974PackageInstallerRepairTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), (secret + "\n" + secret + "\n").encode())
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             self.assertEqual(len(path.read_text(encoding="utf-8").splitlines()), 2)
+
+    def test_package_service_health_gate_runs_after_smoke_build_and_before_install(self):
+        build = PREFLIGHT.index("create_provider_fixture_install_smoke_apk.py")
+        service_gate = PREFLIGHT.index("wait_for_android_package_service.py")
+        smoke_install = PREFLIGHT.index('install --no-streaming "$SMOKE_APK"')
+        host_install = PREFLIGHT.index('install --no-streaming -t -r "$HOST_APK"')
+        self.assertLess(build, service_gate)
+        self.assertLess(service_gate, smoke_install)
+        self.assertLess(smoke_install, host_install)
+        self.assertIn("Android Package Manager service is unavailable; smoke install is forbidden", PREFLIGHT)
+        self.assertIn("service check package", PACKAGE_SERVICE_HELPER)
+        self.assertIn("cmd", PACKAGE_SERVICE_HELPER)
+        self.assertIn("system_server_package_logcat", PACKAGE_SERVICE_HELPER)
+
+    def test_package_service_probe_requires_both_binder_and_cmd_responses(self):
+        with patch.object(PACKAGE_SERVICE_MODULE, "run_command",
+                          side_effect=[(0, "Service package: found"), (0, "package:android")]):
+            ready, service, cmd = PACKAGE_SERVICE_MODULE.probe("adb", "emulator-5554")
+        self.assertTrue(ready)
+        self.assertIn("found", service)
+        self.assertIn("package:", cmd)
+
+        with patch.object(PACKAGE_SERVICE_MODULE, "run_command",
+                          side_effect=[(0, "Service package: not found"), (0, "package:android")]):
+            ready, _, _ = PACKAGE_SERVICE_MODULE.probe("adb", "emulator-5554")
+        self.assertFalse(ready)
 
     def test_signer_failure_surfaces_bounded_stdout_stderr_and_redacts_secret(self):
         failure = subprocess.CalledProcessError(
