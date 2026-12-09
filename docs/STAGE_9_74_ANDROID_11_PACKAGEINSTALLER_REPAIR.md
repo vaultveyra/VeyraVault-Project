@@ -201,3 +201,55 @@ Revert only Stage 9.74 harness/test/workflow commits on the feature branch. Pres
 - [ ] Stage 9.74 synthetic smoke APK install, numeric UID and uninstall.
 - [ ] Host/Caller install, distinct numeric UID proof, Host startup and Caller metadata preflight.
 - [ ] Final security review before a separate Provider/Binder test stage; no T287 in Stage 9.74.
+
+
+## Final runner-selection correction — Stage 9.76 blocked; Stage 9.77 required (2026-12-09)
+
+The provisional Stage 9.75 macOS ARM64 runner selection was invalidated by the
+real launch attempt in Stage 9.76 Run #4 (48343400929). The selected hosted
+macOS runner passed `emulator -accel-check` and had the official ARM64 image,
+but actual QEMU launch failed with `HVF error: HV_UNSUPPORTED` and
+`qemu-system-aarch64-headless: failed to initialize HVF: Invalid argument`.
+The emulator exited before ADB readiness; no stability sample completed.
+
+The GitHub-hosted macOS runner does not expose usable nested virtualization
+for this ARM64 guest. GitHub's larger-runner reference documents that nested
+virtualization is not supported on macOS larger runners, and GitHub's ARM64
+runner-images issue #14062 records that nested KVM is not exposed on the
+hosted ARM64 fleet. Stage 9.77 now defines the prerequisite for a
+user-controlled bare-metal ARM64/KVM host or an independently proven ARM64
+nested-virtualization host.
+
+### Current gate state
+
+- Stage 9.74: **BLOCKED / NOT COMPLETE**.
+- Stage 9.75: diagnostic candidate inventory complete; previous macOS ARM64
+  eligibility is superseded by Stage 9.76 actual-launch evidence.
+- Stage 9.76: **BLOCKED**; actual emulator guest launch failed before ADB.
+- Stage 9.77: specification recorded; no runner provisioned or registered.
+- The legacy Stage 9.74 boot step remains disabled with `if: false`.
+- The Stage 9.76 hosted macOS boot step is also disabled with `if: false`
+  until Stage 9.77 qualifies a real ARM64/KVM host.
+
+### Prohibited downstream progression
+
+Do not run the synthetic Smoke APK install, PackageInstaller test, UID proof,
+uninstall, Host/Caller installation, Host startup, Caller metadata preflight,
+Provider call, Binder acquisition, AIDL operation or T287 until the required
+runner is qualified and a fresh Stage 9.76 stability run passes. A generic
+x86_64 emulator or software/TCG boot is not an acceptable replacement for the
+pinned ARM64 Host fixture.
+
+### Updated tracking
+
+- [x] Record Stage 9.76 actual launch error and inspect artifact 16304838849.
+- [x] Invalidate the provisional hosted macOS ARM64 runner selection.
+- [x] Record Stage 9.77 bare-metal ARM64/KVM qualification specification.
+- [x] Keep Stage 9.74 boot/install workflow disabled.
+- [ ] Obtain an approved ARM64 host with genuinely usable KVM/nested virtualization.
+- [ ] Qualify actual ARM64 QEMU launch and ADB/boot readiness.
+- [ ] Pass Stage 9.76 stability observation (13 samples / 120 seconds).
+- [ ] Only then resume Stage 9.74 Smoke install + numeric UID + uninstall.
+- [ ] Complete Host/Caller, Release-isolation and separate security-review gates.
+- [ ] Seek separate explicit authorization before any Provider/Binder/AIDL test;
+      T287 remains outside this stage.
