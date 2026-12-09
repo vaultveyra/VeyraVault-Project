@@ -138,16 +138,18 @@ esac
 } >> "$REPORT"
 
 "$ADB" -s "$SERIAL" logcat -c
-"$ADB" -s "$SERIAL" install -t -r "$HOST_APK" | tee -a "$REPORT"
+echo "install_mode=non-streaming" >> "$REPORT"
+"$ADB" -s "$SERIAL" install --no-streaming -t -r "$HOST_APK" | tee -a "$REPORT"
 HOST_INSTALLED=1
-"$ADB" -s "$SERIAL" install -r "$CALLER_APK" | tee -a "$REPORT"
+"$ADB" -s "$SERIAL" install --no-streaming -r "$CALLER_APK" | tee -a "$REPORT"
 CALLER_INSTALLED=1
 
 "$ADB" -s "$SERIAL" shell pm list packages -U > "$OUT_DIR/packages-with-uids.txt"
-grep -F "package:$HOST_PACKAGE_EXPECTED " "$OUT_DIR/packages-with-uids.txt" >> "$REPORT" \
-  || fail "Host package UID is absent from PackageManager output"
-grep -F "package:$CALLER_PACKAGE_EXPECTED " "$OUT_DIR/packages-with-uids.txt" >> "$REPORT" \
-  || fail "Caller package UID is absent from PackageManager output"
+python3 "$ROOT/scripts/verify_provider_fixture_uids.py" \
+  --packages-file "$OUT_DIR/packages-with-uids.txt" \
+  --host-package "$HOST_PACKAGE_EXPECTED" \
+  --caller-package "$CALLER_PACKAGE_EXPECTED" >> "$REPORT" \
+  || fail "PackageManager did not prove unique, distinct Host/Caller UIDs"
 
 "$ADB" -s "$SERIAL" shell am start -W -n "$HOST_ACTIVITY" | tee -a "$REPORT"
 HOST_LOG="$OUT_DIR/host-startup-logcat.txt"
