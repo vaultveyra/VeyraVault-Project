@@ -2310,7 +2310,7 @@ CW. SPACES PER-CLONE PROFILE MARKER AND THREE-INDICATOR CONTRACT — 2026-12-02
 [I] Existing Space number badge is physically TOP-RIGHT. A passive custom-profile/device marker is physically BOTTOM-RIGHT only when this exact Clone has explicit custom profile settings. It is not a GPS toggle and global-only fallback does not show the marker.
 [S] Staged Spaces rendering waits for the async snapshot; no per-tile synchronous I/O. Tile accessibility copy distinguishes custom profile from global fallback.
 [S] Exact unread-message count remains BLOCKED: current Engine exposes no scoped unread-count API and no listener service is registered. No Android notification count is misrepresented as unread messages; no fake zero is displayed. TOP-LEFT unread badge remains NOT_IMPLEMENTED pending a trustworthy per-Clone source.
-[I] 2026-12-10 screenshot-driven correction specified in docs/execution/VEYRAVAULT_SPACES_FOUR_COLUMN_TILE_BADGE_LAYOUT_2026-12-10.txt (spec-first commit 1edede2cf52fddcd4ff2f4f1a7ddaea7f62e6b84; readback blob f67abe7cec41facc14c27173eea477c646fc95ea): four columns on standard phone widths, Space badge TOP-LEFT, unread badge remains TOP-RIGHT absent/unknown until exact scoped count is proven, profile marker remains BOTTOM-RIGHT. Source implementation pending.
+[I] 2026-12-10 screenshot-driven correction implemented under docs/execution/VEYRAVAULT_SPACES_FOUR_COLUMN_TILE_BADGE_LAYOUT_2026-12-10.txt. MainActivity commit ba691f8f25aa13abffe0745464c56f6e7117ffca; card contract commits 7602331b2ed798adfdb2c873c0fca72b8de9d33f / fb33d02d82fed0ed08720addd0145318a1906611; indicator contract commit 6813dbd3c6c2a2c92c0d42fa235cb7c21b2c3662. Source readback confirms four-column grid at 320/360/393dp, narrow 280dp fallback, Space badge TOP-LEFT, custom-profile pin BOTTOM-RIGHT. Exact unread count remains blocked; no fake top-right count.
 [S] Spec: docs/execution/VEYRAVAULT_SPACES_PER_CLONE_THREE_INDICATOR_CONTRACT_2026-12-02.txt; spec-first commit d29c7418382b7d2b7432ccd0cc6e420aa74be95b; implementation record commit b4af816e062be981e77c1a5e3dc711a3aadfe42f.
 [S] Repository implementation commits 477c05b7a1366ba4184600619424f7837eabbf61 and a40b2ff9bf0dfdf3f59e59e879a5dde2c7940f1f; MainActivity commits 1ebb722f47ec159a01cb748970d0cd9a8389c364 and 1838d8d03887100faf49873f5e25c54816c4e2a0.
 [S] Contract test commit 5e14f33dc80e2436ec9894ed518c6ddb29a954f6; workflow wiring commit 94ce3c2f01b9df7259ca6f47f5abd4d0079e5c84.
@@ -2580,3 +2580,6 @@ Evidence:
 - Run #1958 failed at javac before instrumentation; it did pass Stage 9.05 read-only synthetic/source audit 10/10.
 - Run #1959 failed at a stale Spaces contract marker before javac; that marker now passes on Run #1960.
 - Notification unread counters remain disconnected from Spaces; no notification runtime semantics are claimed.
+
+[ ] Run updated Spaces card and per-Clone indicator contract tests; exact-head Android build/CI.
+[ ] Review Day/Night x Persian RTL/English LTR screenshots, 320dp narrow layout, font scaling and physical-device touch/label behavior.
