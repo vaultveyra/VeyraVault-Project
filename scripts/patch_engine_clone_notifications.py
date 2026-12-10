@@ -38,7 +38,7 @@ def ensure_method_terminal_return(source: str, signature: str, statement: str) -
         raise RuntimeError("Pinned notification method braces are unbalanced: " + signature)
     body = source[opening + 1:closing]
     if not body.rstrip().endswith(statement):
-        source = source[:closing] + "\\n        " + statement + "\\n    " + source[closing:]
+        source = source[:closing] + "\n        " + statement + "\n    " + source[closing:]
     return source
 
 def write(root: Path, relative: str, source: str) -> None:
