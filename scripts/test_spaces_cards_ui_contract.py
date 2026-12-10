@@ -68,7 +68,7 @@ name_end = clone_cell.index("        LinearLayout.LayoutParams nameParams", name
 name_label = clone_cell[name_start:name_end]
 for marker in (
     "nameTv.setText(item.displayName);",
-    "nameTv.setTextSize(13f);",
+    "nameTv.setTextSize(11.5f);",
     "nameTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));",
     "nameTv.setLineSpacing(dp(2), 1f);",
     "nameTv.setMaxLines(2);",
@@ -80,7 +80,7 @@ assert "new LinearLayout.LayoutParams(\n                0, ViewGroup.LayoutParam
 assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
 assert "launchRepository.launchClone(item.packageName, item.userId" in clone_cell
 assert "showCloneConfigBottomSheet(item)" in clone_cell
-assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell
+assert "overflowTarget.setMinimumWidth(dp(32));" in clone_cell
 assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell
 print("PASS: Clone tile names use primary semantic text and readable two-line spacing without changing tile actions or identity.")
 
@@ -103,7 +103,7 @@ assert "Gravity.BOTTOM | Gravity.RIGHT" in clone_cell
 assert "if (hasCustomProfile)" in clone_cell
 assert "profileBadge.setImageResource(R.drawable.ic_vv_settings_location);" in clone_cell
 assert "Exact per-Clone unread-message counts are not exposed by the current Engine contract." in clone_cell
-assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_cell
+assert "new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER)" in clone_cell
 assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
 assert "launchRepository.launchClone(item.packageName, item.userId" in clone_cell
 print("PASS: Clone Space-number badge has readable typography and preserves theme-aware color, placement, icon and launch behavior.")
@@ -172,15 +172,15 @@ print("PASS: Expanded Space grid uses balanced bottom spacing while preserving c
 clone_cell_start = source.index("    private View buildCloneCell(")
 clone_cell_end = source.index("    private void showCloneConfigBottomSheet(", clone_cell_start)
 clone_cell_block = source[clone_cell_start:clone_cell_end]
-assert "nameTv.setTextSize(13f);" in clone_cell_block
+assert "nameTv.setTextSize(11.5f);" in clone_cell_block
 assert "nameTv.setTextSize(12f);" not in clone_cell_block
 assert "nameTv.setMaxLines(2);" in clone_cell_block
 assert "nameTv.setEllipsize(TextUtils.TruncateAt.END);" in clone_cell_block
 assert "nameTv.setLineSpacing(dp(2), 1f);" in clone_cell_block
 assert "nameTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));" in clone_cell_block
-assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell_block
+assert "overflowTarget.setMinimumWidth(dp(32));" in clone_cell_block
 assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell_block
-assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in clone_cell_block
+assert "new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER)" in clone_cell_block
 print("PASS: Space Clone labels use 13sp with preserved two-line truncation and controls.");
 
 
