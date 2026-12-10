@@ -83,3 +83,14 @@ D. Shared verification:
 - Browser DevTools routing root cause: NOT_IDENTIFIED — resolved component not captured.
 - Code changes: NOT_STARTED.
 - New APK build: DEFERRED_BY_USER.
+
+
+9. EXECUTION UPDATE — 2026-12-10
+- Current PR head readback: 762f9f0344d23568f18391861b30710a555f0348; PR #4 remains OPEN + DRAFT + UNMERGED.
+- Spec-first gate: VERIFIED — this file existed on the branch and was read back before implementation changes.
+- New-install track: IN_PROGRESS. Re-read NativeAbiPreflight/NativeAbiPolicy and Stage 8.13 source contract. The split rejection remains required because the current pinned Engine installer accepts packageName/userId and passes only base sourceDir to the single-APK parser/copy path. No split guard has been removed. Full split-aware installation is NOT_IMPLEMENTED.
+- Existing-launch track: IN_PROGRESS. Engine.launchCloneDetailed currently reduces InvocationTargetException to exception type + immediate cause type and discards stack frames. The supplied screenshot is insufficient to identify the failing method. Next safe implementation step: emit a bounded, local Logcat cause-chain/stack-frame diagnostic without Throwable messages, app content, credentials, tokens, cookies or private data; then add a source-contract regression.
+- Browser track: IN_PROGRESS. Existing code inspection has not yet captured the exact resolved virtual launcher component. The WebView DevTools screenshot alone is insufficient to identify a wrong Activity selection. No global WebView debugging switch or speculative Activity override will be applied.
+- Code repair status: IN_PROGRESS — diagnostics are the first narrowly scoped implementation; split-aware installer and browser component resolution remain under source audit.
+- APK build/signing: DEFERRED_BY_USER; do not trigger a new build workflow or manually package an APK during this task.
+- Verification: NOT_STARTED for new changes. Exact-head CI must run after implementation changes; physical API 27 device evidence remains required for actual launch/browser behavior.
