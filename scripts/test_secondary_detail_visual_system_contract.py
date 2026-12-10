@@ -564,7 +564,7 @@ clone_cell_end = main.index("\n    private ", clone_cell_start + 30)
 clone_cell = main[clone_cell_start:clone_cell_end]
 assert "labelRow.setGravity(Gravity.CENTER_VERTICAL);" in clone_cell
 assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in clone_cell
-assert "overflowTarget.setMinimumWidth(dp(48));" in clone_cell
+assert "overflowTarget.setMinimumWidth(dp(32));" in clone_cell
 assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell
 assert "new LinearLayout.LayoutParams(dp(48), dp(48))" in clone_cell
 assert "nameTv.setMinWidth(0);" in clone_cell
