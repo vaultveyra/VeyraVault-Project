@@ -12,6 +12,14 @@ assert "EngineOperationQueue.execute" in repository
 assert "Executors.newSingleThreadExecutor()" not in repository
 assert "CloneStore.readAllStrict(appContext)" in repository
 assert "Engine.launchCloneDetailed(appContext, target)" in repository
+
+# Generated pinned Engine must prefer the normal launcher Activity over CATEGORY_INFO.
+launcher_patch = Path("scripts/patch_engine_launcher_resolution.py").read_text(encoding="utf-8")
+assert "VEYRAVAULT_LAUNCHER_FIRST_RESOLUTION" in launcher_patch
+assert launcher_patch.index("intentToResolve.addCategory(Intent.CATEGORY_LAUNCHER);") < launcher_patch.index(
+    "intentToResolve.addCategory(Intent.CATEGORY_INFO);"
+)
+assert "refusing patch" in launcher_patch
 assert "EngineOperationQueue.execute" in repository
 assert "mainHandler.post(() -> callback.onComplete(outcome))" in repository
 assert "CLONE_NOT_FOUND_IN_STRICT_REGISTRY" in repository
