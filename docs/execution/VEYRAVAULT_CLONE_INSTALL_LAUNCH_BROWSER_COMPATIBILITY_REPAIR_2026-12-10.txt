@@ -94,3 +94,16 @@ D. Shared verification:
 - Code repair status: IN_PROGRESS — diagnostics are the first narrowly scoped implementation; split-aware installer and browser component resolution remain under source audit.
 - APK build/signing: DEFERRED_BY_USER; do not trigger a new build workflow or manually package an APK during this task.
 - Verification: NOT_STARTED for new changes. Exact-head CI must run after implementation changes; physical API 27 device evidence remains required for actual launch/browser behavior.
+
+
+10. EXECUTION UPDATE — PINNED ENGINE LAUNCHER FINDING AND PATCH
+- Exact immutable upstream source was read from ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820, file Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BPackageManager.java.
+- Browser/shared-launch root cause at source level: getLaunchIntentForPackage() queries ACTION_MAIN + CATEGORY_INFO first and only queries CATEGORY_LAUNCHER if no INFO result exists. This can select a non-launcher information/diagnostic Activity ahead of the normal app entry point. The supplied WebView DevTools screenshot is consistent with this failure mode, but the exact Chrome resolved Activity on the user's device is not yet captured.
+- Browser source repair: IMPLEMENTED_NOT_VERIFIED. Added scripts/patch_engine_launcher_resolution.py; prepare_workspace.py applies it after verifying the immutable upstream checkout. The patch changes resolution order to CATEGORY_LAUNCHER first, CATEGORY_INFO only as fallback. It uses an exact method-body anchor, refuses source drift/partial patch, and is idempotent by marker.
+- Browser regression guard: IMPLEMENTED_NOT_VERIFIED. scripts/test_async_clone_launch_contract.py now asserts launcher-first ordering and presence of the guarded generated-workspace patch.
+- Exact pinned source anchor comparison: VERIFIED — fetched upstream method body exactly matches the patch's expected original body. This verifies patch applicability, not runtime browser behavior.
+- Launch diagnostics: IMPLEMENTED_NOT_VERIFIED — CloneRuntimeTrace.recordFailure records a bounded cause chain and stack frames; Throwable messages are excluded. Engine launch exception path calls this method. Contract assertions were added to scripts/test_async_clone_launch_contract.py.
+- New-install/split track: IN_PROGRESS. No split guard has been weakened. Complete split install still requires coordinated parsing/copy/metadata/rollback support in the pinned Engine and is not yet implemented.
+- Latest branch head at this update: e5049c7f224bbf2d0a7db5776788693e20d3f5bb. PR #4 readback: OPEN + DRAFT + UNMERGED.
+- Automatic push workflow observed for latest head: run 48674308288, status PENDING at time of check. Do not call this a passed CI result.
+- New APK build remains DEFERRED_BY_USER; this automatic repository workflow may include its normal build/audit steps. No separate manual APK build was started.
