@@ -25,3 +25,10 @@ assert "Engine.launchClone(" not in main
 assert "VirtualHookManager.syncCloneHooks(" not in main
 
 print("PASS: Dashboard and shortcut launches run on a serialized worker; strict registry lookup and location hook synchronization precede Engine launch, with separate hook outcome feedback.")
+
+# Launch failures preserve a bounded cause chain and stack frames without logging Throwable messages.
+trace = Path("app/src/main/java/com/veyravault/space/core/CloneRuntimeTrace.java").read_text(encoding="utf-8")
+assert "public static void recordFailure(" in trace
+assert "current.getStackTrace()" in trace
+assert "current.getMessage()" not in trace
+assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION" in engine
