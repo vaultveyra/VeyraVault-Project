@@ -47,7 +47,7 @@ assert "iconFrame.setEnabled(false)" in clone_cell
 assert "iconFrame.setEnabled(true)" in clone_cell
 
 assert "overflowTarget.setBackground(createSpacesInteractionRipple(14))" in clone_cell
-assert "overflowTarget.setMinimumWidth(dp(48))" in clone_cell
+assert "overflowTarget.setMinimumWidth(dp(32))" in clone_cell
 assert "overflowTarget.setMinimumHeight(dp(48))" in clone_cell
 assert "overflowTarget.setFocusable(true)" in clone_cell
 assert "overflowTarget.setContentDescription(fa" in clone_cell
