@@ -36,7 +36,7 @@ assert "private android.graphics.drawable.GradientDrawable batchSelectionSurface
 assert "active ? UiPalette.accentSurface(this) : UiPalette.surfaceSecondary(this)" in source
 assert "active ? UiPalette.accent(this) : UiPalette.border(this)" in source
 assert "batchBtn.setBackgroundResource(R.drawable.bg_pill_lightblue)" not in source
-assert "new LinearLayout.LayoutParams(dp(54), dp(54))" in source
+assert "new LinearLayout.LayoutParams(dp(48), dp(48))" in source
 assert "glp.setMargins(dp(6), dp(6), dp(6), dp(6))" in source
 assert "private int dp(int value)" in source and "searchEt.setSingleLine(true)" in source
 assert "searchEt.setTextSize(14f)" in source
@@ -52,7 +52,7 @@ for marker in (
     "R.drawable.ic_vv_state_selected",
     "Gravity.TOP | Gravity.END",
     "tv.setMaxLines(2);",
-    "tv.setMinHeight(dp(32));",
+    "tv.setMinHeight(dp(30));",
     "private android.graphics.drawable.GradientDrawable appCardBackground(boolean selected)",
 ):
     assert marker in source, f"Missing app-card selection affordance: {marker}"
