@@ -2596,3 +2596,14 @@ Evidence:
 - [ ] Synthetic identity/lifecycle/restart/cleanup/legacy tests; update Stage 9.05 and Spaces contracts.
 - [ ] Exact-head CI + unsigned APK build + Day/Night x Persian RTL/English LTR + API 27 and modern Android device verification.
 - Status: SPEC_RECORDED_AND_READ_BACK; IMPLEMENTATION_NOT_STARTED; NOT_VERIFIED.
+
+
+## STAGE 9.49 PRIORITY UPDATE — MESSAGE NOTIFICATIONS FIRST (2026-12-10)
+- [S] User approved both message notifications and other app notifications; message notifications are priority #1.
+- [S] Count message-classified active notifications first using safe metadata only; never inspect notification text/body/extras/MessagingStyle payload or app-private data. This is not a claim of exact in-app unread-message count.
+- [S] Count total active notifications for the same exact Clone as priority #2; expose unambiguous labels and completeness state.
+- [S] Updated spec commit: 87996d9a997366d19aa0fe4a53496aed2bb74b6b; readback pending.
+- [ ] Inspect pinned Engine notification API and safe message-category metadata support.
+- [ ] Implement exact per-Clone identity/lifecycle and dual-counter snapshot.
+- [ ] Render message-priority badge and secondary total/other notification detail.
+- [ ] Run synthetic isolation/lifecycle tests, exact-head CI/build and UI/device validation.
