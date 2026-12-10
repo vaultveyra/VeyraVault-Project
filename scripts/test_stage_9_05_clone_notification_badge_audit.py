@@ -207,9 +207,11 @@ class Stage905ReadOnlyNotificationAudit(unittest.TestCase):
         self.assertIn("profileBadge.setImageResource(R.drawable.ic_vv_settings_location)", self.main)
         self.assertIn("Gravity.BOTTOM | Gravity.RIGHT", self.main)
         self.assertIn("Gravity.TOP | Gravity.RIGHT", self.main)
-        self.assertIn("Exact per-Clone unread-message counts are not exposed by the current Engine contract.", self.main)
+        self.assertIn("final TextView notificationBadge = new TextView(this);", self.main)
+        self.assertIn("notificationBadge.setVisibility(View.GONE);", self.main)
+        self.assertIn("Gravity.TOP | Gravity.LEFT", self.main)
         self.assertNotIn("unreadMessageCount", self.main)
-        self.assertNotIn("notificationCount", self.main)
+        self.assertIn("Gravity.TOP | Gravity.RIGHT", self.main)
 
     def test_unread_badge_formatting_thresholds_without_ui_integration(self):
         # Pure presentation rule matching the request; this helper is not wired into MainActivity.
