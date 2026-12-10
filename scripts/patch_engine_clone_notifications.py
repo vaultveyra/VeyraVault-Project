@@ -182,9 +182,15 @@ public class NotificationRecord {
         )
         service = replace_once(
             service,
-            """        int notificationId = getNotificationId(userId, id, processByPid.getPackageName());
+            """        ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
+        if (processByPid == null)
+            return;
+        int notificationId = getNotificationId(userId, id, processByPid.getPackageName());
 """,
-            """        int notificationId = id;
+            """        ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
+        if (processByPid == null)
+            return;
+        int notificationId = id;
         String hostTag = getHostTag(processByPid.getPackageName(), userId, tag);
 """,
             "enqueue scoped notification identity",
