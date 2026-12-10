@@ -619,6 +619,30 @@ public class Engine {
         }
     }
 
+
+    /**
+     * Returns [active message entries, other active notifications] for one exact virtual
+     * package/user. The Engine reads notification metadata only; message text/content is
+     * never returned to the host app. Negative values or IPC errors are treated as unknown.
+     */
+    public static int[] getCloneNotificationCounts(String packageName, int userId) throws Exception {
+        if (packageName == null || packageName.trim().isEmpty() || userId < 0) {
+            throw new IllegalArgumentException("Clone notification identity is invalid");
+        }
+        Object manager = Class.forName(
+                "top.niunaijun.blackbox.fake.frameworks.BNotificationManager")
+                .getMethod("get").invoke(null);
+        if (manager == null) throw new IllegalStateException("Engine notification manager is unavailable");
+        Method query = manager.getClass().getMethod(
+                "getNotificationCounts", String.class, int.class);
+        Object value = query.invoke(manager, packageName, userId);
+        if (!(value instanceof int[]) || ((int[]) value).length != 2
+                || ((int[]) value)[0] < 0 || ((int[]) value)[1] < 0) {
+            throw new IllegalStateException("Engine notification count is unavailable or invalid");
+        }
+        return (int[]) value;
+    }
+
     public static boolean isGmsInstalled(int userId) {
         return GmsSupportManager.isGmsInstalled(userId);
     }
