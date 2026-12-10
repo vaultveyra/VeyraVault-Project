@@ -1,0 +1,93 @@
+VEYRAVAULT — STAGE 9.49
+SPACES PER-CLONE NOTIFICATION BADGE: SEMANTIC CONTRACT AND IMPLEMENTATION SPEC
+Date: 2026-12-10
+Repository: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+Pinned Engine source: ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820
+Controlled Engine fork: vaultveyra/NewBlackbox (project-owned fork).
+
+0. USER CLARIFICATION
+The user clarified that the top-right icon-attached badge is the app notification / unread indicator shown in the supplied Spaces reference. It is a required part of the current Spaces tile request, not an optional unrelated feature. This supersedes the earlier UI wording that made the entire top-right feature sound simply blocked.
+Do not claim generic Android notification counts are exact in-app unread-message counts. The implementation must preserve that semantic distinction.
+
+1. REQUIRED USER-VISIBLE BEHAVIOR
+For every exact Clone tile:
+- TOP-LEFT: blue Space-number badge, already implemented.
+- TOP-RIGHT: notification count badge, attached to the app icon.
+- BOTTOM-RIGHT: passive per-Clone custom-profile marker, already implemented.
+- Badge count display: 1–99 numerically; above 99 as infinity symbol; confirmed zero is blank.
+- UNKNOWN/UNSUPPORTED/STALE/INCOMPLETE is not a confirmed zero and must not be represented as zero.
+- All three positions are physical corners and must not mirror in Persian RTL vs English LTR.
+- No badge is shared between Clones of the same package; identity is exact packageName + virtual userId.
+
+2. COUNT SEMANTICS
+The generic cross-app source supported by the Engine is active notifications, not a universal semantic unread-message database.
+Implement a typed count result:
+- ACTIVE_NOTIFICATIONS: number of distinct active notifications currently posted by this exact Clone.
+- VERIFIED_UNREAD_MESSAGES: reserved for a future app-specific provider with documented, exact unread semantics; do not populate from generic notifications.
+- UNKNOWN / UNSUPPORTED / ERROR: no numeric badge.
+For the current generic badge, count ACTIVE_NOTIFICATIONS and expose that metric honestly in accessibility text/tooltips if appropriate. Do not name it exact unread messages in code, logs, tests, or accessibility.
+If a target app supplies an exact unread value through a supported documented interface in a later separately reviewed stage, it may be represented as VERIFIED_UNREAD_MESSAGES. Do not parse notification title/body/extras/MessagingStyle or infer from Notification.number.
+
+3. SOURCE AND ARCHITECTURE
+The pinned Engine currently:
+- derives host notification ID from delimiter-free packageName + userId + numeric notificationId and a 32-bit hash;
+- ignores the supplied notification tag for host identity;
+- stores Set<Integer> in process-local NotificationRecord;
+- has no durable read-only count API;
+- performs notification cleanup from process-death path, which can remove a Clone's notifications when one of its processes exits.
+These are known defects and cannot be used as a trustworthy source.
+
+Preferred bounded implementation path:
+A. At the Engine notification boundary, encode an injective, versioned host tag for each logical notification tuple (packageName, authenticated ProcessRecord.userId, original notificationId, original tag including null-vs-empty distinction). Preserve original numeric ID. Use the same exact host tag for notify/update/cancel. No lossy concatenation/hash as identity.
+B. Derive packageName and userId from the authenticated Binder ProcessRecord; reject mismatched caller userId before mutating host notifications.
+C. Use host NotificationManager active-notification inventory on API 23+ (the notifications are posted by the host package itself) and count only entries with the recognized VeyraVault Engine tag format. Do not register NotificationListenerService, accessibility service, notification-listener access, or broad permission.
+D. The host UI query must validate the exact currently registered Clone identity against CloneStore/registry and return a small immutable metadata-only result. Never expose notification content.
+E. The result is complete only if the active inventory query succeeds and the tagged identity format is recognized. Unknown/legacy untagged notifications from the old Engine version must not be assigned to any Clone. If completeness cannot be proven for a Clone, return UNKNOWN rather than zero.
+F. API 21–22: report UNSUPPORTED unless a separately tested safe fallback exists. No silent approximation.
+G. Clone deletion cleanup must cancel only notifications whose encoded exact packageName+userId matches the removed Clone. A sibling Clone must remain untouched. Process death alone must not clear notifications for the Clone while it remains installed; notification lifecycle must match normal Android behavior.
+H. If API limitations, host notification inventory, legacy notification migration, or completeness cannot be proven, keep the badge absent/unknown while preserving the UI slot and diagnostics. Do not add NotificationListenerService as a shortcut.
+
+4. TEST REQUIREMENTS
+Synthetic tests only; never read actual user notifications or message contents.
+- tuple injectivity: same package, (user=1,id=23) vs (user=12,id=3); Java hash collision package pairs; same numeric ID with different tags; null tag vs empty tag.
+- notify/update/cancel symmetry for exact tuple.
+- same package, two virtual users: one Clone cancel/delete cannot alter sibling.
+- ProcessRecord userId mismatch spoof is rejected.
+- one of multiple processes dying does not clear active notifications for the installed Clone.
+- Clone removal cancels exact identity only.
+- notification manager failure and incomplete inventory return UNKNOWN, never zero.
+- legacy untagged notifications do not get attributed to any Clone.
+- process restart query uses host active inventory; missing/unavailable API or failed inventory is UNKNOWN/UNSUPPORTED.
+- no notification payload fields (title/body/extras/MessagingStyle/conversation IDs) enter the snapshot, logs, tests, or Spaces UI.
+- count formatting: 0 -> blank only when KNOWN; 1..99 numeric; >99 -> ∞; UNKNOWN -> blank with unknown accessibility state.
+- RTL/LTR physical corners and four-column grid geometry remain unchanged.
+- existing Clone launch, profile marker, menu, staged rendering, cleanup journal and profile isolation remain unchanged.
+
+5. IMPLEMENTATION ORDER / GATES
+1) This spec committed and fetched back before source changes.
+2) Inspect exact current notification callsites, CloneStore identity lookup, MainActivity render lifecycle, API compatibility and Engine patch preparation flow.
+3) Implement a fail-closed synthetic test harness before wiring a production count.
+4) Implement Engine host-tag/cancel/cleanup changes only against the exact pinned Engine source; do not touch ALEX5402 upstream. Use controlled project-owned fork / existing reproducible patch flow.
+5) Implement host-only read-only active-notification snapshot, exact Clone registry validation, and UI badge.
+6) Run focused tests, existing Stage 9.05/9.07 audits updated for the new semantics, all existing source contracts, exact-head CI and unsigned APK build.
+7) Review screenshots Day/Night x Persian RTL/English LTR, API 27 target device and a modern Android target; verify notification count, updates, cancellation, process death, restart, Clone deletion and sibling isolation.
+8) Only mark VERIFIED after actual test/CI/build/device evidence. Source readback alone is IMPLEMENTED_NOT_VERIFIED.
+
+6. SAFETY / EXCLUSIONS
+- No NotificationListenerService, notification access permission, accessibility scraping, usage access or broad permission.
+- No notification content, account/session/token/cookie/app-private data reads.
+- No message content, app database scraping, app-specific private APIs or unsupported reflection into target apps.
+- No changes to VeyraVault main or upstream ALEX5402/NewBlackbox.
+- No changes to Clone identity allocation, profile schema, VPN/network routing, device identity settings, signing secrets, or release credentials.
+- No destructive notification cleanup on actual user devices during tests.
+- PR #4 remains OPEN + DRAFT + UNMERGED.
+
+7. CURRENT STATUS
+SPEC_CREATED_PENDING_READBACK.
+ENGINE_SOURCE_PATCH_NOT_IMPLEMENTED.
+HOST_SNAPSHOT_API_NOT_IMPLEMENTED.
+SPACES_TOP_RIGHT_BADGE_NOT_IMPLEMENTED.
+TESTS_NOT_RUN_FOR_THIS_STAGE.
+NO_BUILD/APK/DEVICE_VALIDATION_CLAIMED.
