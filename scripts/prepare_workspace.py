@@ -657,9 +657,8 @@ def audit_process_manager_call_graph(workspace):
             "removeProcessRecordFromMapLocked(record);",
             "mPidsSelfLocked.remove(record);",
             "removeProc(record);",
-            "BNotificationManagerService.get().deletePackageNotification(record.getPackageName(), record.userId);",
         ),
-        "onProcessDie process termination/map/PID/filesystem/notification boundary",
+        "onProcessDie process termination/map/PID/filesystem boundary",
     )
     if "mProcessMap.get(record.buid)" in death_lock or "mProcessMap.remove(record.buid)" in death_lock:
         raise RuntimeError("Legacy appId-only onProcessDie map removal remains after composite-key hardening")
@@ -895,11 +894,33 @@ def audit_process_manager_call_graph(workspace):
         (
             "mRealNotificationManager.deleteNotificationChannelGroup(blackGroupId);",
             "mRealNotificationManager.deleteNotificationChannel(blackChannelId);",
-            "mRealNotificationManager.cancel(id);",
+            "getHostTagPrefix(packageName, userId)",
+            "mRealNotificationManager.cancel(item.getTag(), item.getId());",
             "removeNotificationRecord(packageName, userId);",
         ),
-        "platform NotificationManager and record-removal boundary reached under onProcessDie",
+        "exact package/user notification and record-removal boundary",
     )
+    remove_user_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/"
+        "RemoveUserExecutor.java"
+    )
+    if remove_user_path not in sources:
+        raise RuntimeError("Stage 8.53 RemoveUserExecutor source is missing")
+    remove_user = _extract_unique_java_method(
+        sources[remove_user_path],
+        "public int exec(BPackageSettings ps, InstallOption option, int userId)",
+        "RemoveUserExecutor.exec",
+    )
+    _require_worker_source_fragments(
+        remove_user,
+        (
+            "FileUtils.deleteDirVerifiedUnderRoot(",
+            "BNotificationManagerService.get().deletePackageNotification(packageName, userId);",
+        ),
+        "notification cleanup after exact Clone user-data removal",
+    )
+    if remove_user.index("BNotificationManagerService.get().deletePackageNotification(packageName, userId);") > remove_user.index("return 0;"):
+        raise RuntimeError("Clone notification cleanup must complete before RemoveUserExecutor success")
 
     process_kill_calls = len(re.findall(r"\b(?:app|record|processRecord|value)\.kill\s*\(\s*\)", process_source))
     if process_kill_calls != 4:
