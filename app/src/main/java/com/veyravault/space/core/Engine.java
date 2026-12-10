@@ -547,8 +547,8 @@ public class Engine {
             return new CloneLaunchResult(true, null, hookResult);
         } catch (Throwable failure) {
             String type = failure.getClass().getSimpleName();
-            CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION,
-                    entry.packageName, null, entry.userId, type);
+            CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION,
+                    entry.packageName, entry.userId, failure);
             String detail = type;
             if (failure.getCause() != null) detail += ":" + failure.getCause().getClass().getSimpleName();
             return new CloneLaunchResult(false, "ENGINE_LAUNCH_EXCEPTION:" + detail, hookResult);
