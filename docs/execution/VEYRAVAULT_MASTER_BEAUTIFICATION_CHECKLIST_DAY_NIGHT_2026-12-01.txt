@@ -2668,3 +2668,20 @@ Evidence:
 
 - [S] Follow-up compile-blocker source correction: patch_engine_clone_notifications.py now inserts the missing BNotificationManagerService import into generated RemoveUserExecutor.java; Stage 9.05 asserts that import. Generator commit 062ed7581bd8fc29112ac969413240def6398d6f; test assertion commit 2d4708c58aad918532e880f298788228709be184; governing spec readback update commit 73e6192e662600a3e8af3ce1ecaeff805d994a9d.
 - [ ] CI has not yet rerun on the corrected head; do not treat the compile fix as verified.
+
+
+## STAGE 9.51 — CLONE INSTALL / EXISTING LAUNCH / BROWSER COMPATIBILITY REPAIR — 2026-12-10
+- [S] User supplied three independent but related failure classes: (1) new Clone installation failures including NATIVE_ABI_PREFLIGHT / REJECT_SPLIT_APK, (2) existing Clone launch failures reporting ENGINE_LAUNCH_EXCEPTION:InvocationTargetException:NullPointerException, and (3) Chrome showing a WebView DevTools screen instead of the normal browser start page.
+- [S] Device screenshot identifies Huawei DUB-LX1, Android 8.1.0 / API 27; WebView package reports com.android.chrome 138.0.7204.179.
+- [S] Exact split-install source audit: NativeAbiPreflight rejects any splitSourceDirs; NativeAbiPolicy maps splitCount > 0 to REJECT_SPLIT_APK. Engine install facade calls BlackBoxCore.installPackageAsUser(String,int). Immutable pinned Engine ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 resolves PackageInfo.applicationInfo.sourceDir only and sends only the base APK into the one-APK parser/installer pipeline. This is a genuine architectural limitation, not an arbitrary UI check. Do not remove the rejection until complete split-set parsing/install/rollback exists.
+- [S] Existing launch NPE is NOT root-caused from screenshot alone: current host code reflects BlackBoxCore.launchApk; screenshot lacks the actual stack frame and exact failing method. Capture full cause chain and stack trace before modifying launch internals.
+- [S] WebView DevTools screenshot proves a diagnostic WebView/Chrome provider screen is visible, but does not identify which virtual Activity was resolved/launched. Need exact component resolution trace before changing browser routing.
+- [S] Full spec-first contract committed and read back: docs/execution/VEYRAVAULT_CLONE_INSTALL_LAUNCH_BROWSER_COMPATIBILITY_REPAIR_2026-12-10.txt; spec commit 09d169aedf4a67b6c7e339e90049e9a2385eb070.
+- [ ] Audit exact pinned Engine PackageParser, package installer, split metadata and dependency handling on API 27 + modern Android.
+- [ ] Implement full split-aware installation only if the pinned Engine can safely preserve base + required feature/config/ABI splits, version/signing identity and atomic per-user install/rollback; otherwise retain fail-closed rejection and document the blocker.
+- [ ] Capture full structured launch exception chain/stack frames with exact packageName + virtual userId; inspect lifecycle callbacks, virtual launch Intent resolution, LauncherActivity and BActivityManager before any NPE fix.
+- [ ] Trace Chrome virtual MAIN/LAUNCHER component and resolver result; prevent unintended DevTools/debug Activity selection without globally disabling legitimate WebView debugging.
+- [ ] Add regression tests for split combinations, signature/version mismatch, missing dependencies, rollback, existing Clone launch, null/missing/alias launcher components, process restart, package/user isolation and browser launcher resolution.
+- [ ] Run exact-head CI and API 27 + modern Android tests; verify Chrome and other actually installed browsers.
+- [ ] Physical Huawei DUB-LX1/API 27 verification remains required. Do not clear existing Clone data, uninstall, or silently recreate apps as a diagnostic shortcut.
+- Status: SPEC_RECORDED_READ_BACK; SPLIT_LIMITATION_SOURCE_CONFIRMED; LAUNCH_NPE_ROOT_CAUSE_UNKNOWN; BROWSER_ROUTE_ROOT_CAUSE_UNKNOWN; CODE_NOT_STARTED; APK_BUILD_DEFERRED_BY_USER; USER_REQUEST_NOT_COMPLETE.
