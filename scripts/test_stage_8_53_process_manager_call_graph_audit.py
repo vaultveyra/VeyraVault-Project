@@ -137,7 +137,6 @@ PROCESS_FIXTURE = """class BProcessManagerService {
             removeProcessRecordFromMapLocked(record);
             mPidsSelfLocked.remove(record);
             removeProc(record);
-            BNotificationManagerService.get().deletePackageNotification(record.getPackageName(), record.userId);
         }
     }
 
@@ -396,8 +395,16 @@ NOTIFICATION_FIXTURE = """class BNotificationManagerService {
         NotificationRecord notificationRecord = getNotificationRecord(packageName, userId);
         mRealNotificationManager.deleteNotificationChannelGroup(blackGroupId);
         mRealNotificationManager.deleteNotificationChannel(blackChannelId);
-        mRealNotificationManager.cancel(id);
+        String prefix = getHostTagPrefix(packageName, userId);
+        for (StatusBarNotification item : active) {
+            if (item.getTag() != null && item.getTag().startsWith(prefix)) {
+                mRealNotificationManager.cancel(item.getTag(), item.getId());
+            }
+        }
         removeNotificationRecord(packageName, userId);
+    }
+    private String getHostTagPrefix(String packageName, int userId) {
+        return "vv:" + userId + ":" + packageName + ":";
     }
     public NotificationChannel getNotificationChannel(String channelId, int userId) throws RemoteException {
         return BProcessManagerService.get().findProcessByPid(getCallingPid()).channel;
@@ -419,6 +426,15 @@ NOTIFICATION_FIXTURE = """class BNotificationManagerService {
     }
     public void cancelNotificationWithTag(int id, String tag, int userId) throws RemoteException {
         BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
+    }
+}
+"""
+
+REMOVE_USER_FIXTURE = """class RemoveUserExecutor {
+    public int exec(BPackageSettings ps, InstallOption option, int userId) {
+        FileUtils.deleteDirVerifiedUnderRoot(dataDir, root);
+        BNotificationManagerService.get().deletePackageNotification(packageName, userId);
+        return 0;
     }
 }
 """
@@ -452,6 +468,7 @@ FIXTURES = {
     JOB_PATH: JOB_FIXTURE,
     ACTIVE_PATH: ACTIVE_FIXTURE,
     NOTIFICATION_PATH: NOTIFICATION_FIXTURE,
+    REMOVE_USER_PATH: REMOVE_USER_FIXTURE,
     ACCOUNT_PATH: ACCOUNT_FIXTURE,
     PROCESS_RECORD_PATH: PROCESS_RECORD_FIXTURE,
 }
