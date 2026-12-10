@@ -305,7 +305,9 @@ public class NotificationRecord {
         )
         remove_user = replace_once(
             remove_user,
-            "        return 0;\n    }\n}",
+            "        // VEYRAVAULT_REMOVE_USER_NOTIFICATIONS: cleanup only after scoped data removal succeeds.\n"
+            "        BNotificationManagerService.get().deletePackageNotification(packageName, userId);\n"
+            "        return 0;\n    }\n\n    /**\n     * Refuses to recurse through paths outside the virtual root",
             "        // VEYRAVAULT_REMOVE_USER_NOTIFICATIONS: cleanup only after scoped data removal succeeds.\n"
             "        BNotificationManagerService.get().deletePackageNotification(packageName, userId);\n"
             "        return 0;\n    }\n}",
