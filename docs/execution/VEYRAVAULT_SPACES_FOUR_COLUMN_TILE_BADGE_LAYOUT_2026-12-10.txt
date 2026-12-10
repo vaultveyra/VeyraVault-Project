@@ -1,6 +1,6 @@
 VEYRA VAULT — SPACES FOUR-COLUMN CLONE TILE AND BADGE CORNER CORRECTION
 Date: 2026-12-10
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 Target: vaultveyra/VeyraVault-Project
 Branch: feat/veyra-vault-product-foundation
 PR #4 must remain OPEN + DRAFT + UNMERGED; do not touch main.
@@ -47,3 +47,16 @@ Revert only the bounded MainActivity grid/tile/badge geometry changes and associ
 
 7. GOVERNANCE
 Commit this spec first and read it back. Update the master beautification checklist before source edits. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+8. IMPLEMENTATION / SOURCE READBACK RECORD — 2026-12-10
+- Spec-first commit: 1edede2cf52fddcd4ff2f4f1a7ddaea7f62e6b84; readback blob: f67abe7cec41facc14c27173eea477c646fc95ea.
+- Master checklist spec-first record commit: 9f547ea04d2648ef9882f0dc6c828d884f2182df.
+- MainActivity bounded UI implementation commit: ba691f8f25aa13abffe0745464c56f6e7117ffca; readback blob: bc66713286eab5a355a92fec69e6589cf592f02f.
+- Spaces card contract commits: 7602331b2ed798adfdb2c873c0fca72b8de9d33f and follow-up assertion alignment fb33d02d82fed0ed08720addd0145318a1906611.
+- Per-Clone indicator contract commit: 6813dbd3c6c2a2c92c0d42fa235cb7c21b2c3662.
+- Readback confirms 60dp minimum grid tile width, maximum four columns, 56dp centered app icon, 2dp horizontal tile padding, 32dp overflow control width / 48dp height, 11.5sp app label, Space badge TOP-LEFT, profile marker BOTTOM-RIGHT.
+- Contract math covers 320dp / 360dp / 393dp -> four columns and 280dp -> three columns.
+- Existing measured viewport width, 68dp inset, Clone launch/options, per-Clone profile snapshot, cleanup actions and staged rendering remain in source.
+- Exact unread count remains BLOCKED: TOP-RIGHT notification badge is intentionally absent until a trustworthy exact packageName + userId unread count is proven. Account connection alone is not a valid count source; no active-notification approximation, listener permission, or fake zero was added.
+- GitHub readback checks passed for expected source/test markers. Python contract execution, exact-head CI/build, rendered screenshots (Day/Night x Persian/English), font-scale/TalkBack and physical-device verification remain NOT_RUN.
+- PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
