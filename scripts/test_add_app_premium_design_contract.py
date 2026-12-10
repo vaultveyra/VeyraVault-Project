@@ -137,7 +137,7 @@ for marker in (
     "R.drawable.ic_vv_state_selected",
     "selectedMark.setContentDescription(null);",
     "tv.setMaxLines(2);",
-    "tv.setMinHeight(dp(32));",
+    "tv.setMinHeight(dp(30));",
     "tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);",
 ):
     assert marker in source, f"Add app-grid polish missing: {marker}"
