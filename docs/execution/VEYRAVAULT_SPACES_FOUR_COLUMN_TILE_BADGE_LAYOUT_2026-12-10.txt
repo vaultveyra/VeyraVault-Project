@@ -60,3 +60,17 @@ Commit this spec first and read it back. Update the master beautification checkl
 - Exact unread count remains BLOCKED: TOP-RIGHT notification badge is intentionally absent until a trustworthy exact packageName + userId unread count is proven. Account connection alone is not a valid count source; no active-notification approximation, listener permission, or fake zero was added.
 - GitHub readback checks passed for expected source/test markers. Python contract execution, exact-head CI/build, rendered screenshots (Day/Night x Persian/English), font-scale/TalkBack and physical-device verification remain NOT_RUN.
 - PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+
+9. USER CLARIFICATION — BADGE PURPOSE AND COMPLETION RULE (2026-12-10)
+The user clarified that this badge is a practical per-app attention indicator. Its purpose is to let the user see, without opening every app in a Space, which exact Clone has messages and/or notifications that need review. The visible number is the combined attention count for that Clone:
+- Message-related notifications: personal/direct messages, channel messages, and group messages, where the cloned app exposes a notification that can be safely classified/countable.
+- Other app notifications that the user should review.
+- Displayed total = countable message-related active notification entries + other active notification entries for the exact Clone; 1–99 as digits, above 99 as ∞, confirmed zero blank, unknown/unavailable blank but not treated as zero.
+- Identity must remain exact packageName + virtual userId; sibling Clones and host-app notifications must never bleed into this count.
+- This is not a GPS marker; the separate bottom-right pin remains only the explicit per-Clone custom-profile marker.
+- The user-approved purpose is broader than an Android notification-shade counter: they want visibility into unread personal/channel/group messages and notices inside each app. Engineering truthfulness is mandatory: Android/Engine active-notification inventory cannot universally reveal an app's internal unread database state, and arbitrary apps may not publish notifications for every unread message. Therefore this implementation may truthfully count only the active message-related and other notifications actually exposed by the cloned app; it must not claim to be a complete authoritative count of all in-app unread messages unless a documented app-specific unread-count API/source is available.
+- Do not inspect message text/body/title or app-private databases, credentials, sessions, tokens, cookies, or account content. Message classification/counting must remain metadata/count-only.
+- Current UI corner placement is source-implemented (Space number TOP-LEFT, combined count TOP-RIGHT, custom-profile pin BOTTOM-RIGHT); dynamic badge completion remains pending until Engine patch compiles, lifecycle/isolation tests pass, exact-head CI/build succeeds, and device checks pass.
+- Status: NOT_COMPLETE / BUILD_FAILED at CI run 48582882113. Failure is in Engine RemoveUserExecutor.java:39 due missing BNotificationManagerService import in generated patched source. Fix the patch generator and add a regression assertion before rerunning CI.
+- Physical Huawei Android 8.1/API 27 device verification is required; modern Android verification is also required if available. Do not mark complete based on source-only tests.
