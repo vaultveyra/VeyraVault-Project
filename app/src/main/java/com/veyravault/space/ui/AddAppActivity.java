@@ -416,7 +416,7 @@ public class AddAppActivity extends BaseActivity {
     }
 
     private int calculateAppGridColumnCount() {
-        int minimumTileWidth = dp(112);
+        int minimumTileWidth = dp(72);
         int columns = calculateAppGridAvailableWidth() / minimumTileWidth;
         return Math.max(1, Math.min(4, columns));
     }
@@ -460,7 +460,7 @@ private void renderGrid(final String query) {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER);
             card.setBackground(appCardBackground(selected));
-            card.setPadding(dp(12), dp(14), dp(12), dp(14));
+            card.setPadding(dp(4), dp(12), dp(4), dp(12));
             card.setFocusable(true);
             card.setSelected(selected);
             card.setContentDescription(batchMode
@@ -478,7 +478,7 @@ private void renderGrid(final String query) {
             iv.setImageDrawable(app.icon);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             iv.setContentDescription(null);
-            iconFrame.addView(iv, new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER));
+            iconFrame.addView(iv, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER));
             if (selected) {
                 ImageView selectedMark = new ImageView(this);
                 selectedMark.setImageResource(R.drawable.ic_vv_state_selected);
@@ -488,15 +488,15 @@ private void renderGrid(final String query) {
                         dp(18), dp(18), Gravity.TOP | Gravity.END);
                 iconFrame.addView(selectedMark, markParams);
             }
-            card.addView(iconFrame, new LinearLayout.LayoutParams(dp(54), dp(54)));
+            card.addView(iconFrame, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
             TextView tv = new TextView(this);
             tv.setText(app.label);
-            tv.setTextSize(12f);
+            tv.setTextSize(10.5f);
             tv.setTextColor(UiPalette.textPrimary(getApplicationContext()));
             tv.setSingleLine(false);
             tv.setMaxLines(2);
-            tv.setMinHeight(dp(32));
+            tv.setMinHeight(dp(30));
             tv.setEllipsize(TextUtils.TruncateAt.END);
             tv.setGravity(Gravity.CENTER);
             tv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
