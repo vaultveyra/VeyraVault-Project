@@ -23,9 +23,9 @@ assert "entry.getKey(), entry.getValue(), collapsed" in source
 assert "collapsedSpaces.contains(entry.getKey())" in source
 
 # Responsive visual layout must use density-independent, content-aware sizing.
-assert "int availableWidth = Math.max(dp(1)," in source
-assert "int minimumTileWidth = dp(112);" in source
-assert "Math.max(1, Math.min(5, availableWidth / minimumTileWidth))" in source
+assert "int availableWidth = getAvailableSpacesContentWidth(68);" in source
+assert "int minimumTileWidth = dp(60);" in source
+assert "int columnCount = Math.max(1, Math.min(4, availableWidth / minimumTileWidth));" in source
 assert "int cellWidth = Math.max(dp(1), availableWidth / columnCount);" in source
 assert "grid.setColumnCount(3)" not in source
 assert "emptyTv.setPadding(dp(16), dp(32), dp(16), dp(16));" in source
