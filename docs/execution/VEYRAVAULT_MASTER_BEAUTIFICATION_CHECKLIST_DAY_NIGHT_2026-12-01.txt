@@ -2607,3 +2607,15 @@ Evidence:
 - [ ] Implement exact per-Clone identity/lifecycle and dual-counter snapshot.
 - [ ] Render message-priority badge and secondary total/other notification detail.
 - [ ] Run synthetic isolation/lifecycle tests, exact-head CI/build and UI/device validation.
+
+
+## STAGE 9.49 SOURCE AUDIT UPDATE — 2026-12-10
+- [S] Read-only audit completed against pinned upstream and project-owned NewBlackbox fork baseline.
+- [S] Confirmed current Engine ignores original notification tag and uses collision-prone 32-bit hash of packageName + userId + notificationId.
+- [S] Confirmed process-death path calls deletePackageNotification; this can prematurely clear notifications and must move to verified Clone-removal lifecycle.
+- [S] Confirmed no active-notification snapshot API exists yet; API 23+ host NotificationManager inventory can support metadata-only counts and CATEGORY_MESSAGE classification.
+- [S] Audit evidence and exact implementation implications recorded in STAGE 9.49 spec. Audit commit: 32c18e90dae23b1cbde45f61804613604694aaac.
+- [ ] Engine identity/tag/cancel/cleanup patch on project-owned fork branch.
+- [ ] Host read-only dual-counter snapshot (message-category first, total active second) with completeness states.
+- [ ] Synthetic tests for collision, tags, spoofed userId, process death, restart, Clone deletion and sibling isolation.
+- [ ] UI binding, exact-head CI/build and screenshots/device verification.
