@@ -130,3 +130,12 @@ Implementation consequence:
 4) Track exact tag/id identities for Clone uninstall cleanup; process death must not cancel Clone notifications.
 5) Implement synthetic tests before UI wiring. API 21-22 remains UNSUPPORTED.
 Status after audit: SPEC_UPDATED_AND_SOURCE_AUDIT_COMPLETE; ENGINE_PATCH_NOT_STARTED; HOST_SNAPSHOT_API_NOT_STARTED; UI_DUAL_COUNTER_NOT_STARTED; TESTS_NOT_RUN; NO_BUILD_OR_DEVICE_VALIDATION_CLAIMED.
+
+
+10. SPACES UI PATCH — 2026-12-10
+- MainActivity.buildCloneCell now has explicit physical slots: Space number TOP-LEFT, notification badge TOP-RIGHT, custom-profile pin BOTTOM-RIGHT. These corners do not depend on RTL/LTR direction.
+- Notification badge starts GONE/blank; no false zero is shown when count is unavailable.
+- Existing Space grid is responsive and caps at four columns (minimum tile width 60dp); app icon remains 56dp, name and three-dot options remain below the icon.
+- Updated source contracts to require all three physical corners and the blank-by-default notification slot.
+- UI slot source commit: 43e0291888fa6acf52933a4045495d16f68cce91; obsolete comment cleanup: 3dc566bba700fbb9b18a1df10ee48b20b8db829a; contract commits: e9a47ba0b3e3de70b090a7849f16a31be2676775 and 0f6a78bd805582973883f3bfa70f88d4584aa052.
+- IMPORTANT: dynamic notification count is NOT connected. Current Engine still has collision-prone integer IDs, ignores notification tags, and clears a Clone's notification record on process death. Do not mark the user request complete until the Engine identity/lifecycle patch, exact per-Clone count provider, UI binding, tests, CI build, and device verification are completed.
