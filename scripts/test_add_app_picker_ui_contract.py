@@ -21,7 +21,7 @@ assert "grid.setColumnCount(calculateAppGridColumnCount());" in source
 assert "private int calculateAppGridAvailableWidth()" in source
 assert "getResources().getDisplayMetrics().widthPixels" in source
 assert "Math.max(dp(112), viewportWidth - dp(28))" in source
-assert "int minimumTileWidth = dp(112);" in source
+assert "int minimumTileWidth = dp(72);" in source
 assert "Math.max(1, Math.min(4, columns))" in source
 assert "final int cellW = Math.max(dp(1), calculateAppGridAvailableWidth() / columns);" in source
 assert "grid.setColumnCount(3)" not in source
@@ -61,3 +61,22 @@ assert "batchSelected.contains(app.pkg)" in source
 assert "batchSelected.remove(app.pkg)" in source and "batchSelected.add(app.pkg)" in source
 assert "provisionRepository.createClone(app.pkg, app.label, fa" in source
 print("PASS: selected-card feedback is presentation-only; batch selection and Clone provisioning remain intact.")
+
+
+# The approved reference requires four app cards per row on normal phone widths.
+def expected_columns(viewport_dp):
+    available_dp = max(112, viewport_dp - 28)
+    return max(1, min(4, available_dp // 72))
+
+for viewport_dp in (320, 360, 393):
+    assert expected_columns(viewport_dp) == 4, (
+        f"Expected four app columns at {viewport_dp}dp, got {expected_columns(viewport_dp)}"
+    )
+assert expected_columns(280) == 3, "Narrow windows must retain a usable three-column fallback"
+assert "int minimumTileWidth = dp(72);" in source
+assert "card.setPadding(dp(4), dp(12), dp(4), dp(12));" in source
+assert "new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER)" in source
+assert "new LinearLayout.LayoutParams(dp(48), dp(48))" in source
+assert "tv.setTextSize(10.5f);" in source
+assert "tv.setMaxLines(2);" in source and "tv.setEllipsize(TextUtils.TruncateAt.END);" in source
+print("PASS: four-column Add grid at 320dp/360dp/393dp; narrow-width fallback and compact centered cards are preserved.")
