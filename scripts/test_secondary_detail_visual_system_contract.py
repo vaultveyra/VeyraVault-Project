@@ -510,8 +510,8 @@ space_grid = main.split("GridLayout grid = new GridLayout(this);", 1)[1].split(
     "return new SpaceCardRender(card, grid", 1
 )[0]
 assert "getAvailableSpacesContentWidth(68)" in space_grid
-assert "int minimumTileWidth = dp(112);" in space_grid
-assert "Math.min(5, availableWidth / minimumTileWidth)" in space_grid
+assert "int minimumTileWidth = dp(60);" in space_grid
+assert "Math.min(4, availableWidth / minimumTileWidth)" in space_grid
 assert "ViewGroup.LayoutParams.MATCH_PARENT" in space_grid
 assert "CLONE_TILES_PER_BATCH = 8" in main
 assert "renderCloneTilesBatch(rendered, 0, request" in main
