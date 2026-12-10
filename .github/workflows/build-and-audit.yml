@@ -343,7 +343,7 @@ jobs:
         run: python3 scripts/prepare_workspace.py
 
       # Read-only synthetic/source audit; requires the verified pinned Engine in build_workspace.
-      - name: Test Stage 9.05 read-only Clone notification badge semantics
+      - name: Test Stage 9.05 Clone-scoped message and notification count semantics
         run: python3 scripts/test_stage_9_05_clone_notification_badge_audit.py
 
       - name: Build independent ARMv7/ARM64 NEON probe
