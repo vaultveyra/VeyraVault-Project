@@ -1,0 +1,44 @@
+VEYRA VAULT — ADD APP PICKER FOUR-COLUMN GRID CORRECTION
+Date: 2026-12-10
+Repository: vaultveyra/VeyraVault-Project
+Working branch: feat/veyra-vault-product-foundation
+PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
+Status: SPEC_RECORDED
+
+1. USER REQUIREMENT
+The user supplied a screenshot of a comparable app picker and explicitly clarified that the Add (+) screen must display four app cards in every row, not the current two-card rows. Each card contains a centered app icon and the app name beneath it. Cards should be evenly spaced, consistently sized, white/elevated in Light theme, rounded, and aligned in a regular four-column grid. This request is limited to the Add (+) app-selection screen.
+
+2. SOURCE-BACKED ROOT CAUSE
+AddAppActivity currently calculates columns using a minimum tile width of 112dp:
+  int minimumTileWidth = dp(112);
+On common phone viewport widths this resolves to two or three columns, despite a four-column maximum. The previous measured-window-width correction is retained, but its 112dp minimum tile threshold does not meet the user's explicit four-per-row requirement.
+
+3. BOUNDED IMPLEMENTATION
+- Keep the measured ScrollView viewport width as the source of available width; retain DisplayMetrics only as pre-measurement fallback.
+- Change the grid to four columns on supported phone widths by using a compact minimum tile threshold suitable for four equal cards (target 72dp); cap remains four.
+- Keep the existing responsive width measurement and width-change rerender listener.
+- Each card occupies one equal grid cell; preserve centered 54dp app icon, centered app name below it, up to two label lines with ellipsis, rounded semantic card background, and existing 6dp inter-card margins.
+- Preserve card click targets/focusability and batch-selected marker/state.
+- Do not change app discovery, PackageManager queries, search semantics, sort order, app selection identities, batch selection, single/batch Clone provisioning, reservation/install/commit/rollback ordering, loading/empty/error/retry states, bottom navigation, theme tokens, locale handling or quick-lock actions.
+- Do not add a dependency, remote asset, or new permission.
+- Narrow-window fallback may reduce columns only when four cards would become physically unusable; standard phone-width target must render four columns. The implementation and contract must explicitly define the threshold and test standard 320dp/360dp/393dp viewports.
+
+4. ACCEPTANCE CRITERIA
+A. On standard 320dp, 360dp and 393dp phone-width viewports, AddAppActivity resolves to four columns.
+B. Grid cells are equal width and centered; app icons appear above labels; card spacing is consistent.
+C. Width changes recalculate columns and cell widths using the measured ScrollView width, not the full display width.
+D. Very narrow windows remain usable and may use a documented lower column count rather than clipping/tiny cards.
+E. Persian RTL and English LTR preserve correct order/alignment and label readability.
+F. Search, alphabetical sorting, empty/error/loading/retry, selected-state, single Clone and batch Clone flows remain unchanged.
+G. Existing picker and provisioning contract assertions remain enabled; add exact width-to-column assertions for 320dp, 360dp, 393dp and narrow fallback.
+H. Read back the committed spec before editing source. After implementation, read back source/tests/checklist and record exact commit/blob evidence.
+I. Status remains IMPLEMENTED_NOT_VERIFIED until tests execute and exact-head Android build/screenshots/device checks pass.
+
+5. EXCLUSIONS / SAFETY
+No changes to main, PR merge state, CloneStore, Clone IDs, reservations, profiles, credentials, accounts, sessions, tokens, cookies, app-private data, Engine internals, permissions, VPN/network behavior or persisted user data. No workflow dispatch. Do not claim visual verification without actual screenshots.
+
+6. ROLLBACK
+Revert only the bounded AddAppActivity grid threshold and corresponding test assertions on the feature branch. Preserve the prior measured-width responsive behavior and all unrelated source state.
+
+7. GOVERNANCE
+Inspect current feature branch HEAD before edits. Commit this specification first and fetch it back. Then update the master beautification checklist before source implementation. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
