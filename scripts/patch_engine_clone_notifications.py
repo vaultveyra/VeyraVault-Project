@@ -320,6 +320,14 @@ public class NotificationRecord {
     write(root, process_path, process)
 
     remove_user = (root / remove_user_path).read_text(encoding="utf-8")
+    if "import top.niunaijun.blackbox.core.system.notification.BNotificationManagerService;" not in remove_user:
+        remove_user = replace_once(
+            remove_user,
+            "package top.niunaijun.blackbox.core.system.pm.installer;\\n",
+            "package top.niunaijun.blackbox.core.system.pm.installer;\\n\\n"
+            "import top.niunaijun.blackbox.core.system.notification.BNotificationManagerService;\\n",
+            "RemoveUserExecutor notification service import",
+        )
     if "VEYRAVAULT_REMOVE_USER_NOTIFICATIONS" not in remove_user:
         remove_user = replace_once(
             remove_user,
