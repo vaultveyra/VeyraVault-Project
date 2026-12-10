@@ -58,6 +58,9 @@ AddAppActivity / Add (+):
 [ ] NIGHT visual review and final polish.
 [ ] RTL + LTR, scan/loading/error/empty, search, selection, batch and single-clone actions verified; no black/blank initial page.
 [ ] Add final screenshot evidence recorded.
+[I] 2026-12-10 four-column picker correction specified in docs/execution/VEYRAVAULT_ADD_APP_PICKER_FOUR_COLUMN_GRID_2026-12-10.txt (spec commit 2df2ffc87e786306f4a8abef49e38bdecde8704e); source implementation and validation still pending.
+[ ] Four equal columns verified at 320dp / 360dp / 393dp; narrow-window fallback verified.
+[ ] App icon centered above label, consistent card geometry/spacing, RTL/LTR labels and day/night card surfaces verified.
 
 VpnStatusActivity:
 [S] Shared five-tab navigation and truthful system VPN state approach recorded.
