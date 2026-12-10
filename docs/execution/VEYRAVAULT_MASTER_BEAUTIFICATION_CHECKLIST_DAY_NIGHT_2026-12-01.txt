@@ -54,7 +54,7 @@ MainActivity / Spaces:
 AddAppActivity / Add (+):
 [S] Shared five-tab navigation source presence recorded.
 [I] Responsive Add grid, background scan/loading and related visual changes are recorded; verify exact HEAD and behavior.
-[I] 2026-12-10 four-column picker implemented under docs/execution/VEYRAVAULT_ADD_APP_PICKER_FOUR_COLUMN_GRID_2026-12-10.txt; spec-first commit 2df2ffc87e786306f4a8abef49e38bdecde8704e, source commit b18c7235b4816a93fecdcdac14688aa526eec95d, test commit 5a7102df7631d530ac27dfe72d990ad2f83d5792. Source readback confirms 72dp column threshold, compact centered icon/label cards and preserved measured-width responsive behavior.
+[I] 2026-12-10 four-column picker implemented under docs/execution/VEYRAVAULT_ADD_APP_PICKER_FOUR_COLUMN_GRID_2026-12-10.txt; spec-first commit 2df2ffc87e786306f4a8abef49e38bdecde8704e, source commit b18c7235b4816a93fecdcdac14688aa526eec95d, test commits 5a7102df7631d530ac27dfe72d990ad2f83d5792 and 8bfe7ddf620ef0b88aea5f973831ba9d0ca8c44a. Source readback confirms 72dp column threshold, compact centered icon/label cards and preserved measured-width responsive behavior.
 [ ] Execute focused Add picker contract tests and exact-head Android build/CI.
 [ ] Four columns visually verified at 320dp / 360dp / 393dp; 280dp narrow-window fallback verified.
 [ ] DAY and NIGHT x Persian RTL and English LTR screenshots; font scale and accessibility verified.
