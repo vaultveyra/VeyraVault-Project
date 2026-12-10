@@ -91,3 +91,21 @@ HOST_SNAPSHOT_API_NOT_IMPLEMENTED.
 SPACES_TOP_RIGHT_BADGE_NOT_IMPLEMENTED.
 TESTS_NOT_RUN_FOR_THIS_STAGE.
 NO_BUILD/APK/DEVICE_VALIDATION_CLAIMED.
+
+
+8. USER PRIORITY CLARIFICATION — 2026-12-10 (SUPERSEDES AMBIGUOUS COUNT PRESENTATION)
+User explicitly approved considering BOTH message notifications and other app notifications, with MESSAGE NOTIFICATIONS as priority #1.
+Required logical counters per exact Clone (packageName + virtual userId):
+A. MESSAGE_NOTIFICATIONS: first-priority count, only when message semantics are supported by safe notification metadata (e.g. Android Notification.CATEGORY_MESSAGE / documented messaging category) without reading title, text, extras, MessagingStyle conversation/person/message payload, or target-app private storage. This is a count of message-classified active notifications, NOT necessarily the exact number of unread messages inside the target app. Do not claim exact unread-message count.
+B. OTHER/ALL_ACTIVE_NOTIFICATIONS: second-priority general active notification count for that same Clone. The UI/data contract must make clear whether this is total active notifications or non-message-only notifications; never add/subtract ambiguously. Preferred snapshot fields: messageNotificationCount, totalActiveNotificationCount, completeness/status, metric labels. If useful derive nonMessageNotificationCount only when both values are complete and messageCount <= totalCount.
+C. If the app does not classify message notifications or metadata is unavailable, message count is UNKNOWN/UNCLASSIFIED, not zero; total count may still be available. Do not guess from notification text or app identity.
+D. Display should prioritize the message count visually; secondary total/other count may be shown in a restrained secondary treatment or detail, while retaining the reference top-right icon-attached notification position. Confirmed zero is blank. 1–99 numeric, >99 infinity. UNKNOWN is not a confirmed zero.
+E. Keep the three independent physical corners: Space number TOP-LEFT, message/notification badge TOP-RIGHT, per-Clone profile pin BOTTOM-RIGHT; no RTL mirroring.
+F. Per-Clone identity, collision-safe host tags, lifecycle and exact Clone cleanup requirements from sections 2–6 remain mandatory.
+G. This clarification does NOT authorize NotificationListenerService, notification access permission, accessibility scraping, notification content inspection, or target-app private data access.
+
+UPDATED IMPLEMENTATION PRIORITY:
+1) Inspect and implement safe per-Clone message-category notification counting first.
+2) Implement per-Clone all-active-notification count second.
+3) Present both with unambiguous semantics in Spaces UI.
+4) Preserve UNKNOWN/UNSUPPORTED when category/inventory completeness is not provable.
