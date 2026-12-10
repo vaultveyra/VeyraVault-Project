@@ -40,6 +40,10 @@ NOTIFICATION_PATH = Path(
     "Bcore/src/main/java/top/niunaijun/blackbox/core/system/notification/"
     "BNotificationManagerService.java"
 )
+REMOVE_USER_PATH = Path(
+    "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/"
+    "RemoveUserExecutor.java"
+)
 ACCOUNT_PATH = Path(
     "Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/"
     "BAccountManagerService.java"
