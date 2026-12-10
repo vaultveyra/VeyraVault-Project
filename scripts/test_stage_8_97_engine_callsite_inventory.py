@@ -53,6 +53,7 @@ expected = {
     "com/veyravault/space/ui/MainActivity.java": {
         "isGmsInstalled", "setGmsEnabled", "stopClone",
         "getCloneInstallState", "uninstallClone", "clearCloneData",
+        "getCloneNotificationCounts",
     },
     "com/veyravault/space/ui/PendingReservationsActivity.java": {
         "getCloneInstallState",
