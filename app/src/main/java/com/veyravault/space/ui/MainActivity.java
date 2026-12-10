@@ -943,6 +943,7 @@ public class MainActivity extends BaseActivity {
         FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER);
         iconFrame.addView(iconIv, iconLp);
 
+        // Physical top-left: Space number, independent of Persian/English layout direction.
         TextView spaceBadge = new TextView(this);
         spaceBadge.setText(String.valueOf(item.getSpaceNumber()));
         spaceBadge.setTextColor(UiPalette.onAccent(this));
@@ -950,11 +951,28 @@ public class MainActivity extends BaseActivity {
         spaceBadge.setTypeface(Typeface.DEFAULT_BOLD);
         spaceBadge.setBackgroundResource(R.drawable.bg_pill_blue);
         spaceBadge.setPadding(dp(8), dp(3), dp(8), dp(3));
-        // Physical top-right placement is intentionally invariant across Persian RTL and English LTR.
-        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams spaceBadgeLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.LEFT);
-        iconFrame.addView(spaceBadge, badgeLp);
+        iconFrame.addView(spaceBadge, spaceBadgeLp);
+
+        // Physical top-right: notification/message count for this exact Clone.
+        // It stays absent until a complete, exact packageName+userId snapshot is available.
+        final TextView notificationBadge = new TextView(this);
+        notificationBadge.setText("");
+        notificationBadge.setTextColor(UiPalette.onAccent(this));
+        notificationBadge.setTextSize(11f);
+        notificationBadge.setTypeface(Typeface.DEFAULT_BOLD);
+        notificationBadge.setGravity(Gravity.CENTER);
+        notificationBadge.setBackgroundResource(R.drawable.bg_pill_blue);
+        notificationBadge.setPadding(dp(7), dp(3), dp(7), dp(3));
+        notificationBadge.setVisibility(View.GONE);
+        notificationBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        notificationBadge.setContentDescription(null);
+        FrameLayout.LayoutParams notificationBadgeLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.RIGHT);
+        iconFrame.addView(notificationBadge, notificationBadgeLp);
 
         // Passive custom-profile marker: the location-pin glyph is visual only, not GPS or location status.
         if (hasCustomProfile) {
