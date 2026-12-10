@@ -62,6 +62,34 @@ public final class CloneRuntimeTrace {
         Log.i(TAG, line.toString());
     }
 
+    /**
+     * Emits a bounded exception cause chain and stack frames for local diagnosis.
+     * Throwable messages are intentionally excluded because framework/app messages may
+     * contain user data. Only class/method/file/line metadata is recorded.
+     */
+    public static void recordFailure(Event event, String packageName, int virtualUserId,
+                                     Throwable failure) {
+        record(event, packageName, null, virtualUserId, "exception");
+        Throwable current = failure;
+        for (int depth = 0; current != null && depth < 4; depth++) {
+            Log.e(TAG, "exception depth=" + depth + " type="
+                    + sanitize(current.getClass().getName()));
+            StackTraceElement[] frames = current.getStackTrace();
+            int limit = Math.min(frames == null ? 0 : frames.length, 8);
+            for (int i = 0; i < limit; i++) {
+                StackTraceElement frame = frames[i];
+                if (frame == null) continue;
+                String location = frame.getClassName() + "." + frame.getMethodName()
+                        + ":" + frame.getLineNumber();
+                Log.e(TAG, "frame depth=" + depth + " index=" + i
+                        + " location=" + sanitize(location));
+            }
+            Throwable next = current.getCause();
+            if (next == current) break;
+            current = next;
+        }
+    }
+
     private static void append(StringBuilder target, String key, String value) {
         if (value == null || value.trim().isEmpty()) return;
         target.append(' ').append(key).append('=').append(sanitize(value));
