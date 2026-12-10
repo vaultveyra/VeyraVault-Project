@@ -16,6 +16,31 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
     return source.replace(old, new, 1)
 
 
+
+def ensure_method_terminal_return(source: str, signature: str, statement: str) -> str:
+    start = source.find(signature)
+    if start < 0 or source.find(signature, start + len(signature)) >= 0:
+        raise RuntimeError("Pinned notification method missing or duplicated: " + signature)
+    opening = source.find("{", start)
+    if opening < 0:
+        raise RuntimeError("Pinned notification method body missing: " + signature)
+    depth = 0
+    closing = -1
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                closing = index
+                break
+    if closing < 0:
+        raise RuntimeError("Pinned notification method braces are unbalanced: " + signature)
+    body = source[opening + 1:closing]
+    if not body.rstrip().endswith(statement):
+        source = source[:closing] + "\\n        " + statement + "\\n    " + source[closing:]
+    return source
+
 def write(root: Path, relative: str, source: str) -> None:
     path = root / relative
     if not path.is_file():
@@ -304,6 +329,11 @@ public class NotificationRecord {
             "        return 0;",
             "RemoveUserExecutor notification cleanup",
         )
+    remove_user = ensure_method_terminal_return(
+        remove_user,
+        "public int exec(BPackageSettings ps, InstallOption option, int userId)",
+        "return 0;",
+    )
     write(root, remove_user_path, remove_user)
 
     print("[+] Applied Clone-scoped notification tags, active message/other counts, and uninstall-only cleanup.")
