@@ -106,3 +106,11 @@ CONTROLLED ENGINE PATCH FOLLOW-UP — 2026-12-02
 - The specification does not authorize or perform an upstream Engine patch. It defines the gates required before a future metadata snapshot could be considered.
 - Exact unread-message badge remains BLOCKED and NOT IMPLEMENTED. Active-notification identity count must never be substituted for unread messages. No counter is connected to Spaces.
 - Profile marker and Space number badge remain separate from notification semantics. No UI/source change in this follow-up.
+
+
+[UPDATE 2026-12-10 — SCREENSHOT-DRIVEN TILE CORNER / GRID CORRECTION]
+- The physical Space-number badge on each Clone icon is corrected to TOP-LEFT (the earlier TOP-RIGHT placement in section 9 is superseded for the current UI).
+- The per-Clone profile marker remains passive at BOTTOM-RIGHT.
+- The unread-message badge belongs at TOP-RIGHT only when an exact trustworthy count for packageName + userId is available. It remains absent/unknown; account connection and active Android notifications do not prove unread messages.
+- Expanded Spaces grid is four columns at 320dp / 360dp / 393dp, with a three-column narrow-window fallback at 280dp. See docs/execution/VEYRAVAULT_SPACES_FOUR_COLUMN_TILE_BADGE_LAYOUT_2026-12-10.txt.
+- Source is IMPLEMENTED_NOT_VERIFIED; no Python/CI/build/screenshots/device validation claimed.
