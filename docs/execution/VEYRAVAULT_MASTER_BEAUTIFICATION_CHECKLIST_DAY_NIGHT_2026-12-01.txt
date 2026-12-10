@@ -2619,3 +2619,16 @@ Evidence:
 - [ ] Host read-only dual-counter snapshot (message-category first, total active second) with completeness states.
 - [ ] Synthetic tests for collision, tags, spoofed userId, process death, restart, Clone deletion and sibling isolation.
 - [ ] UI binding, exact-head CI/build and screenshots/device verification.
+
+
+## STAGE 9.49 SPACES UI PATCH — 2026-12-10
+- [x] Add physical top-left Space-number badge.
+- [x] Add blank-by-default physical top-right notification badge slot.
+- [x] Preserve physical bottom-right per-Clone profile pin.
+- [x] Keep responsive four-column maximum grid, app icon, label and three-dot option row.
+- [x] Update source contracts for the three physical badge positions.
+- [ ] Connect real message-category and total active notification counts to exact Clone identity.
+- [ ] Fix Engine notification tag/hash collisions and process-death cleanup.
+- [ ] Add lifecycle/restart/sibling-isolation tests and run exact-head CI/build.
+- [ ] Verify on API 27 and modern Android device, Persian RTL and English LTR.
+- Status: UI_SLOT_IMPLEMENTED_PENDING_CI; DYNAMIC_COUNT_NOT_IMPLEMENTED; USER_REQUEST_NOT_COMPLETE.
