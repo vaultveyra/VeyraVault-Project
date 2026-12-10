@@ -668,7 +668,7 @@ public class MainActivity extends BaseActivity {
         chevron.setScaleType(ImageView.ScaleType.CENTER);
         chevron.setRotation(collapsed ? 0f : 180f);
         chevron.setContentDescription(null);
-        chevronTarget.addView(chevron, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        chevronTarget.addView(chevron, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
         header.addView(chevronTarget, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         LinearLayout previewBox = new LinearLayout(this);
@@ -813,8 +813,8 @@ public class MainActivity extends BaseActivity {
             } else {
                 GridLayout grid = new GridLayout(this);
                 int availableWidth = getAvailableSpacesContentWidth(68);
-                int minimumTileWidth = dp(112);
-                int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));
+                int minimumTileWidth = dp(60);
+                int columnCount = Math.max(1, Math.min(4, availableWidth / minimumTileWidth));
                 grid.setColumnCount(columnCount);
                 grid.setPadding(0, dp(16), 0, 0);
                 grid.setLayoutParams(new LinearLayout.LayoutParams(
@@ -920,7 +920,7 @@ public class MainActivity extends BaseActivity {
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_HORIZONTAL);
-        cell.setPadding(dp(6), dp(10), dp(6), dp(10));
+        cell.setPadding(dp(2), dp(10), dp(2), dp(10));
         final String cloneIdentity = cloneCleanupIdentity(item);
         final CloneStore.CleanupStage cleanupStage = getCloneCleanupStage(item);
         final boolean cleanupStatusUnknown = cleanupJournalUnavailable;
@@ -940,7 +940,7 @@ public class MainActivity extends BaseActivity {
         iconIv.setContentDescription(fa
                 ? ("اجرای " + item.displayName + " در فضای " + item.getSpaceNumber())
                 : ("Launch " + item.displayName + " in Space " + item.getSpaceNumber()));
-        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER);
+        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER);
         iconFrame.addView(iconIv, iconLp);
 
         TextView spaceBadge = new TextView(this);
@@ -953,7 +953,7 @@ public class MainActivity extends BaseActivity {
         // Physical top-right placement is intentionally invariant across Persian RTL and English LTR.
         FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.RIGHT);
+                Gravity.TOP | Gravity.LEFT);
         iconFrame.addView(spaceBadge, badgeLp);
 
         // Passive custom-profile marker: the location-pin glyph is visual only, not GPS or location status.
@@ -1015,7 +1015,7 @@ public class MainActivity extends BaseActivity {
 
         FrameLayout overflowTarget = new FrameLayout(this);
         overflowTarget.setBackground(createSpacesInteractionRipple(14));
-        overflowTarget.setMinimumWidth(dp(48));
+        overflowTarget.setMinimumWidth(dp(32));
         overflowTarget.setMinimumHeight(dp(48));
         overflowTarget.setFocusable(true);
         ImageView overflowIcon = new ImageView(this);
@@ -1036,11 +1036,11 @@ public class MainActivity extends BaseActivity {
                 else showCloneConfigBottomSheet(item);
             }
         });
-        labelRow.addView(overflowTarget, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        labelRow.addView(overflowTarget, new LinearLayout.LayoutParams(dp(32), dp(48)));
 
         TextView nameTv = new TextView(this);
         nameTv.setText(item.displayName);
-        nameTv.setTextSize(13f);
+        nameTv.setTextSize(11.5f);
         nameTv.setTextColor(UiPalette.textPrimary(getApplicationContext()));
         nameTv.setLineSpacing(dp(2), 1f);
         nameTv.setMinWidth(0);
