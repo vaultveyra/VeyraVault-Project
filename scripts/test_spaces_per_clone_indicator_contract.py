@@ -40,16 +40,26 @@ require("readGlobalStrict" not in method, "global-only settings must not light t
 require("clone.mockGpsEnabled" in method and "clone.customDeviceEnabled" in method,
         "legacy per-Clone location/device profile metadata must be recognized")
 
-require("Exact per-Clone unread-message counts are not exposed" in cell,
-        "unknown unread count must not be fabricated")
+require("final TextView notificationBadge = new TextView(this);" in cell,
+        "each Clone must have a dedicated top-right notification badge")
+require("notificationBadge.setVisibility(View.GONE);" in cell,
+        "zero or unknown counts must remain visually blank")
+require("Gravity.TOP | Gravity.RIGHT" in cell,
+        "notification/message badge must be physically top-right")
+require("Engine.getCloneNotificationCounts(clone.packageName, clone.userId)" in MAIN,
+        "active counts must be queried for the exact packageName+userId Clone")
+require('total > 99 ? "∞" : String.valueOf(total)' in MAIN,
+        "badge must show 1-99 and infinity above 99")
+require("postDelayed(notificationRefreshRunnable, 4000L)" in MAIN,
+        "active notification counts must refresh while Spaces is visible")
+require("getCloneNotificationCounts(String packageName, int userId)" in ENGINE,
+        "Engine facade must expose explicit package/user notification counts")
 require("NotificationListenerService" not in MANIFEST,
-        "do not silently add notification-listener access as a substitute for in-app unread count")
-require("unread" not in ENGINE.lower() and "notification" not in ENGINE.lower(),
-        "VeyraVault Engine.java wrapper must not claim an exact unread-count API")
+        "do not request notification-listener access or inspect unrelated app notifications")
 
 print("PASS: per-Clone profile marker, physical corner placement, async snapshot and unread-count honesty")
 
 require("Gravity.TOP | Gravity.LEFT" in cell, "Space number badge must be physically top-left")
 require("Gravity.BOTTOM | Gravity.RIGHT" in cell, "custom-profile marker must remain physically bottom-right")
-require("Exact per-Clone unread-message counts are not exposed by the current Engine contract." in cell,
-        "top-right unread badge must remain absent while exact source is blocked")
+require("buildingNotificationBadgeViews.put(cloneIdentity, notificationBadge);" in cell,
+        "top-right badge view must be registered for its exact Clone identity")
