@@ -298,10 +298,10 @@ public class NotificationRecord {
     if "VEYRAVAULT_REMOVE_USER_NOTIFICATIONS" not in remove_user:
         remove_user = replace_once(
             remove_user,
-            "        return 0;\\n    }\\n\\n    /**",
+            "        return 0;",
             "        // VEYRAVAULT_REMOVE_USER_NOTIFICATIONS: cleanup only after scoped data removal succeeds.\\n"
             "        BNotificationManagerService.get().deletePackageNotification(packageName, userId);\\n"
-            "        return 0;\\n    }\\n\\n    /**",
+            "        return 0;",
             "RemoveUserExecutor notification cleanup",
         )
     write(root, remove_user_path, remove_user)
