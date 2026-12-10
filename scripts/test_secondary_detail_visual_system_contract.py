@@ -531,7 +531,7 @@ assert "viewportWidth - dp(28)" in app_width
 app_columns_start = add_app.index("    private int calculateAppGridColumnCount()")
 app_columns_end = add_app.index("\nprivate void renderGrid(", app_columns_start)
 app_columns = add_app[app_columns_start:app_columns_end]
-assert "int minimumTileWidth = dp(112);" in app_columns
+assert "int minimumTileWidth = dp(72);" in app_columns
 assert "Math.min(4, columns)" in app_columns
 assert "startIndex + 18" in add_app
 assert "batchSelected.contains(app.pkg)" in add_app
