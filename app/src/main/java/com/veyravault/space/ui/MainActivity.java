@@ -60,6 +60,18 @@ public class MainActivity extends BaseActivity {
     private Set<String> cloneProfileConfiguredIdentities = java.util.Collections.emptySet();
     private Map<String, CloneStore.CleanupStage> cloneCleanupStages = java.util.Collections.emptyMap();
     private boolean cleanupJournalUnavailable = true;
+    private List<CloneStore.CloneEntry> latestSpaceClones = java.util.Collections.emptyList();
+    private Map<String, TextView> notificationBadgeViews = new LinkedHashMap<String, TextView>();
+    private Map<String, TextView> buildingNotificationBadgeViews = new LinkedHashMap<String, TextView>();
+    private boolean notificationQueryInFlight;
+    private boolean spacesActivityResumed;
+    private final Runnable notificationRefreshRunnable = new Runnable() {
+        @Override public void run() {
+            if (!spacesActivityResumed || isFinishing() || isDestroyed()) return;
+            refreshNotificationBadges(refreshGeneration);
+            spacesRenderHandler.postDelayed(this, 4000L);
+        }
+    };
 
     private static final int SPACE_CARDS_PER_BATCH = 1;
     private static final int CLONE_TILES_PER_BATCH = 8;
@@ -160,8 +172,18 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        spacesActivityResumed = true;
         loadGlobalProfileSummary();
         refreshSpaces();
+        spacesRenderHandler.removeCallbacks(notificationRefreshRunnable);
+        spacesRenderHandler.postDelayed(notificationRefreshRunnable, 4000L);
+    }
+
+    @Override
+    protected void onPause() {
+        spacesActivityResumed = false;
+        spacesRenderHandler.removeCallbacks(notificationRefreshRunnable);
+        super.onPause();
     }
 
     private void buildDashboardUi() {
@@ -461,6 +483,7 @@ public class MainActivity extends BaseActivity {
                         cloneProfileConfiguredIdentities = profileResult.isSuccess()
                                 && profileResult.getValue() != null
                                 ? profileResult.getValue() : java.util.Collections.<String>emptySet();
+                        latestSpaceClones = new ArrayList<CloneStore.CloneEntry>(cloneResult.getValue());
                         Map<Integer, List<CloneStore.CloneEntry>> grouped =
                                 groupClonesBySpace(cloneResult.getValue());
                         Set<Integer> collapsedSpaces = new HashSet<Integer>(collapsedResult.getValue());
@@ -484,6 +507,7 @@ public class MainActivity extends BaseActivity {
             Map<Integer, List<CloneStore.CloneEntry>> grouped,
             Set<Integer> collapsedSpaces, long request) {
         if (!isCurrentRefresh(request) || spacesScrollView == null) return;
+        buildingNotificationBadgeViews = new LinkedHashMap<String, TextView>();
         LinearLayout staged = new LinearLayout(this);
         staged.setOrientation(LinearLayout.VERTICAL);
         staged.setPadding(dp(16), dp(4), dp(16), dp(18));
@@ -547,6 +571,8 @@ public class MainActivity extends BaseActivity {
         spacesScrollView.removeView(spacesContainer);
         spacesScrollView.addView(staged);
         spacesContainer = staged;
+        notificationBadgeViews = buildingNotificationBadgeViews;
+        buildingNotificationBadgeViews = new LinkedHashMap<String, TextView>();
         spacesInitialPlaceholder = null;
         spacesInitialStatus = null;
         spacesInitialRetry = null;
@@ -554,6 +580,49 @@ public class MainActivity extends BaseActivity {
         spacesScrollView.post(() -> {
             if (isCurrentRefresh(request) && spacesScrollView != null) {
                 spacesScrollView.scrollTo(0, Math.max(0, previousScrollY));
+            }
+        });
+        refreshNotificationBadges(request);
+    }
+
+    private void refreshNotificationBadges(final long request) {
+        if (!isCurrentRefresh(request) || notificationQueryInFlight || latestSpaceClones.isEmpty()) return;
+        final List<CloneStore.CloneEntry> snapshot =
+                new ArrayList<CloneStore.CloneEntry>(latestSpaceClones);
+        notificationQueryInFlight = true;
+        EngineOperationQueue.submit(() -> {
+            Map<String, int[]> counts = new LinkedHashMap<String, int[]>();
+            for (CloneStore.CloneEntry clone : snapshot) {
+                try {
+                    int[] value = Engine.getCloneNotificationCounts(clone.packageName, clone.userId);
+                    if (value != null && value.length == 2 && value[0] >= 0 && value[1] >= 0) {
+                        counts.put(clone.packageName + "#" + clone.userId, value.clone());
+                    }
+                } catch (Throwable unavailable) {
+                    // Unknown is intentionally omitted; never render it as a false zero.
+                }
+            }
+            return counts;
+        }, (counts, failure) -> {
+            notificationQueryInFlight = false;
+            if (!isCurrentRefresh(request) || failure != null || counts == null) return;
+            for (Map.Entry<String, int[]> entry : counts.entrySet()) {
+                TextView badge = notificationBadgeViews.get(entry.getKey());
+                if (badge == null) continue;
+                int messages = entry.getValue()[0];
+                int other = entry.getValue()[1];
+                int total = messages + other;
+                if (total <= 0) {
+                    badge.setText("");
+                    badge.setVisibility(View.GONE);
+                    badge.setContentDescription(null);
+                } else {
+                    badge.setText(total > 99 ? "∞" : String.valueOf(total));
+                    badge.setVisibility(View.VISIBLE);
+                    badge.setContentDescription(fa
+                            ? ("پیام فعال: " + messages + "؛ اعلان دیگر: " + other)
+                            : ("Active messages: " + messages + "; other notifications: " + other));
+                }
             }
         });
     }
@@ -973,6 +1042,7 @@ public class MainActivity extends BaseActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.RIGHT);
         iconFrame.addView(notificationBadge, notificationBadgeLp);
+        buildingNotificationBadgeViews.put(cloneIdentity, notificationBadge);
 
         // Passive custom-profile marker: the location-pin glyph is visual only, not GPS or location status.
         if (hasCustomProfile) {
@@ -990,9 +1060,6 @@ public class MainActivity extends BaseActivity {
                     dp(20), dp(20), Gravity.BOTTOM | Gravity.RIGHT);
             iconFrame.addView(profileBadge, profileLp);
         }
-
-        // Exact per-Clone unread-message counts are not exposed by the current Engine contract.
-        // Do not substitute Android notification counts or invent a zero-valued badge.
 
         iconFrame.setOnClickListener(new View.OnClickListener() {
             @Override
