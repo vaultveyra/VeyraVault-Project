@@ -109,3 +109,24 @@ UPDATED IMPLEMENTATION PRIORITY:
 2) Implement per-Clone all-active-notification count second.
 3) Present both with unambiguous semantics in Spaces UI.
 4) Preserve UNKNOWN/UNSUPPORTED when category/inventory completeness is not provable.
+
+
+
+9. SOURCE AUDIT FINDINGS — 2026-12-10 (READ-ONLY; NO ENGINE SOURCE MODIFIED)
+Pinned upstream source ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 was inspected, and the same notification files were read from the project-owned fork branch veyra/stage-9-10-9-44-implementation. Both contain the same relevant notification implementation (no notification-badge correction yet).
+Verified findings:
+- BNotificationManagerService.enqueueNotificationWithTag receives id, tag, Notification, userId, but currently computes a 32-bit notificationId via getNotificationId(userId,id,packageName), whose implementation is (packageName + userId + notificationId).hashCode(); incoming tag is ignored.
+- It posts via NotificationManager.notify(notificationId, notification), so host tag is null and original tag distinction is lost.
+- cancelNotificationWithTag similarly ignores tag and calls cancel(notificationId).
+- NotificationRecord tracks Set<Integer> IDs only; it is process-local and not a durable identity inventory.
+- deletePackageNotification cancels the IDs stored for packageName + userId.
+- BProcessManagerService.onProcessDie invokes deletePackageNotification(record.getPackageName(), record.userId) when a single virtual process dies. This can clear notifications even while the Clone remains installed and other processes may still run. This must be removed from process-death cleanup and moved to the verified Clone-uninstall/removal lifecycle.
+- The current service has no read-only active-notification count API. Android host NotificationManager.getActiveNotifications() is available from API 23; message classification can inspect only Notification.category metadata (e.g. CATEGORY_MESSAGE) while never reading notification title/text/extras/MessagingStyle payload.
+- Project-owned fork vaultveyra/NewBlackbox exists, with admin/push permission; default branch main is pinned to the same baseline. Existing work branches veyra/stage-9-10-9-44-implementation and veyra/stage-9-11-baseline also contain the uncorrected notification service. No changes were made to any fork branch or upstream in this audit.
+Implementation consequence:
+1) Add collision-safe injective host tag for exact (packageName, virtual userId, original notificationId, original tag including null-vs-empty) and use same tag/id for notify/update/cancel.
+2) Validate Binder ProcessRecord.userId equals requested userId before any notification mutation.
+3) Add metadata-only active inventory snapshot for exact Clone: message-category active count (priority 1), total active count (priority 2), and explicit COMPLETE/UNKNOWN/UNSUPPORTED state. Do not infer in-app unread-message totals.
+4) Track exact tag/id identities for Clone uninstall cleanup; process death must not cancel Clone notifications.
+5) Implement synthetic tests before UI wiring. API 21-22 remains UNSUPPORTED.
+Status after audit: SPEC_UPDATED_AND_SOURCE_AUDIT_COMPLETE; ENGINE_PATCH_NOT_STARTED; HOST_SNAPSHOT_API_NOT_STARTED; UI_DUAL_COUNTER_NOT_STARTED; TESTS_NOT_RUN; NO_BUILD_OR_DEVICE_VALIDATION_CLAIMED.
