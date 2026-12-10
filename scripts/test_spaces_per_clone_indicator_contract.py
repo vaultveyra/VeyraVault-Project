@@ -17,7 +17,7 @@ cell_start = MAIN.index("private View buildCloneCell")
 cell_end = MAIN.index("private void showCloneConfigBottomSheet", cell_start)
 cell = MAIN[cell_start:cell_end]
 
-require("Gravity.TOP | Gravity.RIGHT" in cell, "Space number must be physically top-right")
+require("Gravity.TOP | Gravity.LEFT" in cell, "Space number must be physically top-left")
 require("Gravity.BOTTOM | Gravity.RIGHT" in cell, "profile marker must be physically bottom-right")
 require("R.drawable.ic_vv_settings_location" in cell, "profile marker must use the non-GPS location-pin glyph")
 require("cloneProfileConfiguredIdentities.contains(cloneIdentity)" in MAIN,
@@ -48,3 +48,8 @@ require("unread" not in ENGINE.lower() and "notification" not in ENGINE.lower(),
         "VeyraVault Engine.java wrapper must not claim an exact unread-count API")
 
 print("PASS: per-Clone profile marker, physical corner placement, async snapshot and unread-count honesty")
+
+require("Gravity.TOP | Gravity.LEFT" in cell, "Space number badge must be physically top-left")
+require("Gravity.BOTTOM | Gravity.RIGHT" in cell, "custom-profile marker must remain physically bottom-right")
+require("Exact per-Clone unread-message counts are not exposed by the current Engine contract." in cell,
+        "top-right unread badge must remain absent while exact source is blocked")
