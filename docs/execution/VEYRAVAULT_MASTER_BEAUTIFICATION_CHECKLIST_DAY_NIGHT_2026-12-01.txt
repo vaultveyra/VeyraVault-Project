@@ -2632,3 +2632,18 @@ Evidence:
 - [ ] Add lifecycle/restart/sibling-isolation tests and run exact-head CI/build.
 - [ ] Verify on API 27 and modern Android device, Persian RTL and English LTR.
 - Status: UI_SLOT_IMPLEMENTED_PENDING_CI; DYNAMIC_COUNT_NOT_IMPLEMENTED; USER_REQUEST_NOT_COMPLETE.
+
+
+## STAGE 9.50 — LIVE CLONE-SCOPED MESSAGE/NOTIFICATION BADGE — 2026-12-10
+- [x] Add clone-scoped host notification tags using virtual userId + packageName + original tag.
+- [x] Remove hash-derived notification IDs; preserve original ID with clone-scoped host tag for notify/cancel.
+- [x] Expose active message/other notification counts through AIDL and Engine facade.
+- [x] Bind exact packageName+userId counts to each Spaces tile, refresh every 4 seconds while resumed.
+- [x] Keep zero/unknown blank; render 1-99 and ∞ above 99.
+- [x] Preserve notifications across Process death; clear only during verified Clone user removal.
+- [x] Static contract tests and Stage 9.05 pass; prepare_workspace passes on pinned Engine.
+- [ ] Debug compile + Room instrumentation.
+- [ ] Release compile + APK audit + artifact upload/signing.
+- [ ] Physical API 27 (Huawei) RTL/LTR verification.
+- LIMITATION: active message entries and other active notifications are counted; Android cannot expose authoritative in-app read/unread state for arbitrary apps. Message content is not inspected.
+- Status: SOURCE_PATCHED_STATIC_TESTS_PASS_BUILD_PENDING; USER_REQUEST_NOT_COMPLETE.
