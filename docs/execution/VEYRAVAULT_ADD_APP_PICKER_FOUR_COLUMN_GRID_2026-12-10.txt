@@ -47,7 +47,7 @@ Inspect current feature branch HEAD before edits. Commit this specification firs
 - Specification commit: 2df2ffc87e786306f4a8abef49e38bdecde8704e; spec blob after readback: 86ad14c8fb03167815a9b50a74c1df782469ddab.
 - Master checklist spec-first record commit: 2cc44773b5d82edf14a87576aea96335fd64c66b.
 - AddAppActivity implementation commit: b18c7235b4816a93fecdcdac14688aa526eec95d.
-- Picker contract-test commit: 5a7102df7631d530ac27dfe72d990ad2f83d5792.
+- Picker contract-test commit: 8bfe7ddf620ef0b88aea5f973831ba9d0ca8c44a.
 - GitHub readback source blob: 145a9e36fd4e613f6613d87b95f1a88f082d965a.
 - GitHub readback test blob: a6658f78af80de3fd6ce2f619d80c53769701c7d.
 - Implementation changes the minimum tile threshold from 112dp to 72dp, so ordinary 320dp / 360dp / 393dp phone viewports resolve to four columns; 280dp resolves to a three-column narrow-window fallback.
@@ -55,3 +55,5 @@ Inspect current feature branch HEAD before edits. Commit this specification firs
 - Contract test now checks the 320dp / 360dp / 393dp four-column results, 280dp fallback, compact card/icon/label geometry, and existing discovery/provisioning invariants.
 - GitHub readback passed for all expected source/test markers and PR #4 remains OPEN + DRAFT + UNMERGED.
 - Python contract execution, exact-head CI/build, Android screenshots (Day/Night x Persian/English), TalkBack/font-scale and physical-device validation have NOT been run. Do not label the page VERIFIED.
+
+- Follow-up contract assertion alignment commit: `8bfe7ddf620ef0b88aea5f973831ba9d0ca8c44a`; readback confirms stale 54dp icon and 32dp label-height expectations were updated to the new 48dp / 30dp compact card geometry.
