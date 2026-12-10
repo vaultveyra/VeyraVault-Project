@@ -298,19 +298,10 @@ public class NotificationRecord {
     if "VEYRAVAULT_REMOVE_USER_NOTIFICATIONS" not in remove_user:
         remove_user = replace_once(
             remove_user,
-            "import top.niunaijun.blackbox.core.system.pm.BPackageSettings;\n",
-            "import top.niunaijun.blackbox.core.system.pm.BPackageSettings;\n"
-            "import top.niunaijun.blackbox.core.system.notification.BNotificationManagerService;\n",
-            "RemoveUserExecutor notification import",
-        )
-        remove_user = replace_once(
-            remove_user,
-            "        // VEYRAVAULT_REMOVE_USER_NOTIFICATIONS: cleanup only after scoped data removal succeeds.\n"
-            "        BNotificationManagerService.get().deletePackageNotification(packageName, userId);\n"
-            "        return 0;\n    }\n\n    /**\n     * Refuses to recurse through paths outside the virtual root",
-            "        // VEYRAVAULT_REMOVE_USER_NOTIFICATIONS: cleanup only after scoped data removal succeeds.\n"
-            "        BNotificationManagerService.get().deletePackageNotification(packageName, userId);\n"
-            "        return 0;\n    }\n}",
+            "        return 0;\\n    }\\n\\n    /**\\n     * Refuses to recurse through paths outside the virtual root",
+            "        // VEYRAVAULT_REMOVE_USER_NOTIFICATIONS: cleanup only after scoped data removal succeeds.\\n"
+            "        BNotificationManagerService.get().deletePackageNotification(packageName, userId);\\n"
+            "        return 0;\\n    }\\n\\n    /**\\n     * Refuses to recurse through paths outside the virtual root",
             "RemoveUserExecutor notification cleanup",
         )
     write(root, remove_user_path, remove_user)
