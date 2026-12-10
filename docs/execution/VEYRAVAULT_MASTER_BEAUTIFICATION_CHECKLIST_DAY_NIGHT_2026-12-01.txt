@@ -2665,3 +2665,6 @@ Evidence:
 - [ ] Verify message-related notification count + other notification count + combined total, confirmed-zero/unknown distinction, 1–99/∞ formatting and four-corner placement.
 - [ ] Physical Huawei Android 8.1/API 27 device verification; also verify modern Android where available, Persian RTL and English LTR.
 - Status: SOURCE_PATCHED_BUT_BUILD_FAILED; USER REQUEST NOT COMPLETE. Latest observed CI run 48582882113 failed during Android instrumentation compilation at RemoveUserExecutor.java:39. Do not call complete until all required checks and device verification are evidenced.
+
+- [S] Follow-up compile-blocker source correction: patch_engine_clone_notifications.py now inserts the missing BNotificationManagerService import into generated RemoveUserExecutor.java; Stage 9.05 asserts that import. Generator commit 062ed7581bd8fc29112ac969413240def6398d6f; test assertion commit 2d4708c58aad918532e880f298788228709be184; governing spec readback update commit 73e6192e662600a3e8af3ce1ecaeff805d994a9d.
+- [ ] CI has not yet rerun on the corrected head; do not treat the compile fix as verified.
