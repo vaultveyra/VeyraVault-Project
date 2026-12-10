@@ -436,7 +436,9 @@ NOTIFICATION_FIXTURE = """class BNotificationManagerService {
 
 REMOVE_USER_FIXTURE = """class RemoveUserExecutor {
     public int exec(BPackageSettings ps, InstallOption option, int userId) {
-        FileUtils.deleteDirVerifiedUnderRoot(dataDir, root);
+        if (!isSafeDirectoryPath(dataRoots[i], directory)) return -1;
+        FileUtils.deleteDir(directory);
+        if (directory.exists()) return -1;
         BNotificationManagerService.get().deletePackageNotification(packageName, userId);
         return 0;
     }
