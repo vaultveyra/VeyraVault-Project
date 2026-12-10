@@ -334,6 +334,11 @@ public class NotificationRecord {
         "public int exec(BPackageSettings ps, InstallOption option, int userId)",
         "return 0;",
     )
+    remove_user = ensure_method_terminal_return(
+        remove_user,
+        "private static boolean isSafeDirectoryPath(File root, File directory)",
+        "return false;",
+    )
     write(root, remove_user_path, remove_user)
 
     print("[+] Applied Clone-scoped notification tags, active message/other counts, and uninstall-only cleanup.")
