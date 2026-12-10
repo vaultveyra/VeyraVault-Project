@@ -1,0 +1,85 @@
+VEYRAVAULT — CLONE INSTALL, LAUNCH AND BROWSER COMPATIBILITY REPAIR
+Date: 2026-12-10
+Repository: vaultveyra/VeyraVault-Project
+Implementation branch: feat/veyra-vault-product-foundation
+PR #4: MUST REMAIN OPEN + DRAFT + UNMERGED; never modify main.
+Device evidence supplied: Huawei DUB-LX1 / Android 8.1.0 / API 27.
+
+1. USER-REQUESTED OUTCOMES
+A. New Clone installation: investigate and repair failures affecting apps such as Instagram, Instagram Lite, Telegram, Soroush, Rubika and other packages. Screenshot reports NATIVE_ABI_PREFLIGHT / REJECT_SPLIT_APK.
+B. Existing Clone launch: repair previously installed Clones that now fail with ENGINE_LAUNCH_EXCEPTION:InvocationTargetException:NullPointerException.
+C. Browser launch: Chrome opens a WebView DevTools screen rather than its normal browser start page. Audit Chrome and the shared browser launch path for other installed browsers.
+Do not build a new APK until the user separately authorizes the build after this repair task and their next requested work.
+
+2. GOVERNANCE / SAFETY
+- This spec is committed and read back before implementation changes.
+- Preserve exact Clone identity packageName + virtual userId, profile isolation, persisted app data, notification identity, cleanup journal and reservation semantics.
+- Do not silently uninstall, clear data, reinstall, overwrite or migrate any existing Clone as a diagnostic shortcut.
+- Do not weaken fail-closed checks or remove split-APK rejection until a complete, verified split installation path exists.
+- Do not patch the external pinned Engine repository directly. Project Engine pin remains the immutable source verified by scripts/prepare_workspace.py; all Engine changes must be deterministic workspace patches with source anchors, idempotence checks and regression tests.
+- No changes to main. PR #4 remains OPEN + DRAFT + UNMERGED.
+- Record each item as NOT_STARTED / IN_PROGRESS / IMPLEMENTED_NOT_VERIFIED / VERIFIED with exact evidence. No claim of completion from source inspection alone.
+
+3. VERIFIED SOURCE FINDINGS — NEW INSTALL
+- app/src/main/java/com/veyravault/space/core/NativeAbiPreflight.java reads ApplicationInfo.splitSourceDirs and rejects any package with split APKs.
+- app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java maps splitCount > 0 to REJECT_SPLIT_APK.
+- app/src/main/java/com/veyravault/space/core/Engine.java installs by reflecting BlackBoxCore.installPackageAsUser(String packageName, int userId).
+- The immutable pinned Engine implementation at ALEX5402/NewBlackbox@89b59836c66f173756a4ae258cf379a957649820 resolves PackageInfo.applicationInfo.sourceDir and passes only the base APK path to BPackageManagerService.installPackageAsUser. Its package-manager install path parses one APK archive and the existing BPackageInstallerService executes CreateUser/CreatePackage/Copy executors for one parsed package.
+- Therefore the current split-APK rejection is intentional and prevents silently incomplete installation. Removing the guard alone is not a fix. Real support requires a complete split-aware source acquisition, package parsing, dependency/split metadata preservation, ABI selection, copy/install, rollback and per-Clone commit lifecycle in the generated Engine workspace.
+- The screenshot's exact REJECT_SPLIT_APK diagnostic is consistent with this source path. It does not prove that every named app uses split APK delivery; each app must be inspected individually on-device.
+
+4. VERIFIED SOURCE FINDINGS — EXISTING CLONE LAUNCH
+- app/src/main/java/com/veyravault/space/core/Engine.java calls pinned BlackBoxCore.launchApk(packageName, userId) by reflection after strict Clone registry/cleanup checks and profile hook synchronization.
+- The screenshot reports InvocationTargetException with NullPointerException as the cause. The screenshot does not include the underlying Java stack frame, package, process, or failing method. Exact root cause is NOT YET IDENTIFIED.
+- The pinned Engine launch method calls lifecycle callbacks, resolves a virtual launch Intent, then routes through LauncherActivity or BActivityManager. Potential failure points must be isolated with stack-trace evidence before patching; do not assume one of them is the cause.
+- Add safe structured diagnostics that preserve exception cause chain and stack frames for the host Engine launch boundary, with packageName/userId correlation and no message contents, credentials, tokens, cookies or private app data. Ensure diagnostics do not swallow the root cause or expose secrets.
+
+5. VERIFIED SOURCE FINDINGS — BROWSER
+- Supplied screenshot displays a screen titled “WebView DevTools”, reports WebView package com.android.chrome version 138.0.7204.179 and device Huawei DUB-LX1 / Android 8.1.0.
+- This confirms a WebView/Chrome provider diagnostic screen is visible; it does NOT yet prove whether the cloned Chrome package resolved to the wrong launcher Activity, whether an internal DevTools activity was explicitly launched, or whether the screenshot came from the system WebView provider rather than the cloned browser process.
+- Audit exact virtual PackageManager launcher resolution, activity intent filters/categories, explicit component handling, LauncherActivity forwarding, WebView provider metadata and any debug/devtools activity exposure. Do not globally disable WebView debugging if it is needed for developer diagnostics; production behavior must not route a normal browser launch into a DevTools UI.
+- Test Chrome and any other browser packages actually installed on the user's device. Do not claim all browsers are affected or fixed without evidence.
+
+6. REQUIRED IMPLEMENTATION WORKSTREAMS
+A. Split-aware installation feasibility and repair:
+[ ] Read the exact pinned Engine source and PackageParser compatibility across API 27 and current Android.
+[ ] Determine whether the existing Engine architecture can correctly parse/install split sets. If support is feasible, add a deterministic workspace patch implementing complete split-aware package install; if not, preserve safe rejection and report the exact architectural blocker rather than creating a broken Clone.
+[ ] Acquire all base/split APK paths from PackageManager for the same package/version/signing identity; validate consistent package name, version, signing certificate, split names/dependencies and supported native ABI for every split.
+[ ] Preserve ABI split selection and configuration/resource splits required by the device; do not treat feature/config splits as optional without dependency analysis.
+[ ] Install all required APK parts atomically for the exact virtual user; on any failure rollback only the incomplete new installation and leave existing Clones/data untouched.
+[ ] Add synthetic tests for base-only, ABI split, density/language/config split, feature split/dependency, malformed split, version/signature mismatch, missing required split, duplicate split, ABI incompatibility and interrupted install/rollback.
+[ ] Revalidate the installed virtual package and launchable component after installation; only then commit CloneStore reservation/record.
+B. Existing Clone launch:
+[ ] Capture complete exception cause chain/stack trace from a reproducible failure.
+[ ] Inspect lifecycle callback registration and beforeMainLaunchApk callback inputs for null/invalid state.
+[ ] Inspect virtual launch Intent resolution for exact packageName + userId and null/disabled/alias launcher components.
+[ ] Inspect LauncherActivity and BActivityManager start path for null assumptions and API 27 compatibility.
+[ ] Inspect profile hook synchronization separately; a profile-hook failure must not be misreported as a launch NPE.
+[ ] Add regression fixtures for previously installed Clones, null launch intent, missing launcher, disabled launcher, alias activity, process restart, and same package in multiple virtual users.
+[ ] Never clear app data or re-install an existing Clone to mask the bug.
+C. Browser/WebView:
+[ ] Trace actual resolved component for com.android.chrome in virtual user and compare it with the package's declared MAIN/LAUNCHER activity.
+[ ] Ensure DevTools/internal WebView diagnostic activities are not selected as the normal launcher.
+[ ] Check intent categories, enabled/exported state, component aliases and resolver ordering.
+[ ] Validate Chrome normal startup page and at least one other installed browser if available, without adding test apps or changing user data.
+[ ] Preserve legitimate WebView provider and debugging functionality; only correct wrong launcher routing or unintended debug entry point.
+D. Shared verification:
+[ ] Add exact source-contract and runtime tests for all three tracks.
+[ ] Run Stage-specific tests, full CI on exact latest commit, Android API 27 instrumentation and supported modern Android emulator/device checks.
+[ ] Record remaining physical Huawei DUB-LX1 verification. CI success alone does not prove browser UI or real app launch behavior.
+
+7. ACCEPTANCE CRITERIA
+- Split APKs are either correctly installed with all required parts and pass launch validation, or are explicitly and accurately blocked with a precise compatibility reason. Never create partial Clone records.
+- Base APK packages remain installable under the existing ABI policy.
+- Existing installed Clone data and identity are preserved; previously failing supported Clones launch without InvocationTargetException/NPE.
+- Chrome opens its normal browser activity, not WebView DevTools; any other browser tested opens its normal declared launcher.
+- Exact Clone isolation, profile hooks, notification lifecycle, cleanup and reservation invariants remain intact.
+- Exact-head CI is green; API 27 instrumentation passes; physical Huawei verification is still separately reported.
+- Do not mark the user request complete until all three workstreams have evidence. APK build/signing remains deferred until the user authorizes the next build step.
+
+8. INITIAL STATUS
+- Split APK root cause at source level: VERIFIED — current pinned Engine only accepts base sourceDir; full split support NOT_IMPLEMENTED.
+- Existing Clone launch NPE root cause: NOT_IDENTIFIED — stack trace not supplied.
+- Browser DevTools routing root cause: NOT_IDENTIFIED — resolved component not captured.
+- Code changes: NOT_STARTED.
+- New APK build: DEFERRED_BY_USER.
