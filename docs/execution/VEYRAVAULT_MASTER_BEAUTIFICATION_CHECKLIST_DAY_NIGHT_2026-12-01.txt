@@ -2647,3 +2647,21 @@ Evidence:
 - [ ] Physical API 27 (Huawei) RTL/LTR verification.
 - LIMITATION: active message entries and other active notifications are counted; Android cannot expose authoritative in-app read/unread state for arbitrary apps. Message content is not inspected.
 - Status: SOURCE_PATCHED_STATIC_TESTS_PASS_BUILD_PENDING; USER_REQUEST_NOT_COMPLETE.
+
+
+## STAGE 9.50 USER INTENT CLARIFICATION + BUILD FAILURE FOLLOW-UP — 2026-12-10
+- [S] User's intended badge is a combined per-Clone attention count so the user can see which app in a Space has messages/notices to review without opening every app.
+- [S] Include countable message-related notifications (DM/personal, channel and group) plus other active app notifications, scoped exactly to packageName + virtual userId; show 1–99, ∞ above 99, blank on confirmed zero, and keep UNKNOWN distinct from zero.
+- [S] Keep physical corners from the supplied screenshot: Space number TOP-LEFT, attention count TOP-RIGHT, custom-profile pin BOTTOM-RIGHT. The pin is a profile-applied marker, not GPS.
+- [S] Important accuracy boundary: generic Android/Engine active-notification inventory cannot universally read every app's internal unread-message database. The badge may count only message-related and other notifications actually exposed by the cloned app unless a documented app-specific unread-count API exists. Never label this as a complete authoritative in-app unread count for arbitrary apps.
+- [S] No message text/body/title or app-private DB, credentials, sessions, tokens, cookies or account content may be read to derive the count.
+- [S] Updated governing layout/indicator spec: docs/execution/VEYRAVAULT_SPACES_FOUR_COLUMN_TILE_BADGE_LAYOUT_2026-12-10.txt; clarification commit a75e24c548dff82643dfe737a7b29fad8aa63f99.
+- [x] Source corner layout remains implemented: Space number TOP-LEFT, badge slot TOP-RIGHT, profile pin BOTTOM-RIGHT.
+- [x] Engine host facade + AIDL count query and MainActivity exact Clone packageName+userId binding are present in source readback.
+- [ ] Fix generated Engine compile error: RemoveUserExecutor.java references BNotificationManagerService without importing it; update patch_engine_clone_notifications.py and add a regression test that checks generated source imports the service.
+- [ ] Re-run Stage 9.05 notification audit and all relevant source contracts.
+- [ ] Run exact-head Android instrumentation, Engine/Android compile, unsigned APK build and APK audit.
+- [ ] Verify notification lifecycle across post/update/cancel, app-process death/restart, Clone removal, same notification IDs/tags across sibling Clones, and no host/sibling leakage.
+- [ ] Verify message-related notification count + other notification count + combined total, confirmed-zero/unknown distinction, 1–99/∞ formatting and four-corner placement.
+- [ ] Physical Huawei Android 8.1/API 27 device verification; also verify modern Android where available, Persian RTL and English LTR.
+- Status: SOURCE_PATCHED_BUT_BUILD_FAILED; USER REQUEST NOT COMPLETE. Latest observed CI run 48582882113 failed during Android instrumentation compilation at RemoveUserExecutor.java:39. Do not call complete until all required checks and device verification are evidenced.
