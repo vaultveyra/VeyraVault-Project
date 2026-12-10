@@ -1,0 +1,49 @@
+VEYRA VAULT — SPACES FOUR-COLUMN CLONE TILE AND BADGE CORNER CORRECTION
+Date: 2026-12-10
+Status: SPEC_RECORDED
+Target: vaultveyra/VeyraVault-Project
+Branch: feat/veyra-vault-product-foundation
+PR #4 must remain OPEN + DRAFT + UNMERGED; do not touch main.
+
+1. USER REQUIREMENT / REFERENCE
+The user supplied two screenshots of a four-column Spaces grid. Each expanded Space must show four Clone app tiles per row on normal phone widths. Each tile has the app icon centered above the app name; a compact three-dot options control sits beside the name. The icon-attached indicators must follow physical screen corners (not RTL-relative edges):
+- TOP-LEFT: existing Space number, blue badge attached to the app icon.
+- TOP-RIGHT: unread-message count for this exact Clone, when a trustworthy exact source exists. Hide when confirmed zero; unknown is not displayed as zero.
+- BOTTOM-RIGHT: passive location-pin-style marker only when that exact Clone has explicit custom profile settings. It is not GPS status or an action.
+The Space card header's own Space number remains unchanged; this change concerns each app tile icon.
+
+2. CURRENT SOURCE FINDINGS
+- MainActivity.buildSpaceCard currently derives a maximum-five grid from available width / 112dp, which yields two/three columns on typical phone windows.
+- MainActivity.buildCloneCell currently anchors the per-tile Space badge at TOP-RIGHT, not TOP-LEFT.
+- The per-Clone custom-profile marker is already at BOTTOM-RIGHT and is correctly passive, identity-scoped by packageName#userId.
+- The current Engine exposes no trustworthy exact unread-message count API. Do not equate active Android notifications with unread messages. Account connection alone is not proof of an unread-count source. The TOP-RIGHT unread badge therefore remains absent/unknown until a separate verified source exists; do not fabricate counts or zero.
+
+3. BOUNDED IMPLEMENTATION
+- Set expanded Spaces grid to four columns on standard 320dp, 360dp and 393dp phone viewports; allow a documented lower count only on genuinely narrow windows (e.g. 280dp).
+- Use a compact 60dp minimum tile width and cap at four columns; keep measured ScrollView viewport width and existing 68dp content inset as the width source.
+- Fit four-column cells without clipping: reduce Clone cell horizontal padding from 6dp to 2dp and icon frame/app icon from 64dp to 56dp; preserve centered app icon.
+- Keep app name directly below the icon, readable within compact cells (max two lines, ellipsis); preserve the adjacent three-dot options action and all existing action semantics. If needed, reduce only the options control's visual/layout width while retaining a generous vertical touch target; no hit-target overlap with neighboring tiles.
+- Move the existing Space number badge from physical TOP-RIGHT to physical TOP-LEFT; retain blue surface, number, typography and compact padding.
+- Keep custom-profile marker at physical BOTTOM-RIGHT, visible only for explicit per-Clone profile overrides; no GPS behavior.
+- Keep TOP-RIGHT unread badge unrendered while exact unread counts remain blocked. Do not add NotificationListenerService, permissions, notification APIs, approximate counts, account/session reads or notification data parsing.
+- Preserve staged/batched rendering, launch target, Clone identity, profile snapshot, options/bottom sheet, collapse, GMS, cleanup, and persistence behavior.
+
+4. ACCEPTANCE CRITERIA
+A. 320dp / 360dp / 393dp normal phone widths resolve to four columns; 280dp narrow fallback resolves to three.
+B. Grid width is measured from ScrollView viewport; column widths are equal; width changes retain current responsive behavior.
+C. Icon is centered above app name; label is readable and ellipsized safely; three-dot action remains available and does not overlap adjacent tiles.
+D. Space-number badge is physically TOP-LEFT; custom-profile marker is physically BOTTOM-RIGHT; unread count is absent unless exact per-Clone count is later proven.
+E. All corner positions remain the same in Persian RTL and English LTR.
+F. Per-Clone profile marker remains packageName#userId scoped and independent of global-only fallback.
+G. Existing Clone launch/options/cleanup and staged rendering contracts remain unchanged.
+H. Update source contracts for grid widths, badge corner, marker corner, unread-count honesty and existing actions. Read back source/tests after edits.
+I. Status remains IMPLEMENTED_NOT_VERIFIED until tests execute, exact-head CI/build and screenshots/device checks pass.
+
+5. EXCLUSIONS
+No changes to Engine/AIDL/notification service, manifest permissions, account/session/token/cookie/app-private data, Clone IDs/reservations, profile schema/storage, GPS, host identity, VPN/network routing, workflows, main branch or PR state.
+
+6. ROLLBACK
+Revert only the bounded MainActivity grid/tile/badge geometry changes and associated contract assertions. Preserve all unrelated source and data.
+
+7. GOVERNANCE
+Commit this spec first and read it back. Update the master beautification checklist before source edits. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
