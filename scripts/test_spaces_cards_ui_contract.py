@@ -46,13 +46,13 @@ grid_contract_start = source.index("                GridLayout grid = new GridLa
 grid_contract_end = source.index("                card.addView(grid);", grid_contract_start)
 grid_contract = source[grid_contract_start:grid_contract_end]
 assert "int availableWidth = getAvailableSpacesContentWidth(68);" in grid_contract
-assert "int minimumTileWidth = dp(112);" in grid_contract
-assert "int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));" in grid_contract
+assert "int minimumTileWidth = dp(60);" in grid_contract
+assert "int columnCount = Math.max(1, Math.min(4, availableWidth / minimumTileWidth));" in grid_contract
 assert "grid.setColumnCount(columnCount);" in grid_contract
 assert "int cellWidth = Math.max(dp(1), availableWidth / columnCount);" in grid_contract
 assert "grid.setColumnCount(3)" not in grid_contract
 assert "getDisplayMetrics().widthPixels - dp(64)) / 3" not in grid_contract
-assert "new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER)" in source
+assert "new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER)" in source
 assert "new LinearLayout.LayoutParams(dp(28), dp(28))" in source
 
 print("PASS: Spaces collapse/GMS actions and async clone launch/configuration paths remain present.")
@@ -157,14 +157,14 @@ grid_block = source[grid_start:grid_end]
 assert "card.setPadding(dp(18), dp(16), dp(18), dp(16));" in source
 assert "grid.setPadding(0, dp(16), 0, 0);" in grid_block
 assert "grid.setPadding(0, dp(16), 0, dp(6));" not in grid_block
-assert "int minimumTileWidth = dp(112);" in grid_block
-assert "int columnCount = Math.max(1, Math.min(5, availableWidth / minimumTileWidth));" in grid_block
+assert "int minimumTileWidth = dp(60);" in grid_block
+assert "int columnCount = Math.max(1, Math.min(4, availableWidth / minimumTileWidth));" in grid_block
 assert "int cellWidth = Math.max(dp(1), availableWidth / columnCount);" in grid_block
 assert re.search(
     r"new LinearLayout\.LayoutParams\(\s*ViewGroup\.LayoutParams\.MATCH_PARENT,\s*ViewGroup\.LayoutParams\.WRAP_CONTENT\)",
     grid_block,
 ), "Expanded Space GridLayout must use MATCH_PARENT width and WRAP_CONTENT height."
-assert "cell.setPadding(dp(6), dp(10), dp(6), dp(10));" in source
+assert "cell.setPadding(dp(2), dp(10), dp(2), dp(10));" in source
 print("PASS: Expanded Space grid uses balanced bottom spacing while preserving card inset, responsive columns and Clone cell padding.")
 
 
@@ -387,3 +387,23 @@ assert "item.deviceModel = previousModel;" in profile_form
 assert "repository.upsertClone(item, result -> {" in profile_form
 assert "refreshSpaces();" in profile_form
 print("PASS: Rename and per-Clone device profile forms retain persistence semantics with localized, compact and accessible inputs.")
+
+# Four-column Spaces layout must fit standard phone widths using the measured content inset.
+def spaces_columns(viewport_dp):
+    available_dp = max(1, viewport_dp - 68)
+    return max(1, min(4, available_dp // 60))
+
+for viewport_dp in (320, 360, 393):
+    assert spaces_columns(viewport_dp) == 4, (
+        f"Expected four Spaces columns at {viewport_dp}dp, got {spaces_columns(viewport_dp)}"
+    )
+assert spaces_columns(280) == 3, "Narrow 280dp window should use the documented three-column fallback"
+assert "int availableWidth = getAvailableSpacesContentWidth(68);" in source
+assert "int minimumTileWidth = dp(60);" in source
+assert "int columnCount = Math.max(1, Math.min(4, availableWidth / minimumTileWidth));" in source
+assert "cell.setPadding(dp(2), dp(10), dp(2), dp(10));" in source
+assert "new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER)" in source
+assert "overflowTarget.setMinimumWidth(dp(32));" in source
+assert "new LinearLayout.LayoutParams(dp(32), dp(48))" in source
+assert "nameTv.setTextSize(11.5f);" in source
+print("PASS: Spaces grid resolves four columns at 320dp/360dp/393dp and three columns at 280dp.")
