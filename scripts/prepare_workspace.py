@@ -2347,6 +2347,8 @@ def main():
     harden_worker_process_map_cleanup(WORKSPACE)
     from patch_engine_clone_notifications import apply as apply_clone_notification_badges
     apply_clone_notification_badges(WORKSPACE)
+    from patch_engine_launcher_resolution import apply as apply_launcher_first_resolution
+    apply_launcher_first_resolution(WORKSPACE)
     harden_worker_proc_directory_cleanup(WORKSPACE)
     audit_process_manager_pid_list_lock_ownership(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
