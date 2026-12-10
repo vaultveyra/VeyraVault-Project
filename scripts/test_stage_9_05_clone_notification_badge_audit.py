@@ -98,6 +98,7 @@ class CloneNotificationBadgeAudit(unittest.TestCase):
 
     def test_process_death_preserves_notifications_but_user_removal_cleans_them(self):
         death = method(self.process, "public void onProcessDie(ProcessRecord record)")
+        self.assertIn("import top.niunaijun.blackbox.core.system.notification.BNotificationManagerService;", self.remove_user)
         self.assertNotIn("deletePackageNotification", death)
         cleanup = method(self.remove_user, "public int exec(BPackageSettings ps, InstallOption option, int userId)")
         self.assertIn("BNotificationManagerService.get().deletePackageNotification(packageName, userId)", cleanup)
