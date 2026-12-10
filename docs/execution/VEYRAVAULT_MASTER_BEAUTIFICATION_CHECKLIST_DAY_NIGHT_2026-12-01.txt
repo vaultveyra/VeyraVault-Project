@@ -54,13 +54,12 @@ MainActivity / Spaces:
 AddAppActivity / Add (+):
 [S] Shared five-tab navigation source presence recorded.
 [I] Responsive Add grid, background scan/loading and related visual changes are recorded; verify exact HEAD and behavior.
-[ ] DAY visual review and final polish.
-[ ] NIGHT visual review and final polish.
+[I] 2026-12-10 four-column picker implemented under docs/execution/VEYRAVAULT_ADD_APP_PICKER_FOUR_COLUMN_GRID_2026-12-10.txt; spec-first commit 2df2ffc87e786306f4a8abef49e38bdecde8704e, source commit b18c7235b4816a93fecdcdac14688aa526eec95d, test commit 5a7102df7631d530ac27dfe72d990ad2f83d5792. Source readback confirms 72dp column threshold, compact centered icon/label cards and preserved measured-width responsive behavior.
+[ ] Execute focused Add picker contract tests and exact-head Android build/CI.
+[ ] Four columns visually verified at 320dp / 360dp / 393dp; 280dp narrow-window fallback verified.
+[ ] DAY and NIGHT x Persian RTL and English LTR screenshots; font scale and accessibility verified.
 [ ] RTL + LTR, scan/loading/error/empty, search, selection, batch and single-clone actions verified; no black/blank initial page.
 [ ] Add final screenshot evidence recorded.
-[I] 2026-12-10 four-column picker correction specified in docs/execution/VEYRAVAULT_ADD_APP_PICKER_FOUR_COLUMN_GRID_2026-12-10.txt (spec commit 2df2ffc87e786306f4a8abef49e38bdecde8704e); source implementation and validation still pending.
-[ ] Four equal columns verified at 320dp / 360dp / 393dp; narrow-window fallback verified.
-[ ] App icon centered above label, consistent card geometry/spacing, RTL/LTR labels and day/night card surfaces verified.
 
 VpnStatusActivity:
 [S] Shared five-tab navigation and truthful system VPN state approach recorded.
