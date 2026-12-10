@@ -914,7 +914,9 @@ def audit_process_manager_call_graph(workspace):
     _require_worker_source_fragments(
         remove_user,
         (
-            "FileUtils.deleteDirVerifiedUnderRoot(",
+            "isSafeDirectoryPath(dataRoots[i], directory)",
+            "FileUtils.deleteDir(directory);",
+            "if (directory.exists())",
             "BNotificationManagerService.get().deletePackageNotification(packageName, userId);",
         ),
         "notification cleanup after exact Clone user-data removal",
