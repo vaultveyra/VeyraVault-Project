@@ -87,7 +87,7 @@ print("PASS: Clone tile names use primary semantic text and readable two-line sp
 
 # Clone Space-number badge remains theme-aware and legible over the app icon.
 badge_start = clone_cell.index("        TextView spaceBadge = new TextView(this);")
-badge_end = clone_cell.index("        FrameLayout.LayoutParams badgeLp", badge_start)
+badge_end = clone_cell.index("        FrameLayout.LayoutParams spaceBadgeLp", badge_start)
 badge = clone_cell[badge_start:badge_end]
 for marker in (
     "spaceBadge.setText(String.valueOf(item.getSpaceNumber()));",
@@ -98,11 +98,14 @@ for marker in (
     "spaceBadge.setPadding(dp(8), dp(3), dp(8), dp(3));",
 ):
     assert marker in badge, f"Clone Space-number badge contract missing: {marker}"
+assert "Gravity.TOP | Gravity.LEFT" in clone_cell
 assert "Gravity.TOP | Gravity.RIGHT" in clone_cell
+assert "final TextView notificationBadge = new TextView(this);" in clone_cell
+assert "notificationBadge.setVisibility(View.GONE);" in clone_cell
 assert "Gravity.BOTTOM | Gravity.RIGHT" in clone_cell
 assert "if (hasCustomProfile)" in clone_cell
 assert "profileBadge.setImageResource(R.drawable.ic_vv_settings_location);" in clone_cell
-assert "Exact per-Clone unread-message counts are not exposed by the current Engine contract." in clone_cell
+assert "buildingNotificationBadgeViews.put(cloneIdentity, notificationBadge);" in clone_cell
 assert "new FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER)" in clone_cell
 assert "AppIconLoader.load(this, item.packageName, iconIv, R.drawable.ic_launcher_vault);" in clone_cell
 assert "launchRepository.launchClone(item.packageName, item.userId" in clone_cell
