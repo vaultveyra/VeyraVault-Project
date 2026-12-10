@@ -566,7 +566,7 @@ assert "labelRow.setGravity(Gravity.CENTER_VERTICAL);" in clone_cell
 assert "ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT" in clone_cell
 assert "overflowTarget.setMinimumWidth(dp(32));" in clone_cell
 assert "overflowTarget.setMinimumHeight(dp(48));" in clone_cell
-assert "new LinearLayout.LayoutParams(dp(48), dp(48))" in clone_cell
+assert "new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)" in clone_cell
 assert "nameTv.setMinWidth(0);" in clone_cell
 assert "nameTv.setMaxLines(2);" in clone_cell
 assert "nameTv.setEllipsize(TextUtils.TruncateAt.END);" in clone_cell
