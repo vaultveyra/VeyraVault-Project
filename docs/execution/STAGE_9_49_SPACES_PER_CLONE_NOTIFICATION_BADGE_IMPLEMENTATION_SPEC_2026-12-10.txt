@@ -139,3 +139,15 @@ Status after audit: SPEC_UPDATED_AND_SOURCE_AUDIT_COMPLETE; ENGINE_PATCH_NOT_STA
 - Updated source contracts to require all three physical corners and the blank-by-default notification slot.
 - UI slot source commit: 43e0291888fa6acf52933a4045495d16f68cce91; obsolete comment cleanup: 3dc566bba700fbb9b18a1df10ee48b20b8db829a; contract commits: e9a47ba0b3e3de70b090a7849f16a31be2676775 and 0f6a78bd805582973883f3bfa70f88d4584aa052.
 - IMPORTANT: dynamic notification count is NOT connected. Current Engine still has collision-prone integer IDs, ignores notification tags, and clears a Clone's notification record on process death. Do not mark the user request complete until the Engine identity/lifecycle patch, exact per-Clone count provider, UI binding, tests, CI build, and device verification are completed.
+
+
+11. STAGE 9.50 — LIVE CLONE-SCOPED MESSAGE/NOTIFICATION BADGE ENGINE PATCH — 2026-12-10
+- Engine patch is applied to the pinned source during prepare_workspace.py; the upstream source commit remains immutable and verified before patching.
+- Notification host identity now uses a clone-scoped tag prefix containing virtual userId + packageName, combined with the original notification tag and original integer ID. The old package/user/id hash is removed from enqueue/cancel paths.
+- AIDL + BNotificationManager facade expose getNotificationCounts(packageName,userId) returning [activeMessageEntries, otherActiveNotifications]. Counts are read from active host notifications and filtered by exact clone-scoped tag.
+- Message classification uses Notification.CATEGORY_MESSAGE and MessagingStyle EXTRA_MESSAGES array length only. No notification title/text/body is read or returned.
+- MainActivity queries counts on EngineOperationQueue, keeps unknown values blank, renders 1..99 and ∞ above 99, and refreshes while Spaces is resumed. Space number remains physical TOP-LEFT, notification badge TOP-RIGHT, profile pin BOTTOM-RIGHT.
+- Process death no longer clears active notifications. Exact user/Clone removal clears notifications after guarded data-directory removal.
+- Tests updated: Stage 8.53 process-manager call graph, Stage 8.97 Engine call-site allowlist, Spaces card placement, per-Clone indicator, Stage 9.05 notification lifecycle/count audit. Latest static Stage 9.05 passed after Engine patch; prepare_workspace passed.
+- IMPORTANT LIMITATION: Android does not expose an app's internal read/unread database state. The badge counts active message entries/other active notifications (notification-based unread proxy), not a guaranteed authoritative in-app unread count. Message text/content is never inspected.
+- STATUS: SOURCE_PATCHED; STATIC_CONTRACTS_PASS; ANDROID_INSTRUMENTATION_AND_RELEASE_BUILD_PENDING. Do not mark user request complete until CI debug compile/instrumentation, release compile, APK audit and signed artifact (if signing is configured) succeed. Physical API 27 device verification remains separate.
