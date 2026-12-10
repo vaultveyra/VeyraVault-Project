@@ -3,7 +3,7 @@ Date: 2026-12-10
 Repository: vaultveyra/VeyraVault-Project
 Working branch: feat/veyra-vault-product-foundation
 PR #4: MUST remain OPEN + DRAFT + UNMERGED; base main.
-Status: SPEC_RECORDED
+Status: IMPLEMENTED_NOT_VERIFIED
 
 1. USER REQUIREMENT
 The user supplied a screenshot of a comparable app picker and explicitly clarified that the Add (+) screen must display four app cards in every row, not the current two-card rows. Each card contains a centered app icon and the app name beneath it. Cards should be evenly spaced, consistently sized, white/elevated in Light theme, rounded, and aligned in a regular four-column grid. This request is limited to the Add (+) app-selection screen.
@@ -42,3 +42,16 @@ Revert only the bounded AddAppActivity grid threshold and corresponding test ass
 
 7. GOVERNANCE
 Inspect current feature branch HEAD before edits. Commit this specification first and fetch it back. Then update the master beautification checklist before source implementation. PR #4 remains OPEN + DRAFT + UNMERGED; main untouched.
+
+8. IMPLEMENTATION RECORD — 2026-12-10
+- Specification commit: 2df2ffc87e786306f4a8abef49e38bdecde8704e; spec blob after readback: 86ad14c8fb03167815a9b50a74c1df782469ddab.
+- Master checklist spec-first record commit: 2cc44773b5d82edf14a87576aea96335fd64c66b.
+- AddAppActivity implementation commit: b18c7235b4816a93fecdcdac14688aa526eec95d.
+- Picker contract-test commit: 5a7102df7631d530ac27dfe72d990ad2f83d5792.
+- GitHub readback source blob: 145a9e36fd4e613f6613d87b95f1a88f082d965a.
+- GitHub readback test blob: a6658f78af80de3fd6ce2f619d80c53769701c7d.
+- Implementation changes the minimum tile threshold from 112dp to 72dp, so ordinary 320dp / 360dp / 393dp phone viewports resolve to four columns; 280dp resolves to a three-column narrow-window fallback.
+- Card horizontal padding reduced to 4dp, vertical padding to 12dp; icon frame and icon are 48dp; app labels use 10.5sp, two lines maximum and ellipsis, with 30dp minimum label height. Existing 6dp grid margins, measured viewport width, width-change re-render, four-column cap, 18-item render batches and generation invalidation remain.
+- Contract test now checks the 320dp / 360dp / 393dp four-column results, 280dp fallback, compact card/icon/label geometry, and existing discovery/provisioning invariants.
+- GitHub readback passed for all expected source/test markers and PR #4 remains OPEN + DRAFT + UNMERGED.
+- Python contract execution, exact-head CI/build, Android screenshots (Day/Night x Persian/English), TalkBack/font-scale and physical-device validation have NOT been run. Do not label the page VERIFIED.
