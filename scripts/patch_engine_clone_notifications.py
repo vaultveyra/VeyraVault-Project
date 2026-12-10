@@ -182,12 +182,14 @@ public class NotificationRecord {
         )
         service = replace_once(
             service,
-            """        ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
+            """    public void enqueueNotificationWithTag(int id, String tag, Notification notification, int userId) {
+        ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
         if (processByPid == null)
             return;
         int notificationId = getNotificationId(userId, id, processByPid.getPackageName());
 """,
-            """        ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
+            """    public void enqueueNotificationWithTag(int id, String tag, Notification notification, int userId) {
+        ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
         if (processByPid == null)
             return;
         int notificationId = id;
