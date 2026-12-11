@@ -40,3 +40,8 @@ assert "public static void recordFailure(" in trace
 assert "current.getStackTrace()" in trace
 assert "current.getMessage()" not in trace
 assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION" in engine
+
+# Preparation failures also emit bounded stack metadata and never expose Throwable messages.
+assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION" in repository
+assert "failure.getMessage()" not in repository
+assert '"CLONE_LAUNCH_PREPARATION_FAILED:"' in repository
