@@ -749,7 +749,12 @@ def audit_known_production_blockers() -> None:
     create_method = create_executor[create_start:helper_start]
     assert create_executor.count("VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP") == 1
     assert "VEYRAVAULT_ATOMIC_CODE_GENERATION" in create_method
-    assert "if (!isSafeAppDirectory(root, appDirectory))" in create_method
+    assert "if (!isSafeAppDirectory(root, appDirectory)" in create_method
+    assert "|| sourceFile.isDirectory() || !sourceFile.isFile()" in create_method
+    assert "|| !sourceFile.canRead())" in create_method
+    assert create_method.index("isSafeAppDirectory(root, appDirectory)") < create_method.index(
+        "sourceFile.isDirectory()"
+    )
     assert 'new File(appDirectory, "code")' in create_method
     assert '".staging-" + generationId' in create_method
     assert '"generation-" + generationId' in create_method
