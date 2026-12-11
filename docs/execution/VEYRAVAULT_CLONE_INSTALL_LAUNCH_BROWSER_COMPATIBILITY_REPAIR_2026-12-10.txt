@@ -264,3 +264,14 @@ Date: 2026-12-11
 - This is a conservative caller-side success gate. It does not repair the pinned Engine's unchecked settings.save() result, destructive active package-directory replacement, partial-write rollback, or split APK support. It does not claim that a positive in-memory isInstalled result proves durable storage or a fully loadable package.
 - No Clone data, package files, account/session data, IDs, Engine pin, or main branch were changed. Split APK remains explicitly fail-closed.
 - Exact-head CI is required before accepting this change. Physical device install and launch verification remain outstanding.
+
+
+24. BLACKBOX CORE BOOTSTRAP FAILURE DIAGNOSTICS — CONTROLLED WORKSPACE PATCH
+Date: 2026-12-11
+- Source inspection of the pinned BlackBoxCore identified swallowed startup failures in doAttachBaseContext, doCreate, ensureProperInitialization, installSystemHooks and setEssentialProperties. These paths can continue or use fallbacks after an exception, while the VeyraVault reflective call may appear to have completed.
+- Added a deterministic VeyraVault workspace patch for the exact pinned BlackBoxCore.java. It records stage, status and exception class for the affected attach/create paths and exposes a bounded diagnostic snapshot. Throwable messages are not included in the new diagnostic records.
+- Existing BlackBox fallback and exception-control flow is preserved. This change is diagnostic and does not claim that the observed physical Clone NullPointerException has been fixed. The stage in the generated snapshot/log is intended to identify the next root-cause repair without changing behavior blindly.
+- The patch is applied only to the generated build_workspace copy. The external NewBlackbox repository and immutable Engine pin 89b59836c66f173756a4ae258cf379a957649820 are not modified.
+- Added an exact generated-source contract after workspace preparation. CI and Android compile/instrumentation are pending for this follow-up.
+- Split APK remains fail-closed and not fully implemented. Chrome and other browser launches remain physically unverified.
+- No existing Clone data, package files, account/session state, Clone IDs, or main branch are modified.

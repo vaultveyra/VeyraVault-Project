@@ -342,6 +342,9 @@ jobs:
       - name: Prepare build workspace
         run: python3 scripts/prepare_workspace.py
 
+      - name: Test generated BlackBox bootstrap diagnostics
+        run: python3 scripts/test_engine_bootstrap_diagnostics_patch.py --workspace build_workspace
+
       # Read-only synthetic/source audit; requires the verified pinned Engine in build_workspace.
       - name: Test Stage 9.05 Clone-scoped message and notification count semantics
         run: python3 scripts/test_stage_9_05_clone_notification_badge_audit.py

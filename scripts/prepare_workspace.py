@@ -2349,6 +2349,8 @@ def main():
     apply_clone_notification_badges(WORKSPACE)
     from patch_engine_launcher_resolution import apply as apply_launcher_first_resolution
     apply_launcher_first_resolution(WORKSPACE)
+    from patch_engine_bootstrap_diagnostics import apply as apply_bootstrap_diagnostics
+    apply_bootstrap_diagnostics(WORKSPACE)
     harden_worker_proc_directory_cleanup(WORKSPACE)
     audit_process_manager_pid_list_lock_ownership(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
