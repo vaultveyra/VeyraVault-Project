@@ -1117,9 +1117,12 @@ def audit_process_manager_call_graph(workspace):
         settings_scan_lock, ("updatePackageLP(BEnvironment.getAppDir(packageName));",),
         "Settings package monitor -> updatePackageLP",
     )
+    settings_scan_kill_expected = (
+        1 if "VEYRAVAULT_PACKAGE_SCAN_QUARANTINE" in sources.get(settings_path, "") else 2
+    )
     verify_caller(
         settings_path, "private void updatePackageLP(File app)",
-        "killAllByPackageName", 2,
+        "killAllByPackageName", settings_scan_kill_expected,
     )
 
     verify_caller(
