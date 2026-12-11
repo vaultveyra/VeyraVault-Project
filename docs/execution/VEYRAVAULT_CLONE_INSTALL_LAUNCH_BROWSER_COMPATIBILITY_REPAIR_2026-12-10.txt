@@ -170,3 +170,14 @@ Date: 2026-12-11
 - Validation boundary: CI run #2259 (48777973996) was observed pending on implementation-test head 1e7ab8c23288db92d8205dab04a291275b37000f. This section's documentation update will create a later head and must itself receive exact-head CI before it is called verified.
 - This patch verifies only that the reflective attach/create entry points returned and makes failures diagnosable; pinned BlackBoxCore catches some internal initialization exceptions, so this does not certify complete Engine readiness or prove the user's physical-device NPE root cause is fixed.
 - Split APK support remains NOT_IMPLEMENTED and REJECT_SPLIT_APK remains enabled. Chrome launcher-first patch remains CI/source-level only; physical Chrome and other-browser checks remain NOT_VERIFIED. No existing Clone data was touched. APK build/signing remains deferred by user request.
+
+
+15. CI FAILURE ANALYSIS — STAGE 8.33 STALE ENGINE GUARD ASSERTION
+Date: 2026-12-11
+- Exact failed head: debee90bd13d4d76216e517862c0849c493d1cd2; workflow run 48778152943 (run #2261), push event, conclusion FAILURE.
+- The only failed step was "Test Stage 8.33 ARMv7 NEON preflight guard". Its assertion at scripts/test_stage_8_33_armv7_neon_guard.py line 44 expected the obsolete Engine source string: if (!HostCpuCompatibility.isEngineSupported()) return;.
+- The Engine bootstrap work changed the real contract: getCore() fails closed with return null; doAttachBaseContext(...) returns false and records HOST_CPU_UNSUPPORTED; doOnCreate(...) returns false and records a blocked bootstrap diagnostic. The Stage 8.33 test was not updated for these intentional return-type changes, so it rejected valid current source.
+- All earlier steps in the job, including workspace preparation and Stages 8.20, 8.25, 8.48–8.52, 8.37–8.38, 8.27–8.32, passed. Because the job stopped at Stage 8.33, later tests, compilation and emulator jobs were skipped; do not infer their status.
+- Corrective plan (spec-first): update only the Stage 8.33 contract assertions to validate the current fail-closed return values and bootstrap diagnostic behavior, without weakening the runtime guard. Add assertions for getCore() null, attach false and create false. Run the exact updated test locally where possible, then require a fresh exact-head CI.
+- This is a test-contract mismatch, not evidence that NEON detection is broken. NEON runtime behavior remains unverified until the dedicated CI stages and API 27 device/emulator tests run successfully.
+- Workstream status remains NOT COMPLETE: split-aware installation NOT_IMPLEMENTED; exact existing-Clone NPE root cause NOT_CONFIRMED; Chrome and other-browser physical behavior NOT_VERIFIED. No Clone data mutation, no main-branch change, no separate APK delivery build.
