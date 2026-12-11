@@ -19,6 +19,8 @@ import com.veyravault.space.security.AppLockLifecycleController;
 public class VaultApp extends Application {
     private static final String TAG = "VeyraVault";
     private static VaultApp instance;
+    private boolean engineAttachInvocationCompleted;
+    private boolean engineCreateInvocationCompleted;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -29,7 +31,7 @@ public class VaultApp extends Application {
         // Run before Engine initialization: NativeCore loads libblackbox.so during startup.
         NativeAbiPolicy.Result hostCompatibility = HostCpuCompatibility.initialize();
         if (hostCompatibility.isAllowed()) {
-            Engine.doAttachBaseContext(this, localized);
+            engineAttachInvocationCompleted = Engine.doAttachBaseContext(this, localized);
         } else {
             Log.e(TAG, "Engine startup blocked by host CPU preflight: "
                     + hostCompatibility.getDiagnosticCode());
@@ -44,7 +46,11 @@ public class VaultApp extends Application {
         AppearanceManager.apply(this);
         // Capture the actual system baseline before any virtual app can override process defaults.
         ProfileRuntimeApplier.initializeSystemFallback(this);
-        Engine.doOnCreate(this);
+        engineCreateInvocationCompleted = engineAttachInvocationCompleted && Engine.doOnCreate(this);
+        if (!engineCreateInvocationCompleted) {
+            Log.e(TAG, "Engine bootstrap is not available for this process: "
+                    + Engine.getBootstrapDiagnostic());
+        }
 
         // SharedPreferences migration and bulk hook reconciliation belong to the default process.
         // Virtual :pN processes must not race writes or redundantly synchronize every clone.
@@ -80,15 +86,20 @@ public class VaultApp extends Application {
         // Each BlackBox host process owns its own Engine callback list. Record the
         // registration result explicitly; this is diagnostic only and never gates launch.
         String hostProcessName = safeHostProcessName();
-        boolean lifecycleCallbackRegistered =
-                Engine.registerCloneProfileLifecycleCallback(this);
-        String lifecycleDiagnostic = Engine.getProfileLifecycleDiagnostic();
-        if (lifecycleCallbackRegistered) {
-            Log.i(TAG, "Clone lifecycle callback registered for host process "
-                    + hostProcessName + " (" + lifecycleDiagnostic + ")");
+        if (engineCreateInvocationCompleted) {
+            boolean lifecycleCallbackRegistered =
+                    Engine.registerCloneProfileLifecycleCallback(this);
+            String lifecycleDiagnostic = Engine.getProfileLifecycleDiagnostic();
+            if (lifecycleCallbackRegistered) {
+                Log.i(TAG, "Clone lifecycle callback registered for host process "
+                        + hostProcessName + " (" + lifecycleDiagnostic + ")");
+            } else {
+                Log.e(TAG, "Clone lifecycle callback registration failed for host process "
+                        + hostProcessName + " (" + lifecycleDiagnostic + ")");
+            }
         } else {
-            Log.e(TAG, "Clone lifecycle callback registration failed for host process "
-                    + hostProcessName + " (" + lifecycleDiagnostic + ")");
+            Log.e(TAG, "Clone lifecycle callback registration skipped because Engine bootstrap did not complete: "
+                    + Engine.getBootstrapDiagnostic());
         }
     }
 
