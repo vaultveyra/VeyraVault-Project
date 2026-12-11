@@ -95,7 +95,7 @@ def apply(workspace: str) -> None:
             "pendingInstallSourcePath",
             "pendingCodeStagingDirectory",
             "pendingCodeGenerationDirectory",
-            "generationDirectory.renameTo",
+            "stagingDirectory.renameTo(generationDirectory)",
             "INSTALL_SUCCEEDED",
         )
         aggregate = "\n".join(source.values())
@@ -164,6 +164,7 @@ def apply(workspace: str) -> None:
     create_signature = "public int exec(BPackageSettings ps, InstallOption option, int userId)"
     create_body = """
         // VEYRAVAULT_ATOMIC_CODE_GENERATION
+        // VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP: retain canonical path guard.
         if (!option.isFlag(InstallOption.FLAG_STORAGE)
                 || option.isFlag(InstallOption.FLAG_SYSTEM)) {
             return 0;
@@ -402,8 +403,8 @@ def apply(workspace: str) -> None:
         "pendingCodeGenerationDirectory",
         "discardPendingCodeGeneration",
         "commitPendingCodeGeneration",
-        "generation-" if False else "VEYRAVAULT_ATOMIC_CODE_GENERATION",
-        "generationDirectory.renameTo",
+        "VEYRAVAULT_ATOMIC_CODE_GENERATION",
+        "stagingDirectory.renameTo(generationDirectory)",
         "InstallOption.installByStorage()",
         "if (!bPackageSettings.save())",
         "mPackages.put(bPackageSettings.pkg.packageName, bPackageSettings);",
