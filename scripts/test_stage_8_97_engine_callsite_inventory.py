@@ -29,7 +29,7 @@ assert not ENGINE_CALL.search(sources[binding_registry]), "Runtime binding regis
 expected = {
     "com/veyravault/space/VaultApp.java": {
         "doAttachBaseContext", "doOnCreate",
-        "registerCloneProfileLifecycleCallback", "getProfileLifecycleDiagnostic",
+        "registerCloneProfileLifecycleCallback", "getProfileLifecycleDiagnostic", "getBootstrapDiagnostic",
     },
     "com/veyravault/space/core/AsyncCloneLaunchRepository.java": {
         "launchCloneDetailed",
