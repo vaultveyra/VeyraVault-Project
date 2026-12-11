@@ -169,7 +169,51 @@ public class Engine {
     }
 
     private static volatile boolean attachInvocationCompleted;
+    private static volatile boolean createInvocationCompleted;
     private static volatile String bootstrapDiagnostic = "NOT_ATTEMPTED";
+
+    /**
+     * Reads only the bounded, message-free diagnostic snapshot exported by the generated
+     * pinned BlackBoxCore. Older alternate Core implementations remain compatible.
+     */
+    private static String readCoreBootstrapDiagnostics(
+            Object core, String phase, String packageName) {
+        String snapshot;
+        try {
+            Method getter = core.getClass().getMethod("getVeyraBootstrapDiagnostics");
+            Object value = getter.invoke(core);
+            if (!(value instanceof String)) {
+                snapshot = "READBACK_INVALID";
+            } else {
+                snapshot = ((String) value).trim();
+                if (snapshot.isEmpty()) snapshot = "EMPTY";
+            }
+        } catch (NoSuchMethodException unavailable) {
+            snapshot = "UNAVAILABLE";
+        } catch (Throwable failure) {
+            Throwable cause = failure.getCause();
+            String type = failure.getClass().getSimpleName();
+            if (cause != null) type += "_CAUSE_" + cause.getClass().getSimpleName();
+            snapshot = "READBACK_FAILED:" + type;
+            CloneRuntimeTrace.recordFailure(
+                    CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_FAILED,
+                    packageName, -1, failure);
+        }
+
+        if (snapshot.length() > 240) snapshot = snapshot.substring(0, 240);
+        for (String field : snapshot.split(";")) {
+            if (!field.trim().isEmpty()) {
+                CloneRuntimeTrace.record(
+                        CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_INTERNAL_DIAGNOSTIC,
+                        packageName, null, -1, phase + ":" + field);
+            }
+        }
+        return snapshot;
+    }
+
+    private static boolean coreBootstrapPhaseFailed(String snapshot, String phasePrefix) {
+        return snapshot != null && snapshot.contains(phasePrefix + "=FAILED/");
+    }
 
     /**
      * Invokes the pinned Engine attach entry point and reports invocation failures.
@@ -178,6 +222,7 @@ public class Engine {
      */
     public static boolean doAttachBaseContext(Application app, final Context base) {
         attachInvocationCompleted = false;
+        createInvocationCompleted = false;
         bootstrapDiagnostic = "ATTACH_NOT_STARTED";
         if (!HostCpuCompatibility.isEngineSupported()) {
             bootstrapDiagnostic = "HOST_CPU_UNSUPPORTED";
@@ -198,11 +243,19 @@ public class Engine {
                         throw new IllegalStateException("engine_client_configuration_unavailable");
                     }
                     m.invoke(core, base, clientCfg);
+                    String internal = readCoreBootstrapDiagnostics(core, "ATTACH", base.getPackageName());
+                    if (coreBootstrapPhaseFailed(internal, "A")) {
+                        throw new IllegalStateException("ENGINE_CORE_ATTACH_INTERNAL_FAILED");
+                    }
                     invoked = true;
                     break;
                 }
                 if (m.getParameterTypes().length == 1) {
                     m.invoke(core, base);
+                    String internal = readCoreBootstrapDiagnostics(core, "ATTACH", base.getPackageName());
+                    if (coreBootstrapPhaseFailed(internal, "A")) {
+                        throw new IllegalStateException("ENGINE_CORE_ATTACH_INTERNAL_FAILED");
+                    }
                     invoked = true;
                     break;
                 }
@@ -232,6 +285,10 @@ public class Engine {
         return bootstrapDiagnostic;
     }
 
+    public static boolean isCreateInvocationCompleted() {
+        return createInvocationCompleted;
+    }
+
     private static Object buildClientConfig(final Context ctx) {
         try {
             return new top.niunaijun.blackbox.app.configuration.ClientConfiguration() {
@@ -252,6 +309,7 @@ public class Engine {
     }
 
     public static boolean doOnCreate(Application app) {
+        createInvocationCompleted = false;
         if (!attachInvocationCompleted || !HostCpuCompatibility.isEngineSupported()) {
             bootstrapDiagnostic = "CREATE_BLOCKED:" + bootstrapDiagnostic;
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_FAILED,
@@ -265,7 +323,13 @@ public class Engine {
                 if ((m.getName().equals("doCreate") || m.getName().equals("onCreate"))
                         && m.getParameterTypes().length == 0) {
                     m.invoke(core);
-                    bootstrapDiagnostic = "CREATE_INVOCATION_COMPLETED";
+                    String internal = readCoreBootstrapDiagnostics(core, "CREATE",
+                            app == null ? null : app.getPackageName());
+                    if (coreBootstrapPhaseFailed(internal, "C")) {
+                        throw new IllegalStateException("ENGINE_CORE_CREATE_INTERNAL_FAILED");
+                    }
+                    createInvocationCompleted = true;
+                    bootstrapDiagnostic = "CREATE_INVOCATION_COMPLETED:" + internal;
                     CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_CREATE_COMPLETED,
                             app == null ? null : app.getPackageName(), null, -1, bootstrapDiagnostic);
                     return true;
@@ -573,6 +637,12 @@ public class Engine {
             CloneStore.requireCloneOperational(ctx, entry.packageName, entry.userId);
         } catch (Exception cleanupOrRetirement) {
             return new CloneLaunchResult(false, "CLONE_CLEANUP_IN_PROGRESS", null);
+        }
+        if (!attachInvocationCompleted || !createInvocationCompleted) {
+            CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_REJECTED,
+                    entry.packageName, null, entry.userId, "ENGINE_BOOTSTRAP_NOT_READY");
+            return new CloneLaunchResult(false,
+                    "ENGINE_BOOTSTRAP_NOT_READY:" + bootstrapDiagnostic, null);
         }
         CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_REQUEST,
                 entry.packageName, null, entry.userId, "requested");

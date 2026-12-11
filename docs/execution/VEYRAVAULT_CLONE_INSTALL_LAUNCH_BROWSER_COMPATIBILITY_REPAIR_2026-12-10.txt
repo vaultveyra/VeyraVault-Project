@@ -275,3 +275,14 @@ Date: 2026-12-11
 - Added an exact generated-source contract after workspace preparation. CI and Android compile/instrumentation are pending for this follow-up.
 - Split APK remains fail-closed and not fully implemented. Chrome and other browser launches remain physically unverified.
 - No existing Clone data, package files, account/session state, Clone IDs, or main branch are modified.
+
+
+25. BLACKBOX INTERNAL DIAGNOSTIC READBACK AND LAUNCH READINESS GATE
+Date: 2026-12-11
+- VeyraVault Engine now reads the generated pinned Core getVeyraBootstrapDiagnostics() snapshot immediately after attach and create invocations.
+- Diagnostic fields are emitted as local, bounded CloneRuntimeTrace entries; Throwable messages and account/session/app content are not included. The new trace event is ENGINE_BOOTSTRAP_INTERNAL_DIAGNOSTIC.
+- A Core phase explicitly reporting A=FAILED or C=FAILED is rejected by the corresponding wrapper. Missing diagnostic getter on an alternate/older Engine remains compatible and is recorded as UNAVAILABLE rather than treated as success evidence.
+- Clone launch now checks the VeyraVault attach/create invocation readiness flags before calling launchApk. A failed bootstrap returns ENGINE_BOOTSTRAP_NOT_READY with the safe diagnostic state, instead of proceeding into a partially initialized Core and potentially surfacing a secondary NullPointerException.
+- This does not claim that the device-specific launch NPE is fixed. It makes internal swallowed failures visible and prevents launch when the Core explicitly reports failed attach/create. The physical Clone error still requires the resulting local trace from the affected device for root-cause repair.
+- Existing Clone data, package files, Clone IDs, accounts, sessions and user state are untouched.
+- Split APK remains fail-closed and not implemented. Chrome and other browser launches remain unverified on physical devices.

@@ -125,3 +125,15 @@ assert callback_gate < callback_call
 assert "Clone lifecycle callback registration skipped because Engine bootstrap did not complete" in vault_app
 assert "public static boolean isAttachInvocationCompleted()" in engine
 assert "public static String getBootstrapDiagnostic()" in engine
+assert "public static boolean isCreateInvocationCompleted()" in engine
+assert "getVeyraBootstrapDiagnostics" in engine
+assert 'readCoreBootstrapDiagnostics(core, "ATTACH"' in engine
+assert 'readCoreBootstrapDiagnostics(core, "CREATE"' in engine
+assert 'coreBootstrapPhaseFailed(internal, "A")' in engine
+assert 'coreBootstrapPhaseFailed(internal, "C")' in engine
+assert "ENGINE_BOOTSTRAP_INTERNAL_DIAGNOSTIC" in trace
+assert "ENGINE_BOOTSTRAP_NOT_READY" in engine
+launch_guard = launch[launch.index("CloneStore.requireCloneOperational"):launch.index("CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_REQUEST")]
+assert "attachInvocationCompleted" in launch_guard
+assert "createInvocationCompleted" in launch_guard
+assert "bootstrapDiagnostic" in launch_guard
