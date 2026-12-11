@@ -96,7 +96,7 @@ def apply(workspace: str) -> None:
             "pendingCodeStagingDirectory",
             "pendingCodeGenerationDirectory",
             "stagingDirectory.renameTo(generationDirectory)",
-            "INSTALL_SUCCEEDED",
+            "result.success = true;",
         )
         aggregate = "\n".join(source.values())
         if any(token not in aggregate for token in required):
@@ -193,6 +193,7 @@ def apply(workspace: str) -> None:
                     && !codeRoot.isDirectory()) {
                 return -1;
             }
+            if (FileUtils.isSymlink(codeRoot)) return -1;
             String generationId = UUID.randomUUID().toString();
             File staging = new File(codeRoot, ".staging-" + generationId);
             File generation = new File(codeRoot, "generation-" + generationId);
@@ -294,7 +295,8 @@ def apply(workspace: str) -> None:
     # Runtime metadata must point to the library directory beside the selected generation.
     compat = _add_import(source["compat"], "import java.io.File;")
     old_native_dir = "            ai.nativeLibraryDir = BEnvironment.getAppLibDir(ai.packageName).getAbsolutePath();"
-    new_native_dir = """            File codeDirectory = new File(sourceDir).getParentFile();
+    new_native_dir = """            // VEYRAVAULT_ATOMIC_CODE_GENERATION
+            File codeDirectory = new File(sourceDir).getParentFile();
             ai.nativeLibraryDir = codeDirectory == null
                     ? BEnvironment.getAppLibDir(ai.packageName).getAbsolutePath()
                     : new File(codeDirectory, "lib").getAbsolutePath();"""
@@ -312,6 +314,14 @@ def apply(workspace: str) -> None:
     if core_method.count(old_install_mode) != 1:
         raise RuntimeError("BlackBoxCore package-name install mode anchor changed")
     core_method = core_method.replace(old_install_mode, "InstallOption.installByStorage()", 1)
+    old_core_return = "            return getBPackageManager().installPackageAsUser(packageInfo.applicationInfo.sourceDir, InstallOption.installByStorage(), userId);"
+    if core_method.count(old_core_return) != 1:
+        raise RuntimeError("BlackBoxCore storage-backed package install call anchor changed")
+    core_method = core_method.replace(
+        old_core_return,
+        "            // VEYRAVAULT_ATOMIC_CODE_GENERATION\\n" + old_core_return,
+        1,
+    )
     core = core[:core_start] + core_method + core[core_end:]
 
     # Do not publish a candidate package in memory until its package.conf is durably saved.
@@ -338,7 +348,8 @@ def apply(workspace: str) -> None:
             mSettings.scanPackage(aPackage.packageName);
             onPackageInstalled(bPackageSettings.pkg.packageName, userId);
             return result;"""
-    new_save_block = """            synchronized (mPackages) {
+    new_save_block = """            // VEYRAVAULT_ATOMIC_CODE_GENERATION
+            synchronized (mPackages) {
                 bPackageSettings.setInstalled(true, userId);
                 bPackageSettings.pkg.applicationInfo = PackageManagerCompat.generateApplicationInfo(
                         bPackageSettings.pkg, 0, bPackageSettings.readUserState(userId), userId);
