@@ -147,11 +147,10 @@ def apply(workspace: str) -> None:
         Context packageContext = createPackageContext(applicationInfo);
         Object loadedApk = BRContextImpl.get(packageContext).mPackageInfo();
         BRLoadedApk.get(loadedApk)._set_mSecurityViolation(false);"""
-    bound_new = """        BRActivityThread activityThreadBridge = BRActivityThread.get(BlackBoxCore.mainThread());
-        if (activityThreadBridge == null) {
+    bound_new = """        if (BRActivityThread.get(BlackBoxCore.mainThread()) == null) {
             throw new IllegalStateException("VEYRAVAULT_BIND_ACTIVITY_THREAD_UNAVAILABLE");
         }
-        Object boundApplication = activityThreadBridge.mBoundApplication();
+        Object boundApplication = BRActivityThread.get(BlackBoxCore.mainThread()).mBoundApplication();
         if (boundApplication == null) {
             throw new IllegalStateException("VEYRAVAULT_BIND_BOUND_APPLICATION_NULL");
         }
@@ -169,19 +168,6 @@ def apply(workspace: str) -> None:
         }
         BRLoadedApk.get(loadedApk)._set_mSecurityViolation(false);"""
     method = replace_once(method, bound_old, bound_new, "ActivityThread/Context/LoadedApk")
-
-    method = replace_once(
-        method,
-        "BRActivityThread.get(BlackBoxCore.mainThread())._set_mInitialApplication(mInitialApplication);",
-        "activityThreadBridge._set_mInitialApplication(mInitialApplication);",
-        "initial Application publication",
-    )
-    method = replace_once(
-        method,
-        "ContextCompat.fix((Context) BRActivityThread.get(BlackBoxCore.mainThread()).getSystemContext());",
-        "ContextCompat.fix((Context) activityThreadBridge.getSystemContext());",
-        "system context access",
-    )
 
     bind_data_old = """        ActivityThreadAppBindDataContext activityThreadAppBindData = BRActivityThreadAppBindData.get(boundApplication);
         activityThreadAppBindData._set_instrumentationName"""

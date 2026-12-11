@@ -41,6 +41,11 @@ assert method.index("VEYRAVAULT_BIND_APPLICATION_INFO_NULL") < method.index(
 assert method.index("VEYRAVAULT_BIND_BASE_APK_MISSING") < method.index(
     "createPackageContext(applicationInfo)"
 ), "Base APK path must be checked before creating virtual package context"
+assert "BRActivityThread activityThreadBridge" not in method
+assert method.index("VEYRAVAULT_BIND_ACTIVITY_THREAD_UNAVAILABLE") < method.index(
+    "BRActivityThread.get(BlackBoxCore.mainThread()).mBoundApplication()"
+)
+assert "BRActivityThread.get(BlackBoxCore.mainThread())._set_mInitialApplication(mInitialApplication)" in method
 assert method.index("VEYRAVAULT_BIND_BOUND_APPLICATION_NULL") < method.index(
     "BRActivityThreadAppBindData.get(boundApplication)"
 )
