@@ -146,3 +146,14 @@ D. Shared verification:
 - Previous exact tested head 2f5fc3e9445ba6d160d2f46ebc0d1c2fc14db12a CI run 48750722605 (run #2251) is SUCCESS: 135/135 main-job steps completed, including Stage 8.13 source contract, Room instrumentation, API 21 and API 27 compatibility tests, source audit, unsigned Release compilation/package/audit and artifact upload. Isolated signing job was SKIPPED. This run predates the two commits above and does not validate them.
 - Split-aware install remains NOT_IMPLEMENTED. The safe REJECT_SPLIT_APK guard remains. Exact NPE root cause and actual Chrome/other-browser physical-device behavior remain NOT_VERIFIED.
 - No Clone uninstall, clear-data, reinstall, account/session mutation, APK delivery build, or main-branch change was performed. User-requested separate APK build remains deferred; the repository's pre-existing push workflow can itself run its normal unsigned APK build/audit steps.
+
+
+10. FOLLOW-UP EXECUTION — ENGINE BOOTSTRAP FAILURE VISIBILITY
+Date: 2026-12-11
+- Exact current PR head before this update: e778a4775a1589f44802a2b56e7bb0ae707ca11e; Run #2254 (48768229921) completed SUCCESS on that exact head. PR #4 remains open, Draft and unmerged.
+- Source audit found Engine.doAttachBaseContext and Engine.doOnCreate both catch Throwable and silently ignore it. VaultApp previously invoked doOnCreate unconditionally, even if attach-time Engine resolution/configuration had failed. This can leave Engine initialization incomplete and defer the visible failure to later operations; it is a plausible failure path, not proof of the user's exact NPE.
+- Approved narrow repair scope: make attach/create invocation outcomes explicit and bounded; record only exception class/cause class plus bounded stack frames through CloneRuntimeTrace (never Throwable messages); gate Engine onCreate and lifecycle callback registration on successful attach invocation; preserve host startup UI and never mutate/uninstall/reinstall/clear existing Clones.
+- Important limitation: the pinned BlackBoxCore itself catches some internal initialization exceptions. A successful reflective method return proves invocation completion only, not complete internal Engine readiness. Diagnostics must label this accurately and must not claim device root-cause resolution.
+- New-install track remains fail-closed. REJECT_SPLIT_APK remains in place until end-to-end split-set install/rollback is implemented and tested. No external pinned Engine source modification is authorized.
+- Browser track remains source-fixed launcher-first; add explicit regression coverage for bootstrap/launcher selection but physical Chrome/WebView component readback remains outstanding.
+- This section is the spec-first authorization boundary for the narrow bootstrap observability/gating patch. Full split support and exact on-device launch/browser validation remain separate required work.
