@@ -103,12 +103,14 @@ assert "FileUtils.deleteDir(BEnvironment.getAppDir" not in create_exec
 print("PASS: CreatePackageExecutor no longer deletes the shared active package directory.")
 
 copy_exec = method_body(copy, "public int exec(BPackageSettings ps, InstallOption option, int userId)")
-assert "NativeUtils.copyNativeLib(sourceFile, generationLibraryDirectory)" in copy_exec
-assert "FileUtils.copyFile(sourceFile, stagedBaseApk)" in copy_exec
+assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy_exec
+assert "copyPackagePart(sourceFile, stagedBaseApk)" in copy_exec
 assert "stagingDirectory.renameTo(generationDirectory)" in copy_exec
-assert 'new File(generationDirectory, "base.apk").getAbsolutePath()' in copy_exec
+assert 'new File(generationDirectory, "base.apk")' in copy_exec
+assert "splitSourceDirs" in copy_exec
+assert "splitPublicSourceDirs" in copy_exec
 assert "ps.discardPendingCodeGeneration()" in copy_exec
-print("PASS: base APK/native libraries are staged in a private immutable generation before publication.")
+print("PASS: base and split APKs plus selected native libraries are staged in one private immutable generation.")
 
 core_install = method_body(core, "public InstallResult installPackageAsUser(String packageName, int userId)")
 assert "InstallOption.installByStorage()" in core_install
@@ -116,4 +118,4 @@ assert "InstallOption.installBySystem()" not in core_install
 print("PASS: Clone package-name installs use owned storage-backed APK copies, not mutable host source paths.")
 
 print("Stage 8.18 transactional package-code generation audit: PASS")
-print("Split APK package-set installation: NOT IMPLEMENTED — preflight remains fail-closed.")
+print("Split APK source, DEX/resource and native staging: generated-workspace source contract is present; device verification is still required.")

@@ -795,12 +795,14 @@ def audit_known_production_blockers() -> None:
     copy_end = copy_executor.index("\n    }", copy_start) + len("\n    }")
     copy_method = copy_executor[copy_start:copy_end]
     assert "VEYRAVAULT_ATOMIC_CODE_GENERATION" in copy_method
-    assert "NativeUtils.copyNativeLib(sourceFile, generationLibraryDirectory)" in copy_method
-    assert "FileUtils.copyFile(sourceFile, stagedBaseApk)" in copy_method
+    assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy_method
+    assert "copyPackagePart(sourceFile, stagedBaseApk)" in copy_method
     assert "stagingDirectory.renameTo(generationDirectory)" in copy_method
-    assert 'new File(generationDirectory, "base.apk").getAbsolutePath()' in copy_method
+    assert 'new File(generationDirectory, "base.apk")' in copy_method
+    assert "splitSourceDirs" in copy_method
+    assert "splitPublicSourceDirs" in copy_method
     assert "ps.discardPendingCodeGeneration()" in copy_method
-    print("PASS: code and native libraries publish as a private generation; previous generations are not removed.")
+    print("PASS: base, split APKs and ABI-compatible native libraries publish in one private generation.")
 
     install_start = installer.index(
         "public int installPackageAsUser(BPackageSettings ps, int userId)"
@@ -823,7 +825,7 @@ def audit_known_production_blockers() -> None:
 
     print("Stage 8.17 isolated recovery harness: PASS")
     print("Production code-generation transaction: source contract PASS.")
-    print("Remaining production blocker: startup package-scan quarantine (Stage 8.19).")
+    print("Split APK source, DEX and resources are now represented in the generated Engine; runtime acceptance remains device-gated.")
 
 
 if __name__ == "__main__":

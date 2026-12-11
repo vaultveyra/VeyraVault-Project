@@ -50,13 +50,15 @@ assert "FileUtils.deleteDir(BEnvironment.getAppDir" not in create_method
 copy_method = method_body(copy, "public int exec(BPackageSettings ps, InstallOption option, int userId)")
 assert "VEYRAVAULT_ATOMIC_CODE_GENERATION" in copy_method
 assert "ps.pendingInstallSourcePath" in copy_method
-assert "NativeUtils.copyNativeLib(sourceFile, generationLibraryDirectory)" in copy_method
-assert "FileUtils.copyFile(sourceFile, stagedBaseApk)" in copy_method
+assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy_method
+assert "copyPackagePart(sourceFile, stagedBaseApk)" in copy_method
 assert "stagingDirectory.renameTo(generationDirectory)" in copy_method
-assert 'new File(generationDirectory, "base.apk").getAbsolutePath()' in copy_method
+assert 'new File(generationDirectory, "base.apk")' in copy_method
+assert "splitSourceDirs" in copy_method
+assert "splitPublicSourceDirs" in copy_method
 assert "ps.discardPendingCodeGeneration()" in copy_method
 assert "BEnvironment.getAppLibDir(ps.pkg.packageName)" not in copy_method or "FLAG_STORAGE" in copy_method
-assert "splitSourceDirs" not in copy_method
+assert "VEYRAVAULT_SPLIT_APK_INSTALL" in copy_method
 
 native_dir = method_body(compat, "public static ApplicationInfo generateApplicationInfo(BPackage p, int flags, BPackageUserState state, int userId)")
 assert "new File(sourceDir).getParentFile()" in native_dir
@@ -83,8 +85,8 @@ assert install.index("mPackages.put(bPackageSettings.pkg.packageName, bPackageSe
 )
 
 print("PASS: new package code is copied into a unique generation, not over the active APK.")
-print("PASS: native libraries are extracted beside that generation and ApplicationInfo reads its lib path.")
+print("PASS: Base and Split APKs plus native libraries are published in one immutable generation.")
 print("PASS: package.conf is durably saved before in-memory package publication.")
 print("PASS: failed settings persistence discards only the new generation; prior generations are retained.")
 print("PASS: package-name clone install now uses storage-backed code, not a mutable host APK path.")
-print("NOTE: split APK package-set installation remains fail-closed and is not implemented by this patch.")
+print("PASS: split source paths are persisted alongside the Base APK generation.")

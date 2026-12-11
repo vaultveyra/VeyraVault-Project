@@ -60,8 +60,8 @@ public final class NativeAbiPolicy {
                     return "";
                 case REJECT_SPLIT_APK:
                     return persian
-                            ? "این برنامه با چند APK (Split APK) نصب شده است. موتور فعلی فقط APK پایه را دریافت می‌کند؛ برای جلوگیری از نصب ناقص، ساخت Clone متوقف شد."
-                            : "This app is installed as split APKs. The current Engine receives only the base APK, so cloning was blocked to prevent an incomplete installation.";
+                            ? "این بستهٔ Split به وابستگی‌های ایزولهٔ Feature نیاز دارد که بارگذار فعلی پشتیبانی نمی‌کند؛ برای جلوگیری از اجرای ناقص، ساخت Clone متوقف شد."
+                            : "This split package uses isolated feature-split dependencies that the current loader does not support; cloning was blocked to prevent an incomplete app.";
                 case REJECT_UNSUPPORTED_HOST_ABI:
                     return persian
                             ? "معماری پردازنده این دستگاه با ABIهای پشتیبانی‌شده موتور مجازی‌سازی سازگار نیست."
@@ -140,6 +140,10 @@ public final class NativeAbiPolicy {
         return new Result(Decision.UNKNOWN_APK_METADATA);
     }
 
+    static Result unsupportedSplitDependencies() {
+        return new Result(Decision.REJECT_SPLIT_APK);
+    }
+
     public static HostBitness bitnessForAbi(String abi) {
         if (abi == null) return HostBitness.UNKNOWN;
         String value = abi.trim().toLowerCase(Locale.US);
@@ -150,9 +154,8 @@ public final class NativeAbiPolicy {
     }
 
     /**
-     * Evaluate an already-read base APK. splitCount is from PackageManager's
-     * ApplicationInfo.splitSourceDirs; any split is rejected because the pinned
-     * Engine's package-name installation path passes only sourceDir.
+     * Evaluate all APK parts already read from an installed package. The caller
+     * supplies the union of native ABI directories from base and every selected split.
      */
     public static Result evaluate(
             Set<String> nativeAbiDirectories,
@@ -161,9 +164,10 @@ public final class NativeAbiPolicy {
             String primaryDeviceAbi,
             boolean baseArchiveReadable) {
 
-        if (splitCount < 0) return new Result(Decision.UNKNOWN_APK_METADATA);
-        if (splitCount > 0) return new Result(Decision.REJECT_SPLIT_APK);
-        if (!baseArchiveReadable || nativeAbiDirectories == null)
+        // Split sets are evaluated as one package: the caller must have scanned every
+        // selected base/config/feature APK and the Engine must stage/load every part.
+        // A non-negative splitCount is metadata only; it is not itself a rejection.
+        if (splitCount < 0 || !baseArchiveReadable || nativeAbiDirectories == null)
             return new Result(Decision.UNKNOWN_APK_METADATA);
 
         if (nativeAbiDirectories.isEmpty())

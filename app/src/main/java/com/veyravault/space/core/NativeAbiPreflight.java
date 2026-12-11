@@ -7,12 +7,18 @@ import android.os.Build;
 import android.os.Process;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -27,12 +33,22 @@ public final class NativeAbiPreflight {
         private final String packageName;
         private final String packageFingerprint;
         private final NativeAbiPolicy.Result policyResult;
+        private final int splitCount;
 
         private Result(String packageName, String packageFingerprint,
-                       NativeAbiPolicy.Result policyResult) {
+                       NativeAbiPolicy.Result policyResult, int splitCount) {
             this.packageName = packageName;
             this.packageFingerprint = packageFingerprint;
             this.policyResult = policyResult;
+            this.splitCount = splitCount;
+        }
+
+        public boolean hasSplits() {
+            return splitCount > 0;
+        }
+
+        public int getSplitCount() {
+            return splitCount;
         }
 
         public boolean isAllowed() {
@@ -75,42 +91,43 @@ public final class NativeAbiPreflight {
         }
     }
 
+    private static final class UnsupportedSplitTopologyException extends Exception {
+        private static final long serialVersionUID = 1L;
+    }
+
     private NativeAbiPreflight() { }
 
     public static Result inspectInstalledPackage(Context context, String packageName) {
         Context app = context == null ? null : context.getApplicationContext();
         if (app == null) app = context;
-        if (app == null || packageName == null || packageName.trim().isEmpty())
+        if (app == null || packageName == null || packageName.trim().isEmpty()) {
             return unknown(packageName, null);
+        }
 
         // Host Engine compatibility applies even when the target APK is pure Java.
         NativeAbiPolicy.Result hostCompatibility = HostCpuCompatibility.initialize();
-        if (!hostCompatibility.isAllowed())
-            return new Result(packageName, null, hostCompatibility);
+        if (!hostCompatibility.isAllowed()) {
+            return new Result(packageName, null, hostCompatibility, -1);
+        }
 
         try {
             ApplicationInfo info = getApplicationInfo(app.getPackageManager(), packageName);
-            if (info == null || info.sourceDir == null || info.sourceDir.trim().isEmpty())
+            if (info == null || info.sourceDir == null || info.sourceDir.trim().isEmpty()) {
                 return unknown(packageName, null);
-
-            String packageFingerprint = fingerprint(info);
-            String[] splitPaths = info.splitSourceDirs;
-            int splitCount = splitPaths == null ? 0 : splitPaths.length;
-            String primaryAbi = Build.CPU_ABI;
-            NativeAbiPolicy.HostBitness bitness = resolveHostBitness(primaryAbi);
-
-            // The pinned Engine package-name installer passes only sourceDir. Do not
-            // inspect one split and then pretend the Engine will receive all splits.
-            if (splitCount > 0) {
-                NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluate(
-                        Collections.<String>emptySet(), splitCount, bitness, primaryAbi, true);
-                return new Result(packageName, packageFingerprint, decision);
             }
 
-            Set<String> nativeAbis = scanBaseApk(info.sourceDir);
+            String[] splitPaths = info.splitSourceDirs;
+            int splitCount = splitPaths == null ? 0 : splitPaths.length;
+            validateSplitMetadata(info, splitCount);
+            String packageFingerprint = fingerprint(info);
+            String primaryAbi = Build.CPU_ABI;
+            NativeAbiPolicy.HostBitness bitness = resolveHostBitness(primaryAbi);
+            Set<String> nativeAbis = scanInstalledApkSet(info);
             NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluate(
-                    nativeAbis, 0, bitness, primaryAbi, true);
-            return new Result(packageName, packageFingerprint, decision);
+                    nativeAbis, splitCount, bitness, primaryAbi, true);
+            return new Result(packageName, packageFingerprint, decision, splitCount);
+        } catch (UnsupportedSplitTopologyException unsupported) {
+            return new Result(packageName, null, NativeAbiPolicy.unsupportedSplitDependencies(), -1);
         } catch (Exception failure) {
             return unknown(packageName, null);
         }
@@ -118,8 +135,195 @@ public final class NativeAbiPreflight {
 
     private static Result unknown(String packageName, String fingerprint) {
         NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluate(
-                null, 0, NativeAbiPolicy.HostBitness.UNKNOWN, null, false);
-        return new Result(packageName, fingerprint, decision);
+                null, -1, NativeAbiPolicy.HostBitness.UNKNOWN, null, false);
+        return new Result(packageName, fingerprint, decision, -1);
+    }
+
+    private static Set<String> scanInstalledApkSet(ApplicationInfo info) throws IOException {
+        Set<String> abis = new LinkedHashSet<String>();
+        scanApkPart(info.sourceDir, abis);
+        String[] splits = info.splitSourceDirs;
+        if (splits != null) {
+            for (String split : splits) scanApkPart(split, abis);
+        }
+        return abis;
+    }
+
+    private static void scanApkPart(String path, Set<String> abis) throws IOException {
+        if (path == null || path.trim().isEmpty()) throw new IOException("APK part path missing");
+        File file = new File(path);
+        if (!file.isFile() || !file.canRead() || !file.getCanonicalFile().equals(file.getAbsoluteFile()))
+            throw new IOException("APK part is not a readable regular file");
+        try (ZipFile archive = new ZipFile(file)) {
+            Enumeration<? extends ZipEntry> entries = archive.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) continue;
+                String[] parts = entry.getName().split("/");
+                if (parts.length == 3 && "lib".equals(parts[0])
+                        && parts[2].endsWith(".so") && !parts[1].trim().isEmpty()) {
+                    abis.add(parts[1]);
+                }
+            }
+        }
+    }
+
+    private static void validateSplitMetadata(ApplicationInfo info, int splitCount) throws Exception {
+        if (splitCount < 0) throw new IOException("Split count is invalid");
+        String[] splits = info.splitSourceDirs;
+        if (splitCount == 0) return;
+        Set<String> paths = new LinkedHashSet<String>();
+        File baseFile = new File(info.sourceDir);
+        if (!baseFile.isFile() || !baseFile.canRead()
+                || !baseFile.getAbsoluteFile().equals(baseFile.getCanonicalFile())) {
+            throw new IOException("Base APK metadata is not a readable canonical file");
+        }
+        File packageDirectory = baseFile.getCanonicalFile().getParentFile();
+        for (String split : splits) {
+            if (split == null || split.trim().isEmpty() || !paths.add(split)) {
+                throw new IOException("Split APK metadata is incomplete or duplicated");
+            }
+            File splitFile = new File(split);
+            if (!splitFile.isFile() || !splitFile.canRead()
+                    || !splitFile.getAbsoluteFile().equals(splitFile.getCanonicalFile())
+                    || !splitFile.getCanonicalFile().getParentFile().equals(packageDirectory)) {
+                throw new IOException("Split APK path is outside the installed package directory");
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            java.lang.reflect.Field namesField = ApplicationInfo.class.getField("splitNames");
+            Object value = namesField.get(info);
+            if (!(value instanceof String[]) || ((String[]) value).length != splitCount) {
+                throw new IOException("Split names do not match split APK paths");
+            }
+            Set<String> names = new LinkedHashSet<String>();
+            for (String name : (String[]) value) {
+                if (name == null || name.trim().isEmpty() || !names.add(name)) {
+                    throw new IOException("Split names are invalid or duplicated");
+                }
+            }
+            // This Engine path supports flat/non-isolated split sets only. Android's
+            // isolated feature-split dependency graph requires split-aware per-feature
+            // class loaders and dependency-specific AssetManagers that are not modelled here.
+            try {
+                java.lang.reflect.Field dependencies =
+                        ApplicationInfo.class.getField("splitDependencies");
+                Object graph = dependencies.get(info);
+                if (graph != null && (!(graph instanceof android.util.SparseArray)
+                        || ((android.util.SparseArray<?>) graph).size() > 0)) {
+                    throw new UnsupportedSplitTopologyException();
+                }
+            } catch (NoSuchFieldException unavailableBeforeO) {
+                // Android versions before API 26 do not expose isolated split dependencies.
+            }
+        }
+    }
+
+    /**
+     * Snapshots the exact PackageManager-selected base and split APKs into a private
+     * temporary cluster directory. The pinned Engine parses this directory as a
+     * PackageParser cluster; source files are never moved or modified.
+     */
+    public static File prepareInstallSource(Context context, String packageName, Result preflight) {
+        Context app = context == null ? null : context.getApplicationContext();
+        if (app == null) app = context;
+        if (app == null || packageName == null || preflight == null || !preflight.hasSplits()
+                || !preflight.matchesInstalledPackage(app, packageName)) return null;
+        File cluster = null;
+        try {
+            ApplicationInfo info = getApplicationInfo(app.getPackageManager(), packageName);
+            validateSplitMetadata(info, info.splitSourceDirs == null ? 0 : info.splitSourceDirs.length);
+            File cache = app.getCacheDir().getCanonicalFile();
+            if (!app.getCacheDir().getAbsoluteFile().equals(cache)) return null;
+            File root = new File(cache, "veyravault-engine-install-input");
+            if (!root.isDirectory() && !root.mkdirs() && !root.isDirectory()) return null;
+            if (!root.getCanonicalFile().getParentFile().equals(cache)
+                    || !root.getAbsoluteFile().equals(root.getCanonicalFile())) return null;
+            cluster = new File(root, "set-" + UUID.randomUUID().toString());
+            if (!cluster.mkdir()) return null;
+            copyVerified(info.sourceDir, new File(cluster, "base.apk"));
+            String[] splitPaths = info.splitSourceDirs;
+            for (int i = 0; i < splitPaths.length; i++) {
+                copyVerified(splitPaths[i], new File(cluster, "split_" + i + ".apk"));
+            }
+            if (!preflight.matchesInstalledPackage(app, packageName)) {
+                deleteInstallInput(cluster, root);
+                return null;
+            }
+            return cluster;
+        } catch (Exception failure) {
+            if (cluster != null) {
+                try {
+                    File cache = app.getCacheDir().getCanonicalFile();
+                    File root = new File(cache, "veyravault-engine-install-input");
+                    deleteInstallInput(cluster, root);
+                } catch (Exception ignored) { }
+            }
+            return null;
+        }
+    }
+
+    private static void copyVerified(String sourcePath, File destination) throws IOException {
+        if (sourcePath == null) throw new IOException("APK source path missing");
+        File source = new File(sourcePath);
+        if (!source.isFile() || !source.canRead()
+                || !source.getAbsoluteFile().equals(source.getCanonicalFile())) {
+            throw new IOException("APK source is not a regular file");
+        }
+        long length = source.length();
+        long modified = source.lastModified();
+        try (InputStream input = new FileInputStream(source);
+             FileOutputStream output = new FileOutputStream(destination, false)) {
+            byte[] buffer = new byte[32768];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            output.flush();
+            output.getFD().sync();
+        }
+        if (!destination.isFile() || destination.length() != length
+                || source.length() != length || source.lastModified() != modified
+                || !destination.setReadOnly()) {
+            destination.delete();
+            throw new IOException("APK part changed while being snapshotted");
+        }
+    }
+
+    public static void discardInstallSource(Context context, File cluster) {
+        Context app = context == null ? null : context.getApplicationContext();
+        if (app == null) app = context;
+        if (app == null || cluster == null) return;
+        try {
+            File cache = app.getCacheDir().getCanonicalFile();
+            File root = new File(cache, "veyravault-engine-install-input");
+            deleteInstallInput(cluster, root);
+        } catch (Exception ignored) { }
+    }
+
+    private static void deleteInstallInput(File cluster, File root) {
+        try {
+            if (cluster == null || root == null || !root.isDirectory()
+                    || !root.getAbsoluteFile().equals(root.getCanonicalFile())
+                    || !cluster.getAbsoluteFile().equals(cluster.getCanonicalFile())
+                    || !cluster.getCanonicalFile().getParentFile().equals(root.getCanonicalFile())
+                    || !cluster.getName().startsWith("set-")) return;
+            File[] children = cluster.listFiles();
+            if (children != null) for (File child : children) {
+                if (!child.getAbsoluteFile().equals(child.getCanonicalFile())) return;
+                if (child.isDirectory()) deleteTree(child);
+                else child.delete();
+            }
+            cluster.delete();
+        } catch (Exception ignored) { }
+    }
+
+    private static void deleteTree(File directory) {
+        File[] children = directory.listFiles();
+        if (children != null) for (File child : children) {
+            if (!child.getAbsoluteFile().equals(child.getCanonicalFile())) return;
+            if (child.isDirectory()) deleteTree(child);
+            else child.delete();
+        }
+        directory.delete();
     }
 
     @SuppressWarnings("deprecation")

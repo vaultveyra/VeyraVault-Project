@@ -473,8 +473,24 @@ public class Engine {
                 lastInstallDiagnostic = "ENGINE_UNAVAILABLE: core could not be resolved";
                 return false;
             }
-            Method m = core.getClass().getMethod("installPackageAsUser", String.class, int.class);
-            Object res = m.invoke(core, pkg, userId);
+            Object res;
+            File splitInput = null;
+            try {
+                if (preflight.hasSplits()) {
+                    splitInput = NativeAbiPreflight.prepareInstallSource(context, pkg, preflight);
+                    if (splitInput == null) {
+                        lastInstallDiagnostic = "NATIVE_ABI_PREFLIGHT_SPLIT_SNAPSHOT_FAILED";
+                        return false;
+                    }
+                    Method m = core.getClass().getMethod("installPackageAsUser", File.class, int.class);
+                    res = m.invoke(core, splitInput, userId);
+                } else {
+                    Method m = core.getClass().getMethod("installPackageAsUser", String.class, int.class);
+                    res = m.invoke(core, pkg, userId);
+                }
+            } finally {
+                if (splitInput != null) NativeAbiPreflight.discardInstallSource(context, splitInput);
+            }
             if (res == null) {
                 lastInstallDiagnostic = "ENGINE_INVALID_RESULT: install returned null";
                 return false;

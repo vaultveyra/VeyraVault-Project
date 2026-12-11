@@ -71,15 +71,30 @@ assert 'findAndCopyNativeLib(zipfile, "armeabi", nativeLibDir);' in native, (
 assert "SUPPORTED_ABIS" not in native, (
     "Native extraction now iterates supported ABIs; review ordering/fallback semantics"
 )
-assert "NativeUtils.copyNativeLib(sourceFile, generationLibraryDirectory)" in copy, (
-    "Installer native extraction is no longer scoped to the staged code generation"
+assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy, (
+    "Base and Split native libraries are not both extracted into the private generation"
 )
 assert "ps.pendingInstallSourcePath" in copy and "stagingDirectory.renameTo(generationDirectory)" in copy, (
     "Installer package-code generation/atomic publication contract changed"
 )
-assert "splitSourceDirs" not in copy, (
-    "Installer now references split APKs; require end-to-end split install review"
+assert "splitSourceDirs" in copy and "splitPublicSourceDirs" in copy, (
+    "Split APK source/public paths are not staged or published"
 )
+assert "validateSplitPackageDirectory" in pm and "isSplitPackageAbiSupported" in pm, (
+    "Package manager does not validate split clusters and native ABI compatibility"
+)
+assert 'getField("splitCodePaths")' in pm and "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in pm, (
+    "Android 8.1 PackageParser split paths are not bridged into ApplicationInfo"
+)
+assert "PackageParserCompat.collectCertificates(parser, aPackage, 0);" in pm, (
+    "Base+Split signing consistency is not verified"
+)
+assert "addAssetPath(splitPath)" in (
+    root / "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/PackageManagerCompat.java"
+).read_text(encoding="utf-8")
+assert "dexPath.append(File.pathSeparator)" in (
+    root / "Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java"
+).read_text(encoding="utf-8")
 assert "boolean support = AbiUtils.isSupport(apkFile);" in pm, (
     "Package-manager ABI preflight call changed"
 )
@@ -183,17 +198,15 @@ try:
         assert not current_native_extract_helper_succeeds(fixture_names[fixture_name], "armeabi-v7a")
         assert not current_native_extract_helper_succeeds(fixture_names[fixture_name], "arm64-v8a")
 
-    # Split-only native libraries are not supplied to CopyExecutor: its source
-    # is baseCodePath only. This fixture documents the path gap, not APK install
-    # behavior across PackageManager/device versions.
+    # Synthetic package-set model: a pure-Java base with native code inside a
+    # configuration split must still be treated as a native ARM64 package set.
     base_temp, base_names = make_apk_fixture(["classes.dex"])
     split_temp, split_names = make_apk_fixture(["lib/arm64-v8a/libfixture.so"])
     fixture_dirs.extend((base_temp, split_temp))
-    assert current_engine_accepts(base_names, True)
-    assert current_native_extract_helper_succeeds(base_names, "arm64-v8a")
-    assert current_native_extract_helper_succeeds(split_names, "arm64-v8a")
     assert not any(name.endswith(".so") for name in base_names)
     assert any(name.endswith(".so") for name in split_names)
+    assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy
+    assert "packageParts.add(split)" in copy
 finally:
     for temp_dir in fixture_dirs:
         temp_dir.cleanup()
@@ -201,12 +214,13 @@ finally:
 print("Stage 8.13 Engine ABI source contract: PASS")
 print("Synthetic ABI decision fixtures: PASS (source-behavior model only)")
 print("Pinned Engine source gap: x86/x86_64-only APKs can pass its empty-recognized-ABI gate")
-print("Pinned Engine source gap: unmatched native ABI extraction can return without a failure signal")
+print("Legacy NativeUtils remains a single-archive helper; storage-backed split installs now use the checked multi-part extractor.")
 print("Pinned Engine workspace: base APK and native libraries are staged in a private code generation")
-print("Pinned Engine source gap: split inputs are not staged; split-aware install remains blocked")
-print("VeyraVault app-level preflight: incompatible native ABIs and all split packages are rejected before ID reservation")
+print("Generated Engine now stages base + selected non-isolated split APKs and extracts native libraries across the package set.")
+print("VeyraVault preflight fingerprints and snapshots all selected APK parts before invoking the Engine.")
+print("Isolated feature-split dependencies remain fail-closed pending dependency-aware loader support.")
 print("ARM release packaging: armeabi-v7a + arm64-v8a (physical runtime not certified)")
-print("Split-aware Engine installation and physical-device Engine launch: NOT CERTIFIED")
+print("Split source/DEX/resource/native code paths are source-contract verified; physical app compatibility is NOT CERTIFIED.")
 
 # Compile and execute the actual production NativeAbiPolicy.java using javac.
 # This validates the decision logic, not Android PackageManager or native loading.
@@ -236,7 +250,14 @@ engine = engine_source.read_text(encoding="utf-8")
 instrumentation = instrumentation_source.read_text(encoding="utf-8")
 
 assert "ApplicationInfo.splitSourceDirs" in preflight or "info.splitSourceDirs" in preflight
-assert "info.sourceDir" in preflight and "new ZipFile(sourcePath)" in preflight
+assert "scanInstalledApkSet(info)" in preflight
+assert "validateSplitMetadata(info, splitCount)" in preflight
+assert 'ApplicationInfo.class.getField("splitDependencies")' in preflight
+assert "UnsupportedSplitTopologyException" in preflight
+assert "NativeAbiPolicy.unsupportedSplitDependencies()" in preflight
+assert "prepareInstallSource(Context context, String packageName, Result preflight)" in preflight
+assert "discardInstallSource(Context context, File cluster)" in preflight
+assert "info.sourceDir" in preflight and "new ZipFile(file)" in preflight
 assert "Process.is64Bit()" in preflight
 assert 'Class.forName("dalvik.system.VMRuntime")' in preflight
 assert "CloneStore." not in preflight and "installPackageAsUser(" not in preflight
@@ -263,12 +284,16 @@ assert provision.index("Engine.installPackageAsUser(") < provision.index(
 )
 assert "preflight.matchesInstalledPackage(context, pkg)" in engine
 assert engine.index("preflight.matchesInstalledPackage(context, pkg)") < engine.index(
-    'getMethod("installPackageAsUser", String.class, int.class)'
-), "Engine must revalidate the package fingerprint before installation"
+    "NativeAbiPreflight.prepareInstallSource(context, pkg, preflight)"
+), "Engine must revalidate before snapshotting split APK source"
+assert 'getMethod("installPackageAsUser", File.class, int.class)' in engine
+assert 'getMethod("installPackageAsUser", String.class, int.class)' in engine
+assert "NativeAbiPreflight.discardInstallSource(context, splitInput)" in engine
 assert "NativeAbiPreflight.inspectInstalledPackage(ctx, entry.packageName)" in engine
 assert "NATIVE_ABI_PREFLIGHT_BLOCKED:" in engine
 assert "ALWAYS" not in policy  # guard against accidental placeholder implementation
 assert "REJECT_SPLIT_APK" in policy
+assert "unsupportedSplitDependencies()" in policy
 assert "REJECT_EXTRACTOR_ABI_MISSING" in policy
 assert "UNKNOWN_APK_METADATA" in policy
 assert "instrumentationHarnessApkIsReadAsPureJava" in instrumentation
@@ -348,9 +373,18 @@ public final class NativeAbiPolicyContractTest {
                 NativeAbiPolicy.Decision.REJECT_UNSUPPORTED_NATIVE_ABI,
                 "unknown native ABI must not be treated as pure Java");
 
-        expect(evaluate(Collections.<String>emptySet(), 1, b64, "arm64-v8a", true).getDecision(),
-                NativeAbiPolicy.Decision.REJECT_SPLIT_APK,
-                "split package is blocked even when base is pure Java");
+        expect(evaluate(Collections.<String>emptySet(), 2, unknown, null, true).getDecision(),
+                NativeAbiPolicy.Decision.ALLOW_PURE_JAVA,
+                "pure-Java base plus non-isolated split set remains valid");
+        expect(evaluate(abis("arm64-v8a"), 2, b64, "arm64-v8a", true).getDecision(),
+                NativeAbiPolicy.Decision.ALLOW_ARM64,
+                "ARM64 native library may reside in a config split");
+        expect(evaluate(abis("armeabi-v7a"), 2, b32, "armeabi-v7a", true).getDecision(),
+                NativeAbiPolicy.Decision.ALLOW_ARM32,
+                "ARMv7 native library may reside in a config split");
+        expect(evaluate(abis("x86"), 1, b32, "armeabi-v7a", true).getDecision(),
+                NativeAbiPolicy.Decision.REJECT_UNSUPPORTED_NATIVE_ABI,
+                "unsupported native ABI inside a split set must fail closed");
         expect(evaluate(null, 0, unknown, null, false).getDecision(),
                 NativeAbiPolicy.Decision.UNKNOWN_APK_METADATA,
                 "unreadable APK fails closed");

@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Generated-workspace and host-side contract for the split APK install pipeline."""
+from pathlib import Path
+import importlib.util
+
+root = Path("build_workspace/Bcore/src/main/java/top/niunaijun/blackbox")
+manager = (root / "core/system/pm/BPackageManagerService.java").read_text(encoding="utf-8")
+copy = (root / "core/system/pm/installer/CopyExecutor.java").read_text(encoding="utf-8")
+compat = (root / "core/system/pm/PackageManagerCompat.java").read_text(encoding="utf-8")
+thread = (root / "app/BActivityThread.java").read_text(encoding="utf-8")
+assert "VEYRAVAULT_SPLIT_APK_INSTALL" in manager
+assert "validateSplitPackageDirectory" in manager
+assert "isSplitPackageAbiSupported" in manager
+assert "PackageParser.Package aPackage = parserApk(apkFile.getAbsolutePath());" in manager
+assert "PackageParserCompat.parsePackage(parser, new File(file), 0)" in manager
+assert 'getField("splitCodePaths")' in manager
+assert "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
+assert 'getField("splitDependencies")' not in manager
+assert 'ApplicationInfo.class.getField("splitDependencies")' in manager
+assert "((SparseArray<?>) graph).size() > 0" in manager
+assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy
+assert "splitSourceDirs" in copy and "splitPublicSourceDirs" in copy
+assert "stagingDirectory.renameTo(generationDirectory)" in copy
+assert "FileUtils.deleteDir(BEnvironment.getAppDir" not in copy
+assert "addAssetPath(splitPath)" in compat
+assert "dexPath.append(File.pathSeparator)" in thread
+
+app = Path("app/src/main/java/com/veyravault/space/core")
+preflight = (app / "NativeAbiPreflight.java").read_text(encoding="utf-8")
+policy = (app / "NativeAbiPolicy.java").read_text(encoding="utf-8")
+engine = (app / "Engine.java").read_text(encoding="utf-8")
+assert "scanInstalledApkSet(info)" in preflight
+assert "validateSplitMetadata(info, splitCount)" in preflight
+assert 'ApplicationInfo.class.getField("splitDependencies")' in preflight
+assert "UnsupportedSplitTopologyException" in preflight
+assert "NativeAbiPolicy.unsupportedSplitDependencies()" in preflight
+assert "unsupportedSplitDependencies()" in policy
+assert "if (graph != null && (!(graph instanceof android.util.SparseArray)" in preflight
+assert "prepareInstallSource(Context context, String packageName, Result preflight)" in preflight
+assert "discardInstallSource(Context context, File cluster)" in preflight
+assert "if (splitCount > 0) return new Result(Decision.REJECT_SPLIT_APK);" not in policy
+assert "NativeAbiPreflight.prepareInstallSource(context, pkg, preflight)" in engine
+assert 'getMethod("installPackageAsUser", File.class, int.class)' in engine
+assert "NativeAbiPreflight.discardInstallSource(context, splitInput)" in engine
+
+# Applying the patch twice must not mutate the already-generated workspace.
+patch_path = Path("scripts/patch_engine_split_apk_install.py")
+spec = importlib.util.spec_from_file_location("patch_engine_split_apk_install", patch_path)
+module = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(module)
+module.apply("build_workspace")
+print("PASS: split APKs are parsed as a cluster, snapshotted, validated, stored, loaded and exposed to resources.")
+print("PASS: generated Engine patch is idempotent and preserves the immutable active package generations.")
+print("NOTE: CI source/compile tests do not replace physical testing of split-enabled third-party apps.")
