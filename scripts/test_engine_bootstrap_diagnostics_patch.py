@@ -39,15 +39,28 @@ missing = [fragment for fragment in required if fragment not in source]
 if missing:
     raise SystemExit("FAIL: generated BlackBox bootstrap diagnostics missing: " + repr(missing))
 
-record_start = source.index("private static synchronized void recordVeyraBootstrapFailure")
-record_end = source.index("public String getVeyraBootstrapDiagnostics()", record_start)
-record_method = source[record_start:record_end]
+def extract_java_method(text, signature):
+    assert text.count(signature) == 1, "expected exactly one method: " + signature
+    start = text.index(signature)
+    opening = text.index("{", start + len(signature))
+    depth = 0
+    for index in range(opening, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:index + 1]
+    raise AssertionError("unbalanced method braces: " + signature)
+
+
+record_method = extract_java_method(
+    source, "private static synchronized void recordVeyraBootstrapFailure"
+)
 assert "getMessage()" not in record_method
 assert "currentTimeMillis" not in record_method
 
-getter_start = source.index("public String getVeyraBootstrapDiagnostics()")
-getter_end = source.index("public void doAttachBaseContext(Context context,", getter_start)
-getter = source[getter_start:getter_end]
+getter = extract_java_method(source, "public String getVeyraBootstrapDiagnostics()")
 assert "getMessage()" not in getter
 assert "mVeyraAttachStage" in getter and "mVeyraCreateStage" in getter
 
