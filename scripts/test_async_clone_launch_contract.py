@@ -46,6 +46,32 @@ assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EX
 assert "failure.getMessage()" not in repository
 assert '"CLONE_LAUNCH_PREPARATION_FAILED:"' in repository
 
+# Bootstrap must preserve the final Engine class-resolution failure instead of
+# collapsing every Class.forName/get() failure into an indistinguishable null.
+resolver_start = engine.index("private static Object resolveCoreForBootstrap()")
+resolver_end = engine.index("private static volatile boolean attachInvocationCompleted", resolver_start)
+resolver = engine[resolver_start:resolver_end]
+assert "HostCpuCompatibility.isEngineSupported()" in resolver
+assert "Class.forName(className)" in resolver
+assert "get.invoke(null)" in resolver
+assert "lastFailure = failure;" in resolver
+assert "unavailable.initCause(lastFailure);" in resolver
+assert '"ENGINE_CORE_RESOLUTION_FAILED"' in resolver
+assert "getMessage()" not in resolver
+assert "Object core = resolveCoreForBootstrap();" in engine[
+    engine.index("public static boolean doAttachBaseContext"):
+    engine.index("private static Object buildClientConfig")
+]
+assert "Object core = resolveCoreForBootstrap();" in engine[
+    engine.index("public static boolean doOnCreate"):
+    engine.index("private static volatile boolean profileLifecycleCallbackRegistered")
+]
+# Preserve getCore()'s nullable compatibility contract for non-bootstrap callers.
+get_core = engine[engine.index("public static Object getCore()"):
+                 engine.index("/**", engine.index("public static Object getCore()"))]
+assert "catch (Throwable ignored)" in get_core
+assert "return null;" in get_core
+
 # Engine bootstrap failures must be observable and must gate later initialization.
 attach = engine[engine.index("public static boolean doAttachBaseContext"):engine.index("private static Object buildClientConfig")]
 create = engine[engine.index("public static boolean doOnCreate"):engine.index("private static volatile boolean profileLifecycleCallbackRegistered")]
