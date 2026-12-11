@@ -232,3 +232,13 @@ Date: 2026-12-11
 - No Java build, emulator, instrumentation or APK compile stages ran after this failure. A new exact-head CI is required.
 - Bootstrap resolver changes from commits 849eeb027386baac67d6666169a397a580d92c06 and d560aa431f1511c76fa672b0dcaf24f56c0b7dd7 were included before this failing step but their dedicated source assertions were not reached due to the earlier launcher assertion. They require a passing rerun.
 - Install/Split APK remains NOT_IMPLEMENTED; existing Clone physical NPE remains unverified; browser source isolation correction remains CI-pending and physical behavior unverified.
+
+
+21. CI FAILURE ANALYSIS — LAUNCHER PATCH FIX WAS APPLIED TO THE EXPECTED FIXTURE INSTEAD OF THE REPLACEMENT
+Date: 2026-12-11
+- Run #2275 (48807952095) completed FAILURE on head 6b8b0ce35afeef43f5e9d1bc27b5106ea97352aa. All stages through the async CloneStore repository contract passed; Stage 54 "Test async clone launch orchestration contract" failed. The job stopped before all subsequent contracts, build, instrumentation, audit and APK packaging.
+- Root cause found by inspecting scripts/patch_engine_launcher_resolution.py: the fallback block replacement had modified the expected upstream-source fixture rather than the generated replacement body. Consequently the patch script would still have generated the old host PackageManager fallback, and the newly scoped contract correctly rejected it. This is a real patch-script construction error, not merely a flaky test.
+- Corrective action: restore the expected upstream-source fixture byte-for-byte to the pinned source and put the fail-closed host-PM refusal only in the generated replacement body. The marker/idempotency check also requires the fail-closed fragments. Commit e749712a13bbd99e92c9e088c0afe5862708aa17 contains this correction.
+- Exact-head CI is required to prove the patch applies to pinned source, the launcher contract passes, and Android compile/instrumentation gates complete. Do not treat prior #2275 as successful validation.
+- Bootstrap resolver changes remain included in the branch but have not yet passed a full exact-head CI due this Stage 54 stop. Split-aware install remains NOT_IMPLEMENTED; existing Clone NPE physical cause remains unverified; Chrome/browser physical behavior remains unverified.
+- No installed Clone, app data, account/session state or main branch was modified.
