@@ -141,24 +141,68 @@ public class Engine {
         return Collections.unmodifiableList(new ArrayList<Integer>(ids));
     }
 
-    public static void doAttachBaseContext(Application app, final Context base) {
-        if (!HostCpuCompatibility.isEngineSupported()) return;
+    private static volatile boolean attachInvocationCompleted;
+    private static volatile String bootstrapDiagnostic = "NOT_ATTEMPTED";
+
+    /**
+     * Invokes the pinned Engine attach entry point and reports invocation failures.
+     * A true result confirms the reflective call returned; it does not certify that
+     * the pinned Engine completed every internal initialization step.
+     */
+    public static boolean doAttachBaseContext(Application app, final Context base) {
+        attachInvocationCompleted = false;
+        bootstrapDiagnostic = "ATTACH_NOT_STARTED";
+        if (!HostCpuCompatibility.isEngineSupported()) {
+            bootstrapDiagnostic = "HOST_CPU_UNSUPPORTED";
+            CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_FAILED,
+                    base == null ? null : base.getPackageName(), null, -1, bootstrapDiagnostic);
+            return false;
+        }
         try {
+            if (base == null) throw new IllegalArgumentException("base_context_required");
             Object core = getCore();
-            if (core == null) return;
+            if (core == null) throw new IllegalStateException("engine_core_unavailable");
+            boolean invoked = false;
             for (Method m : core.getClass().getMethods()) {
-                if (m.getName().equals("doAttachBaseContext") && m.getParameterTypes().length == 2) {
+                if (!m.getName().equals("doAttachBaseContext")) continue;
+                if (m.getParameterTypes().length == 2) {
                     Object clientCfg = buildClientConfig(base);
-                    if (clientCfg != null) {
-                        m.invoke(core, base, clientCfg);
-                        return;
+                    if (clientCfg == null) {
+                        throw new IllegalStateException("engine_client_configuration_unavailable");
                     }
-                } else if (m.getName().equals("doAttachBaseContext") && m.getParameterTypes().length == 1) {
+                    m.invoke(core, base, clientCfg);
+                    invoked = true;
+                    break;
+                }
+                if (m.getParameterTypes().length == 1) {
                     m.invoke(core, base);
-                    return;
+                    invoked = true;
+                    break;
                 }
             }
-        } catch (Throwable ignored) {}
+            if (!invoked) throw new NoSuchMethodException("engine_attach_entrypoint_unavailable");
+            attachInvocationCompleted = true;
+            bootstrapDiagnostic = "ATTACH_INVOCATION_COMPLETED";
+            CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_ATTACH_COMPLETED,
+                    base.getPackageName(), null, -1, bootstrapDiagnostic);
+            return true;
+        } catch (Throwable failure) {
+            Throwable cause = failure.getCause();
+            String type = failure.getClass().getSimpleName();
+            if (cause != null) type += "_CAUSE_" + cause.getClass().getSimpleName();
+            bootstrapDiagnostic = "ATTACH_FAILED:" + type;
+            CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_FAILED,
+                    base == null ? null : base.getPackageName(), -1, failure);
+            return false;
+        }
+    }
+
+    public static boolean isAttachInvocationCompleted() {
+        return attachInvocationCompleted;
+    }
+
+    public static String getBootstrapDiagnostic() {
+        return bootstrapDiagnostic;
     }
 
     private static Object buildClientConfig(final Context ctx) {
@@ -180,19 +224,36 @@ public class Engine {
         }
     }
 
-    public static void doOnCreate(Application app) {
-        if (!HostCpuCompatibility.isEngineSupported()) return;
+    public static boolean doOnCreate(Application app) {
+        if (!attachInvocationCompleted || !HostCpuCompatibility.isEngineSupported()) {
+            bootstrapDiagnostic = "CREATE_BLOCKED:" + bootstrapDiagnostic;
+            CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_FAILED,
+                    app == null ? null : app.getPackageName(), null, -1, bootstrapDiagnostic);
+            return false;
+        }
         try {
             Object core = getCore();
-            if (core == null) return;
+            if (core == null) throw new IllegalStateException("engine_core_unavailable");
             for (Method m : core.getClass().getMethods()) {
                 if ((m.getName().equals("doCreate") || m.getName().equals("onCreate"))
                         && m.getParameterTypes().length == 0) {
                     m.invoke(core);
-                    return;
+                    bootstrapDiagnostic = "CREATE_INVOCATION_COMPLETED";
+                    CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_CREATE_COMPLETED,
+                            app == null ? null : app.getPackageName(), null, -1, bootstrapDiagnostic);
+                    return true;
                 }
             }
-        } catch (Throwable ignored) {}
+            throw new NoSuchMethodException("engine_create_entrypoint_unavailable");
+        } catch (Throwable failure) {
+            Throwable cause = failure.getCause();
+            String type = failure.getClass().getSimpleName();
+            if (cause != null) type += "_CAUSE_" + cause.getClass().getSimpleName();
+            bootstrapDiagnostic = "CREATE_FAILED:" + type;
+            CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_FAILED,
+                    app == null ? null : app.getPackageName(), -1, failure);
+            return false;
+        }
     }
 
     private static volatile boolean profileLifecycleCallbackRegistered;
