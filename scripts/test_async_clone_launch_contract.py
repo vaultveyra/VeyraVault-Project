@@ -20,6 +20,9 @@ assert launcher_patch.index("intentToResolve.addCategory(Intent.CATEGORY_LAUNCHE
     "intentToResolve.addCategory(Intent.CATEGORY_INFO);"
 )
 assert "refusing patch" in launcher_patch
+assert "Refusing host PackageManager fallback for virtual launch" in launcher_patch
+assert "return createFallbackLaunchIntent(packageName);" not in launcher_patch
+assert "return null;" in launcher_patch
 assert "EngineOperationQueue.execute" in repository
 assert "mainHandler.post(() -> callback.onComplete(outcome))" in repository
 assert "CLONE_NOT_FOUND_IN_STRICT_REGISTRY" in repository
