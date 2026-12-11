@@ -135,3 +135,14 @@ D. Shared verification:
 - This workflow automatically assembled and uploaded an unsigned Release APK despite the user's request to defer a separate deliverable build. No signed APK was produced in this run.
 - CI validates source contracts, compilation, instrumentation, and audit gates; it does not demonstrate that arbitrary third-party Split APK bundles install and run, nor does it reproduce the user's Chrome/Clone NPE symptoms on the physical Huawei device.
 - Completion status remains NOT COMPLETE: split-aware installation is not implemented; exact NPE root cause is not confirmed; Chrome and additional browsers require physical-device validation.
+
+
+14. FOLLOW-UP — SAFE ASYNC LAUNCH PREPARATION DIAGNOSTICS
+- Source review found AsyncCloneLaunchRepository's outer preparation catch included Throwable.getMessage() in the user-facing error. Framework and app-controlled exception messages can contain paths or other uncontrolled data.
+- Corrected the catch to emit the bounded CloneRuntimeTrace cause-chain/stack-frame metadata using exact packageName + virtual userId correlation, and return only CLONE_LAUNCH_PREPARATION_FAILED plus the exception class. Throwable messages are not surfaced or logged.
+- Added a regression assertion to scripts/test_async_clone_launch_contract.py proving the async preparation path calls recordFailure and does not call failure.getMessage().
+- Implementation commit: 2cfd6390eb5953a63fb916c86fead7bcdee5286d.
+- Regression-test commit: bcae8016b9f12bc29bbee4a2fdc074d90d1af9fa.
+- Previous exact tested head 2f5fc3e9445ba6d160d2f46ebc0d1c2fc14db12a CI run 48750722605 (run #2251) is SUCCESS: 135/135 main-job steps completed, including Stage 8.13 source contract, Room instrumentation, API 21 and API 27 compatibility tests, source audit, unsigned Release compilation/package/audit and artifact upload. Isolated signing job was SKIPPED. This run predates the two commits above and does not validate them.
+- Split-aware install remains NOT_IMPLEMENTED. The safe REJECT_SPLIT_APK guard remains. Exact NPE root cause and actual Chrome/other-browser physical-device behavior remain NOT_VERIFIED.
+- No Clone uninstall, clear-data, reinstall, account/session mutation, APK delivery build, or main-branch change was performed. User-requested separate APK build remains deferred; the repository's pre-existing push workflow can itself run its normal unsigned APK build/audit steps.
