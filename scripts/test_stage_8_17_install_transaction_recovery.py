@@ -735,10 +735,14 @@ def audit_known_production_blockers() -> None:
     scan_start = settings.index("private void updatePackageLP(File app)")
     scan_end = settings.index("private BPackageSettings reInstallBySystem", scan_start)
     scan_method = settings[scan_start:scan_end]
-    assert "FileUtils.deleteDir(app);" in scan_method
-    assert "removePackage(packageName);" in scan_method
-    assert "onPackageUninstalled(packageName, true, BUserHandle.USER_ALL);" in scan_method
-    print("BLOCKED: production startup scan still deletes the package directory on metadata failure; Stage 8.19 remains open.")
+    assert "writePackageScanRecoveryRecord(packageName, reason)" in scan_method
+    assert "quarantinePackageAfterScanFailure(packageName)" in scan_method
+    assert "if (!bPackageSettings.save())" in scan_method
+    assert "if (!clearPackageScanRecoveryRecord(packageName))" in scan_method
+    assert "FileUtils.deleteDir(app);" not in scan_method
+    assert "removePackage(packageName);" not in scan_method
+    assert "onPackageUninstalled(packageName, true, BUserHandle.USER_ALL);" not in scan_method
+    print("PASS: production startup scan quarantines bad metadata while preserving package and user files.")
 
     create_start = create_executor.index(
         "public int exec(BPackageSettings ps, InstallOption option, int userId)"

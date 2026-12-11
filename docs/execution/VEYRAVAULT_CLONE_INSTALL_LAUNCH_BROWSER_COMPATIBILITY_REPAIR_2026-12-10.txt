@@ -297,3 +297,13 @@ Date: 2026-12-11
 - Added generated-workspace contract coverage and updated the Stage 8.13/8.18 assertions for the new source behavior.
 - This is a safe Base-APK storage transaction prerequisite; it does not implement Split APK sets, split DEX/resource loading, or split native-library staging. Split packages remain fail-closed.
 - The separate Stage 8.19 production package-scan quarantine issue remains blocked and is not claimed fixed by this change. Physical device install/launch validation remains required.
+
+
+27. PRODUCTION PACKAGE-SCAN QUARANTINE — NON-DESTRUCTIVE RECOVERY
+Date: 2026-12-11
+- Replaced the pinned Settings.updatePackageLP destructive catch path with a durable recovery marker stored outside data/app at data/.veyravault-recovery/records/<package>.json.
+- Recovery records are written with Android AtomicFile, file-descriptor sync, package-name validation, canonical containment, symlink rejection and a strict schema/reason allowlist. Throwable messages are not persisted or logged.
+- A failed package scan removes only stale in-memory package metadata and its ComponentResolver entries. It does not delete APK/code generations, package.conf, clone data directories, accounts, sessions, clone IDs, or CloneStore state; it does not kill processes or emit uninstall callbacks.
+- A valid package scan verifies settings persistence and reconciles/removes only the matching valid recovery marker before publishing the package into the in-memory map. Unknown/tampered marker records fail closed and remain for recovery.
+- Added deterministic generated-workspace patch and CI contract, and updated Stage 8.17/8.18/8.19 audits for production quarantine behavior.
+- This change does not add Split APK support; Split packages remain fail-closed. Physical-device scan/launch recovery remains to be verified.

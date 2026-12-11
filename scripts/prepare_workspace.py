@@ -2346,6 +2346,8 @@ def main():
     harden_clone_cleanup_semantics(WORKSPACE)
     from patch_engine_atomic_code_generation import apply as apply_atomic_code_generation
     apply_atomic_code_generation(WORKSPACE)
+    from patch_engine_package_scan_quarantine import apply as apply_package_scan_quarantine
+    apply_package_scan_quarantine(WORKSPACE)
     harden_worker_process_map_cleanup(WORKSPACE)
     from patch_engine_clone_notifications import apply as apply_clone_notification_badges
     apply_clone_notification_badges(WORKSPACE)

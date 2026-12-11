@@ -76,10 +76,14 @@ assert "public boolean success = true;" in install_result
 print("PASS: package settings are saved successfully before candidate package publication; failed saves roll back the new code generation.")
 
 scanner = method_body(settings, "private void updatePackageLP(File app)")
-assert "FileUtils.deleteDir(app);" in scanner
-assert "removePackage(packageName);" in scanner
-assert "onPackageUninstalled(packageName, true, BUserHandle.USER_ALL);" in scanner
-print("BLOCKED: production startup scan still has a destructive metadata-failure path; Stage 8.19 quarantine wiring is still required.")
+assert "writePackageScanRecoveryRecord(packageName, reason)" in scanner
+assert "quarantinePackageAfterScanFailure(packageName)" in scanner
+assert "if (!bPackageSettings.save())" in scanner
+assert "if (!clearPackageScanRecoveryRecord(packageName))" in scanner
+assert "FileUtils.deleteDir(app);" not in scanner
+assert "removePackage(packageName);" not in scanner
+assert "onPackageUninstalled(packageName, true, BUserHandle.USER_ALL);" not in scanner
+print("PASS: package-scan failures now retain APK/data and write an external recovery marker.")
 
 user_exec = method_body(create_user, "public int exec(BPackageSettings ps, InstallOption option, int userId)")
 assert "File dataLibraryDirectory = BEnvironment.getDataLibDir(packageName, userId);" in user_exec

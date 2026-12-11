@@ -25,6 +25,7 @@ VALID_REASONS = {
     "METADATA_UNREADABLE",
     "METADATA_MALFORMED",
     "METADATA_SCHEMA_INVALID",
+    "PACKAGE_SCAN_FAILED",
 }
 
 
@@ -582,29 +583,68 @@ class PackageScanQuarantineTests(unittest.TestCase):
             self.assertEqual(scanner.uninstall_notifications, [])
 
 
-def audit_production_scanner_is_still_blocked() -> None:
-    source = (
+def audit_production_scanner_is_quarantined() -> None:
+    settings_path = (
         Path("build_workspace")
         / "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/Settings.java"
     )
-    if not source.is_file():
-        raise AssertionError("Pinned Engine Settings.java missing; scanner audit cannot continue")
-    text = source.read_text(encoding="utf-8")
-    start = text.find("private void updatePackageLP(File app)")
-    assert start >= 0, "Engine package scanner method changed; review quarantine integration"
-    end = text.find("private BPackageSettings reInstallBySystem", start)
-    assert end > start, "Could not isolate package scanner method for audit"
-    method = text[start:end]
-    catch = method.find("catch (Throwable e)")
-    assert catch >= 0, "Scanner error handling changed; re-audit recovery behavior"
-    catch_text = method[catch:]
-    assert "FileUtils.deleteDir(app);" in catch_text, (
-        "Known destructive scanner deletion changed; Stage 8.19 must be re-reviewed"
+    manager_path = (
+        Path("build_workspace")
+        / "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java"
     )
-    assert "removePackage(packageName);" in catch_text
-    assert "onPackageUninstalled(packageName, true, BUserHandle.USER_ALL);" in catch_text
-    print("Production Engine scanner integration: BLOCKED — current scan catch still deletes package directory.")
-    print("The isolated quarantine model is not wired into production Engine.")
+    if not settings_path.is_file() or not manager_path.is_file():
+        raise AssertionError("Prepared pinned Engine scan source missing")
+    settings = settings_path.read_text(encoding="utf-8")
+    manager = manager_path.read_text(encoding="utf-8")
+
+    def method_body(source: str, signature: str) -> str:
+        assert source.count(signature) == 1, "Expected unique method: " + signature
+        start = source.index(signature)
+        brace = source.index("{", start)
+        depth = 0
+        for index in range(brace, len(source)):
+            if source[index] == "{":
+                depth += 1
+            elif source[index] == "}":
+                depth -= 1
+                if depth == 0:
+                    return source[brace + 1:index]
+        raise AssertionError("Unclosed method: " + signature)
+
+    scan = method_body(settings, "private void updatePackageLP(File app)")
+    assert "writePackageScanRecoveryRecord(packageName, reason)" in scan
+    assert "quarantinePackageAfterScanFailure(packageName)" in scan
+    assert "if (!bPackageSettings.save())" in scan
+    assert "if (!clearPackageScanRecoveryRecord(packageName))" in scan
+    assert scan.index("if (!bPackageSettings.save())") < scan.index(
+        "if (!clearPackageScanRecoveryRecord(packageName))"
+    ) < scan.index("mPackages.put(bPackageSettings.pkg.packageName, bPackageSettings);")
+
+    for forbidden in (
+        "FileUtils.deleteDir(app);",
+        "removePackage(packageName);",
+        "BProcessManagerService.get().killAllByPackageName(packageName);",
+        "onPackageUninstalled(packageName, true, BUserHandle.USER_ALL);",
+    ):
+        assert forbidden not in scan, "Production package scan retains destructive path: " + forbidden
+
+    writer = method_body(settings, "private boolean writePackageScanRecoveryRecord(String packageName, String reason)")
+    for fragment in (
+        "new AtomicFile(recordFile)",
+        "output.getFD().sync();",
+        "atomicFile.finishWrite(output);",
+        "atomicFile.failWrite(output);",
+        "isSafeScanRecoveryPath(virtualRoot, recordsDirectory, recordFile)",
+    ):
+        assert fragment in writer, "Recovery marker is not atomic/contained: " + fragment
+
+    quarantine = method_body(manager, "void quarantinePackageAfterScanFailure(String packageName)")
+    assert "mPackages.remove(packageName)" in quarantine
+    assert "mComponentResolver.removeAllComponents(previous.pkg)" in quarantine
+    for forbidden in ("killAllByPackageName", "onPackageUninstalled", "FileUtils.deleteDir", "clearPackage"):
+        assert forbidden not in quarantine, "Quarantine mutates data/process state: " + forbidden
+
+    print("Production Engine package-scan integration: PASS — metadata failures are quarantined; files and user data are retained.")
 
 
 if __name__ == "__main__":
@@ -612,5 +652,5 @@ if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     if not result.wasSuccessful():
         raise SystemExit(1)
-    audit_production_scanner_is_still_blocked()
-    print("Stage 8.19 isolated package-scan quarantine harness: PASS")
+    audit_production_scanner_is_quarantined()
+    print("Stage 8.19 isolated model and production quarantine contract: PASS")

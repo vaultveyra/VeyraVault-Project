@@ -348,6 +348,9 @@ jobs:
       - name: Test generated Engine atomic package-code generations
         run: python3 scripts/test_engine_atomic_code_generation_patch.py
 
+      - name: Test generated Engine package-scan quarantine
+        run: python3 scripts/test_engine_package_scan_quarantine_patch.py
+
       # Read-only synthetic/source audit; requires the verified pinned Engine in build_workspace.
       - name: Test Stage 9.05 Clone-scoped message and notification count semantics
         run: python3 scripts/test_stage_9_05_clone_notification_badge_audit.py
