@@ -673,64 +673,89 @@ class TransactionRecoveryTests(unittest.TestCase):
 
 
 def audit_known_production_blockers() -> None:
-    """Require an explicit re-audit if the pinned Engine source changes these blockers."""
+    """Verify installed package-code generations are durable and non-destructive."""
     root = Path("build_workspace") / "Bcore" / "src" / "main" / "java" / "top" / "niunaijun" / "blackbox"
     settings_file = root / "core" / "system" / "pm" / "Settings.java"
     manager_file = root / "core" / "system" / "pm" / "BPackageManagerService.java"
     package_settings_file = root / "core" / "system" / "pm" / "BPackageSettings.java"
     create_executor_file = root / "core" / "system" / "pm" / "installer" / "CreatePackageExecutor.java"
+    copy_executor_file = root / "core" / "system" / "pm" / "installer" / "CopyExecutor.java"
     installer_file = root / "core" / "system" / "pm" / "BPackageInstallerService.java"
-    for source in (settings_file, manager_file, package_settings_file, create_executor_file, installer_file):
+    for source in (
+        settings_file, manager_file, package_settings_file,
+        create_executor_file, copy_executor_file, installer_file
+    ):
         if not source.is_file():
-            raise AssertionError("Pinned Engine source missing; transaction blocker audit requires review: " + str(source))
+            raise AssertionError(
+                "Pinned Engine source missing; transaction audit requires review: " + str(source)
+            )
 
     settings = settings_file.read_text(encoding="utf-8")
     manager = manager_file.read_text(encoding="utf-8")
     package_settings = package_settings_file.read_text(encoding="utf-8")
     create_executor = create_executor_file.read_text(encoding="utf-8")
+    copy_executor = copy_executor_file.read_text(encoding="utf-8")
     installer = installer_file.read_text(encoding="utf-8")
 
     assert "public boolean save()" in package_settings
     assert "return false;" in package_settings
-    save_pos = manager.find("bPackageSettings.save();")
-    scan_pos = manager.find("mSettings.scanPackage(aPackage.packageName);", save_pos)
-    success_pos = manager.find("return result;", scan_pos)
-    assert save_pos >= 0 and scan_pos > save_pos and success_pos > scan_pos, (
-        "Engine install-save/scan/return control flow changed; re-audit false-success risk"
+    assert "public transient String pendingInstallSourcePath;" in package_settings
+    assert "public transient File pendingCodeStagingDirectory;" in package_settings
+    assert "public transient File pendingCodeGenerationDirectory;" in package_settings
+    assert "public void discardPendingCodeGeneration()" in package_settings
+    assert "public void commitPendingCodeGeneration()" in package_settings
+
+    install_start = manager.index(
+        "private InstallResult installPackageAsUserLocked(String file, InstallOption option, int userId)"
     )
-    assert "FileUtils.deleteDir(app);" in settings, (
-        "Engine scan cleanup changed; re-audit quarantine and recovery semantics"
+    install_end = manager.index("\n    private PackageParser.Package parserApk", install_start)
+    install_method = manager[install_start:install_end]
+    assert "result.success = false;" in install_method
+    assert "if (!bPackageSettings.save())" in install_method
+    assert "bPackageSettings.discardPendingCodeGeneration();" in install_method
+    assert "bPackageSettings.commitPendingCodeGeneration();" in install_method
+    assert "mPackages.put(bPackageSettings.pkg.packageName, bPackageSettings);" in install_method
+    assert "mSettings.scanPackage(aPackage.packageName);" not in install_method
+    assert install_method.index("bPackageSettings.setInstalled(true, userId);") < install_method.index(
+        "if (!bPackageSettings.save())"
     )
-    assert create_executor.count("VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP") == 1, (
-        "Prepared Engine package replacement cleanup marker missing or duplicated"
+    assert install_method.index("if (!bPackageSettings.save())") < install_method.index(
+        "bPackageSettings.commitPendingCodeGeneration()"
     )
-    exec_start = create_executor.index(
+    assert install_method.index("bPackageSettings.commitPendingCodeGeneration()") < install_method.index(
+        "mPackages.put(bPackageSettings.pkg.packageName, bPackageSettings);"
+    )
+    assert install_method.index("mPackages.put(bPackageSettings.pkg.packageName, bPackageSettings);") < install_method.index(
+        "result.success = true;"
+    )
+    print("PASS: save failure rolls back only the candidate generation; map publication follows durable package.conf.")
+
+    # The startup scanner remains a separate known destructive path. Do not mask it
+    # or imply the package-scan quarantine task is complete.
+    scan_start = settings.index("private void updatePackageLP(File app)")
+    scan_end = settings.index("private BPackageSettings reInstallBySystem", scan_start)
+    scan_method = settings[scan_start:scan_end]
+    assert "FileUtils.deleteDir(app);" in scan_method
+    assert "removePackage(packageName);" in scan_method
+    assert "onPackageUninstalled(packageName, true, BUserHandle.USER_ALL);" in scan_method
+    print("BLOCKED: production startup scan still deletes the package directory on metadata failure; Stage 8.19 remains open.")
+
+    create_start = create_executor.index(
         "public int exec(BPackageSettings ps, InstallOption option, int userId)"
     )
     helper_start = create_executor.index(
-        "private static boolean isSafeAppDirectory(File root, File directory)"
+        "private static boolean isSafeAppDirectory(File root, File directory)", create_start
     )
-    assert helper_start > exec_start, "Prepared package path helper moved before executor entry"
-    create_exec = create_executor[exec_start:helper_start]
-
-    root_pos = create_exec.index("File root = BEnvironment.getVirtualRoot();")
-    directory_pos = create_exec.index(
-        "File appDirectory = BEnvironment.getAppDir(ps.pkg.packageName);"
-    )
-    guard_pos = create_exec.index("if (!isSafeAppDirectory(root, appDirectory))")
-    guard_return_pos = create_exec.index("return -1;", guard_pos)
-    delete_pos = create_exec.index("FileUtils.deleteDir(appDirectory);")
-    residual_pos = create_exec.index("if (appDirectory.exists())", delete_pos)
-    residual_return_pos = create_exec.index("return -1;", residual_pos)
-    mkdir_pos = create_exec.index("FileUtils.mkdirs(appDirectory);", residual_return_pos)
-    lib_mkdir_pos = create_exec.index(
-        "FileUtils.mkdirs(BEnvironment.getAppLibDir(ps.pkg.packageName));", mkdir_pos
-    )
-    assert (
-        root_pos < directory_pos < guard_pos < guard_return_pos
-        < delete_pos < residual_pos < residual_return_pos < mkdir_pos < lib_mkdir_pos
-    ), "Prepared package directory deletion/recreation order changed; re-audit transaction semantics"
-    assert "FileUtils.deleteDir(BEnvironment.getAppDir(ps.pkg.packageName));" not in create_exec
+    create_method = create_executor[create_start:helper_start]
+    assert create_executor.count("VEYRAVAULT_CHECK_CLONE_APP_CREATION_CLEANUP") == 1
+    assert "VEYRAVAULT_ATOMIC_CODE_GENERATION" in create_method
+    assert "if (!isSafeAppDirectory(root, appDirectory))" in create_method
+    assert 'new File(appDirectory, "code")' in create_method
+    assert '".staging-" + generationId' in create_method
+    assert '"generation-" + generationId' in create_method
+    assert "pendingInstallSourcePath = sourceFile.getAbsolutePath()" in create_method
+    assert "FileUtils.deleteDir(appDirectory)" not in create_method
+    assert "FileUtils.deleteDir(BEnvironment.getAppDir(ps.pkg.packageName))" not in create_method
 
     safe_helper = create_executor[helper_start:]
     for fragment in (
@@ -753,6 +778,20 @@ def audit_known_production_blockers() -> None:
         assert fragment in safe_helper, (
             "Prepared Engine package path guard weakened or changed: " + fragment
         )
+    print("PASS: package creation preserves the active directory and confines staging beneath its guarded root.")
+
+    copy_start = copy_executor.index(
+        "public int exec(BPackageSettings ps, InstallOption option, int userId)"
+    )
+    copy_end = copy_executor.index("\n    }", copy_start) + len("\n    }")
+    copy_method = copy_executor[copy_start:copy_end]
+    assert "VEYRAVAULT_ATOMIC_CODE_GENERATION" in copy_method
+    assert "NativeUtils.copyNativeLib(sourceFile, generationLibraryDirectory)" in copy_method
+    assert "FileUtils.copyFile(sourceFile, stagedBaseApk)" in copy_method
+    assert "stagingDirectory.renameTo(generationDirectory)" in copy_method
+    assert 'new File(generationDirectory, "base.apk").getAbsolutePath()' in copy_method
+    assert "ps.discardPendingCodeGeneration()" in copy_method
+    print("PASS: code and native libraries publish as a private generation; previous generations are not removed.")
 
     install_start = installer.index(
         "public int installPackageAsUser(BPackageSettings ps, int userId)"
@@ -761,27 +800,21 @@ def audit_known_production_blockers() -> None:
         "public int uninstallPackageAsUser(BPackageSettings ps, boolean removeApp, int userId)",
         install_start,
     )
-    install_method = installer[install_start:uninstall_start]
-    create_executor_pos = install_method.index("executors.add(new CreatePackageExecutor());")
-    copy_executor_pos = install_method.index("executors.add(new CopyExecutor());")
-    loop_pos = install_method.index("for (Executor executor : executors)")
-    execute_pos = install_method.index("int exec = executor.exec(ps, option, userId);", loop_pos)
-    stop_pos = install_method.index("if (exec != 0)", execute_pos)
-    error_return_pos = install_method.index("return exec;", stop_pos)
+    install_service = installer[install_start:uninstall_start]
+    create_executor_pos = install_service.index("executors.add(new CreatePackageExecutor());")
+    copy_executor_pos = install_service.index("executors.add(new CopyExecutor());")
+    loop_pos = install_service.index("for (Executor executor : executors)")
+    execute_pos = install_service.index("int exec = executor.exec(ps, option, userId);", loop_pos)
+    stop_pos = install_service.index("if (exec != 0)", execute_pos)
+    error_return_pos = install_service.index("return exec;", stop_pos)
     assert (
         create_executor_pos < copy_executor_pos < loop_pos < execute_pos
         < stop_pos < error_return_pos
-    ), "Package installer no longer deletes/recreates the active app directory before replacement copy"
+    ), "Package installer executor order changed; review generation transaction."
 
-
-    print("Production Engine integration status: BLOCKED by known source-level hazards.")
-    print("  - package settings save result is still ignored by install caller")
-    print("  - package scan catch path still deletes the package directory")
-    print(
-        "  - package installer still removes the active package directory before copying the "
-        "replacement payload; the path guard is present, but replacement is not transactionally atomic"
-    )
-    print("This is a blocker inventory, not a passing production-safety test.")
+    print("Stage 8.17 isolated recovery harness: PASS")
+    print("Production code-generation transaction: source contract PASS.")
+    print("Remaining production blocker: startup package-scan quarantine (Stage 8.19).")
 
 
 if __name__ == "__main__":
