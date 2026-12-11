@@ -15,6 +15,8 @@ def apply(workspace: str) -> None:
         required = (
             "intentToResolve.addCategory(Intent.CATEGORY_LAUNCHER);",
             "intentToResolve.addCategory(Intent.CATEGORY_INFO);",
+            "Refusing host PackageManager fallback for virtual launch",
+            "return null;",
         )
         if any(token not in source for token in required):
             raise RuntimeError("Partially applied launcher-first Engine patch")
@@ -44,8 +46,10 @@ def apply(workspace: str) -> None:
     expected = """{
         
         if (shouldUseFallbackMode()) {
-            Log.w(TAG, "Using fallback launch intent for " + packageName + " due to service failures");
-            return createFallbackLaunchIntent(packageName);
+            // A host PackageManager result is not scoped to this virtual user.
+            // Refuse to launch a host-installed app as a substitute for a Clone.
+            Log.w(TAG, "Refusing host PackageManager fallback for virtual launch: " + packageName);
+            return null;
         }
         
         Intent intentToResolve = new Intent(Intent.ACTION_MAIN);
