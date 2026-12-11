@@ -212,3 +212,13 @@ Date: 2026-12-11
 - This improves diagnosis of Engine resolution failures but does not prove or repair swallowed exceptions inside pinned BlackBoxCore itself. Existing Clone NPE remains physically unverified until the device trace shows the actual cause.
 - Install request remains blocked on production split-aware transactional install/rollback; source audit confirms pinned installer still replaces shared package code before validating successful publication and only copies baseCodePath. Browser request remains unverified on physical Chrome/other browsers; launcher-first source patch is present, and fallback-mode host PackageManager use still requires a virtual-user isolation review.
 - No existing Clone data, package data, user data, account/session state or main branch is modified by this follow-up.
+
+
+19. FOLLOW-UP EXECUTION — VIRTUAL LAUNCH MUST NOT FALL BACK TO HOST PACKAGE MANAGER
+Date: 2026-12-11
+- Exact pinned source inspection of BPackageManager.java at NewBlackbox commit 89b59836c66f173756a4ae258cf379a957649820 confirms createFallbackLaunchIntent(packageName) calls BlackBoxCore.getContext().getPackageManager().getLaunchIntentForPackage(packageName). This is the host Android PackageManager, not the package/user-scoped virtual PackageManager query.
+- This fallback can return a host-installed app's launch Intent when the virtual PackageManager service is unhealthy, violating Clone/user isolation and potentially launching outside the intended virtual environment. This is a concrete source-level isolation defect; it is not yet proven to be the exact observed Chrome DevTools page cause.
+- Narrow corrective policy: in getLaunchIntentForPackage(packageName, userId), when fallback mode is active, fail closed with null and a bounded warning instead of using host PackageManager. Normal launcher-first query remains scoped to the requested virtual userId; CATEGORY_INFO remains fallback only when no launcher activity exists. Do not remove service retry/health logic globally and do not resolve via host PackageManager.
+- Regression contract must assert launcher-first ordering, virtual userId query, fail-closed fallback, and absence of createFallbackLaunchIntent call in the patched method. Exact-head CI is required.
+- Physical Chrome and other-browser behavior remains unverified until installed Clone browser launches are tested on Android; this source correction prevents the known host-PM escape path but is not a physical-device success claim.
+- No installed Clone, host package, user data or account/session state is modified by this source patch.
