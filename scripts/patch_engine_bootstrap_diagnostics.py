@@ -55,21 +55,20 @@ def _wrap_unchecked_failures(method: str, status_field: str, stage_field: str, p
     if opening < 0 or closing <= opening or method[closing] != "}":
         raise RuntimeError("Cannot wrap bootstrap method for diagnostic failure capture")
     body = method[opening + 1:closing]
-    wrapper = """
-        } catch (RuntimeException failure) {
-            """ + status_field + """ = "FAILED";
-            """ + prefix + """Failure = veyraFailureType(failure);
-            recordVeyraBootstrapFailure("""" + prefix + """_" + """ + stage_field + """, failure);
-            throw failure;
-        } catch (Error failure) {
-            """ + status_field + """ = "FAILED";
-            """ + prefix + """Failure = veyraFailureType(failure);
-            recordVeyraBootstrapFailure("""" + prefix + """_" + """ + stage_field + """, failure);
-            throw failure;
-        }
-    """
+    wrapper = (
+        "\n        } catch (RuntimeException failure) {\n"
+        + "            " + status_field + " = \"FAILED\";\n"
+        + "            " + prefix + "Failure = veyraFailureType(failure);\n"
+        + "            recordVeyraBootstrapFailure(\"" + prefix + "_\" + " + stage_field + ", failure);\n"
+        + "            throw failure;\n"
+        + "        } catch (Error failure) {\n"
+        + "            " + status_field + " = \"FAILED\";\n"
+        + "            " + prefix + "Failure = veyraFailureType(failure);\n"
+        + "            recordVeyraBootstrapFailure(\"" + prefix + "_\" + " + stage_field + ", failure);\n"
+        + "            throw failure;\n"
+        + "        }\n"
+    )
     return method[:opening + 1] + "\n        try {" + body + wrapper + "\n    }"
-
 
 def apply(workspace: str) -> None:
     path = Path(workspace) / RELATIVE
