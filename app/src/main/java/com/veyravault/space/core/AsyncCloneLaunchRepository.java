@@ -87,8 +87,12 @@ public final class AsyncCloneLaunchRepository {
                         outcome = new Outcome(target, result, null);
                     }
                 } catch (Throwable failure) {
-                    outcome = new Outcome(null, null, failure.getClass().getSimpleName() + ":"
-                            + (failure.getMessage() == null ? "CLONE_LAUNCH_PREPARATION_FAILED" : failure.getMessage()));
+                    // Keep the user-facing result bounded; Throwable messages can contain
+                    // framework paths or app-controlled data. Preserve only safe stack metadata.
+                    CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION,
+                            packageName, userId, failure);
+                    outcome = new Outcome(null, null, "CLONE_LAUNCH_PREPARATION_FAILED:"
+                            + failure.getClass().getSimpleName());
                 }
                 deliver(callback, outcome);
             });
