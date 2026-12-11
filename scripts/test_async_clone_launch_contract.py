@@ -70,3 +70,11 @@ for event in ("ENGINE_BOOTSTRAP_ATTACH_COMPLETED", "ENGINE_BOOTSTRAP_CREATE_COMP
     assert event in trace_events
 
 print("PASS: Engine bootstrap invocation failures are bounded/local, and create/lifecycle setup is gated on attach completion.")
+
+# The lifecycle callback must be reachable only behind the successful Engine create gate.
+callback_gate = vault_app.index("if (engineCreateInvocationCompleted)")
+callback_call = vault_app.index("Engine.registerCloneProfileLifecycleCallback(this)")
+assert callback_gate < callback_call
+assert "Clone lifecycle callback registration skipped because Engine bootstrap did not complete" in vault_app
+assert "public static boolean isAttachInvocationCompleted()" in engine
+assert "public static String getBootstrapDiagnostic()" in engine
