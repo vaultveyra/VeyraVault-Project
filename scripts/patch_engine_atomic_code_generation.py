@@ -319,7 +319,7 @@ def apply(workspace: str) -> None:
         raise RuntimeError("BlackBoxCore storage-backed package install call anchor changed")
     core_method = core_method.replace(
         old_core_return,
-        "            // VEYRAVAULT_ATOMIC_CODE_GENERATION\\n" + old_core_return,
+        "            // VEYRAVAULT_ATOMIC_CODE_GENERATION\n" + old_core_return,
         1,
     )
     core = core[:core_start] + core_method + core[core_end:]
