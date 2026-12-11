@@ -45,3 +45,28 @@ assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EX
 assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION" in repository
 assert "failure.getMessage()" not in repository
 assert '"CLONE_LAUNCH_PREPARATION_FAILED:"' in repository
+
+# Engine bootstrap failures must be observable and must gate later initialization.
+attach = engine[engine.index("public static boolean doAttachBaseContext"):engine.index("private static Object buildClientConfig")]
+create = engine[engine.index("public static boolean doOnCreate"):engine.index("private static volatile boolean profileLifecycleCallbackRegistered")]
+assert "return false;" in attach and "CloneRuntimeTrace.recordFailure" in attach
+assert "ENGINE_BOOTSTRAP_ATTACH_COMPLETED" in attach
+assert "catch (Throwable ignored)" not in attach
+assert "attachInvocationCompleted" in create
+assert "CloneRuntimeTrace.recordFailure" in create
+assert "ENGINE_BOOTSTRAP_CREATE_COMPLETED" in create
+assert "catch (Throwable ignored)" not in create
+assert "getMessage()" not in attach and "getMessage()" not in create
+
+vault_app = Path("app/src/main/java/com/veyravault/space/VaultApp.java").read_text(encoding="utf-8")
+assert "engineAttachInvocationCompleted = Engine.doAttachBaseContext(this, localized);" in vault_app
+assert "engineCreateInvocationCompleted = engineAttachInvocationCompleted && Engine.doOnCreate(this);" in vault_app
+assert "if (engineCreateInvocationCompleted)" in vault_app
+assert "Engine.registerCloneProfileLifecycleCallback(this)" in vault_app
+assert "Engine.getBootstrapDiagnostic()" in vault_app
+
+trace_events = trace[trace.index("public enum Event"):trace.index("private CloneRuntimeTrace")]
+for event in ("ENGINE_BOOTSTRAP_ATTACH_COMPLETED", "ENGINE_BOOTSTRAP_CREATE_COMPLETED", "ENGINE_BOOTSTRAP_FAILED"):
+    assert event in trace_events
+
+print("PASS: Engine bootstrap invocation failures are bounded/local, and create/lifecycle setup is gated on attach completion.")
