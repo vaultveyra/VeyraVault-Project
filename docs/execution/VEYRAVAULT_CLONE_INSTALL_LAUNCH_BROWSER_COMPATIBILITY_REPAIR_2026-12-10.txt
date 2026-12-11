@@ -222,3 +222,13 @@ Date: 2026-12-11
 - Regression contract must assert launcher-first ordering, virtual userId query, fail-closed fallback, and absence of createFallbackLaunchIntent call in the patched method. Exact-head CI is required.
 - Physical Chrome and other-browser behavior remains unverified until installed Clone browser launches are tested on Android; this source correction prevents the known host-PM escape path but is not a physical-device success claim.
 - No installed Clone, host package, user data or account/session state is modified by this source patch.
+
+
+20. CI FAILURE ANALYSIS — HOST-PM FALLBACK ASSERTION SCOPED TOO BROADLY
+Date: 2026-12-11
+- Run #2273 (48807739317) completed FAILURE on exact head 1f64744656d307738b1132b2df614790ae651eaa. Stages through the runtime trace contract passed; Stage "Test async clone launch orchestration contract" failed at scripts/test_async_clone_launch_contract.py line 24.
+- The assertion searched the entire launcher patch script for the string "return createFallbackLaunchIntent(packageName);". That script intentionally retains the old expected-source fixture used to identify the exact upstream method before replacement, so the string remains in the fixture even though the generated replacement no longer calls it. This was an over-broad test assertion, not a Java compile or runtime failure.
+- Correction: scope the assertion to the exact generated replacement block only; assert it contains the fail-closed warning and return-null path, and does not call createFallbackLaunchIntent. Preserve the upstream expected-source fixture and all patch-shape refusal checks.
+- No Java build, emulator, instrumentation or APK compile stages ran after this failure. A new exact-head CI is required.
+- Bootstrap resolver changes from commits 849eeb027386baac67d6666169a397a580d92c06 and d560aa431f1511c76fa672b0dcaf24f56c0b7dd7 were included before this failing step but their dedicated source assertions were not reached due to the earlier launcher assertion. They require a passing rerun.
+- Install/Split APK remains NOT_IMPLEMENTED; existing Clone physical NPE remains unverified; browser source isolation correction remains CI-pending and physical behavior unverified.
