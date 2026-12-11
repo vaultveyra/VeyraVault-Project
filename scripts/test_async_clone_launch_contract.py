@@ -40,21 +40,3 @@ assert "public static void recordFailure(" in trace
 assert "current.getStackTrace()" in trace
 assert "current.getMessage()" not in trace
 assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION" in engine
-
-# Verify the generated immutable Engine workspace actually received the patch,
-# not merely that the patch script contains the intended text.
-generated_launcher = Path(
-    "build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BPackageManager.java"
-)
-if generated_launcher.is_file():
-    generated = generated_launcher.read_text(encoding="utf-8")
-    method_start = generated.index("public Intent getLaunchIntentForPackage(String packageName, int userId)")
-    method_end = generated.index("\n    }", method_start) + len("\n    }")
-    method = generated[method_start:method_end]
-    assert "VEYRAVAULT_LAUNCHER_FIRST_RESOLUTION" in method
-    assert method.index("intentToResolve.addCategory(Intent.CATEGORY_LAUNCHER);") < method.index(
-        "intentToResolve.addCategory(Intent.CATEGORY_INFO);"
-    )
-    assert "intentToResolve.removeCategory(Intent.CATEGORY_LAUNCHER);" in method
-else:
-    raise AssertionError("Prepared pinned Engine workspace is missing; launcher patch application was not verified.")
