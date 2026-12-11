@@ -307,3 +307,19 @@ Date: 2026-12-11
 - A valid package scan verifies settings persistence and reconciles/removes only the matching valid recovery marker before publishing the package into the in-memory map. Unknown/tampered marker records fail closed and remain for recovery.
 - Added deterministic generated-workspace patch and CI contract, and updated Stage 8.17/8.18/8.19 audits for production quarantine behavior.
 - This change does not add Split APK support; Split packages remain fail-closed. Physical-device scan/launch recovery remains to be verified.
+
+
+28. BLACKBOX BOOTSTRAP READINESS — REQUIRE EXPLICIT COMPLETION
+Date: 2026-12-11
+- Tightened the VeyraVault bootstrap gate to accept only an explicit A=COMPLETED or C=COMPLETED state from the pinned Core diagnostic snapshot.
+- Core states such as COMPLETED_WITH_WARNINGS, DEGRADED, FALLBACK_AFTER_EXCEPTION, FAILED, missing fields, empty snapshots and readback errors no longer permit Clone launch. The optional diagnostic API being absent on an older alternate Engine remains the sole compatibility exception (UNAVAILABLE).
+- This closes a logic gap where previously swallowed essential-property, NativeCore, ServiceManager or ActivityThread-hook failures could be recorded as warnings but still allow launch into a partially initialized Core.
+- Added a static regression contract for the whitelist behavior. This is a conservative safety gate, not proof that the original physical-device NullPointerException has been root-caused; the device-specific trace is still needed for the exact method-level fix.
+
+29. VIRTUAL LAUNCH COMPONENT DIAGNOSTICS — CHROME/BROWSER INVESTIGATION
+Date: 2026-12-11
+- Enhanced the generated pinned PackageManager launcher method with bounded local Logcat events for begin, host-fallback rejection, no LAUNCHER match, empty resolver result, invalid/mismatched component and selected component.
+- The selected event contains only virtual package name, virtual userId, category (LAUNCHER/INFO) and exact resolved component class. It does not log Intent extras, URI/content, app data or exception messages.
+- The launcher method now rejects a ResolveInfo whose ActivityInfo package does not match the requested virtual package before constructing the Intent.
+- Existing launcher-first behavior remains: CATEGORY_LAUNCHER first, CATEGORY_INFO only as fallback. Host PackageManager fallback remains blocked, preventing accidental launch outside Spaces.
+- Added source and generated-workspace regression checks. Chrome and additional browsers still require a physical runtime test to prove the selected activity is the expected normal browser entry point rather than a diagnostic activity.

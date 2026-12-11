@@ -26,6 +26,21 @@ launcher_replacement = launcher_patch[replacement_start:replacement_end]
 assert "Refusing host PackageManager fallback for virtual launch" in launcher_replacement
 assert "return createFallbackLaunchIntent(packageName);" not in launcher_replacement
 assert "return null;" in launcher_replacement
+for token in (
+    "VEYRAVAULT_LAUNCH_RESOLVE_BEGIN",
+    "VEYRAVAULT_LAUNCH_RESOLVE_BLOCKED",
+    "VEYRAVAULT_LAUNCH_RESOLVE_MISS",
+    "VEYRAVAULT_LAUNCH_RESOLVE_EMPTY",
+    "VEYRAVAULT_LAUNCH_RESOLVE_SELECTED",
+    "VEYRAVAULT_LAUNCH_RESOLVE_COMPONENT_MISMATCH",
+):
+    assert token in launcher_replacement, token
+assert launcher_replacement.index("packageName.equals(resolvedPackage)") < launcher_replacement.index(
+    "intent.setClassName(resolvedPackage, resolvedActivity)"
+)
+assert "getExtras()" not in launcher_replacement
+assert "getMessage()" not in launcher_replacement
+assert "Log.getStackTraceString" not in launcher_replacement
 assert "EngineOperationQueue.execute" in repository
 assert "mainHandler.post(() -> callback.onComplete(outcome))" in repository
 assert "CLONE_NOT_FOUND_IN_STRICT_REGISTRY" in repository
@@ -133,6 +148,15 @@ assert 'coreBootstrapPhaseFailed(internal, "A")' in engine
 assert 'coreBootstrapPhaseFailed(internal, "C")' in engine
 assert "ENGINE_BOOTSTRAP_INTERNAL_DIAGNOSTIC" in trace
 assert "ENGINE_BOOTSTRAP_NOT_READY" in engine
+phase_guard_start = engine.index("private static boolean coreBootstrapPhaseFailed")
+phase_guard_end = engine.index("/**", phase_guard_start)
+phase_guard = engine[phase_guard_start:phase_guard_end]
+assert 'if ("UNAVAILABLE".equals(snapshot)) return false;' in phase_guard
+assert "snapshot == null || snapshot.trim().isEmpty()" in phase_guard
+assert 'phasePrefix + "=COMPLETED/"' in phase_guard
+assert 'phasePrefix + "=FAILED/"' not in phase_guard
+assert 'COMPLETED_WITH_WARNINGS' not in phase_guard
+assert 'FALLBACK_AFTER_EXCEPTION' not in phase_guard
 launch_guard = launch[launch.index("CloneStore.requireCloneOperational"):launch.index("CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_REQUEST")]
 assert "attachInvocationCompleted" in launch_guard
 assert "createInvocationCompleted" in launch_guard

@@ -16,6 +16,10 @@ def apply(workspace: str) -> None:
             "intentToResolve.addCategory(Intent.CATEGORY_LAUNCHER);",
             "intentToResolve.addCategory(Intent.CATEGORY_INFO);",
             "Refusing host PackageManager fallback for virtual launch",
+            "VEYRAVAULT_LAUNCH_RESOLVE_BEGIN",
+            "VEYRAVAULT_LAUNCH_RESOLVE_BLOCKED",
+            "VEYRAVAULT_LAUNCH_RESOLVE_SELECTED",
+            "packageName.equals(resolvedPackage)",
             "return null;",
         )
         if any(token not in source for token in required):
@@ -84,10 +88,18 @@ def apply(workspace: str) -> None:
     replacement = """{
         // VEYRAVAULT_LAUNCHER_FIRST_RESOLUTION
         // Normal app entry points must win over optional CATEGORY_INFO activities.
+        if (packageName == null || packageName.length() == 0 || userId < 0) {
+            Log.w(TAG, "VEYRAVAULT_LAUNCH_RESOLVE_INVALID package or user identity");
+            return null;
+        }
+        Log.i(TAG, "VEYRAVAULT_LAUNCH_RESOLVE_BEGIN package=" + packageName
+                + " userId=" + userId);
         if (shouldUseFallbackMode()) {
             // A host PackageManager result is not scoped to this virtual user.
             // Refuse to launch a host-installed app as a substitute for a Clone.
             Log.w(TAG, "Refusing host PackageManager fallback for virtual launch: " + packageName);
+            Log.w(TAG, "VEYRAVAULT_LAUNCH_RESOLVE_BLOCKED package=" + packageName
+                    + " userId=" + userId + " reason=SERVICE_FALLBACK");
             return null;
         }
 
@@ -100,6 +112,8 @@ def apply(workspace: str) -> None:
                 userId);
 
         if (ris == null || ris.size() <= 0) {
+            Log.i(TAG, "VEYRAVAULT_LAUNCH_RESOLVE_MISS package=" + packageName
+                    + " userId=" + userId + " category=LAUNCHER");
             intentToResolve.removeCategory(Intent.CATEGORY_LAUNCHER);
             intentToResolve.addCategory(Intent.CATEGORY_INFO);
             intentToResolve.setPackage(packageName);
@@ -109,12 +123,34 @@ def apply(workspace: str) -> None:
                     userId);
         }
         if (ris == null || ris.size() <= 0) {
+            Log.w(TAG, "VEYRAVAULT_LAUNCH_RESOLVE_EMPTY package=" + packageName
+                    + " userId=" + userId + " category=INFO");
             return null;
         }
+
+        ResolveInfo resolvedInfo = ris.get(0);
+        if (resolvedInfo == null || resolvedInfo.activityInfo == null) {
+            Log.w(TAG, "VEYRAVAULT_LAUNCH_RESOLVE_INVALID_COMPONENT package=" + packageName
+                    + " userId=" + userId);
+            return null;
+        }
+        String resolvedPackage = resolvedInfo.activityInfo.packageName;
+        String resolvedActivity = resolvedInfo.activityInfo.name;
+        if (resolvedPackage == null || !packageName.equals(resolvedPackage)
+                || resolvedActivity == null || resolvedActivity.length() == 0) {
+            Log.w(TAG, "VEYRAVAULT_LAUNCH_RESOLVE_COMPONENT_MISMATCH package=" + packageName
+                    + " userId=" + userId);
+            return null;
+        }
+
+        String resolvedCategory = intentToResolve.hasCategory(Intent.CATEGORY_LAUNCHER)
+                ? "LAUNCHER" : "INFO";
+        Log.i(TAG, "VEYRAVAULT_LAUNCH_RESOLVE_SELECTED package=" + packageName
+                + " userId=" + userId + " category=" + resolvedCategory
+                + " component=" + resolvedPackage + "/" + resolvedActivity);
         Intent intent = new Intent(intentToResolve);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.setClassName(ris.get(0).activityInfo.packageName,
-                ris.get(0).activityInfo.name);
+        intent.setClassName(resolvedPackage, resolvedActivity);
         return intent;
     }"""
     updated = source[:opening] + replacement + source[closing + 1:]

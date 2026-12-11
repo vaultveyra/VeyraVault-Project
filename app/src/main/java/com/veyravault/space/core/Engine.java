@@ -212,7 +212,12 @@ public class Engine {
     }
 
     private static boolean coreBootstrapPhaseFailed(String snapshot, String phasePrefix) {
-        return snapshot != null && snapshot.contains(phasePrefix + "=FAILED/");
+        // Older alternative Engines do not expose this optional diagnostic method.
+        if ("UNAVAILABLE".equals(snapshot)) return false;
+        // For the pinned Engine, only an explicit COMPLETED phase is safe to launch.
+        // This rejects swallowed failures, partial fallbacks and diagnostic readback errors.
+        if (snapshot == null || snapshot.trim().isEmpty()) return true;
+        return !snapshot.contains(phasePrefix + "=COMPLETED/");
     }
 
     /**

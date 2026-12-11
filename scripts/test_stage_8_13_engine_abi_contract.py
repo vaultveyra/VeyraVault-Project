@@ -405,5 +405,9 @@ if generated_launcher.is_file():
         "intentToResolve.addCategory(Intent.CATEGORY_INFO);"
     )
     assert "intentToResolve.removeCategory(Intent.CATEGORY_LAUNCHER);" in method
+    assert "VEYRAVAULT_LAUNCH_RESOLVE_BEGIN" in method
+    assert "VEYRAVAULT_LAUNCH_RESOLVE_SELECTED" in method
+    assert "VEYRAVAULT_LAUNCH_RESOLVE_COMPONENT_MISMATCH" in method
+    assert "packageName.equals(resolvedPackage)" in method
 else:
     raise AssertionError("Prepared pinned Engine workspace is missing; launcher patch application was not verified.")
