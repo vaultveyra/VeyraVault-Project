@@ -413,7 +413,18 @@ public class Engine {
             Field success = res.getClass().getField("success");
             boolean installed = success.getBoolean(res);
             if (installed) {
-                lastInstallDiagnostic = "INSTALL_SUCCEEDED";
+                // InstallResult.success is not sufficient: the pinned Engine can return
+                // a default-success result after an unchecked settings-save failure.
+                // Confirm the exact package/user through the Engine's read-only query
+                // before reporting installation success to the Clone workflow.
+                Boolean installedState = queryInstalledAsUser(pkg, userId);
+                if (!Boolean.TRUE.equals(installedState)) {
+                    lastInstallDiagnostic = installedState == null
+                            ? "ENGINE_INSTALL_POSTCONDITION_UNKNOWN"
+                            : "ENGINE_INSTALL_POSTCONDITION_FAILED";
+                    return false;
+                }
+                lastInstallDiagnostic = "INSTALL_SUCCEEDED_VERIFIED";
                 return true;
             }
             String detail = "";

@@ -254,3 +254,13 @@ Date: 2026-12-11
 - Safe implementation must be coordinated across: VeyraVault package-set acquisition and fingerprinting; host source snapshot of base + every selected split; PackageParser cluster validation/certificate matching; BPackage split metadata + backward-compatible parcel persistence; split source/public paths in ApplicationInfo; AssetManager/resource split registration; classloader/dex visibility; base+split native ABI validation/extraction; staged immutable package generations; atomic publication and crash-recovery journal; settings-save result verification; rollback preserving all prior Clone users and data. A partial patch to CopyExecutor or removal of REJECT_SPLIT_APK is explicitly insufficient.
 - No production split patch is applied by this section. REJECT_SPLIT_APK remains fail-closed. This design gate prevents a misleading install-success result or damage to already-installed Clone generations.
 - CI #2277 has passed through Stage 8.13 split/ABI source contract and Stage 8.18 install failure semantics audit; the latter is an audit test that documents the production hazards, not proof that they are fixed. Android Room instrumentation was still running at the last poll; exact final run status must be checked before claiming CI success.
+
+
+23. INSTALL RESULT POSTCONDITION — VERIFIED PACKAGE/USER READBACK
+Date: 2026-12-11
+- Added a caller-side postcondition in VeyraVault Engine.installPackageAsUser: an Engine InstallResult.success flag is no longer sufficient to report installation success. The exact packageName + virtual userId must also return Boolean.TRUE from the existing read-only Engine isInstalled query.
+- A false readback returns ENGINE_INSTALL_POSTCONDITION_FAILED; an unavailable/indeterminate readback returns ENGINE_INSTALL_POSTCONDITION_UNKNOWN. Neither result is treated as success, and the launch path therefore does not continue on an unconfirmed install.
+- Added regression assertions to scripts/test_async_clone_launch_contract.py to verify the postcondition is present and ordered before INSTALL_SUCCEEDED_VERIFIED.
+- This is a conservative caller-side success gate. It does not repair the pinned Engine's unchecked settings.save() result, destructive active package-directory replacement, partial-write rollback, or split APK support. It does not claim that a positive in-memory isInstalled result proves durable storage or a fully loadable package.
+- No Clone data, package files, account/session data, IDs, Engine pin, or main branch were changed. Split APK remains explicitly fail-closed.
+- Exact-head CI is required before accepting this change. Physical device install and launch verification remain outstanding.

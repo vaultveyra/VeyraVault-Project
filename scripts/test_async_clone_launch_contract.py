@@ -103,6 +103,21 @@ for event in ("ENGINE_BOOTSTRAP_ATTACH_COMPLETED", "ENGINE_BOOTSTRAP_CREATE_COMP
 
 print("PASS: Engine bootstrap invocation failures are bounded/local, and create/lifecycle setup is gated on attach completion.")
 
+# An Engine InstallResult.success flag is not accepted without a positive
+# package/user readback from the same Engine before Clone launch can proceed.
+install_start = engine.index("public static boolean installPackageAsUser(")
+install_end = engine.index("private static Boolean queryInstalledAsUser(", install_start)
+install_method = engine[install_start:install_end]
+assert "Boolean installedState = queryInstalledAsUser(pkg, userId);" in install_method
+assert "Boolean.TRUE.equals(installedState)" in install_method
+assert '"ENGINE_INSTALL_POSTCONDITION_UNKNOWN"' in install_method
+assert '"ENGINE_INSTALL_POSTCONDITION_FAILED"' in install_method
+assert '"INSTALL_SUCCEEDED_VERIFIED"' in install_method
+assert install_method.index("if (installed)") < install_method.index(
+    "Boolean installedState = queryInstalledAsUser(pkg, userId);"
+) < install_method.index('"INSTALL_SUCCEEDED_VERIFIED"')
+
+
 # The lifecycle callback must be reachable only behind the successful Engine create gate.
 callback_gate = vault_app.index("if (engineCreateInvocationCompleted)")
 callback_call = vault_app.index("Engine.registerCloneProfileLifecycleCallback(this)")
