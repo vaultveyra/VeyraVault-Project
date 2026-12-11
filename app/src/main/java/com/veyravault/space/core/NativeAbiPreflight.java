@@ -317,13 +317,30 @@ public final class NativeAbiPreflight {
     }
 
     private static void deleteTree(File directory) {
-        File[] children = directory.listFiles();
-        if (children != null) for (File child : children) {
-            if (!child.getAbsoluteFile().equals(child.getCanonicalFile())) return;
-            if (child.isDirectory()) deleteTree(child);
-            else child.delete();
+        if (directory == null) return;
+        try {
+            if (!directory.getAbsoluteFile().equals(directory.getCanonicalFile())) return;
+            File[] children = directory.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    try {
+                        if (!child.getAbsoluteFile().equals(child.getCanonicalFile())) return;
+                        if (child.isDirectory()) deleteTree(child);
+                        else child.delete();
+                    } catch (IOException unsafeChild) {
+                        return;
+                    } catch (SecurityException deniedChild) {
+                        return;
+                    }
+                }
+            }
+            directory.delete();
+        } catch (IOException unsafeDirectory) {
+            // Fail closed: leave an unverified directory in place rather than
+            // traverse or delete outside the VeyraVault-owned temporary snapshot.
+        } catch (SecurityException deniedDirectory) {
+            // Cleanup failures never escape into Clone installation or mutate other data.
         }
-        directory.delete();
     }
 
     @SuppressWarnings("deprecation")
