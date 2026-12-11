@@ -123,3 +123,15 @@ D. Shared verification:
 - The first strengthened CI attempt on commit 0583313b55ea90dc6998f2c1d0fe256bdf9836dd failed at the async launch contract because that step runs before Prepare build workspace. The generated pinned Engine source did not exist yet; this was a test-order defect, not an Engine compile/runtime failure.
 - Corrective change: moved the generated-workspace launcher-first assertion into Stage 8.13, which runs after Prepare build workspace; retained the source-only launcher contract in the earlier launch test.
 - The previous CI run 48747207470 therefore is FAILED and must not be reported as green. A new exact-head run is required after this correction.
+
+
+13. CI RESULT — GENERATED WORKSPACE LAUNCHER ASSERTION PASSED
+- Exact tested head: f135d64c09690d535eaae2c7ad906dda19d4eb7a.
+- Workflow run: 48747381738 (run number 2250), conclusion SUCCESS.
+- Job "Build and audit unsigned APK": SUCCESS. Job "Sign APK in isolated job": SKIPPED.
+- Stage 8.13 pinned Engine ABI and split APK source contract: PASS, including the generated-workspace launcher-first assertion moved to the post-prepare stage.
+- Android Room instrumentation: workflow reports success; API 27 Android 8.1 compatibility instrumentation step reports success. Logs show 185/189 tests completed on the 8.1 emulator with 0 skipped and 0 failed at the recorded progress point; do not describe this as physical-device validation or as proof of Split APK install support.
+- Debug and AndroidTest compilation: BUILD SUCCESSFUL. Release compilation: BUILD SUCCESSFUL. APK audit and unsigned artifact upload steps completed successfully.
+- This workflow automatically assembled and uploaded an unsigned Release APK despite the user's request to defer a separate deliverable build. No signed APK was produced in this run.
+- CI validates source contracts, compilation, instrumentation, and audit gates; it does not demonstrate that arbitrary third-party Split APK bundles install and run, nor does it reproduce the user's Chrome/Clone NPE symptoms on the physical Huawei device.
+- Completion status remains NOT COMPLETE: split-aware installation is not implemented; exact NPE root cause is not confirmed; Chrome and additional browsers require physical-device validation.
