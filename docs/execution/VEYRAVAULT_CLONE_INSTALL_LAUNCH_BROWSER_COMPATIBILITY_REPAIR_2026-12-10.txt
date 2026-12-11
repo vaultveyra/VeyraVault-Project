@@ -117,3 +117,9 @@ D. Shared verification:
 - CI on prior head 66702933de910bc12003dfd30f68ebe7d2da7f67: run 48674349446 completed SUCCESS. It compiled debug/release and passed the existing source-contract, Room instrumentation, API 27 emulator and source-audit stages. This run predates the strengthened generated-workspace assertion below.
 - New strengthened test requires a fresh exact-head CI run. APK build remains DEFERRED_BY_USER; note that the repository's existing push workflow itself automatically builds its configured unsigned release artifact. No separate manual build/package action was initiated.
 - User completion gate remains open: Split support is not complete; NPE root cause and actual Chrome/other-browser device behavior are not yet verified.
+
+
+12. CI FOLLOW-UP — TEST ORDER CORRECTION
+- The first strengthened CI attempt on commit 0583313b55ea90dc6998f2c1d0fe256bdf9836dd failed at the async launch contract because that step runs before Prepare build workspace. The generated pinned Engine source did not exist yet; this was a test-order defect, not an Engine compile/runtime failure.
+- Corrective change: moved the generated-workspace launcher-first assertion into Stage 8.13, which runs after Prepare build workspace; retained the source-only launcher contract in the earlier launch test.
+- The previous CI run 48747207470 therefore is FAILED and must not be reported as green. A new exact-head run is required after this correction.
