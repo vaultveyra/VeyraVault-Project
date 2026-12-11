@@ -46,7 +46,7 @@ assert "getMessage()" not in record_method
 assert "currentTimeMillis" not in record_method
 
 getter_start = source.index("public String getVeyraBootstrapDiagnostics()")
-getter_end = source.index("private ProcessType mProcessType", getter_start)
+getter_end = source.index("public void doAttachBaseContext(Context context,", getter_start)
 getter = source[getter_start:getter_end]
 assert "getMessage()" not in getter
 assert "mVeyraAttachStage" in getter and "mVeyraCreateStage" in getter
