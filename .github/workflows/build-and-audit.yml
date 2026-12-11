@@ -351,6 +351,9 @@ jobs:
       - name: Test generated Engine split APK installation pipeline
         run: python3 scripts/test_engine_split_apk_install_patch.py
 
+      - name: Test generated Engine bind-application runtime guards
+        run: python3 scripts/test_engine_bind_application_guards_patch.py
+
       - name: Test generated Engine package-scan quarantine
         run: python3 scripts/test_engine_package_scan_quarantine_patch.py
 
