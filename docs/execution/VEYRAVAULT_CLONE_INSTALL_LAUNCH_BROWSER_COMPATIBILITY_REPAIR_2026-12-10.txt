@@ -286,3 +286,14 @@ Date: 2026-12-11
 - This does not claim that the device-specific launch NPE is fixed. It makes internal swallowed failures visible and prevents launch when the Core explicitly reports failed attach/create. The physical Clone error still requires the resulting local trace from the affected device for root-cause repair.
 - Existing Clone data, package files, Clone IDs, accounts, sessions and user state are untouched.
 - Split APK remains fail-closed and not implemented. Chrome and other browser launches remain unverified on physical devices.
+
+
+26. PRIVATE PACKAGE-CODE GENERATIONS AND INSTALL-PERSISTENCE CHECK
+Date: 2026-12-11
+- Replaced destructive package-directory recreation in the generated Engine workspace with a package-scoped code/generation tree. Each storage-backed install now gets a unique .staging-<id> directory and publishes only by same-filesystem directory rename to generation-<id>.
+- The base APK and extracted native libraries are installed beneath the same immutable generation; PackageManagerCompat derives nativeLibraryDir beside the selected baseCodePath. Earlier generations are retained and are not deleted automatically, so other Clone users/processes cannot lose files due to a package update attempt.
+- Package-name installs now use FLAG_STORAGE, avoiding a direct dependency on the mutable host APK source path. The existing per-user app data and Clone IDs are not touched by this change.
+- The installer now checks the boolean result of BPackageSettings.save(). Only after successful persistence is the candidate BPackageSettings inserted into the in-memory package map. A save failure discards only the new generation and returns an install error. The install path no longer runs a second destructive Settings.scanPackage after writing the candidate.
+- Added generated-workspace contract coverage and updated the Stage 8.13/8.18 assertions for the new source behavior.
+- This is a safe Base-APK storage transaction prerequisite; it does not implement Split APK sets, split DEX/resource loading, or split native-library staging. Split packages remain fail-closed.
+- The separate Stage 8.19 production package-scan quarantine issue remains blocked and is not claimed fixed by this change. Physical device install/launch validation remains required.

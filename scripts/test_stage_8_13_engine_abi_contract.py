@@ -71,8 +71,11 @@ assert 'findAndCopyNativeLib(zipfile, "armeabi", nativeLibDir);' in native, (
 assert "SUPPORTED_ABIS" not in native, (
     "Native extraction now iterates supported ABIs; review ordering/fallback semantics"
 )
-assert "NativeUtils.copyNativeLib(new File(ps.pkg.baseCodePath)" in copy, (
-    "Installer native extraction input changed; review split-aware semantics"
+assert "NativeUtils.copyNativeLib(sourceFile, generationLibraryDirectory)" in copy, (
+    "Installer native extraction is no longer scoped to the staged code generation"
+)
+assert "ps.pendingInstallSourcePath" in copy and "stagingDirectory.renameTo(generationDirectory)" in copy, (
+    "Installer package-code generation/atomic publication contract changed"
 )
 assert "splitSourceDirs" not in copy, (
     "Installer now references split APKs; require end-to-end split install review"
@@ -199,7 +202,8 @@ print("Stage 8.13 Engine ABI source contract: PASS")
 print("Synthetic ABI decision fixtures: PASS (source-behavior model only)")
 print("Pinned Engine source gap: x86/x86_64-only APKs can pass its empty-recognized-ABI gate")
 print("Pinned Engine source gap: unmatched native ABI extraction can return without a failure signal")
-print("Pinned Engine source gap: CopyExecutor reads baseCodePath only; split inputs are not staged")
+print("Pinned Engine workspace: base APK and native libraries are staged in a private code generation")
+print("Pinned Engine source gap: split inputs are not staged; split-aware install remains blocked")
 print("VeyraVault app-level preflight: incompatible native ABIs and all split packages are rejected before ID reservation")
 print("ARM release packaging: armeabi-v7a + arm64-v8a (physical runtime not certified)")
 print("Split-aware Engine installation and physical-device Engine launch: NOT CERTIFIED")
