@@ -40,8 +40,15 @@ assert 'System.loadLibrary("veyra_neon_probe")' in java
 assert "LinkageError" in java and "cachedStatus = UNKNOWN" in java
 assert "HostCpuCompatibility.initialize()" in vault_app
 assert vault_app.index("HostCpuCompatibility.initialize()") < vault_app.index("Engine.doAttachBaseContext(this, localized)")
+# Engine's current fail-closed contract uses explicit nullable/boolean outcomes.
 assert "if (!HostCpuCompatibility.isEngineSupported()) return null;" in engine
-assert "if (!HostCpuCompatibility.isEngineSupported()) return;" in engine
+assert 'bootstrapDiagnostic = "HOST_CPU_UNSUPPORTED";' in engine
+attach = engine[engine.index("public static boolean doAttachBaseContext"):engine.index("public static boolean isAttachInvocationCompleted")]
+assert "if (!HostCpuCompatibility.isEngineSupported())" in attach
+assert "return false;" in attach
+create = engine[engine.index("public static boolean doOnCreate"):engine.index("private static volatile boolean profileLifecycleCallbackRegistered")]
+assert "if (!attachInvocationCompleted || !HostCpuCompatibility.isEngineSupported())" in create
+assert "return false;" in create
 assert '"armeabi-v7a".equalsIgnoreCase(primaryAbi)' in host
 
 assert "verify_neon_probe_elf" in audit
