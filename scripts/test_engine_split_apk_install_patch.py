@@ -15,7 +15,7 @@ assert "PackageParser.Package aPackage = parserApk(apkFile.getAbsolutePath());" 
 assert "PackageParserCompat.parsePackage(parser, new File(file), 0)" in manager
 assert 'getField("splitCodePaths")' in manager
 assert "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
-assert 'getField("splitDependencies")' not in manager
+# The field belongs to ApplicationInfo (API 26+), not PackageParser.Package.
 assert 'ApplicationInfo.class.getField("splitDependencies")' in manager
 assert "((SparseArray<?>) graph).size() > 0" in manager
 assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy
