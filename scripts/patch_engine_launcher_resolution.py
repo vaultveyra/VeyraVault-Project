@@ -46,10 +46,8 @@ def apply(workspace: str) -> None:
     expected = """{
         
         if (shouldUseFallbackMode()) {
-            // A host PackageManager result is not scoped to this virtual user.
-            // Refuse to launch a host-installed app as a substitute for a Clone.
-            Log.w(TAG, "Refusing host PackageManager fallback for virtual launch: " + packageName);
-            return null;
+            Log.w(TAG, "Using fallback launch intent for " + packageName + " due to service failures");
+            return createFallbackLaunchIntent(packageName);
         }
         
         Intent intentToResolve = new Intent(Intent.ACTION_MAIN);
@@ -87,8 +85,10 @@ def apply(workspace: str) -> None:
         // VEYRAVAULT_LAUNCHER_FIRST_RESOLUTION
         // Normal app entry points must win over optional CATEGORY_INFO activities.
         if (shouldUseFallbackMode()) {
-            Log.w(TAG, "Using fallback launch intent for " + packageName + " due to service failures");
-            return createFallbackLaunchIntent(packageName);
+            // A host PackageManager result is not scoped to this virtual user.
+            // Refuse to launch a host-installed app as a substitute for a Clone.
+            Log.w(TAG, "Refusing host PackageManager fallback for virtual launch: " + packageName);
+            return null;
         }
 
         Intent intentToResolve = new Intent(Intent.ACTION_MAIN);
