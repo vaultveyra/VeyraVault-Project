@@ -178,7 +178,7 @@ def apply(workspace: str) -> None:
         ("        installSystemHooks();", "        installSystemHooks();\n        mVeyraCreateStage = \"ENSURE_BLACK_PROCESS\";", "system hook stage"),
         ("        ensureBlackProcessInitialized();", "        ensureBlackProcessInitialized();\n        mVeyraCreateStage = \"ENSURE_PROPER_INITIALIZATION\";", "black process stage"),
         ("            ensureProperInitialization();", "            ensureProperInitialization();\n            mVeyraCreateStage = \"CONTENT_PROVIDER_DELEGATE\";", "proper initialization stage"),
-        ("                    ServiceManager.initBlackManager();", "                    mVeyraCreateStage = \"SERVICE_MANAGER_INIT\";\n                    ServiceManager.initBlackManager();", "service manager stage"),
+        ("                try {\n                    ServiceManager.initBlackManager();", "                try {\n                    mVeyraCreateStage = \"SERVICE_MANAGER_INIT\";\n                    ServiceManager.initBlackManager();", "service manager stage"),
         ('''                } catch (Exception e) {
                     Slog.w(TAG, "Failed to initialize ServiceManager, continuing with fallback: " + e.getMessage());
                 }''',
