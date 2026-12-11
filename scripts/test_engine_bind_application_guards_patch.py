@@ -62,6 +62,12 @@ assert method.index("VEYRAVAULT_TARGET_APPLICATION_ONCREATE_FAILED") < method.in
     "onAfterApplicationOnCreate(packageName, processName, application)"
 )
 assert "targetApplicationFailure instanceof Exception" in method
+assert "if (hasNullPointerCause(makeAppException))" in method
+assert "if (hasNullPointerCause(e))" in method
+assert "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED" in method
+assert "private static boolean hasNullPointerCause(Throwable failure)" in source
+assert "current instanceof NullPointerException" in source
+assert "current.getCause()" in source
 assert "splitPublicPaths.length != splitPaths.length" in method
 assert "baseDirectory.equals(splitFile.getAbsoluteFile().getParentFile())" in method
 

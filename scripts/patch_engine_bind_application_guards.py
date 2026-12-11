@@ -83,9 +83,12 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_BIND_LOADED_APK_NULL",
             "VEYRAVAULT_BIND_APP_BIND_DATA_NULL",
             "VEYRAVAULT_TARGET_APPLICATION_ONCREATE_FAILED",
+            "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED",
         )
         if any(token not in method for token in required):
             raise RuntimeError("Partially applied bind-application guard patch")
+        if "private static boolean hasNullPointerCause(Throwable failure)" not in source:
+            raise RuntimeError("Partially applied NullPointer-cause guard patch")
         return
 
     package_info_old = """        PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, PackageManager.GET_PROVIDERS, BActivityThread.getUserId());
@@ -192,6 +195,42 @@ def apply(workspace: str) -> None:
             }"""
     method = replace_once(method, on_create_old, on_create_new, "target Application onCreate")
 
+    make_application_catch_old = """            } catch (Exception makeAppException) {
+                Slog.e(TAG, "Failed to makeApplication, trying fallback approach", makeAppException);
+                application = null;
+            }"""
+    make_application_catch_new = """            } catch (Exception makeAppException) {
+                if (hasNullPointerCause(makeAppException)) {
+                    Slog.e(TAG, "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED package="
+                            + packageName + " userId=" + BActivityThread.getUserId(), makeAppException);
+                    throw new RuntimeException(
+                            "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED", makeAppException);
+                }
+                Slog.e(TAG, "Failed to makeApplication, trying fallback approach", makeAppException);
+                application = null;
+            }"""
+    method = replace_once(
+        method, make_application_catch_old, make_application_catch_new,
+        "initial LoadedApk.makeApplication NullPointer handling"
+    )
+
+    fallback_application_catch_old = """                } catch (Exception e) {
+                    Slog.e(TAG, "Fallback makeApplication also failed", e);
+                }"""
+    fallback_application_catch_new = """                } catch (Exception e) {
+                    if (hasNullPointerCause(e)) {
+                        Slog.e(TAG, "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED package="
+                                + packageName + " userId=" + BActivityThread.getUserId(), e);
+                        throw new RuntimeException(
+                                "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED", e);
+                    }
+                    Slog.e(TAG, "Fallback makeApplication also failed", e);
+                }"""
+    method = replace_once(
+        method, fallback_application_catch_old, fallback_application_catch_new,
+        "fallback LoadedApk.makeApplication NullPointer handling"
+    )
+
     method = replace_once(
         method,
         'Slog.e(TAG, "Critical error in handleBindApplication", e);',
@@ -201,6 +240,23 @@ def apply(workspace: str) -> None:
     )
 
     updated = source[:opening + 1] + method + source[closing:]
+    helper_anchor = "    private void onBeforeCreateApplication(String packageName, String processName, Context context) {"
+    helper = """    private static boolean hasNullPointerCause(Throwable failure) {
+        Throwable current = failure;
+        for (int depth = 0; current != null && depth < 8; depth++) {
+            if (current instanceof NullPointerException) return true;
+            Throwable next = current.getCause();
+            if (next == current) break;
+            current = next;
+        }
+        return false;
+    }
+
+"""
+    if "private static boolean hasNullPointerCause(" not in updated:
+        if updated.count(helper_anchor) != 1:
+            raise RuntimeError("Pinned Engine null-cause helper insertion anchor changed")
+        updated = updated.replace(helper_anchor, helper + helper_anchor, 1)
     if updated.count(MARKER) != 1:
         raise RuntimeError("Bind-application guard marker verification failed")
     required_order = (
