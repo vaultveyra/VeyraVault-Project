@@ -51,7 +51,7 @@ for forbidden in ("BAccountManager", "getAuthToken", "accounts.conf", "AccountMa
 # AccountManager inventory is a separate ID-only API. Its own method may resolve
 # BAccountManager, but must not expose or mutate credentials, account payloads or sessions.
 account_inventory_start = engine.index("public static List<Integer> getKnownAccountUserIds()")
-account_inventory_end = engine.index("\n    public static void doAttachBaseContext", account_inventory_start)
+account_inventory_end = engine.index("\n    public static boolean doAttachBaseContext", account_inventory_start)
 account_inventory_method = engine[account_inventory_start:account_inventory_end]
 assert 'Class.forName(\n                "top.niunaijun.blackbox.fake.frameworks.BAccountManager")' in account_inventory_method
 assert 'getMethod("getKnownAccountUserIds")' in account_inventory_method
