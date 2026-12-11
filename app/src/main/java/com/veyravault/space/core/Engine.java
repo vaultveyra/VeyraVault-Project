@@ -141,6 +141,33 @@ public class Engine {
         return Collections.unmodifiableList(new ArrayList<Integer>(ids));
     }
 
+    /**
+     * Bootstrap-only Engine resolver. Unlike getCore(), this preserves the final
+     * class-loading/reflection failure as a cause so attach/create diagnostics can
+     * report bounded exception metadata without exposing framework messages.
+     */
+    private static Object resolveCoreForBootstrap() throws Exception {
+        if (!HostCpuCompatibility.isEngineSupported()) {
+            throw new IllegalStateException("HOST_CPU_UNSUPPORTED");
+        }
+        Throwable lastFailure = null;
+        for (String className : CORE_CLASSES) {
+            try {
+                Class<?> coreClass = Class.forName(className);
+                Method get = coreClass.getDeclaredMethod("get");
+                Object core = get.invoke(null);
+                if (core != null) return core;
+                lastFailure = new IllegalStateException("ENGINE_CORE_GET_RETURNED_NULL");
+            } catch (Throwable failure) {
+                lastFailure = failure;
+            }
+        }
+        IllegalStateException unavailable =
+                new IllegalStateException("ENGINE_CORE_RESOLUTION_FAILED");
+        if (lastFailure != null) unavailable.initCause(lastFailure);
+        throw unavailable;
+    }
+
     private static volatile boolean attachInvocationCompleted;
     private static volatile String bootstrapDiagnostic = "NOT_ATTEMPTED";
 
@@ -160,7 +187,7 @@ public class Engine {
         }
         try {
             if (base == null) throw new IllegalArgumentException("base_context_required");
-            Object core = getCore();
+            Object core = resolveCoreForBootstrap();
             if (core == null) throw new IllegalStateException("engine_core_unavailable");
             boolean invoked = false;
             for (Method m : core.getClass().getMethods()) {
@@ -232,7 +259,7 @@ public class Engine {
             return false;
         }
         try {
-            Object core = getCore();
+            Object core = resolveCoreForBootstrap();
             if (core == null) throw new IllegalStateException("engine_core_unavailable");
             for (Method m : core.getClass().getMethods()) {
                 if ((m.getName().equals("doCreate") || m.getName().equals("onCreate"))
