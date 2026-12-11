@@ -981,12 +981,17 @@ def audit_process_manager_call_graph(workspace):
             )
 
     # Exact repository-wide method-token inventory includes each Process Manager declaration.
+    # The package-scan quarantine patch removes the former destructive Settings
+    # catch-path kill. Keep the upstream inventory exact when that patch is absent.
+    settings_kill_all_expected = (
+        1 if "VEYRAVAULT_PACKAGE_SCAN_QUARANTINE" in sources.get(settings_path, "") else 2
+    )
     expected_references = {
         "killPackageAsUser": {
             process_path: 1, package_path: 4,
         },
         "killAllByPackageName": {
-            process_path: 1, package_path: 1, settings_path: 2,
+            process_path: 1, package_path: 1, settings_path: settings_kill_all_expected,
         },
         "findProcessByPid": {
             process_path: 4, package_path: 1, activity_path: 4,
