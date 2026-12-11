@@ -181,3 +181,12 @@ Date: 2026-12-11
 - Corrective plan (spec-first): update only the Stage 8.33 contract assertions to validate the current fail-closed return values and bootstrap diagnostic behavior, without weakening the runtime guard. Add assertions for getCore() null, attach false and create false. Run the exact updated test locally where possible, then require a fresh exact-head CI.
 - This is a test-contract mismatch, not evidence that NEON detection is broken. NEON runtime behavior remains unverified until the dedicated CI stages and API 27 device/emulator tests run successfully.
 - Workstream status remains NOT COMPLETE: split-aware installation NOT_IMPLEMENTED; exact existing-Clone NPE root cause NOT_CONFIRMED; Chrome and other-browser physical behavior NOT_VERIFIED. No Clone data mutation, no main-branch change, no separate APK delivery build.
+
+
+16. CI FAILURE ANALYSIS — STAGE 8.97 ENGINE CALL-SITE INVENTORY
+Date: 2026-12-11
+- Run #2263 (48790921066) is completed FAILURE; no active job remains. Stage 8.33 now passes, proving the previous stale assertion was corrected.
+- The next failure is Stage 8.97 at scripts/test_stage_8_97_engine_callsite_inventory.py line 62. The whole-tree scan found a new direct Engine call in VaultApp.java: getBootstrapDiagnostic(). The expected allowlist had not been updated after Stage 8.33/Bootstrap diagnostics work. No unexpected file or unreviewed call site was found in the reported actual inventory; the only difference from expected was this one diagnostic accessor.
+- Corrective action: explicitly add getBootstrapDiagnostic to VaultApp's audited direct Engine method allowlist. Keep the exact file-count and whole-tree scan; do not weaken the inventory or omit the accessor from auditing. Re-run the exact contract and full CI on the new head.
+- Run #2263 passed Stages 8.20 through 8.96 including Stage 8.33. Stage 8.97 failed; all subsequent contract tests, Android instrumentation, API 21/API 27 compatibility, source audit and APK compilation/package stages were skipped. Do not claim those gates passed.
+- This is a stale inventory allowlist, not a runtime failure. Bootstrap runtime, split APK support and physical browser/Clone behavior remain subject to their own validations.
