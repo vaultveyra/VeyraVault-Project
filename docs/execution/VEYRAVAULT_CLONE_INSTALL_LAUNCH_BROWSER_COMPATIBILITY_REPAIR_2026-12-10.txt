@@ -157,3 +157,16 @@ Date: 2026-12-11
 - New-install track remains fail-closed. REJECT_SPLIT_APK remains in place until end-to-end split-set install/rollback is implemented and tested. No external pinned Engine source modification is authorized.
 - Browser track remains source-fixed launcher-first; add explicit regression coverage for bootstrap/launcher selection but physical Chrome/WebView component readback remains outstanding.
 - This section is the spec-first authorization boundary for the narrow bootstrap observability/gating patch. Full split support and exact on-device launch/browser validation remain separate required work.
+
+
+11. IMPLEMENTATION UPDATE — BOOTSTRAP OBSERVABILITY AND GATING
+Date: 2026-12-11
+- Engine.java: doAttachBaseContext now returns an explicit invocation result, records bounded local failure cause/stack metadata, exposes attach invocation status and a safe bootstrap diagnostic, and no longer silently swallows reflective attach failures.
+- Engine.java: doOnCreate now requires a completed attach invocation, returns an explicit result, records bounded local failure metadata, and reports whether the reflective create entry point returned.
+- CloneRuntimeTrace.java: added ENGINE_BOOTSTRAP_ATTACH_COMPLETED, ENGINE_BOOTSTRAP_CREATE_COMPLETED and ENGINE_BOOTSTRAP_FAILED events. Throwable messages remain excluded.
+- VaultApp.java: onCreate is gated on successful attach invocation; lifecycle callback registration is gated on successful create invocation. Host UI and non-Engine initialization continue, but Engine lifecycle setup is not falsely marked successful.
+- scripts/test_async_clone_launch_contract.py: added regression assertions for non-silent attach/create failures, bounded diagnostics, event presence and VaultApp gating. This script is already part of the CI contract sequence.
+- Implementation commits: 55d163ecc0ad5e289340198c6abe27b11513daf3 (Engine), 72decd421610c3d6f8de2c927cfef5b496f0a5f5 (trace events), c40abd58794eb1238e13ed229c39e90ceae593fd (VaultApp gate), 1e7ab8c23288db92d8205dab04a291275b37000f (regression test).
+- Validation boundary: CI run #2259 (48777973996) was observed pending on implementation-test head 1e7ab8c23288db92d8205dab04a291275b37000f. This section's documentation update will create a later head and must itself receive exact-head CI before it is called verified.
+- This patch verifies only that the reflective attach/create entry points returned and makes failures diagnosable; pinned BlackBoxCore catches some internal initialization exceptions, so this does not certify complete Engine readiness or prove the user's physical-device NPE root cause is fixed.
+- Split APK support remains NOT_IMPLEMENTED and REJECT_SPLIT_APK remains enabled. Chrome launcher-first patch remains CI/source-level only; physical Chrome and other-browser checks remain NOT_VERIFIED. No existing Clone data was touched. APK build/signing remains deferred by user request.
