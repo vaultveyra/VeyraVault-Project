@@ -190,3 +190,14 @@ Date: 2026-12-11
 - Corrective action: explicitly add getBootstrapDiagnostic to VaultApp's audited direct Engine method allowlist. Keep the exact file-count and whole-tree scan; do not weaken the inventory or omit the accessor from auditing. Re-run the exact contract and full CI on the new head.
 - Run #2263 passed Stages 8.20 through 8.96 including Stage 8.33. Stage 8.97 failed; all subsequent contract tests, Android instrumentation, API 21/API 27 compatibility, source audit and APK compilation/package stages were skipped. Do not claim those gates passed.
 - This is a stale inventory allowlist, not a runtime failure. Bootstrap runtime, split APK support and physical browser/Clone behavior remain subject to their own validations.
+
+
+17. CI FAILURE ANALYSIS — CLONE IDENTITY DIAGNOSTICS TEST USES OBSOLETE ENGINE SIGNATURE
+Date: 2026-12-11
+- Exact failed head: 7439a7e8ffee1cded161f080acb26dca01b1cf73; workflow run #2265 (48792431817), completed FAILURE.
+- Stages 8.20 through 9.04 and all contract tests preceding the Clone Identity diagnostics contract passed, including Stage 8.33, Stage 8.97 and the async Clone launch contract.
+- The first failing step was "Test read-only Clone identity diagnostics contract". scripts/test_clone_identity_diagnostics_contract.py line 54 searched for the old method boundary "public static void doAttachBaseContext". The current Engine API intentionally returns boolean: "public static boolean doAttachBaseContext" after the explicit bootstrap-result repair.
+- This is a stale source-contract delimiter, not a failure in Clone identity inventory or Engine bootstrap behavior. The failure stopped the job before Room instrumentation, API 21/API 27 tests, source audit and Release APK compile/package; those steps were skipped and remain unverified for this head.
+- Corrective action: update the contract's extraction boundary to the exact current boolean signature and assert that this method boundary remains present. Keep the ID-only/read-only assertions intact; do not remove or relax any privacy, inventory, fail-closed or mutation guards. Re-run the exact contract and full CI on the resulting head.
+- Workstream truth remains unchanged: Split APK support is NOT_IMPLEMENTED and the safe rejection remains; the exact existing-Clone NPE root cause is not confirmed on the physical device; Chrome launcher-first is source-level only and physical Chrome/other-browser behavior is not verified. Do not mark the three user requests complete based on this CI correction.
+- No existing Clone data, app data, account/session data or main branch was modified. PR #4 must remain open, Draft and unmerged. No separate APK delivery build is authorized.
