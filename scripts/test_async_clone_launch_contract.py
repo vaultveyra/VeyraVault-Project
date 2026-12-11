@@ -20,9 +20,12 @@ assert launcher_patch.index("intentToResolve.addCategory(Intent.CATEGORY_LAUNCHE
     "intentToResolve.addCategory(Intent.CATEGORY_INFO);"
 )
 assert "refusing patch" in launcher_patch
-assert "Refusing host PackageManager fallback for virtual launch" in launcher_patch
-assert "return createFallbackLaunchIntent(packageName);" not in launcher_patch
-assert "return null;" in launcher_patch
+replacement_start = launcher_patch.index('replacement = """')
+replacement_end = launcher_patch.index('"""', replacement_start + len('replacement = """'))
+launcher_replacement = launcher_patch[replacement_start:replacement_end]
+assert "Refusing host PackageManager fallback for virtual launch" in launcher_replacement
+assert "return createFallbackLaunchIntent(packageName);" not in launcher_replacement
+assert "return null;" in launcher_replacement
 assert "EngineOperationQueue.execute" in repository
 assert "mainHandler.post(() -> callback.onComplete(outcome))" in repository
 assert "CLONE_NOT_FOUND_IN_STRICT_REGISTRY" in repository
