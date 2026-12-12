@@ -5,6 +5,7 @@ plugins {
 android {
     namespace 'com.veyravault.splitfixture.feature'
     compileSdk 34
+    minSdk 21
 }
 
 dependencies {
