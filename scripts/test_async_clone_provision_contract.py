@@ -100,7 +100,7 @@ for call in ("Engine.stopClone(", "Engine.clearCloneData(",
 
 assert "mainHandler.post(() -> callback.onComplete(outcome))" in provision
 
-// Provisioning diagnostics must never forward Throwable messages or paths into Add App UI.
+# Provisioning diagnostics must never forward Throwable messages or paths into Add App UI.
 safe_error_start = provision.index("private static String safeError(Throwable error)")
 safe_error_end = provision.index("\n}", safe_error_start)
 safe_error = provision[safe_error_start:safe_error_end]
