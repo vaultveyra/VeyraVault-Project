@@ -83,7 +83,11 @@ jobs:
             "emulator" \
             "ndk;27.0.12077973" \
             "system-images;android-34;google_apis;arm64-v8a"
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses
+          LICENSE_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$LICENSE_STATUS" -eq 0
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
@@ -106,7 +110,12 @@ jobs:
 
       - name: Build the ARM64 VeyraVault Debug APK with the real Engine runtime
         working-directory: build_workspace
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PveyraSplitE2E --no-daemon --stacktrace
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PveyraSplitE2E --no-daemon --stacktrace
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q 'lib/arm64-v8a/libblackbox.so'
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
       - name: Create ARM64 API 34 emulator
         shell: bash
