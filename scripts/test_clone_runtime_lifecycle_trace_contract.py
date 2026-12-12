@@ -37,6 +37,9 @@ for event in (
     "ENGINE_LAUNCH_ACCEPTED",
     "ENGINE_LAUNCH_REJECTED",
     "ENGINE_LAUNCH_EXCEPTION",
+    "ENGINE_INSTALL_EXCEPTION",
+    "ENGINE_INSTALL_SOURCE_SNAPSHOT_FAILED",
+    "ACTIVE_LAUNCH_MARKER_WRITE_FAILED",
     "ENGINE_LIFECYCLE_CALLBACK_REGISTERED",
     "ENGINE_LIFECYCLE_CALLBACK_REGISTRATION_FAILED",
     "VIRTUAL_PROCESS_BEFORE_APP_CREATE",
@@ -46,6 +49,7 @@ for event in (
     "PROFILE_READBACK_VERIFIED",
     "PROFILE_READBACK_FAILED",
     "PROFILE_PROCESS_BOUNDARY_REJECTED",
+    "PROFILE_DEFAULTS_APPLY_FAILED",
 ):
     assert event in trace, event
 
@@ -102,6 +106,12 @@ assert "TARGET_APPLICATION_ONCREATE_COMPLETE" in after_on_create
 assert "CloneRuntimeTrace.Event.PROFILE_APPLY_RETURNED" in before_create
 assert "CloneRuntimeTrace.Event.PROFILE_READBACK_VERIFIED" in before_create
 assert "CloneRuntimeTrace.Event.PROFILE_READBACK_FAILED" in before_create
+assert "applySafeDefaultsOrFail(packageContext, packageName, userId, \"before_profile_resolution\")" in before_create
+assert "applySafeDefaultsOrFail(packageContext, packageName, userId, \"profile_fallback\")" in before_create
+safe_defaults = method_body(callback, "private void applySafeDefaultsOrFail(")
+assert "CloneRuntimeTrace.Event.PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults
+assert "CloneRuntimeTrace.recordFailure" in safe_defaults
+assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults
 assert "PROFILE_PROCESS_BOUNDARY_REJECTED" in trace
 assert "currentHostProcessName()" in before_create
 host_process_name = method_body(callback, "private String currentHostProcessName(")

@@ -34,13 +34,21 @@ public final class NativeAbiPreflight {
         private final String packageFingerprint;
         private final NativeAbiPolicy.Result policyResult;
         private final int splitCount;
+        private final String diagnosticOverride;
 
         private Result(String packageName, String packageFingerprint,
                        NativeAbiPolicy.Result policyResult, int splitCount) {
+            this(packageName, packageFingerprint, policyResult, splitCount, null);
+        }
+
+        private Result(String packageName, String packageFingerprint,
+                       NativeAbiPolicy.Result policyResult, int splitCount,
+                       String diagnosticOverride) {
             this.packageName = packageName;
             this.packageFingerprint = packageFingerprint;
             this.policyResult = policyResult;
             this.splitCount = splitCount;
+            this.diagnosticOverride = diagnosticOverride;
         }
 
         public boolean hasSplits() {
@@ -62,6 +70,7 @@ public final class NativeAbiPreflight {
         }
 
         public String getDiagnosticCode() {
+            if (diagnosticOverride != null) return diagnosticOverride;
             return policyResult == null
                     ? "NATIVE_ABI_PREFLIGHT_UNKNOWN_APK_METADATA"
                     : policyResult.getDiagnosticCode();
@@ -91,6 +100,24 @@ public final class NativeAbiPreflight {
         }
     }
 
+    private static volatile String lastSnapshotDiagnostic = "NOT_STARTED";
+
+    public static String getLastSnapshotDiagnostic() {
+        return lastSnapshotDiagnostic;
+    }
+
+    private static File snapshotFailure(String code, Throwable failure) {
+        lastSnapshotDiagnostic = code;
+        if (failure == null) {
+            CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_INSTALL_SOURCE_SNAPSHOT_FAILED,
+                    null, null, -1, code);
+        } else {
+            CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_INSTALL_SOURCE_SNAPSHOT_FAILED,
+                    null, -1, failure);
+        }
+        return null;
+    }
+
     private static final class UnsupportedSplitTopologyException extends Exception {
         private static final long serialVersionUID = 1L;
     }
@@ -101,42 +128,62 @@ public final class NativeAbiPreflight {
         Context app = context == null ? null : context.getApplicationContext();
         if (app == null) app = context;
         if (app == null || packageName == null || packageName.trim().isEmpty()) {
-            return unknown(packageName, null);
+            return unknown(packageName, null, "PREFLIGHT_INVALID_INPUT");
         }
 
-        // Host Engine compatibility applies even when the target APK is pure Java.
         NativeAbiPolicy.Result hostCompatibility = HostCpuCompatibility.initialize();
         if (!hostCompatibility.isAllowed()) {
             return new Result(packageName, null, hostCompatibility, -1);
         }
 
+        final ApplicationInfo info;
         try {
-            ApplicationInfo info = getApplicationInfo(app.getPackageManager(), packageName);
-            if (info == null || info.sourceDir == null || info.sourceDir.trim().isEmpty()) {
-                return unknown(packageName, null);
-            }
-
-            String[] splitPaths = info.splitSourceDirs;
-            int splitCount = splitPaths == null ? 0 : splitPaths.length;
-            validateSplitMetadata(info, splitCount);
-            String packageFingerprint = fingerprint(info);
-            String primaryAbi = Build.CPU_ABI;
-            NativeAbiPolicy.HostBitness bitness = resolveHostBitness(primaryAbi);
-            Set<String> nativeAbis = scanInstalledApkSet(info);
-            NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluate(
-                    nativeAbis, splitCount, bitness, primaryAbi, true);
-            return new Result(packageName, packageFingerprint, decision, splitCount);
-        } catch (UnsupportedSplitTopologyException unsupported) {
-            return new Result(packageName, null, NativeAbiPolicy.unsupportedSplitDependencies(), -1);
-        } catch (Exception failure) {
-            return unknown(packageName, null);
+            info = getApplicationInfo(app.getPackageManager(), packageName);
+        } catch (PackageManager.NameNotFoundException missing) {
+            return unknown(packageName, null, "PREFLIGHT_PACKAGE_NOT_FOUND");
+        } catch (Exception packageManagerFailure) {
+            return unknown(packageName, null, "PREFLIGHT_PACKAGE_MANAGER_READ_FAILED");
         }
+        if (info == null) return unknown(packageName, null, "PREFLIGHT_PACKAGE_INFO_NULL");
+        if (info.sourceDir == null || info.sourceDir.trim().isEmpty()) {
+            return unknown(packageName, null, "PREFLIGHT_BASE_APK_MISSING");
+        }
+
+        String[] splitPaths = info.splitSourceDirs;
+        int splitCount = splitPaths == null ? 0 : splitPaths.length;
+        try {
+            validateSplitMetadata(info, splitCount);
+        } catch (UnsupportedSplitTopologyException unsupported) {
+            return new Result(packageName, null,
+                    NativeAbiPolicy.unsupportedSplitDependencies(), -1);
+        } catch (Exception malformed) {
+            return unknown(packageName, null, "PREFLIGHT_SPLIT_METADATA_INVALID");
+        }
+
+        String packageFingerprint = fingerprint(info);
+        String primaryAbi = Build.CPU_ABI;
+        NativeAbiPolicy.HostBitness bitness = resolveHostBitness(primaryAbi);
+        final Set<String> nativeAbis;
+        try {
+            nativeAbis = scanInstalledApkSet(info);
+        } catch (IOException archiveFailure) {
+            return unknown(packageName, null, "PREFLIGHT_APK_ARCHIVE_SCAN_FAILED");
+        } catch (Exception scanFailure) {
+            return unknown(packageName, null, "PREFLIGHT_APK_SCAN_FAILED");
+        }
+        NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluate(
+                nativeAbis, splitCount, bitness, primaryAbi, true);
+        return new Result(packageName, packageFingerprint, decision, splitCount);
     }
 
     private static Result unknown(String packageName, String fingerprint) {
+        return unknown(packageName, fingerprint, null);
+    }
+
+    private static Result unknown(String packageName, String fingerprint, String diagnosticCode) {
         NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluate(
                 null, -1, NativeAbiPolicy.HostBitness.UNKNOWN, null, false);
-        return new Result(packageName, fingerprint, decision, -1);
+        return new Result(packageName, fingerprint, decision, -1, diagnosticCode);
     }
 
     private static Set<String> scanInstalledApkSet(ApplicationInfo info) throws IOException {
@@ -225,22 +272,35 @@ public final class NativeAbiPreflight {
      * PackageParser cluster; source files are never moved or modified.
      */
     public static File prepareInstallSource(Context context, String packageName, Result preflight) {
+        lastSnapshotDiagnostic = "SNAPSHOT_STARTED";
         Context app = context == null ? null : context.getApplicationContext();
         if (app == null) app = context;
-        if (app == null || packageName == null || preflight == null || !preflight.hasSplits()
-                || !preflight.matchesInstalledPackage(app, packageName)) return null;
+        if (app == null || packageName == null || preflight == null || !preflight.hasSplits()) {
+            return snapshotFailure("SNAPSHOT_INPUT_INVALID", null);
+        }
+        if (!preflight.matchesInstalledPackage(app, packageName)) {
+            return snapshotFailure("SNAPSHOT_PACKAGE_CHANGED_BEFORE_COPY", null);
+        }
         File cluster = null;
         try {
             ApplicationInfo info = getApplicationInfo(app.getPackageManager(), packageName);
             validateSplitMetadata(info, info.splitSourceDirs == null ? 0 : info.splitSourceDirs.length);
             File cache = app.getCacheDir().getCanonicalFile();
-            if (!app.getCacheDir().getAbsoluteFile().equals(cache)) return null;
+            if (!app.getCacheDir().getAbsoluteFile().equals(cache)) {
+                return snapshotFailure("SNAPSHOT_CACHE_PATH_UNSAFE", null);
+            }
             File root = new File(cache, "veyravault-engine-install-input");
-            if (!root.isDirectory() && !root.mkdirs() && !root.isDirectory()) return null;
+            if (!root.isDirectory() && !root.mkdirs() && !root.isDirectory()) {
+                return snapshotFailure("SNAPSHOT_ROOT_CREATE_FAILED", null);
+            }
             if (!root.getCanonicalFile().getParentFile().equals(cache)
-                    || !root.getAbsoluteFile().equals(root.getCanonicalFile())) return null;
+                    || !root.getAbsoluteFile().equals(root.getCanonicalFile())) {
+                return snapshotFailure("SNAPSHOT_ROOT_PATH_UNSAFE", null);
+            }
             cluster = new File(root, "set-" + UUID.randomUUID().toString());
-            if (!cluster.mkdir()) return null;
+            if (!cluster.mkdir()) {
+                return snapshotFailure("SNAPSHOT_CLUSTER_CREATE_FAILED", null);
+            }
             copyVerified(info.sourceDir, new File(cluster, "base.apk"));
             String[] splitPaths = info.splitSourceDirs;
             for (int i = 0; i < splitPaths.length; i++) {
@@ -248,8 +308,9 @@ public final class NativeAbiPreflight {
             }
             if (!preflight.matchesInstalledPackage(app, packageName)) {
                 deleteInstallInput(cluster, root);
-                return null;
+                return snapshotFailure("SNAPSHOT_PACKAGE_CHANGED_DURING_COPY", null);
             }
+            lastSnapshotDiagnostic = "SNAPSHOT_READY";
             return cluster;
         } catch (Exception failure) {
             if (cluster != null) {
@@ -259,9 +320,11 @@ public final class NativeAbiPreflight {
                     deleteInstallInput(cluster, root);
                 } catch (Exception ignored) { }
             }
-            return null;
+            return snapshotFailure("SNAPSHOT_COPY_OR_VALIDATION_FAILED", failure);
         }
     }
+
+
 
     private static void copyVerified(String sourcePath, File destination) throws IOException {
         if (sourcePath == null) throw new IOException("APK source path missing");

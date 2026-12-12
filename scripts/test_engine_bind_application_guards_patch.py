@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generated pinned-Engine guard tests for virtual Application binding."""
 from pathlib import Path
+import re
 import importlib.util
 
 engine_path = Path(
@@ -67,6 +68,16 @@ assert "if (hasNullPointerCause(e))" in method
 assert "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED" in method
 assert "private static boolean hasNullPointerCause(Throwable failure)" in source
 assert "current instanceof NullPointerException" in source
+assert "private static void logVeyraFailure(String event, String packageName, Throwable failure)" in source
+assert "VEYRAVAULT_SAFE_EXCEPTION_LOGGING" in source
+assert "current.getStackTrace()" in source
+assert "current.getMessage()" not in source
+assert ".getMessage()" not in method
+assert not re.search(
+    r"Slog\.e\([^;]*,\s*(?:targetApplicationFailure|makeAppException|e)\s*\);",
+    method, re.S
+), "generated bind method must never pass raw Throwable to Slog"
+assert 'logVeyraFailure("VEYRAVAULT_BIND_APPLICATION_FAILED", packageName, e);' in method
 assert "current.getCause()" in source
 assert "splitPublicPaths.length != splitPaths.length" in method
 assert "baseDirectory.equals(splitFile.getAbsoluteFile().getParentFile())" in method

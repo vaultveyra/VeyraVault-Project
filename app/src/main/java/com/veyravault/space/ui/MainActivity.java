@@ -157,12 +157,27 @@ public class MainActivity extends BaseActivity {
 
     private void showCloneLaunchFeedback(AsyncCloneLaunchRepository.Outcome outcome, String displayName) {
         VirtualHookManager.LocationApplyResult hook = outcome.launchResult.locationResult;
-        if (hook != null && (hook.status == VirtualHookManager.LocationStatus.FAILED
-                || hook.status == VirtualHookManager.LocationStatus.UNSUPPORTED)) {
-            Toast.makeText(this,
-                    (fa ? "کلون اجرا شد؛ اما اعمال موقعیت تأیید نشد: " : "Clone launched; location hook was not verified: ")
-                            + hook.status + " (" + hook.detail + ")",
-                    Toast.LENGTH_LONG).show();
+        boolean locationWarning = hook != null
+                && (hook.status == VirtualHookManager.LocationStatus.FAILED
+                || hook.status == VirtualHookManager.LocationStatus.UNSUPPORTED);
+        String markerFailure = outcome.launchResult.failure;
+        boolean markerWarning = markerFailure != null
+                && markerFailure.startsWith("ACTIVE_LAUNCH_MARKER_WRITE_FAILED:");
+        if (locationWarning || markerWarning) {
+            StringBuilder message = new StringBuilder(fa
+                    ? "درخواست اجرای کلون پذیرفته شد؛ "
+                    : "Clone launch request was accepted; ");
+            if (locationWarning) {
+                message.append(fa
+                        ? "اعمال موقعیت تأیید نشد: " + hook.status + " (" + hook.detail + "). "
+                        : "location was not verified: " + hook.status + " (" + hook.detail + "). ");
+            }
+            if (markerWarning) {
+                message.append(fa
+                        ? "ذخیرهٔ نشانگر آخرین کلون فعال ناموفق بود."
+                        : "the active-Clone marker could not be saved.");
+            }
+            Toast.makeText(this, message.toString(), Toast.LENGTH_LONG).show();
             return;
         }
         Toast.makeText(this, (fa ? "در حال اجرای " : "Launching ") + displayName + "...",

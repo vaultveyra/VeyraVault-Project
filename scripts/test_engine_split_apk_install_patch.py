@@ -42,6 +42,12 @@ assert "if (splitCount > 0) return new Result(Decision.REJECT_SPLIT_APK);" not i
 assert "NativeAbiPreflight.prepareInstallSource(context, pkg, preflight)" in engine
 assert 'getMethod("installPackageAsUser", File.class, int.class)' in engine
 assert "NativeAbiPreflight.discardInstallSource(context, splitInput)" in engine
+assert "PREFLIGHT_SPLIT_METADATA_INVALID" in preflight
+assert "PREFLIGHT_APK_ARCHIVE_SCAN_FAILED" in preflight
+assert "SNAPSHOT_PACKAGE_CHANGED_DURING_COPY" in preflight
+assert "SNAPSHOT_COPY_OR_VALIDATION_FAILED" in preflight
+assert "getLastSnapshotDiagnostic()" in engine
+assert "NATIVE_ABI_PREFLIGHT_SPLIT_SNAPSHOT_FAILED:" in engine
 
 # Applying the patch twice must not mutate the already-generated workspace.
 patch_path = Path("scripts/patch_engine_split_apk_install.py")

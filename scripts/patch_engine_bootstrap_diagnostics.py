@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Add bounded, local-only diagnostics for swallowed pinned BlackBox bootstrap failures."""
 from pathlib import Path
+import re
 
 RELATIVE = "Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java"
 MARKER = "VEYRAVAULT_BOOTSTRAP_DIAGNOSTICS"
@@ -70,6 +71,51 @@ def _wrap_unchecked_failures(method: str, status_field: str, stage_field: str, p
     )
     return method[:opening + 1] + "\n        try {" + body + wrapper + "\n    }"
 
+def _sanitize_bootstrap_exception_logs(source: str) -> str:
+    replacements = (
+        ('Slog.w(TAG, "Failed to set essential properties: " + e.getMessage());',
+         'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_ESSENTIAL_PROPERTIES_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.w(TAG, "Failed to initialize ServiceManager, continuing with fallback: " + e.getMessage());',
+         'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_SERVICE_MANAGER_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.w(TAG, "NativeCore initialization failed: " + e.getMessage());',
+         'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_NATIVE_CORE_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.w(TAG, "ServiceManager initialization failed: " + e.getMessage());',
+         'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_SERVICE_MANAGER_INIT_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.w(TAG, "BActivityThread hooks initialization failed: " + e.getMessage());',
+         'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_ACTIVITY_THREAD_HOOK_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.w(TAG, "Reflection.unseal failed: " + t.getMessage());',
+         'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_REFLECTION_UNSEAL_FAILURE type=" + veyraFailureType(t));'),
+        ('Slog.w(TAG, "Failed to call native resource disabling: " + e.getMessage());',
+         'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_NATIVE_RESOURCE_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.w(TAG, "Could not access ResourcesManager overlay field: " + e.getMessage());',
+         'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_RESOURCE_MANAGER_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.e(TAG, "BlackBox initialization failed after " + totalTime + "ms", e);',
+         'Slog.e(TAG, "VEYRAVAULT_BOOTSTRAP_CREATE_FAILURE elapsedMs=" + totalTime + " type=" + veyraFailureType(e));'),
+        ('Slog.e(TAG, "Fallback initialization also failed", fallbackEx);',
+         'Slog.e(TAG, "VEYRAVAULT_BOOTSTRAP_FALLBACK_FAILURE type=" + veyraFailureType(fallbackEx));'),
+        ('Slog.e(TAG, "Failed to ensure proper initialization order", e);',
+         'Slog.e(TAG, "VEYRAVAULT_BOOTSTRAP_ORDER_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.e(TAG, "Failed to install system hooks", e);',
+         'Slog.e(TAG, "VEYRAVAULT_BOOTSTRAP_SYSTEM_HOOK_FAILURE type=" + veyraFailureType(e));'),
+    )
+    for old, new in replacements:
+        source = source.replace(old, new)
+
+    for signature, label in (
+        ("public void doAttachBaseContext(Context context,", "doAttachBaseContext"),
+        ("public void doCreate()", "doCreate"),
+        ("private static void ensureProperInitialization()", "ensureProperInitialization"),
+        ("public static void installSystemHooks()", "installSystemHooks"),
+        ("private void setEssentialProperties(Context context, ClientConfiguration clientConfiguration)", "setEssentialProperties"),
+    ):
+        _, _, method = _extract_method(source, signature, label)
+        if "getMessage()" in method:
+            raise RuntimeError("Unsafe Throwable message logging remains in " + label)
+        if re.search(r"Slog\.(?:e|w)\([^;]*,\s*(?:e|t|fallbackEx)\s*\);", method, re.S):
+            raise RuntimeError("Raw Throwable logging remains in " + label)
+    return source
+
+
 def apply(workspace: str) -> None:
     path = Path(workspace) / RELATIVE
     if not path.is_file():
@@ -81,6 +127,7 @@ def apply(workspace: str) -> None:
             "getVeyraBootstrapDiagnostics()",
             "recordVeyraBootstrapFailure",
             "VEYRAVAULT_BOOTSTRAP_DIAGNOSTIC",
+            "VEYRAVAULT_SAFE_EXCEPTION_LOGGING",
             "ATTACH_ESSENTIAL_PROPERTIES",
             "DO_CREATE",
             "NATIVE_CORE_INIT",
@@ -95,6 +142,7 @@ def apply(workspace: str) -> None:
         raise RuntimeError("Pinned Engine bootstrap fields anchor changed")
     fields = r'''
     // VEYRAVAULT_BOOTSTRAP_DIAGNOSTICS: local, bounded and message-free.
+    // VEYRAVAULT_SAFE_EXCEPTION_LOGGING: exception class/stage only.
     private volatile String mVeyraAttachStatus = "NOT_ATTEMPTED";
     private volatile String mVeyraAttachStage = "NOT_ATTEMPTED";
     private volatile String mVeyraAttachFailure = "NONE";
@@ -303,6 +351,8 @@ def apply(workspace: str) -> None:
         ),
         "setEssentialProperties",
     )
+
+    source = _sanitize_bootstrap_exception_logs(source)
 
     if MARKER not in source or any(token not in source for token in (
         "getVeyraBootstrapDiagnostics()",

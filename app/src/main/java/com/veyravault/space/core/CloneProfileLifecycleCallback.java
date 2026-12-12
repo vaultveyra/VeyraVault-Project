@@ -39,6 +39,19 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
                 + "_not_tested_" + notTested + "_failed_" + failed + "_not_applicable_" + notApplicable;
     }
 
+    private void applySafeDefaultsOrFail(Context packageContext, String packageName,
+                                          int userId, String stage) {
+        try {
+            ProfileRuntimeApplier.applySafeDefaults(packageContext);
+        } catch (RuntimeException failure) {
+            CloneRuntimeTrace.recordFailure(
+                    CloneRuntimeTrace.Event.PROFILE_DEFAULTS_APPLY_FAILED,
+                    packageName, userId, failure);
+            throw new IllegalStateException(
+                    "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED:" + stage, failure);
+        }
+    }
+
     private boolean isTargetProcess(String packageName, int userId) {
         return appContext != null && packageName != null && !packageName.trim().isEmpty()
                 && !packageName.equals(appContext.getPackageName()) && userId >= 0;
@@ -87,7 +100,7 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
         try {
             // Never expose a previously bound Clone while this target process is being prepared.
             // The host main process has already been excluded by the worker-process gate above.
-            ProfileRuntimeApplier.applySafeDefaults(packageContext);
+            applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution");
             // A fresh token is minted for every target Application binding, including Worker reuse.
             String processBindingToken = UUID.randomUUID().toString();
             if (!ProfileRuntimeClient.beginRuntimeBinding(
@@ -130,7 +143,7 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
             // values. Keep the deterministic isolated defaults already applied above.
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.PROFILE_FALLBACK,
                     packageName, processName, userId, hostProcessName, error.getClass().getSimpleName());
-            ProfileRuntimeApplier.applySafeDefaults(packageContext);
+            applySafeDefaultsOrFail(packageContext, packageName, userId, "profile_fallback");
             Log.w(TAG, "Clone profile could not be resolved; deterministic isolated defaults applied for "
                     + packageName + "#" + userId + " (" + error.getClass().getSimpleName() + ")");
         }

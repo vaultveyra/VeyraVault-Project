@@ -61,6 +61,14 @@ assert "public static void recordFailure(" in trace
 assert "current.getStackTrace()" in trace
 assert "current.getMessage()" not in trace
 assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION" in engine
+assert "CloneRuntimeTrace.Event.ACTIVE_LAUNCH_MARKER_WRITE_FAILED" in engine
+assert "CloneStore.recordActiveLaunch(ctx, entry)" in launch
+assert "return new CloneLaunchResult(true," in launch
+assert launch.index("ENGINE_LAUNCH_ACCEPTED") < launch.index("CloneStore.recordActiveLaunch(ctx, entry)")
+assert "ENGINE_INSTALL_FAILED:" in launch and "getLastInstallDiagnostic()" in launch
+marker_failure = launch[launch.index("CloneStore.recordActiveLaunch(ctx, entry)"):]
+assert "ACTIVE_LAUNCH_MARKER_WRITE_FAILED:" in marker_failure
+assert "CloneRuntimeTrace.recordFailure" in marker_failure
 
 # Preparation failures also emit bounded stack metadata and never expose Throwable messages.
 assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION" in repository

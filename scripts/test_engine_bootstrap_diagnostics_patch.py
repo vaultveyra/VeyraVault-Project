@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the generated pinned BlackBox Core exposes internal bootstrap failure stages."""
 import argparse
+import re
 from pathlib import Path
 
 parser = argparse.ArgumentParser()
@@ -63,6 +64,23 @@ assert "currentTimeMillis" not in record_method
 getter = extract_java_method(source, "public String getVeyraBootstrapDiagnostics()")
 assert "getMessage()" not in getter
 assert "mVeyraAttachStage" in getter and "mVeyraCreateStage" in getter
+
+for signature, label in (
+    ("public void doAttachBaseContext(Context context,", "doAttachBaseContext"),
+    ("public void doCreate()", "doCreate"),
+    ("private static void ensureProperInitialization()", "ensureProperInitialization"),
+    ("public static void installSystemHooks()", "installSystemHooks"),
+    ("private void setEssentialProperties(Context context, ClientConfiguration clientConfiguration)", "setEssentialProperties"),
+):
+    method = extract_java_method(source, signature)
+    assert "getMessage()" not in method, label + ": Throwable message logging is forbidden"
+    assert not re.search(
+        r"Slog\.(?:e|w)\([^;]*,\s*(?:e|t|fallbackEx)\s*\);",
+        method, re.S
+    ), label + ": raw Throwable logging is forbidden"
+
+assert "VEYRAVAULT_SAFE_EXCEPTION_LOGGING" in source
+assert "veyraFailureType(e)" in source and "veyraFailureType(t)" in source
 
 prepare = Path("scripts/prepare_workspace.py").read_text(encoding="utf-8")
 assert "from patch_engine_bootstrap_diagnostics import apply as apply_bootstrap_diagnostics" in prepare

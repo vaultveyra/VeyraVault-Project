@@ -89,6 +89,8 @@ def apply(workspace: str) -> None:
             raise RuntimeError("Partially applied bind-application guard patch")
         if "private static boolean hasNullPointerCause(Throwable failure)" not in source:
             raise RuntimeError("Partially applied NullPointer-cause guard patch")
+        if "private static void logVeyraFailure(" not in source:
+            raise RuntimeError("Partially applied safe bind-failure logging patch")
         return
 
     package_info_old = """        PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, PackageManager.GET_PROVIDERS, BActivityThread.getUserId());
@@ -185,8 +187,8 @@ def apply(workspace: str) -> None:
     on_create_new = """            try {
                 AppInstrumentation.get().callApplicationOnCreate(application);
             } catch (Throwable targetApplicationFailure) {
-                Slog.e(TAG, "VEYRAVAULT_TARGET_APPLICATION_ONCREATE_FAILED package="
-                        + packageName + " userId=" + BActivityThread.getUserId(), targetApplicationFailure);
+                logVeyraFailure("VEYRAVAULT_TARGET_APPLICATION_ONCREATE_FAILED",
+                        packageName, targetApplicationFailure);
                 if (targetApplicationFailure instanceof Exception) {
                     throw (Exception) targetApplicationFailure;
                 }
@@ -201,12 +203,13 @@ def apply(workspace: str) -> None:
             }"""
     make_application_catch_new = """            } catch (Exception makeAppException) {
                 if (hasNullPointerCause(makeAppException)) {
-                    Slog.e(TAG, "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED package="
-                            + packageName + " userId=" + BActivityThread.getUserId(), makeAppException);
+                    logVeyraFailure("VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED",
+                            packageName, makeAppException);
                     throw new RuntimeException(
                             "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED", makeAppException);
                 }
-                Slog.e(TAG, "Failed to makeApplication, trying fallback approach", makeAppException);
+                logVeyraFailure("VEYRAVAULT_MAKE_APPLICATION_FALLBACK",
+                        packageName, makeAppException);
                 application = null;
             }"""
     method = replace_once(
@@ -219,12 +222,13 @@ def apply(workspace: str) -> None:
                 }"""
     fallback_application_catch_new = """                } catch (Exception e) {
                     if (hasNullPointerCause(e)) {
-                        Slog.e(TAG, "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED package="
-                                + packageName + " userId=" + BActivityThread.getUserId(), e);
+                        logVeyraFailure("VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED",
+                                packageName, e);
                         throw new RuntimeException(
                                 "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED", e);
                     }
-                    Slog.e(TAG, "Fallback makeApplication also failed", e);
+                    logVeyraFailure("VEYRAVAULT_FALLBACK_MAKE_APPLICATION_FAILED",
+                            packageName, e);
                 }"""
     method = replace_once(
         method, fallback_application_catch_old, fallback_application_catch_new,
@@ -234,8 +238,7 @@ def apply(workspace: str) -> None:
     method = replace_once(
         method,
         'Slog.e(TAG, "Critical error in handleBindApplication", e);',
-        'Slog.e(TAG, "VEYRAVAULT_BIND_APPLICATION_FAILED package=" + packageName\n'
-        '                    + " userId=" + BActivityThread.getUserId(), e);',
+        'logVeyraFailure("VEYRAVAULT_BIND_APPLICATION_FAILED", packageName, e);',
         "bind failure diagnostic",
     )
 
@@ -250,6 +253,63 @@ def apply(workspace: str) -> None:
             current = next;
         }
         return false;
+    }
+
+    // VEYRAVAULT_SAFE_EXCEPTION_LOGGING: never emit Throwable messages.
+    private static String safeVeyraLogToken(String value) {
+        if (value == null) return "unknown";
+        StringBuilder safe = new StringBuilder();
+        for (int i = 0; i < value.length() && safe.length() < 96; i++) {
+            char c = value.charAt(i);
+            boolean allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '
+    if "private static boolean hasNullPointerCause(" not in updated:
+        if updated.count(helper_anchor) != 1:
+            raise RuntimeError("Pinned Engine null-cause helper insertion anchor changed")
+        updated = updated.replace(helper_anchor, helper + helper_anchor, 1)
+    if updated.count(MARKER) != 1:
+        raise RuntimeError("Bind-application guard marker verification failed")
+    required_order = (
+        "VEYRAVAULT_BIND_PACKAGE_INFO_NULL",
+        "ApplicationInfo applicationInfo = packageInfo.applicationInfo;",
+        "VEYRAVAULT_BIND_BASE_APK_MISSING",
+        "VEYRAVAULT_BIND_ACTIVITY_THREAD_UNAVAILABLE",
+        "VEYRAVAULT_BIND_PACKAGE_CONTEXT_NULL",
+        "VEYRAVAULT_BIND_LOADED_APK_NULL",
+        "VEYRAVAULT_BIND_APP_BIND_DATA_NULL",
+        "VEYRAVAULT_TARGET_APPLICATION_ONCREATE_FAILED",
+    )
+    positions = [method.index(token) for token in required_order]
+    if positions != sorted(positions):
+        raise RuntimeError("Bind-application guards are not ordered before their corresponding dereferences")
+    path.write_text(updated, encoding="utf-8", newline="")
+    print("[+] Added fail-fast PackageInfo, split-path, Context, LoadedApk and target onCreate guards.")
+;
+            safe.append(allowed ? c : '_');
+        }
+        return safe.length() == 0 ? "unknown" : safe.toString();
+    }
+
+    private static void logVeyraFailure(String event, String packageName, Throwable failure) {
+        Slog.e(TAG, "VEYRAVAULT_RUNTIME_FAILURE event=" + safeVeyraLogToken(event)
+                + " package=" + safeVeyraLogToken(packageName));
+        Throwable current = failure;
+        for (int depth = 0; current != null && depth < 4; depth++) {
+            Slog.e(TAG, "VEYRAVAULT_RUNTIME_EXCEPTION depth=" + depth
+                    + " type=" + safeVeyraLogToken(current.getClass().getName()));
+            StackTraceElement[] frames = current.getStackTrace();
+            int limit = Math.min(frames == null ? 0 : frames.length, 8);
+            for (int index = 0; index < limit; index++) {
+                StackTraceElement frame = frames[index];
+                if (frame == null) continue;
+                Slog.e(TAG, "VEYRAVAULT_RUNTIME_FRAME depth=" + depth + " index=" + index
+                        + " at=" + safeVeyraLogToken(frame.getClassName()) + "."
+                        + safeVeyraLogToken(frame.getMethodName()) + ":" + frame.getLineNumber());
+            }
+            Throwable next = current.getCause();
+            if (next == current) break;
+            current = next;
+        }
     }
 
 """

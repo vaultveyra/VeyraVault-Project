@@ -479,7 +479,10 @@ public class Engine {
                 if (preflight.hasSplits()) {
                     splitInput = NativeAbiPreflight.prepareInstallSource(context, pkg, preflight);
                     if (splitInput == null) {
-                        lastInstallDiagnostic = "NATIVE_ABI_PREFLIGHT_SPLIT_SNAPSHOT_FAILED";
+                        lastInstallDiagnostic = "NATIVE_ABI_PREFLIGHT_SPLIT_SNAPSHOT_FAILED:"
+                                + NativeAbiPreflight.getLastSnapshotDiagnostic();
+                        CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_INSTALL_SOURCE_SNAPSHOT_FAILED,
+                                pkg, null, userId, lastInstallDiagnostic);
                         return false;
                     }
                     Method m = core.getClass().getMethod("installPackageAsUser", File.class, int.class);
@@ -527,8 +530,10 @@ public class Engine {
         } catch (Throwable error) {
             Throwable cause = error.getCause();
             String type = error.getClass().getSimpleName();
-            if (cause != null) type += " (cause: " + cause.getClass().getSimpleName() + ")";
-            lastInstallDiagnostic = "ENGINE_INSTALL_EXCEPTION: " + type;
+            if (cause != null) type += "_CAUSE_" + cause.getClass().getSimpleName();
+            lastInstallDiagnostic = "ENGINE_INSTALL_EXCEPTION:" + type;
+            CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_INSTALL_EXCEPTION,
+                    pkg, userId, error);
             return false;
         }
     }
@@ -690,9 +695,11 @@ public class Engine {
                         "NATIVE_ABI_PREFLIGHT_BLOCKED:" + preflight.getDiagnosticCode(), null);
             }
             if (!installPackageAsUser(ctx, entry.packageName, entry.userId, preflight)) {
+                String installDiagnostic = getLastInstallDiagnostic();
                 CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_INSTALL_FAILED,
-                        entry.packageName, null, entry.userId, "install_returned_false");
-                return new CloneLaunchResult(false, "ENGINE_INSTALL_FAILED", null);
+                        entry.packageName, null, entry.userId, installDiagnostic);
+                return new CloneLaunchResult(false,
+                        "ENGINE_INSTALL_FAILED:" + installDiagnostic, null);
             }
         }
 
@@ -711,6 +718,7 @@ public class Engine {
             return new CloneLaunchResult(false, "ENGINE_HOOK_SYNC_EXCEPTION:" + type, null);
         }
 
+        final Object launchValue;
         try {
             Object core = getCore();
             if (core == null) {
@@ -720,21 +728,8 @@ public class Engine {
             }
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_CALL,
                     entry.packageName, null, entry.userId, "calling_engine");
-            Method m = core.getClass().getMethod("launchApk", String.class, int.class);
-            Object value = m.invoke(core, entry.packageName, entry.userId);
-            if (!Boolean.TRUE.equals(value)) {
-                CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_REJECTED,
-                        entry.packageName, null, entry.userId, "engine_returned_false");
-                return new CloneLaunchResult(false, "ENGINE_REJECTED_LAUNCH", hookResult);
-            }
-
-            // Engine acceptance confirms only the launch request, not Application startup.
-            CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_ACCEPTED,
-                    entry.packageName, null, entry.userId, "engine_returned_true");
-            // Persist only a confirmed successful launch; failed attempts must not replace
-            // the last-known successful clone in the host-side active-launch marker.
-            CloneStore.recordActiveLaunch(ctx, entry);
-            return new CloneLaunchResult(true, null, hookResult);
+            Method method = core.getClass().getMethod("launchApk", String.class, int.class);
+            launchValue = method.invoke(core, entry.packageName, entry.userId);
         } catch (Throwable failure) {
             String type = failure.getClass().getSimpleName();
             CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION,
@@ -742,6 +737,27 @@ public class Engine {
             String detail = type;
             if (failure.getCause() != null) detail += ":" + failure.getCause().getClass().getSimpleName();
             return new CloneLaunchResult(false, "ENGINE_LAUNCH_EXCEPTION:" + detail, hookResult);
+        }
+
+        if (!Boolean.TRUE.equals(launchValue)) {
+            CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_REJECTED,
+                    entry.packageName, null, entry.userId, "engine_returned_false");
+            return new CloneLaunchResult(false, "ENGINE_REJECTED_LAUNCH", hookResult);
+        }
+
+        // Engine acceptance confirms only the launch request, not Application startup.
+        CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_ACCEPTED,
+                entry.packageName, null, entry.userId, "engine_returned_true");
+        try {
+            CloneStore.recordActiveLaunch(ctx, entry);
+            return new CloneLaunchResult(true, null, hookResult);
+        } catch (RuntimeException markerFailure) {
+            String type = markerFailure.getClass().getSimpleName();
+            CloneRuntimeTrace.recordFailure(
+                    CloneRuntimeTrace.Event.ACTIVE_LAUNCH_MARKER_WRITE_FAILED,
+                    entry.packageName, entry.userId, markerFailure);
+            return new CloneLaunchResult(true,
+                    "ACTIVE_LAUNCH_MARKER_WRITE_FAILED:" + type, hookResult);
         }
     }
 
