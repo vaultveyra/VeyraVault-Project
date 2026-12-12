@@ -140,20 +140,22 @@ for token in (
 ):
     assert token in client_resolve, token
 
-# Worker lifecycle applies isolated defaults before reading and restores defaults on any error.
+# Worker lifecycle applies isolated defaults through the fail-closed wrapper before Provider resolution.
 lifecycle = body_after(LIFECYCLE, "public void beforeCreateApplication(")
-assert lifecycle.index("ProcessUtils.isBlackBoxWorkerProcess(") < lifecycle.index(
-    "ProfileRuntimeApplier.applySafeDefaults(packageContext)"
-)
-assert lifecycle.index("packageName.equals(packageContext.getPackageName())") < lifecycle.index(
-    "ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)"
-)
-assert lifecycle.index("ProfileRuntimeApplier.applySafeDefaults(packageContext)") < lifecycle.index(
-    "ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)"
-)
-catch_block = lifecycle[lifecycle.index("catch (Exception error)"): ]
-assert "ProfileRuntimeApplier.applySafeDefaults(packageContext);" in catch_block
-assert "ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)" in lifecycle
+worker_gate = "if (!ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName()))"
+safe_defaults_call = 'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")'
+provider_resolution = "ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)"
+assert worker_gate in lifecycle
+assert lifecycle.index(worker_gate) < lifecycle.index(safe_defaults_call)
+assert lifecycle.index("packageName.equals(packageContext.getPackageName())") < lifecycle.index(provider_resolution)
+assert lifecycle.index(safe_defaults_call) < lifecycle.index(provider_resolution)
+catch_block = lifecycle[lifecycle.index("catch (Exception error)"):]
+assert 'applySafeDefaultsOrFail(packageContext, packageName, userId, "profile_fallback")' in catch_block
+assert provider_resolution in lifecycle
+safe_defaults_helper = body_after(LIFECYCLE, "private void applySafeDefaultsOrFail(")
+assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in safe_defaults_helper
+assert "CloneRuntimeTrace.Event.PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults_helper
+assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults_helper
 
 # Only exact host :p<digits> worker names pass; main/remote/vpn and malformed names reject.
 worker_gate = body_after(PROCESS, "public static boolean isBlackBoxWorkerProcess(")

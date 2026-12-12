@@ -164,17 +164,13 @@ status_block = next(
 assert "CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId)" in status_block
 assert "isAuthorizedCaller(context, packageName, userId, expectedProcessName)" in call
 
-# Worker lifecycle establishes safe defaults through the fail-closed wrapper before Provider resolution.
+# Worker lifecycle establishes safe defaults before Provider resolution and restores them on error.
 lifecycle = body_after(LIFECYCLE, "public void beforeCreateApplication(")
-assert lifecycle.index(
-    'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")'
-) < lifecycle.index("ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)")
-safe_defaults = body_after(LIFECYCLE, "private void applySafeDefaultsOrFail(")
-assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in safe_defaults
-assert "CloneRuntimeTrace.recordFailure" in safe_defaults
-assert "CloneRuntimeTrace.Event.PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults
-assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults
-assert 'applySafeDefaultsOrFail(packageContext, packageName, userId, "profile_fallback")' in lifecycle
+assert lifecycle.index("ProfileRuntimeApplier.applySafeDefaults(packageContext)") < lifecycle.index(
+    "ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)"
+)
+assert "ProfileRuntimeApplier.applySafeDefaults(packageContext);" in lifecycle[
+    lifecycle.index("catch (Exception error)"):]
 assert "ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)" in lifecycle
 
 # Provider is internal/non-exported; no separate process may host the authoritative writer.

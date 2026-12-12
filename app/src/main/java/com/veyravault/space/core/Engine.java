@@ -718,7 +718,7 @@ public class Engine {
             return new CloneLaunchResult(false, "ENGINE_HOOK_SYNC_EXCEPTION:" + type, null);
         }
 
-        final Object value;
+        final Object launchValue;
         try {
             Object core = getCore();
             if (core == null) {
@@ -729,7 +729,7 @@ public class Engine {
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_CALL,
                     entry.packageName, null, entry.userId, "calling_engine");
             Method method = core.getClass().getMethod("launchApk", String.class, int.class);
-            value = method.invoke(core, entry.packageName, entry.userId);
+            launchValue = method.invoke(core, entry.packageName, entry.userId);
         } catch (Throwable failure) {
             String type = failure.getClass().getSimpleName();
             CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EXCEPTION,
@@ -739,7 +739,7 @@ public class Engine {
             return new CloneLaunchResult(false, "ENGINE_LAUNCH_EXCEPTION:" + detail, hookResult);
         }
 
-        if (!Boolean.TRUE.equals(value)) {
+        if (!Boolean.TRUE.equals(launchValue)) {
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_REJECTED,
                     entry.packageName, null, entry.userId, "engine_returned_false");
             return new CloneLaunchResult(false, "ENGINE_REJECTED_LAUNCH", hookResult);
