@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.After;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -57,8 +58,8 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
     @Test
     public void realInstallTimeFeatureSplitInstallsLaunchesAndRejectsIncompleteCluster()
             throws Exception {
-        assertTrue("The E2E runner must be an ARM64 Android process",
-                Build.VERSION.SDK_INT >= 21
+        Assume.assumeTrue("Real BlackBox Split E2E runs only on a 64-bit ARM Android emulator",
+                Build.VERSION.SDK_INT >= 23
                         && Arrays.asList(Build.SUPPORTED_64_BIT_ABIS).contains("arm64-v8a")
                         && android.os.Process.is64Bit());
 
