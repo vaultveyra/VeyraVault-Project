@@ -181,7 +181,7 @@ for token in (
 # Worker lifecycle: safe defaults -> fresh binding UUID -> Provider registration -> resolve -> apply -> record.
 lifecycle = body_after(LIFECYCLE, "public void beforeCreateApplication(")
 order = (
-    "ProfileRuntimeApplier.applySafeDefaults(packageContext)",
+    'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")',
     "UUID.randomUUID().toString()",
     "ProfileRuntimeClient.beginRuntimeBinding(",
     "ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)",
@@ -191,9 +191,13 @@ order = (
 positions = [lifecycle.index(token) for token in order]
 assert positions == sorted(positions)
 assert "PROFILE_PROCESS_BINDING_REJECTED" in lifecycle
-assert "ProfileRuntimeApplier.applySafeDefaults(packageContext);" in lifecycle[
-    lifecycle.index("catch (Exception error)") :
-]
+safe_defaults_helper = body_after(LIFECYCLE, "private void applySafeDefaultsOrFail(")
+assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in safe_defaults_helper
+assert "CloneRuntimeTrace.recordFailure" in safe_defaults_helper
+assert "CloneRuntimeTrace.Event.PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults_helper
+assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults_helper
+catch_block = lifecycle[lifecycle.index("catch (Exception error)"):]
+assert 'applySafeDefaultsOrFail(packageContext, packageName, userId, "profile_fallback")' in catch_block
 
 # Persisted status is attributed to the actual Provider-supplied PID and binding token.
 record_signature = "public static boolean record("
