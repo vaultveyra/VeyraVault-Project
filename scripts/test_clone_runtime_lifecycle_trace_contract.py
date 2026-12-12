@@ -118,7 +118,10 @@ host_process_name = method_body(callback, "private String currentHostProcessName
 assert "ProcessUtils.currentProcessName(appContext)" in host_process_name
 assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())" in before_create
 assert "public static boolean isBlackBoxWorkerProcess(String currentProcessName, String hostPackageName)" in process_utils
-assert before_create.index("isBlackBoxWorkerProcess") < before_create.index("applySafeDefaults(packageContext)")
+worker_gate = "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())"
+safe_defaults_call = 'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")'
+assert before_create.index(worker_gate) < before_create.index(safe_defaults_call)
+assert safe_defaults.index("ProfileRuntimeApplier.applySafeDefaults(packageContext)") >= 0
 assert "target_context_mismatch" in before_create
 assert '"readback_verified"' in before_create
 assert '"readback_incomplete"' in before_create
