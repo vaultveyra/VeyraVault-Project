@@ -73,10 +73,24 @@ def _wrap_unchecked_failures(method: str, status_field: str, stage_field: str, p
 
 def _sanitize_bootstrap_exception_logs(source: str) -> str:
     replacements = (
+        ('Slog.w(TAG, "Could not access WindowManager leak field: " + e.getMessage());',
+         'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_WINDOW_MANAGER_FAILURE type=" + veyraFailureType(e));'),
         ('Slog.w(TAG, "Failed to set essential properties: " + e.getMessage());',
          'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_ESSENTIAL_PROPERTIES_FAILURE type=" + veyraFailureType(e));'),
         ('Slog.w(TAG, "Failed to initialize ServiceManager, continuing with fallback: " + e.getMessage());',
          'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_SERVICE_MANAGER_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.e(TAG, "Failed to start DaemonService in server process even as regular service: " + fallbackEx.getMessage(), fallbackEx);',
+         'recordVeyraBootstrapFailure("SERVER_DAEMON_SERVICE_FALLBACK", fallbackEx);\n'
+         '                                    Slog.e(TAG, "VEYRAVAULT_BOOTSTRAP_SERVER_DAEMON_FALLBACK type=" + veyraFailureType(fallbackEx));'),
+        ('Slog.e(TAG, "Security exception starting DaemonService in server process: " + e.getMessage(), e);',
+         'recordVeyraBootstrapFailure("SERVER_DAEMON_SECURITY_FAILURE", e);\n'
+         '                                Slog.e(TAG, "VEYRAVAULT_BOOTSTRAP_SERVER_DAEMON_SECURITY_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.e(TAG, "Failed to start DaemonService in server process: " + e.getMessage(), e);',
+         'recordVeyraBootstrapFailure("SERVER_DAEMON_START_FAILURE", e);\n'
+         '                            Slog.e(TAG, "VEYRAVAULT_BOOTSTRAP_SERVER_DAEMON_START_FAILURE type=" + veyraFailureType(e));'),
+        ('Slog.e(TAG, "Unexpected error starting DaemonService in server process: " + e.getMessage(), e);',
+         'recordVeyraBootstrapFailure("SERVER_DAEMON_UNEXPECTED_FAILURE", e);\n'
+         '                    Slog.e(TAG, "VEYRAVAULT_BOOTSTRAP_SERVER_DAEMON_UNEXPECTED_FAILURE type=" + veyraFailureType(e));'),
         ('Slog.w(TAG, "NativeCore initialization failed: " + e.getMessage());',
          'Slog.w(TAG, "VEYRAVAULT_BOOTSTRAP_NATIVE_CORE_FAILURE type=" + veyraFailureType(e));'),
         ('Slog.w(TAG, "ServiceManager initialization failed: " + e.getMessage());',
@@ -101,6 +115,8 @@ def _sanitize_bootstrap_exception_logs(source: str) -> str:
     for old, new in replacements:
         source = source.replace(old, new)
 
+    # Legacy exception messages remain usable for control-flow classification,
+    # but must never become log payloads or be passed to Slog as Throwable objects.
     for signature, label in (
         ("public void doAttachBaseContext(Context context,", "doAttachBaseContext"),
         ("public void doCreate()", "doCreate"),
@@ -109,12 +125,11 @@ def _sanitize_bootstrap_exception_logs(source: str) -> str:
         ("private void setEssentialProperties(Context context, ClientConfiguration clientConfiguration)", "setEssentialProperties"),
     ):
         _, _, method = _extract_method(source, signature, label)
-        if "getMessage()" in method:
-            raise RuntimeError("Unsafe Throwable message logging remains in " + label)
+        if re.search(r"Slog\.(?:e|w)\([^;]*getMessage\s*\(", method, re.S):
+            raise RuntimeError("Throwable message is still used in a log payload in " + label)
         if re.search(r"Slog\.(?:e|w)\([^;]*,\s*(?:e|t|fallbackEx)\s*\);", method, re.S):
             raise RuntimeError("Raw Throwable logging remains in " + label)
     return source
-
 
 def apply(workspace: str) -> None:
     path = Path(workspace) / RELATIVE

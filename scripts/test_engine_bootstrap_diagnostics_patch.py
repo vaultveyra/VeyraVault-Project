@@ -73,7 +73,10 @@ for signature, label in (
     ("private void setEssentialProperties(Context context, ClientConfiguration clientConfiguration)", "setEssentialProperties"),
 ):
     method = extract_java_method(source, signature)
-    assert "getMessage()" not in method, label + ": Throwable message logging is forbidden"
+    assert not re.search(
+        r"Slog\.(?:e|w)\([^;]*getMessage\s*\(",
+        method, re.S
+    ), label + ": Throwable message must not enter log payloads"
     assert not re.search(
         r"Slog\.(?:e|w)\([^;]*,\s*(?:e|t|fallbackEx)\s*\);",
         method, re.S
@@ -81,6 +84,11 @@ for signature, label in (
 
 assert "VEYRAVAULT_SAFE_EXCEPTION_LOGGING" in source
 assert "veyraFailureType(e)" in source and "veyraFailureType(t)" in source
+
+# Legacy daemon recovery classifications remain intact; their messages are not logged.
+attach = extract_java_method(source, "public void doAttachBaseContext(Context context,")
+assert 'e.getMessage().contains("MissingForegroundServiceTypeException")' in attach
+assert 'e.getMessage().contains("process is bad")' in attach
 
 prepare = Path("scripts/prepare_workspace.py").read_text(encoding="utf-8")
 assert "from patch_engine_bootstrap_diagnostics import apply as apply_bootstrap_diagnostics" in prepare
