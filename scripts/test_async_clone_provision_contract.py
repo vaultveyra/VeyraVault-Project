@@ -98,6 +98,23 @@ for call in ("Engine.stopClone(", "Engine.clearCloneData(",
         close = main.find("});", start)
         assert start >= 0 and close > pos, f"Engine call is not queued: {call}"
 
+assert "mainHandler.post(() -> callback.onComplete(outcome))" in provision
+
+// Provisioning diagnostics must never forward Throwable messages or paths into Add App UI.
+safe_error_start = provision.index("private static String safeError(Throwable error)")
+safe_error_end = provision.index("\n}", safe_error_start)
+safe_error = provision[safe_error_start:safe_error_end]
+assert ".getMessage()" not in safe_error
+assert "error.getClass().getSimpleName()" in safe_error
+assert "cause.getClass().getSimpleName()" not in safe_error
+assert "safeErrorType(error)" in safe_error
+assert "safeErrorType(cause)" in safe_error
+assert "safeErrorType(Throwable error)" in provision
+assert "safe.length() < 64" in provision
+assert "error.getMessage()" not in provision[safe_error_start:safe_error_end]
+
+print("PASS: provisioning engine diagnostics expose bounded exception class tokens only, never raw exception messages or paths.")
+
 assert "private static volatile AsyncCloneProvisionRepository instance" in provision
 assert "context.getApplicationContext()" in provision
 assert "private final Context appContext" in provision

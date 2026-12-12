@@ -223,8 +223,25 @@ public final class AsyncCloneProvisionRepository {
 
     private static String safeError(Throwable error) {
         if (error == null) return "UNKNOWN";
-        String message = error.getMessage();
-        return error.getClass().getSimpleName()
-                + (message == null || message.trim().isEmpty() ? "" : ": " + message);
+        StringBuilder safe = new StringBuilder(safeErrorType(error));
+        Throwable cause = error.getCause();
+        if (cause != null && cause != error) {
+            safe.append("_CAUSE_").append(safeErrorType(cause));
+        }
+        return safe.toString();
+    }
+
+    private static String safeErrorType(Throwable error) {
+        if (error == null) return "UNKNOWN";
+        String value = error.getClass().getSimpleName();
+        if (value == null || value.length() == 0) return "UNKNOWN";
+        StringBuilder safe = new StringBuilder();
+        for (int i = 0; i < value.length() && safe.length() < 64; i++) {
+            char c = value.charAt(i);
+            boolean allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '_';
+            safe.append(allowed ? c : '_');
+        }
+        return safe.length() == 0 ? "UNKNOWN" : safe.toString();
     }
 }
