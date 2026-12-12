@@ -47,7 +47,15 @@ assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPack
 assert "isBlackBoxWorkerProcess" in process_utils
 assert 'String slotPrefix = hostPackageName + ":p"' in process_utils
 assert "value < '0' || value > '9'" in process_utils
-assert lifecycle.index("isBlackBoxWorkerProcess") < lifecycle.index("ProfileRuntimeApplier.applySafeDefaults(packageContext)")
+worker_gate = "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())"
+safe_defaults_call = 'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")'
+assert lifecycle.index(worker_gate) < lifecycle.index(safe_defaults_call)
+safe_defaults_helper = lifecycle.split("private void applySafeDefaultsOrFail(", 1)[1].split(
+    "private boolean isTargetProcess(", 1
+)[0]
+assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in safe_defaults_helper
+assert "PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults_helper
+assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults_helper
 assert "PROFILE_PROCESS_BOUNDARY_REJECTED" in lifecycle
 
 # Startup synchronization must not attempt to apply unsupported device-profile APIs.
