@@ -73,7 +73,15 @@ assert "PROFILE_PROCESS_BOUNDARY_REJECTED" in runtime_trace
 assert "ProcessUtils.currentProcessName(appContext)" in lifecycle
 assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())" in lifecycle
 assert "public static boolean isBlackBoxWorkerProcess(String currentProcessName, String hostPackageName)" in process_utils
-assert lifecycle.index("isBlackBoxWorkerProcess") < lifecycle.index("applySafeDefaults(packageContext)")
+worker_gate = "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())"
+safe_defaults_call = 'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")'
+assert lifecycle.index(worker_gate) < lifecycle.index(safe_defaults_call)
+safe_defaults_helper = lifecycle.split("private void applySafeDefaultsOrFail(", 1)[1].split(
+    "private boolean isTargetProcess(", 1
+)[0]
+assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in safe_defaults_helper
+assert "PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults_helper
+assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults_helper
 assert "blackBoxWorkerGateRejectsMainHostAndForeignProcesses" in runtime_tests
 
 for marker in (
