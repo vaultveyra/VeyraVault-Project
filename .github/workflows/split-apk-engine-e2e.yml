@@ -1,0 +1,219 @@
+name: VeyraVault Split APK Engine End-to-End
+
+on:
+  push:
+    branches:
+      - feat/veyra-vault-product-foundation
+    paths:
+      - 'scripts/prepare_workspace.py'
+      - 'scripts/patch_engine_split_apk_install.py'
+      - 'scripts/test_engine_split_apk_install_patch.py'
+      - 'app/src/main/java/com/veyravault/space/core/NativeAbiPreflight.java'
+      - 'app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java'
+      - 'app/src/main/java/com/veyravault/space/core/Engine.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java'
+      - 'tests/split-apk-fixture/**'
+      - '.github/workflows/split-apk-engine-e2e.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'scripts/prepare_workspace.py'
+      - 'scripts/patch_engine_split_apk_install.py'
+      - 'scripts/test_engine_split_apk_install_patch.py'
+      - 'app/src/main/java/com/veyravault/space/core/NativeAbiPreflight.java'
+      - 'app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java'
+      - 'app/src/main/java/com/veyravault/space/core/Engine.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java'
+      - 'tests/split-apk-fixture/**'
+      - '.github/workflows/split-apk-engine-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: split-apk-engine-e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  split-engine-e2e:
+    name: Build AAB and exercise real ARM64 BlackBox Engine
+    # macos-15 is Apple Silicon; the Android ARM64 guest is deliberately run in
+    # QEMU TCG because this hosted VM does not expose a usable nested HVF device.
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ''
+
+      - name: Verify native ARM64 host and install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "arm64"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "emulator" \
+            "ndk;27.0.12077973" \
+            "system-images;android-34;google_apis;arm64-v8a"
+          yes | "$SDKMANAGER" --licenses
+
+      - name: Prepare the exact pinned BlackBox Engine workspace
+        run: python3 scripts/prepare_workspace.py
+
+      - name: Verify generated split-aware Engine patch
+        run: python3 scripts/test_engine_split_apk_install_patch.py
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+
+      - name: Build the real dynamic-feature Android App Bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./build_workspace/gradlew -p tests/split-apk-fixture :app:bundleRelease --no-daemon --stacktrace
+          test -s tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab
+          mkdir -p output_artifacts/split-apk-e2e
+          cp tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
+            output_artifacts/split-apk-e2e/split-fixture.aab
+
+      - name: Build the ARM64 VeyraVault Debug APK with the real Engine runtime
+        working-directory: build_workspace
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PveyraSplitE2E --no-daemon --stacktrace
+
+      - name: Create ARM64 API 34 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
+          "$AVDMANAGER" create avd --force --name split-apk-arm64-e2e \
+            --device pixel_2 \
+            --package "system-images;android-34;google_apis;arm64-v8a"
+          "$SDK_ROOT/emulator/emulator" -list-avds | grep -qx split-apk-arm64-e2e
+
+      - name: Boot ARM64 Android emulator in explicit TCG mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          "$SDK_ROOT/emulator/emulator" -avd split-apk-arm64-e2e \
+            -accel off -gpu swiftshader_indirect -no-window -no-snapshot \
+            -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
+            > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
+          adb wait-for-device
+          DEADLINE=$((SECONDS + 2700))
+          BOOTED=""
+          while (( SECONDS < DEADLINE )); do
+            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$BOOTED" == "1" ]]; then break; fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              cat "$RUNNER_TEMP/split-apk-emulator.log"
+              exit 1
+            fi
+            sleep 5
+          done
+          if [[ "$BOOTED" != "1" ]]; then
+            echo "ARM64 TCG emulator did not reach sys.boot_completed=1" >&2
+            cat "$RUNNER_TEMP/split-apk-emulator.log"
+            exit 1
+          fi
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = "arm64-v8a"
+          adb shell getprop ro.build.version.sdk
+
+      - name: Build and install signed APKs from the real AAB
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUNDLETOOL="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl -fsSL \
+            "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" \
+            -o "$BUNDLETOOL"
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/split-fixture.jks" \
+            -storepass splitfixture -keypass splitfixture -alias splitfixture \
+            -dname "CN=VeyraVault Split E2E" -keyalg RSA -keysize 2048 -validity 10000
+          java -jar "$BUNDLETOOL" validate \
+            --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab
+          java -jar "$BUNDLETOOL" build-apks \
+            --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
+            --output="$RUNNER_TEMP/split-fixture.apks" \
+            --connected-device --overwrite \
+            --ks="$RUNNER_TEMP/split-fixture.jks" \
+            --ks-key-alias=splitfixture \
+            --ks-pass=pass:splitfixture \
+            --key-pass=pass:splitfixture
+          java -jar "$BUNDLETOOL" install-apks --apks="$RUNNER_TEMP/split-fixture.apks"
+          adb shell pm path com.veyravault.splitfixture | tee output_artifacts/split-apk-e2e/host-package-paths.txt
+          PATH_COUNT="$(adb shell pm path com.veyravault.splitfixture | grep -c '^package:' || true)"
+          test "$PATH_COUNT" -ge 2
+          grep -qi feature output_artifacts/split-apk-e2e/host-package-paths.txt
+          cp "$RUNNER_TEMP/split-fixture.apks" output_artifacts/split-apk-e2e/split-fixture.apks
+          cp "$BUNDLETOOL" output_artifacts/split-apk-e2e/bundletool-all-1.18.3.jar
+
+      - name: Install and run the real Engine Split end-to-end instrumentation test
+        working-directory: build_workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:connectedDebugAndroidTest -PveyraSplitE2E --no-daemon --stacktrace \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.veyravault.space.core.SplitApkEngineEndToEndInstrumentationTest
+          mkdir -p ../output_artifacts/split-apk-e2e
+          cp -R app/build/reports/androidTests/connected/debug \
+            ../output_artifacts/split-apk-e2e/android-instrumentation-reports
+          cp -R app/build/outputs/androidTest-results/connected \
+            ../output_artifacts/split-apk-e2e/android-test-results
+
+      - name: Capture logcat and emulator diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p output_artifacts/split-apk-e2e
+          adb logcat -d -v threadtime > output_artifacts/split-apk-e2e/logcat.txt || true
+          if [[ -f "$RUNNER_TEMP/split-apk-emulator.log" ]]; then
+            cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log
+          fi
+          adb shell pm path com.veyravault.splitfixture \
+            > output_artifacts/split-apk-e2e/final-host-split-paths.txt 2>&1 || true
+          adb uninstall com.veyravault.splitfixture || true
+
+      - name: Upload full Split E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veyravault-split-apk-engine-e2e
+          path: |
+            output_artifacts/split-apk-e2e/
+            build_workspace/app/build/reports/androidTests/
+            build_workspace/app/build/outputs/androidTest-results/
+            build_workspace/app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
