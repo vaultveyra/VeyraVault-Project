@@ -8,6 +8,7 @@ FILES = {
     "copy": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/CopyExecutor.java",
     "compat": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/PackageManagerCompat.java",
     "thread": "Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java",
+    "core": "Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java",
 }
 
 
@@ -89,8 +90,9 @@ def apply(workspace: str) -> None:
         loaded[key] = path
         source[key] = path.read_text(encoding="utf-8")
 
-    marked = [MARKER in value for value in source.values()]
-    if all(marked):
+    marked = [MARKER in source[key] for key in ("manager", "copy", "compat", "thread")]
+    process_bitness_marked = "VEYRAVAULT_PROCESS_BITNESS" in source["core"]
+    if all(marked) and process_bitness_marked:
         required = (
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
@@ -99,13 +101,15 @@ def apply(workspace: str) -> None:
             "splitPublicSourceDirs",
             "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();",
             "splitDependencies",
-            "((SparseArray<?>) graph).size() > 0",
+            "isPackageAbiSupported",
+            "getEnginePrimaryAbi",
+            "VEYRAVAULT_PROCESS_BITNESS",
             "VEYRAVAULT_SPLIT_APK_INSTALL",
         )
         if any(token not in "\n".join(source.values()) for token in required):
             raise RuntimeError("Partially applied split APK workspace patch")
         return
-    if any(marked):
+    if any(marked) or process_bitness_marked:
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
 
     # The host-side snapshot supplies a flat directory containing base.apk and
@@ -115,6 +119,7 @@ def apply(workspace: str) -> None:
     manager = add_import(manager, "import android.os.Build;")
     manager = add_import(manager, "import android.util.SparseArray;")
     manager = add_import(manager, "import java.io.IOException;")
+    manager = add_import(manager, "import java.util.Collections;")
     manager = add_import(manager, "import java.lang.reflect.Field;")
     manager = add_import(manager, "import java.util.Enumeration;")
     manager = add_import(manager, "import java.util.HashSet;")
@@ -151,7 +156,7 @@ def apply(workspace: str) -> None:
                 if (packageArchiveInfo == null || !packageName.equals(packageArchiveInfo.packageName)) {
                     return result.installError("getPackageArchiveInfo error.Please check whether APK is normal.");
                 }
-                boolean support = AbiUtils.isSupport(apkFile);
+                boolean support = isPackageAbiSupported(Collections.singletonList(apkFile));
                 if (!support) {
                     String label = packageName;
                     try {
@@ -220,10 +225,11 @@ def apply(workspace: str) -> None:
             }
 
             if (Build.VERSION.SDK_INT >= 26) {
+                // PackageParser's cluster parser has already validated the complete
+                // isolated-split dependency graph. A non-empty graph is valid data.
                 Field dependencyField = ApplicationInfo.class.getField("splitDependencies");
                 Object dependencyGraph = dependencyField.get(parsed.applicationInfo);
-                if (dependencyGraph != null && (!(dependencyGraph instanceof SparseArray)
-                        || ((SparseArray<?>) dependencyGraph).size() > 0)) return false;
+                if (dependencyGraph != null && !(dependencyGraph instanceof SparseArray)) return false;
                 Field namesField = ApplicationInfo.class.getField("splitNames");
                 Object value = namesField.get(parsed.applicationInfo);
                 if (!(value instanceof String[]) || ((String[]) value).length != splitPaths.length) {
@@ -242,25 +248,33 @@ def apply(workspace: str) -> None:
         }
     }
 
-    private boolean isSplitPackageAbiSupported(File directory, PackageParser.Package parsed) {
-        try {
-            String primaryAbi = Build.CPU_ABI;
-            boolean process64 = BlackBoxCore.is64Bit();
-            if (process64 && !"arm64-v8a".equals(primaryAbi)) return false;
-            if (!process64 && !"armeabi-v7a".equals(primaryAbi)
-                    && !"armeabi".equals(primaryAbi)) return false;
+        private String getEnginePrimaryAbi() {
+        // BlackBoxCore.is64Bit reflects the actual Engine process bitness.
+        return BlackBoxCore.is64Bit() ? "arm64-v8a" : "armeabi-v7a";
+    }
 
-            Set<String> nativeAbis = new HashSet<String>();
-            File base = new File(parsed.baseCodePath);
-            scanSplitApkAbis(base, nativeAbis);
+    private boolean isPackageAbiSupported(List<File> packageParts) throws IOException {
+        if (packageParts == null || packageParts.isEmpty()) return false;
+        Set<String> nativeAbis = new HashSet<String>();
+        for (File part : packageParts) scanSplitApkAbis(part, nativeAbis);
+        if (nativeAbis.isEmpty()) return true; // Pure-Java package set.
+        String engineAbi = getEnginePrimaryAbi();
+        if ("arm64-v8a".equals(engineAbi)) return nativeAbis.contains(engineAbi);
+        if ("armeabi-v7a".equals(engineAbi)) {
+            return nativeAbis.contains("armeabi-v7a") || nativeAbis.contains("armeabi");
+        }
+        return false;
+    }
+
+private boolean isSplitPackageAbiSupported(File directory, PackageParser.Package parsed) {
+try {
+            List<File> packageParts = new ArrayList<File>();
+            packageParts.add(new File(parsed.baseCodePath));
             String[] splitPaths = parsed.applicationInfo.splitSourceDirs;
-            for (String path : splitPaths) scanSplitApkAbis(new File(path), nativeAbis);
-            if (nativeAbis.isEmpty()) return true;
-            if (process64) return nativeAbis.contains("arm64-v8a");
-            if ("armeabi-v7a".equals(primaryAbi)) {
-                return nativeAbis.contains("armeabi-v7a") || nativeAbis.contains("armeabi");
+            if (splitPaths != null) {
+                for (String path : splitPaths) packageParts.add(new File(path));
             }
-            return nativeAbis.contains("armeabi");
+            return isPackageAbiSupported(packageParts);
         } catch (Throwable failure) {
             return false;
         }
@@ -296,10 +310,11 @@ def apply(workspace: str) -> None:
     parser_sig = "private PackageParser.Package parserApk(String file)"
     parser_body = r'''
         try {
+try {
             PackageParser parser = PackageParserCompat.createParser(new File(file));
             PackageParser.Package aPackage =
                     PackageParserCompat.parsePackage(parser, new File(file), 0);
-            if (aPackage == null) return null;
+            if (aPackage == null || aPackage.applicationInfo == null) return null;
             if (new File(file).isDirectory()) {
                 Field splitPathsField = aPackage.getClass().getField("splitCodePaths");
                 Field splitNamesField = aPackage.getClass().getField("splitNames");
@@ -316,17 +331,17 @@ def apply(workspace: str) -> None:
                     appSplitNames.set(aPackage.applicationInfo, splitNames.clone());
                     Field dependencies = ApplicationInfo.class.getField("splitDependencies");
                     Object graph = dependencies.get(aPackage.applicationInfo);
-                    if (graph != null && (!(graph instanceof SparseArray)
-                            || ((SparseArray<?>) graph).size() > 0)) {
-                        return null;
-                    }
+                    if (graph != null && !(graph instanceof SparseArray)) return null;
                 }
             }
-            // PackageParser's cluster certificate collector visits base + all split APKs
-            // and rejects inconsistent signer material before this package can be installed.
+            // PackageParser cluster parsing checks package/version/split metadata;
+            // certificate collection checks signer consistency across the full set.
             PackageParserCompat.collectCertificates(parser, aPackage, 0);
             return aPackage;
         } catch (Throwable failure) {
+            return null;
+        }
+    } catch (Throwable failure) {
             return null;
         }
     '''
@@ -336,6 +351,7 @@ def apply(workspace: str) -> None:
     # Stage base + every split beside the selected immutable package generation.
     copy = source["copy"]
     copy = add_import(copy, "import android.os.Build;")
+    copy = add_import(copy, "import top.niunaijun.blackbox.BlackBoxCore;")
     copy = add_import(copy, "import java.io.FileInputStream;")
     copy = add_import(copy, "import java.io.FileOutputStream;")
     copy = add_import(copy, "import java.security.MessageDigest;")
@@ -501,16 +517,14 @@ def apply(workspace: str) -> None:
     }
 
     private void copyPackageNativeLibraries(List<File> parts, File destination) throws Exception {
-        String primaryAbi = Build.CPU_ABI;
-        if (primaryAbi == null || primaryAbi.trim().isEmpty()) {
-            throw new IOException("Primary ABI is unavailable");
-        }
+        // Use the ABI of the actual Engine process, not device-preferred Build.CPU_ABI.
+        String primaryAbi = BlackBoxCore.is64Bit() ? "arm64-v8a" : "armeabi-v7a";
         String selectedAbi = null;
         if (hasNativeLibraries(parts, primaryAbi)) selectedAbi = primaryAbi;
-        else if (!"armeabi".equals(primaryAbi) && hasNativeLibraries(parts, "armeabi")) {
+        else if (!BlackBoxCore.is64Bit() && hasNativeLibraries(parts, "armeabi")) {
             selectedAbi = "armeabi";
         } else if (hasAnyNativeLibraries(parts)) {
-            throw new IOException("No package part contains libraries for the Engine ABI");
+            throw new IOException("No package part contains libraries for the Engine process ABI");
         }
         if (selectedAbi == null) return;
 
@@ -566,6 +580,25 @@ def apply(workspace: str) -> None:
 
     # Resources are loaded from base followed by all selected split asset paths.
     compat = source["compat"]
+    primary_cpu_abi_anchor = "BRApplicationInfoL.get(ai)._set_primaryCpuAbi(Build.CPU_ABI);"
+    if compat.count(primary_cpu_abi_anchor) != 1:
+        raise RuntimeError("PackageManagerCompat primary CPU ABI anchor changed")
+    compat = compat.replace(
+        primary_cpu_abi_anchor,
+        "BRApplicationInfoL.get(ai)._set_primaryCpuAbi(resolveEnginePrimaryAbi());",
+        1,
+    )
+    compat_helper = r'''
+    // VEYRAVAULT_SPLIT_APK_INSTALL: use the actual Engine process ABI.
+    private static String resolveEnginePrimaryAbi() {
+        return BlackBoxCore.is64Bit() ? "arm64-v8a" : "armeabi-v7a";
+    }
+
+'''
+    compat_end = compat.rfind("}")
+    if compat_end < 0:
+        raise RuntimeError("Pinned PackageManagerCompat class end is missing")
+    compat = compat[:compat_end] + compat_helper + compat[compat_end:]
     compat_sig = "public static Resources getResources(Context context, ApplicationInfo appInfo)"
     compat_body = r'''
         // VEYRAVAULT_SPLIT_APK_INSTALL
@@ -621,7 +654,40 @@ def apply(workspace: str) -> None:
 '''
     thread = replace_method_body(thread, thread_sig, thread_body)
 
-    outputs = {"manager": manager, "copy": copy, "compat": compat, "thread": thread}
+    core = source["core"]
+    core_sig = "public static boolean is64Bit()"
+    core_body = r'''
+        // VEYRAVAULT_PROCESS_BITNESS: reflect the actual process ABI on legacy Android.
+        if (BuildCompat.isM()) {
+            return Process.is64Bit();
+        }
+        try {
+            Class<?> runtimeClass = Class.forName("dalvik.system.VMRuntime");
+            java.lang.reflect.Method getRuntime = runtimeClass.getDeclaredMethod("getRuntime");
+            getRuntime.setAccessible(true);
+            Object runtime = getRuntime.invoke(null);
+            java.lang.reflect.Method is64Bit = runtimeClass.getDeclaredMethod("is64Bit");
+            is64Bit.setAccessible(true);
+            Object value = is64Bit.invoke(runtime);
+            if (value instanceof Boolean) return ((Boolean) value).booleanValue();
+        } catch (Throwable ignored) {
+            // Fall through to the process architecture property.
+        }
+        String architecture = System.getProperty("os.arch");
+        if (architecture != null) {
+            String value = architecture.toLowerCase(java.util.Locale.US);
+            if ("aarch64".equals(value) || "arm64".equals(value)
+                    || "x86_64".equals(value) || "amd64".equals(value)) return true;
+            if ("arm".equals(value) || value.startsWith("armv") || "x86".equals(value)
+                    || "i386".equals(value) || "i486".equals(value)
+                    || "i586".equals(value) || "i686".equals(value)) return false;
+        }
+        // Unknown process bitness must not be inferred from the device-preferred ABI.
+        throw new IllegalStateException("ENGINE_PROCESS_BITNESS_UNKNOWN");
+    '''
+    core = replace_method_body(core, core_sig, core_body)
+
+    outputs = {"manager": manager, "copy": copy, "compat": compat, "thread": thread, "core": core}
     combined = "\n".join(outputs.values())
     for token in (
         "validateSplitPackageDirectory",
@@ -634,12 +700,20 @@ def apply(workspace: str) -> None:
     ):
         if token not in combined:
             raise RuntimeError("Split APK patch verification failed: " + token)
-    if "AbiUtils.isSupport(apkFile)" not in method_body(manager, manager_sig):
-        raise RuntimeError("Base APK ABI validation was accidentally removed")
+    if "isPackageAbiSupported(Collections.singletonList(apkFile))" not in method_body(manager, manager_sig):
+        raise RuntimeError("Base APK process-ABI validation was accidentally removed")
+    if "Build.CPU_ABI" in copy:
+        raise RuntimeError("Native extraction still selects by device-preferred ABI")
+    if "VEYRAVAULT_PROCESS_BITNESS" not in core:
+        raise RuntimeError("Engine process-bitness patch is missing")
     if "addAssetPath(splitPath)" not in method_body(compat, compat_sig):
         raise RuntimeError("Split resources are not registered")
+    if "_set_primaryCpuAbi(resolveEnginePrimaryAbi())" not in compat:
+        raise RuntimeError("Virtual ApplicationInfo process ABI was not updated")
     if "dexPath.append(File.pathSeparator)" not in method_body(thread, thread_sig):
         raise RuntimeError("Split DEX paths are not included")
+    if "isPackageAbiSupported" not in manager or "getEnginePrimaryAbi" not in manager:
+        raise RuntimeError("Process ABI matching was not applied to split validation")
     for key, content in outputs.items():
         loaded[key].write_text(content, encoding="utf-8", newline="")
     print("[+] Applied split-aware cluster parsing, immutable APK generation, native extraction, resources and DEX loading.")

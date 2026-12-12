@@ -118,10 +118,6 @@ public final class NativeAbiPreflight {
         return null;
     }
 
-    private static final class UnsupportedSplitTopologyException extends Exception {
-        private static final long serialVersionUID = 1L;
-    }
-
     private NativeAbiPreflight() { }
 
     public static Result inspectInstalledPackage(Context context, String packageName) {
@@ -153,15 +149,12 @@ public final class NativeAbiPreflight {
         int splitCount = splitPaths == null ? 0 : splitPaths.length;
         try {
             validateSplitMetadata(info, splitCount);
-        } catch (UnsupportedSplitTopologyException unsupported) {
-            return new Result(packageName, null,
-                    NativeAbiPolicy.unsupportedSplitDependencies(), -1);
         } catch (Exception malformed) {
             return unknown(packageName, null, "PREFLIGHT_SPLIT_METADATA_INVALID");
         }
 
         String packageFingerprint = fingerprint(info);
-        String primaryAbi = Build.CPU_ABI;
+        String primaryAbi = resolveHostPrimaryAbi();
         NativeAbiPolicy.HostBitness bitness = resolveHostBitness(primaryAbi);
         final Set<String> nativeAbis;
         try {
@@ -199,7 +192,7 @@ public final class NativeAbiPreflight {
     private static void scanApkPart(String path, Set<String> abis) throws IOException {
         if (path == null || path.trim().isEmpty()) throw new IOException("APK part path missing");
         File file = new File(path);
-        if (!file.isFile() || !file.canRead() || !file.getCanonicalFile().equals(file.getAbsoluteFile()))
+        if (!file.isFile() || !file.canRead())
             throw new IOException("APK part is not a readable regular file");
         try (ZipFile archive = new ZipFile(file)) {
             Enumeration<? extends ZipEntry> entries = archive.entries();
@@ -221,20 +214,23 @@ public final class NativeAbiPreflight {
         if (splitCount == 0) return;
         Set<String> paths = new LinkedHashSet<String>();
         File baseFile = new File(info.sourceDir);
-        if (!baseFile.isFile() || !baseFile.canRead()
-                || !baseFile.getAbsoluteFile().equals(baseFile.getCanonicalFile())) {
-            throw new IOException("Base APK metadata is not a readable canonical file");
+        if (!baseFile.isFile() || !baseFile.canRead()) {
+            throw new IOException("Base APK metadata is not a readable file");
         }
-        File packageDirectory = baseFile.getCanonicalFile().getParentFile();
+        File canonicalBase = baseFile.getCanonicalFile();
+        File packageDirectory = canonicalBase.getParentFile();
+        if (packageDirectory == null) throw new IOException("Base APK package directory is missing");
+        paths.add(canonicalBase.getPath());
         for (String split : splits) {
-            if (split == null || split.trim().isEmpty() || !paths.add(split)) {
-                throw new IOException("Split APK metadata is incomplete or duplicated");
+            if (split == null || split.trim().isEmpty()) {
+                throw new IOException("Split APK metadata is incomplete");
             }
             File splitFile = new File(split);
+            File canonicalSplit = splitFile.getCanonicalFile();
             if (!splitFile.isFile() || !splitFile.canRead()
-                    || !splitFile.getAbsoluteFile().equals(splitFile.getCanonicalFile())
-                    || !splitFile.getCanonicalFile().getParentFile().equals(packageDirectory)) {
-                throw new IOException("Split APK path is outside the installed package directory");
+                    || !canonicalSplit.getParentFile().equals(packageDirectory)
+                    || !paths.add(canonicalSplit.getPath())) {
+                throw new IOException("Split APK path is outside or duplicated in the installed package directory");
             }
         }
         if (Build.VERSION.SDK_INT >= 26) {
@@ -249,19 +245,76 @@ public final class NativeAbiPreflight {
                     throw new IOException("Split names are invalid or duplicated");
                 }
             }
-            // This Engine path supports flat/non-isolated split sets only. Android's
-            // isolated feature-split dependency graph requires split-aware per-feature
-            // class loaders and dependency-specific AssetManagers that are not modelled here.
-            try {
-                java.lang.reflect.Field dependencies =
-                        ApplicationInfo.class.getField("splitDependencies");
-                Object graph = dependencies.get(info);
-                if (graph != null && (!(graph instanceof android.util.SparseArray)
-                        || ((android.util.SparseArray<?>) graph).size() > 0)) {
-                    throw new UnsupportedSplitTopologyException();
+            // Validate, but do not blanket-reject, isolated feature-split topology.
+            validateSplitDependencyGraph(info, splitCount);
+        }
+    }
+
+    private static void validateSplitDependencyGraph(ApplicationInfo info, int splitCount)
+            throws Exception {
+        java.lang.reflect.Field dependencyField;
+        try {
+            dependencyField = ApplicationInfo.class.getField("splitDependencies");
+        } catch (NoSuchFieldException unavailableBeforeO) {
+            return;
+        }
+        Object value = dependencyField.get(info);
+        if (value == null) return;
+        if (!(value instanceof android.util.SparseArray)) {
+            throw new IOException("Split dependency graph has an unsupported representation");
+        }
+        android.util.SparseArray<?> graph = (android.util.SparseArray<?>) value;
+        if (graph.size() == 0) return;
+
+        boolean[] represented = new boolean[splitCount + 1];
+        boolean[] configSplit = new boolean[splitCount + 1];
+        for (int i = 0; i < graph.size(); i++) {
+            int key = graph.keyAt(i);
+            Object rawDependencies = graph.valueAt(i);
+            if (key < 0 || key > splitCount || !(rawDependencies instanceof int[])) {
+                throw new IOException("Split dependency graph contains an invalid node");
+            }
+            int[] dependencies = (int[]) rawDependencies;
+            if (dependencies.length == 0) {
+                throw new IOException("Split dependency node has no parent slot");
+            }
+            represented[key] = true;
+            int parent = dependencies[0];
+            if (key == 0) {
+                if (parent != -1) throw new IOException("Base split has an invalid parent");
+            } else if (parent < 0 || parent > splitCount || parent == key
+                    || graph.indexOfKey(parent) < 0) {
+                throw new IOException("Feature split parent is missing or invalid");
+            }
+            for (int j = 1; j < dependencies.length; j++) {
+                int configIndex = dependencies[j];
+                if (configIndex < 1 || configIndex > splitCount
+                        || configIndex == key || configSplit[configIndex]) {
+                    throw new IOException("Configuration split index is invalid or duplicated");
                 }
-            } catch (NoSuchFieldException unavailableBeforeO) {
-                // Android versions before API 26 do not expose isolated split dependencies.
+                configSplit[configIndex] = true;
+                represented[configIndex] = true;
+            }
+        }
+
+        for (int index = 1; index <= splitCount; index++) {
+            if (!represented[index]) {
+                throw new IOException("Installed split is not represented in its dependency graph");
+            }
+        }
+
+        for (int i = 0; i < graph.size(); i++) {
+            int split = graph.keyAt(i);
+            Set<Integer> visited = new LinkedHashSet<Integer>();
+            while (split != -1) {
+                if (split < 0 || split > splitCount || !visited.add(split)) {
+                    throw new IOException("Split dependency graph contains a cycle or invalid parent");
+                }
+                Object raw = graph.get(split);
+                if (!(raw instanceof int[]) || ((int[]) raw).length == 0) {
+                    throw new IOException("Split dependency parent chain is incomplete");
+                }
+                split = ((int[]) raw)[0];
             }
         }
     }
@@ -285,26 +338,51 @@ public final class NativeAbiPreflight {
         try {
             ApplicationInfo info = getApplicationInfo(app.getPackageManager(), packageName);
             validateSplitMetadata(info, info.splitSourceDirs == null ? 0 : info.splitSourceDirs.length);
-            File cache = app.getCacheDir().getCanonicalFile();
-            if (!app.getCacheDir().getAbsoluteFile().equals(cache)) {
+            File cacheDirectory = app.getCacheDir();
+            File filesDirectory = app.getFilesDir();
+            if (cacheDirectory == null || filesDirectory == null) {
                 return snapshotFailure("SNAPSHOT_CACHE_PATH_UNSAFE", null);
             }
-            File root = new File(cache, "veyravault-engine-install-input");
-            if (!root.isDirectory() && !root.mkdirs() && !root.isDirectory()) {
+            // Android may expose an app-private cache path through a canonical alias
+            // (for example /data/data vs /data/user/0). Create the cache if the OS
+            // evicted it, then validate containment inside this app's data directory
+            // instead of requiring the alias string to equal its canonical form.
+            if (!cacheDirectory.isDirectory()
+                    && !cacheDirectory.mkdirs() && !cacheDirectory.isDirectory()) {
+                return snapshotFailure("SNAPSHOT_CACHE_CREATE_FAILED", null);
+            }
+            File appDataRoot = filesDirectory.getCanonicalFile().getParentFile();
+            File cache = cacheDirectory.getCanonicalFile();
+            if (appDataRoot == null || !cache.isDirectory() || !cache.canWrite()
+                    || !isDescendantOf(cache, appDataRoot)) {
+                return snapshotFailure("SNAPSHOT_CACHE_PATH_UNSAFE", null);
+            }
+
+            File rootCandidate = new File(cache, "veyravault-engine-install-input");
+            if (!rootCandidate.isDirectory()
+                    && !rootCandidate.mkdirs() && !rootCandidate.isDirectory()) {
                 return snapshotFailure("SNAPSHOT_ROOT_CREATE_FAILED", null);
             }
-            if (!root.getCanonicalFile().getParentFile().equals(cache)
-                    || !root.getAbsoluteFile().equals(root.getCanonicalFile())) {
+            File root = rootCandidate.getCanonicalFile();
+            if (FileUtils.isSymlink(rootCandidate) || !root.isDirectory() || !root.canWrite()
+                    || !root.getParentFile().equals(cache)) {
                 return snapshotFailure("SNAPSHOT_ROOT_PATH_UNSAFE", null);
             }
             cluster = new File(root, "set-" + UUID.randomUUID().toString());
             if (!cluster.mkdir()) {
                 return snapshotFailure("SNAPSHOT_CLUSTER_CREATE_FAILED", null);
             }
-            copyVerified(info.sourceDir, new File(cluster, "base.apk"));
+            cluster = cluster.getCanonicalFile();
+            if (FileUtils.isSymlink(cluster)
+                    || !cluster.getParentFile().equals(root) || !cluster.isDirectory()) {
+                return snapshotFailure("SNAPSHOT_CLUSTER_PATH_UNSAFE", null);
+            }
+            File sourceBase = new File(info.sourceDir);
+            File packageDirectory = sourceBase.getCanonicalFile().getParentFile();
+            copyVerified(info.sourceDir, new File(cluster, "base.apk"), packageDirectory);
             String[] splitPaths = info.splitSourceDirs;
             for (int i = 0; i < splitPaths.length; i++) {
-                copyVerified(splitPaths[i], new File(cluster, "split_" + i + ".apk"));
+                copyVerified(splitPaths[i], new File(cluster, "split_" + i + ".apk"), packageDirectory);
             }
             if (!preflight.matchesInstalledPackage(app, packageName)) {
                 deleteInstallInput(cluster, root);
@@ -326,12 +404,28 @@ public final class NativeAbiPreflight {
 
 
 
-    private static void copyVerified(String sourcePath, File destination) throws IOException {
-        if (sourcePath == null) throw new IOException("APK source path missing");
+    private static boolean isDescendantOf(File child, File parent) throws IOException {
+        if (child == null || parent == null) return false;
+        String parentPath = parent.getCanonicalPath();
+        String childPath = child.getCanonicalPath();
+        return childPath.startsWith(parentPath + File.separator);
+    }
+
+    private static void copyVerified(
+            String sourcePath, File destination, File expectedPackageDirectory) throws IOException {
+        if (sourcePath == null || destination == null || expectedPackageDirectory == null) {
+            throw new IOException("APK source or destination path missing");
+        }
         File source = new File(sourcePath);
+        File canonicalSource = source.getCanonicalFile();
+        File canonicalPackageDirectory = expectedPackageDirectory.getCanonicalFile();
         if (!source.isFile() || !source.canRead()
-                || !source.getAbsoluteFile().equals(source.getCanonicalFile())) {
-            throw new IOException("APK source is not a regular file");
+                || !canonicalSource.getParentFile().equals(canonicalPackageDirectory)) {
+            throw new IOException("APK source is not a readable package member");
+        }
+        File canonicalDestinationParent = destination.getParentFile().getCanonicalFile();
+        if (!destination.getCanonicalFile().getParentFile().equals(canonicalDestinationParent)) {
+            throw new IOException("APK snapshot destination escaped its cluster");
         }
         long length = source.length();
         long modified = source.lastModified();
@@ -417,23 +511,38 @@ public final class NativeAbiPreflight {
         return packageManager.getApplicationInfo(packageName, 0);
     }
 
-    static NativeAbiPolicy.HostBitness resolveHostBitness(String primaryAbi) {
+    static String resolveHostPrimaryAbi() {
+        NativeAbiPolicy.HostBitness processBitness = resolveHostBitness(null);
+        if (Build.VERSION.SDK_INT >= 21) {
+            return NativeAbiPolicy.selectEngineAbi(
+                    processBitness,
+                    Build.SUPPORTED_32_BIT_ABIS,
+                    Build.SUPPORTED_64_BIT_ABIS,
+                    null);
+        }
+        return NativeAbiPolicy.selectEngineAbi(
+                processBitness, null, null, Build.CPU_ABI);
+    }
+
+    static NativeAbiPolicy.HostBitness resolveHostBitness(String legacyFallbackAbi) {
         if (Build.VERSION.SDK_INT >= 23) {
             return Process.is64Bit()
                     ? NativeAbiPolicy.HostBitness.BIT_64
                     : NativeAbiPolicy.HostBitness.BIT_32;
         }
 
-        // Android 5.x does not expose Process.is64Bit(). Try the runtime's own
-        // bitness signal first; on older releases where it is unavailable, use
-        // the device's primary ABI as the compatibility fallback.
+        // Android 5.x does not expose Process.is64Bit(). Prefer VMRuntime's
+        // actual process signal; os.arch is a secondary process-scoped fallback.
         Boolean runtimeBitness = queryLegacyRuntimeBitness();
         if (runtimeBitness != null) {
             return runtimeBitness
                     ? NativeAbiPolicy.HostBitness.BIT_64
                     : NativeAbiPolicy.HostBitness.BIT_32;
         }
-        return NativeAbiPolicy.bitnessForAbi(primaryAbi);
+        if (Build.VERSION.SDK_INT < 21) {
+            return NativeAbiPolicy.bitnessForAbi(legacyFallbackAbi);
+        }
+        return NativeAbiPolicy.HostBitness.UNKNOWN;
     }
 
     private static Boolean queryLegacyRuntimeBitness() {
@@ -445,10 +554,25 @@ public final class NativeAbiPreflight {
             Method is64Bit = runtimeClass.getDeclaredMethod("is64Bit");
             is64Bit.setAccessible(true);
             Object value = is64Bit.invoke(runtime);
-            return value instanceof Boolean ? (Boolean) value : null;
+            if (value instanceof Boolean) return (Boolean) value;
         } catch (Throwable unavailable) {
-            return null;
+            // Fall through to the process architecture property.
         }
+        try {
+            String architecture = System.getProperty("os.arch");
+            if (architecture == null) return null;
+            String value = architecture.trim().toLowerCase(java.util.Locale.US);
+            if ("aarch64".equals(value) || "arm64".equals(value)
+                    || value.startsWith("arm64")) return Boolean.TRUE;
+            if ("arm".equals(value) || value.startsWith("armv")
+                    || "i386".equals(value) || "i486".equals(value)
+                    || "i586".equals(value) || "i686".equals(value)
+                    || "x86".equals(value)) return Boolean.FALSE;
+            if ("x86_64".equals(value) || "amd64".equals(value)) return Boolean.TRUE;
+        } catch (Throwable unavailable) {
+            // Unknown bitness remains a blocking diagnostic for native packages.
+        }
+        return null;
     }
 
     private static Set<String> scanBaseApk(String sourcePath) throws IOException {

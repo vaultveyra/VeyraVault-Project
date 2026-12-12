@@ -52,9 +52,10 @@ assert "armeabi-v7a" in bcore and "arm64-v8a" in bcore, (
 # determines which target native ABI is accepted by this Engine build.
 for token in ("arm64-v8a", "armeabi-v7a", "armeabi"):
     assert token in abi, f"Expected ARM ABI recognition missing: {token}"
-assert "Process.is64Bit()" in (
-    root / "Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java"
-).read_text(encoding="utf-8"), "Engine host process bitness source changed"
+core = (root / "Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java").read_text(encoding="utf-8")
+assert "Process.is64Bit()" in core and "VEYRAVAULT_PROCESS_BITNESS" in core, (
+    "Engine host process bitness must be determined from the running process"
+)
 assert "if (abiUtils.isEmptyAib())" in abi and "return true;" in abi, (
     "The no-recognized-ABI decision changed; review before updating this contract"
 )
@@ -62,15 +63,11 @@ assert '"x86"' not in abi and "x86_64" not in abi, (
     "Pinned Engine ABI parser changed: review x86 support and fail-closed behavior"
 )
 
-# Native extraction currently tries one Build.CPU_ABI and then only generic
-# armeabi. The fallback's boolean result is ignored by this void method.
-assert "Build.CPU_ABI" in native, "Native extraction ABI selection changed"
-assert 'findAndCopyNativeLib(zipfile, "armeabi", nativeLibDir);' in native, (
-    "Legacy native extraction fallback changed; review it"
-)
-assert "SUPPORTED_ABIS" not in native, (
-    "Native extraction now iterates supported ABIs; review ordering/fallback semantics"
-)
+# Generated extraction uses the ABI matching the actual Engine process bitness.
+assert 'BlackBoxCore.is64Bit() ? "arm64-v8a" : "armeabi-v7a"' in copy
+assert "Build.CPU_ABI" not in copy
+assert "getEnginePrimaryAbi" in pm and "isPackageAbiSupported" in pm
+assert "Collections.singletonList(apkFile)" in pm
 assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy, (
     "Base and Split native libraries are not both extracted into the private generation"
 )
@@ -95,37 +92,31 @@ assert "addAssetPath(splitPath)" in (
 assert "dexPath.append(File.pathSeparator)" in (
     root / "Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java"
 ).read_text(encoding="utf-8")
-assert "boolean support = AbiUtils.isSupport(apkFile);" in pm, (
-    "Package-manager ABI preflight call changed"
+assert "boolean support = isPackageAbiSupported(Collections.singletonList(apkFile));" in pm, (
+    "Package-manager ABI preflight must use the process-matched full archive ABI scan"
 )
 assert "CopyExecutor" in installer and "if (exec != 0)" in installer, (
     "Package installer executor result handling changed"
 )
 
-# Reproduce the audited AbiUtils prefix order with synthetic APK ZIP entries.
-# The generic 'lib/armeabi' prefix is checked before 'lib/armeabi-v7a', so
-# v7a is recorded as generic armeabi. The current 32-bit predicate still
-# accepts it, but the classification loses ABI precision.
-def current_engine_abi_set(entries):
+# Model the corrected exact ABI scan used by the generated Engine. Unknown
+# architectures remain visible and are not mistaken for pure-Java packages.
+def package_abi_set(entries):
     found = set()
     for name in entries:
-        if name.startswith("lib/arm64-v8a"):
-            found.add("arm64-v8a")
-        elif name.startswith("lib/armeabi"):
-            found.add("armeabi")
-        elif name.startswith("lib/armeabi-v7a"):
-            found.add("armeabi-v7a")
+        parts = name.split("/")
+        if len(parts) == 3 and parts[0] == "lib" and parts[2].endswith(".so"):
+            found.add(parts[1])
     return found
 
 
-def current_engine_accepts(entries, host_is_64_bit):
-    found = current_engine_abi_set(entries)
+def package_set_supported(entries, engine_is_64_bit):
+    found = package_abi_set(entries)
     if not found:
-        # This is also the path taken for unknown architectures such as x86.
         return True
-    if host_is_64_bit:
+    if engine_is_64_bit:
         return "arm64-v8a" in found
-    return "armeabi" in found or "armeabi-v7a" in found
+    return "armeabi-v7a" in found or "armeabi" in found
 
 
 def make_apk_fixture(entries):
@@ -137,23 +128,6 @@ def make_apk_fixture(entries):
     with zipfile.ZipFile(apk_path, "r") as apk:
         names = apk.namelist()
     return temp_dir, names
-
-
-def current_native_extract_helper_succeeds(entries, device_cpu_abi):
-    # Mirrors the helper's boolean: it returns True for an APK with no lib/
-    # entries (fast skip), or when a matching requested/legacy ABI is found.
-    # This does not mean libraries from an unpassed split APK were examined.
-    if not any(name.startswith("lib/") for name in entries):
-        return True
-    requested = f"lib/{device_cpu_abi}/"
-    legacy = "lib/armeabi/"
-    requested_match = any(
-        name.startswith(requested) and name.endswith(".so") for name in entries
-    )
-    legacy_match = any(
-        name.startswith(legacy) and name.endswith(".so") for name in entries
-    )
-    return requested_match or legacy_match
 
 
 fixtures = {
@@ -177,26 +151,21 @@ try:
         fixture_dirs.append(temp_dir)
         fixture_names[fixture_name] = names
 
-    assert current_engine_accepts(fixture_names["pure_java"], False)
-    assert current_engine_accepts(fixture_names["pure_java"], True)
-    assert current_engine_accepts(fixture_names["armv7_only"], False)
-    assert not current_engine_accepts(fixture_names["armv7_only"], True)
-    assert current_engine_accepts(fixture_names["arm64_only"], True)
-    assert not current_engine_accepts(fixture_names["arm64_only"], False)
-    assert current_engine_accepts(fixture_names["arm_dual"], False)
-    assert current_engine_accepts(fixture_names["arm_dual"], True)
+    assert package_set_supported(fixture_names["pure_java"], False)
+    assert package_set_supported(fixture_names["pure_java"], True)
+    assert package_set_supported(fixture_names["armv7_only"], False)
+    assert not package_set_supported(fixture_names["armv7_only"], True)
+    assert package_set_supported(fixture_names["arm64_only"], True)
+    assert not package_set_supported(fixture_names["arm64_only"], False)
+    assert package_set_supported(fixture_names["arm_dual"], False)
+    assert package_set_supported(fixture_names["arm_dual"], True)
 
-    assert current_engine_abi_set(fixture_names["armv7_only"]) == {"armeabi"}
-    assert current_engine_abi_set(fixture_names["x86_only"]) == set()
-    assert current_engine_abi_set(fixture_names["x86_64_only"]) == set()
-
-    # Characterize (do not approve) the false-positive: x86-only packages are
-    # treated like pure-Java packages by isEmptyAib(), then no ARM .so is found.
+    assert package_abi_set(fixture_names["armv7_only"]) == {"armeabi-v7a"}
+    assert package_abi_set(fixture_names["x86_only"]) == {"x86"}
+    assert package_abi_set(fixture_names["x86_64_only"]) == {"x86_64"}
     for fixture_name in ("x86_only", "x86_64_only"):
-        assert current_engine_accepts(fixture_names[fixture_name], False)
-        assert current_engine_accepts(fixture_names[fixture_name], True)
-        assert not current_native_extract_helper_succeeds(fixture_names[fixture_name], "armeabi-v7a")
-        assert not current_native_extract_helper_succeeds(fixture_names[fixture_name], "arm64-v8a")
+        assert not package_set_supported(fixture_names[fixture_name], False)
+        assert not package_set_supported(fixture_names[fixture_name], True)
 
     # Synthetic package-set model: a pure-Java base with native code inside a
     # configuration split must still be treated as a native ARM64 package set.
@@ -212,13 +181,12 @@ finally:
         temp_dir.cleanup()
 
 print("Stage 8.13 Engine ABI source contract: PASS")
-print("Synthetic ABI decision fixtures: PASS (source-behavior model only)")
-print("Pinned Engine source gap: x86/x86_64-only APKs can pass its empty-recognized-ABI gate")
-print("Legacy NativeUtils remains a single-archive helper; storage-backed split installs now use the checked multi-part extractor.")
-print("Pinned Engine workspace: base APK and native libraries are staged in a private code generation")
-print("Generated Engine now stages base + selected non-isolated split APKs and extracts native libraries across the package set.")
-print("VeyraVault preflight fingerprints and snapshots all selected APK parts before invoking the Engine.")
-print("Isolated feature-split dependencies remain fail-closed pending dependency-aware loader support.")
+print("Synthetic ABI decision fixtures: PASS (exact ABI scan and process-bitness model; source-only)")
+print("Unsupported x86/x86_64-only native APKs fail closed on the ARM-only Engine.")
+print("Engine selects native libraries using the actual host-process bitness, not device-primary ABI.")
+print("Generated Engine stages base + split APKs and extracts libraries from the complete package set.")
+print("VeyraVault preflight fingerprints and snapshots every PackageManager-selected APK part.")
+print("PackageParser validates isolated-split dependency topology before transactional package staging.")
 print("ARM release packaging: armeabi-v7a + arm64-v8a (physical runtime not certified)")
 print("Split source/DEX/resource/native code paths are source-contract verified; physical app compatibility is NOT CERTIFIED.")
 
@@ -253,8 +221,10 @@ assert "ApplicationInfo.splitSourceDirs" in preflight or "info.splitSourceDirs" 
 assert "scanInstalledApkSet(info)" in preflight
 assert "validateSplitMetadata(info, splitCount)" in preflight
 assert 'ApplicationInfo.class.getField("splitDependencies")' in preflight
-assert "UnsupportedSplitTopologyException" in preflight
-assert "NativeAbiPolicy.unsupportedSplitDependencies()" in preflight
+assert "UnsupportedSplitTopologyException" not in preflight
+assert "NativeAbiPolicy.unsupportedSplitDependencies()" not in preflight
+assert "validateSplitDependencyGraph(info, splitCount)" in preflight
+assert "resolveHostPrimaryAbi()" in preflight
 assert "prepareInstallSource(Context context, String packageName, Result preflight)" in preflight
 assert "discardInstallSource(Context context, File cluster)" in preflight
 assert "info.sourceDir" in preflight and "new ZipFile(file)" in preflight
@@ -293,7 +263,7 @@ assert "NativeAbiPreflight.inspectInstalledPackage(ctx, entry.packageName)" in e
 assert "NATIVE_ABI_PREFLIGHT_BLOCKED:" in engine
 assert "ALWAYS" not in policy  # guard against accidental placeholder implementation
 assert "REJECT_SPLIT_APK" in policy
-assert "unsupportedSplitDependencies()" in policy
+assert "selectEngineAbi(" in policy
 assert "REJECT_EXTRACTOR_ABI_MISSING" in policy
 assert "UNKNOWN_APK_METADATA" in policy
 assert "instrumentationHarnessApkIsReadAsPureJava" in instrumentation
@@ -396,6 +366,23 @@ public final class NativeAbiPolicyContractTest {
                 || NativeAbiPolicy.bitnessForAbi("armeabi-v7a") != b32
                 || NativeAbiPolicy.bitnessForAbi("unknown") != unknown) {
             throw new AssertionError("ABI bitness classification changed");
+        }
+        String selected32 = NativeAbiPolicy.selectEngineAbi(
+                b32, new String[]{"armeabi-v7a", "armeabi"},
+                new String[]{"arm64-v8a"}, "arm64-v8a");
+        String selected64 = NativeAbiPolicy.selectEngineAbi(
+                b64, new String[]{"armeabi-v7a"},
+                new String[]{"arm64-v8a"}, "armeabi-v7a");
+        if (!"armeabi-v7a".equals(selected32) || !"arm64-v8a".equals(selected64)) {
+            throw new AssertionError("Engine ABI selection followed device ABI instead of process bitness");
+        }
+        if (NativeAbiPolicy.selectEngineAbi(unknown,
+                new String[]{"armeabi-v7a"}, new String[]{"arm64-v8a"}, null) != null) {
+            throw new AssertionError("Unknown process bitness must not select a native Engine ABI");
+        }
+        if (NativeAbiPolicy.selectEngineAbi(b32,
+                new String[]{"armeabi"}, new String[]{"arm64-v8a"}, null) != null) {
+            throw new AssertionError("Missing supported process ABI must fail closed");
         }
 
         System.out.println("PASS: NativeAbiPolicy production Java decision matrix.");

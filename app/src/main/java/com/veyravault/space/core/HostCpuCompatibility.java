@@ -1,6 +1,5 @@
 package com.veyravault.space.core;
 
-import android.os.Build;
 import com.veyravault.space.BuildConfig;
 
 /** Startup gate for the pinned Engine host-native ABI requirements. */
@@ -22,7 +21,9 @@ public final class HostCpuCompatibility {
                 return cachedResult;
             }
 
-            String primaryAbi = Build.CPU_ABI;
+            // Select against the ABI list matching this process, not the device's
+            // deprecated primary Build.CPU_ABI (which may describe the other bitness).
+            String primaryAbi = NativeAbiPreflight.resolveHostPrimaryAbi();
             NativeAbiPolicy.HostBitness processBitness =
                     NativeAbiPreflight.resolveHostBitness(primaryAbi);
             int neonStatus = NativeNeonProbe.UNKNOWN;

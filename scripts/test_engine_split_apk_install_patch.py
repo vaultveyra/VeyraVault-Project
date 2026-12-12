@@ -17,7 +17,10 @@ assert 'getField("splitCodePaths")' in manager
 assert "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
 # The field belongs to ApplicationInfo (API 26+), not PackageParser.Package.
 assert 'ApplicationInfo.class.getField("splitDependencies")' in manager
-assert "((SparseArray<?>) graph).size() > 0" in manager
+assert "dependencyGraph instanceof SparseArray" in manager
+assert "((SparseArray<?>) graph).size() > 0" not in manager
+assert "isPackageAbiSupported" in manager
+assert "getEnginePrimaryAbi" in manager
 assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy
 assert "splitSourceDirs" in copy and "splitPublicSourceDirs" in copy
 assert "stagingDirectory.renameTo(generationDirectory)" in copy
@@ -32,10 +35,17 @@ engine = (app / "Engine.java").read_text(encoding="utf-8")
 assert "scanInstalledApkSet(info)" in preflight
 assert "validateSplitMetadata(info, splitCount)" in preflight
 assert 'ApplicationInfo.class.getField("splitDependencies")' in preflight
-assert "UnsupportedSplitTopologyException" in preflight
-assert "NativeAbiPolicy.unsupportedSplitDependencies()" in preflight
-assert "unsupportedSplitDependencies()" in policy
-assert "if (graph != null && (!(graph instanceof android.util.SparseArray)" in preflight
+assert "UnsupportedSplitTopologyException" not in preflight
+assert "NativeAbiPolicy.unsupportedSplitDependencies()" not in preflight
+assert "validateSplitDependencyGraph(info, splitCount)" in preflight
+assert "graph.indexOfKey(parent) < 0" in preflight
+assert "if (graph != null && !(graph instanceof android.util.SparseArray)" not in preflight
+assert "resolveHostPrimaryAbi()" in preflight
+assert "Build.SUPPORTED_32_BIT_ABIS" in preflight
+assert "Build.SUPPORTED_64_BIT_ABIS" in preflight
+assert "cacheDirectory.mkdirs()" in preflight
+assert "isDescendantOf(cache, appDataRoot)" in preflight
+assert "SNAPSHOT_CACHE_CREATE_FAILED" in preflight
 assert "prepareInstallSource(Context context, String packageName, Result preflight)" in preflight
 assert "discardInstallSource(Context context, File cluster)" in preflight
 assert "if (splitCount > 0) return new Result(Decision.REJECT_SPLIT_APK);" not in policy
@@ -46,6 +56,7 @@ assert "PREFLIGHT_SPLIT_METADATA_INVALID" in preflight
 assert "PREFLIGHT_APK_ARCHIVE_SCAN_FAILED" in preflight
 assert "SNAPSHOT_PACKAGE_CHANGED_DURING_COPY" in preflight
 assert "SNAPSHOT_COPY_OR_VALIDATION_FAILED" in preflight
+assert "cacheDirectory.getAbsoluteFile().equals(cache)" not in preflight
 assert "getLastSnapshotDiagnostic()" in engine
 assert "NATIVE_ABI_PREFLIGHT_SPLIT_SNAPSHOT_FAILED:" in engine
 
@@ -58,4 +69,5 @@ spec.loader.exec_module(module)
 module.apply("build_workspace")
 print("PASS: split APKs are parsed as a cluster, snapshotted, validated, stored, loaded and exposed to resources.")
 print("PASS: generated Engine patch is idempotent and preserves the immutable active package generations.")
+print("PASS: valid isolated-split graphs are no longer blanket-rejected; PackageParser validates cluster metadata.")
 print("NOTE: CI source/compile tests do not replace physical testing of split-enabled third-party apps.")

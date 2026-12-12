@@ -136,6 +136,40 @@ public final class NativeAbiPolicy {
         return new Result(Decision.REJECT_UNSUPPORTED_ENGINE_HOST_ABI);
     }
 
+    /**
+     * Selects the Engine ABI for the actual host process bitness. Device capability
+     * arrays are separated by bitness; a 32-bit process on a 64-bit-capable handset
+     * must select the 32-bit ABI rather than Build.CPU_ABI's device-preferred ABI.
+     *
+     * Only ABIs shipped by this ARM Engine build are eligible.
+     */
+    public static String selectEngineAbi(
+            HostBitness processBitness,
+            String[] supported32BitAbis,
+            String[] supported64BitAbis,
+            String legacyAbi) {
+        final String expected;
+        final String[] candidates;
+        if (processBitness == HostBitness.BIT_64) {
+            expected = "arm64-v8a";
+            candidates = supported64BitAbis;
+        } else if (processBitness == HostBitness.BIT_32) {
+            expected = "armeabi-v7a";
+            candidates = supported32BitAbis;
+        } else {
+            return null;
+        }
+
+        if (candidates != null) {
+            for (String candidate : candidates) {
+                if (expected.equals(candidate)) return expected;
+            }
+        }
+        // Pre-API-21 fallback only. The caller must pass the process ABI, not a
+        // device-preferred ABI, when runtime ABI arrays are unavailable.
+        return expected.equals(legacyAbi) ? expected : null;
+    }
+
     static Result unknownResult() {
         return new Result(Decision.UNKNOWN_APK_METADATA);
     }
