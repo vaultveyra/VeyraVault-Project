@@ -111,6 +111,20 @@ assert "Application.getProcessName()" in process
 assert "getRunningAppProcesses()" in process
 assert "ProfileRuntimeApplier.initializeSystemFallback(this)" in vault
 assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in callback
+callback_start = callback.index("public void beforeCreateApplication(")
+callback_end = callback.index("public void beforeApplicationOnCreate(", callback_start)
+callback_method = callback[callback_start:callback_end]
+safe_defaults_helper = callback[
+    callback.index("private void applySafeDefaultsOrFail("):
+    callback.index("private boolean isTargetProcess(")
+]
+worker_gate = "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())"
+safe_defaults_call = 'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")'
+assert callback_method.index(worker_gate) < callback_method.index(safe_defaults_call)
+assert callback_method.index(safe_defaults_call) < callback_method.index("ProfileRuntimeClient.resolveDocument")
+assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in safe_defaults_helper
+assert "CloneRuntimeTrace.Event.PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults_helper
+assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults_helper
 assert "ProfileRuntimeApplier.restoreSystemDefaults(packageContext)" not in callback
 callback_start = callback.index("public void beforeCreateApplication(")
 callback_end = callback.index("public void beforeApplicationOnCreate(", callback_start)

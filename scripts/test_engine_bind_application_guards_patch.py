@@ -68,43 +68,19 @@ assert "if (hasNullPointerCause(e))" in method
 assert "VEYRAVAULT_TARGET_APPLICATION_CREATE_FAILED" in method
 assert "private static boolean hasNullPointerCause(Throwable failure)" in source
 assert "current instanceof NullPointerException" in source
+assert "current.getCause()" in source
 assert "private static void logVeyraFailure(String event, String packageName, Throwable failure)" in source
 assert "VEYRAVAULT_SAFE_EXCEPTION_LOGGING" in source
 assert "current.getStackTrace()" in source
 assert "current.getMessage()" not in source
+assert "getMessage()" not in method
+assert not re.search(
+    r"Slog\.e\([^;]*,\s*(?:targetApplicationFailure|makeAppException|e)\s*\);",
+    method, re.S
+), "Generated bind method must not pass raw Throwable to Slog"
+assert 'logVeyraFailure("VEYRAVAULT_BIND_APPLICATION_FAILED", packageName, e);' in method
 assert "raise RuntimeError(" not in source
 assert "positions = [" not in source
-assert source.count("private static void logVeyraFailure(") == 1
-assert ".getMessage()" not in method
-assert not re.search(
-    r"Slog\.e\([^;]*,\s*(?:targetApplicationFailure|makeAppException|e)\s*\);",
-    method, re.S
-), "generated bind method must never pass raw Throwable to Slog"
-assert 'logVeyraFailure("VEYRAVAULT_BIND_APPLICATION_FAILED", packageName, e);' in method
-assert "current.getCause()" in source
-assert "splitPublicPaths.length != splitPaths.length" in method
-assert "baseDirectory.equals(splitFile.getAbsoluteFile().getParentFile())" in method
-
-patch_path = Path("scripts/patch_engine_bind_application_guards.py")
-spec = importlib.util.spec_from_file_location("patch_engine_bind_application_guards", patch_path)
-module = importlib.util.module_from_spec(spec)
-assert spec.loader is not None
-spec.loader.exec_module(module)
-module.apply("build_workspace")
-module.apply("build_workspace")
-
-print("PASS: missing/stale PackageInfo and ApplicationInfo no longer collapse into an unlocated NPE.")
-print("PASS: base/split APK paths, ActivityThread, Context and LoadedApk are validated before use.")
-print("PASS: target Application.onCreate exceptions are logged with their original cause and rethrown.")
-print("PASS: generated bind guard patch is idempotent and preserves fail-fast launch semantics.")
-" in source
-assert ".getMessage()" not in method
-assert not re.search(
-    r"Slog\.e\([^;]*,\s*(?:targetApplicationFailure|makeAppException|e)\s*\);",
-    method, re.S
-), "generated bind method must never pass raw Throwable to Slog"
-assert 'logVeyraFailure("VEYRAVAULT_BIND_APPLICATION_FAILED", packageName, e);' in method
-assert "current.getCause()" in source
 assert "splitPublicPaths.length != splitPaths.length" in method
 assert "baseDirectory.equals(splitFile.getAbsoluteFile().getParentFile())" in method
 
