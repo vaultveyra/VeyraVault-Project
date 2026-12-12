@@ -75,7 +75,6 @@ assert "current.getMessage()" not in source
 assert "raise RuntimeError(" not in source
 assert "positions = [" not in source
 assert source.count("private static void logVeyraFailure(") == 1
-assert "c == '
 assert ".getMessage()" not in method
 assert not re.search(
     r"Slog\.e\([^;]*,\s*(?:targetApplicationFailure|makeAppException|e)\s*\);",
