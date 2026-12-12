@@ -1,0 +1,338 @@
+package com.veyravault.space.core;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.SystemClock;
+
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public final class SplitApkEngineEndToEndInstrumentationTest {
+    private static final String PACKAGE = "com.veyravault.splitfixture";
+    private static final String FEATURE_SPLIT = "feature";
+    private static final String EXPECTED_MARKER = "FEATURE_SPLIT_E2E_PASS";
+    private static final String PREFS = "veyravault_clones_v2";
+
+    private Context context;
+    private SharedPreferences clonePreferences;
+    private Map<String, Object> originalPreferences;
+    private int cloneUserId = -1;
+
+    @Before
+    public void setUp() {
+        context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        clonePreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        originalPreferences = copyPreferences(clonePreferences.getAll());
+    }
+
+    @Test
+    public void realInstallTimeFeatureSplitInstallsLaunchesAndRejectsIncompleteCluster()
+            throws Exception {
+        assertTrue("The E2E runner must be an ARM64 Android process",
+                Build.VERSION.SDK_INT >= 21
+                        && Arrays.asList(Build.SUPPORTED_64_BIT_ABIS).contains("arm64-v8a")
+                        && android.os.Process.is64Bit());
+
+        ApplicationInfo hostPackage = getApplicationInfo(context.getPackageManager(), PACKAGE);
+        assertNotNull("The App Bundle fixture must be installed in the host PackageManager",
+                hostPackage.sourceDir);
+        assertNotNull("The App Bundle must expose PackageManager split paths",
+                hostPackage.splitSourceDirs);
+        assertTrue("The App Bundle must install at least one split APK",
+                hostPackage.splitSourceDirs.length > 0);
+
+        String[] splitNames = readSplitNames(hostPackage);
+        assertNotNull("Android must expose split names for this package", splitNames);
+        assertEquals("Split names and paths must be one-to-one",
+                hostPackage.splitSourceDirs.length, splitNames.length);
+        assertTrue("The install-time dynamic feature split is missing: "
+                        + Arrays.toString(splitNames),
+                Arrays.asList(splitNames).contains(FEATURE_SPLIT));
+
+        NativeAbiPreflight.Result preflight =
+                NativeAbiPreflight.inspectInstalledPackage(context, PACKAGE);
+        assertNotNull(preflight);
+        assertTrue("Real PackageManager preflight rejected the valid AAB split set: "
+                + preflight.getDiagnosticCode(), preflight.isAllowed());
+        assertEquals(hostPackage.splitSourceDirs.length, preflight.getSplitCount());
+
+        final AtomicReference<AsyncCloneProvisionRepository.Outcome> provisionOutcome =
+                new AtomicReference<>();
+        final CountDownLatch provisionLatch = new CountDownLatch(1);
+        AsyncCloneProvisionRepository.getInstance(context).createClone(
+                PACKAGE, "Split E2E Fixture", false, outcome -> {
+                    provisionOutcome.set(outcome);
+                    provisionLatch.countDown();
+                });
+        assertTrue("Clone provisioning did not complete",
+                provisionLatch.await(300, TimeUnit.SECONDS));
+
+        AsyncCloneProvisionRepository.Outcome created = provisionOutcome.get();
+        assertNotNull("Clone provisioning returned no outcome", created);
+        assertTrue("VeyraVault provisioning rejected a valid AAB split set: "
+                + created.message, created.success);
+        assertNotNull(created.clone);
+        cloneUserId = created.clone.userId;
+        assertEquals(Engine.CloneInstallState.INSTALLED,
+                Engine.getCloneInstallState(PACKAGE, cloneUserId));
+
+        File virtualAppDirectory = engineFile("getAppDir",
+                new Class<?>[]{String.class}, new Object[]{PACKAGE});
+        assertTrue("BlackBox did not publish a virtual package-code directory",
+                virtualAppDirectory.isDirectory());
+        assertTrue("BlackBox did not stage base.apk with the split set",
+                countApkFiles(virtualAppDirectory) >= hostPackage.splitSourceDirs.length + 1);
+
+        final AtomicReference<AsyncCloneLaunchRepository.Outcome> launchOutcome =
+                new AtomicReference<>();
+        final CountDownLatch launchLatch = new CountDownLatch(1);
+        AsyncCloneLaunchRepository.getInstance(context).launchClone(
+                PACKAGE, cloneUserId, outcome -> {
+                    launchOutcome.set(outcome);
+                    launchLatch.countDown();
+                });
+        assertTrue("Clone launch did not complete",
+                launchLatch.await(180, TimeUnit.SECONDS));
+        AsyncCloneLaunchRepository.Outcome launched = launchOutcome.get();
+        assertNotNull(launched);
+        assertTrue("The real BlackBox launch path rejected the split fixture: "
+                + (launched.error == null
+                        ? launched.launchResult == null ? "NO_LAUNCH_RESULT"
+                        : launched.launchResult.failure
+                        : launched.error),
+                launched.isLaunched());
+
+        File virtualFiles = engineFile("getDataFilesDir",
+                new Class<?>[]{String.class, int.class},
+                new Object[]{PACKAGE, cloneUserId});
+        File marker = new File(virtualFiles, "split-e2e-result.txt");
+        waitForFile(marker, 120);
+        String markerValue = readText(marker).trim();
+        assertEquals("Feature-only DEX class or feature-only resource failed inside the Clone",
+                EXPECTED_MARKER, markerValue);
+
+        // Negative case: after confirmed uninstallation, pass a base-only directory to
+        // the pinned Engine's real File-based cluster API. It must reject the incomplete set.
+        boolean uninstalled = runOnEngineQueue(() ->
+                Engine.uninstallClone(PACKAGE, cloneUserId));
+        assertTrue("The valid test Clone could not be removed before the negative case", uninstalled);
+        assertEquals(Engine.CloneInstallState.ABSENT,
+                Engine.getCloneInstallState(PACKAGE, cloneUserId));
+        assertTrue("The exact Clone registry row could not be retired after Engine absence",
+                CloneStore.removeClone(context, PACKAGE, cloneUserId));
+
+        File incompleteCluster = new File(context.getCacheDir(), "split-e2e-incomplete-cluster");
+        deleteRecursively(incompleteCluster);
+        assertTrue("Could not create malformed cluster fixture", incompleteCluster.mkdirs());
+        copyFile(new File(hostPackage.sourceDir), new File(incompleteCluster, "base.apk"));
+
+        Object core = Engine.getCore();
+        assertNotNull("The pinned BlackBox Engine is not available in the E2E variant", core);
+        boolean malformedAccepted = runOnEngineQueue(() -> {
+            Method install = core.getClass().getMethod(
+                    "installPackageAsUser", File.class, int.class);
+            Object result = install.invoke(core, incompleteCluster, cloneUserId);
+            if (result == null) throw new IllegalStateException("Engine returned no InstallResult");
+            Field success = result.getClass().getField("success");
+            return success.getBoolean(result);
+        });
+        assertFalse("The Engine accepted a base-only directory for an installed Split package",
+                malformedAccepted);
+        assertEquals("The rejected incomplete set must leave the virtual package absent",
+                Engine.CloneInstallState.ABSENT,
+                Engine.getCloneInstallState(PACKAGE, cloneUserId));
+        deleteRecursively(incompleteCluster);
+    }
+
+    @After
+    public void cleanOnlyAfterEngineAbsenceIsVerified() throws Exception {
+        if (context == null || clonePreferences == null) return;
+
+        List<CloneStore.CloneEntry> clones = CloneStore.readAllStrict(context);
+        for (CloneStore.CloneEntry entry : clones) {
+            if (entry == null || !PACKAGE.equals(entry.packageName)) continue;
+            ensureEnginePackageAbsent(entry.userId);
+            assertTrue("Could not remove the test Clone row after Engine absence",
+                    CloneStore.removeClone(context, PACKAGE, entry.userId));
+        }
+
+        List<CloneStore.CloneReservation> reservations =
+                CloneStore.readPendingReservationsStrict(context);
+        for (CloneStore.CloneReservation reservation : reservations) {
+            if (reservation == null || !PACKAGE.equals(reservation.getPackageName())) continue;
+            ensureEnginePackageAbsent(reservation.getUserId());
+            assertTrue("Could not release the exact test reservation after Engine absence",
+                    CloneStore.releaseReservationAfterEngineAbsence(context, reservation, true));
+        }
+
+        if (cloneUserId >= 0) ensureEnginePackageAbsent(cloneUserId);
+
+        for (CloneStore.CloneEntry entry : CloneStore.readAllStrict(context)) {
+            assertFalse("A test Clone row remains after cleanup",
+                    entry != null && PACKAGE.equals(entry.packageName));
+        }
+        for (CloneStore.CloneReservation reservation : CloneStore.readPendingReservationsStrict(context)) {
+            assertFalse("A test reservation remains after cleanup",
+                    reservation != null && PACKAGE.equals(reservation.getPackageName()));
+        }
+
+        // Instrumentation uses applicationIdSuffix .instrumentation; this restores only
+        // the isolated test package's preferences, never the user's production registry.
+        restorePreferences(clonePreferences, originalPreferences);
+    }
+
+    private void ensureEnginePackageAbsent(int userId) throws Exception {
+        Engine.CloneInstallState state = Engine.getCloneInstallState(PACKAGE, userId);
+        if (state == Engine.CloneInstallState.INSTALLED) {
+            boolean removed = runOnEngineQueue(() -> Engine.uninstallClone(PACKAGE, userId));
+            assertTrue("Engine could not confirm cleanup of the test Clone", removed);
+            state = Engine.getCloneInstallState(PACKAGE, userId);
+        }
+        assertEquals("Engine state is not confirmed absent; preserve the registry and reservation",
+                Engine.CloneInstallState.ABSENT, state);
+    }
+
+    private static ApplicationInfo getApplicationInfo(PackageManager manager, String packageName)
+            throws Exception {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return manager.getApplicationInfo(
+                    packageName, PackageManager.ApplicationInfoFlags.of(0));
+        }
+        return manager.getApplicationInfo(packageName, 0);
+    }
+
+    private static String[] readSplitNames(ApplicationInfo info) throws Exception {
+        Field field = ApplicationInfo.class.getField("splitNames");
+        Object value = field.get(info);
+        return value instanceof String[] ? (String[]) value : null;
+    }
+
+    private static File engineFile(String methodName, Class<?>[] parameterTypes, Object[] args)
+            throws Exception {
+        Class<?> environment = Class.forName(
+                "top.niunaijun.blackbox.core.env.BEnvironment");
+        return (File) environment.getMethod(methodName, parameterTypes).invoke(null, args);
+    }
+
+    private static int countApkFiles(File root) {
+        if (root == null || !root.isDirectory()) return 0;
+        int count = 0;
+        File[] children = root.listFiles();
+        if (children == null) return 0;
+        for (File child : children) {
+            if (child.isDirectory()) count += countApkFiles(child);
+            else if (child.isFile() && child.getName().toLowerCase().endsWith(".apk")) count++;
+        }
+        return count;
+    }
+
+    private static void waitForFile(File file, int timeoutSeconds) {
+        long deadline = SystemClock.elapsedRealtime() + timeoutSeconds * 1000L;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (file.isFile()) return;
+            SystemClock.sleep(500);
+        }
+        fail("The Clone did not write the feature-split completion marker: " + file);
+    }
+
+    private static String readText(File file) throws Exception {
+        try (FileInputStream input = new FileInputStream(file)) {
+            byte[] data = new byte[(int) Math.min(file.length(), 4096)];
+            int count = input.read(data);
+            return new String(data, 0, Math.max(0, count), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void copyFile(File source, File destination) throws Exception {
+        try (FileInputStream input = new FileInputStream(source);
+             FileOutputStream output = new FileOutputStream(destination, false)) {
+            byte[] buffer = new byte[32768];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            output.flush();
+            output.getFD().sync();
+        }
+    }
+
+    private static void deleteRecursively(File file) {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) deleteRecursively(child);
+        file.delete();
+    }
+
+    private static Map<String, Object> copyPreferences(Map<String, ?> source) {
+        Map<String, Object> copy = new HashMap<>();
+        for (Map.Entry<String, ?> entry : source.entrySet()) {
+            Object value = entry.getValue();
+            if (value instanceof Set<?>) copy.put(entry.getKey(), new HashSet<>((Set<String>) value));
+            else copy.put(entry.getKey(), value);
+        }
+        return copy;
+    }
+
+    private static void restorePreferences(
+            SharedPreferences preferences, Map<String, Object> values) {
+        SharedPreferences.Editor editor = preferences.edit().clear();
+        for (Map.Entry<String, Object> entry : values.entrySet()) {
+            Object value = entry.getValue();
+            String key = entry.getKey();
+            if (value instanceof String) editor.putString(key, (String) value);
+            else if (value instanceof Boolean) editor.putBoolean(key, (Boolean) value);
+            else if (value instanceof Integer) editor.putInt(key, (Integer) value);
+            else if (value instanceof Long) editor.putLong(key, (Long) value);
+            else if (value instanceof Float) editor.putFloat(key, (Float) value);
+            else if (value instanceof Set<?>) editor.putStringSet(key, (Set<String>) value);
+            else throw new IllegalStateException("Unsupported CloneStore preference type");
+        }
+        assertTrue("Could not restore isolated instrumentation preferences", editor.commit());
+    }
+
+    private static <T> T runOnEngineQueue(Callable<T> operation) throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<T> value = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        EngineOperationQueue.submit(operation, (result, error) -> {
+            value.set(result);
+            failure.set(error);
+            latch.countDown();
+        });
+        assertTrue("Engine operation did not complete",
+                latch.await(180, TimeUnit.SECONDS));
+        if (failure.get() != null) {
+            Throwable error = failure.get();
+            if (error instanceof Exception) throw (Exception) error;
+            throw new AssertionError("Engine operation failed", error);
+        }
+        return value.get();
+    }
+}
