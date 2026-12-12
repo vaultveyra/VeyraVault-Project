@@ -262,7 +262,35 @@ def apply(workspace: str) -> None:
         for (int i = 0; i < value.length() && safe.length() < 96; i++) {
             char c = value.charAt(i);
             boolean allowed = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-                    || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '
+                    || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '$';
+            safe.append(allowed ? c : '_');
+        }
+        return safe.length() == 0 ? "unknown" : safe.toString();
+    }
+
+    private static void logVeyraFailure(String event, String packageName, Throwable failure) {
+        Slog.e(TAG, "VEYRAVAULT_RUNTIME_FAILURE event=" + safeVeyraLogToken(event)
+                + " package=" + safeVeyraLogToken(packageName));
+        Throwable current = failure;
+        for (int depth = 0; current != null && depth < 4; depth++) {
+            Slog.e(TAG, "VEYRAVAULT_RUNTIME_EXCEPTION depth=" + depth
+                    + " type=" + safeVeyraLogToken(current.getClass().getName()));
+            StackTraceElement[] frames = current.getStackTrace();
+            int limit = Math.min(frames == null ? 0 : frames.length, 8);
+            for (int index = 0; index < limit; index++) {
+                StackTraceElement frame = frames[index];
+                if (frame == null) continue;
+                Slog.e(TAG, "VEYRAVAULT_RUNTIME_FRAME depth=" + depth + " index=" + index
+                        + " at=" + safeVeyraLogToken(frame.getClassName()) + "."
+                        + safeVeyraLogToken(frame.getMethodName()) + ":" + frame.getLineNumber());
+            }
+            Throwable next = current.getCause();
+            if (next == current) break;
+            current = next;
+        }
+    }
+
+"""
     if "private static boolean hasNullPointerCause(" not in updated:
         if updated.count(helper_anchor) != 1:
             raise RuntimeError("Pinned Engine null-cause helper insertion anchor changed")
