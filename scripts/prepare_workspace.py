@@ -2434,6 +2434,8 @@ def main():
     id 'com.android.application'
 }}
 
+def veyraSplitE2E = project.hasProperty('veyraSplitE2E')
+
 android {{
     namespace "com.veyravault.space"
     compileSdk {compile_sdk}
@@ -2473,9 +2475,14 @@ android {{
             // in a separate package from the user's production VeyraVault installation.
             // This suffix applies only to the temporary CI/debug test APK; Release is unchanged.
             applicationIdSuffix ".instrumentation"
-            // The CI emulator is x86_64. Release keeps the production ARM ABI filters above.
+            // Normal instrumentation remains x86_64 and does not load the ARM Engine.
+            // The isolated Split E2E task opts into the real ARM64 Engine and emulator.
             ndk {{
-                abiFilters "x86_64"
+                if (veyraSplitE2E) {{
+                    abiFilters "arm64-v8a"
+                }} else {{
+                    abiFilters "x86_64"
+                }}
             }}
         }}
     }}
@@ -2517,6 +2524,11 @@ dependencies {{
     // the ARM-only virtual engine or its native libraries into the x86_64 emulator APK.
     releaseImplementation project(':Bcore')
     debugCompileOnly project(':Bcore')
+    // Only the dedicated ARM64 Split E2E build packages the real Engine in Debug.
+    // The standard x86_64 instrumentation APK remains isolated from ARM JNI libraries.
+    if (veyraSplitE2E) {{
+        debugRuntimeOnly project(':Bcore')
+    }}
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.9.0'
     implementation 'androidx.recyclerview:recyclerview:1.3.1'
