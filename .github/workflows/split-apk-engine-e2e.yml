@@ -34,7 +34,9 @@ permissions:
 
 concurrency:
   group: split-apk-engine-e2e-${{ github.ref }}
-  cancel-in-progress: false
+  # New commits supersede stale runs on this feature branch. This prevents a
+  # failed setup/diagnostic cleanup from blocking the latest end-to-end attempt.
+  cancel-in-progress: true
 
 jobs:
   split-engine-e2e:
@@ -203,16 +205,51 @@ jobs:
 
       - name: Capture logcat and emulator diagnostics
         if: always()
+        timeout-minutes: 3
         shell: bash
         run: |
           mkdir -p output_artifacts/split-apk-e2e
-          adb logcat -d -v threadtime > output_artifacts/split-apk-e2e/logcat.txt || true
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+
+          output_dir = Path("output_artifacts/split-apk-e2e")
+
+          def capture(command, filename, timeout_seconds):
+              path = output_dir / filename
+              try:
+                  with path.open("w", encoding="utf-8") as output:
+                      result = subprocess.run(
+                          command,
+                          stdout=output,
+                          stderr=subprocess.STDOUT,
+                          text=True,
+                          timeout=timeout_seconds,
+                          check=False,
+                      )
+                      output.write(f"\\nEXIT_CODE={result.returncode}\\n")
+              except subprocess.TimeoutExpired:
+                  with path.open("a", encoding="utf-8") as output:
+                      output.write(f"\\nTIMED_OUT_AFTER={timeout_seconds}s\\n")
+              except OSError as error:
+                  with path.open("a", encoding="utf-8") as output:
+                      output.write(f"\\nCOMMAND_UNAVAILABLE={type(error).__name__}\\n")
+
+          capture(["adb", "logcat", "-d", "-v", "threadtime"], "logcat.txt", 30)
+          capture(
+              ["adb", "shell", "pm", "path", "com.veyravault.splitfixture"],
+              "final-host-split-paths.txt",
+              15,
+          )
+          capture(
+              ["adb", "uninstall", "com.veyravault.splitfixture"],
+              "uninstall.txt",
+              15,
+          )
+          PY
           if [[ -f "$RUNNER_TEMP/split-apk-emulator.log" ]]; then
             cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log
           fi
-          adb shell pm path com.veyravault.splitfixture \
-            > output_artifacts/split-apk-e2e/final-host-split-paths.txt 2>&1 || true
-          adb uninstall com.veyravault.splitfixture || true
 
       - name: Upload full Split E2E evidence
         if: always()
