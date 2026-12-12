@@ -156,16 +156,19 @@ for token in (
 # A new Application lifecycle is the sole current process-scoped apply/readback path.
 lifecycle = body_after(LIFECYCLE, "public void beforeCreateApplication(")
 order = (
-    "ProfileRuntimeApplier.applySafeDefaults(packageContext)",
+    'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")',
     "ProfileRuntimeClient.resolveDocument(appContext, packageName, userId)",
     "ProfileRuntimeApplier.applyAndVerify(packageContext, packageName, resolved)",
     "ProfileRuntimeClient.recordRuntimeVerification(",
 )
 positions = [lifecycle.index(token) for token in order]
 assert positions == sorted(positions)
-assert "ProfileRuntimeApplier.applySafeDefaults(packageContext);" in lifecycle[
-    lifecycle.index("catch (Exception error)"):
-]
+safe_defaults_helper = body_after(LIFECYCLE, "private void applySafeDefaultsOrFail(")
+assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in safe_defaults_helper
+assert "CloneRuntimeTrace.recordFailure" in safe_defaults_helper
+assert "CloneRuntimeTrace.Event.PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults_helper
+catch_block = lifecycle[lifecycle.index("catch (Exception error)"):]
+assert 'applySafeDefaultsOrFail(packageContext, packageName, userId, "profile_fallback")' in catch_block
 
 # Engine Stop is explicitly best-effort; do not make a restart guarantee.
 stop = body_after(ENGINE, "public static boolean stopClone(")
