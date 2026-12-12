@@ -76,6 +76,11 @@ jobs:
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          LICENSE_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$LICENSE_STATUS" -eq 0
           "$SDKMANAGER" --install \
             "platform-tools" \
             "platforms;android-34" \
@@ -83,11 +88,6 @@ jobs:
             "emulator" \
             "ndk;27.0.12077973" \
             "system-images;android-34;google_apis;arm64-v8a"
-          set +o pipefail
-          yes | "$SDKMANAGER" --licenses
-          LICENSE_STATUS=${PIPESTATUS[1]}
-          set -o pipefail
-          test "$LICENSE_STATUS" -eq 0
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
