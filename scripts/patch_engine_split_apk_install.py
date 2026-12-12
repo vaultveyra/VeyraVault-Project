@@ -517,7 +517,7 @@ try {
     }
 
     private void copyPackageNativeLibraries(List<File> parts, File destination) throws Exception {
-        // Use the ABI of the actual Engine process, not device-preferred Build.CPU_ABI.
+        // Use the ABI of the actual Engine process for native-library extraction.
         String primaryAbi = BlackBoxCore.is64Bit() ? "arm64-v8a" : "armeabi-v7a";
         String selectedAbi = null;
         if (hasNativeLibraries(parts, primaryAbi)) selectedAbi = primaryAbi;
