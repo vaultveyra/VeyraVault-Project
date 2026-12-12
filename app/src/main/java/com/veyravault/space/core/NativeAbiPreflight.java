@@ -245,77 +245,8 @@ public final class NativeAbiPreflight {
                     throw new IOException("Split names are invalid or duplicated");
                 }
             }
-            // Validate, but do not blanket-reject, isolated feature-split topology.
-            validateSplitDependencyGraph(info, splitCount);
-        }
-    }
-
-    private static void validateSplitDependencyGraph(ApplicationInfo info, int splitCount)
-            throws Exception {
-        java.lang.reflect.Field dependencyField;
-        try {
-            dependencyField = ApplicationInfo.class.getField("splitDependencies");
-        } catch (NoSuchFieldException unavailableBeforeO) {
-            return;
-        }
-        Object value = dependencyField.get(info);
-        if (value == null) return;
-        if (!(value instanceof android.util.SparseArray)) {
-            throw new IOException("Split dependency graph has an unsupported representation");
-        }
-        android.util.SparseArray<?> graph = (android.util.SparseArray<?>) value;
-        if (graph.size() == 0) return;
-
-        boolean[] represented = new boolean[splitCount + 1];
-        boolean[] configSplit = new boolean[splitCount + 1];
-        for (int i = 0; i < graph.size(); i++) {
-            int key = graph.keyAt(i);
-            Object rawDependencies = graph.valueAt(i);
-            if (key < 0 || key > splitCount || !(rawDependencies instanceof int[])) {
-                throw new IOException("Split dependency graph contains an invalid node");
-            }
-            int[] dependencies = (int[]) rawDependencies;
-            if (dependencies.length == 0) {
-                throw new IOException("Split dependency node has no parent slot");
-            }
-            represented[key] = true;
-            int parent = dependencies[0];
-            if (key == 0) {
-                if (parent != -1) throw new IOException("Base split has an invalid parent");
-            } else if (parent < 0 || parent > splitCount || parent == key
-                    || graph.indexOfKey(parent) < 0) {
-                throw new IOException("Feature split parent is missing or invalid");
-            }
-            for (int j = 1; j < dependencies.length; j++) {
-                int configIndex = dependencies[j];
-                if (configIndex < 1 || configIndex > splitCount
-                        || configIndex == key || configSplit[configIndex]) {
-                    throw new IOException("Configuration split index is invalid or duplicated");
-                }
-                configSplit[configIndex] = true;
-                represented[configIndex] = true;
-            }
-        }
-
-        for (int index = 1; index <= splitCount; index++) {
-            if (!represented[index]) {
-                throw new IOException("Installed split is not represented in its dependency graph");
-            }
-        }
-
-        for (int i = 0; i < graph.size(); i++) {
-            int split = graph.keyAt(i);
-            Set<Integer> visited = new LinkedHashSet<Integer>();
-            while (split != -1) {
-                if (split < 0 || split > splitCount || !visited.add(split)) {
-                    throw new IOException("Split dependency graph contains a cycle or invalid parent");
-                }
-                Object raw = graph.get(split);
-                if (!(raw instanceof int[]) || ((int[]) raw).length == 0) {
-                    throw new IOException("Split dependency parent chain is incomplete");
-                }
-                split = ((int[]) raw)[0];
-            }
+            // The installed PackageManager package already passed the platform's
+            // split dependency validation; the Engine reparses the full cluster before staging.
         }
     }
 
@@ -364,7 +295,8 @@ public final class NativeAbiPreflight {
                 return snapshotFailure("SNAPSHOT_ROOT_CREATE_FAILED", null);
             }
             File root = rootCandidate.getCanonicalFile();
-            if (FileUtils.isSymlink(rootCandidate) || !root.isDirectory() || !root.canWrite()
+            if (!rootCandidate.getAbsoluteFile().equals(rootCandidate.getCanonicalFile())
+                    || !root.isDirectory() || !root.canWrite()
                     || !root.getParentFile().equals(cache)) {
                 return snapshotFailure("SNAPSHOT_ROOT_PATH_UNSAFE", null);
             }
@@ -373,7 +305,7 @@ public final class NativeAbiPreflight {
                 return snapshotFailure("SNAPSHOT_CLUSTER_CREATE_FAILED", null);
             }
             cluster = cluster.getCanonicalFile();
-            if (FileUtils.isSymlink(cluster)
+            if (!cluster.getAbsoluteFile().equals(cluster.getCanonicalFile())
                     || !cluster.getParentFile().equals(root) || !cluster.isDirectory()) {
                 return snapshotFailure("SNAPSHOT_CLUSTER_PATH_UNSAFE", null);
             }

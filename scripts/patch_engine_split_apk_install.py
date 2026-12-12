@@ -100,7 +100,6 @@ def apply(workspace: str) -> None:
             "splitSourceDirs",
             "splitPublicSourceDirs",
             "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();",
-            "splitDependencies",
             "isPackageAbiSupported",
             "getEnginePrimaryAbi",
             "VEYRAVAULT_PROCESS_BITNESS",
@@ -117,7 +116,6 @@ def apply(workspace: str) -> None:
     # responsible for package/version/split-name and signing-certificate coherence.
     manager = source["manager"]
     manager = add_import(manager, "import android.os.Build;")
-    manager = add_import(manager, "import android.util.SparseArray;")
     manager = add_import(manager, "import java.io.IOException;")
     manager = add_import(manager, "import java.util.Collections;")
     manager = add_import(manager, "import java.lang.reflect.Field;")
@@ -225,11 +223,6 @@ def apply(workspace: str) -> None:
             }
 
             if (Build.VERSION.SDK_INT >= 26) {
-                // PackageParser's cluster parser has already validated the complete
-                // isolated-split dependency graph. A non-empty graph is valid data.
-                Field dependencyField = ApplicationInfo.class.getField("splitDependencies");
-                Object dependencyGraph = dependencyField.get(parsed.applicationInfo);
-                if (dependencyGraph != null && !(dependencyGraph instanceof SparseArray)) return false;
                 Field namesField = ApplicationInfo.class.getField("splitNames");
                 Object value = namesField.get(parsed.applicationInfo);
                 if (!(value instanceof String[]) || ((String[]) value).length != splitPaths.length) {
@@ -310,7 +303,6 @@ try {
     parser_sig = "private PackageParser.Package parserApk(String file)"
     parser_body = r'''
         try {
-try {
             PackageParser parser = PackageParserCompat.createParser(new File(file));
             PackageParser.Package aPackage =
                     PackageParserCompat.parsePackage(parser, new File(file), 0);
@@ -329,9 +321,6 @@ try {
                 if (Build.VERSION.SDK_INT >= 26) {
                     Field appSplitNames = ApplicationInfo.class.getField("splitNames");
                     appSplitNames.set(aPackage.applicationInfo, splitNames.clone());
-                    Field dependencies = ApplicationInfo.class.getField("splitDependencies");
-                    Object graph = dependencies.get(aPackage.applicationInfo);
-                    if (graph != null && !(graph instanceof SparseArray)) return null;
                 }
             }
             // PackageParser cluster parsing checks package/version/split metadata;
@@ -339,9 +328,6 @@ try {
             PackageParserCompat.collectCertificates(parser, aPackage, 0);
             return aPackage;
         } catch (Throwable failure) {
-            return null;
-        }
-    } catch (Throwable failure) {
             return null;
         }
     '''

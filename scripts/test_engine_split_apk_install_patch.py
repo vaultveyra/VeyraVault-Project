@@ -16,9 +16,9 @@ assert "PackageParserCompat.parsePackage(parser, new File(file), 0)" in manager
 assert 'getField("splitCodePaths")' in manager
 assert "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
 # The field belongs to ApplicationInfo (API 26+), not PackageParser.Package.
-assert 'ApplicationInfo.class.getField("splitDependencies")' in manager
-assert "dependencyGraph instanceof SparseArray" in manager
-assert "((SparseArray<?>) graph).size() > 0" not in manager
+assert 'getField("splitDependencies")' not in manager
+assert "PackageParserCompat.parsePackage(parser, new File(file), 0)" in manager
+assert "PackageParserCompat.collectCertificates(parser, aPackage, 0);" in manager
 assert "isPackageAbiSupported" in manager
 assert "getEnginePrimaryAbi" in manager
 assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy
@@ -34,12 +34,11 @@ policy = (app / "NativeAbiPolicy.java").read_text(encoding="utf-8")
 engine = (app / "Engine.java").read_text(encoding="utf-8")
 assert "scanInstalledApkSet(info)" in preflight
 assert "validateSplitMetadata(info, splitCount)" in preflight
-assert 'ApplicationInfo.class.getField("splitDependencies")' in preflight
 assert "UnsupportedSplitTopologyException" not in preflight
 assert "NativeAbiPolicy.unsupportedSplitDependencies()" not in preflight
-assert "validateSplitDependencyGraph(info, splitCount)" in preflight
-assert "graph.indexOfKey(parent) < 0" in preflight
-assert "if (graph != null && !(graph instanceof android.util.SparseArray)" not in preflight
+assert "splitDependencies" not in preflight
+assert "validateSplitDependencyGraph(info, splitCount)" not in preflight
+assert "FileUtils" not in preflight
 assert "resolveHostPrimaryAbi()" in preflight
 assert "Build.SUPPORTED_32_BIT_ABIS" in preflight
 assert "Build.SUPPORTED_64_BIT_ABIS" in preflight

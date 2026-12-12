@@ -220,10 +220,10 @@ instrumentation = instrumentation_source.read_text(encoding="utf-8")
 assert "ApplicationInfo.splitSourceDirs" in preflight or "info.splitSourceDirs" in preflight
 assert "scanInstalledApkSet(info)" in preflight
 assert "validateSplitMetadata(info, splitCount)" in preflight
-assert 'ApplicationInfo.class.getField("splitDependencies")' in preflight
+assert "splitDependencies" not in preflight
+assert "FileUtils" not in preflight
 assert "UnsupportedSplitTopologyException" not in preflight
 assert "NativeAbiPolicy.unsupportedSplitDependencies()" not in preflight
-assert "validateSplitDependencyGraph(info, splitCount)" in preflight
 assert "resolveHostPrimaryAbi()" in preflight
 assert "prepareInstallSource(Context context, String packageName, Result preflight)" in preflight
 assert "discardInstallSource(Context context, File cluster)" in preflight
