@@ -352,62 +352,82 @@ jobs:
           # Android ARM64 under software TCG can take longer while dexopt runs.
           # Install both generated APKs directly with a bounded 30-minute host timeout.
           def wait_for_package_manager():
-              # sys.boot_completed alone does not guarantee that the PackageManager
-              # Binder has finished boot-time scans/dexopt and can service install calls.
-              # Require three consecutive successful PackageManager transactions.
-              deadline = time.monotonic() + 600
+              # Wait for the PackageManager Binder itself, not just sys.boot_completed.
+              # Use narrow package queries so the readiness gate does not enumerate the
+              # entire system package database on a slow ARM64 software-emulated guest.
+              deadline = time.monotonic() + 180
               consecutive = 0
-              last_diagnostics = []
+              round_number = 0
+              all_diagnostics = []
               probes = [
                   ("service-check", ["adb", "-s", serial, "shell", "service", "check", "package"]),
-                  ("package-list", ["adb", "-s", serial, "shell", "pm", "list", "packages", "-f"]),
-                  ("fixture-splits", ["adb", "-s", serial, "shell", "pm", "path", "com.veyravault.splitfixture"]),
+                  ("fixture-list", ["adb", "-s", serial, "shell", "pm", "list", "packages", "com.veyravault.splitfixture"]),
+                  ("fixture-paths", ["adb", "-s", serial, "shell", "pm", "path", "com.veyravault.splitfixture"]),
               ]
               while time.monotonic() < deadline:
-                  round_results = []
+                  round_number += 1
+                  round_diagnostics = []
                   round_ok = True
                   for label, command in probes:
                       try:
                           result = subprocess.run(
                               command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              text=True, timeout=45, check=False,
+                              text=True, timeout=20, check=False,
                           )
                           output = result.stdout or ""
-                          ok = result.returncode == 0
+                          command_ok = result.returncode == 0
                       except subprocess.TimeoutExpired as error:
                           partial = error.stdout or ""
                           if isinstance(partial, bytes):
                               partial = partial.decode("utf-8", "replace")
-                          output = partial + "\\nPROBE_TIMEOUT"
-                          ok = False
-                      round_results.append(f"[{label}] exit_ok={ok}\\n{output[-4000:]}")
+                          output = partial + "\nPROBE_TIMEOUT"
+                          command_ok = False
+
                       if label == "service-check":
-                          ok = ok and "found" in output.lower()
-                      elif label == "package-list":
-                          ok = ok and "package:" in output
+                          probe_ok = command_ok and "found" in output.lower()
+                      elif label == "fixture-list":
+                          probe_ok = command_ok and "package:com.veyravault.splitfixture" in output
                       else:
-                          split_paths = [line for line in output.splitlines() if line.startswith("package:")]
-                          ok = ok and len(split_paths) >= 2 and any("split_feature" in line.lower() for line in split_paths)
-                      round_ok = round_ok and ok
-                  last_diagnostics = round_results
+                          split_paths = [
+                              line.strip() for line in output.splitlines()
+                              if line.strip().startswith("package:")
+                          ]
+                          probe_ok = (
+                              command_ok
+                              and len(split_paths) >= 2
+                              and any("split_feature" in line.lower() for line in split_paths)
+                          )
+
+                      round_ok = round_ok and probe_ok
+                      round_diagnostics.append(
+                          f"[round={round_number} probe={label} command_ok={command_ok} "
+                          f"probe_ok={probe_ok}]\n{output[-2500:]}"
+                      )
+
+                  round_text = "\n\n".join(round_diagnostics)
+                  all_diagnostics.append(round_text)
+                  print(round_text)
                   if round_ok:
                       consecutive += 1
-                      print(f"PackageManager readiness pass {consecutive}/3")
+                      print(f"PackageManager stable readiness pass {consecutive}/3")
                       if consecutive >= 3:
                           (out / "package-manager-readiness.txt").write_text(
-                              "\\n\\n".join(last_diagnostics) + "\\nSTABLE_READINESS=PASS\\n",
+                              "\n\n".join(all_diagnostics) + "\nSTABLE_READINESS=PASS\n",
                               encoding="utf-8",
                           )
                           return
                   else:
                       consecutive = 0
-                      print("PackageManager is not yet responsive; waiting before APK installation.")
-                  time.sleep(10)
-              diagnostic_text = "\\n\\n".join(last_diagnostics)
+                      print("PackageManager probe failed; resetting consecutive readiness counter.")
+                  time.sleep(5)
+
               (out / "package-manager-readiness.txt").write_text(
-                  diagnostic_text + "\\nSTABLE_READINESS=FAIL\\n", encoding="utf-8"
+                  "\n\n".join(all_diagnostics) + "\nSTABLE_READINESS=FAIL\n",
+                  encoding="utf-8",
               )
-              raise SystemExit("PackageManager did not become stably responsive within 10 minutes.")
+              raise SystemExit(
+                  "PackageManager did not pass three consecutive narrow Binder readiness rounds within 180 seconds."
+              )
 
           def install_with_recovery(label, apk):
               transcript = []
