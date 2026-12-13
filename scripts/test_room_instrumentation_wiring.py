@@ -8,6 +8,7 @@ crash_test = ROOT / "app/src/androidTest/java/com/veyravault/space/core/persiste
 crash_service = ROOT / "app/src/debug/java/com/veyravault/space/core/persistence/CloneMigrationCrashTestService.java"
 importer_path = ROOT / "app/src/main/java/com/veyravault/space/core/persistence/LegacyCloneRoomImporter.java"
 debug_manifest = ROOT / "app/src/debug/AndroidManifest.xml"
+app_gradle = ROOT / "app/build.gradle"
 debug_app = ROOT / "app/src/debug/java/com/veyravault/space/RoomTestApplication.java"
 prepare = (ROOT / "scripts/prepare_workspace.py").read_text(encoding="utf-8")
 workflow = (ROOT / ".github/workflows/build-and-audit.yml").read_text(encoding="utf-8")
@@ -71,9 +72,15 @@ dao = (ROOT / "app/src/main/java/com/veyravault/space/core/persistence/LegacyMig
 assert '@Query("SELECT COUNT(*) FROM legacy_migration_metadata")' in dao
 assert "int count();" in dao
 
-assert debug_manifest.is_file() and debug_app.is_file()
+assert debug_manifest.is_file() and debug_app.is_file() and app_gradle.is_file()
 manifest_source = debug_manifest.read_text(encoding="utf-8")
-assert "RoomTestApplication" in manifest_source
+gradle_source = app_gradle.read_text(encoding="utf-8")
+# Normal Debug/Room instrumentation keeps its lightweight Application. The dedicated
+# real-Engine Split E2E build flips to VaultApp only when -PveyraSplitE2E is present.
+assert 'android:name="${debugApplicationClass}"' in manifest_source
+assert "project.hasProperty('veyraSplitE2E')" in gradle_source
+assert "'com.veyravault.space.RoomTestApplication'" in gradle_source
+assert "'com.veyravault.space.VaultApp'" in gradle_source
 assert "CloneMigrationCrashTestService" in manifest_source
 assert 'android:process=":migration_recovery_test"' in manifest_source
 assert "CloneMigrationCrashTestService" not in (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8"), "Crash service must not enter release manifest"
