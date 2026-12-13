@@ -52,6 +52,22 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
         }
     }
 
+    private static String safeFailureCode(Exception error) {
+        if (error == null) return "UNKNOWN";
+        String message = error.getMessage();
+        if (message == null || message.isEmpty() || message.length() > 96) {
+            return error.getClass().getSimpleName();
+        }
+        for (int i = 0; i < message.length(); i++) {
+            char value = message.charAt(i);
+            boolean allowed = (value >= 'A' && value <= 'Z')
+                    || (value >= '0' && value <= '9')
+                    || value == '_' || value == ':' || value == '-';
+            if (!allowed) return error.getClass().getSimpleName();
+        }
+        return message;
+    }
+
     private boolean isTargetProcess(String packageName, int userId) {
         return appContext != null && packageName != null && !packageName.trim().isEmpty()
                 && !packageName.equals(appContext.getPackageName()) && userId >= 0;
@@ -95,22 +111,31 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
             return;
         }
 
+        String profileStage = "safe_defaults";
         try {
             // Never expose a previously bound Clone while this target process is being prepared.
             // The host main process has already been excluded by the worker-process gate above.
             applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution");
+
             // A fresh token is minted for every target Application binding, including Worker reuse.
+            profileStage = "begin_binding";
             String processBindingToken = UUID.randomUUID().toString();
             if (!ProfileRuntimeClient.beginRuntimeBinding(
                     appContext, packageName, userId, processName, processBindingToken)) {
-                throw new IllegalStateException("PROFILE_PROCESS_BINDING_REJECTED");
+                throw new IllegalStateException("PROFILE_PROCESS_BINDING_REJECTED:"
+                        + ProfileRuntimeClient.getLastRuntimeBindingFailureCode());
             }
+
+            profileStage = "resolve_document";
             ProfileRuntimeClient.ResolvedDocument document =
                     ProfileRuntimeClient.resolveDocument(appContext, packageName, userId);
+            profileStage = "resolve_runtime_profile";
             ProfileResolver.ResolvedProfile resolved = document.toRuntimeProfile();
+            profileStage = "apply_and_verify";
             ProfileRuntimeApplier.RuntimeApplyResult verification =
                     ProfileRuntimeApplier.applyAndVerify(packageContext, packageName, resolved);
             document = document.withRuntimeVerification(verification);
+            profileStage = "record_status";
             boolean statusPersisted = ProfileRuntimeClient.recordRuntimeVerification(
                     appContext, packageName, userId, document.revision,
                     document.runtimeFingerprint, processName, processBindingToken, verification);
@@ -139,11 +164,15 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
         } catch (Exception error) {
             // A malformed profile must not crash the target app or expose host/previous Clone
             // values. Keep the deterministic isolated defaults already applied above.
+            // Stage and bounded symbolic code distinguish IPC routing, authorization and
+            // document decoding failures without logging profile values or Binder payloads.
+            String failureCode = safeFailureCode(error);
+            String diagnostic = "stage_" + profileStage + "_reason_" + failureCode;
             CloneRuntimeTrace.record(CloneRuntimeTrace.Event.PROFILE_FALLBACK,
-                    packageName, processName, userId, hostProcessName, error.getClass().getSimpleName());
+                    packageName, processName, userId, hostProcessName, diagnostic);
             applySafeDefaultsOrFail(packageContext, packageName, userId, "profile_fallback");
-            Log.w(TAG, "Clone profile could not be resolved; deterministic isolated defaults applied for "
-                    + packageName + "#" + userId + " (" + error.getClass().getSimpleName() + ")");
+            Log.w(TAG, "Clone profile fallback applied for " + packageName + "#" + userId
+                    + " stage=" + profileStage + " reason=" + failureCode);
         }
     }
 
