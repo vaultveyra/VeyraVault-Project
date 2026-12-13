@@ -18,6 +18,17 @@ def method_body(signature):
     raise AssertionError("Unclosed method: " + signature)
 
 
+worker_identity = method_body("public static String getCurrentHostWorkerProcessName(Context hostContext)")
+assert "attachInvocationCompleted" in worker_identity
+assert "createInvocationCompleted" in worker_identity
+assert 'getMethod("isBlackProcess")' in worker_identity
+assert 'getMethod("getHostPkg")' in worker_identity
+assert 'getMethod("getAppPid")' in worker_identity
+assert 'hostContext.getPackageName().equals(hostPackage)' in worker_identity
+assert 'return hostPackage + ":p" + ((Integer) slot).intValue();' in worker_identity
+assert "ProcessUtils.currentProcessName" not in worker_identity
+print("BlackBox worker identity is read from Engine process state, not virtualized ActivityManager: PASS")
+
 bootstrap = method_body("private static boolean coreBootstrapPhaseFailed(")
 assert '"COMPLETED_WITH_WARNINGS".equals(state[0])' in bootstrap
 assert '"COMPLETED".equals(state[1])' in bootstrap
