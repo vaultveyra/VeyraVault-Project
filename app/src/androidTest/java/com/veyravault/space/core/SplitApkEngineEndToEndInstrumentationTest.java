@@ -98,6 +98,7 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                 provisionLatch.await(300, TimeUnit.SECONDS));
 
         AsyncCloneProvisionRepository.Outcome created = provisionOutcome.get();
+        dumpEngineServiceDiagnostics("AFTER_PROVISION", created);
         assertNotNull("Clone provisioning returned no outcome", created);
         assertTrue("VeyraVault provisioning rejected a valid AAB split set: "
                 + created.message, created.success);
@@ -220,6 +221,136 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         }
         assertEquals("Engine state is not confirmed absent; preserve the registry and reservation",
                 Engine.CloneInstallState.ABSENT, state);
+    }
+
+
+    /**
+     * Emits bounded, message-free diagnostics for the actual BlackBox PackageManager
+     * Binder path. This intentionally runs after provisioning so it cannot prime the
+     * service cache or change the install attempt being measured.
+     */
+    private static void dumpEngineServiceDiagnostics(String phase,
+            AsyncCloneProvisionRepository.Outcome outcome) {
+        StringBuilder report = new StringBuilder();
+        report.append("phase=").append(phase)
+                .append(";pid=").append(android.os.Process.myPid())
+                .append(";process=").append(safeProcessName())
+                .append(";provisionSuccess=").append(outcome != null && outcome.success)
+                .append(";reservationRetained=").append(outcome != null && outcome.reservationRetained)
+                .append(";outcome=").append(outcome == null ? "NULL" : safeToken(outcome.message));
+        try {
+            Class<?> coreClass = Class.forName("top.niunaijun.blackbox.BlackBoxCore");
+            Object core = coreClass.getMethod("get").invoke(null);
+            report.append(";core=").append(core == null ? "NULL" : "PRESENT");
+            appendField(report, coreClass, core, "mServicesInitialized");
+            appendField(report, coreClass, core, "mContext");
+            try {
+                Class<?> manifest = Class.forName("top.niunaijun.blackbox.core.env.ProxyManifest");
+                Object authority = manifest.getMethod("getBindProvider").invoke(null);
+                report.append(";bindProvider=").append(safeToken(authority));
+            } catch (Throwable failure) {
+                report.append(";bindProviderRead=").append(failure.getClass().getSimpleName());
+            }
+            try {
+                Method running = coreClass.getDeclaredMethod("isBlackProcessRunning");
+                running.setAccessible(true);
+                report.append(";blackProcessRunning=").append(running.invoke(core));
+            } catch (Throwable failure) {
+                report.append(";blackProcessProbe=").append(failure.getClass().getSimpleName());
+            }
+        } catch (Throwable failure) {
+            report.append(";coreRead=").append(failure.getClass().getSimpleName());
+        }
+        try {
+            Class<?> managerClass = Class.forName(
+                    "top.niunaijun.blackbox.fake.frameworks.BPackageManager");
+            Object manager = managerClass.getMethod("get").invoke(null);
+            report.append(";packageManagerFacade=").append(manager == null ? "NULL" : "PRESENT");
+            if (manager != null) {
+                appendField(report, managerClass, manager, "mService");
+                try {
+                    Object service = managerClass.getMethod("getService").invoke(manager);
+                    report.append(";packageManagerService=").append(service == null ? "NULL" : "PRESENT");
+                    if (service != null) {
+                        Object binder = service.getClass().getMethod("asBinder").invoke(service);
+                        report.append(";binder=").append(binder == null ? "NULL" : "PRESENT");
+                        if (binder instanceof android.os.IBinder) {
+                            report.append(";binderAlive=").append(((android.os.IBinder) binder).isBinderAlive());
+                            report.append(";binderPing=").append(((android.os.IBinder) binder).pingBinder());
+                        }
+                    }
+                } catch (Throwable failure) {
+                    report.append(";serviceLookup=").append(failure.getClass().getSimpleName());
+                    if (failure.getCause() != null) {
+                        report.append("_CAUSE_").append(failure.getCause().getClass().getSimpleName());
+                    }
+                }
+            }
+        } catch (Throwable failure) {
+            report.append(";facadeRead=").append(failure.getClass().getSimpleName());
+        }
+        try {
+            Class<?> blackManagerClass = Class.forName(
+                    "top.niunaijun.blackbox.fake.frameworks.BlackManager");
+            Object blackManager = blackManagerClass.getMethod("get").invoke(null);
+            report.append(";blackManager=").append(blackManager == null ? "NULL" : "PRESENT");
+            if (blackManager != null) {
+                appendField(report, blackManagerClass, blackManager, "mService");
+                appendField(report, blackManagerClass, blackManager, "mServiceCreationFailed");
+                appendField(report, blackManagerClass, blackManager, "mLastRetryTime");
+            }
+        } catch (Throwable failure) {
+            report.append(";blackManagerRead=").append(failure.getClass().getSimpleName());
+        }
+        System.out.println("SPLIT_ENGINE_DIAG:" + report);
+    }
+
+    private static void appendField(StringBuilder report, Class<?> owner,
+            Object target, String name) {
+        try {
+            Field field = owner.getDeclaredField(name);
+            field.setAccessible(true);
+            Object value = field.get(target);
+            if (value instanceof android.content.Context) value = "CONTEXT_PRESENT";
+            if (value instanceof android.os.IBinder) {
+                android.os.IBinder binder = (android.os.IBinder) value;
+                value = "BINDER(alive=" + binder.isBinderAlive()
+                        + ",ping=" + binder.pingBinder() + ")";
+            }
+            report.append(";").append(name).append("=").append(safeToken(String.valueOf(value)));
+        } catch (NoSuchFieldException missing) {
+            report.append(";").append(name).append("=NO_FIELD");
+        } catch (Throwable failure) {
+            report.append(";").append(name).append("=READ_").append(failure.getClass().getSimpleName());
+        }
+    }
+
+    private static String safeProcessName() {
+        try {
+            android.app.ActivityManager manager = (android.app.ActivityManager)
+                    InstrumentationRegistry.getInstrumentation().getTargetContext()
+                            .getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager != null) {
+                for (android.app.ActivityManager.RunningAppProcessInfo process
+                        : manager.getRunningAppProcesses()) {
+                    if (process != null && process.pid == android.os.Process.myPid()) {
+                        return safeToken(process.processName);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return "UNKNOWN";
+    }
+
+    private static String safeToken(String value) {
+        if (value == null) return "NULL";
+        StringBuilder safe = new StringBuilder();
+        for (int i = 0; i < value.length() && safe.length() < 96; i++) {
+            char c = value.charAt(i);
+            safe.append((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || "._-:[]".indexOf(c) >= 0 ? c : '_');
+        }
+        return safe.length() == 0 ? "EMPTY" : safe.toString();
     }
 
     private static ApplicationInfo getApplicationInfo(PackageManager manager, String packageName)
