@@ -44,6 +44,38 @@ public class Engine {
     }
 
     /**
+     * Returns the real host :pN Worker identity from the pinned Engine's process state.
+     *
+     * ActivityManager.getRunningAppProcesses() is deliberately virtualized inside a
+     * BlackBox Worker and may report the target package instead of the host :pN process.
+     * It must therefore never be used to authorize process-global Clone profile writes.
+     * BlackBoxCore's process type and BActivityThread's assigned Worker slot are established
+     * before its Application lifecycle callback is invoked and are read without Binder IPC.
+     */
+    public static String getCurrentHostWorkerProcessName(Context hostContext) {
+        if (hostContext == null || !attachInvocationCompleted || !createInvocationCompleted) {
+            return null;
+        }
+        Object core = getCore();
+        if (core == null) return null;
+        try {
+            Object workerProcess = core.getClass().getMethod("isBlackProcess").invoke(core);
+            if (!Boolean.TRUE.equals(workerProcess)) return null;
+
+            Object hostPackage = core.getClass().getMethod("getHostPkg").invoke(null);
+            if (!(hostPackage instanceof String)
+                    || !hostContext.getPackageName().equals(hostPackage)) return null;
+
+            Object slot = core.getClass().getMethod("getAppPid").invoke(null);
+            if (!(slot instanceof Integer) || ((Integer) slot).intValue() < 0) return null;
+            return hostPackage + ":p" + ((Integer) slot).intValue();
+        } catch (Throwable unavailableOrUnexpected) {
+            // An unconfirmed Engine identity is not a Worker identity.
+            return null;
+        }
+    }
+
+    /**
      * Read-only inventory of virtual users persisted by the pinned Engine.
      *
      * This returns IDs only. It does not read AccountManager records, credentials, tokens,
