@@ -209,7 +209,6 @@ jobs:
           DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
           python3 - "$DEVICE_SPEC" <<'PY'
           import json
-          import re
           import subprocess
           import sys
           from pathlib import Path
@@ -248,17 +247,24 @@ jobs:
           if not locale:
               raise SystemExit("Device locale could not be read; refusing to guess APK configuration")
 
-          density_output = adb("shell", "wm", "density")
-          override = re.search(r"Override density:\s*(\d+)", density_output)
-          physical = re.search(r"Physical density:\s*(\d+)", density_output)
-          density_match = override or physical
-          if not density_match:
-              raise SystemExit("Device display density could not be read from wm density")
+          # Query the read-only build property, not "wm density". On ARM64/TCG
+          # the WindowManager shell service can stall behind system_server load even
+          # after Android reports boot complete. The property is the emulator's
+          # configured physical LCD density; an empty/invalid value is rejected.
+          density_raw = adb("shell", "getprop", "ro.sf.lcd_density")
+          try:
+              screen_density = int(density_raw)
+          except ValueError:
+              raise SystemExit(
+                  "Device density property ro.sf.lcd_density was empty or non-numeric"
+              )
+          if screen_density <= 0:
+              raise SystemExit("Device density property ro.sf.lcd_density must be positive")
 
           device_spec = {
               "supportedAbis": supported_abis,
               "supportedLocales": [locale],
-              "screenDensity": int(density_match.group(1)),
+              "screenDensity": screen_density,
               "sdkVersion": sdk_version,
           }
           output = Path(sys.argv[1])
