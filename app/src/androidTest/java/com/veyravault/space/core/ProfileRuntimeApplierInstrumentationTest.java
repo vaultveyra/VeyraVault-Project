@@ -55,6 +55,14 @@ public class ProfileRuntimeApplierInstrumentationTest {
         assertFalse(ProcessUtils.isBlackBoxWorkerProcess(null, host));
     }
 
+    @Test public void mainHostCannotBePromotedToBlackBoxWorkerByVirtualizedProcessList() {
+        Context context = ApplicationProvider.getApplicationContext();
+        // This instrumentation runs in the VeyraVault host process. Only BlackBoxCore's
+        // internal BAppClient process type plus its assigned :pN slot may authorize the
+        // process-global Locale/Time Zone profile callback.
+        assertNull(Engine.getCurrentHostWorkerProcessName(context));
+    }
+
     @Test public void runtimeProviderCallerIdentityRejectsCrossCloneAndUserAndProcess() {
         assertTrue(ProfileRuntimeProvider.matchesCloneIdentity(
                 "com.example.clone.alpha", 2,
