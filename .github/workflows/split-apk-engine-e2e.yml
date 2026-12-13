@@ -128,7 +128,7 @@ jobs:
           AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
           "$AVDMANAGER" create avd --force --name split-apk-arm64-e2e \
             --device pixel_2 \
-            --package "system-images;android-27;google_apis;arm64-v8a"
+            --package "system-images;android-27;default;arm64-v8a"
           "$SDK_ROOT/emulator/emulator" -list-avds | grep -qx split-apk-arm64-e2e
 
       - name: Boot ARM64 Android 8.1 emulator in explicit TCG mode
