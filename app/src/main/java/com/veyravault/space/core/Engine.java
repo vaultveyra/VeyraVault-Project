@@ -218,15 +218,23 @@ public class Engine {
 
         String phaseState = null;
         String failures = null;
+        String hookInitState = null;
         for (String token : snapshot.split(";")) {
             String item = token.trim();
             if (item.startsWith(phasePrefix + "=")) {
                 phaseState = item.substring((phasePrefix + "=").length());
             } else if (item.startsWith("F=")) {
                 failures = item.substring(2);
+            } else if (item.startsWith("H=")) {
+                hookInitState = item.substring(2);
             }
         }
         if (phaseState == null) return true;
+        // New pinned Engine builds publish H= after deferring the full virtual hook
+        // set until Application.onCreate, which runs after the host proxy provider is published.
+        // Older alternative cores without H= retain their previous compatibility behavior.
+        if ("C".equals(phasePrefix) && hookInitState != null
+                && !"COMPLETED".equals(hookInitState)) return true;
         String[] state = phaseState.split("/", -1);
         if (state.length != 3 || !"COMPLETED".equals(state[1])
                 || !"NONE".equals(state[2])) return true;
