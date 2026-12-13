@@ -25,6 +25,44 @@ provider_hook = activity_manager_proxy.split('@ProxyMethod("getContentProvider")
 )[0]
 assert provider_hook.index("ProxyManifest.isProxy((String) auth)") < provider_hook.index("resolveContentProvider(")
 
+# BlackBox owns its live ProcessRecord map inside the dedicated :black service
+# process. The host ProfileRuntimeProvider must query that service, not reflect
+# BProcessManagerService.get() in the default app process (a different singleton).
+system_provider = Path(
+    "build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/core/system/SystemCallProvider.java"
+).read_text(encoding="utf-8")
+blackbox_manifest = Path("build_workspace/Bcore/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+blackbox_strings = Path("build_workspace/Bcore/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+host_profile_provider = Path(
+    "app/src/main/java/com/veyravault/space/core/ProfileRuntimeProvider.java"
+).read_text(encoding="utf-8")
+prepare_script = Path("scripts/prepare_workspace.py").read_text(encoding="utf-8")
+assert "patch_system_call_provider_worker_identity(WORKSPACE)" in prepare_script
+assert "VEYRAVAULT_AUTHENTICATE_WORKER_PID_IN_BLACKBOX_SERVICE" in system_provider
+assert "VEYRA_VALIDATE_WORKER" in system_provider
+assert "BProcessManagerService.get().findProcessByPid(workerPid)" in system_provider
+assert "record.getPackageName()" in system_provider
+assert "record.userId" in system_provider
+assert "record.processName" in system_provider
+assert "response.putInt(\"processId\", workerPid)" in system_provider
+assert "isDefaultHostProcessCaller(context, hostCallerPid)" in system_provider
+assert "hostPackage.equals(process.processName)" in system_provider
+assert "process.uid == Process.myUid()" in system_provider
+system_provider_manifest = blackbox_manifest.split(
+    'android:name="top.niunaijun.blackbox.core.system.SystemCallProvider"', 1
+)[1].split("</provider>", 1)[0]
+assert 'android:process="@string/black_box_service_name"' in system_provider_manifest
+assert '<string name="black_box_service_name">:black</string>' in blackbox_strings
+host_auth = host_profile_provider.split("private static boolean isAuthorizedCaller(", 1)[1].split(
+    "static boolean matchesCloneIdentity(", 1
+)[0]
+assert 'context.getPackageName() + ".blackbox.SystemCallProvider"' in host_auth
+assert "METHOD_VALIDATE_BLACKBOX_WORKER" in host_auth
+assert 'request.putInt("workerPid", callingPid)' in host_auth
+assert 'response.getInt("processId", -1) == callingPid' in host_auth
+assert "Class.forName(" not in host_auth
+assert "findProcessByPid" not in host_auth
+
 def extract_java_method(source, signature):
     assert source.count(signature) == 1, "expected exactly one generated Core method: " + signature
     start = source.index(signature)
