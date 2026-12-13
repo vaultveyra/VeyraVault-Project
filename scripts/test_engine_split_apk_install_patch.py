@@ -141,6 +141,21 @@ assert "if screen_density <= 0:" in workflow
 assert 'adb("shell", "wm", "density")' not in workflow
 assert "Override density:" not in workflow
 
+# The real Split E2E also verifies diagnostic coverage for the per-Clone profile IPC path.
+callback = (app / "CloneProfileLifecycleCallback.java").read_text(encoding="utf-8")
+client = (app / "ProfileRuntimeClient.java").read_text(encoding="utf-8")
+e2e_test = Path("app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java").read_text(encoding="utf-8")
+assert "beginRuntimeBinding(appContext, packageName, userId, processName, processBindingToken)" in callback
+assert "ProfileRuntimeClient.getLastRuntimeBindingFailureCode()" in callback
+assert 'String profileStage = "safe_defaults"' in callback
+assert '"stage_" + profileStage + "_reason_" + failureCode' in callback
+assert 'lastRuntimeBindingFailureCode = "NO_RESPONSE"' in client
+assert 'lastRuntimeBindingFailureCode = "PID_MISMATCH"' in client
+assert 'lastRuntimeBindingFailureCode = "IPC_SECURITY_EXCEPTION"' in client
+assert 'ProfileRuntimeStatusStore.read(context, PACKAGE, cloneUserId)' in e2e_test
+assert 'profileStatus.current' in e2e_test
+assert 'ProfileFieldRegistry.ApplyStatus.APPLIED' in e2e_test
+
 # Applying the patch twice must not mutate the already-generated workspace.
 patch_path = Path("scripts/patch_engine_split_apk_install.py")
 spec = importlib.util.spec_from_file_location("patch_engine_split_apk_install", patch_path)
