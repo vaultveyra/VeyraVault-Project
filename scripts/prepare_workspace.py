@@ -465,9 +465,13 @@ def audit_process_manager_call_graph(workspace):
         "Bcore/src/main/java/top/niunaijun/blackbox/core/system/accounts/"
         "BAccountManagerService.java"
     )
+    system_provider_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/SystemCallProvider.java"
+    )
     required_paths = (
         process_path, package_path, process_record_path, settings_path,
         activity_path, job_path, active_path, notification_path, account_path,
+        system_provider_path,
     )
     for relative in required_paths:
         if relative not in sources:
