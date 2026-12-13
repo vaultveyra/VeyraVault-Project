@@ -1,6 +1,7 @@
 package com.veyravault.space.core;
 
 import android.content.Context;
+import com.veyravault.space.VaultApp;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -62,6 +63,15 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                 Build.VERSION.SDK_INT >= 23
                         && Arrays.asList(Build.SUPPORTED_64_BIT_ABIS).contains("arm64-v8a")
                         && android.os.Process.is64Bit());
+
+        assertTrue("Split E2E must run with the production VaultApp, not RoomTestApplication",
+                context.getApplicationContext() instanceof VaultApp);
+        assertTrue("VaultApp did not complete the Engine attach bootstrap: "
+                        + Engine.getBootstrapDiagnostic(),
+                Engine.isAttachInvocationCompleted());
+        assertTrue("VaultApp did not complete the Engine create bootstrap: "
+                        + Engine.getBootstrapDiagnostic(),
+                Engine.isCreateInvocationCompleted());
 
         ApplicationInfo hostPackage = getApplicationInfo(context.getPackageManager(), PACKAGE);
         assertNotNull("The App Bundle fixture must be installed in the host PackageManager",
