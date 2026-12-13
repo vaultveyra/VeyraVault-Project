@@ -179,9 +179,16 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
     public void cleanOnlyAfterEngineAbsenceIsVerified() throws Exception {
         if (context == null || clonePreferences == null) return;
 
+        boolean safeToRestorePreferences = true;
         List<CloneStore.CloneEntry> clones = CloneStore.readAllStrict(context);
         for (CloneStore.CloneEntry entry : clones) {
             if (entry == null || !PACKAGE.equals(entry.packageName)) continue;
+            Engine.CloneInstallState state =
+                    Engine.getCloneInstallState(PACKAGE, entry.userId);
+            if (state == Engine.CloneInstallState.UNKNOWN) {
+                safeToRestorePreferences = false;
+                continue;
+            }
             ensureEnginePackageAbsent(entry.userId);
             assertTrue("Could not remove the test Clone row after Engine absence",
                     CloneStore.removeClone(context, PACKAGE, entry.userId));
@@ -191,12 +198,29 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                 CloneStore.readPendingReservationsStrict(context);
         for (CloneStore.CloneReservation reservation : reservations) {
             if (reservation == null || !PACKAGE.equals(reservation.getPackageName())) continue;
+            Engine.CloneInstallState state =
+                    Engine.getCloneInstallState(PACKAGE, reservation.getUserId());
+            if (state == Engine.CloneInstallState.UNKNOWN) {
+                safeToRestorePreferences = false;
+                continue;
+            }
             ensureEnginePackageAbsent(reservation.getUserId());
             assertTrue("Could not release the exact test reservation after Engine absence",
                     CloneStore.releaseReservationAfterEngineAbsence(context, reservation, true));
         }
 
-        if (cloneUserId >= 0) ensureEnginePackageAbsent(cloneUserId);
+        if (cloneUserId >= 0) {
+            Engine.CloneInstallState state = Engine.getCloneInstallState(PACKAGE, cloneUserId);
+            if (state == Engine.CloneInstallState.UNKNOWN) safeToRestorePreferences = false;
+            else ensureEnginePackageAbsent(cloneUserId);
+        }
+
+        if (!safeToRestorePreferences) {
+            android.util.Log.e("VeyraSplitEngineDiag",
+                    "SPLIT_E2E_CLEANUP_PRESERVED: Engine state UNKNOWN; registry, reservation, "
+                            + "and isolated preferences were intentionally retained.");
+            return;
+        }
 
         for (CloneStore.CloneEntry entry : CloneStore.readAllStrict(context)) {
             assertFalse("A test Clone row remains after cleanup",
@@ -207,8 +231,7 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                     reservation != null && PACKAGE.equals(reservation.getPackageName()));
         }
 
-        // Instrumentation uses applicationIdSuffix .instrumentation; this restores only
-        // the isolated test package's preferences, never the user's production registry.
+        // Restore only after Engine absence and exact registry cleanup are confirmed.
         restorePreferences(clonePreferences, originalPreferences);
     }
 
@@ -232,12 +255,16 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
     private static void dumpEngineServiceDiagnostics(String phase,
             AsyncCloneProvisionRepository.Outcome outcome) {
         StringBuilder report = new StringBuilder();
+        File diagnosticFile = new File(
+                InstrumentationRegistry.getInstrumentation().getTargetContext().getFilesDir(),
+                "split-engine-diagnostics.txt");
         report.append("phase=").append(phase)
                 .append(";pid=").append(android.os.Process.myPid())
-                .append(";process=").append(safeProcessName())
                 .append(";provisionSuccess=").append(outcome != null && outcome.success)
                 .append(";reservationRetained=").append(outcome != null && outcome.reservationRetained)
                 .append(";outcome=").append(outcome == null ? "NULL" : safeToken(outcome.message));
+        persistDiagnostic(diagnosticFile, report);
+
         try {
             Class<?> coreClass = Class.forName("top.niunaijun.blackbox.BlackBoxCore");
             Object core = coreClass.getMethod("get").invoke(null);
@@ -251,41 +278,20 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
             } catch (Throwable failure) {
                 report.append(";bindProviderRead=").append(failure.getClass().getSimpleName());
             }
-            try {
-                Method running = coreClass.getDeclaredMethod("isBlackProcessRunning");
-                running.setAccessible(true);
-                report.append(";blackProcessRunning=").append(running.invoke(core));
-            } catch (Throwable failure) {
-                report.append(";blackProcessProbe=").append(failure.getClass().getSimpleName());
-            }
+            persistDiagnostic(diagnosticFile, report);
         } catch (Throwable failure) {
             report.append(";coreRead=").append(failure.getClass().getSimpleName());
+            persistDiagnostic(diagnosticFile, report);
         }
+
+        // Read cached references only. Do not call getService(): it can trigger a retry
+        // and alter the Binder state that the failed provisioning attempt is measuring.
         try {
             Class<?> managerClass = Class.forName(
                     "top.niunaijun.blackbox.fake.frameworks.BPackageManager");
             Object manager = managerClass.getMethod("get").invoke(null);
             report.append(";packageManagerFacade=").append(manager == null ? "NULL" : "PRESENT");
-            if (manager != null) {
-                appendField(report, managerClass, manager, "mService");
-                try {
-                    Object service = managerClass.getMethod("getService").invoke(manager);
-                    report.append(";packageManagerService=").append(service == null ? "NULL" : "PRESENT");
-                    if (service != null) {
-                        Object binder = service.getClass().getMethod("asBinder").invoke(service);
-                        report.append(";binder=").append(binder == null ? "NULL" : "PRESENT");
-                        if (binder instanceof android.os.IBinder) {
-                            report.append(";binderAlive=").append(((android.os.IBinder) binder).isBinderAlive());
-                            report.append(";binderPing=").append(((android.os.IBinder) binder).pingBinder());
-                        }
-                    }
-                } catch (Throwable failure) {
-                    report.append(";serviceLookup=").append(failure.getClass().getSimpleName());
-                    if (failure.getCause() != null) {
-                        report.append("_CAUSE_").append(failure.getCause().getClass().getSimpleName());
-                    }
-                }
-            }
+            if (manager != null) appendField(report, managerClass, manager, "mService");
         } catch (Throwable failure) {
             report.append(";facadeRead=").append(failure.getClass().getSimpleName());
         }
@@ -302,9 +308,18 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         } catch (Throwable failure) {
             report.append(";blackManagerRead=").append(failure.getClass().getSimpleName());
         }
-        String diagnosticLine = "SPLIT_ENGINE_DIAG:" + report;
-        android.util.Log.e("VeyraSplitEngineDiag", diagnosticLine);
-        System.out.println(diagnosticLine);
+        persistDiagnostic(diagnosticFile, report);
+    }
+
+    private static void persistDiagnostic(File file, StringBuilder report) {
+        String line = "SPLIT_ENGINE_DIAG:" + report;
+        try (FileOutputStream output = new FileOutputStream(file, false)) {
+            output.write(line.getBytes(StandardCharsets.UTF_8));
+            output.flush();
+            output.getFD().sync();
+        } catch (Throwable ignored) {}
+        android.util.Log.e("VeyraSplitEngineDiag", line);
+        System.out.println(line);
     }
 
     private static void appendField(StringBuilder report, Class<?> owner,
