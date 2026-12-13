@@ -2335,6 +2335,161 @@ def allow_host_profile_runtime_provider_passthrough(workspace):
         output.write(updated)
     print("[+] Allowed only the exact host-owned .profile-runtime Provider through BlackBox AMS passthrough.")
 
+
+def patch_system_call_provider_worker_identity(workspace):
+    """Authenticate live Worker PID in :black, where BProcessManagerService owns its map."""
+    relative_path = "Bcore/src/main/java/top/niunaijun/blackbox/core/system/SystemCallProvider.java"
+    path = os.path.join(workspace, *relative_path.split("/"))
+    if not os.path.isfile(path):
+        raise RuntimeError("Pinned BlackBox SystemCallProvider source is missing")
+    with open(path, "r", encoding="utf-8") as source_file:
+        source = source_file.read()
+
+    marker = "VEYRAVAULT_AUTHENTICATE_WORKER_PID_IN_BLACKBOX_SERVICE"
+    required = (
+        "VEYRA_VALIDATE_WORKER",
+        "private Bundle validateVeyraWorker(Bundle extras)",
+        "private boolean isDefaultHostProcessCaller(Context context, int callingPid)",
+        "BProcessManagerService.get().findProcessByPid(workerPid)",
+        "record.getPackageName()",
+        "record.userId",
+        "record.processName",
+        "response.putInt(\\"processId\\", workerPid)",
+    )
+    if marker in source:
+        if any(token not in source for token in required):
+            raise RuntimeError("Partially applied or unexpected SystemCallProvider Worker-auth patch")
+        return
+
+    imports = (
+        "import android.app.ActivityManager;",
+        "import android.content.Context;",
+        "import android.os.Binder;",
+        "import android.os.Process;",
+        "import java.util.List;",
+    )
+    for import_line in imports:
+        if import_line not in source:
+            package_line = "package top.niunaijun.blackbox.core.system;\n"
+            if source.count(package_line) != 1:
+                raise RuntimeError("Pinned SystemCallProvider package declaration changed")
+            source = source.replace(package_line, package_line + "\n" + import_line, 1)
+
+    tag_line = '    public static final String TAG = "SystemCallProvider";\n'
+    if source.count(tag_line) != 1:
+        raise RuntimeError("Pinned SystemCallProvider TAG declaration changed")
+    source = source.replace(
+        tag_line,
+        tag_line + '    private static final String VEYRA_VALIDATE_WORKER = "VEYRA_VALIDATE_WORKER";\n',
+        1,
+    )
+
+    call_anchor = """        try {
+            Slog.d(TAG, "call: " + method + ", " + extras);"""
+    call_replacement = """        try {
+            if (VEYRA_VALIDATE_WORKER.equals(method)) {
+                return validateVeyraWorker(extras);
+            }
+            Slog.d(TAG, "call: " + method + ", " + extras);"""
+    if source.count(call_anchor) != 1:
+        raise RuntimeError("Pinned SystemCallProvider.call dispatch anchor changed")
+    source = source.replace(call_anchor, call_replacement, 1)
+
+    helper_anchor = """    @Nullable
+    @Override
+    public Cursor query("""
+    helper = """    /**
+     * Validates a target virtual Worker from the host main process.
+     * BProcessManagerService owns the authoritative PID map inside :black, not the
+     * default app process which hosts ProfileRuntimeProvider.
+     */
+    private Bundle validateVeyraWorker(Bundle extras) {
+        Bundle response = new Bundle();
+        Context context = getContext();
+        if (context == null || extras == null) {
+            response.putBoolean("ok", false);
+            response.putString("error", "INVALID_REQUEST");
+            return response;
+        }
+
+        int hostCallerPid = Binder.getCallingPid();
+        if (Binder.getCallingUid() != Process.myUid()
+                || !isDefaultHostProcessCaller(context, hostCallerPid)) {
+            response.putBoolean("ok", false);
+            response.putString("error", "CALLER_NOT_HOST_MAIN");
+            return response;
+        }
+
+        int workerPid = extras.getInt("workerPid", -1);
+        String packageName = extras.getString("packageName");
+        int userId = extras.getInt("userId", -1);
+        String expectedProcessName = extras.getString("processName");
+        if (workerPid <= 0 || packageName == null || packageName.trim().isEmpty()
+                || userId < 0) {
+            response.putBoolean("ok", false);
+            response.putString("error", "INVALID_WORKER_IDENTITY");
+            return response;
+        }
+
+        ProcessRecord record = BProcessManagerService.get().findProcessByPid(workerPid);
+        if (record == null || record.pid != workerPid) {
+            response.putBoolean("ok", false);
+            response.putString("error", "WORKER_PID_NOT_REGISTERED");
+            return response;
+        }
+        if (!packageName.equals(record.getPackageName()) || userId != record.userId
+                || (expectedProcessName != null
+                    && !expectedProcessName.equals(record.processName))) {
+            response.putBoolean("ok", false);
+            response.putString("error", "CALLER_CLONE_IDENTITY_MISMATCH");
+            return response;
+        }
+
+        response.putBoolean("ok", true);
+        response.putInt("processId", workerPid);
+        return response;
+    }
+
+    /**
+     * Only the default host process may ask :black to validate a virtual Worker PID.
+     * Virtual :pN callers share the app UID but are not the host main process.
+     */
+    private boolean isDefaultHostProcessCaller(Context context, int callingPid) {
+        if (context == null || callingPid <= 0) return false;
+        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) return false;
+        List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
+        if (processes == null) return false;
+        String hostPackage = context.getPackageName();
+        for (ActivityManager.RunningAppProcessInfo process : processes) {
+            if (process != null && process.pid == callingPid) {
+                return process.uid == Process.myUid() && hostPackage.equals(process.processName);
+            }
+        }
+        return false;
+    }
+
+    @Nullable
+    @Override
+    public Cursor query("""
+    if source.count(helper_anchor) != 1:
+        raise RuntimeError("Pinned SystemCallProvider helper insertion anchor changed")
+    source = source.replace(helper_anchor, helper + helper_anchor, 1)
+
+    # Keep one marker on the dispatch path; method shape and exact PID checks are asserted below.
+    source = source.replace(
+        "if (VEYRA_VALIDATE_WORKER.equals(method)) {",
+        "// VEYRAVAULT_AUTHENTICATE_WORKER_PID_IN_BLACKBOX_SERVICE\n            if (VEYRA_VALIDATE_WORKER.equals(method)) {",
+        1,
+    )
+    if source.count(marker) != 1 or any(token not in source for token in required):
+        raise RuntimeError("SystemCallProvider Worker identity patch verification failed")
+    if "request.getInt(\\"workerPid\\"" in source or "extras.getInt(\\"pid\\"" in source:
+        raise RuntimeError("SystemCallProvider may not derive the Worker PID from an untrusted alias")
+    with open(path, "w", encoding="utf-8", newline="") as output:
+        output.write(source)
+    print("[+] Added host-main-only Binder PID validation through the authoritative :black ProcessRecord map.")
+
 def post_build():
     print("[*] Collecting APK and running Stage-2 binary audit...")
     if os.path.isdir(OUTPUT_DIR):
@@ -2438,6 +2593,7 @@ def main():
     from patch_engine_bootstrap_diagnostics import apply as apply_bootstrap_diagnostics
     apply_bootstrap_diagnostics(WORKSPACE)
     allow_host_profile_runtime_provider_passthrough(WORKSPACE)
+    patch_system_call_provider_worker_identity(WORKSPACE)
     harden_worker_proc_directory_cleanup(WORKSPACE)
     audit_process_manager_pid_list_lock_ownership(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
