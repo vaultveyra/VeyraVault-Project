@@ -302,7 +302,9 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         } catch (Throwable failure) {
             report.append(";blackManagerRead=").append(failure.getClass().getSimpleName());
         }
-        System.out.println("SPLIT_ENGINE_DIAG:" + report);
+        String diagnosticLine = "SPLIT_ENGINE_DIAG:" + report;
+        android.util.Log.e("VeyraSplitEngineDiag", diagnosticLine);
+        System.out.println(diagnosticLine);
     }
 
     private static void appendField(StringBuilder report, Class<?> owner,
