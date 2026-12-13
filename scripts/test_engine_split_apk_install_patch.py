@@ -81,6 +81,15 @@ assert "cacheDirectory.getAbsoluteFile().equals(cache)" not in preflight
 assert "getLastSnapshotDiagnostic()" in engine
 assert "NATIVE_ABI_PREFLIGHT_SPLIT_SNAPSHOT_FAILED:" in engine
 
+# The E2E device spec must use bounded read-only properties instead of
+# querying WindowManager shell services that can stall on an ARM64/TCG guest.
+workflow = Path(".github/workflows/split-apk-engine-e2e.yml").read_text(encoding="utf-8")
+assert 'adb("shell", "getprop", "ro.sf.lcd_density")' in workflow
+assert "screen_density = int(density_raw)" in workflow
+assert "if screen_density <= 0:" in workflow
+assert 'adb("shell", "wm", "density")' not in workflow
+assert "Override density:" not in workflow
+
 # Applying the patch twice must not mutate the already-generated workspace.
 patch_path = Path("scripts/patch_engine_split_apk_install.py")
 spec = importlib.util.spec_from_file_location("patch_engine_split_apk_install", patch_path)
