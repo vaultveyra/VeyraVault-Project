@@ -150,7 +150,7 @@ assert "public static boolean isAttachInvocationCompleted()" in engine
 assert "public static String getBootstrapDiagnostic()" in engine
 assert "public static boolean isCreateInvocationCompleted()" in engine
 assert "getVeyraBootstrapDiagnostics" in engine
-assert 'readCoreBootstrapDiagnostics(core, "ATTACH"' in engine
+assert 'readCoreBootstrapDiagnostics(bootstrapCore, "ATTACH"' in engine
 assert 'readCoreBootstrapDiagnostics(core, "CREATE"' in engine
 assert 'coreBootstrapPhaseFailed(internal, "A")' in engine
 assert 'coreBootstrapPhaseFailed(internal, "C")' in engine
