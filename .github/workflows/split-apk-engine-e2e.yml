@@ -41,8 +41,9 @@ concurrency:
 jobs:
   split-engine-e2e:
     name: Build AAB and exercise real ARM64 BlackBox Engine
-    # macos-15 is Apple Silicon; the Android ARM64 guest is deliberately run in
-    # QEMU TCG because this hosted VM does not expose a usable nested HVF device.
+    # macos-15 is Apple Silicon; preserve an ARM64 Android guest and run it in
+    # QEMU TCG. Use the minimal AOSP image so Google Play Services background
+    # churn cannot starve system_server during package installation/instrumentation.
     runs-on: macos-15
     timeout-minutes: 180
     env:
@@ -89,7 +90,7 @@ jobs:
             "build-tools;34.0.0" \
             "emulator" \
             "ndk;27.0.12077973" \
-            "system-images;android-27;google_apis;arm64-v8a"
+            "system-images;android-27;default;arm64-v8a"
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
