@@ -115,7 +115,12 @@ assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults
 assert "PROFILE_PROCESS_BOUNDARY_REJECTED" in trace
 assert "currentHostProcessName()" in before_create
 host_process_name = method_body(callback, "private String currentHostProcessName(")
-assert "ProcessUtils.currentProcessName(appContext)" in host_process_name
+assert "Engine.getCurrentHostWorkerProcessName(appContext)" in host_process_name
+assert "ProcessUtils.currentProcessName(appContext)" not in host_process_name
+worker_identity = method_body(engine, "public static String getCurrentHostWorkerProcessName(Context hostContext)")
+assert 'getMethod("isBlackProcess")' in worker_identity
+assert 'getMethod("getAppPid")' in worker_identity
+assert "ActivityManager.getRunningAppProcesses()" not in worker_identity
 assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())" in before_create
 assert "public static boolean isBlackBoxWorkerProcess(String currentProcessName, String hostPackageName)" in process_utils
 worker_gate = "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())"
