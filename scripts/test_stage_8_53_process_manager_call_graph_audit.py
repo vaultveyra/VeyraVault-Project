@@ -51,6 +51,9 @@ ACCOUNT_PATH = Path(
 PROCESS_RECORD_PATH = Path(
     "Bcore/src/main/java/top/niunaijun/blackbox/core/system/ProcessRecord.java"
 )
+SYSTEM_PROVIDER_PATH = Path(
+    "Bcore/src/main/java/top/niunaijun/blackbox/core/system/SystemCallProvider.java"
+)
 
 PROCESS_FIXTURE = """class BProcessManagerService {
     private final Map<Integer, Map<String, ProcessRecord>> mProcessMap = new HashMap<>();
@@ -434,6 +437,20 @@ NOTIFICATION_FIXTURE = """class BNotificationManagerService {
 }
 """
 
+SYSTEM_PROVIDER_FIXTURE = """class SystemCallProvider {
+    private Bundle validateVeyraWorker(Bundle extras) {
+        if (!isDefaultHostProcessCaller(context, hostCallerPid)) return null;
+        int workerPid = extras.getInt("workerPid", -1);
+        ProcessRecord record = BProcessManagerService.get().findProcessByPid(workerPid);
+        if (record == null || record.pid != workerPid) return null;
+        if (!packageName.equals(record.getPackageName()) || userId != record.userId
+                || (expectedProcessName != null && !expectedProcessName.equals(record.processName))) return null;
+        response.putInt("processId", workerPid);
+        return response;
+    }
+}
+"""
+
 REMOVE_USER_FIXTURE = """class RemoveUserExecutor {
     public int exec(BPackageSettings ps, InstallOption option, int userId) {
         if (!isSafeDirectoryPath(dataRoots[i], directory)) return -1;
@@ -477,6 +494,7 @@ FIXTURES = {
     REMOVE_USER_PATH: REMOVE_USER_FIXTURE,
     ACCOUNT_PATH: ACCOUNT_FIXTURE,
     PROCESS_RECORD_PATH: PROCESS_RECORD_FIXTURE,
+    SYSTEM_PROVIDER_PATH: SYSTEM_PROVIDER_FIXTURE,
 }
 
 
@@ -504,6 +522,22 @@ class ProcessManagerCallGraphAuditTests(unittest.TestCase):
         return prepare.audit_process_manager_call_graph(str(self.root))
 
     def test_inventory_passes_and_all_fixture_sources_remain_byte_identical(self):
+        # The only newly approved findProcessByPid caller is the :black worker-auth
+        # endpoint, and the audit must validate the host-process guard before lookup.
+        source = self.read(SYSTEM_PROVIDER_PATH)
+        body = prepare._extract_unique_java_method(
+            source,
+            "private Bundle validateVeyraWorker(Bundle extras)",
+            "SystemCallProvider.validateVeyraWorker",
+        )
+        self.assertLess(
+            body.index("isDefaultHostProcessCaller(context, hostCallerPid)"),
+            body.index("BProcessManagerService.get().findProcessByPid(workerPid)"),
+        )
+        self.assertIn("record.getPackageName()", body)
+        self.assertIn("record.userId", body)
+        self.assertIn("record.processName", body)
+        self.assertIn('response.putInt("processId", workerPid)', body)
         before = {
             relative: (self.root / relative).read_bytes()
             for relative in FIXTURES
