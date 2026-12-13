@@ -10,6 +10,20 @@ compat = (root / "core/system/pm/PackageManagerCompat.java").read_text(encoding=
 thread = (root / "app/BActivityThread.java").read_text(encoding="utf-8")
 facade = (root / "fake/frameworks/BPackageManager.java").read_text(encoding="utf-8")
 core = (root / "BlackBoxCore.java").read_text(encoding="utf-8")
+proxy_manifest = (root / "proxy/ProxyManifest.java").read_text(encoding="utf-8")
+activity_manager_proxy = (root / "fake/service/IActivityManagerProxy.java").read_text(encoding="utf-8")
+
+proxy_method = proxy_manifest.split("public static boolean isProxy(String msg)", 1)[1].split(
+    "public static String getBindProvider()", 1
+)[0]
+assert "VEYRAVAULT_PROFILE_RUNTIME_PROVIDER_PASSTHROUGH" in proxy_method
+assert 'String hostPackage = BlackBoxCore.getHostPkg();' in proxy_method
+assert '(hostPackage + ".profile-runtime").equals(msg)' in proxy_method
+assert "msg.endsWith(\".profile-runtime\")" not in proxy_method
+provider_hook = activity_manager_proxy.split('@ProxyMethod("getContentProvider")', 1)[1].split(
+    '@ProxyMethod("startService")', 1
+)[0]
+assert provider_hook.index("ProxyManifest.isProxy((String) auth)") < provider_hook.index("resolveContentProvider(")
 
 def extract_java_method(source, signature):
     assert source.count(signature) == 1, "expected exactly one generated Core method: " + signature
