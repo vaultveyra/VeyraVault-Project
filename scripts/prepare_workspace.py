@@ -2354,7 +2354,7 @@ def patch_system_call_provider_worker_identity(workspace):
         "record.getPackageName()",
         "record.userId",
         "record.processName",
-        "response.putInt(\\"processId\\", workerPid)",
+        'response.putInt("processId", workerPid)',
     )
     if marker in source:
         if any(token not in source for token in required):
@@ -2484,7 +2484,7 @@ def patch_system_call_provider_worker_identity(workspace):
     )
     if source.count(marker) != 1 or any(token not in source for token in required):
         raise RuntimeError("SystemCallProvider Worker identity patch verification failed")
-    if "request.getInt(\\"workerPid\\"" in source or "extras.getInt(\\"pid\\"" in source:
+    if 'request.getInt("workerPid"' in source or 'extras.getInt("pid"' in source:
         raise RuntimeError("SystemCallProvider may not derive the Worker PID from an untrusted alias")
     with open(path, "w", encoding="utf-8", newline="") as output:
         output.write(source)
