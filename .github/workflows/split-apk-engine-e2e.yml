@@ -228,7 +228,7 @@ jobs:
               if result.returncode != 0:
                   raise SystemExit(
                       "ADB device-spec query failed: " + " ".join(args)
-                      + "\\n" + result.stdout[-1200:]
+                      + "\n" + result.stdout[-1200:]
                   )
               return result.stdout.strip()
 
@@ -249,8 +249,8 @@ jobs:
               raise SystemExit("Device locale could not be read; refusing to guess APK configuration")
 
           density_output = adb("shell", "wm", "density")
-          override = re.search(r"Override density:\\s*(\\d+)", density_output)
-          physical = re.search(r"Physical density:\\s*(\\d+)", density_output)
+          override = re.search(r"Override density:\s*(\d+)", density_output)
+          physical = re.search(r"Physical density:\s*(\d+)", density_output)
           density_match = override or physical
           if not density_match:
               raise SystemExit("Device display density could not be read from wm density")
@@ -262,7 +262,7 @@ jobs:
               "sdkVersion": sdk_version,
           }
           output = Path(sys.argv[1])
-          output.write_text(json.dumps(device_spec, indent=2) + "\\n", encoding="utf-8")
+          output.write_text(json.dumps(device_spec, indent=2) + "\n", encoding="utf-8")
           print("Validated bundletool device specification:")
           print(output.read_text(encoding="utf-8"))
           PY
