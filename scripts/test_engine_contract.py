@@ -25,6 +25,12 @@ assert '"NONE".equals(state[2])' in bootstrap
 assert 'ESSENTIAL_RESOURCE_MANAGER_FIELD:NoSuchFieldException' in bootstrap
 assert 'return !"ESSENTIAL_RESOURCE_MANAGER_FIELD:NoSuchFieldException".equals(failures);' in bootstrap
 assert 'if (!"COMPLETED_WITH_WARNINGS".equals(state[0]) || failures == null) return true;' in bootstrap
+
+# A pinned Core diagnostic snapshot must prove that the full virtual hook set
+# completed after Application.onCreate, not during the pre-provider attach phase.
+assert 'item.startsWith("H=")' in bootstrap
+assert '"C".equals(phasePrefix) && hookInitState != null' in bootstrap
+assert '"COMPLETED".equals(hookInitState)' in bootstrap
 print("Optional ResourcesManager compatibility warning is narrowly allowlisted; other bootstrap failures remain fail-closed: PASS")
 
 install = method_body("public static boolean installPackageAsUser(")
