@@ -149,17 +149,20 @@ assert status_branch.index("ProfileRuntimeBindingRegistry.matchesLatestForClone(
     "ProfileRuntimeStatusStore.record("
 )
 
-# The shared authentication helper still trusts Binder PID and live Engine ProcessRecord only.
+# The app Provider sends Binder's actual caller PID to the authoritative :black
+# process; the default app process must not reflect a process-local singleton map.
 auth = body_after(PROVIDER, "private static boolean isAuthorizedCaller(")
 for token in (
     "Binder.getCallingPid()",
-    "findProcessByPid",
-    "getPackageName",
-    'getField("userId")',
-    'getField("processName")',
-    "matchesCloneIdentity(packageName, userId, callerPackage, callerUserId",
+    "METHOD_VALIDATE_BLACKBOX_WORKER",
+    'request.putInt("workerPid", callingPid)',
+    'context.getPackageName() + ".blackbox.SystemCallProvider"',
+    "context.getContentResolver().call(",
+    'response.getInt("processId", -1) == callingPid',
 ):
     assert token in auth, token
+assert "Class.forName(" not in auth
+assert "findProcessByPid" not in auth
 
 # Client sends exact token and verifies that the response PID equals its own actual PID.
 begin_client = body_after(CLIENT, "public static boolean beginRuntimeBinding(")
