@@ -38,6 +38,9 @@ expected = {
         "installPackageAsUser", "getLastInstallDiagnostic",
         "getCloneInstallState", "uninstallClone",
     },
+    "com/veyravault/space/core/CloneProfileLifecycleCallback.java": {
+        "getCurrentHostWorkerProcessName",
+    },
     "com/veyravault/space/core/CompatibilityManager.java": {
         "getCore", "getCloneInstallState",
     },
