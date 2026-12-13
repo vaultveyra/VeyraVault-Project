@@ -248,22 +248,27 @@ jobs:
           APP_APK="app/build/outputs/apk/debug/app-debug.apk"
           TEST_APK="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
           AAPT="${ANDROID_HOME}/build-tools/34.0.0/aapt"
+          APKANALYZER="${ANDROID_HOME}/cmdline-tools/latest/bin/apkanalyzer"
           test -s "$APP_APK"
           test -s "$TEST_APK"
           test -x "$AAPT"
+          test -x "$APKANALYZER"
           export ANDROID_SERIAL=emulator-5554
 
-          # Derive the instrumentation target and runner from the built test APK;
-          # do not hardcode a package name that can drift with applicationIdSuffix.
-          python3 - "$AAPT" "$APP_APK" "$TEST_APK" "$OUTPUT_DIR" <<'PY'
+          # Read package/runner metadata from the APK's decoded binary manifest.
+          # "aapt dump badging" does not reliably emit instrumentation metadata
+          # for modern AGP test APKs, so do not depend on a line that may be absent.
+          python3 - "$AAPT" "$APKANALYZER" "$APP_APK" "$TEST_APK" "$OUTPUT_DIR" <<'PY'
           import re
           import subprocess
           import sys
+          import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          aapt, app_apk, test_apk, output_dir = sys.argv[1:]
+          aapt, apkanalyzer, app_apk, test_apk, output_dir = sys.argv[1:]
           out = Path(output_dir)
           serial = "emulator-5554"
+          android_ns = "{http://schemas.android.com/apk/res/android}"
 
           def record(name, command, timeout):
               result_path = out / name
@@ -279,11 +284,12 @@ jobs:
                   result_path.write_text(partial + f"\nTIMED_OUT_AFTER={timeout}s\n", encoding="utf-8")
                   raise SystemExit(f"{name} timed out after {timeout}s")
               result_path.write_text(result.stdout, encoding="utf-8")
-              print(result.stdout)
+              print(f"--- {name} ---\n{result.stdout}")
               if result.returncode != 0:
                   raise SystemExit(f"{name} failed with exit code {result.returncode}")
               return result.stdout
 
+          # Keep aapt badging as independent package metadata evidence.
           test_badging = record(
               "instrumentation-test-apk-badging.txt",
               [aapt, "dump", "badging", test_apk], 60,
@@ -294,15 +300,37 @@ jobs:
           )
           app_match = re.search(r"^package: name='([^']+)'", app_badging, re.M)
           test_match = re.search(r"^package: name='([^']+)'", test_badging, re.M)
-          instrumentation = re.search(
-              r"^instrumentation: name='([^']+)' .*?targetPackage='([^']+)'",
-              test_badging, re.M,
+          if not app_match or not test_match:
+              raise SystemExit("Could not derive app/test package names from APK badging")
+
+          # apkanalyzer decodes AndroidManifest.xml, including the <instrumentation>
+          # node that aapt dump badging omitted for the generated androidTest APK.
+          test_manifest = record(
+              "instrumentation-test-apk-manifest.xml",
+              [apkanalyzer, "manifest", "print", test_apk], 60,
           )
-          if not app_match or not test_match or not instrumentation:
-              raise SystemExit("Could not derive app/test package and runner from APK manifests")
-          app_package = app_match.group(1)
-          test_package = test_match.group(1)
-          runner, target_package = instrumentation.groups()
+          app_manifest = record(
+              "instrumentation-app-apk-manifest.xml",
+              [apkanalyzer, "manifest", "print", app_apk], 60,
+          )
+          test_root = ET.fromstring(test_manifest)
+          app_root = ET.fromstring(app_manifest)
+          app_package = app_root.attrib.get("package")
+          test_package = test_root.attrib.get("package")
+          if app_package != app_match.group(1) or test_package != test_match.group(1):
+              raise SystemExit(
+                  "apkanalyzer manifest package does not match independent aapt badging metadata"
+              )
+
+          instrumentation_nodes = test_root.findall("instrumentation")
+          if len(instrumentation_nodes) != 1:
+              raise SystemExit(
+                  f"Expected exactly one instrumentation declaration, found {len(instrumentation_nodes)}"
+              )
+          runner = instrumentation_nodes[0].attrib.get(android_ns + "name")
+          target_package = instrumentation_nodes[0].attrib.get(android_ns + "targetPackage")
+          if not runner or not target_package:
+              raise SystemExit("Instrumentation manifest is missing android:name or android:targetPackage")
           if app_package != target_package:
               raise SystemExit(
                   f"Test APK target {target_package} does not match app package {app_package}"
@@ -311,6 +339,7 @@ jobs:
               f"app_package={app_package}\n"
               f"test_package={test_package}\n"
               f"runner={runner}\n"
+              f"target_package={target_package}\n"
           )
           (out / "instrumentation-package-metadata.txt").write_text(metadata, encoding="utf-8")
           print(metadata)
