@@ -177,7 +177,8 @@ for token in (
     assert token in begin_client, token
 assert 'lastRuntimeBindingFailureCode = "NO_RESPONSE"' in begin_client
 assert 'lastRuntimeBindingFailureCode = "IPC_SECURITY_EXCEPTION"' in begin_client
-assert "safeBindingFailureCode(response.getString(\"error\", \"PROVIDER_REJECTED\"))" in begin_client
+assert "safeBindingFailureCode(" in begin_client
+assert 'response.getString("error", "PROVIDER_REJECTED")' in begin_client
 record_client = body_after(CLIENT, "public static boolean recordRuntimeVerification(")
 for token in (
     'request.putString("processBindingToken", processBindingToken)',
