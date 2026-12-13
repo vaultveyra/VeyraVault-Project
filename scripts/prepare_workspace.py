@@ -996,6 +996,7 @@ def audit_process_manager_call_graph(workspace):
         "findProcessByPid": {
             process_path: 4, package_path: 1, activity_path: 4,
             notification_path: 7, account_path: 1,
+            "Bcore/src/main/java/top/niunaijun/blackbox/core/system/SystemCallProvider.java": 1,
         },
         "findProcessRecord": {
             process_path: 1, activity_path: 2, job_path: 1, active_path: 2,
@@ -1191,6 +1192,28 @@ def audit_process_manager_call_graph(workspace):
     verify_caller(
         account_path, "private String getCallingPackageName()", "findProcessByPid"
     )
+
+    system_provider_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/SystemCallProvider.java"
+    )
+    worker_auth = verify_caller(
+        system_provider_path,
+        "private Bundle validateVeyraWorker(Bundle extras)",
+        "findProcessByPid",
+    )
+    if not worker_auth.index("isDefaultHostProcessCaller(context, hostCallerPid)") < worker_auth.index(
+        "BProcessManagerService.get().findProcessByPid(workerPid)"
+    ):
+        raise RuntimeError("SystemCallProvider Worker PID lookup must follow host-main caller authentication")
+    for required in (
+        "record.pid != workerPid",
+        "record.getPackageName()",
+        "record.userId",
+        "record.processName",
+        'response.putInt("processId", workerPid)',
+    ):
+        if required not in worker_auth:
+            raise RuntimeError("SystemCallProvider Worker identity verification is incomplete: " + required)
 
     print(
         "[+] Audited {} prepared Bcore Java files: exclusive Worker map/PID ownership, "
