@@ -87,7 +87,7 @@ assert "lastFailure = failure;" in resolver
 assert "unavailable.initCause(lastFailure);" in resolver
 assert '"ENGINE_CORE_RESOLUTION_FAILED"' in resolver
 assert "getMessage()" not in resolver
-assert "Object core = resolveCoreForBootstrap();" in engine[
+assert "bootstrapCore = resolveCoreForBootstrap();" in engine[
     engine.index("public static boolean doAttachBaseContext"):
     engine.index("private static Object buildClientConfig")
 ]
