@@ -2496,9 +2496,7 @@ def patch_system_call_provider_worker_identity(workspace):
         return false;
     }
 
-    @Nullable
-    @Override
-    public Cursor query("""
+"""
     if source.count(helper_anchor) != 1:
         raise RuntimeError("Pinned SystemCallProvider helper insertion anchor changed")
     source = source.replace(helper_anchor, helper + helper_anchor, 1)
