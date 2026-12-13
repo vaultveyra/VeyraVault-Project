@@ -204,6 +204,14 @@ assert "test_stage_8_9_engine_device_capability_audit.py" in workflow, (
     "CI must run the Stage 8.9 Engine capability audit contract."
 )
 
+# ProfileRuntimeProvider is a host-owned IPC endpoint. The pinned BlackBox
+# ActivityManager hook must pass through only this exact host authority rather
+# than looking it up in the virtual Clone PackageManager.
+assert "allow_host_profile_runtime_provider_passthrough(WORKSPACE)" in workspace
+assert "VEYRAVAULT_PROFILE_RUNTIME_PROVIDER_PASSTHROUGH" in workspace
+assert '(hostPackage + ".profile-runtime").equals(msg)' in workspace
+assert 'msg.endsWith(".profile-runtime")' not in workspace
+
 print("PASS: Live 105-field registry count and exact capability distribution match the authoritative Stage 8.9 audit table.")
 print("PASS: en-US / America/New_York / New York location Safe Defaults match the live RuntimeApplier source and dated audit correction.")
 print("PASS: The Engine source audit is tied to the exact immutable build pin.")
