@@ -235,20 +235,21 @@ public class Engine {
                     base == null ? null : base.getPackageName(), null, -1, bootstrapDiagnostic);
             return false;
         }
+        Object bootstrapCore = null;
         try {
             if (base == null) throw new IllegalArgumentException("base_context_required");
-            Object core = resolveCoreForBootstrap();
-            if (core == null) throw new IllegalStateException("engine_core_unavailable");
+            bootstrapCore = resolveCoreForBootstrap();
+            if (bootstrapCore == null) throw new IllegalStateException("engine_core_unavailable");
             boolean invoked = false;
-            for (Method m : core.getClass().getMethods()) {
+            for (Method m : bootstrapCore.getClass().getMethods()) {
                 if (!m.getName().equals("doAttachBaseContext")) continue;
                 if (m.getParameterTypes().length == 2) {
                     Object clientCfg = buildClientConfig(base);
                     if (clientCfg == null) {
                         throw new IllegalStateException("engine_client_configuration_unavailable");
                     }
-                    m.invoke(core, base, clientCfg);
-                    String internal = readCoreBootstrapDiagnostics(core, "ATTACH", base.getPackageName());
+                    m.invoke(bootstrapCore, base, clientCfg);
+                    String internal = readCoreBootstrapDiagnostics(bootstrapCore, "ATTACH", base.getPackageName());
                     if (coreBootstrapPhaseFailed(internal, "A")) {
                         throw new IllegalStateException("ENGINE_CORE_ATTACH_INTERNAL_FAILED");
                     }
@@ -256,7 +257,7 @@ public class Engine {
                     break;
                 }
                 if (m.getParameterTypes().length == 1) {
-                    m.invoke(core, base);
+                    m.invoke(bootstrapCore, base);
                     String internal = readCoreBootstrapDiagnostics(core, "ATTACH", base.getPackageName());
                     if (coreBootstrapPhaseFailed(internal, "A")) {
                         throw new IllegalStateException("ENGINE_CORE_ATTACH_INTERNAL_FAILED");
@@ -276,6 +277,17 @@ public class Engine {
             String type = failure.getClass().getSimpleName();
             if (cause != null) type += "_CAUSE_" + cause.getClass().getSimpleName();
             bootstrapDiagnostic = "ATTACH_FAILED:" + type;
+            // The pinned Core's snapshot contains bounded phase/failure-class tokens only.
+            // Preserve it in the public diagnostic so callers can distinguish an attach
+            // stage failure from a reflective invocation failure without leaking messages.
+            if (bootstrapCore != null) {
+                String internal = readCoreBootstrapDiagnostics(bootstrapCore, "ATTACH_FAILURE",
+                        base == null ? null : base.getPackageName());
+                if (internal != null && !"UNAVAILABLE".equals(internal)
+                        && !"READBACK_INVALID".equals(internal)) {
+                    bootstrapDiagnostic += ":" + internal;
+                }
+            }
             CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_BOOTSTRAP_FAILED,
                     base == null ? null : base.getPackageName(), -1, failure);
             return false;
