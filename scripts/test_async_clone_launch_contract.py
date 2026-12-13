@@ -161,9 +161,15 @@ phase_guard_end = engine.index("/**", phase_guard_start)
 phase_guard = engine[phase_guard_start:phase_guard_end]
 assert 'if ("UNAVAILABLE".equals(snapshot)) return false;' in phase_guard
 assert "snapshot == null || snapshot.trim().isEmpty()" in phase_guard
-assert 'phasePrefix + "=COMPLETED/"' in phase_guard
-assert 'phasePrefix + "=FAILED/"' not in phase_guard
-assert 'COMPLETED_WITH_WARNINGS' not in phase_guard
+assert "for (String token : snapshot.split" in phase_guard
+assert 'item.startsWith(phasePrefix + "=")' in phase_guard
+assert "state.length != 3" in phase_guard
+assert '"COMPLETED".equals(state[1])' in phase_guard
+assert '"NONE".equals(state[2])' in phase_guard
+assert '"COMPLETED_WITH_WARNINGS".equals(state[0])' in phase_guard
+assert '"ESSENTIAL_RESOURCE_MANAGER_FIELD:NoSuchFieldException"' in phase_guard
+assert 'if (!"COMPLETED_WITH_WARNINGS".equals(state[0]) || failures == null) return true;' in phase_guard
+assert 'return !"ESSENTIAL_RESOURCE_MANAGER_FIELD:NoSuchFieldException".equals(failures);' in phase_guard
 assert 'FALLBACK_AFTER_EXCEPTION' not in phase_guard
 launch_guard = launch[launch.index("CloneStore.requireCloneOperational"):launch.index("CloneRuntimeTrace.record(CloneRuntimeTrace.Event.ENGINE_LAUNCH_REQUEST")]
 assert "attachInvocationCompleted" in launch_guard
