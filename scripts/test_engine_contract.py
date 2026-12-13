@@ -41,7 +41,16 @@ assert 'String hostPackage = BlackBoxCore.getHostPkg();' in passthrough_patch
 assert '(hostPackage + ".profile-runtime").equals(msg)' in passthrough_patch
 assert "msg.endsWith" not in passthrough_patch
 assert "allow_host_profile_runtime_provider_passthrough(WORKSPACE)" in prepare_workspace
-print("ProfileRuntimeProvider passthrough source patch is exact-host-only and wired into workspace preparation: PASS")
+worker_auth_patch = prepare_workspace.split(
+    "def patch_system_call_provider_worker_identity(workspace):", 1
+)[1].split("\ndef post_build():", 1)[0]
+assert "VEYRAVAULT_AUTHENTICATE_WORKER_PID_IN_BLACKBOX_SERVICE" in worker_auth_patch
+assert "BProcessManagerService.get().findProcessByPid(workerPid)" in worker_auth_patch
+assert "isDefaultHostProcessCaller(context, hostCallerPid)" in worker_auth_patch
+assert "hostPackage.equals(process.processName)" in worker_auth_patch
+assert 'response.putInt("processId", workerPid)' in worker_auth_patch
+assert "patch_system_call_provider_worker_identity(WORKSPACE)" in prepare_workspace
+print("ProfileRuntimeProvider passthrough and authoritative :black Worker PID patch are wired into workspace preparation: PASS")
 
 bootstrap = method_body("private static boolean coreBootstrapPhaseFailed(")
 assert '"COMPLETED_WITH_WARNINGS".equals(state[0])' in bootstrap
