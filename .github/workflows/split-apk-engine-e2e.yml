@@ -205,13 +205,25 @@ jobs:
             --ks-key-alias=splitfixture \
             --ks-pass=pass:splitfixture \
             --key-pass=pass:splitfixture
-          java -jar "$BUNDLETOOL" install-apks --apks="$RUNNER_TEMP/split-fixture.apks"
-          adb shell pm path com.veyravault.splitfixture | tee output_artifacts/split-apk-e2e/host-package-paths.txt
-          PATH_COUNT="$(adb shell pm path com.veyravault.splitfixture | grep -c '^package:' || true)"
-          test "$PATH_COUNT" -ge 2
-          grep -qi feature output_artifacts/split-apk-e2e/host-package-paths.txt
+          # Preserve the exact signed APK set before installation assertions so a
+          # failing device install still leaves inspectable AAB -> APK evidence.
           cp "$RUNNER_TEMP/split-fixture.apks" output_artifacts/split-apk-e2e/split-fixture.apks
           cp "$BUNDLETOOL" output_artifacts/split-apk-e2e/bundletool-all-1.18.3.jar
+          unzip -l "$RUNNER_TEMP/split-fixture.apks" \
+            | tee output_artifacts/split-apk-e2e/apk-set-contents.txt
+          java -jar "$BUNDLETOOL" install-apks --apks="$RUNNER_TEMP/split-fixture.apks"
+          adb shell pm path com.veyravault.splitfixture \
+            | tee output_artifacts/split-apk-e2e/host-package-paths.txt
+          adb shell dumpsys package com.veyravault.splitfixture \
+            | grep -E 'splitNames|splitSourceDirs|codePath|resourcePath' \
+            | tee output_artifacts/split-apk-e2e/host-package-splits.txt
+          PATH_COUNT="$(grep -c '^package:' output_artifacts/split-apk-e2e/host-package-paths.txt || true)"
+          if [[ "$PATH_COUNT" -lt 2 ]] || ! grep -qi 'feature' output_artifacts/split-apk-e2e/host-package-paths.txt; then
+            echo "Expected a separately installed removable feature split; observed $PATH_COUNT APK path(s)." >&2
+            cat output_artifacts/split-apk-e2e/host-package-paths.txt >&2
+            cat output_artifacts/split-apk-e2e/host-package-splits.txt >&2 || true
+            exit 1
+          fi
 
       - name: Install and run the real Engine Split end-to-end instrumentation test
         working-directory: build_workspace
