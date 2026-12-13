@@ -9,6 +9,7 @@ resolver = (ROOT / "app/src/main/java/com/veyravault/space/core/ProfileDocumentR
 provider = (ROOT / "app/src/main/java/com/veyravault/space/core/ProfileRuntimeProvider.java").read_text(encoding="utf-8")
 client = (ROOT / "app/src/main/java/com/veyravault/space/core/ProfileRuntimeClient.java").read_text(encoding="utf-8")
 lifecycle = (ROOT / "app/src/main/java/com/veyravault/space/core/CloneProfileLifecycleCallback.java").read_text(encoding="utf-8")
+engine = (ROOT / "app/src/main/java/com/veyravault/space/core/Engine.java").read_text(encoding="utf-8")
 runtime_applier = (ROOT / "app/src/main/java/com/veyravault/space/core/ProfileRuntimeApplier.java").read_text(encoding="utf-8")
 runtime_trace = (ROOT / "app/src/main/java/com/veyravault/space/core/CloneRuntimeTrace.java").read_text(encoding="utf-8")
 runtime_tests = (ROOT / "app/src/androidTest/java/com/veyravault/space/core/ProfileRuntimeApplierInstrumentationTest.java").read_text(encoding="utf-8")
@@ -70,11 +71,24 @@ assert "Source.SYSTEM" not in resolver, "Host/system values must never be select
 assert "PROFILE_READBACK_VERIFIED" in runtime_trace
 assert "PROFILE_READBACK_FAILED" in runtime_trace
 assert "PROFILE_PROCESS_BOUNDARY_REJECTED" in runtime_trace
-assert "ProcessUtils.currentProcessName(appContext)" in lifecycle
+# The callback must use BlackBoxCore process state for the real host Worker identity.
+# ActivityManager's process list is virtualized inside a BlackBox Worker and may report
+# the target package instead of hostPackage:pN; it is not an authorization source here.
+assert "Engine.getCurrentHostWorkerProcessName(appContext)" in lifecycle
+assert "ProcessUtils.currentProcessName(appContext)" not in lifecycle
 assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())" in lifecycle
 assert "public static boolean isBlackBoxWorkerProcess(String currentProcessName, String hostPackageName)" in process_utils
+worker_identity = engine.split(
+    "public static String getCurrentHostWorkerProcessName(Context hostContext)", 1
+)[1].split("public static List<Integer> getKnownVirtualUserIds()", 1)[0]
+assert 'getMethod("isBlackProcess")' in worker_identity
+assert 'getMethod("getHostPkg")' in worker_identity
+assert 'getMethod("getAppPid")' in worker_identity
+assert 'hostContext.getPackageName().equals(hostPackage)' in worker_identity
+assert 'return hostPackage + ":p" + ((Integer) slot).intValue();' in worker_identity
 worker_gate = "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())"
 safe_defaults_call = 'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")'
+assert lifecycle.index("Engine.getCurrentHostWorkerProcessName(appContext)") < lifecycle.index(worker_gate)
 assert lifecycle.index(worker_gate) < lifecycle.index(safe_defaults_call)
 safe_defaults_helper = lifecycle.split("private void applySafeDefaultsOrFail(", 1)[1].split(
     "private boolean isTargetProcess(", 1
