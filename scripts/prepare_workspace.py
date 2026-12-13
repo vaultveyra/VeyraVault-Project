@@ -2265,6 +2265,76 @@ def disable_remote_log_upload(workspace):
     print("[+] Upstream BlackBox remote crash/log upload disabled and verified.")
 
 
+
+def allow_host_profile_runtime_provider_passthrough(workspace):
+    """Allow only VeyraVault's exact host profile Provider through BlackBox's virtual PM."""
+    relative_path = "Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyManifest.java"
+    path = os.path.join(workspace, *relative_path.split("/"))
+    if not os.path.isfile(path):
+        raise RuntimeError("Pinned Engine ProxyManifest source is missing: " + relative_path)
+    with open(path, "r", encoding="utf-8") as source_file:
+        source = source_file.read()
+
+    marker = "VEYRAVAULT_PROFILE_RUNTIME_PROVIDER_PASSTHROUGH"
+    required = (
+        'String hostPackage = BlackBoxCore.getHostPkg();',
+        '(hostPackage + ".profile-runtime").equals(msg)',
+        "profileRuntimeProvider",
+        "return getBindProvider().equals(msg)",
+    )
+    if marker in source:
+        if any(token not in source for token in required):
+            raise RuntimeError("Partially applied or unexpected profile Provider passthrough patch")
+        return
+
+    signature = "public static boolean isProxy(String msg)"
+    if source.count(signature) != 1:
+        raise RuntimeError("Pinned Engine ProxyManifest.isProxy method is missing or ambiguous")
+    start = source.index(signature)
+    opening = source.find("{", start + len(signature))
+    if opening < 0:
+        raise RuntimeError("Pinned Engine ProxyManifest.isProxy body is missing")
+    depth = 0
+    closing = -1
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                closing = index
+                break
+    if closing < 0:
+        raise RuntimeError("Pinned Engine ProxyManifest.isProxy braces are unbalanced")
+
+    old_method = source[start:closing + 1]
+    expected = """public static boolean isProxy(String msg) {
+        return getBindProvider().equals(msg) || msg.contains("proxy_content_provider_");
+    }"""
+    if old_method != expected:
+        raise RuntimeError("Pinned Engine ProxyManifest.isProxy differs from the audited source; refusing patch")
+
+    replacement = """public static boolean isProxy(String msg) {
+        // VEYRAVAULT_PROFILE_RUNTIME_PROVIDER_PASSTHROUGH
+        // Profile data is served by this exact host-owned Provider in the default
+        // VeyraVault process. BlackBox virtualizes every other authority through the
+        // Clone PackageManager, where host-only Providers are intentionally invisible.
+        // Match the complete host authority; never whitelist arbitrary *.profile-runtime values.
+        if (msg == null) return false;
+        String hostPackage = BlackBoxCore.getHostPkg();
+        boolean profileRuntimeProvider = hostPackage != null
+                && (hostPackage + ".profile-runtime").equals(msg);
+        return getBindProvider().equals(msg)
+                || msg.contains("proxy_content_provider_")
+                || profileRuntimeProvider;
+    }"""
+    updated = source[:start] + replacement + source[closing + 1:]
+    if updated.count(marker) != 1 or any(token not in updated for token in required):
+        raise RuntimeError("Profile Provider passthrough patch verification failed")
+    with open(path, "w", encoding="utf-8", newline="") as output:
+        output.write(updated)
+    print("[+] Allowed only the exact host-owned .profile-runtime Provider through BlackBox AMS passthrough.")
+
 def post_build():
     print("[*] Collecting APK and running Stage-2 binary audit...")
     if os.path.isdir(OUTPUT_DIR):
@@ -2367,6 +2437,7 @@ def main():
     apply_bind_application_guards(WORKSPACE)
     from patch_engine_bootstrap_diagnostics import apply as apply_bootstrap_diagnostics
     apply_bootstrap_diagnostics(WORKSPACE)
+    allow_host_profile_runtime_provider_passthrough(WORKSPACE)
     harden_worker_proc_directory_cleanup(WORKSPACE)
     audit_process_manager_pid_list_lock_ownership(WORKSPACE)
     harden_worker_aidl_provider_info_import(WORKSPACE)
