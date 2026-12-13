@@ -156,6 +156,14 @@ assert 'append(line, "process", processName);' in trace
 assert 'append(line, "hostProcess", hostProcessName);' in trace
 assert "record(event, packageName, processName, virtualUserId, null, outcome);" in trace
 assert "String hostProcessName = currentHostProcessName();" in callback
+assert "Engine.getCurrentHostWorkerProcessName(appContext)" in callback
+assert "ProcessUtils.currentProcessName(appContext)" not in callback
+worker_identity = engine.split("public static String getCurrentHostWorkerProcessName(Context hostContext)", 1)[1].split(
+    "public static List<Integer> getKnownVirtualUserIds()", 1
+)[0]
+assert 'getMethod("isBlackProcess")' in worker_identity
+assert 'getMethod("getHostPkg")' in worker_identity
+assert 'getMethod("getAppPid")' in worker_identity
 assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())" in callback
 assert 'packageName, processName, userId, hostProcessName, "callback_entered"' in callback
 assert "hostProcessName, statusSummary(document)" in callback
