@@ -247,7 +247,7 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
             try {
                 Class<?> manifest = Class.forName("top.niunaijun.blackbox.core.env.ProxyManifest");
                 Object authority = manifest.getMethod("getBindProvider").invoke(null);
-                report.append(";bindProvider=").append(safeToken(authority));
+                report.append(";bindProvider=").append(safeToken(String.valueOf(authority)));
             } catch (Throwable failure) {
                 report.append(";bindProviderRead=").append(failure.getClass().getSimpleName());
             }
