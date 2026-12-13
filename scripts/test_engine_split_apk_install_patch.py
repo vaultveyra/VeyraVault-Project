@@ -145,7 +145,8 @@ assert "Override density:" not in workflow
 callback = (app / "CloneProfileLifecycleCallback.java").read_text(encoding="utf-8")
 client = (app / "ProfileRuntimeClient.java").read_text(encoding="utf-8")
 e2e_test = Path("app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java").read_text(encoding="utf-8")
-assert "beginRuntimeBinding(appContext, packageName, userId, processName, processBindingToken)" in callback
+assert "ProfileRuntimeClient.beginRuntimeBinding(" in callback
+assert "appContext, packageName, userId, processName, processBindingToken" in callback
 assert "ProfileRuntimeClient.getLastRuntimeBindingFailureCode()" in callback
 assert 'String profileStage = "safe_defaults"' in callback
 assert '"stage_" + profileStage + "_reason_" + failureCode' in callback
