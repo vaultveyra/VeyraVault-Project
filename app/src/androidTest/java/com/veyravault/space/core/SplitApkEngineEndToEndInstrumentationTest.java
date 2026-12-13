@@ -156,6 +156,20 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         assertEquals("Feature-only DEX class or feature-only resource failed inside the Clone",
                 EXPECTED_MARKER, markerValue);
 
+        // The Worker identity gate must use BlackBoxCore process state rather than
+        // ActivityManager's virtualized process list. Prove the lifecycle callback
+        // resolved this exact Clone and recorded current Locale/Time Zone readback.
+        ProfileRuntimeStatusStore.Snapshot profileStatus =
+                ProfileRuntimeStatusStore.read(context, PACKAGE, cloneUserId);
+        assertTrue("BlackBox Worker was rejected before Clone profile binding; no readback exists",
+                profileStatus.exists);
+        assertTrue("Clone profile readback is not current for the actual Worker binding",
+                profileStatus.current);
+        assertEquals(ProfileFieldRegistry.ApplyStatus.APPLIED,
+                profileStatus.statuses.get("localeTag"));
+        assertEquals(ProfileFieldRegistry.ApplyStatus.APPLIED,
+                profileStatus.statuses.get("timeZoneId"));
+
         // Negative case: after confirmed uninstallation, pass a base-only directory to
         // the pinned Engine's real File-based cluster API. It must reject the incomplete set.
         boolean uninstalled = runOnEngineQueue(() ->
