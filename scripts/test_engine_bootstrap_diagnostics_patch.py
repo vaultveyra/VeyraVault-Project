@@ -22,7 +22,10 @@ required = (
     "recordVeyraBootstrapFailure",
     "VEYRAVAULT_BOOTSTRAP_DIAGNOSTIC",
     'mVeyraAttachStage = "ESSENTIAL_PROPERTIES"',
-    'mVeyraAttachStage = "HOOK_MANAGER_INIT"',
+    'mVeyraCreateStage = "POST_PROVIDER_HOOK_MANAGER_INIT"',
+    "VEYRAVAULT_DEFER_HOOK_MANAGER_UNTIL_POST_PROVIDER_PUBLISH",
+    "VEYRAVAULT_POST_PROVIDER_HOOK_INIT_COMPLETE",
+    "mVeyraHookInitStatus",
     'mVeyraCreateStage = "ENSURE_BLACK_PROCESS"',
     'mVeyraCreateStatus = "FALLBACK_AFTER_EXCEPTION"',
     'recordVeyraBootstrapFailure("ATTACH_ESSENTIAL_PROPERTIES", e)',
@@ -64,6 +67,7 @@ assert "currentTimeMillis" not in record_method
 getter = extract_java_method(source, "public String getVeyraBootstrapDiagnostics()")
 assert "getMessage()" not in getter
 assert "mVeyraAttachStage" in getter and "mVeyraCreateStage" in getter
+assert '";H=" + mVeyraHookInitStatus' in getter
 
 for signature, label in (
     ("public void doAttachBaseContext(Context context,", "doAttachBaseContext"),
@@ -89,6 +93,13 @@ assert "veyraFailureType(e)" in source and "veyraFailureType(t)" in source
 attach = extract_java_method(source, "public void doAttachBaseContext(Context context,")
 assert 'e.getMessage().contains("MissingForegroundServiceTypeException")' in attach
 assert 'e.getMessage().contains("process is bad")' in attach
+assert "HookManager.get().init()" not in attach
+
+create = extract_java_method(source, "public void doCreate()")
+assert "HookManager.get().init()" in create
+assert create.index("HookManager.get().init()") < create.index("ensureBlackProcessInitialized()")
+assert 'mVeyraHookInitStatus = "COMPLETED"' in create
+assert "VEYRAVAULT_POST_PROVIDER_HOOK_INIT" in create
 
 prepare = Path("scripts/prepare_workspace.py").read_text(encoding="utf-8")
 assert "from patch_engine_bootstrap_diagnostics import apply as apply_bootstrap_diagnostics" in prepare
