@@ -17,6 +17,16 @@ def method_body(signature):
                 return source[brace + 1:i]
     raise AssertionError("Unclosed method: " + signature)
 
+
+bootstrap = method_body("private static boolean coreBootstrapPhaseFailed(")
+assert '"COMPLETED_WITH_WARNINGS".equals(state[0])' in bootstrap
+assert '"COMPLETED".equals(state[1])' in bootstrap
+assert '"NONE".equals(state[2])' in bootstrap
+assert 'ESSENTIAL_RESOURCE_MANAGER_FIELD:NoSuchFieldException' in bootstrap
+assert 'return !"ESSENTIAL_RESOURCE_MANAGER_FIELD:NoSuchFieldException".equals(failures);' in bootstrap
+assert 'if (!"COMPLETED_WITH_WARNINGS".equals(state[0]) || failures == null) return true;' in bootstrap
+print("Optional ResourcesManager compatibility warning is narrowly allowlisted; other bootstrap failures remain fail-closed: PASS")
+
 install = method_body("public static boolean installPackageAsUser(")
 assert "if (core == null) {" in install
 assert "if (res == null) {" in install
