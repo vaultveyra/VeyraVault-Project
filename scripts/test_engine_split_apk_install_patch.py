@@ -34,6 +34,17 @@ assert "HookManager.get().init()" in core_create
 assert core_create.index("HookManager.get().init()") < core_create.index("ensureBlackProcessInitialized()")
 assert 'mVeyraHookInitStatus = "COMPLETED"' in core_create
 assert "VEYRAVAULT_POST_PROVIDER_HOOK_INIT_COMPLETE" in core_create
+
+# The remote Worker bind request is posted to the same main Handler that runs
+# Application.onCreate, then waits. Therefore target Application binding cannot
+# overtake the deferred HookManager initialization in doCreate().
+worker_bind = extract_java_method(
+    thread, "public void bindApplication(final String packageName, final String processName)"
+)
+assert "Looper.myLooper() != Looper.getMainLooper()" in worker_bind
+assert "BlackBoxCore.get().getHandler().post" in worker_bind
+assert "handleBindApplication(packageName, processName)" in worker_bind
+assert "conditionVariable.block()" in worker_bind
 assert "VEYRAVAULT_SPLIT_APK_INSTALL" in manager
 assert "validateSplitPackageDirectory" in manager
 assert "isSplitPackageAbiSupported" in manager
