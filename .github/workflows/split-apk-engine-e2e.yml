@@ -492,6 +492,27 @@ jobs:
                       output.write(f"\\nCOMMAND_UNAVAILABLE={type(error).__name__}\\n")
 
           capture(["adb", "logcat", "-d", "-v", "threadtime"], "logcat.txt", 30)
+          # The Binder diagnostics live in the target app's private files directory.
+          # Pull them explicitly after instrumentation, even when the test fails, so a
+          # bounded Logcat ring buffer cannot erase the only root-cause evidence.
+          capture(
+              ["adb", "shell", "run-as", "com.veyravault.space.instrumentation",
+               "ls", "-la", "files"],
+              "instrumentation-private-files.txt",
+              15,
+          )
+          capture(
+              ["adb", "exec-out", "run-as", "com.veyravault.space.instrumentation",
+               "cat", "files/split-engine-diagnostics.txt"],
+              "split-engine-diagnostics.txt",
+              15,
+          )
+          capture(
+              ["adb", "logcat", "-d", "-v", "threadtime", "-s",
+               "VeyraSplitEngineDiag:E", "AndroidRuntime:E"],
+              "engine-focused-logcat.txt",
+              15,
+          )
           capture(
               ["adb", "shell", "pm", "path", "com.veyravault.splitfixture"],
               "final-host-split-paths.txt",
