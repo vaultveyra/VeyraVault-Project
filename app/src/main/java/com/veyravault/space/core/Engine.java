@@ -258,7 +258,7 @@ public class Engine {
                 }
                 if (m.getParameterTypes().length == 1) {
                     m.invoke(bootstrapCore, base);
-                    String internal = readCoreBootstrapDiagnostics(core, "ATTACH", base.getPackageName());
+                    String internal = readCoreBootstrapDiagnostics(bootstrapCore, "ATTACH", base.getPackageName());
                     if (coreBootstrapPhaseFailed(internal, "A")) {
                         throw new IllegalStateException("ENGINE_CORE_ATTACH_INTERNAL_FAILED");
                     }
