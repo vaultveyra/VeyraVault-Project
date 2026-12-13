@@ -10,6 +10,30 @@ compat = (root / "core/system/pm/PackageManagerCompat.java").read_text(encoding=
 thread = (root / "app/BActivityThread.java").read_text(encoding="utf-8")
 facade = (root / "fake/frameworks/BPackageManager.java").read_text(encoding="utf-8")
 core = (root / "BlackBoxCore.java").read_text(encoding="utf-8")
+
+def extract_java_method(source, signature):
+    assert source.count(signature) == 1, "expected exactly one generated Core method: " + signature
+    start = source.index(signature)
+    opening = source.index("{", start + len(signature))
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start:index + 1]
+    raise AssertionError("unbalanced generated Core method: " + signature)
+
+core_attach = extract_java_method(core, "public void doAttachBaseContext(Context context,")
+core_create = extract_java_method(core, "public void doCreate()")
+assert "VEYRAVAULT_DEFER_HOOK_MANAGER_UNTIL_POST_PROVIDER_PUBLISH" in core_attach
+assert "HookManager.get().init()" not in core_attach
+assert "VEYRAVAULT_POST_PROVIDER_HOOK_INIT" in core_create
+assert "HookManager.get().init()" in core_create
+assert core_create.index("HookManager.get().init()") < core_create.index("ensureBlackProcessInitialized()")
+assert 'mVeyraHookInitStatus = "COMPLETED"' in core_create
+assert "VEYRAVAULT_POST_PROVIDER_HOOK_INIT_COMPLETE" in core_create
 assert "VEYRAVAULT_SPLIT_APK_INSTALL" in manager
 assert "validateSplitPackageDirectory" in manager
 assert "isSplitPackageAbiSupported" in manager
