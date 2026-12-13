@@ -11,6 +11,23 @@ import java.util.Map;
 
 /** Resolves immutable per-Clone profile snapshots through the default-process provider. */
 public final class ProfileRuntimeClient {
+    private static volatile String lastRuntimeBindingFailureCode = "NOT_ATTEMPTED";
+
+    /** Bounded diagnostic code for the most recent beginRuntimeBinding attempt in this process. */
+    public static String getLastRuntimeBindingFailureCode() {
+        return lastRuntimeBindingFailureCode;
+    }
+
+    private static String safeBindingFailureCode(String code) {
+        if (code == null || code.isEmpty() || code.length() > 64) return "PROVIDER_REJECTED";
+        for (int i = 0; i < code.length(); i++) {
+            char value = code.charAt(i);
+            if (!((value >= 'A' && value <= 'Z') || (value >= '0' && value <= '9')
+                    || value == '_')) return "PROVIDER_REJECTED";
+        }
+        return code;
+    }
+
     public static final class ResolvedField {
         public final String key;
         public final Object value;
@@ -218,9 +235,13 @@ public final class ProfileRuntimeClient {
      */
     public static boolean beginRuntimeBinding(Context context, String packageName, int userId,
                                               String processName, String processBindingToken) {
+        lastRuntimeBindingFailureCode = "NOT_ATTEMPTED";
         if (context == null || packageName == null || packageName.trim().isEmpty()
                 || userId < 0 || processName == null || processName.trim().isEmpty()
-                || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)) return false;
+                || !ProfileRuntimeBindingRegistry.isValidBindingToken(processBindingToken)) {
+            lastRuntimeBindingFailureCode = "INVALID_REQUEST";
+            return false;
+        }
         try {
             Bundle request = new Bundle();
             request.putString("packageName", packageName);
@@ -230,9 +251,32 @@ public final class ProfileRuntimeClient {
             Uri endpoint = Uri.parse("content://" + context.getPackageName() + ".profile-runtime");
             Bundle response = context.getContentResolver().call(
                     endpoint, ProfileRuntimeProvider.METHOD_BEGIN_CLONE_PROFILE_BINDING, null, request);
-            return response != null && response.getBoolean("ok", false)
-                    && response.getInt("processId", -1) == Process.myPid();
+            if (response == null) {
+                lastRuntimeBindingFailureCode = "NO_RESPONSE";
+                return false;
+            }
+            if (!response.getBoolean("ok", false)) {
+                lastRuntimeBindingFailureCode = safeBindingFailureCode(
+                        response.getString("error", "PROVIDER_REJECTED"));
+                return false;
+            }
+            if (response.getInt("processId", -1) != Process.myPid()) {
+                lastRuntimeBindingFailureCode = "PID_MISMATCH";
+                return false;
+            }
+            lastRuntimeBindingFailureCode = "NONE";
+            return true;
+        } catch (SecurityException failure) {
+            lastRuntimeBindingFailureCode = "IPC_SECURITY_EXCEPTION";
+            return false;
+        } catch (IllegalArgumentException failure) {
+            lastRuntimeBindingFailureCode = "IPC_ILLEGAL_ARGUMENT";
+            return false;
+        } catch (IllegalStateException failure) {
+            lastRuntimeBindingFailureCode = "IPC_ILLEGAL_STATE";
+            return false;
         } catch (RuntimeException failure) {
+            lastRuntimeBindingFailureCode = "IPC_RUNTIME_EXCEPTION";
             return false;
         }
     }
