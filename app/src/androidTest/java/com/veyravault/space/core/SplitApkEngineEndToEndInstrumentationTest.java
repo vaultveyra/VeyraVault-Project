@@ -64,6 +64,10 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                         && Arrays.asList(Build.SUPPORTED_64_BIT_ABIS).contains("arm64-v8a")
                         && android.os.Process.is64Bit());
 
+        // Record bootstrap state before assertions so even an early attach failure
+        // leaves durable evidence in the target application's private files.
+        dumpBootstrapPreflight(context);
+
         assertTrue("Split E2E must run with the production VaultApp, not RoomTestApplication",
                 context.getApplicationContext() instanceof VaultApp);
         assertTrue("VaultApp did not complete the Engine attach bootstrap: "
@@ -319,6 +323,29 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
             report.append(";blackManagerRead=").append(failure.getClass().getSimpleName());
         }
         persistDiagnostic(diagnosticFile, report);
+    }
+
+    private static void dumpBootstrapPreflight(Context context) {
+        StringBuilder report = new StringBuilder();
+        report.append("phase=BOOTSTRAP_PREFLIGHT")
+                .append(";application=")
+                .append(safeToken(context.getApplicationContext().getClass().getName()))
+                .append(";attachCompleted=").append(Engine.isAttachInvocationCompleted())
+                .append(";createCompleted=").append(Engine.isCreateInvocationCompleted())
+                .append(";bootstrapDiagnostic=")
+                .append(safeDiagnostic(Engine.getBootstrapDiagnostic()));
+        persistDiagnostic(new File(context.getFilesDir(), "split-engine-diagnostics.txt"), report);
+    }
+
+    private static String safeDiagnostic(String value) {
+        if (value == null) return "NULL";
+        StringBuilder safe = new StringBuilder();
+        for (int i = 0; i < value.length() && safe.length() < 300; i++) {
+            char c = value.charAt(i);
+            safe.append((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || "._-:[]=/;".indexOf(c) >= 0 ? c : '_');
+        }
+        return safe.length() == 0 ? "EMPTY" : safe.toString();
     }
 
     private static void persistDiagnostic(File file, StringBuilder report) {
