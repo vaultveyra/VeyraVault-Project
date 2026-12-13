@@ -89,7 +89,7 @@ jobs:
             "build-tools;34.0.0" \
             "emulator" \
             "ndk;27.0.12077973" \
-            "system-images;android-34;google_apis;arm64-v8a"
+            "system-images;android-27;google_apis;arm64-v8a"
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
@@ -119,7 +119,7 @@ jobs:
           test -s app/build/outputs/apk/debug/app-debug.apk
           test -s app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
-      - name: Create ARM64 API 34 emulator
+      - name: Create ARM64 API 27 emulator
         shell: bash
         run: |
           set -euo pipefail
@@ -127,10 +127,10 @@ jobs:
           AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
           "$AVDMANAGER" create avd --force --name split-apk-arm64-e2e \
             --device pixel_2 \
-            --package "system-images;android-34;google_apis;arm64-v8a"
+            --package "system-images;android-27;google_apis;arm64-v8a"
           "$SDK_ROOT/emulator/emulator" -list-avds | grep -qx split-apk-arm64-e2e
 
-      - name: Boot ARM64 Android emulator in explicit TCG mode
+      - name: Boot ARM64 Android 8.1 emulator in explicit TCG mode
         shell: bash
         run: |
           set -euo pipefail
@@ -138,14 +138,14 @@ jobs:
           export ANDROID_I_WANT_MY_TCG=yes
           "$SDK_ROOT/emulator/emulator" -avd split-apk-arm64-e2e \
             -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
+            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 2048 -feature -Vulkan \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
 
           # Do not call adb wait-for-device before checking the emulator PID:
           # adb can wait forever when QEMU exits before publishing an ADB device.
-          DEADLINE=$((SECONDS + 2700))
+          DEADLINE=$((SECONDS + 1800))
           DEVICE_READY=""
           while (( SECONDS < DEADLINE )); do
             if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
@@ -177,7 +177,7 @@ jobs:
             sleep 5
           done
           if [[ "$BOOTED" != "1" ]]; then
-            echo "ARM64 TCG emulator did not reach sys.boot_completed=1 before the deadline" >&2
+            echo "ARM64 API 27 TCG emulator did not reach sys.boot_completed=1 before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
