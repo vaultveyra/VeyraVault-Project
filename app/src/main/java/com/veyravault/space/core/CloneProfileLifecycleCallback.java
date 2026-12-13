@@ -58,13 +58,11 @@ public final class CloneProfileLifecycleCallback extends AppLifecycleCallback {
     }
 
     private String currentHostProcessName() {
-        try {
-            String processName = ProcessUtils.currentProcessName(appContext);
-            return processName == null || processName.trim().isEmpty()
-                    ? "unknown" : processName;
-        } catch (RuntimeException unavailable) {
-            return "unknown";
-        }
+        // Do not query ActivityManager here: BlackBox virtualizes its process list and
+        // may return the target app process rather than the real host :pN Worker.
+        String processName = Engine.getCurrentHostWorkerProcessName(appContext);
+        return processName == null || processName.trim().isEmpty()
+                ? "unknown" : processName;
     }
 
     @Override
