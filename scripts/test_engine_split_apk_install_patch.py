@@ -8,6 +8,7 @@ manager = (root / "core/system/pm/BPackageManagerService.java").read_text(encodi
 copy = (root / "core/system/pm/installer/CopyExecutor.java").read_text(encoding="utf-8")
 compat = (root / "core/system/pm/PackageManagerCompat.java").read_text(encoding="utf-8")
 thread = (root / "app/BActivityThread.java").read_text(encoding="utf-8")
+facade = (root / "fake/frameworks/BPackageManager.java").read_text(encoding="utf-8")
 assert "VEYRAVAULT_SPLIT_APK_INSTALL" in manager
 assert "validateSplitPackageDirectory" in manager
 assert "isSplitPackageAbiSupported" in manager
@@ -27,6 +28,10 @@ assert "stagingDirectory.renameTo(generationDirectory)" in copy
 assert "FileUtils.deleteDir(BEnvironment.getAppDir" not in copy
 assert "addAssetPath(splitPath)" in compat
 assert "dexPath.append(File.pathSeparator)" in thread
+assert "VEYRAVAULT_SPLIT_PM_READY" in facade
+assert "awaitInstallService()" in facade
+assert "PACKAGE_MANAGER_SERVICE_UNAVAILABLE" in facade
+assert "return getService().installPackageAsUser(file, option, userId);" not in facade
 
 app = Path("app/src/main/java/com/veyravault/space/core")
 preflight = (app / "NativeAbiPreflight.java").read_text(encoding="utf-8")
