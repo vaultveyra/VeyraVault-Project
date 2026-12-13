@@ -137,11 +137,18 @@ assert "isAuthorizedCaller(context, packageName, userId, expectedProcessName)" i
 assert "Binder.getCallingPid() != Process.myPid()" in call
 auth = body_after(PROVIDER, "private static boolean isAuthorizedCaller(")
 for token in (
-    "Binder.getCallingPid()", "findProcessByPid", "getPackageName",
-    "getField(\"userId\")", "getField(\"processName\")",
-    "matchesCloneIdentity(packageName, userId, callerPackage, callerUserId",
+    "Binder.getCallingPid()",
+    "METHOD_VALIDATE_BLACKBOX_WORKER",
+    'request.putInt("workerPid", callingPid)',
+    'request.putString("packageName", packageName)',
+    'request.putInt("userId", userId)',
+    'context.getPackageName() + ".blackbox.SystemCallProvider"',
+    "context.getContentResolver().call(",
+    'response.getInt("processId", -1) == callingPid',
 ):
     assert token in auth, token
+assert "Class.forName(" not in auth
+assert "findProcessByPid" not in auth
 identity = body_after(PROVIDER, "static boolean matchesCloneIdentity(")
 assert "requestedPackage.equals(callerPackage)" in identity
 assert "requestedUserId != callerUserId" in identity
