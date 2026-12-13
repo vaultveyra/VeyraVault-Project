@@ -135,26 +135,49 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          export ANDROID_I_WANT_MY_TCG=yes
           "$SDK_ROOT/emulator/emulator" -avd split-apk-arm64-e2e \
-            -accel off -gpu swiftshader_indirect -no-window -no-snapshot \
+            -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
             -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
-          adb wait-for-device
+
+          # Do not call adb wait-for-device before checking the emulator PID:
+          # adb can wait forever when QEMU exits before publishing an ADB device.
           DEADLINE=$((SECONDS + 2700))
-          BOOTED=""
+          DEVICE_READY=""
           while (( SECONDS < DEADLINE )); do
-            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-            if [[ "$BOOTED" == "1" ]]; then break; fi
             if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "ARM64 emulator process exited before ADB became ready" >&2
               cat "$RUNNER_TEMP/split-apk-emulator.log"
               exit 1
             fi
+            if adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" { found=1 } END { exit !found }'; then
+              DEVICE_READY=1
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$DEVICE_READY" != "1" ]]; then
+            echo "ARM64 emulator did not publish an ADB device before the deadline" >&2
+            cat "$RUNNER_TEMP/split-apk-emulator.log"
+            exit 1
+          fi
+
+          BOOTED=""
+          while (( SECONDS < DEADLINE )); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "ARM64 emulator exited before Android completed boot" >&2
+              cat "$RUNNER_TEMP/split-apk-emulator.log"
+              exit 1
+            fi
+            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$BOOTED" == "1" ]]; then break; fi
             sleep 5
           done
           if [[ "$BOOTED" != "1" ]]; then
-            echo "ARM64 TCG emulator did not reach sys.boot_completed=1" >&2
+            echo "ARM64 TCG emulator did not reach sys.boot_completed=1 before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
