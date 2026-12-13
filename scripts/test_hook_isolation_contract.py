@@ -42,7 +42,8 @@ assert "catch (Throwable ignored)" not in hooks
 # never in the VeyraVault main host process.
 lifecycle = Path("app/src/main/java/com/veyravault/space/core/CloneProfileLifecycleCallback.java").read_text(encoding="utf-8")
 process_utils = Path("app/src/main/java/com/veyravault/space/core/ProcessUtils.java").read_text(encoding="utf-8")
-assert "ProcessUtils.currentProcessName(appContext)" in lifecycle
+assert "Engine.getCurrentHostWorkerProcessName(appContext)" in lifecycle
+assert "ProcessUtils.currentProcessName(appContext)" not in lifecycle
 assert "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())" in lifecycle
 assert "isBlackBoxWorkerProcess" in process_utils
 assert 'String slotPrefix = hostPackageName + ":p"' in process_utils
