@@ -48,6 +48,8 @@ assert "response.putInt(\"processId\", workerPid)" in system_provider
 assert "isDefaultHostProcessCaller(context, hostCallerPid)" in system_provider
 assert "hostPackage.equals(process.processName)" in system_provider
 assert "process.uid == Process.myUid()" in system_provider
+assert system_provider.count("public Cursor query(") == 1
+assert system_provider.count("public Bundle call(") == 1
 system_provider_manifest = blackbox_manifest.split(
     'android:name="top.niunaijun.blackbox.core.system.SystemCallProvider"', 1
 )[1].split("</provider>", 1)[0]
