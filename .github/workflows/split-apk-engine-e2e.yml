@@ -211,7 +211,19 @@ jobs:
           cp "$BUNDLETOOL" output_artifacts/split-apk-e2e/bundletool-all-1.18.3.jar
           unzip -l "$RUNNER_TEMP/split-fixture.apks" \
             | tee output_artifacts/split-apk-e2e/apk-set-contents.txt
-          java -jar "$BUNDLETOOL" install-apks --apks="$RUNNER_TEMP/split-fixture.apks"
+          # Bundletool has already selected the device-compatible APK set above.
+          # Its install-apks command re-queries device SDK metadata through DeviceAnalyzer;
+          # that query is unreliable on the slow ARM64 TCG guest. Install the exact
+          # selected base + install-time feature APKs atomically through ADB instead.
+          EXTRACTED_APKS="$RUNNER_TEMP/split-fixture-extracted"
+          mkdir -p "$EXTRACTED_APKS"
+          unzip -q "$RUNNER_TEMP/split-fixture.apks" -d "$EXTRACTED_APKS"
+          BASE_APK="$EXTRACTED_APKS/splits/base-master.apk"
+          FEATURE_APK="$EXTRACTED_APKS/splits/feature-master.apk"
+          test -s "$BASE_APK"
+          test -s "$FEATURE_APK"
+          adb install-multiple -r "$BASE_APK" "$FEATURE_APK" 2>&1 \
+            | tee output_artifacts/split-apk-e2e/adb-install-multiple.txt
           adb shell pm path com.veyravault.splitfixture \
             | tee output_artifacts/split-apk-e2e/host-package-paths.txt
           adb shell dumpsys package com.veyravault.splitfixture \
