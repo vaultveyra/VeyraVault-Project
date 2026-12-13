@@ -271,11 +271,13 @@ public final class ProfileRuntimeProvider extends ContentProvider {
         }
     }
 
+    private static final String METHOD_VALIDATE_BLACKBOX_WORKER = "VEYRA_VALIDATE_WORKER";
+
     /**
-     * Authenticates virtual-worker IPC against the pinned Engine's live PID mapping.
-     * PID comes from Binder, not caller-controlled extras. Reflection keeps the Debug
-     * instrumentation APK independent from the release-only virtual Engine dependency.
-     * Failure to obtain an exact ProcessRecord is a denial, never a fallback to requested IDs.
+     * Authenticates a virtual Worker through the pinned Engine's authoritative :black
+     * service process. BProcessManagerService owns its live PID map there; a static
+     * singleton lookup from this default app process would address a different, empty map.
+     * The Worker PID is always captured from Binder and must be echoed by the service.
      */
     private static boolean isAuthorizedCaller(Context context, String packageName, int userId,
                                               String expectedProcessName) {
@@ -285,23 +287,22 @@ public final class ProfileRuntimeProvider extends ContentProvider {
             // registered identities; a virtual app must always arrive through its worker PID.
             return expectedProcessName == null && ProcessUtils.isMainProcess(context);
         }
+        if (context == null || callingPid <= 0) return false;
         try {
-            Class<?> managerClass = Class.forName(
-                    "top.niunaijun.blackbox.core.system.BProcessManagerService");
-            Object manager = managerClass.getMethod("get").invoke(null);
-            if (manager == null) return false;
-            Object processRecord = managerClass.getMethod("findProcessByPid", int.class)
-                    .invoke(manager, callingPid);
-            if (processRecord == null) return false;
-            Class<?> recordClass = processRecord.getClass();
-            String callerPackage = (String) recordClass.getMethod("getPackageName")
-                    .invoke(processRecord);
-            int callerUserId = recordClass.getField("userId").getInt(processRecord);
-            String callerProcessName = (String) recordClass.getField("processName")
-                    .get(processRecord);
-            return matchesCloneIdentity(packageName, userId, callerPackage, callerUserId,
-                    expectedProcessName, callerProcessName);
-        } catch (Exception unavailableOrUntrusted) {
+            Bundle request = new Bundle();
+            request.putInt("workerPid", callingPid);
+            request.putString("packageName", packageName);
+            request.putInt("userId", userId);
+            if (expectedProcessName != null) {
+                request.putString("processName", expectedProcessName);
+            }
+            Uri endpoint = Uri.parse(
+                    "content://" + context.getPackageName() + ".blackbox.SystemCallProvider");
+            Bundle response = context.getContentResolver().call(
+                    endpoint, METHOD_VALIDATE_BLACKBOX_WORKER, null, request);
+            return response != null && response.getBoolean("ok", false)
+                    && response.getInt("processId", -1) == callingPid;
+        } catch (RuntimeException unavailableOrUntrusted) {
             return false;
         }
     }
