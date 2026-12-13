@@ -29,33 +29,19 @@ assert 'return hostPackage + ":p" + ((Integer) slot).intValue();' in worker_iden
 assert "ProcessUtils.currentProcessName" not in worker_identity
 print("BlackBox worker identity is read from Engine process state, not virtualized ActivityManager: PASS")
 
-# BlackBox normally resolves non-proxy ContentProvider authorities through the
-# virtual PackageManager. The exact host-owned ProfileRuntimeProvider must bypass
-# that virtual resolver so Binder reaches the default host process and retains
-# the real Worker PID for BProcessManagerService authorization.
-proxy_manifest = Path(
-    "build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyManifest.java"
-).read_text(encoding="utf-8")
-proxy_method = proxy_manifest.split("public static boolean isProxy(String msg)", 1)[1].split(
-    "public static String getBindProvider()", 1
-)[0]
-assert "VEYRAVAULT_PROFILE_RUNTIME_PROVIDER_PASSTHROUGH" in proxy_method
-assert "String hostPackage = BlackBoxCore.getHostPkg();" in proxy_method
-assert '(hostPackage + ".profile-runtime").equals(msg)' in proxy_method
-assert "profileRuntimeProvider" in proxy_method
-assert "getBindProvider().equals(msg)" in proxy_method
-assert "msg.contains(\"proxy_content_provider_\")" in proxy_method
-assert "msg.endsWith(\".profile-runtime\")" not in proxy_method
-activity_manager_proxy = Path(
-    "build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/fake/service/IActivityManagerProxy.java"
-).read_text(encoding="utf-8")
-provider_hook = activity_manager_proxy.split('@ProxyMethod("getContentProvider")', 1)[1].split(
-    '@ProxyMethod("startService")', 1
-)[0]
-assert provider_hook.index("ProxyManifest.isProxy((String) auth)") < provider_hook.index(
-    "resolveContentProvider("
-)
-print("BlackBox ProfileRuntimeProvider uses an exact host-only ActivityManager passthrough: PASS")
+# The workspace has not yet been generated at this contract-test stage.
+# Verify the deterministic source patch here; the generated Engine contract below
+# is asserted by test_engine_split_apk_install_patch.py after prepare_workspace().
+prepare_workspace = Path("scripts/prepare_workspace.py").read_text(encoding="utf-8")
+passthrough_patch = prepare_workspace.split(
+    "def allow_host_profile_runtime_provider_passthrough(workspace):", 1
+)[1].split("\ndef post_build():", 1)[0]
+assert "VEYRAVAULT_PROFILE_RUNTIME_PROVIDER_PASSTHROUGH" in passthrough_patch
+assert 'String hostPackage = BlackBoxCore.getHostPkg();' in passthrough_patch
+assert '(hostPackage + ".profile-runtime").equals(msg)' in passthrough_patch
+assert "msg.endsWith" not in passthrough_patch
+assert "allow_host_profile_runtime_provider_passthrough(WORKSPACE)" in prepare_workspace
+print("ProfileRuntimeProvider passthrough source patch is exact-host-only and wired into workspace preparation: PASS")
 
 bootstrap = method_body("private static boolean coreBootstrapPhaseFailed(")
 assert '"COMPLETED_WITH_WARNINGS".equals(state[0])' in bootstrap
