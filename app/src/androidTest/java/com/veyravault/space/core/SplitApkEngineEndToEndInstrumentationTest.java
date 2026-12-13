@@ -284,9 +284,12 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
             Object core = coreClass.getMethod("get").invoke(null);
             report.append(";core=").append(core == null ? "NULL" : "PRESENT");
             appendField(report, coreClass, core, "mServicesInitialized");
-            appendField(report, coreClass, core, "mContext");
+            appendField(report, coreClass, core, "sContext");
+            // BlackBoxCore caches Binder handles in this map. Inspect the cached
+            // package_manager handle directly; do not call getService() or retry.
+            appendField(report, coreClass, core, "mServices");
             try {
-                Class<?> manifest = Class.forName("top.niunaijun.blackbox.core.env.ProxyManifest");
+                Class<?> manifest = Class.forName("top.niunaijun.blackbox.proxy.ProxyManifest");
                 Object authority = manifest.getMethod("getBindProvider").invoke(null);
                 report.append(";bindProvider=").append(safeToken(String.valueOf(authority)));
             } catch (Throwable failure) {
@@ -298,29 +301,20 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
             persistDiagnostic(diagnosticFile, report);
         }
 
-        // Read cached references only. Do not call getService(): it can trigger a retry
-        // and alter the Binder state that the failed provisioning attempt is measuring.
+        // BPackageManager is the concrete singleton; its service state is inherited
+        // from BlackManager. Reflection walks that superclass without invoking getService().
         try {
             Class<?> managerClass = Class.forName(
                     "top.niunaijun.blackbox.fake.frameworks.BPackageManager");
             Object manager = managerClass.getMethod("get").invoke(null);
             report.append(";packageManagerFacade=").append(manager == null ? "NULL" : "PRESENT");
-            if (manager != null) appendField(report, managerClass, manager, "mService");
-        } catch (Throwable failure) {
-            report.append(";facadeRead=").append(failure.getClass().getSimpleName());
-        }
-        try {
-            Class<?> blackManagerClass = Class.forName(
-                    "top.niunaijun.blackbox.fake.frameworks.BlackManager");
-            Object blackManager = blackManagerClass.getMethod("get").invoke(null);
-            report.append(";blackManager=").append(blackManager == null ? "NULL" : "PRESENT");
-            if (blackManager != null) {
-                appendField(report, blackManagerClass, blackManager, "mService");
-                appendField(report, blackManagerClass, blackManager, "mServiceCreationFailed");
-                appendField(report, blackManagerClass, blackManager, "mLastRetryTime");
+            if (manager != null) {
+                appendField(report, managerClass, manager, "mService");
+                appendField(report, managerClass, manager, "mServiceCreationFailed");
+                appendField(report, managerClass, manager, "mLastRetryTime");
             }
         } catch (Throwable failure) {
-            report.append(";blackManagerRead=").append(failure.getClass().getSimpleName());
+            report.append(";packageManagerRead=").append(failure.getClass().getSimpleName());
         }
         persistDiagnostic(diagnosticFile, report);
     }
@@ -362,20 +356,52 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
     private static void appendField(StringBuilder report, Class<?> owner,
             Object target, String name) {
         try {
-            Field field = owner.getDeclaredField(name);
+            Field field = null;
+            Class<?> cursor = owner;
+            while (cursor != null && field == null) {
+                try {
+                    field = cursor.getDeclaredField(name);
+                } catch (NoSuchFieldException ignored) {
+                    cursor = cursor.getSuperclass();
+                }
+            }
+            if (field == null) {
+                report.append(";").append(name).append("=NO_FIELD");
+                return;
+            }
             field.setAccessible(true);
             Object value = field.get(target);
-            if (value instanceof android.content.Context) value = "CONTEXT_PRESENT";
-            if (value instanceof android.os.IBinder) {
-                android.os.IBinder binder = (android.os.IBinder) value;
-                value = "BINDER(alive=" + binder.isBinderAlive()
-                        + ",ping=" + binder.pingBinder() + ")";
+            if (value instanceof android.content.Context) {
+                value = "CONTEXT_PRESENT";
+            } else if (value instanceof android.os.IInterface) {
+                value = binderState(((android.os.IInterface) value).asBinder());
+            } else if (value instanceof android.os.IBinder) {
+                value = binderState((android.os.IBinder) value);
+            } else if (value instanceof java.util.concurrent.atomic.AtomicBoolean) {
+                value = ((java.util.concurrent.atomic.AtomicBoolean) value).get();
+            } else if (value instanceof Map<?, ?>) {
+                Map<?, ?> services = (Map<?, ?>) value;
+                Object packageManager = services.get("package_manager");
+                value = "MAP_SIZE_" + services.size()
+                        + "_PACKAGE_MANAGER_" + binderState(
+                                packageManager instanceof android.os.IBinder
+                                        ? (android.os.IBinder) packageManager : null);
             }
-            report.append(";").append(name).append("=").append(safeToken(String.valueOf(value)));
-        } catch (NoSuchFieldException missing) {
-            report.append(";").append(name).append("=NO_FIELD");
+            report.append(";").append(name).append("=")
+                    .append(safeToken(String.valueOf(value)));
         } catch (Throwable failure) {
-            report.append(";").append(name).append("=READ_").append(failure.getClass().getSimpleName());
+            report.append(";").append(name).append("=READ_")
+                    .append(failure.getClass().getSimpleName());
+        }
+    }
+
+    private static String binderState(android.os.IBinder binder) {
+        if (binder == null) return "NULL";
+        try {
+            return "BINDER(alive=" + binder.isBinderAlive()
+                    + ",ping=" + binder.pingBinder() + ")";
+        } catch (Throwable failure) {
+            return "BINDER_READ_" + failure.getClass().getSimpleName();
         }
     }
 

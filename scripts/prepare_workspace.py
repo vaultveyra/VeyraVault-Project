@@ -2480,7 +2480,8 @@ android {{
             manifestPlaceholders = [
                 debugApplicationClass: veyraSplitE2E
                         ? 'com.veyravault.space.VaultApp'
-                        : 'com.veyravault.space.RoomTestApplication'
+                        : 'com.veyravault.space.RoomTestApplication',
+                debugLauncherHardwareAcceleration: veyraSplitE2E ? 'false' : 'true'
             ]
             // Normal instrumentation remains x86_64 and does not load the ARM Engine.
             // The isolated Split E2E task opts into the real ARM64 Engine and emulator.

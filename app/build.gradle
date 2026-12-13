@@ -27,7 +27,10 @@ android {
             manifestPlaceholders = [
                 debugApplicationClass: project.hasProperty('veyraSplitE2E')
                         ? 'com.veyravault.space.VaultApp'
-                        : 'com.veyravault.space.RoomTestApplication'
+                        : 'com.veyravault.space.RoomTestApplication',
+                debugLauncherHardwareAcceleration: project.hasProperty('veyraSplitE2E')
+                        ? 'false'
+                        : 'true'
             ]
         }
     }

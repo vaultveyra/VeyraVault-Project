@@ -94,7 +94,10 @@ def apply(workspace: str) -> None:
     marked = [MARKER in source[key] for key in ("manager", "copy", "compat", "thread")]
     facade_marked = "VEYRAVAULT_SPLIT_PM_READY" in source["facade"]
     process_bitness_marked = "VEYRAVAULT_PROCESS_BITNESS" in source["core"]
-    if all(marked) and facade_marked and process_bitness_marked:
+    split_core_directory_guard_marked = (
+        "VEYRAVAULT_SPLIT_CORE_DIRECTORY_GUARD" in source["core"]
+    )
+    if all(marked) and facade_marked and process_bitness_marked and split_core_directory_guard_marked:
         required = (
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
@@ -105,6 +108,7 @@ def apply(workspace: str) -> None:
             "isPackageAbiSupported",
             "getEnginePrimaryAbi",
             "VEYRAVAULT_PROCESS_BITNESS",
+            "VEYRAVAULT_SPLIT_CORE_DIRECTORY_GUARD",
             "VEYRAVAULT_SPLIT_APK_INSTALL",
             "VEYRAVAULT_SPLIT_PM_READY",
             "awaitInstallService",
@@ -112,7 +116,7 @@ def apply(workspace: str) -> None:
         if any(token not in "\n".join(source.values()) for token in required):
             raise RuntimeError("Partially applied split APK workspace patch")
         return
-    if any(marked) or facade_marked or process_bitness_marked:
+    if any(marked) or facade_marked or process_bitness_marked or split_core_directory_guard_marked:
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
 
     # The host-side snapshot supplies a flat directory containing base.apk and
@@ -766,6 +770,40 @@ try {
     '''
     core = replace_method_body(core, core_sig, core_body)
 
+    # A split source is a directory containing a complete PackageParser cluster,
+    # not a monolithic APK archive. Avoid PackageManager's monolithic archive probe
+    # for directories; retain the host-package recursion guard for single APKs.
+    core_file_install_sig = "public InstallResult installPackageAsUser(File apk, int userId)"
+    core_file_install_body = r'''
+        // VEYRAVAULT_SPLIT_CORE_DIRECTORY_GUARD
+        if (apk == null) {
+            return new InstallResult().installError("APK or Split package source is missing.");
+        }
+        if (apk.isDirectory()) {
+            // BPackageManagerService performs canonical-path, package/split topology,
+            // ABI and signing-certificate validation for the complete cluster.
+            return getBPackageManager().installPackageAsUser(
+                    apk.getAbsolutePath(), InstallOption.installByStorage(), userId);
+        }
+
+        try {
+            PackageInfo packageInfo = getPackageManager().getPackageArchiveInfo(
+                    apk.getAbsolutePath(), 0);
+            if (packageInfo != null) {
+                String packageName = packageInfo.packageName;
+                if (packageName.equals(getHostPkg())) {
+                    return new InstallResult().installError(
+                            "Cannot clone BlackBox app from within BlackBox. This would create infinite recursion and is not allowed for security reasons.");
+                }
+            }
+        } catch (Exception e) {
+            Slog.w(TAG, "Could not verify package info for APK: " + apk.getAbsolutePath());
+        }
+        return getBPackageManager().installPackageAsUser(
+                apk.getAbsolutePath(), InstallOption.installByStorage(), userId);
+    '''
+    core = replace_method_body(core, core_file_install_sig, core_file_install_body)
+
     outputs = {"manager": manager, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core}
     combined = "\n".join(outputs.values())
     for token in (
@@ -788,6 +826,14 @@ try {
         raise RuntimeError("Native extraction still selects by device-preferred ABI")
     if "VEYRAVAULT_PROCESS_BITNESS" not in core:
         raise RuntimeError("Engine process-bitness patch is missing")
+    core_file_install_body = method_body(
+        core, "public InstallResult installPackageAsUser(File apk, int userId)"
+    )
+    if ("VEYRAVAULT_SPLIT_CORE_DIRECTORY_GUARD" not in core_file_install_body
+            or "if (apk.isDirectory())" not in core_file_install_body
+            or core_file_install_body.index("if (apk.isDirectory())")
+            > core_file_install_body.index("getPackageArchiveInfo")):
+        raise RuntimeError("Split directory still reaches the monolithic PackageManager archive parser")
     if "addAssetPath(splitPath)" not in method_body(compat, compat_sig):
         raise RuntimeError("Split resources are not registered")
     if "_set_primaryCpuAbi(resolveEnginePrimaryAbi())" not in compat:

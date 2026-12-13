@@ -13,5 +13,10 @@
         <activity
             android:name="com.veyravault.space.security.AppLockLifecycleProbeActivity"
             android:exported="false" />
+
+        <!-- Only the dedicated Split E2E debug build disables GL for BlackBox's splash. -->
+        <activity
+            android:name="top.niunaijun.blackbox.app.LauncherActivity"
+            android:hardwareAccelerated="${debugLauncherHardwareAcceleration}" />
     </application>
 </manifest>

@@ -9,6 +9,7 @@ copy = (root / "core/system/pm/installer/CopyExecutor.java").read_text(encoding=
 compat = (root / "core/system/pm/PackageManagerCompat.java").read_text(encoding="utf-8")
 thread = (root / "app/BActivityThread.java").read_text(encoding="utf-8")
 facade = (root / "fake/frameworks/BPackageManager.java").read_text(encoding="utf-8")
+core = (root / "BlackBoxCore.java").read_text(encoding="utf-8")
 assert "VEYRAVAULT_SPLIT_APK_INSTALL" in manager
 assert "validateSplitPackageDirectory" in manager
 assert "isSplitPackageAbiSupported" in manager
@@ -32,6 +33,22 @@ assert "VEYRAVAULT_SPLIT_PM_READY" in facade
 assert "awaitInstallService()" in facade
 assert "PACKAGE_MANAGER_SERVICE_UNAVAILABLE" in facade
 assert "return getService().installPackageAsUser(file, option, userId);" not in facade
+core_guard_index = core.index("VEYRAVAULT_SPLIT_CORE_DIRECTORY_GUARD")
+core_directory_check = core.index("if (apk.isDirectory())", core_guard_index)
+core_archive_probe = core.index("getPackageArchiveInfo", core_guard_index)
+assert core_guard_index < core_directory_check < core_archive_probe
+
+e2e_test = Path("app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java").read_text(encoding="utf-8")
+assert "top.niunaijun.blackbox.proxy.ProxyManifest" in e2e_test
+assert 'appendField(report, coreClass, core, "sContext")' in e2e_test
+assert 'appendField(report, coreClass, core, "mServices")' in e2e_test
+assert "cursor.getSuperclass()" in e2e_test
+
+debug_manifest = Path("app/src/debug/AndroidManifest.xml").read_text(encoding="utf-8")
+generated_gradle = Path("build_workspace/app/build.gradle").read_text(encoding="utf-8")
+assert 'android:name="top.niunaijun.blackbox.app.LauncherActivity"' in debug_manifest
+assert 'android:hardwareAccelerated="${debugLauncherHardwareAcceleration}"' in debug_manifest
+assert "debugLauncherHardwareAcceleration: veyraSplitE2E ? 'false' : 'true'" in generated_gradle
 
 app = Path("app/src/main/java/com/veyravault/space/core")
 preflight = (app / "NativeAbiPreflight.java").read_text(encoding="utf-8")
