@@ -202,6 +202,21 @@ module = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
 spec.loader.exec_module(module)
 module.apply("build_workspace")
+
+# The :black worker-authentication patch must be safe to reapply to the generated Engine.
+prepare_spec = importlib.util.spec_from_file_location(
+    "prepare_workspace_contract", Path("scripts/prepare_workspace.py")
+)
+prepare_module = importlib.util.module_from_spec(prepare_spec)
+assert prepare_spec.loader is not None
+prepare_spec.loader.exec_module(prepare_module)
+system_provider_path = Path(
+    "build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/core/system/SystemCallProvider.java"
+)
+system_provider_before = system_provider_path.read_bytes()
+prepare_module.patch_system_call_provider_worker_identity("build_workspace")
+assert system_provider_path.read_bytes() == system_provider_before
+
 print("PASS: split APKs are parsed as a cluster, snapshotted, validated, stored, loaded and exposed to resources.")
 print("PASS: generated Engine patch is idempotent and preserves the immutable active package generations.")
 print("PASS: valid isolated-split graphs are no longer blanket-rejected; PackageParser validates cluster metadata.")
