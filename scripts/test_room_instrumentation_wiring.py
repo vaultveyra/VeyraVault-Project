@@ -81,6 +81,13 @@ assert 'android:name="${debugApplicationClass}"' in manifest_source
 assert "project.hasProperty('veyraSplitE2E')" in gradle_source
 assert "'com.veyravault.space.RoomTestApplication'" in gradle_source
 assert "'com.veyravault.space.VaultApp'" in gradle_source
+# CI regenerates app/build.gradle; verify the generated template independently so
+# the -PveyraSplitE2E selection cannot silently disappear from the actual build.
+assert "manifestPlaceholders" in prepare
+assert "debugApplicationClass: veyraSplitE2E" in prepare
+assert "project.hasProperty('veyraSplitE2E')" in prepare
+assert "'com.veyravault.space.RoomTestApplication'" in prepare
+assert "'com.veyravault.space.VaultApp'" in prepare
 assert "CloneMigrationCrashTestService" in manifest_source
 assert 'android:process=":migration_recovery_test"' in manifest_source
 assert "CloneMigrationCrashTestService" not in (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8"), "Crash service must not enter release manifest"
