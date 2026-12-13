@@ -247,19 +247,19 @@ jobs:
           if not locale:
               raise SystemExit("Device locale could not be read; refusing to guess APK configuration")
 
-          # Query the read-only build property, not "wm density". On ARM64/TCG
-          # the WindowManager shell service can stall behind system_server load even
-          # after Android reports boot complete. The property is the emulator's
-          # configured physical LCD density; an empty/invalid value is rejected.
-          density_raw = adb("shell", "getprop", "ro.sf.lcd_density")
+          # Query the emulator's read-only density property, not "wm density".
+          # This API 27 AOSP guest supplies qemu.sf.lcd_density via qemu-props;
+          # ro.sf.lcd_density is intentionally absent in this image. The value is
+          # read from the live guest and validated; never substitute a hard-coded DPI.
+          density_raw = adb("shell", "getprop", "qemu.sf.lcd_density")
           try:
               screen_density = int(density_raw)
           except ValueError:
               raise SystemExit(
-                  "Device density property ro.sf.lcd_density was empty or non-numeric"
+                  "Emulator density property qemu.sf.lcd_density was empty or non-numeric"
               )
           if screen_density <= 0:
-              raise SystemExit("Device density property ro.sf.lcd_density must be positive")
+              raise SystemExit("Emulator density property qemu.sf.lcd_density must be positive")
 
           device_spec = {
               "supportedAbis": supported_abis,
