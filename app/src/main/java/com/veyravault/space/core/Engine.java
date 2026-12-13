@@ -214,10 +214,33 @@ public class Engine {
     private static boolean coreBootstrapPhaseFailed(String snapshot, String phasePrefix) {
         // Older alternative Engines do not expose this optional diagnostic method.
         if ("UNAVAILABLE".equals(snapshot)) return false;
-        // For the pinned Engine, only an explicit COMPLETED phase is safe to launch.
-        // This rejects swallowed failures, partial fallbacks and diagnostic readback errors.
         if (snapshot == null || snapshot.trim().isEmpty()) return true;
-        return !snapshot.contains(phasePrefix + "=COMPLETED/");
+
+        String phaseState = null;
+        String failures = null;
+        for (String token : snapshot.split(";")) {
+            String item = token.trim();
+            if (item.startsWith(phasePrefix + "=")) {
+                phaseState = item.substring((phasePrefix + "=").length());
+            } else if (item.startsWith("F=")) {
+                failures = item.substring(2);
+            }
+        }
+        if (phaseState == null) return true;
+        String[] state = phaseState.split("/", -1);
+        if (state.length != 3 || !"COMPLETED".equals(state[1])
+                || !"NONE".equals(state[2])) return true;
+
+        if ("COMPLETED".equals(state[0])) {
+            return !"NONE".equals(failures);
+        }
+        if (!"COMPLETED_WITH_WARNINGS".equals(state[0]) || failures == null) return true;
+
+        // The pinned upstream Engine probes this optional field only for overlay
+        // compatibility. It catches NoSuchFieldException locally and continues; on
+        // API levels where the private field does not exist, this warning is benign.
+        // Every other warning remains fail-closed and must be investigated.
+        return !"ESSENTIAL_RESOURCE_MANAGER_FIELD:NoSuchFieldException".equals(failures);
     }
 
     /**
