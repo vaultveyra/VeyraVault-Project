@@ -451,6 +451,25 @@ public class Engine {
         return safe.toString().trim();
     }
 
+    /** Returns a bounded root-cause signature without exposing file paths or exception messages. */
+    private static String safeFailureSignature(Throwable failure) {
+        if (failure == null) return "UNKNOWN";
+        Throwable root = failure;
+        java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap(
+                new java.util.IdentityHashMap<Throwable, Boolean>());
+        while (root.getCause() != null && seen.add(root)) root = root.getCause();
+        StringBuilder signature = new StringBuilder(root.getClass().getSimpleName());
+        StackTraceElement[] frames = root.getStackTrace();
+        int count = Math.min(frames == null ? 0 : frames.length, 4);
+        for (int i = 0; i < count; i++) {
+            StackTraceElement frame = frames[i];
+            signature.append("|").append(frame.getClassName())
+                    .append("#").append(frame.getMethodName())
+                    .append(":").append(frame.getLineNumber());
+        }
+        return signature.toString();
+    }
+
     public static boolean installPackageAsUser(
             Context context, String pkg, int userId, NativeAbiPreflight.Result preflight) {
         if (context == null || pkg == null || pkg.trim().isEmpty() || userId < 0 || preflight == null) {
@@ -531,7 +550,8 @@ public class Engine {
             Throwable cause = error.getCause();
             String type = error.getClass().getSimpleName();
             if (cause != null) type += "_CAUSE_" + cause.getClass().getSimpleName();
-            lastInstallDiagnostic = "ENGINE_INSTALL_EXCEPTION:" + type;
+            lastInstallDiagnostic = "ENGINE_INSTALL_EXCEPTION:" + type
+                    + ":" + safeFailureSignature(error);
             CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_INSTALL_EXCEPTION,
                     pkg, userId, error);
             return false;
