@@ -29,6 +29,34 @@ assert 'return hostPackage + ":p" + ((Integer) slot).intValue();' in worker_iden
 assert "ProcessUtils.currentProcessName" not in worker_identity
 print("BlackBox worker identity is read from Engine process state, not virtualized ActivityManager: PASS")
 
+# BlackBox normally resolves non-proxy ContentProvider authorities through the
+# virtual PackageManager. The exact host-owned ProfileRuntimeProvider must bypass
+# that virtual resolver so Binder reaches the default host process and retains
+# the real Worker PID for BProcessManagerService authorization.
+proxy_manifest = Path(
+    "build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyManifest.java"
+).read_text(encoding="utf-8")
+proxy_method = proxy_manifest.split("public static boolean isProxy(String msg)", 1)[1].split(
+    "public static String getBindProvider()", 1
+)[0]
+assert "VEYRAVAULT_PROFILE_RUNTIME_PROVIDER_PASSTHROUGH" in proxy_method
+assert "String hostPackage = BlackBoxCore.getHostPkg();" in proxy_method
+assert '(hostPackage + ".profile-runtime").equals(msg)' in proxy_method
+assert "profileRuntimeProvider" in proxy_method
+assert "getBindProvider().equals(msg)" in proxy_method
+assert "msg.contains(\"proxy_content_provider_\")" in proxy_method
+assert "msg.endsWith(\".profile-runtime\")" not in proxy_method
+activity_manager_proxy = Path(
+    "build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/fake/service/IActivityManagerProxy.java"
+).read_text(encoding="utf-8")
+provider_hook = activity_manager_proxy.split('@ProxyMethod("getContentProvider")', 1)[1].split(
+    '@ProxyMethod("startService")', 1
+)[0]
+assert provider_hook.index("ProxyManifest.isProxy((String) auth)") < provider_hook.index(
+    "resolveContentProvider("
+)
+print("BlackBox ProfileRuntimeProvider uses an exact host-only ActivityManager passthrough: PASS")
+
 bootstrap = method_body("private static boolean coreBootstrapPhaseFailed(")
 assert '"COMPLETED_WITH_WARNINGS".equals(state[0])' in bootstrap
 assert '"COMPLETED".equals(state[1])' in bootstrap
