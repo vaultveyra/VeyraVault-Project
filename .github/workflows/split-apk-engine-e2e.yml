@@ -201,10 +201,76 @@ jobs:
             -dname "CN=VeyraVault Split E2E" -keyalg RSA -keysize 2048 -validity 10000
           java -jar "$BUNDLETOOL" validate \
             --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab
+          # bundletool's connected-device DeviceAnalyzer cannot reliably read
+          # SDK metadata from this ARM64 TCG guest. Build the exact device-targeted
+          # APK set from a live, validated device-spec captured through bounded ADB
+          # property/display queries instead of falling back to a universal APK.
+          export ANDROID_SERIAL=emulator-5554
+          DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
+          python3 - "$DEVICE_SPEC" <<'PY'
+          import json
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          serial = "emulator-5554"
+
+          def adb(*args):
+              result = subprocess.run(
+                  ["adb", "-s", serial, *args],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.STDOUT,
+                  text=True,
+                  timeout=45,
+                  check=False,
+              )
+              if result.returncode != 0:
+                  raise SystemExit(
+                      "ADB device-spec query failed: " + " ".join(args)
+                      + "\\n" + result.stdout[-1200:]
+                  )
+              return result.stdout.strip()
+
+          sdk_raw = adb("shell", "getprop", "ro.build.version.sdk")
+          sdk_version = int(sdk_raw)
+          abi_raw = adb("shell", "getprop", "ro.product.cpu.abilist")
+          supported_abis = [item.strip() for item in abi_raw.split(",") if item.strip()]
+          if sdk_version != 27 or "arm64-v8a" not in supported_abis:
+              raise SystemExit(
+                  f"Unexpected target device: sdk={sdk_version}, abis={supported_abis}"
+              )
+
+          locale = (
+              adb("shell", "getprop", "persist.sys.locale")
+              or adb("shell", "getprop", "ro.product.locale")
+          )
+          if not locale:
+              raise SystemExit("Device locale could not be read; refusing to guess APK configuration")
+
+          density_output = adb("shell", "wm", "density")
+          override = re.search(r"Override density:\\s*(\\d+)", density_output)
+          physical = re.search(r"Physical density:\\s*(\\d+)", density_output)
+          density_match = override or physical
+          if not density_match:
+              raise SystemExit("Device display density could not be read from wm density")
+
+          device_spec = {
+              "supportedAbis": supported_abis,
+              "supportedLocales": [locale],
+              "screenDensity": int(density_match.group(1)),
+              "sdkVersion": sdk_version,
+          }
+          output = Path(sys.argv[1])
+          output.write_text(json.dumps(device_spec, indent=2) + "\\n", encoding="utf-8")
+          print("Validated bundletool device specification:")
+          print(output.read_text(encoding="utf-8"))
+          PY
+          cp "$DEVICE_SPEC" output_artifacts/split-apk-e2e/device-spec.json
           java -jar "$BUNDLETOOL" build-apks \
             --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
             --output="$RUNNER_TEMP/split-fixture.apks" \
-            --connected-device --overwrite \
+            --device-spec="$DEVICE_SPEC" --overwrite \
             --ks="$RUNNER_TEMP/split-fixture.jks" \
             --ks-key-alias=splitfixture \
             --ks-pass=pass:splitfixture \
@@ -215,10 +281,9 @@ jobs:
           cp "$BUNDLETOOL" output_artifacts/split-apk-e2e/bundletool-all-1.18.3.jar
           unzip -l "$RUNNER_TEMP/split-fixture.apks" \
             | tee output_artifacts/split-apk-e2e/apk-set-contents.txt
-          # Bundletool has already selected the device-compatible APK set above.
-          # Its install-apks command re-queries device SDK metadata through DeviceAnalyzer;
-          # that query is unreliable on the slow ARM64 TCG guest. Install the exact
-          # selected base + install-time feature APKs atomically through ADB instead.
+          # bundletool selected this APK set from the validated live device spec.
+          # Install its exact base + install-time feature APKs atomically through ADB
+          # to preserve direct evidence of the package-manager install transaction.
           EXTRACTED_APKS="$RUNNER_TEMP/split-fixture-extracted"
           mkdir -p "$EXTRACTED_APKS"
           unzip -q "$RUNNER_TEMP/split-fixture.apks" -d "$EXTRACTED_APKS"
