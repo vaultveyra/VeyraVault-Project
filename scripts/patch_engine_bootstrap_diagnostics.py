@@ -5,6 +5,7 @@ import re
 
 RELATIVE = "Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java"
 MARKER = "VEYRAVAULT_BOOTSTRAP_DIAGNOSTICS"
+DEFERRED_HOOK_MARKER = "VEYRAVAULT_DEFER_HOOK_MANAGER_UNTIL_POST_PROVIDER_PUBLISH"
 
 
 def _extract_method(source: str, signature: str, label: str):
@@ -131,6 +132,84 @@ def _sanitize_bootstrap_exception_logs(source: str) -> str:
             raise RuntimeError("Raw Throwable logging remains in " + label)
     return source
 
+
+def _defer_worker_hook_manager_until_post_provider_publish(source: str) -> str:
+    """Keep the P0 host worker's ContentProvider publish path below ActivityManager's startup deadline."""
+    if DEFERRED_HOOK_MARKER in source:
+        _, _, attach = _extract_method(
+            source, "public void doAttachBaseContext(Context context,", "doAttachBaseContext"
+        )
+        _, _, create = _extract_method(source, "public void doCreate()", "doCreate")
+        if "HookManager.get().init()" in attach:
+            raise RuntimeError("HookManager.init still runs before worker provider publication")
+        if "HookManager.get().init()" not in create:
+            raise RuntimeError("Deferred HookManager initialization is missing from doCreate")
+        if 'mVeyraHookInitStatus = "COMPLETED"' not in create:
+            raise RuntimeError("Deferred HookManager completion state is missing")
+        return source
+
+    attach_start, attach_end, attach = _extract_method(
+        source, "public void doAttachBaseContext(Context context,", "doAttachBaseContext"
+    )
+    old_attach_block = """        mVeyraAttachStage = "HOOK_MANAGER_INIT";
+        HookManager.get().init();
+        mVeyraAttachStage = "COMPLETED";
+        mVeyraAttachStatus = "NONE".equals(sVeyraBootstrapFailures)
+                ? "COMPLETED" : "COMPLETED_WITH_WARNINGS";"""
+    new_attach_block = """        // VEYRAVAULT_DEFER_HOOK_MANAGER_UNTIL_POST_PROVIDER_PUBLISH
+        // Android publishes host ContentProviders after attachBaseContext and before
+        // Application.onCreate. Keep this phase short so :pN can publish ProxyContentProvider.
+        mVeyraAttachStage = "COMPLETED";
+        mVeyraAttachStatus = "NONE".equals(sVeyraBootstrapFailures)
+                ? "COMPLETED" : "COMPLETED_WITH_WARNINGS";"""
+    if attach.count(old_attach_block) != 1:
+        raise RuntimeError("Pinned attach HookManager block changed; refusing partial deferral")
+    attach = attach.replace(old_attach_block, new_attach_block, 1)
+    source = source[:attach_start] + attach + source[attach_end:]
+
+    create_start, create_end, create = _extract_method(
+        source, "public void doCreate()", "doCreate"
+    )
+    create_anchor = """        installSystemHooks();
+        mVeyraCreateStage = "ENSURE_BLACK_PROCESS";"""
+    create_replacement = """        installSystemHooks();
+        // VEYRAVAULT_POST_PROVIDER_HOOK_INIT
+        // This runs from Application.onCreate, after Android has published the host
+        // ProxyContentProvider. BActivityThread's main-handler bind is queued behind this
+        // method, so the complete virtual hook set is ready before target Application binding.
+        mVeyraCreateStage = "POST_PROVIDER_HOOK_MANAGER_INIT";
+        mVeyraHookInitStatus = "RUNNING";
+        try {
+            HookManager.get().init();
+            mVeyraHookInitStatus = "COMPLETED";
+            Slog.i(TAG, "VEYRAVAULT_POST_PROVIDER_HOOK_INIT_COMPLETE");
+        } catch (RuntimeException hookFailure) {
+            mVeyraHookInitStatus = "FAILED:" + veyraFailureType(hookFailure);
+            recordVeyraBootstrapFailure("POST_PROVIDER_HOOK_INIT", hookFailure);
+            throw hookFailure;
+        } catch (Error hookFailure) {
+            mVeyraHookInitStatus = "FAILED:" + veyraFailureType(hookFailure);
+            recordVeyraBootstrapFailure("POST_PROVIDER_HOOK_INIT", hookFailure);
+            throw hookFailure;
+        }
+        mVeyraCreateStage = "ENSURE_BLACK_PROCESS";"""
+    if create.count(create_anchor) != 1:
+        raise RuntimeError("Pinned doCreate hook insertion anchor changed; refusing partial deferral")
+    create = create.replace(create_anchor, create_replacement, 1)
+    source = source[:create_start] + create + source[create_end:]
+
+    _, _, final_attach = _extract_method(
+        source, "public void doAttachBaseContext(Context context,", "doAttachBaseContext"
+    )
+    _, _, final_create = _extract_method(source, "public void doCreate()", "doCreate")
+    if "HookManager.get().init()" in final_attach:
+        raise RuntimeError("Deferred HookManager patch left an early attachBaseContext call")
+    if "HookManager.get().init()" not in final_create:
+        raise RuntimeError("Deferred HookManager patch did not install the post-provider call")
+    if source.count(DEFERRED_HOOK_MARKER) != 1:
+        raise RuntimeError("Deferred HookManager marker verification failed")
+    return source
+
 def apply(workspace: str) -> None:
     path = Path(workspace) / RELATIVE
     if not path.is_file():
@@ -140,6 +219,8 @@ def apply(workspace: str) -> None:
     if MARKER in source:
         required = (
             "getVeyraBootstrapDiagnostics()",
+            DEFERRED_HOOK_MARKER,
+            "mVeyraHookInitStatus",
             "recordVeyraBootstrapFailure",
             "VEYRAVAULT_BOOTSTRAP_DIAGNOSTIC",
             "VEYRAVAULT_SAFE_EXCEPTION_LOGGING",
@@ -164,6 +245,7 @@ def apply(workspace: str) -> None:
     private volatile String mVeyraCreateStatus = "NOT_ATTEMPTED";
     private volatile String mVeyraCreateStage = "NOT_ATTEMPTED";
     private volatile String mVeyraCreateFailure = "NONE";
+    private volatile String mVeyraHookInitStatus = "NOT_ATTEMPTED";
     private static volatile String sVeyraBootstrapFailures = "NONE";
 
     private static String veyraFailureType(Throwable failure) {
@@ -187,7 +269,7 @@ def apply(workspace: str) -> None:
         String diagnostic = "A=" + mVeyraAttachStatus + "/" + mVeyraAttachStage
                 + "/" + mVeyraAttachFailure + ";C=" + mVeyraCreateStatus
                 + "/" + mVeyraCreateStage + "/" + mVeyraCreateFailure
-                + ";F=" + sVeyraBootstrapFailures;
+                + ";H=" + mVeyraHookInitStatus + ";F=" + sVeyraBootstrapFailures;
         return diagnostic.length() > 240 ? diagnostic.substring(0, 240) : diagnostic;
     }
 '''
@@ -368,6 +450,7 @@ def apply(workspace: str) -> None:
     )
 
     source = _sanitize_bootstrap_exception_logs(source)
+    source = _defer_worker_hook_manager_until_post_provider_publish(source)
 
     if MARKER not in source or any(token not in source for token in (
         "getVeyraBootstrapDiagnostics()",
@@ -378,6 +461,9 @@ def apply(workspace: str) -> None:
         "ACTIVITY_THREAD_HOOK",
         "ESSENTIAL_NATIVE_RESOURCE_DISABLE",
         "VEYRAVAULT_BOOTSTRAP_DIAGNOSTIC",
+        DEFERRED_HOOK_MARKER,
+        'mVeyraCreateStage = "POST_PROVIDER_HOOK_MANAGER_INIT"',
+        "VEYRAVAULT_POST_PROVIDER_HOOK_INIT_COMPLETE",
     )):
         raise RuntimeError("BlackBox bootstrap diagnostics patch verification failed")
 
