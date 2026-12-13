@@ -2475,6 +2475,13 @@ android {{
             // in a separate package from the user's production VeyraVault installation.
             // This suffix applies only to the temporary CI/debug test APK; Release is unchanged.
             applicationIdSuffix ".instrumentation"
+            // Room-only instrumentation stays isolated. The real Split E2E variant
+            // must boot the production Application so BlackBox providers/services start.
+            manifestPlaceholders = [
+                debugApplicationClass: veyraSplitE2E
+                        ? 'com.veyravault.space.VaultApp'
+                        : 'com.veyravault.space.RoomTestApplication'
+            ]
             // Normal instrumentation remains x86_64 and does not load the ARM Engine.
             // The isolated Split E2E task opts into the real ARM64 Engine and emulator.
             ndk {{
