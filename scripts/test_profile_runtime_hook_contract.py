@@ -158,6 +158,7 @@ assert "record(event, packageName, processName, virtualUserId, null, outcome);" 
 assert "String hostProcessName = currentHostProcessName();" in callback
 assert "Engine.getCurrentHostWorkerProcessName(appContext)" in callback
 assert "ProcessUtils.currentProcessName(appContext)" not in callback
+assert "mainHostCannotBePromotedToBlackBoxWorkerByVirtualizedProcessList" in instrumentation
 worker_identity = engine.split("public static String getCurrentHostWorkerProcessName(Context hostContext)", 1)[1].split(
     "public static List<Integer> getKnownVirtualUserIds()", 1
 )[0]
