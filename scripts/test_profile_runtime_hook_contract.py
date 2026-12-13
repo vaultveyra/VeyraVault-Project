@@ -84,11 +84,18 @@ assert 'android:exported="false"' in manifest
 assert 'android:authorities="${applicationId}.profile-runtime"' in manifest
 assert "Binder.getCallingUid() != Process.myUid()" in provider
 assert "Binder.getCallingPid()" in provider
-assert "BProcessManagerService" in provider
-assert "findProcessByPid" in provider
-assert "matchesCloneIdentity(packageName, userId, callerPackage, callerUserId" in provider
+auth = provider.split("private static boolean isAuthorizedCaller(", 1)[1].split(
+    "static boolean matchesCloneIdentity(", 1
+)[0]
+assert "Binder.getCallingPid()" in auth
+assert "METHOD_VALIDATE_BLACKBOX_WORKER" in auth
+assert 'request.putInt("workerPid", callingPid)' in auth
+assert 'context.getPackageName() + ".blackbox.SystemCallProvider"' in auth
+assert "context.getContentResolver().call(" in auth
+assert 'response.getInt("processId", -1) == callingPid' in auth
+assert "Class.forName(" not in auth
+assert "findProcessByPid" not in auth
 assert "CALLER_CLONE_IDENTITY_MISMATCH" in provider
-assert "expectedProcessName.equals(callerProcessName)" in provider
 assert provider.index("isAuthorizedCaller(context, packageName, userId, null)") < provider.index("ProfileStore.readCloneOverrideStrict")
 assert "profileFingerprint" in provider
 assert "ProfileRuntimeFingerprint.isValid(profileFingerprint)" in provider
