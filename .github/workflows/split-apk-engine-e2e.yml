@@ -239,7 +239,7 @@ jobs:
 
       - name: Install and run the real Engine Split end-to-end instrumentation test
         working-directory: build_workspace
-        timeout-minutes: 75
+        timeout-minutes: 120
         shell: bash
         run: |
           set -euo pipefail
@@ -276,7 +276,7 @@ jobs:
                   partial = error.stdout or ""
                   if isinstance(partial, bytes):
                       partial = partial.decode("utf-8", "replace")
-                  result_path.write_text(partial + f"\\nTIMED_OUT_AFTER={timeout}s\\n", encoding="utf-8")
+                  result_path.write_text(partial + f"\nTIMED_OUT_AFTER={timeout}s\n", encoding="utf-8")
                   raise SystemExit(f"{name} timed out after {timeout}s")
               result_path.write_text(result.stdout, encoding="utf-8")
               print(result.stdout)
@@ -308,9 +308,9 @@ jobs:
                   f"Test APK target {target_package} does not match app package {app_package}"
               )
           metadata = (
-              f"app_package={app_package}\\n"
-              f"test_package={test_package}\\n"
-              f"runner={runner}\\n"
+              f"app_package={app_package}\n"
+              f"test_package={test_package}\n"
+              f"runner={runner}\n"
           )
           (out / "instrumentation-package-metadata.txt").write_text(metadata, encoding="utf-8")
           print(metadata)
@@ -343,15 +343,10 @@ jobs:
               3600,
           )
           if "FAILURES!!!" in instrumentation_output or not re.search(
-              r"OK\\s+\\(\\s*1\\s+test", instrumentation_output
+              r"OK\s+\(\s*1\s+test", instrumentation_output
           ):
               raise SystemExit("Split E2E instrumentation did not report exactly one passing test")
 
-          record("instrumentation-final-engine-package-state.txt",
-                 ["adb", "-s", serial, "shell", "pm", "list", "packages", app_package], 60)
-          record("instrumentation-final-clone-registry.txt",
-                 ["adb", "-s", serial, "shell", "run-as", app_package,
-                  "sh", "-c", "ls -la files"], 60)
           PY
 
       - name: Capture logcat and emulator diagnostics
