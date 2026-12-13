@@ -121,7 +121,15 @@ safe_defaults_helper = callback[
 worker_gate = "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())"
 safe_defaults_call = 'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")'
 assert callback_method.index(worker_gate) < callback_method.index(safe_defaults_call)
-assert callback_method.index(safe_defaults_call) < callback_method.index("ProfileRuntimeClient.resolveDocument")
+assert callback_method.index(safe_defaults_call) < callback_method.index("ProfileRuntimeClient.beginRuntimeBinding")
+assert callback_method.index("ProfileRuntimeClient.beginRuntimeBinding") < callback_method.index("ProfileRuntimeClient.resolveDocument")
+assert 'String profileStage = "safe_defaults"' in callback_method
+assert 'profileStage = "begin_binding"' in callback_method
+assert 'profileStage = "resolve_document"' in callback_method
+assert 'profileStage = "apply_and_verify"' in callback_method
+assert 'profileStage = "record_status"' in callback_method
+assert 'ProfileRuntimeClient.getLastRuntimeBindingFailureCode()' in callback_method
+assert '"stage_" + profileStage + "_reason_" + failureCode' in callback_method
 assert "ProfileRuntimeApplier.applySafeDefaults(packageContext)" in safe_defaults_helper
 assert "CloneRuntimeTrace.Event.PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults_helper
 assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults_helper
@@ -136,7 +144,15 @@ safe_defaults_helper = callback[
 worker_gate = "ProcessUtils.isBlackBoxWorkerProcess(hostProcessName, appContext.getPackageName())"
 safe_defaults_call = 'applySafeDefaultsOrFail(packageContext, packageName, userId, "before_profile_resolution")'
 assert callback_method.index(worker_gate) < callback_method.index(safe_defaults_call)
-assert callback_method.index(safe_defaults_call) < callback_method.index("ProfileRuntimeClient.resolveDocument")
+assert callback_method.index(safe_defaults_call) < callback_method.index("ProfileRuntimeClient.beginRuntimeBinding")
+assert callback_method.index("ProfileRuntimeClient.beginRuntimeBinding") < callback_method.index("ProfileRuntimeClient.resolveDocument")
+assert 'String profileStage = "safe_defaults"' in callback_method
+assert 'profileStage = "begin_binding"' in callback_method
+assert 'profileStage = "resolve_document"' in callback_method
+assert 'profileStage = "apply_and_verify"' in callback_method
+assert 'profileStage = "record_status"' in callback_method
+assert 'ProfileRuntimeClient.getLastRuntimeBindingFailureCode()' in callback_method
+assert '"stage_" + profileStage + "_reason_" + failureCode' in callback_method
 assert "CloneRuntimeTrace.Event.PROFILE_DEFAULTS_APPLY_FAILED" in safe_defaults_helper
 assert "VEYRAVAULT_PROFILE_SAFE_DEFAULTS_FAILED" in safe_defaults_helper
 assert 'SAFE_DEFAULT_LOCALE_TAG = "en-US"' in applier
