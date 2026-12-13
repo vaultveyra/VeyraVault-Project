@@ -138,7 +138,7 @@ jobs:
           export ANDROID_I_WANT_MY_TCG=yes
           "$SDK_ROOT/emulator/emulator" -avd split-apk-arm64-e2e \
             -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 2048 -feature -Vulkan \
+            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 -feature -Vulkan \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
@@ -189,9 +189,12 @@ jobs:
         run: |
           set -euo pipefail
           BUNDLETOOL="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
-          curl -fsSL \
+          # Bundletool 1.18.3 is pinned by version AND SHA-256; reject a changed or substituted artifact.
+          BUNDLETOOL_SHA256="a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+          curl --proto '=https' --tlsv1.2 -fsSL \
             "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" \
             -o "$BUNDLETOOL"
+          printf '%s  %s\n' "$BUNDLETOOL_SHA256" "$BUNDLETOOL" | shasum -a 256 -c -
           keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/split-fixture.jks" \
             -storepass splitfixture -keypass splitfixture -alias splitfixture \
             -dname "CN=VeyraVault Split E2E" -keyalg RSA -keysize 2048 -validity 10000
@@ -347,10 +350,99 @@ jobs:
           # Unified Test Platform's installer has a fixed 360s ADB install timeout.
           # Android ARM64 under software TCG can take longer while dexopt runs.
           # Install both generated APKs directly with a bounded 30-minute host timeout.
-          record("install-instrumentation-app.txt",
-                 ["adb", "-s", serial, "install", "-r", "-t", app_apk], 1800)
-          record("install-instrumentation-test.txt",
-                 ["adb", "-s", serial, "install", "-r", "-t", test_apk], 1800)
+          def wait_for_package_manager():
+              # sys.boot_completed alone does not guarantee that the PackageManager
+              # Binder has finished boot-time scans/dexopt and can service install calls.
+              # Require three consecutive successful PackageManager transactions.
+              deadline = time.monotonic() + 600
+              consecutive = 0
+              last_diagnostics = []
+              probes = [
+                  ("service-check", ["adb", "-s", serial, "shell", "service", "check", "package"]),
+                  ("package-list", ["adb", "-s", serial, "shell", "pm", "list", "packages", "-f"]),
+                  ("fixture-splits", ["adb", "-s", serial, "shell", "pm", "path", "com.veyravault.splitfixture"]),
+              ]
+              while time.monotonic() < deadline:
+                  round_results = []
+                  round_ok = True
+                  for label, command in probes:
+                      try:
+                          result = subprocess.run(
+                              command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, timeout=45, check=False,
+                          )
+                          output = result.stdout or ""
+                          ok = result.returncode == 0
+                      except subprocess.TimeoutExpired as error:
+                          partial = error.stdout or ""
+                          if isinstance(partial, bytes):
+                              partial = partial.decode("utf-8", "replace")
+                          output = partial + "\\nPROBE_TIMEOUT"
+                          ok = False
+                      round_results.append(f"[{label}] exit_ok={ok}\\n{output[-4000:]}")
+                      if label == "service-check":
+                          ok = ok and "found" in output.lower()
+                      elif label == "package-list":
+                          ok = ok and "package:" in output
+                      else:
+                          split_paths = [line for line in output.splitlines() if line.startswith("package:")]
+                          ok = ok and len(split_paths) >= 2 and any("split_feature" in line.lower() for line in split_paths)
+                      round_ok = round_ok and ok
+                  last_diagnostics = round_results
+                  if round_ok:
+                      consecutive += 1
+                      print(f"PackageManager readiness pass {consecutive}/3")
+                      if consecutive >= 3:
+                          (out / "package-manager-readiness.txt").write_text(
+                              "\\n\\n".join(last_diagnostics) + "\\nSTABLE_READINESS=PASS\\n",
+                              encoding="utf-8",
+                          )
+                          return
+                  else:
+                      consecutive = 0
+                      print("PackageManager is not yet responsive; waiting before APK installation.")
+                  time.sleep(10)
+              diagnostic_text = "\\n\\n".join(last_diagnostics)
+              (out / "package-manager-readiness.txt").write_text(
+                  diagnostic_text + "\\nSTABLE_READINESS=FAIL\\n", encoding="utf-8"
+              )
+              raise SystemExit("PackageManager did not become stably responsive within 10 minutes.")
+
+          def install_with_recovery(label, apk):
+              transcript = []
+              for attempt in (1, 2):
+                  try:
+                      result = subprocess.run(
+                          ["adb", "-s", serial, "install", "-r", "-t", apk],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, timeout=1800, check=False,
+                      )
+                  except subprocess.TimeoutExpired as error:
+                      partial = error.stdout or ""
+                      if isinstance(partial, bytes):
+                          partial = partial.decode("utf-8", "replace")
+                      transcript.append(f"ATTEMPT={attempt}\\n{partial}\\nINSTALL_TIMEOUT")
+                      (out / label).write_text("\\n".join(transcript), encoding="utf-8")
+                      raise SystemExit(f"{label} timed out during attempt {attempt}")
+                  transcript.append(f"ATTEMPT={attempt} EXIT_CODE={result.returncode}\\n{result.stdout}")
+                  if result.returncode == 0:
+                      (out / label).write_text("\\n".join(transcript), encoding="utf-8")
+                      print(f"--- {label} ---\\n" + "\\n".join(transcript))
+                      return
+                  transient = re.search(
+                      r"Broken pipe|Failure calling service package|DeadObjectException|Can't find service: package",
+                      result.stdout or "", re.IGNORECASE,
+                  )
+                  if not transient or attempt == 2:
+                      (out / label).write_text("\\n".join(transcript), encoding="utf-8")
+                      raise SystemExit(f"{label} failed with exit code {result.returncode}")
+                  print(f"{label}: detected a transient PackageManager Binder failure; rechecking service readiness.")
+                  wait_for_package_manager()
+              raise SystemExit(f"{label} did not complete successfully.")
+
+          wait_for_package_manager()
+          install_with_recovery("install-instrumentation-app.txt", app_apk)
+          install_with_recovery("install-instrumentation-test.txt", test_apk)
 
           for package in (app_package, test_package):
               paths = record(
