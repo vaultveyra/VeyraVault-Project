@@ -8,6 +8,7 @@ FILES = {
     "copy": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/CopyExecutor.java",
     "compat": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/PackageManagerCompat.java",
     "thread": "Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java",
+    "facade": "Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BPackageManager.java",
     "core": "Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java",
 }
 
@@ -91,8 +92,9 @@ def apply(workspace: str) -> None:
         source[key] = path.read_text(encoding="utf-8")
 
     marked = [MARKER in source[key] for key in ("manager", "copy", "compat", "thread")]
+    facade_marked = "VEYRAVAULT_SPLIT_PM_READY" in source["facade"]
     process_bitness_marked = "VEYRAVAULT_PROCESS_BITNESS" in source["core"]
-    if all(marked) and process_bitness_marked:
+    if all(marked) and facade_marked and process_bitness_marked:
         required = (
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
@@ -104,11 +106,13 @@ def apply(workspace: str) -> None:
             "getEnginePrimaryAbi",
             "VEYRAVAULT_PROCESS_BITNESS",
             "VEYRAVAULT_SPLIT_APK_INSTALL",
+            "VEYRAVAULT_SPLIT_PM_READY",
+            "awaitInstallService",
         )
         if any(token not in "\n".join(source.values()) for token in required):
             raise RuntimeError("Partially applied split APK workspace patch")
         return
-    if any(marked) or process_bitness_marked:
+    if any(marked) or facade_marked or process_bitness_marked:
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
 
     # The host-side snapshot supplies a flat directory containing base.apk and
@@ -640,6 +644,95 @@ try {
 '''
     thread = replace_method_body(thread, thread_sig, thread_body)
 
+    # Fail closed when the PackageManager Binder is temporarily unavailable.
+    # The upstream facade dereferenced getService() directly, turning a startup race
+    # into an opaque NullPointerException. Retry with a hard bound on the Engine worker.
+    facade = source["facade"]
+    facade = add_import(facade, "import android.os.IBinder;")
+    facade = add_import(facade, "import android.os.SystemClock;")
+    facade_sig = "public InstallResult installPackageAsUser(String file, InstallOption option, int userId)"
+    facade_body = r'''
+        // VEYRAVAULT_SPLIT_PM_READY
+        if (file == null || file.trim().isEmpty() || option == null || userId < 0) {
+            return new InstallResult().installError("PACKAGE_MANAGER_INVALID_INSTALL_ARGUMENTS");
+        }
+
+        if (!file.isEmpty()) {
+            try {
+                PackageInfo packageInfo = BlackBoxCore.getPackageManager()
+                        .getPackageArchiveInfo(file, 0);
+                if (packageInfo != null) {
+                    String packageName = packageInfo.packageName;
+                    String hostPackageName = BlackBoxCore.getHostPkg();
+                    if (packageName != null && packageName.equals(hostPackageName)) {
+                        Log.w(TAG, "Attempt to install BlackBox app detected and blocked: " + packageName);
+                        return new InstallResult().installError(
+                                "Cannot clone BlackBox app from within BlackBox. This would create infinite recursion and is not allowed for security reasons.");
+                    }
+                }
+            } catch (Exception metadataFailure) {
+                Log.w(TAG, "Could not verify install package metadata: "
+                        + metadataFailure.getClass().getSimpleName());
+            }
+        }
+
+        IBPackageManagerService service = awaitInstallService();
+        if (service == null) {
+            Log.e(TAG, "PackageManager Binder remained unavailable after bounded install retry");
+            return new InstallResult().installError("PACKAGE_MANAGER_SERVICE_UNAVAILABLE");
+        }
+        try {
+            InstallResult result = service.installPackageAsUser(file, option, userId);
+            if (result == null) {
+                clearServiceCache();
+                return new InstallResult().installError("PACKAGE_MANAGER_EMPTY_INSTALL_RESULT");
+            }
+            return result;
+        } catch (RemoteException remoteFailure) {
+            clearServiceCache();
+            Log.e(TAG, "PackageManager Binder transaction failed during install: "
+                    + remoteFailure.getClass().getSimpleName());
+            return new InstallResult().installError("PACKAGE_MANAGER_TRANSACTION_FAILED");
+        }
+    '''
+
+    facade = replace_method_body(facade, facade_sig, facade_body)
+    facade_helper = r'''
+    // VEYRAVAULT_SPLIT_PM_READY: bounded Binder readiness check for install operations.
+    private IBPackageManagerService awaitInstallService() {
+        final long deadline = SystemClock.elapsedRealtime() + 30000L;
+        int attempts = 0;
+        while (SystemClock.elapsedRealtime() < deadline && attempts < 16) {
+            attempts++;
+            try {
+                IBPackageManagerService service = getService();
+                if (service != null) {
+                    IBinder binder = service.asBinder();
+                    if (binder != null && binder.isBinderAlive()) return service;
+                }
+            } catch (Throwable unavailable) {
+                Log.w(TAG, "PackageManager Binder lookup attempt " + attempts + " failed: "
+                        + unavailable.getClass().getSimpleName());
+            }
+
+            // BlackManager enforces a 2-second retry cooldown after a failed lookup.
+            // Wait slightly longer so the next lookup can genuinely retry provider binding.
+            try {
+                Thread.sleep(2100L);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+        }
+        return null;
+    }
+
+'''
+    facade_end = facade.rfind("}")
+    if facade_end < 0:
+        raise RuntimeError("Pinned BPackageManager facade class end is missing")
+    facade = facade[:facade_end] + facade_helper + facade[facade_end:]
+
     core = source["core"]
     core_sig = "public static boolean is64Bit()"
     core_body = r'''
@@ -673,7 +766,7 @@ try {
     '''
     core = replace_method_body(core, core_sig, core_body)
 
-    outputs = {"manager": manager, "copy": copy, "compat": compat, "thread": thread, "core": core}
+    outputs = {"manager": manager, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core}
     combined = "\n".join(outputs.values())
     for token in (
         "validateSplitPackageDirectory",
@@ -683,6 +776,9 @@ try {
         "copyPackageNativeLibraries",
         "copyPackagePart",
         "VEYRAVAULT_SPLIT_APK_INSTALL",
+        "VEYRAVAULT_SPLIT_PM_READY",
+        "awaitInstallService",
+        "PACKAGE_MANAGER_SERVICE_UNAVAILABLE",
     ):
         if token not in combined:
             raise RuntimeError("Split APK patch verification failed: " + token)
