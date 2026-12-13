@@ -133,7 +133,15 @@ assert '"readback_incomplete"' in before_create
 assert "PROFILE_APPLIED" not in trace
 assert "readback verified before Application creation" in callback
 assert "readback did not verify" in callback
-assert "error.getMessage()" not in callback
+failure_code = method_body(callback, "private static String safeFailureCode(Exception error)")
+assert "error.getMessage()" in failure_code
+assert "message.length() > 96" in failure_code
+assert "return error.getClass().getSimpleName();" in failure_code
+assert "error.getMessage()" not in before_create
+assert "getLastRuntimeBindingFailureCode()" in before_create
+assert 'String profileStage = "safe_defaults"' in before_create
+assert '"stage_" + profileStage + "_reason_" + failureCode' in before_create
+assert "lastRuntimeBindingFailureCode" in (root / "app/src/main/java/com/veyravault/space/core/ProfileRuntimeClient.java").read_text(encoding="utf-8")
 assert "blackBoxWorkerGateRejectsMainHostAndForeignProcesses" in (root / "app/src/androidTest/java/com/veyravault/space/core/ProfileRuntimeApplierInstrumentationTest.java").read_text(encoding="utf-8")
 
 assert 'new CheckItem("runtime_trace"' in compatibility
