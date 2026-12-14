@@ -297,7 +297,10 @@ jobs:
           FEATURE_APK="$EXTRACTED_APKS/splits/feature-master.apk"
           test -s "$BASE_APK"
           test -s "$FEATURE_APK"
-          mapfile -t SELECTED_APKS < <(find "$EXTRACTED_APKS/splits" -maxdepth 1 -type f -name '*.apk' | sort)
+          SELECTED_APKS=()
+          while IFS= read -r APK_PATH; do
+            SELECTED_APKS+=("$APK_PATH")
+          done < <(find "$EXTRACTED_APKS/splits" -maxdepth 1 -type f -name '*.apk' | sort)
           if [[ "${#SELECTED_APKS[@]}" -lt 3 ]]; then
             echo "Expected base, feature, and at least one device-selected ABI configuration split." >&2
             printf '%s\n' "${SELECTED_APKS[@]}" >&2
