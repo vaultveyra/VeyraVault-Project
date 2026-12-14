@@ -75,6 +75,11 @@ public final class CompatibilityManager {
         items.add(new CheckItem("abi", supportedAbi ? Status.OK : Status.WARNING,
                 abiText.length() == 0 ? "No ABI information reported" : abiText.toString()));
 
+        boolean engineAbiConsistent = NativeAbiPreflight.isHostAbiSelectionConsistent();
+        items.add(new CheckItem("engine_abi_selection",
+                engineAbiConsistent ? Status.INFO : Status.WARNING,
+                NativeAbiPreflight.getHostEnvironmentSummary(false)));
+
         ApplicationInfo applicationInfo = app.getApplicationInfo();
         File nativeDir = applicationInfo.nativeLibraryDir == null
                 ? null : new File(applicationInfo.nativeLibraryDir);

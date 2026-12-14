@@ -178,6 +178,32 @@ public final class NativeAbiPolicy {
         return new Result(Decision.REJECT_SPLIT_APK);
     }
 
+    /**
+     * Identifies which side produced the existing bitness-mismatch decision.
+     * This is diagnostic-only; it never changes the policy decision.
+     */
+    public static String classifyDiagnosticOrigin(boolean hostGateAllowed, Decision decision) {
+        if (decision == null) return "UNKNOWN";
+        switch (decision) {
+            case REJECT_HOST_BITNESS_MISMATCH:
+                return hostGateAllowed ? "TARGET_APK_ABI_COVERAGE" : "HOST_ENGINE_ABI_SELECTION";
+            case REJECT_UNSUPPORTED_NATIVE_ABI:
+            case REJECT_EXTRACTOR_ABI_MISSING:
+            case REJECT_SPLIT_APK:
+                return "TARGET_APK_COMPATIBILITY";
+            case UNKNOWN_APK_METADATA:
+                return "APK_METADATA";
+            case UNKNOWN_HOST_BITNESS:
+            case REJECT_UNSUPPORTED_ENGINE_HOST_ABI:
+            case REJECT_ARMV7_NEON_UNSUPPORTED:
+            case UNKNOWN_ARMV7_NEON_CAPABILITY:
+            case REJECT_UNSUPPORTED_HOST_ABI:
+                return "HOST_ENGINE_COMPATIBILITY";
+            default:
+                return "NONE";
+        }
+    }
+
     public static HostBitness bitnessForAbi(String abi) {
         if (abi == null) return HostBitness.UNKNOWN;
         String value = abi.trim().toLowerCase(Locale.US);

@@ -35,20 +35,37 @@ public final class NativeAbiPreflight {
         private final NativeAbiPolicy.Result policyResult;
         private final int splitCount;
         private final String diagnosticOverride;
+        private final DiagnosticSnapshot diagnosticSnapshot;
 
         private Result(String packageName, String packageFingerprint,
                        NativeAbiPolicy.Result policyResult, int splitCount) {
-            this(packageName, packageFingerprint, policyResult, splitCount, null);
+            this(packageName, packageFingerprint, policyResult, splitCount, null, null);
         }
 
         private Result(String packageName, String packageFingerprint,
                        NativeAbiPolicy.Result policyResult, int splitCount,
                        String diagnosticOverride) {
+            this(packageName, packageFingerprint, policyResult, splitCount,
+                    diagnosticOverride, null);
+        }
+
+        private Result(String packageName, String packageFingerprint,
+                       NativeAbiPolicy.Result policyResult, int splitCount,
+                       String diagnosticOverride, DiagnosticSnapshot diagnosticSnapshot) {
             this.packageName = packageName;
             this.packageFingerprint = packageFingerprint;
             this.policyResult = policyResult;
             this.splitCount = splitCount;
             this.diagnosticOverride = diagnosticOverride;
+            this.diagnosticSnapshot = diagnosticSnapshot;
+        }
+
+        /** Human-readable, redacted ABI facts for the selected package and host process. */
+        public String getDiagnosticDetails(boolean persian) {
+            if (diagnosticSnapshot == null) {
+                return NativeAbiPreflight.getHostEnvironmentSummary(persian);
+            }
+            return diagnosticSnapshot.format(packageName, getDiagnosticCode(), persian);
         }
 
         public boolean hasSplits() {
@@ -100,6 +117,86 @@ public final class NativeAbiPreflight {
         }
     }
 
+    private static final class DiagnosticSnapshot {
+        final NativeAbiPolicy.HostBitness processBitness;
+        final String primaryAbi;
+        final String supportedAbis;
+        final String targetNativeAbis;
+        final int splitCount;
+        final boolean hostGateAllowed;
+        final String scanStatus;
+        final String origin;
+
+        DiagnosticSnapshot(NativeAbiPolicy.HostBitness processBitness, String primaryAbi,
+                           String supportedAbis, String targetNativeAbis, int splitCount,
+                           boolean hostGateAllowed, String scanStatus,
+                           NativeAbiPolicy.Decision decision) {
+            this.processBitness = processBitness == null
+                    ? NativeAbiPolicy.HostBitness.UNKNOWN : processBitness;
+            this.primaryAbi = primaryAbi;
+            this.supportedAbis = supportedAbis;
+            this.targetNativeAbis = targetNativeAbis;
+            this.splitCount = splitCount;
+            this.hostGateAllowed = hostGateAllowed;
+            this.scanStatus = scanStatus;
+            this.origin = NativeAbiPolicy.classifyDiagnosticOrigin(hostGateAllowed, decision);
+        }
+
+        String format(String packageName, String diagnosticCode, boolean persian) {
+            StringBuilder output = new StringBuilder();
+            if (persian) {
+                output.append("بسته: ").append(packageName == null ? "نامشخص" : packageName);
+                output.append("\nکد تشخیص: ").append(diagnosticCode);
+                output.append("\nپردازش موتور: ").append(bitnessLabel(processBitness));
+                output.append("\nABIهای پشتیبانی‌شدهٔ دستگاه: ").append(safe(supportedAbis));
+                output.append("\nABI اصلی انتخاب‌شده برای موتور: ").append(safe(primaryAbi));
+                output.append("\nABIهای Native در Base و تمام Splitها: ").append(safe(targetNativeAbis));
+                output.append("\nتعداد Splitهای نصب‌شده: ").append(splitCount < 0 ? "نامشخص" : splitCount);
+                output.append("\nکنترل ABI میزبان: ").append(hostGateAllowed ? "مجاز" : "رد شده");
+                output.append("\nمنشأ تشخیص: ").append(originLabel(origin, true));
+                output.append("\nوضعیت خواندن APKها: ").append(safe(scanStatus));
+                output.append("\nاین گزارش فقط فرادادهٔ بسته و معماری را می‌خواند؛ داده یا تنظیمات Clone را تغییر نمی‌دهد.");
+            } else {
+                output.append("Package: ").append(packageName == null ? "unknown" : packageName);
+                output.append("\nDiagnostic code: ").append(diagnosticCode);
+                output.append("\nEngine process bitness: ").append(bitnessLabel(processBitness));
+                output.append("\nDevice-supported ABIs: ").append(safe(supportedAbis));
+                output.append("\nEngine-selected primary ABI: ").append(safe(primaryAbi));
+                output.append("\nNative ABI directories in Base and all Splits: ").append(safe(targetNativeAbis));
+                output.append("\nInstalled split count: ").append(splitCount < 0 ? "unknown" : splitCount);
+                output.append("\nHost ABI gate: ").append(hostGateAllowed ? "allowed" : "rejected");
+                output.append("\nDiagnostic origin: ").append(originLabel(origin, false));
+                output.append("\nAPK read status: ").append(safe(scanStatus));
+                output.append("\nThis report reads package metadata only; it does not modify Clone data or settings.");
+            }
+            return output.toString();
+        }
+
+        private static String safe(String value) {
+            return value == null || value.trim().isEmpty() ? "unavailable" : value;
+        }
+
+        private static String bitnessLabel(NativeAbiPolicy.HostBitness bitness) {
+            if (bitness == NativeAbiPolicy.HostBitness.BIT_64) return "64-bit";
+            if (bitness == NativeAbiPolicy.HostBitness.BIT_32) return "32-bit";
+            return "unknown";
+        }
+
+        private static String originLabel(String origin, boolean persian) {
+            if ("HOST_ENGINE_ABI_SELECTION".equals(origin))
+                return persian ? "انتخاب ABI پردازش موتور میزبان" : "host Engine ABI selection";
+            if ("TARGET_APK_ABI_COVERAGE".equals(origin))
+                return persian ? "نبود ABI سازگار در APK هدف" : "target APK lacks the Engine-compatible ABI";
+            if ("TARGET_APK_COMPATIBILITY".equals(origin))
+                return persian ? "سازگاری کتابخانه‌های Native در APK هدف" : "target APK native-library compatibility";
+            if ("HOST_ENGINE_COMPATIBILITY".equals(origin))
+                return persian ? "سازگاری معماری موتور میزبان" : "host Engine compatibility";
+            if ("APK_METADATA".equals(origin))
+                return persian ? "فراداده یا ساختار APK" : "APK metadata or structure";
+            return persian ? "مورد رد ABI مشخص نشد" : "no ABI rejection identified";
+        }
+    }
+
     private static volatile String lastSnapshotDiagnostic = "NOT_STARTED";
 
     public static String getLastSnapshotDiagnostic() {
@@ -127,22 +224,46 @@ public final class NativeAbiPreflight {
             return unknown(packageName, null, "PREFLIGHT_INVALID_INPUT");
         }
 
+        // Capture the process facts before the gate. The host decision remains authoritative
+        // and fail-closed; package inspection below is read-only and exists only to explain it.
+        NativeAbiPolicy.HostBitness bitness = resolveHostBitness(null);
+        String primaryAbi = resolveHostPrimaryAbi();
         NativeAbiPolicy.Result hostCompatibility = HostCpuCompatibility.initialize();
-        if (!hostCompatibility.isAllowed()) {
-            return new Result(packageName, null, hostCompatibility, -1);
-        }
+        boolean hostGateAllowed = hostCompatibility.isAllowed();
 
         final ApplicationInfo info;
         try {
             info = getApplicationInfo(app.getPackageManager(), packageName);
         } catch (PackageManager.NameNotFoundException missing) {
-            return unknown(packageName, null, "PREFLIGHT_PACKAGE_NOT_FOUND");
+            DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, null, -1,
+                    hostGateAllowed, "PACKAGE_NOT_FOUND",
+                    hostGateAllowed ? NativeAbiPolicy.Decision.UNKNOWN_APK_METADATA
+                            : hostCompatibility.getDecision());
+            return failedInspection(packageName, null, hostCompatibility, hostGateAllowed,
+                    "PREFLIGHT_PACKAGE_NOT_FOUND", snapshot);
         } catch (Exception packageManagerFailure) {
-            return unknown(packageName, null, "PREFLIGHT_PACKAGE_MANAGER_READ_FAILED");
+            DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, null, -1,
+                    hostGateAllowed, "PACKAGE_MANAGER_READ_FAILED",
+                    hostGateAllowed ? NativeAbiPolicy.Decision.UNKNOWN_APK_METADATA
+                            : hostCompatibility.getDecision());
+            return failedInspection(packageName, null, hostCompatibility, hostGateAllowed,
+                    "PREFLIGHT_PACKAGE_MANAGER_READ_FAILED", snapshot);
         }
-        if (info == null) return unknown(packageName, null, "PREFLIGHT_PACKAGE_INFO_NULL");
+        if (info == null) {
+            DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, null, -1,
+                    hostGateAllowed, "PACKAGE_INFO_NULL",
+                    hostGateAllowed ? NativeAbiPolicy.Decision.UNKNOWN_APK_METADATA
+                            : hostCompatibility.getDecision());
+            return failedInspection(packageName, null, hostCompatibility, hostGateAllowed,
+                    "PREFLIGHT_PACKAGE_INFO_NULL", snapshot);
+        }
         if (info.sourceDir == null || info.sourceDir.trim().isEmpty()) {
-            return unknown(packageName, null, "PREFLIGHT_BASE_APK_MISSING");
+            DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, null, -1,
+                    hostGateAllowed, "BASE_APK_MISSING",
+                    hostGateAllowed ? NativeAbiPolicy.Decision.UNKNOWN_APK_METADATA
+                            : hostCompatibility.getDecision());
+            return failedInspection(packageName, null, hostCompatibility, hostGateAllowed,
+                    "PREFLIGHT_BASE_APK_MISSING", snapshot);
         }
 
         String[] splitPaths = info.splitSourceDirs;
@@ -150,23 +271,92 @@ public final class NativeAbiPreflight {
         try {
             validateSplitMetadata(info, splitCount);
         } catch (Exception malformed) {
-            return unknown(packageName, null, "PREFLIGHT_SPLIT_METADATA_INVALID");
+            DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, null, splitCount,
+                    hostGateAllowed, "SPLIT_METADATA_INVALID",
+                    hostGateAllowed ? NativeAbiPolicy.Decision.UNKNOWN_APK_METADATA
+                            : hostCompatibility.getDecision());
+            return failedInspection(packageName, null, hostCompatibility, hostGateAllowed,
+                    "PREFLIGHT_SPLIT_METADATA_INVALID", snapshot);
         }
 
         String packageFingerprint = fingerprint(info);
-        String primaryAbi = resolveHostPrimaryAbi();
-        NativeAbiPolicy.HostBitness bitness = resolveHostBitness(primaryAbi);
         final Set<String> nativeAbis;
         try {
+            // Scan every PackageManager-selected APK part (base plus all splits), not just base.
             nativeAbis = scanInstalledApkSet(info);
         } catch (IOException archiveFailure) {
-            return unknown(packageName, null, "PREFLIGHT_APK_ARCHIVE_SCAN_FAILED");
+            DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, null, splitCount,
+                    hostGateAllowed, "APK_ARCHIVE_SCAN_FAILED",
+                    hostGateAllowed ? NativeAbiPolicy.Decision.UNKNOWN_APK_METADATA
+                            : hostCompatibility.getDecision());
+            return failedInspection(packageName, packageFingerprint, hostCompatibility,
+                    hostGateAllowed, "PREFLIGHT_APK_ARCHIVE_SCAN_FAILED", snapshot);
         } catch (Exception scanFailure) {
-            return unknown(packageName, null, "PREFLIGHT_APK_SCAN_FAILED");
+            DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, null, splitCount,
+                    hostGateAllowed, "APK_SCAN_FAILED",
+                    hostGateAllowed ? NativeAbiPolicy.Decision.UNKNOWN_APK_METADATA
+                            : hostCompatibility.getDecision());
+            return failedInspection(packageName, packageFingerprint, hostCompatibility,
+                    hostGateAllowed, "PREFLIGHT_APK_SCAN_FAILED", snapshot);
         }
+
+        if (!hostGateAllowed) {
+            DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, nativeAbis,
+                    splitCount, false, "SCANNED", hostCompatibility.getDecision());
+            return new Result(packageName, packageFingerprint, hostCompatibility,
+                    splitCount, null, snapshot);
+        }
+
         NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluate(
                 nativeAbis, splitCount, bitness, primaryAbi, true);
-        return new Result(packageName, packageFingerprint, decision, splitCount);
+        DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, nativeAbis,
+                splitCount, true, "SCANNED", decision.getDecision());
+        return new Result(packageName, packageFingerprint, decision, splitCount, null, snapshot);
+    }
+
+    private static Result failedInspection(String packageName, String fingerprint,
+                                           NativeAbiPolicy.Result hostCompatibility,
+                                           boolean hostGateAllowed, String diagnosticCode,
+                                           DiagnosticSnapshot snapshot) {
+        if (!hostGateAllowed) {
+            // Preserve the host-gate rejection as the primary decision, as before this
+            // diagnostic enhancement. The package scan never makes this result allowable.
+            return new Result(packageName, fingerprint, hostCompatibility, -1,
+                    null, snapshot);
+        }
+        return unknown(packageName, fingerprint, diagnosticCode, snapshot);
+    }
+
+    private static DiagnosticSnapshot diagnosticSnapshot(
+            NativeAbiPolicy.HostBitness bitness, String primaryAbi, Set<String> targetAbis,
+            int splitCount, boolean hostGateAllowed, String scanStatus,
+            NativeAbiPolicy.Decision decision) {
+        return new DiagnosticSnapshot(bitness, primaryAbi, joinAbis(Build.SUPPORTED_ABIS),
+                formatAbiSet(targetAbis), splitCount, hostGateAllowed, scanStatus, decision);
+    }
+
+    private static String joinAbis(String[] values) {
+        if (values == null || values.length == 0) return "unavailable";
+        StringBuilder output = new StringBuilder();
+        for (String value : values) {
+            if (value == null || value.trim().isEmpty()) continue;
+            if (output.length() > 0) output.append(", ");
+            output.append(value.trim());
+        }
+        return output.length() == 0 ? "unavailable" : output.toString();
+    }
+
+    private static String formatAbiSet(Set<String> values) {
+        if (values == null) return "not scanned";
+        if (values.isEmpty()) return "none (pure-Java APK set)";
+        List<String> sorted = new ArrayList<String>(values);
+        Collections.sort(sorted);
+        StringBuilder output = new StringBuilder();
+        for (String value : sorted) {
+            if (output.length() > 0) output.append(", ");
+            output.append(value);
+        }
+        return output.toString();
     }
 
     private static Result unknown(String packageName, String fingerprint) {
@@ -174,9 +364,14 @@ public final class NativeAbiPreflight {
     }
 
     private static Result unknown(String packageName, String fingerprint, String diagnosticCode) {
+        return unknown(packageName, fingerprint, diagnosticCode, null);
+    }
+
+    private static Result unknown(String packageName, String fingerprint, String diagnosticCode,
+                                   DiagnosticSnapshot snapshot) {
         NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluate(
                 null, -1, NativeAbiPolicy.HostBitness.UNKNOWN, null, false);
-        return new Result(packageName, fingerprint, decision, -1, diagnosticCode);
+        return new Result(packageName, fingerprint, decision, -1, diagnosticCode, snapshot);
     }
 
     private static Set<String> scanInstalledApkSet(ApplicationInfo info) throws IOException {
@@ -441,6 +636,35 @@ public final class NativeAbiPreflight {
                     packageName, PackageManager.ApplicationInfoFlags.of(0));
         }
         return packageManager.getApplicationInfo(packageName, 0);
+    }
+
+    /** Read-only host snapshot used by the Compatibility Report. */
+    public static String getHostEnvironmentSummary(boolean persian) {
+        NativeAbiPolicy.HostBitness processBitness = resolveHostBitness(null);
+        String primaryAbi = resolveHostPrimaryAbi();
+        String supported = joinAbis(Build.SUPPORTED_ABIS);
+        boolean consistent = processBitness != NativeAbiPolicy.HostBitness.UNKNOWN
+                && NativeAbiPolicy.bitnessForAbi(primaryAbi) == processBitness;
+        if (persian) {
+            return "پردازش واقعی موتور: " + DiagnosticSnapshot.bitnessLabel(processBitness)
+                    + "\nABI اصلی انتخاب‌شده برای موتور: "
+                    + (primaryAbi == null ? "نامشخص" : primaryAbi)
+                    + "\nABIهای پشتیبانی‌شدهٔ دستگاه: " + supported
+                    + "\nسازگاری بیت پردازش با ABI انتخابی: " + (consistent ? "سازگار" : "نامشخص/ناسازگار")
+                    + "\nاین بخش فقط وضعیت میزبان را نشان می‌دهد و جایگزین بررسی ABI هر APK نیست.";
+        }
+        return "Actual Engine process: " + DiagnosticSnapshot.bitnessLabel(processBitness)
+                + "\nEngine-selected primary ABI: " + (primaryAbi == null ? "unavailable" : primaryAbi)
+                + "\nDevice-supported ABIs: " + supported
+                + "\nProcess/selected-ABI bitness consistency: "
+                + (consistent ? "consistent" : "unknown or inconsistent")
+                + "\nHost-only facts; each target APK still requires its own ABI inspection.";
+    }
+
+    public static boolean isHostAbiSelectionConsistent() {
+        NativeAbiPolicy.HostBitness processBitness = resolveHostBitness(null);
+        return processBitness != NativeAbiPolicy.HostBitness.UNKNOWN
+                && NativeAbiPolicy.bitnessForAbi(resolveHostPrimaryAbi()) == processBitness;
     }
 
     static String resolveHostPrimaryAbi() {

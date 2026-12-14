@@ -1,5 +1,6 @@
 package com.veyravault.space.ui;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -27,6 +28,8 @@ import android.widget.Toast;
 import com.veyravault.space.R;
 import com.veyravault.space.core.LocaleHelper;
 import com.veyravault.space.core.AsyncCloneProvisionRepository;
+import com.veyravault.space.core.EngineOperationQueue;
+import com.veyravault.space.core.NativeAbiPreflight;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -560,10 +563,15 @@ private interface CloneCallback {
         // The app-scoped coordinator owns install/commit/rollback beyond Activity lifetime.
         provisionRepository.createClone(app.pkg, app.label, fa, outcome -> {
             if (outcome == null || !outcome.success) {
-                showCloneError(outcome == null
+                String failureMessage = outcome == null
                         ? (fa ? "نتیجهٔ نصب مشخص نشد؛ رزروهای معلق را بررسی کنید."
                               : "The install result is unknown; inspect pending reservations.")
-                        : outcome.message);
+                        : outcome.message;
+                if (!batchMode && isAbiPreflightFailure(failureMessage)) {
+                    showAbiPreflightDiagnostic(app.pkg, failureMessage);
+                } else {
+                    showCloneError(failureMessage);
+                }
                 callback.onComplete(false);
                 return;
             }
@@ -575,6 +583,36 @@ private interface CloneCallback {
             }
             callback.onComplete(true);
         });
+    }
+
+    private boolean isAbiPreflightFailure(String message) {
+        return message != null && (message.contains("NATIVE_ABI_PREFLIGHT_")
+                || message.contains("PREFLIGHT_"));
+    }
+
+    private void showAbiPreflightDiagnostic(String packageName, String failureMessage) {
+        if (isFinishing() || isDestroyed()) return;
+        EngineOperationQueue.submit(
+                () -> NativeAbiPreflight.inspectInstalledPackage(
+                        getApplicationContext(), packageName),
+                (result, failure) -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    StringBuilder body = new StringBuilder();
+                    body.append(failureMessage == null ? "" : failureMessage);
+                    body.append("\n\n");
+                    if (failure == null && result != null) {
+                        body.append(result.getDiagnosticDetails(fa));
+                    } else {
+                        body.append(fa
+                                ? "جزئیات ABI دوباره خوانده نشد؛ کنترل نصب همچنان ردشده باقی می‌ماند."
+                                : "ABI details could not be re-read; the installation gate remains fail-closed.");
+                    }
+                    new AlertDialog.Builder(AddAppActivity.this)
+                            .setTitle(fa ? "گزارش تشخیصی ABI" : "Native ABI Diagnostic")
+                            .setMessage(body.toString())
+                            .setPositiveButton(fa ? "باشه" : "OK", null)
+                            .show();
+                });
     }
 
     private void showCloneError(String message) {

@@ -56,8 +56,8 @@ public class CompatibilityReportActivity extends BaseActivity {
 
         TextView footer = new TextView(this);
         footer.setText(fa
-                ? "محدودیت: این گزارش سازگاری برنامه‌های مجازی‌شده یا موفقیت نشست‌ها را تضمین نمی‌کند. خطاهای اختصاصی هر برنامه باید جداگانه بررسی شوند."
-                : "Limit: this report does not certify compatibility of virtualized apps or session behavior. App-specific failures require separate diagnosis.");
+                ? "محدودیت: این گزارش سازگاری برنامه‌های مجازی‌شده یا موفقیت نشست‌ها را تضمین نمی‌کند. برای خطای ABI هنگام افزودن برنامه، جزئیات معماری میزبان و ABIهای APK همان برنامه در پنجرهٔ خطای افزودن نمایش داده می‌شود."
+                : "Limit: this report does not certify virtual-app or session compatibility. For an ABI rejection while adding an app, the Add App error dialog shows host bitness and the selected APK set's ABI directories.");
         footer.setTextSize(13);
         footer.setTextColor(muted);
         footer.setPadding(0, dp(8), 0, dp(8));
@@ -85,6 +85,9 @@ public class CompatibilityReportActivity extends BaseActivity {
 
     private void addCompatibilityStatusCard(CompatibilityManager.CheckItem item) {
         String key = item.key.toUpperCase(java.util.Locale.ROOT);
+        if ("engine_abi_selection".equals(item.key)) {
+            key = fa ? "انتخاب ABI موتور" : "ENGINE ABI SELECTION";
+        }
         String status = item.status.name();
 
         LinearLayout card = new LinearLayout(this);
