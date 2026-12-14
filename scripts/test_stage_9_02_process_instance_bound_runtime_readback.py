@@ -120,7 +120,8 @@ begin_branch = body_after(call, "if (beginBindingRequest)")
 for token in (
     "Binder.getCallingPid()",
     "ProfileRuntimeBindingRegistry.isValidBindingToken(bindingToken)",
-    "isAuthorizedCaller(context, packageName, userId, expectedProcessName)",
+    "authorizationFailureCode(",
+    "userId, expectedProcessName)",
     "isRegisteredClone(context, packageName, userId)",
     "synchronized (CloneStore.class)",
     "CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId)",
@@ -135,7 +136,8 @@ assert "extras.getInt(\"pid\"" not in begin_branch
 status_branch = body_after(call, "if (statusRequest)")
 for token in (
     "Binder.getCallingPid()",
-    "isAuthorizedCaller(context, packageName, userId, expectedProcessName)",
+    "authorizationFailureCode(",
+    "userId, expectedProcessName)",
     "ProfileRuntimeBindingRegistry.isValidBindingToken(bindingToken)",
     "synchronized (CloneStore.class)",
     "CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId)",
@@ -151,16 +153,20 @@ assert status_branch.index("ProfileRuntimeBindingRegistry.matchesLatestForClone(
 
 # The app Provider sends Binder's actual caller PID to the authoritative :black
 # process; the default app process must not reflect a process-local singleton map.
-auth = body_after(PROVIDER, "private static boolean isAuthorizedCaller(")
+auth = body_after(PROVIDER, "private static String authorizationFailureCode(")
 for token in (
     "Binder.getCallingPid()",
     "METHOD_VALIDATE_BLACKBOX_WORKER",
     'request.putInt("workerPid", callingPid)',
     'context.getPackageName() + ".blackbox.SystemCallProvider"',
     "context.getContentResolver().call(",
-    'response.getInt("processId", -1) == callingPid',
+    'response.getInt("processId", -1) != callingPid',
+    "WORKER_VALIDATION_NO_RESPONSE",
+    "WORKER_VALIDATION_PID_MISMATCH",
+    "WORKER_VALIDATION_SECURITY_EXCEPTION",
 ):
     assert token in auth, token
+assert "safeAuthorizationCode(remote)" in PROVIDER
 assert "Class.forName(" not in auth
 assert "findProcessByPid" not in auth
 
