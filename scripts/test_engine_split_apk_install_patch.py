@@ -208,6 +208,10 @@ assert "WORKER_VALIDATION_SECURITY_EXCEPTION" in provider
 assert "WORKER_VALIDATION_RUNTIME_EXCEPTION" in provider
 assert "safeAuthorizationCode(remote)" in provider
 assert "isAuthorizedCaller(" not in provider
+assert provider.count("authorizationFailureCode(") == 4
+assert "INVALID_STATUS_BINDING_REQUEST" in provider
+assert "INVALID_BINDING_REQUEST" in provider
+assert "WORKER_VALIDATION_PID_MISMATCH" in provider
 assert "PROFILE_PROCESS_BOUNDARY_REJECTED" in callback
 
 # Applying the patch twice must not mutate the already-generated workspace.
