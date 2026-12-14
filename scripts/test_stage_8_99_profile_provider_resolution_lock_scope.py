@@ -132,10 +132,10 @@ assert any(
 
 # Provider authorization remains exact for caller UID, PID, package, user and status process.
 assert "Binder.getCallingUid() != Process.myUid()" in call
-assert "!isAuthorizedCaller(context, packageName, userId, null)" in call
-assert "isAuthorizedCaller(context, packageName, userId, expectedProcessName)" in call
+assert "authorizationFailureCode(context, packageName, userId, null)" in call
+assert "authorizationFailureCode(" in call
 assert "Binder.getCallingPid() != Process.myPid()" in call
-auth = body_after(PROVIDER, "private static boolean isAuthorizedCaller(")
+auth = body_after(PROVIDER, "private static String authorizationFailureCode(")
 for token in (
     "Binder.getCallingPid()",
     "METHOD_VALIDATE_BLACKBOX_WORKER",
@@ -144,9 +144,13 @@ for token in (
     'request.putInt("userId", userId)',
     'context.getPackageName() + ".blackbox.SystemCallProvider"',
     "context.getContentResolver().call(",
-    'response.getInt("processId", -1) == callingPid',
+    'response.getInt("processId", -1) != callingPid',
+    "WORKER_VALIDATION_NO_RESPONSE",
+    "WORKER_VALIDATION_PID_MISMATCH",
+    "WORKER_VALIDATION_SECURITY_EXCEPTION",
 ):
     assert token in auth, token
+assert "safeAuthorizationCode(remote)" in PROVIDER
 assert "Class.forName(" not in auth
 assert "findProcessByPid" not in auth
 identity = body_after(PROVIDER, "static boolean matchesCloneIdentity(")
