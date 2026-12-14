@@ -257,3 +257,27 @@ assert "getLaunchIntentForPackage" in e2e_test
 assert 'PACKAGE + ".MainActivity"' in e2e_test
 assert "Intent.CATEGORY_LAUNCHER" in e2e_test
 assert "Intent.CATEGORY_INFO" in e2e_test
+
+# The fixture must produce a real ABI configuration split and exercise native-library
+# extraction from both the base APK and the dynamic-feature APK inside the Clone.
+fixture_app_gradle = Path("tests/split-apk-fixture/app/build.gradle").read_text(encoding="utf-8")
+fixture_feature_gradle = Path("tests/split-apk-fixture/feature/build.gradle").read_text(encoding="utf-8")
+fixture_app_native = Path("tests/split-apk-fixture/app/src/main/jni/Android.mk").read_text(encoding="utf-8")
+fixture_feature_native = Path("tests/split-apk-fixture/feature/src/main/jni/Android.mk").read_text(encoding="utf-8")
+fixture_main = Path("tests/split-apk-fixture/app/src/main/java/com/veyravault/splitfixture/MainActivity.java").read_text(encoding="utf-8")
+fixture_feature_probe = Path("tests/split-apk-fixture/feature/src/main/java/com/veyravault/splitfixture/feature/SplitProbe.java").read_text(encoding="utf-8")
+assert 'ndkVersion "27.0.12077973"' in fixture_app_gradle
+assert 'ndk { abiFilters \'arm64-v8a\' }' in fixture_app_gradle
+assert "externalNativeBuild" in fixture_app_gradle and "Android.mk" in fixture_app_gradle
+assert 'LOCAL_MODULE := splitfixture' in fixture_app_native
+assert 'LOCAL_MODULE := featureprobe' in fixture_feature_native
+assert "System.loadLibrary(\"splitfixture\")" in fixture_main
+assert "baseNativeProbe() != 1107" in fixture_main
+assert "System.loadLibrary(\"featureprobe\")" in fixture_feature_probe
+assert "featureNativeProbe() != 2209" in fixture_feature_probe
+assert "hasArm64ConfigurationSplit" in e2e_test
+assert 'engineFile("getAppLibDir"' in e2e_test
+assert 'libsplitfixture.so' in e2e_test and 'libfeatureprobe.so' in e2e_test
+assert 'find "$EXTRACTED_APKS/splits" -maxdepth 1 -type f -name \'*.apk\'' in workflow
+assert 'adb install-multiple -r "${SELECTED_APKS[@]}"' in workflow
+assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
