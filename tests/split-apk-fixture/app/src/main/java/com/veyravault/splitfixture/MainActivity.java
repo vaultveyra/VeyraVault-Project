@@ -5,6 +5,8 @@ import android.content.Context;
 import android.os.Bundle;
 import android.widget.TextView;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
@@ -12,10 +14,34 @@ import java.nio.charset.StandardCharsets;
 public final class MainActivity extends Activity {
     public static final String RESULT_FILE = "split-e2e-result.txt";
     public static final String EXPECTED = "FEATURE_SPLIT_E2E_PASS";
+    public static final String LAUNCH_COUNT_FILE = "split-e2e-launch-count.txt";
+
+    private void recordLaunchCount() {
+        int previous = 0;
+        File counter = new File(getFilesDir(), LAUNCH_COUNT_FILE);
+        if (counter.isFile()) {
+            try (FileInputStream input = openFileInput(LAUNCH_COUNT_FILE)) {
+                byte[] data = new byte[32];
+                int count = input.read(data);
+                if (count <= 0) throw new IllegalStateException("EMPTY_LAUNCH_COUNTER");
+                previous = Integer.parseInt(new String(data, 0, count, StandardCharsets.UTF_8).trim());
+            } catch (Exception malformedCounter) {
+                previous = -1000;
+            }
+        }
+        try (FileOutputStream output = openFileOutput(LAUNCH_COUNT_FILE, MODE_PRIVATE)) {
+            output.write(Integer.toString(previous + 1).getBytes(StandardCharsets.UTF_8));
+            output.flush();
+            output.getFD().sync();
+        } catch (Exception ignored) {
+            // The E2E test requires the durable count to advance across process restarts.
+        }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        recordLaunchCount();
         String result;
         try {
             // Keep the feature class out of the base module's compile-time dependency graph.
