@@ -98,10 +98,16 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                 String bindingToken = extras.getString("processBindingToken");
                 int callingPid = Binder.getCallingPid();
                 if (expectedProcessName == null || expectedProcessName.trim().isEmpty()
-                        || !ProfileRuntimeBindingRegistry.isValidBindingToken(bindingToken)
-                        || !isAuthorizedCaller(context, packageName, userId, expectedProcessName)) {
+                        || !ProfileRuntimeBindingRegistry.isValidBindingToken(bindingToken)) {
                     response.putBoolean("ok", false);
-                    response.putString("error", "CALLER_CLONE_IDENTITY_MISMATCH");
+                    response.putString("error", "INVALID_STATUS_BINDING_REQUEST");
+                    return response;
+                }
+                String authorizationFailure = authorizationFailureCode(
+                        context, packageName, userId, expectedProcessName);
+                if (authorizationFailure != null) {
+                    response.putBoolean("ok", false);
+                    response.putString("error", authorizationFailure);
                     return response;
                 }
                 if (!isRegisteredClone(context, packageName, userId)) {
