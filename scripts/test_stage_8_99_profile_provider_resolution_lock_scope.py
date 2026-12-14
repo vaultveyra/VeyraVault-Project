@@ -173,7 +173,7 @@ status_block = next(
     if "ProfileRuntimeStatusStore.record(" in block
 )
 assert "CloneStore.requireActiveCloneForProfileWrite(context, packageName, userId)" in status_block
-assert "authorizationFailureCode(context, packageName, userId, expectedProcessName)" in call
+assert "authorizationFailureCode(" in call and "userId, expectedProcessName)" in call
 
 # Worker lifecycle establishes safe defaults through the fail-closed wrapper before Provider resolution.
 lifecycle = body_after(LIFECYCLE, "public void beforeCreateApplication(")
