@@ -84,7 +84,7 @@ assert 'android:exported="false"' in manifest
 assert 'android:authorities="${applicationId}.profile-runtime"' in manifest
 assert "Binder.getCallingUid() != Process.myUid()" in provider
 assert "Binder.getCallingPid()" in provider
-auth = provider.split("private static boolean isAuthorizedCaller(", 1)[1].split(
+auth = provider.split("private static String authorizationFailureCode(", 1)[1].split(
     "static boolean matchesCloneIdentity(", 1
 )[0]
 assert "Binder.getCallingPid()" in auth
@@ -92,11 +92,15 @@ assert "METHOD_VALIDATE_BLACKBOX_WORKER" in auth
 assert 'request.putInt("workerPid", callingPid)' in auth
 assert 'context.getPackageName() + ".blackbox.SystemCallProvider"' in auth
 assert "context.getContentResolver().call(" in auth
-assert 'response.getInt("processId", -1) == callingPid' in auth
+assert 'response.getInt("processId", -1) != callingPid' in auth
+assert "WORKER_VALIDATION_NO_RESPONSE" in auth
+assert "WORKER_VALIDATION_PID_MISMATCH" in auth
+assert "WORKER_VALIDATION_SECURITY_EXCEPTION" in auth
+assert "safeAuthorizationCode(remote)" in auth
 assert "Class.forName(" not in auth
 assert "findProcessByPid" not in auth
-assert "CALLER_CLONE_IDENTITY_MISMATCH" in provider
-assert provider.index("isAuthorizedCaller(context, packageName, userId, null)") < provider.index("ProfileStore.readCloneOverrideStrict")
+assert "CALLER_CLONE_IDENTITY_MISMATCH" not in provider
+assert provider.index("authorizationFailureCode(context, packageName, userId, null)") < provider.index("ProfileStore.readCloneOverrideStrict")
 assert "profileFingerprint" in provider
 assert "ProfileRuntimeFingerprint.isValid(profileFingerprint)" in provider
 assert "ProfileRuntimeFingerprint" in status_store
