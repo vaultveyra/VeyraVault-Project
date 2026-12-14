@@ -55,13 +55,16 @@ system_provider_manifest = blackbox_manifest.split(
 )[1].split("</provider>", 1)[0]
 assert 'android:process="@string/black_box_service_name"' in system_provider_manifest
 assert '<string name="black_box_service_name">:black</string>' in blackbox_strings
-host_auth = host_profile_provider.split("private static boolean isAuthorizedCaller(", 1)[1].split(
+host_auth = host_profile_provider.split("private static String authorizationFailureCode(", 1)[1].split(
     "static boolean matchesCloneIdentity(", 1
 )[0]
 assert 'context.getPackageName() + ".blackbox.SystemCallProvider"' in host_auth
 assert "METHOD_VALIDATE_BLACKBOX_WORKER" in host_auth
 assert 'request.putInt("workerPid", callingPid)' in host_auth
-assert 'response.getInt("processId", -1) == callingPid' in host_auth
+assert 'response.getInt("processId", -1) != callingPid' in host_auth
+assert "WORKER_VALIDATION_NO_RESPONSE" in host_auth
+assert "WORKER_VALIDATION_PID_MISMATCH" in host_auth
+assert "safeAuthorizationCode(remote)" in host_auth
 assert "Class.forName(" not in host_auth
 assert "findProcessByPid" not in host_auth
 
