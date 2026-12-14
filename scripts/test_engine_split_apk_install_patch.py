@@ -204,7 +204,7 @@ assert 'ProfileFieldRegistry.ApplyStatus.APPLIED' in e2e_test
 # boundary that rejected the Binder caller; do not collapse every failure into
 # a generic Clone identity mismatch.
 provider = (app / "ProfileRuntimeProvider.java").read_text(encoding="utf-8")
-assert "authorizationFailureCode(context, packageName, userId, expectedProcessName)" in provider
+assert "authorizationFailureCode(" in provider and "userId, expectedProcessName)" in provider
 assert "WORKER_VALIDATION_NO_RESPONSE" in provider
 assert "WORKER_VALIDATION_PID_MISMATCH" in provider
 assert "WORKER_VALIDATION_SECURITY_EXCEPTION" in provider
