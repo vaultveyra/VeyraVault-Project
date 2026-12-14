@@ -169,6 +169,89 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                 profileStatus.statuses.get("localeTag"));
         assertEquals(ProfileFieldRegistry.ApplyStatus.APPLIED,
                 profileStatus.statuses.get("timeZoneId"));
+        assertTrue("The first Clone Worker PID must be a real positive Binder caller PID",
+                profileStatus.processId > 0);
+        assertNotNull("The first Clone binding token must be persisted", profileStatus.processBindingToken);
+
+        // Existing-Clone regression: stop only the virtual process, then relaunch the same
+        // installed package/user without reinstalling, clearing data, changing IDs or
+        // replacing the CloneStore row. The persisted counter proves app-private data survives.
+        File launchCounter = new File(virtualFiles, "split-e2e-launch-count.txt");
+        waitForText(launchCounter, "1", 120);
+        String installDiagnosticBeforeRestart = Engine.getLastInstallDiagnostic();
+        CloneStore.CloneEntry registeredBeforeRestart = null;
+        for (CloneStore.CloneEntry entry : CloneStore.readAllStrict(context)) {
+            if (PACKAGE.equals(entry.packageName) && entry.userId == cloneUserId) {
+                registeredBeforeRestart = entry;
+                break;
+            }
+        }
+        assertNotNull("The exact Clone registry row must exist before process restart",
+                registeredBeforeRestart);
+        assertEquals(Engine.CloneInstallState.INSTALLED,
+                Engine.getCloneInstallState(PACKAGE, cloneUserId));
+        assertTrue("The existing Clone process could not be stopped through BlackBox",
+                runOnEngineQueue(() -> Engine.stopClone(PACKAGE, cloneUserId)));
+        assertEquals("Stopping a Clone process must not uninstall its package",
+                Engine.CloneInstallState.INSTALLED,
+                Engine.getCloneInstallState(PACKAGE, cloneUserId));
+        assertEquals("Stopping a Clone process must preserve its existing app-private data",
+                "1", readText(launchCounter).trim());
+        assertEquals("The feature marker must remain present across process stop",
+                EXPECTED_MARKER, readText(marker).trim());
+
+        final AtomicReference<AsyncCloneLaunchRepository.Outcome> restartOutcome =
+                new AtomicReference<>();
+        final CountDownLatch restartLatch = new CountDownLatch(1);
+        AsyncCloneLaunchRepository.getInstance(context).launchClone(
+                PACKAGE, cloneUserId, outcome -> {
+                    restartOutcome.set(outcome);
+                    restartLatch.countDown();
+                });
+        assertTrue("Previously installed Clone relaunch did not complete",
+                restartLatch.await(180, TimeUnit.SECONDS));
+        AsyncCloneLaunchRepository.Outcome restarted = restartOutcome.get();
+        assertNotNull("Previously installed Clone relaunch returned no outcome", restarted);
+        assertTrue("Previously installed Clone was rejected on relaunch: "
+                        + (restarted.error == null
+                            ? restarted.launchResult == null ? "NO_LAUNCH_RESULT"
+                            : restarted.launchResult.failure
+                            : restarted.error),
+                restarted.isLaunched());
+        waitForText(launchCounter, "2", 120);
+        assertEquals("The same Clone's split feature must remain usable after process restart",
+                EXPECTED_MARKER, readText(marker).trim());
+        assertEquals("Relaunch must not reinstall or replace the existing virtual package",
+                Engine.CloneInstallState.INSTALLED,
+                Engine.getCloneInstallState(PACKAGE, cloneUserId));
+        assertEquals("Relaunch must not trigger a new install operation",
+                installDiagnosticBeforeRestart, Engine.getLastInstallDiagnostic());
+
+        CloneStore.CloneEntry registeredAfterRestart = null;
+        for (CloneStore.CloneEntry entry : CloneStore.readAllStrict(context)) {
+            if (PACKAGE.equals(entry.packageName) && entry.userId == cloneUserId) {
+                registeredAfterRestart = entry;
+                break;
+            }
+        }
+        assertNotNull("The original Clone registry row must survive process restart",
+                registeredAfterRestart);
+        assertEquals("Process restart must preserve the exact virtual user ID",
+                registeredBeforeRestart.userId, registeredAfterRestart.userId);
+
+        ProfileRuntimeStatusStore.Snapshot restartedProfileStatus =
+                waitForProfileRuntimeRebind(context, PACKAGE, cloneUserId,
+                        profileStatus.processId, profileStatus.processBindingToken, 120);
+        assertTrue("Relaunched Clone profile readback is not current",
+                restartedProfileStatus.current);
+        assertNotEquals("A real Worker restart must receive a new Binder PID",
+                profileStatus.processId, restartedProfileStatus.processId);
+        assertNotEquals("A new Application binding must receive a fresh binding token",
+                profileStatus.processBindingToken, restartedProfileStatus.processBindingToken);
+        assertEquals(ProfileFieldRegistry.ApplyStatus.APPLIED,
+                restartedProfileStatus.statuses.get("localeTag"));
+        assertEquals(ProfileFieldRegistry.ApplyStatus.APPLIED,
+                restartedProfileStatus.statuses.get("timeZoneId"));
 
         // Negative case: after confirmed uninstallation, pass a base-only directory to
         // the pinned Engine's real File-based cluster API. It must reject the incomplete set.
@@ -479,6 +562,40 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
             else if (child.isFile() && child.getName().toLowerCase().endsWith(".apk")) count++;
         }
         return count;
+    }
+
+    private static void waitForText(File file, String expected, int timeoutSeconds)
+            throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + timeoutSeconds * 1000L;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (file.isFile() && expected.equals(readText(file).trim())) return;
+            SystemClock.sleep(500);
+        }
+        String actual = file.isFile() ? readText(file).trim() : "MISSING";
+        fail("Expected persisted Clone file " + file.getName() + " to contain "
+                + expected + " but was " + actual);
+    }
+
+    private static ProfileRuntimeStatusStore.Snapshot waitForProfileRuntimeRebind(
+            Context context, String packageName, int userId, int previousPid,
+            String previousBindingToken, int timeoutSeconds) {
+        long deadline = SystemClock.elapsedRealtime() + timeoutSeconds * 1000L;
+        ProfileRuntimeStatusStore.Snapshot latest =
+                ProfileRuntimeStatusStore.read(context, packageName, userId);
+        while (SystemClock.elapsedRealtime() < deadline) {
+            latest = ProfileRuntimeStatusStore.read(context, packageName, userId);
+            if (latest.exists && latest.current && latest.processId > 0
+                    && latest.processId != previousPid
+                    && latest.processBindingToken != null
+                    && !latest.processBindingToken.equals(previousBindingToken)) {
+                return latest;
+            }
+            SystemClock.sleep(500);
+        }
+        fail("Clone did not publish a current readback for a new Worker PID/binding token; "
+                + "exists=" + latest.exists + "; current=" + latest.current
+                + "; pid=" + latest.processId);
+        return latest;
     }
 
     private static void waitForFile(File file, int timeoutSeconds) {
