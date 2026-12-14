@@ -197,6 +197,19 @@ assert 'ProfileRuntimeStatusStore.read(context, PACKAGE, cloneUserId)' in e2e_te
 assert 'profileStatus.current' in e2e_test
 assert 'ProfileFieldRegistry.ApplyStatus.APPLIED' in e2e_test
 
+# Provider authorization failures must remain fail-closed but identify the exact
+# boundary that rejected the Binder caller; do not collapse every failure into
+# a generic Clone identity mismatch.
+provider = (app / "ProfileRuntimeProvider.java").read_text(encoding="utf-8")
+assert "authorizationFailureCode(context, packageName, userId, expectedProcessName)" in provider
+assert "WORKER_VALIDATION_NO_RESPONSE" in provider
+assert "WORKER_VALIDATION_PID_MISMATCH" in provider
+assert "WORKER_VALIDATION_SECURITY_EXCEPTION" in provider
+assert "WORKER_VALIDATION_RUNTIME_EXCEPTION" in provider
+assert "safeAuthorizationCode(remote)" in provider
+assert "isAuthorizedCaller(" not in provider
+assert "PROFILE_PROCESS_BOUNDARY_REJECTED" in callback
+
 # Applying the patch twice must not mutate the already-generated workspace.
 patch_path = Path("scripts/patch_engine_split_apk_install.py")
 spec = importlib.util.spec_from_file_location("patch_engine_split_apk_install", patch_path)
