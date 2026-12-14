@@ -57,10 +57,16 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                 String bindingToken = extras.getString("processBindingToken");
                 int callingPid = Binder.getCallingPid();
                 if (expectedProcessName == null || expectedProcessName.trim().isEmpty()
-                        || !ProfileRuntimeBindingRegistry.isValidBindingToken(bindingToken)
-                        || !isAuthorizedCaller(context, packageName, userId, expectedProcessName)) {
+                        || !ProfileRuntimeBindingRegistry.isValidBindingToken(bindingToken)) {
                     response.putBoolean("ok", false);
-                    response.putString("error", "CALLER_CLONE_IDENTITY_MISMATCH");
+                    response.putString("error", "INVALID_BINDING_REQUEST");
+                    return response;
+                }
+                String authorizationFailure = authorizationFailureCode(
+                        context, packageName, userId, expectedProcessName);
+                if (authorizationFailure != null) {
+                    response.putBoolean("ok", false);
+                    response.putString("error", authorizationFailure);
                     return response;
                 }
                 if (!isRegisteredClone(context, packageName, userId)) {
@@ -153,9 +159,10 @@ public final class ProfileRuntimeProvider extends ContentProvider {
             // The host main process is trusted internal code. A virtual worker must be
             // authenticated against the pinned Engine's PID -> ProcessRecord mapping before
             // it can select any Clone's profile, and must name a Clone still in CloneStore.
-            if (!isAuthorizedCaller(context, packageName, userId, null)) {
+            String authorizationFailure = authorizationFailureCode(context, packageName, userId, null);
+            if (authorizationFailure != null) {
                 response.putBoolean("ok", false);
-                response.putString("error", "CALLER_CLONE_IDENTITY_MISMATCH");
+                response.putString("error", authorizationFailure);
                 return response;
             }
             if (Binder.getCallingPid() != Process.myPid()
@@ -279,15 +286,20 @@ public final class ProfileRuntimeProvider extends ContentProvider {
      * singleton lookup from this default app process would address a different, empty map.
      * The Worker PID is always captured from Binder and must be echoed by the service.
      */
-    private static boolean isAuthorizedCaller(Context context, String packageName, int userId,
-                                              String expectedProcessName) {
+    /**
+     * Returns null only for an authenticated caller; otherwise returns a bounded,
+     * non-sensitive diagnostic code that identifies the exact authorization boundary.
+     */
+    private static String authorizationFailureCode(Context context, String packageName, int userId,
+                                                     String expectedProcessName) {
         int callingPid = Binder.getCallingPid();
         if (callingPid == Process.myPid()) {
             // Only trusted code in VeyraVault's own default process may resolve arbitrary
             // registered identities; a virtual app must always arrive through its worker PID.
-            return expectedProcessName == null && ProcessUtils.isMainProcess(context);
+            return expectedProcessName == null && ProcessUtils.isMainProcess(context)
+                    ? null : "CALLER_NOT_HOST_MAIN";
         }
-        if (context == null || callingPid <= 0) return false;
+        if (context == null || callingPid <= 0) return "INVALID_BINDER_CALLER";
         try {
             Bundle request = new Bundle();
             request.putInt("workerPid", callingPid);
@@ -300,11 +312,35 @@ public final class ProfileRuntimeProvider extends ContentProvider {
                     "content://" + context.getPackageName() + ".blackbox.SystemCallProvider");
             Bundle response = context.getContentResolver().call(
                     endpoint, METHOD_VALIDATE_BLACKBOX_WORKER, null, request);
-            return response != null && response.getBoolean("ok", false)
-                    && response.getInt("processId", -1) == callingPid;
+            if (response == null) return "WORKER_VALIDATION_NO_RESPONSE";
+            if (!response.getBoolean("ok", false)) {
+                String remote = response.getString("error", "REJECTED");
+                String safe = safeAuthorizationCode(remote);
+                return "WORKER_VALIDATION_" + safe;
+            }
+            if (response.getInt("processId", -1) != callingPid) {
+                return "WORKER_VALIDATION_PID_MISMATCH";
+            }
+            return null;
+        } catch (SecurityException denied) {
+            return "WORKER_VALIDATION_SECURITY_EXCEPTION";
+        } catch (IllegalArgumentException invalid) {
+            return "WORKER_VALIDATION_ILLEGAL_ARGUMENT";
+        } catch (IllegalStateException unavailable) {
+            return "WORKER_VALIDATION_ILLEGAL_STATE";
         } catch (RuntimeException unavailableOrUntrusted) {
-            return false;
+            return "WORKER_VALIDATION_RUNTIME_EXCEPTION";
         }
+    }
+
+    private static String safeAuthorizationCode(String value) {
+        if (value == null || value.isEmpty() || value.length() > 48) return "REJECTED";
+        for (int i = 0; i < value.length(); i++) {
+            char current = value.charAt(i);
+            if (!((current >= 'A' && current <= 'Z') || (current >= '0' && current <= '9')
+                    || current == '_')) return "REJECTED";
+        }
+        return value;
     }
 
     static boolean matchesCloneIdentity(String requestedPackage, int requestedUserId,
