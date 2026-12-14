@@ -1,6 +1,7 @@
 package com.veyravault.space.core;
 
 import android.content.Context;
+import android.content.Intent;
 import com.veyravault.space.VaultApp;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -120,6 +121,31 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         cloneUserId = created.clone.userId;
         assertEquals(Engine.CloneInstallState.INSTALLED,
                 Engine.getCloneInstallState(PACKAGE, cloneUserId));
+
+        // Browser-launch regression: this fixture intentionally exposes both a normal
+        // CATEGORY_LAUNCHER Activity and a diagnostic CATEGORY_INFO Activity. The
+        // virtual Engine must select MainActivity, never the informational screen.
+        Object launcherCore = Engine.getCore();
+        assertNotNull("The pinned Engine is unavailable for launcher resolution", launcherCore);
+        Method packageManagerGetter = launcherCore.getClass().getMethod("getBPackageManager");
+        Object virtualPackageManager = packageManagerGetter.invoke(null);
+        assertNotNull("The virtual PackageManager facade is unavailable", virtualPackageManager);
+        Method launchIntentResolver = virtualPackageManager.getClass().getMethod(
+                "getLaunchIntentForPackage", String.class, int.class);
+        Intent resolvedLaunchIntent = (Intent) launchIntentResolver.invoke(
+                virtualPackageManager, PACKAGE, cloneUserId);
+        assertNotNull("The virtual PackageManager did not resolve the Clone launcher",
+                resolvedLaunchIntent);
+        assertNotNull("The virtual launcher Intent has no explicit Activity component",
+                resolvedLaunchIntent.getComponent());
+        assertEquals("Launcher resolution escaped the requested virtual package",
+                PACKAGE, resolvedLaunchIntent.getComponent().getPackageName());
+        assertEquals("CATEGORY_INFO must not override the normal app launcher",
+                PACKAGE + ".MainActivity", resolvedLaunchIntent.getComponent().getClassName());
+        assertTrue("The selected entry must retain CATEGORY_LAUNCHER",
+                resolvedLaunchIntent.hasCategory(Intent.CATEGORY_LAUNCHER));
+        assertFalse("The selected entry must not be the CATEGORY_INFO diagnostic screen",
+                resolvedLaunchIntent.hasCategory(Intent.CATEGORY_INFO));
 
         File virtualAppDirectory = engineFile("getAppDir",
                 new Class<?>[]{String.class}, new Object[]{PACKAGE});

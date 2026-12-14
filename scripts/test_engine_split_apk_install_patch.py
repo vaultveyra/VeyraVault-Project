@@ -243,3 +243,17 @@ print("PASS: split APKs are parsed as a cluster, snapshotted, validated, stored,
 print("PASS: generated Engine patch is idempotent and preserves the immutable active package generations.")
 print("PASS: valid isolated-split graphs are no longer blanket-rejected; PackageParser validates cluster metadata.")
 print("NOTE: CI source/compile tests do not replace physical testing of split-enabled third-party apps.")
+
+# The real Split E2E fixture deliberately exposes both CATEGORY_INFO and CATEGORY_LAUNCHER.
+# The virtual Engine must resolve the ordinary launcher Activity, never the diagnostic entry.
+fixture_manifest = Path("tests/split-apk-fixture/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+fixture_info = Path("tests/split-apk-fixture/app/src/main/java/com/veyravault/splitfixture/InfoActivity.java").read_text(encoding="utf-8")
+assert 'android:name=".MainActivity"' in fixture_manifest
+assert 'android:name=".InfoActivity"' in fixture_manifest
+assert 'android.intent.category.LAUNCHER' in fixture_manifest
+assert 'android.intent.category.INFO' in fixture_manifest
+assert "INFO_DIAGNOSTIC_SHOULD_NOT_LAUNCH" in fixture_info
+assert "getLaunchIntentForPackage" in e2e_test
+assert 'PACKAGE + ".MainActivity"' in e2e_test
+assert "Intent.CATEGORY_LAUNCHER" in e2e_test
+assert "Intent.CATEGORY_INFO" in e2e_test
