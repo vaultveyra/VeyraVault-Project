@@ -134,7 +134,7 @@ assert any(
 assert "Binder.getCallingUid() != Process.myUid()" in call
 assert "authorizationFailureCode(context, packageName, userId, null)" in call
 assert "authorizationFailureCode(" in call
-assert "Binder.getCallingPid() != Process.myPid()" in call
+assert "Binder.getCallingPid() != Process.myPid()\n                    && !isRegisteredClone(context, packageName, userId)" in call
 auth = body_after(PROVIDER, "private static String authorizationFailureCode(")
 for token in (
     "Binder.getCallingPid()",
