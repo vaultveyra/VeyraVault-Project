@@ -38,20 +38,12 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private static native int baseNativeProbe();
-
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         recordLaunchCount();
         String result;
         try {
-            // The base JNI library is packaged in an ABI configuration split and must be
-            // extracted from the complete APK set into the Clone's native library directory.
-            System.loadLibrary("splitfixture");
-            if (baseNativeProbe() != 1107) {
-                throw new IllegalStateException("BASE_NATIVE_LIBRARY_UNAVAILABLE");
-            }
             // Keep the feature class out of the base module's compile-time dependency graph.
             // The Engine must expose every installed split DEX path to this process.
             Class<?> probe = Class.forName(

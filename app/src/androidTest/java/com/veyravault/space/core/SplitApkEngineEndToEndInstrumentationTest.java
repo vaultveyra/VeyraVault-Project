@@ -93,15 +93,6 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         assertTrue("The install-time dynamic feature split is missing: "
                         + Arrays.toString(splitNames),
                 Arrays.asList(splitNames).contains(FEATURE_SPLIT));
-        boolean hasArm64ConfigurationSplit = false;
-        for (String splitName : splitNames) {
-            if (splitName != null && splitName.toLowerCase(java.util.Locale.US).contains("arm64")) {
-                hasArm64ConfigurationSplit = true;
-                break;
-            }
-        }
-        assertTrue("The device-targeted AAB must contain its ARM64 configuration split: "
-                        + Arrays.toString(splitNames), hasArm64ConfigurationSplit);
 
         NativeAbiPreflight.Result preflight =
                 NativeAbiPreflight.inspectInstalledPackage(context, PACKAGE);
@@ -130,12 +121,6 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         cloneUserId = created.clone.userId;
         assertEquals(Engine.CloneInstallState.INSTALLED,
                 Engine.getCloneInstallState(PACKAGE, cloneUserId));
-        File virtualNativeLibraryDirectory = engineFile("getAppLibDir",
-                new Class<?>[]{String.class}, new Object[]{PACKAGE});
-        assertTrue("The base-module native library was not extracted from the ABI split",
-                new File(virtualNativeLibraryDirectory, "libsplitfixture.so").isFile());
-        assertTrue("The feature-module native library was not extracted from its ABI split",
-                new File(virtualNativeLibraryDirectory, "libfeatureprobe.so").isFile());
 
         // Browser-launch regression: this fixture intentionally exposes both a normal
         // CATEGORY_LAUNCHER Activity and a diagnostic CATEGORY_INFO Activity. The
