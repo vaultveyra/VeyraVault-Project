@@ -9,6 +9,8 @@ on:
       - 'scripts/patch_engine_split_apk_install.py'
       - 'scripts/test_engine_split_apk_install_patch.py'
       - 'scripts/test_runtime32_packaging_contract.py'
+      - 'scripts/build_neon_probe.py'
+      - 'scripts/test_stage_8_33_armv7_neon_guard.py'
       - 'app/src/main/java/com/veyravault/space/core/NativeAbiPreflight.java'
       - 'app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java'
       - 'app/src/main/java/com/veyravault/space/core/Engine.java'
@@ -52,11 +54,11 @@ concurrency:
 
 jobs:
   split-engine-e2e:
-    name: Build AAB and exercise ARM64/ARMv7 Engines through Android native bridge
-    # The API-30 Google APIs x86_64 image exposes verified ARM64 and ARMv7 ABIs
-    # through Google's native-bridge layer. KVM keeps the actual E2E fast and
-    # permits both separate Engine bitnesses to be installed on one Android guest.
-    runs-on: ubuntu-24.04
+    name: Build AAB and exercise ARM64/ARMv7 Engines on native ARM64 Android
+    # Run the ARM64 Engine in its native ABI. The previous x86_64 guest translated
+    # ARM64 instrumentation through libndk_translation and crashed before JUnit.
+    # Apple Silicon runs the arm64-v8a Android image through Hypervisor.Framework.
+    runs-on: macos-15
     timeout-minutes: 180
     steps:
       - name: Checkout feature branch
@@ -78,12 +80,12 @@ jobs:
         with:
           packages: ''
 
-      - name: Verify x86_64 runner and install Android 11 dual-ABI image
+      - name: Verify Apple Silicon runner and install Android 11 native ARM64 image
         shell: bash
         run: |
           set -euo pipefail
-          test "$(uname -m)" = "x86_64"
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.android-sdk}}"
+          test "$(uname -m)" = "arm64"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
@@ -100,19 +102,46 @@ jobs:
             "build-tools;34.0.0" \
             "emulator" \
             "ndk;27.0.12077973" \
-            "system-images;android-30;google_apis;x86_64"
+            "ndk;23.2.8568313" \
+            "system-images;android-30;google_apis;arm64-v8a"
 
-      - name: Enable KVM for the dual-ABI Android emulator
+      - name: Verify native ARM64 emulator acceleration on Apple Silicon
         shell: bash
         run: |
           set -euo pipefail
-          test -e /dev/kvm
-          sudo chmod 666 /dev/kvm
-          test -r /dev/kvm && test -w /dev/kvm
-          ls -l /dev/kvm
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          mkdir -p output_artifacts/split-apk-e2e
+          "$SDK_ROOT/emulator/emulator" -accel-check \
+            2>&1 | tee output_artifacts/split-apk-e2e/host-acceleration.txt
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
+
+      - name: Verify legacy NDK host toolchain availability
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          PREBUILT="$SDK_ROOT/ndk/23.2.8568313/toolchains/llvm/prebuilt"
+          if [[ -x "$PREBUILT/darwin-arm64/bin/clang++" ]]; then
+            echo "Native darwin-arm64 NDK r23 toolchain is available."
+          elif [[ -x "$PREBUILT/darwin-x86_64/bin/clang++" ]]; then
+            if ! /usr/bin/arch -x86_64 /usr/bin/true >/dev/null 2>&1; then
+              sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+            fi
+            /usr/bin/arch -x86_64 /usr/bin/true
+            echo "Rosetta 2 is available for the independent darwin-x86_64 NDK r23 toolchain."
+          else
+            echo "NDK r23 has no usable macOS ARM64 or x86_64 compiler." >&2
+            find "$PREBUILT" -maxdepth 2 -type d -print >&2 || true
+            exit 1
+          fi
+
+      - name: Build independent ABI CPU probes with NDK r23
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+        run: python3 scripts/build_neon_probe.py
 
       - name: Verify generated split-aware Engine patch
         run: python3 scripts/test_engine_split_apk_install_patch.py
@@ -148,7 +177,7 @@ jobs:
           mkdir -p ../output_artifacts/split-apk-e2e
           cp "$RUNTIME32_APK" ../output_artifacts/split-apk-e2e/runtime32-debug.apk
 
-      - name: Create API 30 x86_64 emulator with ARM64 and ARMv7 translation
+      - name: Create API 30 native ARM64 emulator with ARMv7 process support
         shell: bash
         run: |
           set -euo pipefail
@@ -165,11 +194,11 @@ jobs:
           cp "$RUNNER_TEMP/avdmanager-device-list.txt" output_artifacts/split-apk-e2e/
 
           # Do not depend on a hardware-profile ID which can differ between hosted SDK images.
-          # The installed x86_64 system image has a single ABI; avdmanager supplies its
+          # The ARM64 system image provides the guest CPU ABI; avdmanager supplies its
           # default generic handset profile. Answer "no" to its optional custom-profile prompt.
           set +e
           printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
-            --package "system-images;android-30;google_apis;x86_64" \
+            --package "system-images;android-30;google_apis;arm64-v8a" \
             2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
           AVDMANAGER_STATUS=${PIPESTATUS[1]}
           set -e
@@ -198,8 +227,13 @@ jobs:
             exit 1
           fi
           cp "$AVD_CONFIG" output_artifacts/split-apk-e2e/avd-config.ini
+          grep -Fxq 'abi.type=arm64-v8a' "$AVD_CONFIG" || {
+            echo "AVD is not configured for the native ARM64 guest ABI." >&2
+            cat "$AVD_CONFIG" >&2
+            exit 1
+          }
 
-      - name: Boot API 30 Google APIs emulator with KVM acceleration
+      - name: Boot API 30 native ARM64 Google APIs emulator with Apple Hypervisor
         shell: bash
         run: |
           set -euo pipefail
@@ -250,29 +284,25 @@ jobs:
             exit 1
           fi
           SDK_LEVEL="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+          PRIMARY_ABI="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
           ABILIST="$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
           ABILIST32="$(adb shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
           ABILIST64="$(adb shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
           NATIVE_BRIDGE="$(adb shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
-          ARM_ISA="$(adb shell getprop ro.dalvik.vm.isa.arm | tr -d '\r')"
-          ARM64_ISA="$(adb shell getprop ro.dalvik.vm.isa.arm64 | tr -d '\r')"
           if [[ "$SDK_LEVEL" != "30" ]] \
+            || [[ "$PRIMARY_ABI" != "arm64-v8a" ]] \
             || [[ ",$ABILIST," != *",arm64-v8a,"* ]] \
             || [[ ",$ABILIST," != *",armeabi-v7a,"* ]] \
             || [[ ",$ABILIST64," != *",arm64-v8a,"* ]] \
             || [[ ",$ABILIST32," != *",armeabi-v7a,"* ]] \
-            || [[ -z "$NATIVE_BRIDGE" ]] \
-            || [[ "$ARM_ISA" != "x86" ]] \
-            || [[ "$ARM64_ISA" != "x86_64" ]]; then
-            echo "The guest does not expose both ARM runtimes through a configured native bridge." >&2
-            printf 'sdk=%s\nabilist=%s\nabilist32=%s\nabilist64=%s\nnativeBridge=%s\narmIsa=%s\narm64Isa=%s\n' \
-              "$SDK_LEVEL" "$ABILIST" "$ABILIST32" "$ABILIST64" "$NATIVE_BRIDGE" "$ARM_ISA" "$ARM64_ISA" >&2
+            || [[ -n "$NATIVE_BRIDGE" && "$NATIVE_BRIDGE" != "0" ]]; then
+            echo "The guest must run ARM64 natively and expose the ARMv7 32-bit process ABI without Native Bridge translation." >&2
+            printf 'sdk=%s\nprimaryAbi=%s\nabilist=%s\nabilist32=%s\nabilist64=%s\nnativeBridge=%s\n' \
+              "$SDK_LEVEL" "$PRIMARY_ABI" "$ABILIST" "$ABILIST32" "$ABILIST64" "$NATIVE_BRIDGE" >&2
             exit 1
           fi
-          adb shell ls -l "/system/lib/$NATIVE_BRIDGE" "/system/lib64/$NATIVE_BRIDGE" \
-            | tee output_artifacts/split-apk-e2e/native-bridge-files.txt
-          printf 'sdk=%s\nabilist=%s\nabilist32=%s\nabilist64=%s\nnativeBridge=%s\narmIsa=%s\narm64Isa=%s\n' \
-            "$SDK_LEVEL" "$ABILIST" "$ABILIST32" "$ABILIST64" "$NATIVE_BRIDGE" "$ARM_ISA" "$ARM64_ISA" \
+          printf 'sdk=%s\nprimaryAbi=%s\nabilist=%s\nabilist32=%s\nabilist64=%s\nnativeBridge=%s\nexecution=ARM64 native; ARMv7 compat ABI present; no translated ARM64 guest code\n' \
+            "$SDK_LEVEL" "$PRIMARY_ABI" "$ABILIST" "$ABILIST32" "$ABILIST64" "$NATIVE_BRIDGE" \
             | tee output_artifacts/split-apk-e2e/runtime-abi-capabilities.txt
 
       - name: Build and install signed APKs from the real AAB
@@ -322,6 +352,7 @@ jobs:
 
           sdk_raw = adb("shell", "getprop", "ro.build.version.sdk")
           sdk_version = int(sdk_raw)
+          primary_abi = adb("shell", "getprop", "ro.product.cpu.abi")
           abi_raw = adb("shell", "getprop", "ro.product.cpu.abilist")
           supported_abis = [item.strip() for item in abi_raw.split(",") if item.strip()]
           supported_abis32 = [
@@ -333,21 +364,18 @@ jobs:
               if item.strip()
           ]
           native_bridge = adb("shell", "getprop", "ro.dalvik.vm.native.bridge")
-          arm_isa = adb("shell", "getprop", "ro.dalvik.vm.isa.arm")
-          arm64_isa = adb("shell", "getprop", "ro.dalvik.vm.isa.arm64")
           if (sdk_version != 30
+                  or primary_abi != "arm64-v8a"
                   or "arm64-v8a" not in supported_abis
                   or "armeabi-v7a" not in supported_abis
                   or "arm64-v8a" not in supported_abis64
                   or "armeabi-v7a" not in supported_abis32
-                  or not native_bridge
-                  or arm_isa != "x86"
-                  or arm64_isa != "x86_64"):
+                  or native_bridge not in ("", "0")):
               raise SystemExit(
-                  "The actual API 30 guest must expose both ARM ABIs through a native bridge: "
-                  f"sdk={sdk_version}, abis={supported_abis}, 32={supported_abis32}, "
-                  f"64={supported_abis64}, nativeBridge={native_bridge}, "
-                  f"armIsa={arm_isa}, arm64Isa={arm64_isa}"
+                  "The API 30 guest must execute ARM64 natively, provide ARMv7 32-bit support, "
+                  "and have no Native Bridge translator: "
+                  f"sdk={sdk_version}, primaryAbi={primary_abi}, abis={supported_abis}, "
+                  f"32={supported_abis32}, 64={supported_abis64}, nativeBridge={native_bridge}"
               )
 
           locale = (
@@ -790,7 +818,7 @@ jobs:
           (Path(output_dir) / "instrumentation-run.txt").write_text(
               instrumentation_output, encoding="utf-8"
           )
-          print("ARM64 host Engine and ARMv7 Runtime32 Engine: 1 test each passed through verified native bridge.")
+          print("ARM64 host Engine and ARMv7 Runtime32 Engine: 1 test each passed on native ARM64 and ARMv7 runtimes without translation.")
           PY
 
       - name: Capture logcat and emulator diagnostics

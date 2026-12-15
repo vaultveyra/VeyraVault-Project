@@ -94,37 +94,43 @@ assert "install-runtime32-companion.txt" in e2e_runtime32
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
-# AVD creation uses one explicit AVD home and the Android 30 x86_64
-# image's default hardware profile, avoiding SDK-specific profile IDs.
+# E2E runs on an Apple Silicon ARM64 host with a native API-30 ARM64
+# system image. This prevents the libndk_translation crash seen on x86_64.
+assert 'runs-on: macos-15' in e2e_runtime32
+assert 'test "$(uname -m)" = "arm64"' in e2e_runtime32
+assert '"system-images;android-30;google_apis;arm64-v8a"' in e2e_runtime32
+assert '"$SDK_ROOT/emulator/emulator" -accel-check' in e2e_runtime32
 assert 'export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"' in e2e_runtime32
 assert 'printf \'no\\n\' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e' in e2e_runtime32
 assert '"$AVDMANAGER" list device > "$RUNNER_TEMP/avdmanager-device-list.txt" 2>&1 || true' in e2e_runtime32
 assert 'tee "$RUNNER_TEMP/avdmanager-create.txt"' in e2e_runtime32
 assert 'AVDMANAGER_STATUS=${PIPESTATUS[1]}' in e2e_runtime32
 assert '"$EMULATOR" -list-avds > "$RUNNER_TEMP/emulator-avd-list.txt" 2>&1 || true' in e2e_runtime32
-assert 'cp "$AVD_CONFIG" output_artifacts/split-apk-e2e/avd-config.ini' in e2e_runtime32
+assert "grep -Fxq 'abi.type=arm64-v8a' \"$AVD_CONFIG\"" in e2e_runtime32
 assert '--device "$DEVICE_ID"' not in e2e_runtime32
-# The Runtime32 APK intentionally contains only ARMv7 libraries. Its audit
-# must validate that declared ABI rather than requiring the host's ARM64 ABI.
-assert "scripts/audit_apk.py output_artifacts/VeyraVault-Runtime32-unsigned.apk --min-api 21 --abis armeabi-v7a" in WORKFLOW
-# The previous ARM64-only API-27 image could not install an ARMv7-only helper.
-# Require the official API-30 x86_64 image's real secondary ARM ABIs and native bridge.
+# The native guest must run ARM64 without a translation layer and also expose
+# a real 32-bit ARMv7 process ABI for the isolated Runtime32 companion.
 for required in (
-    '"system-images;android-30;google_apis;x86_64"',
+    '"ro.product.cpu.abi"',
     '"ro.product.cpu.abilist"',
     '"ro.product.cpu.abilist32"',
     '"ro.product.cpu.abilist64"',
     '"ro.dalvik.vm.native.bridge"',
-    '"ro.dalvik.vm.isa.arm"',
-    '"ro.dalvik.vm.isa.arm64"',
-    '"armeabi-v7a" not in supported_abis',
-    '"arm64-v8a" not in supported_abis',
-    '[[ -z "$NATIVE_BRIDGE" ]]',
-    '[[ "$ARM_ISA" != "x86" ]]',
-    '[[ "$ARM64_ISA" != "x86_64" ]]',
+    '[[ "$PRIMARY_ABI" != "arm64-v8a" ]]',
+    '[[ ",$ABILIST64," != *",arm64-v8a,"* ]]',
+    '[[ ",$ABILIST32," != *",armeabi-v7a,"* ]]',
+    '[[ -n "$NATIVE_BRIDGE" && "$NATIVE_BRIDGE" != "0" ]]',
+    'primary_abi != "arm64-v8a"',
+    '"armeabi-v7a" not in supported_abis32',
+    'native_bridge not in ("", "0")',
 ):
     assert required in e2e_runtime32, required
-assert "system-images;android-27;default;arm64-v8a" not in e2e_runtime32
+assert '"ndk;23.2.8568313"' in e2e_runtime32
+assert "run: python3 scripts/build_neon_probe.py" in e2e_runtime32
+assert e2e_runtime32.index("run: python3 scripts/build_neon_probe.py") < e2e_runtime32.index(
+    "./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :runtime32:assembleDebug"
+)
+assert "Verify legacy NDK host toolchain availability" in e2e_runtime32
 
 # User-controlled installation: no silent install API, no writable FileProvider URI,
 # and the installed helper signer is independently checked by Runtime32EngineClient.

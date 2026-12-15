@@ -24,6 +24,10 @@ assert not any(node.name == "prepare_armv7_neon_probe" for node in prepare_ast.b
 assert "prepare_armv7_neon_probe" not in prepare and "CPU_FEATURES_" not in prepare
 assert 'NDK_VERSION = "27.0.12077973"' in prepare
 assert 'NDK_VERSION = "23.2.8568313"' in build
+assert "platform.system()" in build and "platform.machine()" in build
+assert '"darwin-arm64"' in build and '"darwin-x86_64"' in build
+assert '"linux-aarch64"' in build and '"linux-x86_64"' in build
+assert '["/usr/bin/arch", "-x86_64"]' in build
 assert '"-mfpu=vfpv3-d16"' in build and '"-mfloat-abi=softfp"' in build
 assert '"-fno-vectorize"' in build and '"-fno-slp-vectorize"' in build
 assert '("armeabi-v7a", "armv7a-linux-androideabi21"' in build
