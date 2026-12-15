@@ -92,15 +92,11 @@ public final class NativeAbiPreflight {
          * This is an app-runtime routing requirement, not a host CPU failure.
          */
         public boolean requiresAlternateEngine() {
-            return diagnosticSnapshot != null
-                    && "TARGET_APK_ABI_COVERAGE".equals(diagnosticSnapshot.origin);
+            return getDecision() == NativeAbiPolicy.Decision.REJECT_TARGET_ABI_MISMATCH;
         }
 
         public String getDiagnosticCode() {
             if (diagnosticOverride != null) return diagnosticOverride;
-            if (requiresAlternateEngine()) {
-                return "NATIVE_ABI_PREFLIGHT_TARGET_ABI_MISMATCH";
-            }
             return policyResult == null
                     ? "NATIVE_ABI_PREFLIGHT_UNKNOWN_APK_METADATA"
                     : policyResult.getDiagnosticCode();
