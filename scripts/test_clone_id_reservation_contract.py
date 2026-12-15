@@ -125,7 +125,7 @@ for api in (
 assert "ENGINE_STATE_UNCONFIRMED" in REPO
 # The async persistence layer may inject a read-only Engine absence verifier, but it
 # must not perform package installation, launch, stop, clear or uninstall operations.
-repo_code = re.sub(r"/\\*.*?\\*/|//[^\\n]*", "", REPO, flags=re.S)
+repo_code = re.sub(r"/\*.*?\*/|//[^\n]*", "", REPO, flags=re.S)
 assert "Engine::isCloneConfirmedAbsent" in repo_code
 assert "engineAbsenceVerifier.isConfirmedAbsent" in repo_code
 for forbidden in (
