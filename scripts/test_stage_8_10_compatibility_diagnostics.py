@@ -21,20 +21,33 @@ for i in range(launch_brace, len(engine)):
 else:
     raise AssertionError("Unclosed launchCloneDetailed method")
 
-unknown = launch.index("installState == null || installState == CloneInstallState.UNKNOWN")
-absent = launch.index("installState == CloneInstallState.ABSENT")
-preflight = launch.index("NativeAbiPreflight.inspectInstalledPackage(ctx, entry.packageName)")
-install = launch.index("installPackageAsUser(ctx, entry.packageName, entry.userId, preflight)")
-hook = launch.index("VirtualHookManager.syncCloneHooks(ctx, entry)")
-engine_launch = launch.index('getMethod("launchApk", String.class, int.class)')
-persist = launch.index("CloneStore.recordActiveLaunch(ctx, entry)")
+# The alternate ARMv7 branch is dispatched before host Engine checks. It must not
+# enter the 64-bit Engine and must return the helper's exact per-Clone launch result.
+alternate_start = launch.index("if (Runtime32EngineClient.isRuntime32Clone(entry)")
+alternate_call = launch.index("Runtime32EngineClient.launchClone(ctx, entry)", alternate_start)
+alternate_return = launch.index("return new CloneLaunchResult(alternate.launched, alternate.failure,", alternate_call)
+host_branch_anchor = "        try {\\n            CloneStore.requireCloneOperational(ctx, entry.packageName, entry.userId);"
+host_branch = launch.index(host_branch_anchor, alternate_return)
+assert alternate_start < alternate_call < alternate_return < host_branch
+assert "Runtime32EngineClient.COMPANION_PACKAGE.equals(ctx.getPackageName())" in launch[alternate_start:host_branch]
+
+# The original single-Engine launch contract remains ordered and fail-closed inside
+# the host branch; the second Engine route is checked independently above.
+host_launch = launch[host_branch:]
+unknown = host_launch.index("installState == null || installState == CloneInstallState.UNKNOWN")
+absent = host_launch.index("installState == CloneInstallState.ABSENT")
+preflight = host_launch.index("NativeAbiPreflight.inspectInstalledPackage(ctx, entry.packageName)")
+install = host_launch.index("installPackageAsUser(ctx, entry.packageName, entry.userId, preflight)")
+hook = host_launch.index("VirtualHookManager.syncCloneHooks(ctx, entry)")
+engine_launch = host_launch.index('getMethod("launchApk", String.class, int.class)')
+persist = host_launch.index("CloneStore.recordActiveLaunch(ctx, entry)")
 
 assert unknown < absent < preflight < install < hook < engine_launch < persist
-assert 'new CloneLaunchResult(false, "ENGINE_INSTALL_STATE_UNKNOWN", null)' in launch
-assert "if (!preflight.isAllowed())" in launch
-assert '"NATIVE_ABI_PREFLIGHT_BLOCKED:" + preflight.getDiagnosticCode()' in launch
-assert "installPackageAsUser(entry.packageName, entry.userId)" not in launch
-assert "isInstalledAsUser(" not in launch
+assert 'new CloneLaunchResult(false, "ENGINE_INSTALL_STATE_UNKNOWN", null)' in host_launch
+assert "if (!preflight.isAllowed())" in host_launch
+assert '"NATIVE_ABI_PREFLIGHT_BLOCKED:" + preflight.getDiagnosticCode()' in host_launch
+assert "installPackageAsUser(entry.packageName, entry.userId)" not in host_launch
+assert "isInstalledAsUser(" not in host_launch
 
 # The current report's labels must remain explicitly host-scoped.
 assert "native libraries detected in the host app directory" in compatibility
