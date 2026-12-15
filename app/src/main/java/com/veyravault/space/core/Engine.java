@@ -14,6 +14,31 @@ import top.niunaijun.blackbox.utils.FileUtils;
 
 public class Engine {
 
+    private static volatile Context hostApplicationContext;
+
+    private static Context getHostApplicationContext() {
+        Context context = hostApplicationContext;
+        if (context == null) return null;
+        Context application = context.getApplicationContext();
+        return application == null ? context : application;
+    }
+
+    /** Finds the exact main-registry Engine assignment; corrupt state never routes implicitly. */
+    private static boolean isRuntime32CloneAssigned(String packageName, int userId) {
+        Context context = getHostApplicationContext();
+        if (context == null || Runtime32EngineClient.COMPANION_PACKAGE.equals(context.getPackageName()))
+            return false;
+        try {
+            for (CloneStore.CloneEntry entry : CloneStore.readAllStrict(context)) {
+                if (packageName.equals(entry.packageName) && userId == entry.userId)
+                    return Runtime32EngineClient.isRuntime32Clone(entry);
+            }
+        } catch (Exception unreadableRegistry) {
+            // Do not guess a secondary runtime when the authoritative registry is unreadable.
+        }
+        return false;
+    }
+
     public enum CloneInstallState {
         INSTALLED,
         ABSENT,
@@ -289,6 +314,10 @@ public class Engine {
      * the pinned Engine completed every internal initialization step.
      */
     public static boolean doAttachBaseContext(Application app, final Context base) {
+        if (base != null) {
+            Context application = base.getApplicationContext();
+            hostApplicationContext = application == null ? base : application;
+        }
         attachInvocationCompleted = false;
         createInvocationCompleted = false;
         bootstrapDiagnostic = "ATTACH_NOT_STARTED";
@@ -718,6 +747,10 @@ public class Engine {
     public static CloneInstallState getCloneInstallState(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0)
             return CloneInstallState.UNKNOWN;
+        if (isRuntime32CloneAssigned(pkg, userId)) {
+            Context context = getHostApplicationContext();
+            return Runtime32EngineClient.getCloneInstallState(context, pkg, userId);
+        }
         CloneInstallState state = classifyInstalledQueryResult(queryInstalledAsUser(pkg, userId));
         if (state != CloneInstallState.ABSENT) return state;
         return classifyInstallStateWithDataCheck(
@@ -751,6 +784,21 @@ public class Engine {
         if (ctx == null || entry == null || entry.packageName == null
                 || entry.packageName.trim().isEmpty() || entry.userId < 0) {
             return new CloneLaunchResult(false, "INVALID_CLONE_IDENTITY", null);
+        }
+        if (Runtime32EngineClient.isRuntime32Clone(entry)
+                && !Runtime32EngineClient.COMPANION_PACKAGE.equals(ctx.getPackageName())) {
+            try {
+                CloneStore.requireCloneOperational(ctx, entry.packageName, entry.userId);
+            } catch (Exception cleanupOrRetirement) {
+                return new CloneLaunchResult(false, "CLONE_CLEANUP_IN_PROGRESS", null);
+            }
+            Runtime32EngineClient.LaunchReply alternate =
+                    Runtime32EngineClient.launchClone(ctx, entry);
+            if (alternate.launched) {
+                CloneStore.recordActiveLaunch(ctx, entry);
+            }
+            return new CloneLaunchResult(alternate.launched, alternate.failure,
+                    alternate.locationResult);
         }
         try {
             // Defence in depth for any direct caller that bypasses AsyncCloneLaunchRepository.
@@ -867,6 +915,9 @@ public class Engine {
      */
     public static boolean stopClone(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
+        if (isRuntime32CloneAssigned(pkg, userId)) {
+            return Runtime32EngineClient.stopClone(getHostApplicationContext(), pkg, userId);
+        }
         try {
             Object core = getCore();
             if (core == null) return false;
@@ -893,6 +944,9 @@ public class Engine {
      */
     public static boolean clearCloneData(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
+        if (isRuntime32CloneAssigned(pkg, userId)) {
+            return Runtime32EngineClient.clearCloneData(getHostApplicationContext(), pkg, userId);
+        }
         try {
             Object core = getCore();
             if (core == null) return false;
@@ -906,6 +960,9 @@ public class Engine {
 
     public static boolean uninstallClone(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
+        if (isRuntime32CloneAssigned(pkg, userId)) {
+            return Runtime32EngineClient.uninstallClone(getHostApplicationContext(), pkg, userId);
+        }
         try {
             Object core = getCore();
             if (core == null) return false;
