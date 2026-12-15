@@ -4,7 +4,22 @@ engine = Path("app/src/main/java/com/veyravault/space/core/Engine.java").read_te
 launch = engine[engine.index("public static CloneLaunchResult launchCloneDetailed"):engine.index("public static boolean stopClone")]
 assert "VirtualHookManager.syncCloneHooks(ctx, entry)" in launch
 assert launch.index("VirtualHookManager.syncCloneHooks(ctx, entry)") < launch.index('getMethod("launchApk"')
-assert launch.index('getMethod("launchApk"') < launch.index("CloneStore.recordActiveLaunch(ctx, entry)")
+# The ARMv7 companion and host Engine are distinct launch paths. Each may
+# persist the active marker only after its own explicit successful launch result.
+alternate_start = launch.index("if (Runtime32EngineClient.isRuntime32Clone(entry)")
+alternate_call = launch.index("Runtime32EngineClient.launchClone(ctx, entry)", alternate_start)
+alternate_guard = launch.index("if (alternate.launched)", alternate_call)
+alternate_marker = launch.index("CloneStore.recordActiveLaunch(ctx, entry)", alternate_guard)
+alternate_return = launch.index(
+    "return new CloneLaunchResult(alternate.launched, alternate.failure,", alternate_marker
+)
+host_path = launch.index("        try {\n            // Defence in depth", alternate_return)
+host_launch_call = launch.index('getMethod("launchApk"', host_path)
+host_marker = launch.index("CloneStore.recordActiveLaunch(ctx, entry)", host_launch_call)
+assert alternate_start < alternate_call < alternate_guard < alternate_marker < alternate_return < host_path
+assert host_launch_call < host_marker
+assert "if (!Boolean.TRUE.equals(value))" in launch[host_path:host_marker]
+assert "ENGINE_LAUNCH_ACCEPTED" in launch[host_path:host_marker]
 assert "public static boolean launchClone(Context ctx, CloneStore.CloneEntry entry)" in launch
 
 repository = Path("app/src/main/java/com/veyravault/space/core/AsyncCloneLaunchRepository.java").read_text(encoding="utf-8")
@@ -64,9 +79,9 @@ assert "CloneRuntimeTrace.recordFailure(CloneRuntimeTrace.Event.ENGINE_LAUNCH_EX
 assert "CloneRuntimeTrace.Event.ACTIVE_LAUNCH_MARKER_WRITE_FAILED" in engine
 assert "CloneStore.recordActiveLaunch(ctx, entry)" in launch
 assert "return new CloneLaunchResult(true," in launch
-assert launch.index("ENGINE_LAUNCH_ACCEPTED") < launch.index("CloneStore.recordActiveLaunch(ctx, entry)")
+assert launch.index("ENGINE_LAUNCH_ACCEPTED", host_path) < host_marker
 assert "ENGINE_INSTALL_FAILED:" in launch and "getLastInstallDiagnostic()" in launch
-marker_failure = launch[launch.index("CloneStore.recordActiveLaunch(ctx, entry)"):]
+marker_failure = launch[host_marker:]
 assert "ACTIVE_LAUNCH_MARKER_WRITE_FAILED:" in marker_failure
 assert "CloneRuntimeTrace.recordFailure" in marker_failure
 
