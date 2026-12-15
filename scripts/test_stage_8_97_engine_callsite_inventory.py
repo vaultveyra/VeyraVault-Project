@@ -176,7 +176,7 @@ for method_name in (
 ):
     assert f"if ({method_name}.equals(method))" in provider_call, method_name
     branch_start = provider_call.index(f"if ({method_name}.equals(method))")
-    branch_end = provider_call.find("\\n            if (", branch_start + 1)
+    branch_end = provider_call.find("\\n            if (METHOD_", branch_start + 1)
     if branch_end < 0:
         branch_end = provider_call.index("\\n            return failure", branch_start)
     assert "runEngine(" in provider_call[branch_start:branch_end], method_name
