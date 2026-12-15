@@ -96,7 +96,7 @@ assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.in
 )
 # E2E runs on an Apple Silicon ARM64 host with a native API-30 ARM64
 # system image. This prevents the libndk_translation crash seen on x86_64.
-assert 'runs-on: macos-26' in e2e_runtime32
+assert 'runs-on: macos-15' in e2e_runtime32
 assert e2e_runtime32.count('NativeNeonPolicyInstrumentationTest.java') >= 2
 assert 'test "$(uname -m)" = "arm64"' in e2e_runtime32
 assert '"system-images;android-30;google_apis;arm64-v8a"' in e2e_runtime32

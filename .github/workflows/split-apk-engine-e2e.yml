@@ -17,9 +17,7 @@ on:
       - 'app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java'
       - 'app/src/androidTest/java/com/veyravault/space/core/NativeNeonPolicyInstrumentationTest.java'
       - 'app/src/androidTest/java/com/veyravault/space/core/Runtime32CompanionInstrumentationTest.java'
-      - 'app/src/androidTest/java/com/veyravault/space/core/NativeNeonPolicyInstrumentationTest.java'
       - 'app/src/main/java/com/veyravault/space/core/Runtime32*.java'
-      - 'app/src/main/java/com/veyravault/space/core/Engine.java'
       - 'app/src/main/java/com/veyravault/space/core/CloneStore.java'
       - 'app/src/main/java/com/veyravault/space/core/ProfileStore.java'
       - 'app/src/main/java/com/veyravault/space/core/ProfileDocumentStore.java'
@@ -63,7 +61,7 @@ jobs:
     # GitHub-hosted macOS runners do not expose nested Hypervisor.Framework to
     # guest QEMU. Keep native ARM64 guest code and explicitly use Android Emulator
     # software TCG as the documented fallback; this is slower but avoids ARM translation.
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 300
     steps:
       - name: Checkout feature branch
