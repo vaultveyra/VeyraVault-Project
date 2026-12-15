@@ -605,7 +605,7 @@ jobs:
               3600,
           )
           if "FAILURES!!!" in arm64_output or not re.search(
-              r"OK\\s+\\(\\s*1\\s+test", arm64_output
+              r"OK\s+\(\s*1\s+test", arm64_output
           ):
               raise SystemExit("ARM64 Split Engine instrumentation did not report one passing test")
 
@@ -691,11 +691,11 @@ jobs:
               3600,
           )
           if "FAILURES!!!" in runtime32_output or not re.search(
-              r"OK\\s+\\(\\s*1\\s+test", runtime32_output
+              r"OK\s+\(\s*1\s+test", runtime32_output
           ):
               raise SystemExit("ARMv7-only Runtime32 Clone instrumentation did not report one passing test")
 
-          instrumentation_output = arm64_output + "\\n\\n===== ARMv7 Runtime32 E2E =====\\n" + runtime32_output
+          instrumentation_output = arm64_output + "\n\n===== ARMv7 Runtime32 E2E =====\n" + runtime32_output
           (Path(output_dir) / "instrumentation-run.txt").write_text(
               instrumentation_output, encoding="utf-8"
           )
