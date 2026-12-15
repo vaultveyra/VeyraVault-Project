@@ -48,7 +48,7 @@ expected = {
         "uninstallClone", "isCloneConfirmedAbsent",
     },
     "com/veyravault/space/core/Runtime32EngineClient.java": {
-        "isCloneConfirmedAbsent",
+        "getCloneInstallState",
     },
     "com/veyravault/space/core/CompatibilityManager.java": {
         "getCore", "getCloneInstallState",
