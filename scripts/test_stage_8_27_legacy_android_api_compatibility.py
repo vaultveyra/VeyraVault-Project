@@ -115,7 +115,7 @@ for marker in (
     'if [[ "$SDK_LEVEL" != "27" || "$BOOT_COMPLETED" != "1" ]]; then',
     "for ATTEMPT in $(seq 1 90); do",
     "getprop ro.build.version.release",
-    "./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.notClass=" + api21_class,
+    "./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.notClass=" + api21_class + "," + runtime32_class,
 ):
     assert marker in api27_runner, f"Missing API-27 runner behavior: {marker}"
 
