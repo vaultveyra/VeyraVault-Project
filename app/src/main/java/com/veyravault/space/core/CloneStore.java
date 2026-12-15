@@ -90,6 +90,8 @@ public class CloneStore {
     public static class CloneEntry {
         public String packageName;
         public int userId; // Space N -> userId = N - 1
+        /** "host" for the primary Engine, or an exact alternate Engine ABI. */
+        public String engineAbi = "host";
         public String displayName;
         public boolean mockGpsEnabled;
         public double latitude;
@@ -116,6 +118,94 @@ public class CloneStore {
         public String simOperatorName = "T-Mobile";
     }
 
+
+    private static String canonicalEngineAbi(String value) {
+        if (value == null || value.trim().isEmpty() || "host".equals(value)) return "host";
+        if ("armeabi-v7a".equals(value) || "arm64-v8a".equals(value)) return value;
+        throw new IllegalArgumentException("Clone Engine ABI assignment is invalid");
+    }
+
+    /**
+     * Imports one exact, authenticated main-app Clone into the companion runtime's
+     * local metadata. It never imports reservations, retirement journals, or other
+     * Clone identities. The helper has its own Engine and only needs the selected
+     * row plus Global profile inputs to resolve this Clone's hooks/providers.
+     */
+    public static synchronized boolean synchronizeRuntimeClone(
+            Context context, CloneEntry supplied, String globalDeviceJson,
+            boolean masterMockGpsEnabled) {
+        if (context == null || !"com.veyravault.space.runtime32".equals(context.getPackageName())
+                || !ProcessUtils.isMainProcess(context)
+                || supplied == null || supplied.packageName == null
+                || supplied.packageName.trim().isEmpty() || supplied.userId < 0
+                || supplied.deniedPermissions == null) return false;
+        try {
+            if (supplied.mockGpsEnabled && (Double.isNaN(supplied.latitude)
+                    || Double.isInfinite(supplied.latitude)
+                    || Double.isNaN(supplied.longitude) || Double.isInfinite(supplied.longitude)
+                    || supplied.latitude < -90.0d || supplied.latitude > 90.0d
+                    || supplied.longitude < -180.0d || supplied.longitude > 180.0d)) return false;
+
+            if (globalDeviceJson != null && !globalDeviceJson.trim().isEmpty()) {
+                JSONObject global = new JSONObject(globalDeviceJson);
+                readOptionalBoolean(global, "enabled", true);
+                readOptionalString(global, "brand", null);
+                readOptionalString(global, "manufacturer", null);
+                readOptionalString(global, "model", null);
+                readOptionalString(global, "device", null);
+                readOptionalString(global, "countryIso", null);
+                readOptionalString(global, "simOperator", null);
+                readOptionalString(global, "simOperatorName", null);
+            }
+
+            List<CloneEntry> current = readAllStrict(context);
+            List<CloneReservation> reservations = readPendingReservationsStrict(context);
+            Set<String> retired = readRetiredIdentitiesStrict(context);
+            Map<String, CleanupJournalEntry> journal = readCleanupJournalStrict(context);
+            String identity = identityKey(supplied.packageName, supplied.userId);
+            if (retired.contains(identity) || journal.containsKey(identity)
+                    || containsReservation(reservations, supplied.packageName, supplied.userId)) {
+                return false;
+            }
+
+            CloneEntry local = new CloneEntry();
+            local.packageName = supplied.packageName;
+            local.userId = supplied.userId;
+            local.engineAbi = "host";
+            local.displayName = supplied.displayName == null ? supplied.packageName : supplied.displayName;
+            local.mockGpsEnabled = supplied.mockGpsEnabled;
+            local.latitude = supplied.latitude;
+            local.longitude = supplied.longitude;
+            local.locationLabel = supplied.locationLabel == null ? "" : supplied.locationLabel;
+            local.customDeviceEnabled = supplied.customDeviceEnabled;
+            local.deviceBrand = supplied.deviceBrand == null ? "" : supplied.deviceBrand;
+            local.deviceModel = supplied.deviceModel == null ? "" : supplied.deviceModel;
+            local.deniedPermissions.addAll(supplied.deniedPermissions);
+
+            boolean found = false;
+            for (int i = 0; i < current.size(); i++) {
+                CloneEntry old = current.get(i);
+                if (old.packageName.equals(local.packageName) && old.userId == local.userId) {
+                    current.set(i, local);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) current.add(local);
+
+            SharedPreferences.Editor editor = prefs(context).edit()
+                    .putString(KEY_CLONES, serializeEntries(current))
+                    .putBoolean(KEY_MASTER_GPS, masterMockGpsEnabled);
+            if (globalDeviceJson == null || globalDeviceJson.trim().isEmpty()) {
+                editor.remove(KEY_GLOBAL_DEV);
+            } else {
+                editor.putString(KEY_GLOBAL_DEV, globalDeviceJson);
+            }
+            return editor.commit();
+        } catch (Exception invalidSnapshot) {
+            return false;
+        }
+    }
 
     private static String identityKey(String packageName, int userId) {
         return packageName + "\\u0000" + userId;
@@ -255,6 +345,7 @@ public class CloneStore {
             JSONObject o = new JSONObject();
             o.put("pkg", e.packageName);
             o.put("uid", e.userId);
+            o.put("engineAbi", canonicalEngineAbi(e.engineAbi));
             o.put("name", e.displayName == null ? e.packageName : e.displayName);
             o.put("gpsOn", e.mockGpsEnabled);
             o.put("lat", e.latitude);
@@ -787,6 +878,7 @@ public class CloneStore {
             }
             e.packageName = (String) pkg;
             e.userId = ((Number) uid).intValue();
+            e.engineAbi = canonicalEngineAbi(readOptionalString(o, "engineAbi", "host"));
 
             e.displayName = readOptionalString(o, "name", e.packageName);
             e.mockGpsEnabled = readOptionalBoolean(o, "gpsOn", false);
