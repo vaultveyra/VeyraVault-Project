@@ -71,9 +71,10 @@ public final class Runtime32BridgeProvider extends ContentProvider {
                 return runEngine(() -> launch(context, packageName, userId));
             }
             if (METHOD_STOP.equals(method)) {
-                return runEngine(() -> result(Engine.stopClone(packageName, userId),
-                        Engine.stopClone(packageName, userId)
-                                ? "STOP_REQUESTED" : "STOP_NOT_CONFIRMED"));
+                return runEngine(() -> {
+                    boolean stopped = Engine.stopClone(packageName, userId);
+                    return result(stopped, stopped ? "STOP_REQUESTED" : "STOP_NOT_CONFIRMED");
+                });
             }
             if (METHOD_CLEAR.equals(method)) {
                 return runEngine(() -> result(Engine.clearCloneData(packageName, userId),
