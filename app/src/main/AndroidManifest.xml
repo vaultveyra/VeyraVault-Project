@@ -25,6 +25,11 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <permission
+        android:name="com.veyravault.space.permission.RUNTIME32_BRIDGE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.veyravault.space.permission.RUNTIME32_BRIDGE" />
+
     <application
         android:name=".VaultApp"
         android:allowBackup="false"
