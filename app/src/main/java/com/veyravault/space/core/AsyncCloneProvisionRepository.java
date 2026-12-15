@@ -103,7 +103,7 @@ public final class AsyncCloneProvisionRepository {
             }
 
             // The reservation is durable and token-bound before Engine installation begins.
-            persistence.reserveNextUserId(packageName, allocation -> {
+            persistence.reserveNextUserId(packageName, selectedEngineAbi, allocation -> {
                 if (!allocation.isSuccess() || allocation.getValue() == null) {
                     deliver(callback, failure((persian
                             ? "رزرو امن شناسه انجام نشد؛ نصب آغاز نشد. "
