@@ -88,5 +88,9 @@ assert 'android:exported="false"' in MANIFEST[provider_start:provider_start + 70
 assert '@xml/runtime32_file_paths' in MANIFEST
 assert 'path="runtime32/"' in FILE_PATHS
 assert 'android:permission="com.veyravault.space.permission.RUNTIME32_BRIDGE"' in RUNTIME_MANIFEST
+# Bcore declares cleartext traffic as true; the standalone companion must retain
+# the host's stricter false value and resolve only that manifest merge conflict.
+assert 'android:usesCleartextTraffic="false"' in RUNTIME_MANIFEST
+assert 'tools:replace="android:usesCleartextTraffic"' in RUNTIME_MANIFEST
 
 print("Runtime32 companion packaging and same-signer installer contract: PASS")
