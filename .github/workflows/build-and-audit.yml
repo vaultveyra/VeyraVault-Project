@@ -498,6 +498,9 @@ jobs:
           # are dispatched line-by-line by this action's shell wrapper.
           script: bash ../scripts/run_android_api27_compatibility.sh
 
+      - name: Test Runtime32 companion packaging and installer contract
+        run: python3 scripts/test_runtime32_packaging_contract.py
+
       - name: Test source audit contract
         run: python3 scripts/test_source_audit_contract.py
 
