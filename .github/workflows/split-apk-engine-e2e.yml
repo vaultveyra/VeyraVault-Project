@@ -594,23 +594,112 @@ jobs:
           record_optional_package_path(app_package)
           record_optional_package_path(test_package)
 
-          # Run only the Split E2E JUnit class. The test itself provisions a real Clone,
-          # verifies feature-only DEX/resources, rejects a base-only package set, then
-          # removes only its own Clone after Engine absence is confirmed.
-          instrumentation_output = record(
-              "instrumentation-run.txt",
+          # First run the complete ARM64 Split/Engine regression against the
+          # device-selected ARM64 APK set.
+          arm64_output = record(
+              "instrumentation-run-arm64.txt",
               ["adb", "-s", serial, "shell", "am", "instrument", "-w", "-r",
                "-e", "class",
-               "com.veyravault.space.core.SplitApkEngineEndToEndInstrumentationTest,"
+               "com.veyravault.space.core.SplitApkEngineEndToEndInstrumentationTest",
+               f"{test_package}/{runner}"],
+              3600,
+          )
+          if "FAILURES!!!" in arm64_output or not re.search(
+              r"OK\\s+\\(\\s*1\\s+test", arm64_output
+          ):
+              raise SystemExit("ARM64 Split Engine instrumentation did not report one passing test")
+
+          # Replace only the host-installed fixture with the AAB variant targeted
+          # exclusively at armeabi-v7a. The VeyraVault host and its companion stay
+          # installed; the second test must route this exact package/user to Runtime32.
+          uninstall = subprocess.run(
+              ["adb", "-s", serial, "uninstall", "com.veyravault.splitfixture"],
+              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+              timeout=180, check=False,
+          )
+          if uninstall.returncode != 0:
+              raise SystemExit("Could not remove ARM64 fixture before ARMv7 install: " + uninstall.stdout)
+
+          runtime32_archive = Path(output_dir) / "split-fixture-runtime32.apks"
+          if not runtime32_archive.is_file() or runtime32_archive.stat().st_size <= 0:
+              raise SystemExit("ARMv7-targeted APK set is missing from E2E artifacts")
+          runtime32_extract = Path("/tmp/veyravault-split-fixture-runtime32")
+          if runtime32_extract.exists():
+              import shutil
+              shutil.rmtree(runtime32_extract)
+          runtime32_extract.mkdir(parents=True)
+          subprocess.run(
+              ["unzip", "-q", str(runtime32_archive), "-d", str(runtime32_extract)],
+              check=True, timeout=180,
+          )
+          runtime32_splits = runtime32_extract / "splits"
+          selected_runtime32 = sorted(runtime32_splits.glob("*.apk"))
+          if len(selected_runtime32) < 3:
+              raise SystemExit(
+                  "ARMv7-targeted APK set must contain Base, Feature and ABI configuration splits: "
+                  + ", ".join(item.name for item in selected_runtime32)
+              )
+
+          # Inspect every selected package split. No ARM64 library may remain in
+          # the ARMv7 fixture; this forces the only valid route to Runtime32.
+          import zipfile
+          saw_armv7_native = False
+          saw_arm64_native = False
+          for split_apk in selected_runtime32:
+              with zipfile.ZipFile(split_apk, "r") as archive:
+                  for member in archive.namelist():
+                      if member.startswith("lib/armeabi-v7a/") and member.endswith(".so"):
+                          saw_armv7_native = True
+                      if member.startswith("lib/arm64-v8a/") and member.endswith(".so"):
+                          saw_arm64_native = True
+          if not saw_armv7_native or saw_arm64_native:
+              raise SystemExit(
+                  f"ARMv7 fixture ABI coverage mismatch: armv7={saw_armv7_native}, arm64={saw_arm64_native}"
+              )
+          armv7_install = subprocess.run(
+              ["adb", "-s", serial, "install-multiple", "-r"]
+              + [str(item) for item in selected_runtime32],
+              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+              timeout=1800, check=False,
+          )
+          (Path(output_dir) / "adb-install-multiple-runtime32.txt").write_text(
+              armv7_install.stdout, encoding="utf-8"
+          )
+          if armv7_install.returncode != 0:
+              raise SystemExit("PackageManager rejected ARMv7-only fixture APK set: " + armv7_install.stdout)
+
+          runtime32_paths = record(
+              "host-package-paths-runtime32.txt",
+              ["adb", "-s", serial, "shell", "pm", "path", "com.veyravault.splitfixture"],
+              300,
+          )
+          if "feature" not in runtime32_paths.lower():
+              raise SystemExit("ARMv7 PackageManager paths do not include the install-time feature split")
+          if not re.search(r"armeabi[_-]v7a", runtime32_paths, re.IGNORECASE):
+              raise SystemExit("ARMv7 PackageManager paths do not include the ARMv7 configuration split")
+
+          # This second instrumentation provisions a real Clone through the main
+          # repositories, installs it only in the companion Engine, launches its
+          # Worker, verifies profile readback, restarts it without reinstall, and
+          # cleans only after Engine absence is positively confirmed.
+          runtime32_output = record(
+              "instrumentation-run-runtime32.txt",
+              ["adb", "-s", serial, "shell", "am", "instrument", "-w", "-r",
+               "-e", "class",
                "com.veyravault.space.core.Runtime32CompanionInstrumentationTest",
                f"{test_package}/{runner}"],
               3600,
           )
-          if "FAILURES!!!" in instrumentation_output or not re.search(
-              r"OK\s+\(\s*2\s+tests", instrumentation_output
+          if "FAILURES!!!" in runtime32_output or not re.search(
+              r"OK\\s+\\(\\s*1\\s+test", runtime32_output
           ):
-              raise SystemExit("Split + Runtime32 instrumentation did not report exactly two passing tests")
+              raise SystemExit("ARMv7-only Runtime32 Clone instrumentation did not report one passing test")
 
+          instrumentation_output = arm64_output + "\\n\\n===== ARMv7 Runtime32 E2E =====\\n" + runtime32_output
+          (Path(output_dir) / "instrumentation-run.txt").write_text(
+              instrumentation_output, encoding="utf-8"
+          )
+          print("ARM64 Split Engine: 1 test passed; ARMv7-only Runtime32 Clone: 1 test passed.")
           PY
 
       - name: Capture logcat and emulator diagnostics
