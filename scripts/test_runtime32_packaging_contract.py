@@ -97,7 +97,7 @@ assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.in
 # AVD creation uses one explicit AVD home and the Android 30 x86_64
 # image's default hardware profile, avoiding SDK-specific profile IDs.
 assert 'export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"' in e2e_runtime32
-assert "printf 'no\\\\n' | \\\"$AVDMANAGER\\\" create avd --force --name split-apk-dualabi-e2e" in e2e_runtime32
+assert "printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e" in e2e_runtime32
 assert '"$AVDMANAGER" list device > "$RUNNER_TEMP/avdmanager-device-list.txt" 2>&1 || true' in e2e_runtime32
 assert 'tee "$RUNNER_TEMP/avdmanager-create.txt"' in e2e_runtime32
 assert 'AVDMANAGER_STATUS=${PIPESTATUS[1]}' in e2e_runtime32

@@ -168,13 +168,13 @@ jobs:
           # The installed x86_64 system image has a single ABI; avdmanager supplies its
           # default generic handset profile. Answer "no" to its optional custom-profile prompt.
           set +e
-          printf 'no\\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \\
-            --package "system-images;android-30;google_apis;x86_64" \\
+          printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
+            --package "system-images;android-30;google_apis;x86_64" \
             2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
           AVDMANAGER_STATUS=${PIPESTATUS[1]}
           set -e
           cp "$RUNNER_TEMP/avdmanager-create.txt" output_artifacts/split-apk-e2e/
-          printf 'avdmanager_exit_code=%s\\n' "$AVDMANAGER_STATUS" \\
+          printf 'avdmanager_exit_code=%s\n' "$AVDMANAGER_STATUS" \
             > output_artifacts/split-apk-e2e/avdmanager-status.txt
           if [[ "$AVDMANAGER_STATUS" -ne 0 ]]; then
             echo "avdmanager create avd failed with exit code $AVDMANAGER_STATUS." >&2
