@@ -54,6 +54,72 @@ public final class ProfileStore {
                 && (clones == null || clones instanceof JSONObject);
     }
 
+    /**
+     * Exports only Global plus one exact Clone profile for the authenticated 32-bit
+     * companion. Other Clone entries and all migration bookkeeping stay in the main app.
+     */
+    static synchronized String exportRuntimeSnapshot(
+            Context context, String packageName, int userId) throws Exception {
+        if (context == null || packageName == null || packageName.trim().isEmpty() || userId < 0)
+            throw new IllegalArgumentException("Clone identity is invalid");
+        JSONObject root = readRoot(context);
+        if (!isCompatibleRoot(root)) throw new IllegalStateException("Profile schema is malformed or unsupported");
+        JSONObject global = root.optJSONObject("global");
+        if (global != null) fromJsonStrict(global);
+        JSONObject clones = root.optJSONObject("clones");
+        String identity = cloneKey(packageName, userId);
+        Object rawClone = clones == null ? null : clones.opt(identity);
+        if (rawClone != null && !(rawClone instanceof JSONObject))
+            throw new IllegalStateException("Clone profile entry is malformed");
+        JSONObject clone = rawClone instanceof JSONObject ? (JSONObject) rawClone : null;
+        if (clone != null) fromJsonStrict(clone);
+
+        JSONObject snapshot = new JSONObject();
+        snapshot.put("schemaVersion", SCHEMA_VERSION);
+        if (global != null) snapshot.put("global", new JSONObject(global.toString()));
+        JSONObject selected = new JSONObject();
+        if (clone != null) selected.put(identity, new JSONObject(clone.toString()));
+        if (selected.length() > 0) snapshot.put("clones", selected);
+        return snapshot.toString();
+    }
+
+    /**
+     * Imports an authenticated, already-filtered snapshot only into the isolated
+     * 32-bit companion package. The main app remains the sole profile editor.
+     */
+    static synchronized boolean synchronizeRuntimeSnapshot(Context context, String rawSnapshot) {
+        if (context == null || !"com.veyravault.space.runtime32".equals(context.getPackageName())
+                || !ProcessUtils.isMainProcess(context) || rawSnapshot == null || rawSnapshot.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            JSONObject root = new JSONObject(rawSnapshot);
+            if (root.optInt("schemaVersion", -1) != SCHEMA_VERSION) return false;
+            Object rawGlobal = root.opt("global");
+            Object rawClones = root.opt("clones");
+            if ((rawGlobal != null && !(rawGlobal instanceof JSONObject))
+                    || (rawClones != null && !(rawClones instanceof JSONObject))) return false;
+            if (rawGlobal instanceof JSONObject) fromJsonStrict((JSONObject) rawGlobal);
+            JSONObject clones = rawClones instanceof JSONObject ? (JSONObject) rawClones : new JSONObject();
+            if (clones.length() > 1) return false;
+            java.util.Iterator<String> keys = clones.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                Object value = clones.opt(key);
+                if (!(value instanceof JSONObject)) return false;
+                int separator = key.lastIndexOf('#');
+                if (separator <= 0 || separator == key.length() - 1) return false;
+                String packageName = key.substring(0, separator);
+                int userId = Integer.parseInt(key.substring(separator + 1));
+                if (userId < 0 || !key.equals(cloneKey(packageName, userId))) return false;
+                fromJsonStrict((JSONObject) value);
+            }
+            return prefs(context).edit().putString(KEY_DATA, root.toString()).commit();
+        } catch (Exception invalidSnapshot) {
+            return false;
+        }
+    }
+
     private static boolean writeRoot(Context context, JSONObject root) {
         if (!isCompatibleRoot(root)) return false;
         try {
