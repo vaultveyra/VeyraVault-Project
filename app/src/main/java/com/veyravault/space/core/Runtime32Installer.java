@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -16,6 +17,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Installs the separately signed ARMv7 companion Engine through Android's own
@@ -141,19 +144,66 @@ public final class Runtime32Installer {
             throw new IOException("RUNTIME32_COMPANION_CACHE_PUBLISH_FAILED");
         }
 
-        PackageInfo archive = getPackageArchiveInfo(activity.getPackageManager(), destination.getAbsolutePath());
+        PackageManager manager = activity.getPackageManager();
+        PackageInfo archive = getPackageArchiveInfo(manager, destination.getAbsolutePath(),
+                signatureQueryFlags());
         if (archive == null || !Runtime32EngineClient.COMPANION_PACKAGE.equals(archive.packageName)) {
             destination.delete();
             throw new IOException("RUNTIME32_COMPANION_PACKAGE_ID_MISMATCH");
         }
+        PackageInfo host = getPackageInfo(manager, activity.getPackageName(), signatureQueryFlags());
+        if (host == null || !hasSameCurrentSigningCertificates(host, archive)) {
+            destination.delete();
+            throw new IOException("RUNTIME32_COMPANION_SIGNING_CERTIFICATE_MISMATCH");
+        }
         return destination;
     }
 
-    private static PackageInfo getPackageArchiveInfo(PackageManager manager, String path) {
+    private static int signatureQueryFlags() {
+        return Build.VERSION.SDK_INT >= 28
+                ? PackageManager.GET_SIGNING_CERTIFICATES
+                : PackageManager.GET_SIGNATURES;
+    }
+
+    private static PackageInfo getPackageInfo(PackageManager manager, String packageName, int flags) {
         if (Build.VERSION.SDK_INT >= 33) {
-            return manager.getPackageArchiveInfo(path, PackageManager.PackageInfoFlags.of(0));
+            return manager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(flags));
         }
-        return manager.getPackageArchiveInfo(path, 0);
+        try {
+            return manager.getPackageInfo(packageName, flags);
+        } catch (PackageManager.NameNotFoundException missing) {
+            return null;
+        }
+    }
+
+    private static PackageInfo getPackageArchiveInfo(PackageManager manager, String path, int flags) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return manager.getPackageArchiveInfo(path, PackageManager.PackageInfoFlags.of(flags));
+        }
+        return manager.getPackageArchiveInfo(path, flags);
+    }
+
+    private static boolean hasSameCurrentSigningCertificates(PackageInfo left, PackageInfo right) {
+        Set<String> leftSigners = currentSignerSet(left);
+        Set<String> rightSigners = currentSignerSet(right);
+        return !leftSigners.isEmpty() && leftSigners.equals(rightSigners);
+    }
+
+    private static Set<String> currentSignerSet(PackageInfo info) {
+        Set<String> signers = new HashSet<String>();
+        if (info == null) return signers;
+        Signature[] signatures = null;
+        if (Build.VERSION.SDK_INT >= 28 && info.signingInfo != null) {
+            signatures = info.signingInfo.getApkContentsSigners();
+        }
+        if (signatures == null || signatures.length == 0) signatures = info.signatures;
+        if (signatures != null) {
+            for (Signature signature : signatures) {
+                if (signature == null) return new HashSet<String>();
+                signers.add(signature.toCharsString());
+            }
+        }
+        return signers;
     }
 
     private static boolean isUsable(Activity activity) {
