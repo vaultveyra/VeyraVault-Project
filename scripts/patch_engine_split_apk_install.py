@@ -616,15 +616,41 @@ try {
             throw new IOException("Native library publication directories are invalid");
         }
 
+        File canonicalVirtualRoot = BEnvironment.getVirtualRoot().getCanonicalFile();
+        File canonicalAppsRoot = new File(canonicalVirtualRoot, "data/app").getCanonicalFile();
         File canonicalApp = appDirectory.getCanonicalFile();
         File canonicalSource = sourceDirectory.getCanonicalFile();
         File canonicalDestination = destinationDirectory.getCanonicalFile();
-        if (!appDirectory.getAbsoluteFile().equals(canonicalApp)
-                || !sourceDirectory.getAbsoluteFile().equals(canonicalSource)
-                || !canonicalApp.equals(canonicalDestination.getParentFile())
+
+        // Compare resolved locations, not the original spelling of Android's private
+        // data path. Trusted parent aliases may differ lexically while resolving to
+        // the same canonical directory; the final package directory must still be
+        // the exact child of this Engine's private data/app root.
+        File canonicalAppParent = canonicalApp.getParentFile();
+        if (canonicalAppParent == null || !canonicalAppsRoot.equals(canonicalAppParent)
+                || canonicalApp.getName().trim().isEmpty()) {
+            throw new IOException("Native library app directory is outside BlackBox data/app");
+        }
+
+        // The source must be exactly:
+        // data/app/<package>/code/generation-<id>/lib
+        File canonicalCodeRoot = new File(canonicalApp, "code").getCanonicalFile();
+        File canonicalGeneration = canonicalSource.getParentFile();
+        if (canonicalGeneration == null
+                || !"lib".equals(canonicalSource.getName())
+                || !canonicalGeneration.getName().startsWith("generation-")
+                || canonicalGeneration.getParentFile() == null
+                || !canonicalCodeRoot.equals(canonicalGeneration.getParentFile().getCanonicalFile())) {
+            throw new IOException("Native library source is outside the active package-code generation");
+        }
+
+        // The publication target must be exactly data/app/<package>/lib. Canonical
+        // equality detects a destination that resolves through a symlink elsewhere.
+        File expectedDestination = new File(canonicalApp, "lib").getCanonicalFile();
+        if (!expectedDestination.equals(canonicalDestination)
                 || !"lib".equals(destinationDirectory.getName())
                 || FileUtils.isSymlink(destinationDirectory)) {
-            throw new IOException("Native library publication escaped the managed app directory");
+            throw new IOException("Native library destination is not the package's managed lib directory");
         }
 
         File staging = new File(canonicalApp, ".lib-next-" + UUID.randomUUID());
