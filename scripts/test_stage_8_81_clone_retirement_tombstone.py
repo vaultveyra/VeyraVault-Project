@@ -43,7 +43,7 @@ reserve_wrapper = method_body(
 require('return reserveNextUserId(c, packageName, "host");' in reserve_wrapper,
         "Legacy reservation entry point must route through the common Engine-aware allocator")
 reserve = method_body(
-    STORE, "static synchronized CloneReservation reserveNextUserId(\\n            Context c, String packageName, String engineAbi)"
+    STORE, "Context c, String packageName, String engineAbi) throws Exception"
 )
 require("readRetiredIdentitiesStrict(c)" in reserve and "retiredIdentity.startsWith(prefix)" in reserve,
         "Atomic allocator must exclude retired IDs only for the matching package")
