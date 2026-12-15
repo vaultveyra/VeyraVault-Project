@@ -131,6 +131,16 @@ assert "dexPath.append(File.pathSeparator)" in thread
 assert "VEYRAVAULT_SPLIT_PM_READY" in facade
 assert "awaitInstallService()" in facade
 assert "PACKAGE_MANAGER_SERVICE_UNAVAILABLE" in facade
+facade_install = extract_java_method(
+    facade, "public InstallResult installPackageAsUser(String file, InstallOption option, int userId)"
+)
+assert "!new File(file).isDirectory()" in facade_install
+assert facade_install.index("!new File(file).isDirectory()") < facade_install.index("getPackageArchiveInfo")
+assert "CopyExecutor failed at stage" in copy
+assert 'android.util.Log.e("VeyraSplitInstall"' in copy
+assert 'String stage = "validate source and split paths";' in copy
+assert 'stage = "extract native libraries from Base and Split APKs";' in copy
+assert 'stage = "publish native-library directory";' in copy
 assert "return getService().installPackageAsUser(file, option, userId);" not in facade
 core_guard_index = core.index("VEYRAVAULT_SPLIT_CORE_DIRECTORY_GUARD")
 core_directory_check = core.index("if (apk.isDirectory())", core_guard_index)
