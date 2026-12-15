@@ -57,6 +57,16 @@ public final class NativeAbiPreflightInstrumentationTest {
                 targetMismatch.getDecision());
         assertEquals("TARGET_APK_ABI_COVERAGE",
                 NativeAbiPolicy.classifyDiagnosticOrigin(true, targetMismatch.getDecision()));
+        String targetCode = NativeAbiPreflight.targetAbiMismatchMessage(
+                "arm64-v8a", "armeabi-v7a", false);
+        assertTrue("Target diagnostics must name the required 64-bit Engine ABI",
+                targetCode.contains("arm64-v8a"));
+        assertTrue("Target diagnostics must name the installed 32-bit APK ABI",
+                targetCode.contains("armeabi-v7a"));
+        String targetPersian = NativeAbiPreflight.targetAbiMismatchMessage(
+                "arm64-v8a", "armeabi-v7a", true);
+        assertTrue("Persian target diagnostics must distinguish target APK coverage",
+                targetPersian.contains("ABI موردنیاز موتور"));
 
         NativeAbiPolicy.Result hostMismatch = NativeAbiPolicy.evaluateHostCpu(
                 "arm64-v8a", NativeAbiPolicy.HostBitness.BIT_32, 0);
