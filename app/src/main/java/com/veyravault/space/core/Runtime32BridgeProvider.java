@@ -51,7 +51,11 @@ public final class Runtime32BridgeProvider extends ContentProvider {
         }
 
         if (METHOD_PING.equals(method)) return ping();
-        if (METHOD_SYNC_CLONE.equals(method)) return synchronizeClone(context, extras);
+        // Mirror writes share the companion FIFO with install, launch, cleanup and hooks.
+        if (METHOD_SYNC_CLONE.equals(method)) {
+            if (extras == null) return failure("RUNTIME32_SYNC_REQUEST_MISSING");
+            return runEngine(() -> synchronizeClone(context, extras));
+        }
         if (extras == null) return failure("RUNTIME32_REQUEST_MISSING");
 
         final String packageName = extras.getString("packageName");
