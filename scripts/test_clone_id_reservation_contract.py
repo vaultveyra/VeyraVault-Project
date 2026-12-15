@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Guard the durable, token-bound clone ID reservation contract."""
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = (ROOT / "app/src/main/java/com/veyravault/space/core/CloneStore.java").read_text(encoding="utf-8")
@@ -122,7 +123,17 @@ for api in (
 ):
     assert api in REPO
 assert "ENGINE_STATE_UNCONFIRMED" in REPO
-assert "Engine." not in REPO
+# The async persistence layer may inject a read-only Engine absence verifier, but it
+# must not perform package installation, launch, stop, clear or uninstall operations.
+repo_code = re.sub(r"/\\*.*?\\*/|//[^\\n]*", "", REPO, flags=re.S)
+assert "Engine::isCloneConfirmedAbsent" in repo_code
+assert "engineAbsenceVerifier.isConfirmedAbsent" in repo_code
+for forbidden in (
+    "Engine.installPackageAsUser(", "Engine.launchCloneDetailed(",
+    "Engine.stopClone(", "Engine.clearCloneData(", "Engine.uninstallClone(",
+    "VirtualHookManager",
+):
+    assert forbidden not in repo_code, forbidden
 assert "ClonePersistenceDatabase" not in REPO
 
 # Both UIs delegate into one service that owns the entire preflight/reservation/install/commit transaction.
