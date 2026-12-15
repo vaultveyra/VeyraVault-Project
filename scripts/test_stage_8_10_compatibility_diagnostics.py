@@ -37,7 +37,7 @@ assert "Runtime32EngineClient.COMPANION_PACKAGE.equals(ctx.getPackageName())" in
 assert "if (alternate.launched)" in launch[alternate_call:alternate_return]
 assert "CloneStore.recordActiveLaunch(ctx, entry)" in launch[alternate_call:alternate_return]
 assert "return new CloneLaunchResult(alternate.launched, alternate.failure," in launch[alternate_return:]
-assert "return new CloneLaunchResult(false, \\"CLONE_CLEANUP_IN_PROGRESS\\"" in launch[alternate_start:host_branch]
+assert 'return new CloneLaunchResult(false, "CLONE_CLEANUP_IN_PROGRESS"' in launch[alternate_start:host_branch]
 
 # The original single-Engine launch contract remains ordered and fail-closed inside
 # the host branch; the second Engine route is checked independently above.
