@@ -35,13 +35,31 @@ assert "Reservation journal schema is unsupported" in STORE
 assert "duplicate token or identity" in STORE
 assert "UUID.randomUUID().toString()" in STORE
 
-reserve = method_body(STORE, "static synchronized CloneReservation reserveNextUserId(")
+reserve_default = method_body(
+    STORE, "static synchronized CloneReservation reserveNextUserId(Context c, String packageName)"
+)
+assert 'return reserveNextUserId(c, packageName, "host");' in reserve_default
+
+reserve = method_body(
+    STORE, "static synchronized CloneReservation reserveNextUserId(\n            Context c, String packageName, String engineAbi)"
+)
+assert "canonicalEngineAbi(engineAbi)" in reserve
+assert "selectedEngineAbi" in reserve
 assert "readAllStrict(c)" in reserve
 assert "readReservationsStrict(c)" in reserve
 assert "Reservation journal conflicts with the clone registry" in reserve
+assert "new CloneReservation(" in reserve
+assert "selectedEngineAbi" in reserve
 assert "prefs(c).edit().putString(KEY_PENDING_RESERVATIONS" in reserve
 assert ".commit()" in reserve
 assert "throw new PersistenceException(\"Reservation journal commit failed\")" in reserve
+
+reservation_type = STORE[STORE.index("public static final class CloneReservation"):
+                         STORE.index("public static class CloneEntry")]
+assert "private final String engineAbi;" in reservation_type
+assert "public String getEngineAbi()" in reservation_type
+assert 'item.put("engineAbi", canonicalEngineAbi(reservation.engineAbi));' in STORE
+assert 'canonicalEngineAbi(rawEngineAbi instanceof String' in STORE
 classify = method_body(REPO, "static Failure classify(Throwable error)")
 assert "error instanceof PersistenceFailureException" in classify
 assert "error instanceof CloneStore.PersistenceException" in classify
@@ -51,6 +69,8 @@ assert "reservationJournalCommitFailureIsClassifiedAsPersistenceFailure" in TEST
 commit = method_body(STORE, "static synchronized boolean commitReservedClone(")
 assert "reservation.token.equals(supplied.token)" in commit
 assert "entry.userId != supplied.userId" in commit
+assert "canonicalEngineAbi(entry.engineAbi).equals(supplied.engineAbi)" in commit
+assert "owned.engineAbi.equals(supplied.engineAbi)" in commit
 assert "putString(KEY_CLONES, serializeEntries(clones))" in commit
 assert "editor.remove(KEY_PENDING_RESERVATIONS)" in commit
 assert "editor.putString(KEY_PENDING_RESERVATIONS" in commit
@@ -87,7 +107,13 @@ assert "return writeRegistryEntries(c, list);" in save_all
 absence = method_body(ENGINE, "public static boolean isCloneConfirmedAbsent(")
 assert "getCloneInstallState(pkg, userId) == CloneInstallState.ABSENT" in absence
 install_state = method_body(ENGINE, "public static CloneInstallState getCloneInstallState(")
+assert "Boolean runtime32Route = isRuntime32CloneAssigned(pkg, userId);" in install_state
+assert "if (runtime32Route == null) return CloneInstallState.UNKNOWN;" in install_state
+assert "Runtime32EngineClient.getCloneInstallState(context, pkg, userId)" in install_state
 assert "classifyInstalledQueryResult(queryInstalledAsUser(pkg, userId))" in install_state
+route = method_body(ENGINE, "private static Boolean isRuntime32CloneAssigned(")
+assert "CloneStore.readEngineAbiForIdentityOrReservationStrict" in route
+assert "return null;" in route
 
 # Repository APIs expose reservation operations without performing Engine side effects.
 for api in (
@@ -104,7 +130,8 @@ for ui in (ADD, MAIN):
     assert "provisionRepository.createClone(" in ui
     assert "Engine.installPackageAsUser(" not in ui
 assert "persistence.inspectNativeAbi(packageName" in PROVISION
-assert "persistence.reserveNextUserId(packageName" in PROVISION
+assert "persistence.reserveNextUserId(packageName, selectedEngineAbi" in PROVISION
+assert "entry.engineAbi = selectedEngineAbi;" in PROVISION
 assert "Engine.installPackageAsUser(" in PROVISION
 assert "persistence.commitReservedClone(entry, reservation" in PROVISION
 assert PROVISION.index("persistence.inspectNativeAbi(packageName") < PROVISION.index("persistence.reserveNextUserId(packageName")
