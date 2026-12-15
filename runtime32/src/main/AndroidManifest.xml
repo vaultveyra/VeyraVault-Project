@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="com.veyravault.space.permission.RUNTIME32_BRIDGE" />
+
+    <application
+        android:name="com.veyravault.space.VaultApp"
+        android:allowBackup="false"
+        android:hasCode="true"
+        android:label="VeyraVault 32-bit Runtime"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false">
+
+        <provider
+            android:name="com.veyravault.space.core.ProfileRuntimeProvider"
+            android:authorities="${applicationId}.profile-runtime"
+            android:exported="false" />
+
+        <provider
+            android:name="com.veyravault.space.core.Runtime32BridgeProvider"
+            android:authorities="${applicationId}.runtime-bridge"
+            android:exported="true"
+            android:permission="com.veyravault.space.permission.RUNTIME32_BRIDGE" />
+    </application>
+</manifest>
