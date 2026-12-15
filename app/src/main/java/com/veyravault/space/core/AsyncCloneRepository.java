@@ -108,7 +108,9 @@ public final class AsyncCloneRepository implements AutoCloseable {
 
     // Package-private injection point for deterministic tests.
     AsyncCloneRepository(Context context, ExecutorService worker, Executor callbackExecutor) {
-        this(context, worker, callbackExecutor, Engine::isCloneConfirmedAbsent);
+        this(context, worker, callbackExecutor,
+                (packageName, userId) ->
+                        Runtime32EngineClient.isCloneConfirmedAbsent(context, packageName, userId));
     }
 
     AsyncCloneRepository(Context context, ExecutorService worker, Executor callbackExecutor,
@@ -1047,6 +1049,9 @@ public final class AsyncCloneRepository implements AutoCloseable {
         if (entry == null || entry.packageName == null || entry.packageName.trim().isEmpty()
                 || entry.userId < 0 || entry.deniedPermissions == null)
             throw new IllegalArgumentException("Clone entry is invalid");
+        if (!"host".equals(entry.engineAbi) && !"armeabi-v7a".equals(entry.engineAbi)
+                && !"arm64-v8a".equals(entry.engineAbi))
+            throw new IllegalArgumentException("Clone Engine ABI assignment is invalid");
         if (entry.mockGpsEnabled && (Double.isNaN(entry.latitude) || Double.isInfinite(entry.latitude)
                 || Double.isNaN(entry.longitude) || Double.isInfinite(entry.longitude)
                 || entry.latitude < -90.0d || entry.latitude > 90.0d
@@ -1082,6 +1087,7 @@ public final class AsyncCloneRepository implements AutoCloseable {
         CloneStore.CloneEntry copy = new CloneStore.CloneEntry();
         copy.packageName = source.packageName;
         copy.userId = source.userId;
+        copy.engineAbi = source.engineAbi == null ? "host" : source.engineAbi;
         copy.displayName = source.displayName;
         copy.mockGpsEnabled = source.mockGpsEnabled;
         copy.latitude = source.latitude;
