@@ -1253,6 +1253,62 @@ public class CloneStore {
         } catch (Exception ignored) { return false; }
     }
 
+    /** A validated, exact Clone snapshot exported only by the default host process. */
+    static final class RuntimeCloneSnapshot {
+        final CloneEntry clone;
+        final String globalDeviceJson;
+        final boolean masterMockGpsEnabled;
+
+        RuntimeCloneSnapshot(CloneEntry clone, String globalDeviceJson, boolean masterMockGpsEnabled) {
+            this.clone = clone;
+            this.globalDeviceJson = globalDeviceJson;
+            this.masterMockGpsEnabled = masterMockGpsEnabled;
+        }
+    }
+
+    /**
+     * Exports one registered Clone plus the Global device metadata needed by the
+     * companion Engine. Reservations, cleanup journals and other Clone rows are excluded.
+     */
+    static synchronized RuntimeCloneSnapshot exportRuntimeCloneSnapshot(
+            Context context, String packageName, int userId) throws Exception {
+        requireDefaultHostProcess(context);
+        requireCloneOperational(context, packageName, userId);
+        CloneEntry selected = null;
+        for (CloneEntry entry : readAllStrict(context)) {
+            if (packageName.equals(entry.packageName) && userId == entry.userId) {
+                selected = entry;
+                break;
+            }
+        }
+        if (selected == null) throw new IllegalStateException("Exact Clone is not registered");
+        readPendingReservationsStrict(context);
+        readGlobalEnvStrict(context);
+        boolean masterGps = readMasterMockGpsEnabledStrict(context);
+        Map<String, ?> values = prefs(context).getAll();
+        String globalJson = null;
+        if (values.containsKey(KEY_GLOBAL_DEV)) {
+            Object raw = values.get(KEY_GLOBAL_DEV);
+            if (!(raw instanceof String)) throw new IllegalStateException("Global device profile is not a String");
+            globalJson = (String) raw;
+        }
+
+        CloneEntry copy = new CloneEntry();
+        copy.packageName = selected.packageName;
+        copy.userId = selected.userId;
+        copy.engineAbi = canonicalEngineAbi(selected.engineAbi);
+        copy.displayName = selected.displayName;
+        copy.mockGpsEnabled = selected.mockGpsEnabled;
+        copy.latitude = selected.latitude;
+        copy.longitude = selected.longitude;
+        copy.locationLabel = selected.locationLabel;
+        copy.customDeviceEnabled = selected.customDeviceEnabled;
+        copy.deviceBrand = selected.deviceBrand;
+        copy.deviceModel = selected.deviceModel;
+        copy.deniedPermissions.addAll(selected.deniedPermissions);
+        return new RuntimeCloneSnapshot(copy, globalJson, masterGps);
+    }
+
     static synchronized CloneEntry readLastActiveLaunchStrict(Context c) throws Exception {
         if (c == null) throw new IllegalArgumentException("Context is required");
         Map<String, ?> values = prefs(c).getAll();
