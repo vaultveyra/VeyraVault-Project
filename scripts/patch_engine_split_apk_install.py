@@ -825,6 +825,7 @@ try {
     facade = source["facade"]
     facade = add_import(facade, "import android.os.IBinder;")
     facade = add_import(facade, "import android.os.SystemClock;")
+    facade = add_import(facade, "import java.io.File;")
     facade_sig = "public InstallResult installPackageAsUser(String file, InstallOption option, int userId)"
     facade_body = r'''
         // VEYRAVAULT_SPLIT_PM_READY
@@ -832,7 +833,9 @@ try {
             return new InstallResult().installError("PACKAGE_MANAGER_INVALID_INSTALL_ARGUMENTS");
         }
 
-        if (!file.isEmpty()) {
+        // A split install source is a directory containing Base + Split APKs.
+        // Never feed that directory to the monolithic APK archive parser.
+        if (!file.isEmpty() && !new File(file).isDirectory()) {
             try {
                 PackageInfo packageInfo = BlackBoxCore.getPackageManager()
                         .getPackageArchiveInfo(file, 0);
