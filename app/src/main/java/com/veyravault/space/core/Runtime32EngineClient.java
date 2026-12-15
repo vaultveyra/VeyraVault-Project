@@ -110,12 +110,18 @@ public final class Runtime32EngineClient {
         boolean installed = reply.getBoolean("ok", false)
                 && state == Engine.CloneInstallState.INSTALLED;
         if (!installed && state == Engine.CloneInstallState.ABSENT) {
-            // The helper may be cleaned only after its own Engine confirms both package
-            // absence and absence of the exact managed package/user data roots.
-            rollbackPendingClone(context, entry.packageName, entry.userId);
+            // Do not release the host reservation until the helper confirms that its own
+            // pending mirror and all Engine-scoped package data have also been rolled back.
+            if (!rollbackPendingClone(context, entry.packageName, entry.userId)) {
+                state = Engine.CloneInstallState.UNKNOWN;
+            }
         }
         String diagnostic = reply.getString("diagnostic");
         if (diagnostic == null) diagnostic = reply.getString("error", "RUNTIME32_INSTALL_FAILED");
+        if (!installed && state == Engine.CloneInstallState.UNKNOWN
+                && "ABSENT".equals(reply.getString("state"))) {
+            diagnostic = "RUNTIME32_PENDING_ROLLBACK_NOT_CONFIRMED";
+        }
         return new InstallReply(installed, state, diagnostic);
     }
 
@@ -175,21 +181,11 @@ public final class Runtime32EngineClient {
     }
 
     public static boolean isCloneConfirmedAbsent(Context context, String packageName, int userId) {
-        try {
-            for (CloneStore.CloneEntry entry : CloneStore.readAllStrict(context)) {
-                if (packageName.equals(entry.packageName) && userId == entry.userId) {
-                    if ("armeabi-v7a".equals(entry.engineAbi)) {
-                        return getCloneInstallState(context, packageName, userId)
-                                == Engine.CloneInstallState.ABSENT;
-                    }
-                    return Engine.isCloneConfirmedAbsent(packageName, userId);
-                }
-            }
-        } catch (Exception unreadableRegistry) {
+        if (context == null || packageName == null || packageName.trim().isEmpty() || userId < 0)
             return false;
-        }
-        // A missing registry row cannot select an alternate Engine safely.
-        return Engine.isCloneConfirmedAbsent(packageName, userId);
+        // Engine resolves committed Clone rows AND durable pending reservations. A missing,
+        // malformed or ambiguous route returns UNKNOWN instead of querying the wrong 64-bit Core.
+        return Engine.getCloneInstallState(packageName, userId) == Engine.CloneInstallState.ABSENT;
     }
 
     public static boolean isRuntime32Clone(CloneStore.CloneEntry entry) {
