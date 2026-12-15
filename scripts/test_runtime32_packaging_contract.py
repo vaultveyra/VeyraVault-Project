@@ -91,8 +91,11 @@ assert "install-runtime32-companion.txt" in e2e_runtime32
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
-# AVD creation must not depend on a Pixel device profile or an interactive prompt.
-assert r'''printf 'no\n' | "$AVDMANAGER" create avd''' in e2e_runtime32
+# AVD creation uses an SDK-installed hardware profile, with no interactive prompt
+# or hard-coded device model; the system-image guest ABI remains explicitly pinned.
+assert '"$AVDMANAGER" list device' in e2e_runtime32
+assert 'DEVICE_ID=' in e2e_runtime32
+assert '--device "$DEVICE_ID"' in e2e_runtime32
 assert '--abi x86_64' in e2e_runtime32
 assert '--device pixel_2' not in e2e_runtime32
 # The previous ARM64-only API-27 image could not install an ARMv7-only helper.
