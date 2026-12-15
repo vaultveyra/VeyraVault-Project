@@ -512,31 +512,40 @@ jobs:
           ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency kotlinx-coroutines-core --no-daemon --console=plain
           ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.room:room-runtime --no-daemon --console=plain
 
-      - name: Compile unsigned release APKs
+      - name: Compile isolated ARMv7 companion Engine
         working-directory: ./build_workspace
-        run: ./gradlew :app:assembleRelease :runtime32:assembleRelease --no-daemon --stacktrace
+        run: ./gradlew :runtime32:assembleRelease --no-daemon --stacktrace
 
-      - name: Package and audit isolated Runtime32 companion ABI
+      - name: Verify and embed companion for Android's package installer
+        run: python3 scripts/embed_runtime32_companion.py --workspace build_workspace
+
+      - name: Compile primary VeyraVault release APK
+        working-directory: ./build_workspace
+        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Package and audit primary APK
+        run: python3 scripts/prepare_workspace.py --post-build
+
+      - name: Preserve and separately audit unsigned Runtime32 companion
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p output_artifacts
-          RUNTIME32_APK="$(find build_workspace/runtime32/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          test -n "$RUNTIME32_APK"
+          RUNTIME32_APK="build_workspace/runtime32/build/outputs/apk/release/$(find build_workspace/runtime32/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -printf '%f\\n' | sort | head -n 1)"
           test -s "$RUNTIME32_APK"
           cp "$RUNTIME32_APK" output_artifacts/VeyraVault-Runtime32-unsigned.apk
+          cp build_workspace/runtime32_companion_audit_report.txt output_artifacts/
+          python3 scripts/audit_apk.py output_artifacts/VeyraVault-Runtime32-unsigned.apk --min-api 21 > runtime32_apk_audit_report.txt
+          cp runtime32_apk_audit_report.txt output_artifacts/
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$AAPT"
           "$AAPT" dump badging output_artifacts/VeyraVault-Runtime32-unsigned.apk | grep -F "package: name='com.veyravault.space.runtime32'"
           unzip -l output_artifacts/VeyraVault-Runtime32-unsigned.apk | grep -F 'lib/armeabi-v7a/libblackbox.so'
-          if unzip -l output_artifacts/VeyraVault-Runtime32-unsigned.apk | grep -q 'lib/arm64-v8a/libblackbox.so'; then
-            echo "Runtime32 companion must not contain a 64-bit Engine library." >&2
+          if unzip -l output_artifacts/VeyraVault-Runtime32-unsigned.apk | grep -q 'lib/arm64-v8a/'; then
+            echo "Runtime32 companion contains a non-ARMv7 native library." >&2
             exit 1
           fi
-
-      - name: Package and audit APK
-        run: python3 scripts/prepare_workspace.py --post-build
 
       - name: Upload unsigned APK and audit reports
         uses: actions/upload-artifact@v4
@@ -549,7 +558,7 @@ jobs:
   sign-release:
     name: Sign APK in isolated job
     needs: build
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/veyra-vault-product-foundation'))
     runs-on: ubuntu-latest
     steps:
       - name: Download unsigned build
@@ -558,7 +567,7 @@ jobs:
           name: VeyraVault-unsigned-build
           path: unsigned
 
-      - name: Sign APK using private repository secrets
+      - name: Sign companion and primary APK with the same private certificate
         id: sign
         env:
           KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
@@ -567,15 +576,22 @@ jobs:
           KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [[ -z "${KEYSTORE_B64:-}" || -z "${KS_PASS:-}" || -z "${KEY_ALIAS:-}" || -z "${KEY_PASS:-}" ]]; then
-            echo "ERROR: Required signing secrets are missing. Refusing to report a successful release without a signed APK."
-            exit 1
-          fi
+          for REQUIRED_SECRET in KEYSTORE_B64 KS_PASS KEY_ALIAS KEY_PASS; do
+            if [[ -z "${!REQUIRED_SECRET:-}" ]]; then
+              echo "ERROR: Required signing secret is missing: $REQUIRED_SECRET" >&2
+              exit 1
+            fi
+          done
 
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          test -s unsigned/VeyraVault-release.apk
+          test -s unsigned/VeyraVault-Runtime32-unsigned.apk
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -n "$APKSIGNER"
+          ZIPALIGN="$(find "$SDK_ROOT/build-tools" -type f -name zipalign | sort -V | tail -n 1)"
+          AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
+          test -x "$ZIPALIGN"
+          test -x "$AAPT"
 
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/veyravault-release.keystore"
           chmod 600 "$RUNNER_TEMP/veyravault-release.keystore"
@@ -583,7 +599,11 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/veyravault-release.keystore" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null
 
           mkdir -p signed
-          cp unsigned/VeyraVault-release.apk signed/VeyraVault-release.apk
+          "$AAPT" dump badging unsigned/VeyraVault-Runtime32-unsigned.apk | grep -F "package: name='com.veyravault.space.runtime32'"
+
+          # First sign and verify the standalone ARMv7 companion with the same
+          # certificate as the host. Android's checkSignatures gate depends on this.
+          "$ZIPALIGN" -f -p 4 unsigned/VeyraVault-Runtime32-unsigned.apk "$RUNNER_TEMP/runtime32-aligned.apk"
           "$APKSIGNER" sign \
             --v1-signing-enabled true \
             --v2-signing-enabled true \
@@ -592,14 +612,46 @@ jobs:
             --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:KS_PASS \
             --key-pass env:KEY_PASS \
-            signed/VeyraVault-release.apk
-          VERIFY_OUTPUT="$("$APKSIGNER" verify --verbose --min-sdk-version 21 signed/VeyraVault-release.apk 2>&1)"
-          printf '%s\n' "$VERIFY_OUTPUT"
+            --out signed/VeyraVault-Runtime32.apk \
+            "$RUNNER_TEMP/runtime32-aligned.apk"
+          RUNTIME_VERIFY="$("$APKSIGNER" verify --verbose --min-sdk-version 21 signed/VeyraVault-Runtime32.apk 2>&1)"
+          printf '%s\\n' "$RUNTIME_VERIFY"
+          for REQUIRED_SIGNATURE in \
+            "Verified using v1 scheme (JAR signing): true" \
+            "Verified using v2 scheme (APK Signature Scheme v2): true" \
+            "Verified using v3 scheme (APK Signature Scheme v3): true"; do
+            grep -Fq "$REQUIRED_SIGNATURE" <<< "$RUNTIME_VERIFY" || {
+              echo "ERROR: Runtime32 signature verification failed: $REQUIRED_SIGNATURE" >&2
+              exit 1
+            }
+          done
 
-          # AOSP apksig deliberately warns that ordinary META-INF entries are not V1-covered.
-          # Keep V1 enabled and verified; V2/V3 verify the complete APK, including these files.
-          # Only the exact runtime/provenance entries permitted by the unsigned audit may warn.
-          UNPROTECTED_WARNINGS="$(grep -F "not protected by signature" <<< "$VERIFY_OUTPUT" || true)"
+          # Replace only the installer asset. The main APK is aligned and signed
+          # after this byte-for-byte insertion so its outer signature covers it.
+          unzip -Z1 unsigned/VeyraVault-release.apk | grep -Fxq "assets/runtime32/companion.apk"
+          cp unsigned/VeyraVault-release.apk "$RUNNER_TEMP/main-with-unsigned-companion.apk"
+          zip -q -d "$RUNNER_TEMP/main-with-unsigned-companion.apk" "assets/runtime32/companion.apk"
+          mkdir -p "$RUNNER_TEMP/companion-assets/assets/runtime32"
+          cp signed/VeyraVault-Runtime32.apk "$RUNNER_TEMP/companion-assets/assets/runtime32/companion.apk"
+          (
+            cd "$RUNNER_TEMP/companion-assets"
+            zip -0 -q "$RUNNER_TEMP/main-with-unsigned-companion.apk" "assets/runtime32/companion.apk"
+          )
+          "$ZIPALIGN" -f -p 4 "$RUNNER_TEMP/main-with-unsigned-companion.apk" "$RUNNER_TEMP/main-aligned.apk"
+          "$APKSIGNER" sign \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --ks "$RUNNER_TEMP/veyravault-release.keystore" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KS_PASS \
+            --key-pass env:KEY_PASS \
+            --out signed/VeyraVault-release.apk \
+            "$RUNNER_TEMP/main-aligned.apk"
+
+          MAIN_VERIFY="$("$APKSIGNER" verify --verbose --min-sdk-version 21 signed/VeyraVault-release.apk 2>&1)"
+          printf '%s\\n' "$MAIN_VERIFY"
+          UNPROTECTED_WARNINGS="$(grep -F "not protected by signature" <<< "$MAIN_VERIFY" || true)"
           while IFS= read -r WARNING; do
             [[ -z "$WARNING" ]] && continue
             case "$WARNING" in
@@ -614,18 +666,28 @@ jobs:
                 ;;
             esac
           done <<< "$UNPROTECTED_WARNINGS"
-
           for REQUIRED_SIGNATURE in \
             "Verified using v1 scheme (JAR signing): true" \
             "Verified using v2 scheme (APK Signature Scheme v2): true" \
             "Verified using v3 scheme (APK Signature Scheme v3): true"; do
-            if ! grep -Fq "$REQUIRED_SIGNATURE" <<< "$VERIFY_OUTPUT"; then
-              echo "ERROR: Required APK signature scheme verification failed: $REQUIRED_SIGNATURE" >&2
+            grep -Fq "$REQUIRED_SIGNATURE" <<< "$MAIN_VERIFY" || {
+              echo "ERROR: Primary APK signature verification failed: $REQUIRED_SIGNATURE" >&2
               exit 1
-            fi
+            }
           done
+
+          # Verify the embedded asset is exactly the standalone, signed companion
+          # distributed alongside the main package.
+          unzip -p signed/VeyraVault-release.apk assets/runtime32/companion.apk > "$RUNNER_TEMP/extracted-runtime32.apk"
+          cmp -s "$RUNNER_TEMP/extracted-runtime32.apk" signed/VeyraVault-Runtime32.apk
+          "$APKSIGNER" verify --verbose --min-sdk-version 21 "$RUNNER_TEMP/extracted-runtime32.apk" >/dev/null
+          "$AAPT" dump badging signed/VeyraVault-release.apk | grep -F "package: name='com.veyravault.space'"
+          "$AAPT" dump badging signed/VeyraVault-Runtime32.apk | grep -F "package: name='com.veyravault.space.runtime32'"
+
           cp unsigned/source_audit_report.txt signed/ 2>/dev/null || true
           cp unsigned/apk_audit_report.txt signed/ 2>/dev/null || true
+          cp unsigned/runtime32_companion_audit_report.txt signed/ 2>/dev/null || true
+          cp unsigned/runtime32_apk_audit_report.txt signed/ 2>/dev/null || true
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload signed release APK
