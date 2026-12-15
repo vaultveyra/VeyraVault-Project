@@ -6,7 +6,7 @@ JAVA_ROOT = ROOT / "app/src/main/java"
 JAVA_FILES = sorted(JAVA_ROOT.rglob("*.java"))
 ENGINE_CALL = re.compile(r"\bEngine\s*\.\s*([A-Za-z_$][\w$]*)\s*\(")
 
-assert len(JAVA_FILES) == 91, f"Expected the audited 91 Java files, found {len(JAVA_FILES)}"
+assert len(JAVA_FILES) == 92, f"Expected the audited 92 Java files, found {len(JAVA_FILES)}"
 
 calls = {}
 sources = {}
@@ -191,6 +191,27 @@ assert "latch.await(180, TimeUnit.SECONDS)" in run_engine
 assert "RUNTIME32_ENGINE_TIMEOUT" in run_engine
 assert "RUNTIME32_ENGINE_OPERATION_FAILED" in run_engine
 assert "RUNTIME32_ENGINE_OPERATION_INTERRUPTED" in run_engine
+
+# The on-demand installer is consent-based and never performs a silent package install.
+installer = sources["com/veyravault/space/core/Runtime32Installer.java"]
+assert '"runtime32/companion.apk"' in installer
+assert "getPackageArchiveInfo" in installer
+assert "Runtime32EngineClient.COMPANION_PACKAGE.equals(archive.packageName)" in installer
+assert "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES" in installer
+assert "PackageManager.canRequestPackageInstalls" in installer
+assert "Intent.ACTION_INSTALL_PACKAGE" in installer
+assert "Intent.EXTRA_RETURN_RESULT" in installer
+assert "FileProvider.getUriForFile" in installer
+assert "Intent.FLAG_GRANT_READ_URI_PERMISSION" in installer
+assert "FileUtils.isSymlink" in installer
+assert "MAX_COMPANION_BYTES" in installer
+installer_manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+installer_paths = (ROOT / "app/src/main/res/xml/runtime32_file_paths.xml").read_text(encoding="utf-8")
+assert "androidx.core.content.FileProvider" in installer_manifest
+assert 'android:authorities="${applicationId}.runtime32-files"' in installer_manifest
+assert '@xml/runtime32_file_paths' in installer_manifest
+assert 'path="runtime32/"' in installer_paths
+assert "android.permission.REQUEST_INSTALL_PACKAGES" in installer_manifest
 
 # The host client checks the installed companion's signer before every Binder call.
 client_call = runtime_client[
