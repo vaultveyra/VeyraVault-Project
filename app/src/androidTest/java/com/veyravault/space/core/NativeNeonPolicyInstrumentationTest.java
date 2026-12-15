@@ -19,7 +19,7 @@ public final class NativeNeonPolicyInstrumentationTest {
     }
 
     @Test
-    public void 32BitProcessSelectsArmv7AbiOnDualAbiCapableDevice() {
+    public void bit32ProcessSelectsArmv7AbiOnDualAbiCapableDevice() {
         assertEquals("armeabi-v7a", NativeAbiPolicy.selectEngineAbi(
                 NativeAbiPolicy.HostBitness.BIT_32,
                 new String[]{"armeabi-v7a", "armeabi"},
@@ -28,7 +28,7 @@ public final class NativeNeonPolicyInstrumentationTest {
     }
 
     @Test
-    public void 64BitProcessSelectsArm64AbiOnDualAbiCapableDevice() {
+    public void bit64ProcessSelectsArm64AbiOnDualAbiCapableDevice() {
         assertEquals("arm64-v8a", NativeAbiPolicy.selectEngineAbi(
                 NativeAbiPolicy.HostBitness.BIT_64,
                 new String[]{"armeabi-v7a"},

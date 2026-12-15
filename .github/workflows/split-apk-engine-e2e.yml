@@ -15,7 +15,9 @@ on:
       - 'app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java'
       - 'app/src/main/java/com/veyravault/space/core/Engine.java'
       - 'app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/NativeNeonPolicyInstrumentationTest.java'
       - 'app/src/androidTest/java/com/veyravault/space/core/Runtime32CompanionInstrumentationTest.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/NativeNeonPolicyInstrumentationTest.java'
       - 'app/src/main/java/com/veyravault/space/core/Runtime32*.java'
       - 'app/src/main/java/com/veyravault/space/core/Engine.java'
       - 'app/src/main/java/com/veyravault/space/core/CloneStore.java'
@@ -39,6 +41,7 @@ on:
       - 'app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java'
       - 'app/src/main/java/com/veyravault/space/core/Engine.java'
       - 'app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/NativeNeonPolicyInstrumentationTest.java'
       - 'tests/split-apk-fixture/**'
       - '.github/workflows/split-apk-engine-e2e.yml'
   workflow_dispatch:

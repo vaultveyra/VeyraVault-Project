@@ -62,8 +62,8 @@ assert "NativeAbiPreflight.resolveHostPrimaryAbi(processBitness)" in host
 assert "HostCpuCompatibility.snapshot()" in abi_preflight
 assert "HostCpuCompatibility.snapshot()" in runtime32_provider
 for expected in (
-    "32BitProcessSelectsArmv7AbiOnDualAbiCapableDevice",
-    "64BitProcessSelectsArm64AbiOnDualAbiCapableDevice",
+    "bit32ProcessSelectsArmv7AbiOnDualAbiCapableDevice",
+    "bit64ProcessSelectsArm64AbiOnDualAbiCapableDevice",
 ):
     assert expected in instrumentation
 
