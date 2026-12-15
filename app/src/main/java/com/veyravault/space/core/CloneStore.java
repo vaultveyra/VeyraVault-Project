@@ -75,16 +75,19 @@ public class CloneStore {
         private final String token;
         private final String packageName;
         private final int userId;
+        private final String engineAbi;
 
-        private CloneReservation(String token, String packageName, int userId) {
+        private CloneReservation(String token, String packageName, int userId, String engineAbi) {
             this.token = token;
             this.packageName = packageName;
             this.userId = userId;
+            this.engineAbi = canonicalEngineAbi(engineAbi);
         }
 
         public String getToken() { return token; }
         public String getPackageName() { return packageName; }
         public int getUserId() { return userId; }
+        public String getEngineAbi() { return engineAbi; }
     }
 
     public static class CloneEntry {
@@ -130,8 +133,10 @@ public class CloneStore {
             Context context, CloneEntry supplied, CloneReservation reservation) throws Exception {
         requirePendingReservationForEngineOperation(context, reservation);
         if (supplied == null || !supplied.packageName.equals(reservation.packageName)
-                || supplied.userId != reservation.userId || supplied.deniedPermissions == null) {
-            throw new IllegalArgumentException("Clone snapshot does not match the pending reservation");
+                || supplied.userId != reservation.userId
+                || !canonicalEngineAbi(supplied.engineAbi).equals(reservation.engineAbi)
+                || supplied.deniedPermissions == null) {
+            throw new IllegalArgumentException("Clone snapshot does not match the pending reservation and Engine route");
         }
         if (supplied.mockGpsEnabled && (Double.isNaN(supplied.latitude)
                 || Double.isInfinite(supplied.latitude) || Double.isNaN(supplied.longitude)
@@ -285,10 +290,22 @@ public class CloneStore {
             String token = (String) rawToken;
             String packageName = (String) rawPackage;
             int userId = ((Number) rawUserId).intValue();
+            Object rawEngineAbi = item.opt("engineAbi");
+            if (rawEngineAbi != null && !(rawEngineAbi instanceof String)) {
+                throw new IllegalStateException("Reservation Engine ABI is invalid");
+            }
+            String engineAbi;
+            try {
+                // Older pending reservations predate multi-runtime routing and belong to the host Engine.
+                engineAbi = canonicalEngineAbi(rawEngineAbi instanceof String
+                        ? (String) rawEngineAbi : "host");
+            } catch (IllegalArgumentException invalidAbi) {
+                throw new IllegalStateException("Reservation Engine ABI is unsupported", invalidAbi);
+            }
             if (!tokens.add(token) || !identities.add(identityKey(packageName, userId))) {
                 throw new IllegalStateException("Reservation journal contains duplicate token or identity");
             }
-            result.add(new CloneReservation(token, packageName, userId));
+            result.add(new CloneReservation(token, packageName, userId, engineAbi));
         }
         return result;
     }
@@ -359,6 +376,7 @@ public class CloneStore {
             item.put("token", reservation.token);
             item.put("pkg", reservation.packageName);
             item.put("uid", reservation.userId);
+            item.put("engineAbi", canonicalEngineAbi(reservation.engineAbi));
             array.put(item);
         }
         root.put("reservations", array);
@@ -416,9 +434,16 @@ public class CloneStore {
     }
 
     static synchronized CloneReservation reserveNextUserId(Context c, String packageName) throws Exception {
+        return reserveNextUserId(c, packageName, "host");
+    }
+
+    /** Durably binds the exact pending ID to the Engine ABI selected before install begins. */
+    static synchronized CloneReservation reserveNextUserId(
+            Context c, String packageName, String engineAbi) throws Exception {
         requireDefaultHostProcess(c);
         if (packageName == null || packageName.trim().isEmpty())
             throw new IllegalArgumentException("Package name is required");
+        String selectedEngineAbi = canonicalEngineAbi(engineAbi);
         List<CloneEntry> clones = readAllStrict(c);
         List<CloneReservation> reservations = readReservationsStrict(c);
         Set<String> retired = readRetiredIdentitiesStrict(c);
@@ -442,7 +467,8 @@ public class CloneStore {
             if (candidate == Integer.MAX_VALUE) throw new IllegalStateException("No virtual user ID is available");
             candidate++;
         }
-        CloneReservation reservation = new CloneReservation(UUID.randomUUID().toString(), packageName, candidate);
+        CloneReservation reservation = new CloneReservation(
+                UUID.randomUUID().toString(), packageName, candidate, selectedEngineAbi);
         reservations.add(reservation);
         if (!prefs(c).edit().putString(KEY_PENDING_RESERVATIONS, serializeReservations(reservations)).commit())
             throw new PersistenceException("Reservation journal commit failed");
@@ -770,6 +796,28 @@ public class CloneStore {
         return completed;
     }
 
+    /** Strictly resolves the assigned Engine for either a committed Clone or pending reservation.
+     * An absent identity defaults to the primary host Engine; corrupt state throws instead of guessing.
+     */
+    static synchronized String readEngineAbiForIdentityOrReservationStrict(
+            Context context, String packageName, int userId) throws Exception {
+        requireDefaultHostProcess(context);
+        if (packageName == null || packageName.trim().isEmpty() || userId < 0) {
+            throw new IllegalArgumentException("Clone Engine identity is invalid");
+        }
+        for (CloneEntry entry : readAllStrict(context)) {
+            if (packageName.equals(entry.packageName) && userId == entry.userId) {
+                return canonicalEngineAbi(entry.engineAbi);
+            }
+        }
+        for (CloneReservation reservation : readPendingReservationsStrict(context)) {
+            if (packageName.equals(reservation.packageName) && userId == reservation.userId) {
+                return canonicalEngineAbi(reservation.engineAbi);
+            }
+        }
+        return "host";
+    }
+
     static synchronized List<CloneReservation> readPendingReservationsStrict(Context c) throws Exception {
         List<CloneEntry> clones = readAllStrict(c);
         List<CloneReservation> reservations = readReservationsStrict(c);
@@ -788,8 +836,9 @@ public class CloneStore {
         if (entry == null || supplied == null)
             throw new IllegalArgumentException("Clone entry and reservation are required");
         if (entry.packageName == null || !entry.packageName.equals(supplied.packageName)
-                || entry.userId != supplied.userId)
-            throw new IllegalArgumentException("Clone identity does not match its reservation");
+                || entry.userId != supplied.userId
+                || !canonicalEngineAbi(entry.engineAbi).equals(supplied.engineAbi))
+            throw new IllegalArgumentException("Clone identity or Engine route does not match its reservation");
         List<CloneEntry> clones = readAllStrict(c);
         List<CloneReservation> reservations = readPendingReservationsStrict(c);
         Set<String> retired = readRetiredIdentitiesStrict(c);
@@ -803,8 +852,9 @@ public class CloneStore {
             if (reservation.token.equals(supplied.token)) { owned = reservation; break; }
         }
         if (owned == null || !owned.packageName.equals(supplied.packageName)
-                || owned.userId != supplied.userId)
-            throw new IllegalStateException("Reservation is missing or does not belong to this operation");
+                || owned.userId != supplied.userId
+                || !owned.engineAbi.equals(supplied.engineAbi))
+            throw new IllegalStateException("Reservation is missing or does not belong to this Engine route");
         for (CloneEntry clone : clones) {
             if (clone.packageName.equals(entry.packageName) && clone.userId == entry.userId)
                 throw new IllegalStateException("Reserved clone identity already exists");
@@ -845,7 +895,8 @@ public class CloneStore {
         for (CloneReservation reservation : reservations) {
             if (supplied.token.equals(reservation.token)
                     && supplied.packageName.equals(reservation.packageName)
-                    && supplied.userId == reservation.userId) {
+                    && supplied.userId == reservation.userId
+                    && supplied.engineAbi.equals(reservation.engineAbi)) {
                 owned = true;
                 break;
             }
