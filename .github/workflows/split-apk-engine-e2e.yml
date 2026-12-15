@@ -12,6 +12,16 @@ on:
       - 'app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java'
       - 'app/src/main/java/com/veyravault/space/core/Engine.java'
       - 'app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/Runtime32CompanionInstrumentationTest.java'
+      - 'app/src/main/java/com/veyravault/space/core/Runtime32*.java'
+      - 'app/src/main/java/com/veyravault/space/core/Engine.java'
+      - 'app/src/main/java/com/veyravault/space/core/CloneStore.java'
+      - 'app/src/main/java/com/veyravault/space/core/ProfileStore.java'
+      - 'app/src/main/java/com/veyravault/space/core/ProfileDocumentStore.java'
+      - 'app/src/main/java/com/veyravault/space/core/AsyncCloneProvisionRepository.java'
+      - 'app/src/main/java/com/veyravault/space/core/VirtualHookManager.java'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'runtime32/**'
       - 'tests/split-apk-fixture/**'
       - '.github/workflows/split-apk-engine-e2e.yml'
   pull_request:
@@ -571,14 +581,15 @@ jobs:
               "instrumentation-run.txt",
               ["adb", "-s", serial, "shell", "am", "instrument", "-w", "-r",
                "-e", "class",
-               "com.veyravault.space.core.SplitApkEngineEndToEndInstrumentationTest",
+               "com.veyravault.space.core.SplitApkEngineEndToEndInstrumentationTest,"
+               "com.veyravault.space.core.Runtime32CompanionInstrumentationTest",
                f"{test_package}/{runner}"],
               3600,
           )
           if "FAILURES!!!" in instrumentation_output or not re.search(
-              r"OK\s+\(\s*1\s+test", instrumentation_output
+              r"OK\s+\(\s*2\s+tests", instrumentation_output
           ):
-              raise SystemExit("Split E2E instrumentation did not report exactly one passing test")
+              raise SystemExit("Split + Runtime32 instrumentation did not report exactly two passing tests")
 
           PY
 
