@@ -297,7 +297,21 @@ jobs:
           FEATURE_APK="$EXTRACTED_APKS/splits/feature-master.apk"
           test -s "$BASE_APK"
           test -s "$FEATURE_APK"
-          adb install-multiple -r "$BASE_APK" "$FEATURE_APK" 2>&1 \
+          # Include every device-selected configuration split, especially the ARM64
+          # native-library split(s), alongside the base and install-time feature APKs.
+          # Use a Bash 3.2-compatible array loop on the macOS runner (no mapfile).
+          SELECTED_APKS=()
+          while IFS= read -r APK_PATH; do
+            SELECTED_APKS+=("$APK_PATH")
+          done < <(find "$EXTRACTED_APKS/splits" -maxdepth 1 -type f -name '*.apk' | sort)
+          if [[ "${#SELECTED_APKS[@]}" -lt 3 ]]; then
+            echo "Expected base, feature, and at least one device-selected ABI configuration split." >&2
+            printf '%s\\n' "${SELECTED_APKS[@]}" >&2
+            exit 1
+          fi
+          printf '%s\\n' "${SELECTED_APKS[@]}" \\
+            | tee output_artifacts/split-apk-e2e/selected-apk-files.txt
+          adb install-multiple -r "${SELECTED_APKS[@]}" 2>&1 \\
             | tee output_artifacts/split-apk-e2e/adb-install-multiple.txt
           adb shell pm path com.veyravault.splitfixture \
             | tee output_artifacts/split-apk-e2e/host-package-paths.txt
@@ -305,8 +319,10 @@ jobs:
             | grep -E 'splitNames|splitSourceDirs|codePath|resourcePath' \
             | tee output_artifacts/split-apk-e2e/host-package-splits.txt
           PATH_COUNT="$(grep -c '^package:' output_artifacts/split-apk-e2e/host-package-paths.txt || true)"
-          if [[ "$PATH_COUNT" -lt 2 ]] || ! grep -qi 'feature' output_artifacts/split-apk-e2e/host-package-paths.txt; then
-            echo "Expected a separately installed removable feature split; observed $PATH_COUNT APK path(s)." >&2
+          if [[ "$PATH_COUNT" -lt 3 ]] \\
+              || ! grep -qi 'feature' output_artifacts/split-apk-e2e/host-package-paths.txt \\
+              || ! grep -qi 'arm64' output_artifacts/split-apk-e2e/host-package-paths.txt; then
+            echo "Expected base, feature, and ARM64 configuration APK paths; observed $PATH_COUNT APK path(s)." >&2
             cat output_artifacts/split-apk-e2e/host-package-paths.txt >&2
             cat output_artifacts/split-apk-e2e/host-package-splits.txt >&2 || true
             exit 1
