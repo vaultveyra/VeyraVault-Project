@@ -33,6 +33,8 @@ import com.veyravault.space.core.EngineOperationQueue;
 import com.veyravault.space.core.NativeAbiPreflight;
 import com.veyravault.space.core.Runtime32Installer;
 import com.veyravault.space.core.Runtime32EngineClient;
+import com.veyravault.space.core.Runtime32Installer;
+import com.veyravault.space.core.Runtime32EngineClient;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -63,6 +65,8 @@ public class AddAppActivity extends BaseActivity {
     private TextView loadingStatus;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private ExecutorService appEnumerationExecutor;
+    private InstalledApp pendingRuntime32App;
+    private CloneCallback pendingRuntime32Callback;
     private boolean appEnumerationRunning;
     private int appEnumerationGeneration;
     private int gridRenderGeneration;
@@ -615,6 +619,11 @@ private interface CloneCallback {
                     requestRuntime32CompanionInstall(app, callback);
                     return;
                 }
+                if (failureMessage != null
+                        && failureMessage.contains("RUNTIME32_COMPANION_NOT_READY_OR_NOT_INSTALLED")) {
+                    showRuntime32InstallPrompt(app, callback);
+                    return;
+                }
                 if (!batchMode && isAbiPreflightFailure(failureMessage)) {
                     showAbiPreflightDiagnostic(app.pkg, failureMessage);
                 } else {
@@ -706,6 +715,76 @@ private interface CloneCallback {
         }
         showCloneError(failureMessage);
         callback.onComplete(false);
+    }
+
+    private void showRuntime32InstallPrompt(
+            InstalledApp app, CloneCallback callback) {
+        if (isFinishing() || isDestroyed()) {
+            callback.onComplete(false);
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(fa ? "موتور ۳۲ بیتی لازم است" : "32-bit Engine required")
+                .setMessage(fa
+                        ? "این برنامه فقط کتابخانهٔ ARMv7 (۳۲ بیتی) دارد. برای ساخت کلون، باید موتور همراه ۳۲ بیتی را با تأیید Android نصب کنید. پس از نصب، همین برنامه دوباره کلون می‌شود."
+                        : "This app contains ARMv7-only native libraries. VeyraVault needs its separate 32-bit Engine. Android will ask you to approve the companion installation; this app will be retried afterward.")
+                .setPositiveButton(fa ? "نصب موتور ۳۲ بیتی" : "Install 32-bit Engine",
+                        (dialog, which) -> {
+                            pendingRuntime32App = app;
+                            pendingRuntime32Callback = callback;
+                            if (!Runtime32Installer.startInstallFlow(this)) {
+                                finishPendingRuntime32Install(false,
+                                        fa
+                                                ? "بستهٔ امن موتور ۳۲ بیتی آماده نیست یا امضای آن معتبر نیست."
+                                                : "The signed 32-bit companion is unavailable or failed its integrity/signature check.");
+                            }
+                        })
+                .setNegativeButton(fa ? "فعلاً نه" : "Not now",
+                        (dialog, which) -> callback.onComplete(false))
+                .show();
+    }
+
+    private void finishPendingRuntime32Install(boolean installed, String error) {
+        InstalledApp app = pendingRuntime32App;
+        CloneCallback callback = pendingRuntime32Callback;
+        pendingRuntime32App = null;
+        pendingRuntime32Callback = null;
+        if (callback == null) return;
+        if (installed && app != null && !isFinishing() && !isDestroyed()) {
+            Toast.makeText(this,
+                    fa ? "موتور ۳۲ بیتی آماده شد؛ نصب کلون دوباره آغاز می‌شود."
+                       : "32-bit Engine is ready. Retrying the Clone installation.",
+                    Toast.LENGTH_LONG).show();
+            cloneSingleApp(app, callback);
+            return;
+        }
+        if (error != null && !error.trim().isEmpty()) showCloneError(error);
+        callback.onComplete(false);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == Runtime32Installer.REQUEST_SOURCE_PERMISSION) {
+            if (!Runtime32Installer.resumeAfterSourcePermission(this)) {
+                finishPendingRuntime32Install(false,
+                        fa
+                                ? "اجازهٔ نصب از این منبع داده نشد؛ کلون ساخته نشد."
+                                : "Permission to install this companion was not granted; no Clone was created.");
+            }
+            return;
+        }
+        if (requestCode == Runtime32Installer.REQUEST_PACKAGE_INSTALL) {
+            boolean ready = Runtime32EngineClient.isReady(getApplicationContext());
+            if (!ready) {
+                finishPendingRuntime32Install(false,
+                        fa
+                                ? "نصب موتور ۳۲ بیتی تأیید نشد؛ کلون ساخته نشد."
+                                : "The 32-bit companion installation was not confirmed; no Clone was created.");
+                return;
+            }
+            finishPendingRuntime32Install(true, null);
+        }
     }
 
     private boolean isAbiPreflightFailure(String message) {
