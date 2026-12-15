@@ -116,8 +116,15 @@ assert "PackageParserCompat.collectCertificates(parser, aPackage, 0);" in manage
 assert "isPackageAbiSupported" in manager
 assert "getEnginePrimaryAbi" in manager
 assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy
-assert "splitSourceDirs" in copy and "splitPublicSourceDirs" in copy
+assert "publishNativeLibraryDirectory(" in copy
+assert "BEnvironment.getAppLibDir(ps.pkg.packageName)" in copy
+assert "ps.pkg.applicationInfo.nativeLibraryDir" in copy
+assert "verifyNativeLibraryDirectory(" in copy
+assert "backup.renameTo(destinationDirectory)" in copy
+assert 'new File(canonicalApp, ".lib-next-" + UUID.randomUUID())' in copy
+assert 'new File(canonicalApp, ".lib-backup-" + UUID.randomUUID())' in copy
 assert "stagingDirectory.renameTo(generationDirectory)" in copy
+assert copy.index("stagingDirectory.renameTo(generationDirectory)") < copy.index("publishNativeLibraryDirectory(")
 assert "FileUtils.deleteDir(BEnvironment.getAppDir" not in copy
 assert "addAssetPath(splitPath)" in compat
 assert "dexPath.append(File.pathSeparator)" in thread
