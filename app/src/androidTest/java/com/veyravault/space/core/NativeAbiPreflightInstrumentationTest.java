@@ -53,7 +53,7 @@ public final class NativeAbiPreflightInstrumentationTest {
         NativeAbiPolicy.Result targetMismatch = NativeAbiPolicy.evaluate(
                 Collections.singleton("armeabi-v7a"), 0,
                 NativeAbiPolicy.HostBitness.BIT_64, "arm64-v8a", true);
-        assertEquals(NativeAbiPolicy.Decision.REJECT_HOST_BITNESS_MISMATCH,
+        assertEquals(NativeAbiPolicy.Decision.REJECT_TARGET_ABI_MISMATCH,
                 targetMismatch.getDecision());
         assertEquals("TARGET_APK_ABI_COVERAGE",
                 NativeAbiPolicy.classifyDiagnosticOrigin(true, targetMismatch.getDecision()));
@@ -67,6 +67,24 @@ public final class NativeAbiPreflightInstrumentationTest {
                 "arm64-v8a", "armeabi-v7a", true);
         assertTrue("Persian target diagnostics must distinguish target APK coverage",
                 targetPersian.contains("ABI موردنیاز موتور"));
+
+        NativeAbiPolicy.Result targetMismatchOnArm32 = NativeAbiPolicy.evaluate(
+                Collections.singleton("arm64-v8a"), 0,
+                NativeAbiPolicy.HostBitness.BIT_32, "armeabi-v7a", true);
+        assertEquals(NativeAbiPolicy.Decision.REJECT_TARGET_ABI_MISMATCH,
+                targetMismatchOnArm32.getDecision());
+        assertEquals("TARGET_APK_ABI_COVERAGE",
+                NativeAbiPolicy.classifyDiagnosticOrigin(false, targetMismatchOnArm32.getDecision()));
+
+        NativeAbiPolicy.Result universalForArm64 = NativeAbiPolicy.evaluate(
+                new java.util.HashSet<String>(java.util.Arrays.asList("arm64-v8a", "armeabi-v7a")),
+                0, NativeAbiPolicy.HostBitness.BIT_64, "arm64-v8a", true);
+        assertEquals(NativeAbiPolicy.Decision.ALLOW_ARM64, universalForArm64.getDecision());
+
+        NativeAbiPolicy.Result universalForArm32 = NativeAbiPolicy.evaluate(
+                new java.util.HashSet<String>(java.util.Arrays.asList("arm64-v8a", "armeabi-v7a")),
+                0, NativeAbiPolicy.HostBitness.BIT_32, "armeabi-v7a", true);
+        assertEquals(NativeAbiPolicy.Decision.ALLOW_ARM32, universalForArm32.getDecision());
 
         NativeAbiPolicy.Result hostMismatch = NativeAbiPolicy.evaluateHostCpu(
                 "arm64-v8a", NativeAbiPolicy.HostBitness.BIT_32, 0);
