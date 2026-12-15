@@ -83,7 +83,20 @@ public final class AsyncCloneProvisionRepository {
             }
 
             final NativeAbiPreflight.Result preflight = inspection.getValue();
-            if (!preflight.isAllowed()) {
+            final String selectedEngineAbi;
+            if (preflight.isAllowed()) {
+                selectedEngineAbi = "host";
+            } else if (preflight.requiresAlternateEngine()
+                    && "armeabi-v7a".equals(preflight.getRequiredEngineAbi())) {
+                if (!Runtime32EngineClient.isReady(appContext)) {
+                    deliver(callback, failure((persian
+                            ? "این برنامه فقط کتابخانهٔ ۳۲ بیتی ARM دارد، اما موتور همراه ۳۲ بیتی نصب یا آماده نیست. "
+                            : "This app is ARMv7-only, but the signed 32-bit companion Engine is not installed and ready. ")
+                            + "[" + preflight.getDiagnosticCode() + "]", false));
+                    return;
+                }
+                selectedEngineAbi = "armeabi-v7a";
+            } else {
                 deliver(callback, failure(preflight.getUserMessage(persian)
                         + " [" + preflight.getDiagnosticCode() + "]", false));
                 return;
@@ -103,6 +116,7 @@ public final class AsyncCloneProvisionRepository {
                 final CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
                 entry.packageName = packageName;
                 entry.userId = reservation.getUserId();
+                entry.engineAbi = selectedEngineAbi;
                 entry.displayName = displayName == null || displayName.trim().isEmpty()
                         ? packageName : displayName;
 
@@ -111,6 +125,13 @@ public final class AsyncCloneProvisionRepository {
                         // A pending-reservation screen may release an ID while this task waits.
                         // Revalidate the exact token inside the shared FIFO before Engine install.
                         CloneStore.requirePendingReservationForEngineOperation(appContext, reservation);
+                        if ("armeabi-v7a".equals(entry.engineAbi)) {
+                            Runtime32EngineClient.InstallReply reply =
+                                    Runtime32EngineClient.installReservedClone(appContext, entry, reservation);
+                            return new InstallAttempt(reply.installed,
+                                    !reply.installed && reply.state == Engine.CloneInstallState.ABSENT,
+                                    reply.diagnostic, reply.state);
+                        }
                         boolean installed = Engine.installPackageAsUser(
                                 appContext, entry.packageName, entry.userId, preflight);
                         String diagnostic = Engine.getLastInstallDiagnostic();
@@ -163,6 +184,10 @@ public final class AsyncCloneProvisionRepository {
                                             // package/user identity and no Clone row has committed.
                                             CloneStore.requirePendingReservationForEngineOperation(
                                                     appContext, reservation);
+                                            if ("armeabi-v7a".equals(entry.engineAbi)) {
+                                                return Runtime32EngineClient.rollbackPendingClone(
+                                                        appContext, entry.packageName, entry.userId);
+                                            }
                                             return Engine.uninstallClone(entry.packageName, entry.userId);
                                         },
                                         (cleanupConfirmed, cleanupFailure) -> {
