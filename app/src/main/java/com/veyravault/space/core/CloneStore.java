@@ -125,6 +125,46 @@ public class CloneStore {
         throw new IllegalArgumentException("Clone Engine ABI assignment is invalid");
     }
 
+    /** Exports a pending, exact reservation snapshot before the Clone row is committed. */
+    static synchronized RuntimeCloneSnapshot exportRuntimeCloneSnapshotForReservation(
+            Context context, CloneEntry supplied, CloneReservation reservation) throws Exception {
+        requirePendingReservationForEngineOperation(context, reservation);
+        if (supplied == null || !supplied.packageName.equals(reservation.packageName)
+                || supplied.userId != reservation.userId || supplied.deniedPermissions == null) {
+            throw new IllegalArgumentException("Clone snapshot does not match the pending reservation");
+        }
+        if (supplied.mockGpsEnabled && (Double.isNaN(supplied.latitude)
+                || Double.isInfinite(supplied.latitude) || Double.isNaN(supplied.longitude)
+                || Double.isInfinite(supplied.longitude) || supplied.latitude < -90.0d
+                || supplied.latitude > 90.0d || supplied.longitude < -180.0d
+                || supplied.longitude > 180.0d)) {
+            throw new IllegalArgumentException("Enabled Clone location is invalid");
+        }
+        readGlobalEnvStrict(context);
+        boolean masterGps = readMasterMockGpsEnabledStrict(context);
+        Map<String, ?> values = prefs(context).getAll();
+        String globalJson = null;
+        if (values.containsKey(KEY_GLOBAL_DEV)) {
+            Object raw = values.get(KEY_GLOBAL_DEV);
+            if (!(raw instanceof String)) throw new IllegalStateException("Global device profile is not a String");
+            globalJson = (String) raw;
+        }
+        CloneEntry copy = new CloneEntry();
+        copy.packageName = supplied.packageName;
+        copy.userId = supplied.userId;
+        copy.engineAbi = canonicalEngineAbi(supplied.engineAbi);
+        copy.displayName = supplied.displayName;
+        copy.mockGpsEnabled = supplied.mockGpsEnabled;
+        copy.latitude = supplied.latitude;
+        copy.longitude = supplied.longitude;
+        copy.locationLabel = supplied.locationLabel;
+        copy.customDeviceEnabled = supplied.customDeviceEnabled;
+        copy.deviceBrand = supplied.deviceBrand;
+        copy.deviceModel = supplied.deviceModel;
+        copy.deniedPermissions.addAll(supplied.deniedPermissions);
+        return new RuntimeCloneSnapshot(copy, globalJson, masterGps);
+    }
+
     /**
      * Imports one exact, authenticated main-app Clone into the companion runtime's
      * local metadata. It never imports reservations, retirement journals, or other
