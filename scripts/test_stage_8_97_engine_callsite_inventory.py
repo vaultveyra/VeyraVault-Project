@@ -198,7 +198,7 @@ assert '"runtime32/companion.apk"' in installer
 assert "getPackageArchiveInfo" in installer
 assert "Runtime32EngineClient.COMPANION_PACKAGE.equals(archive.packageName)" in installer
 assert "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES" in installer
-assert "PackageManager.canRequestPackageInstalls" in installer
+assert "canRequestPackageInstalls()" in installer
 assert "Intent.ACTION_INSTALL_PACKAGE" in installer
 assert "Intent.EXTRA_RETURN_RESULT" in installer
 assert "FileProvider.getUriForFile" in installer
