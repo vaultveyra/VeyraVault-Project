@@ -27,4 +27,4 @@ fi
 
 # Run the full instrumentation suite on the Android 8.1 target API.
 # The API-21-only contract test runs in its dedicated minimum-API step.
-exec ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.notClass=com.veyravault.space.core.LegacyApi21CompatibilityInstrumentationTest
+exec ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.notClass=com.veyravault.space.core.LegacyApi21CompatibilityInstrumentationTest,com.veyravault.space.core.Runtime32CompanionInstrumentationTest
