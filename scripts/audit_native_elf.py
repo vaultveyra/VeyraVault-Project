@@ -8,8 +8,8 @@ ABI_LAYOUTS = {
     "arm64-v8a": (2, 183, "ELF64/AArch64"),
 }
 REQUIRED_ENGINE_LIBRARIES = {
-    "lib/armeabi-v7a/libblackbox.so",
-    "lib/arm64-v8a/libblackbox.so",
+    "armeabi-v7a": "lib/armeabi-v7a/libblackbox.so",
+    "arm64-v8a": "lib/arm64-v8a/libblackbox.so",
 }
 
 
@@ -88,9 +88,21 @@ def inspect_android_elf(data):
             "ndk_version": ndk, "ndk_build": build}
 
 
-def validate_native_libraries(archive, min_api):
+def validate_native_libraries(archive, min_api, expected_abis=("armeabi-v7a", "arm64-v8a")):
     if not isinstance(min_api, int) or min_api < 1:
         raise NativeElfError("Application minSdk must be a positive integer")
+    if isinstance(expected_abis, str):
+        expected_abis = (expected_abis,)
+    try:
+        expected_abis = tuple(expected_abis)
+    except TypeError as exc:
+        raise NativeElfError("Expected native ABI set must be a non-empty sequence") from exc
+    if not expected_abis or len(set(expected_abis)) != len(expected_abis):
+        raise NativeElfError("Expected native ABI set is empty or contains duplicates")
+    unsupported_abis = sorted(set(expected_abis) - set(ABI_LAYOUTS))
+    if unsupported_abis:
+        raise NativeElfError("Unsupported expected native ABI(s): " + ", ".join(unsupported_abis))
+
     paths = sorted(
         n for n in archive.namelist()
         if n.startswith("lib/") and n.endswith(".so")
@@ -100,7 +112,8 @@ def validate_native_libraries(archive, min_api):
     duplicates = sorted(n for n, count in Counter(paths).items() if count > 1)
     if duplicates:
         raise NativeElfError("Duplicate native library paths: " + ", ".join(duplicates))
-    missing = sorted(REQUIRED_ENGINE_LIBRARIES - set(paths))
+    required = {REQUIRED_ENGINE_LIBRARIES[abi] for abi in expected_abis}
+    missing = sorted(required - set(paths))
     if missing:
         raise NativeElfError("Required Engine ABI libraries are missing: " + ", ".join(missing))
 
@@ -109,6 +122,12 @@ def validate_native_libraries(archive, min_api):
         parts = path.split("/")
         if len(parts) != 3 or parts[0] != "lib" or parts[1] not in ABI_LAYOUTS:
             raise NativeElfError("Malformed or unsupported native ABI path: " + path)
+        if parts[1] not in expected_abis:
+            raise NativeElfError(
+                "{} uses ABI {}, outside the declared package ABI set {}".format(
+                    path, parts[1], ", ".join(expected_abis)
+                )
+            )
         expected_class, expected_machine, label = ABI_LAYOUTS[parts[1]]
         try:
             meta = inspect_android_elf(archive.read(path))

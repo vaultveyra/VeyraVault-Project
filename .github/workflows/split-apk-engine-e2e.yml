@@ -154,16 +154,10 @@ jobs:
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
-          # Select a hardware profile that is actually present in this hosted SDK.
-          # Avoid interactive AVD creation and avoid pinning a specific Pixel model.
-          DEVICE_LIST="$("$AVDMANAGER" list device)"
-          DEVICE_ID="$(printf '%s\n' "$DEVICE_LIST" | awk '/^[[:space:]]*id:/ { id=""; for (i=1; i<=NF; i++) if ($i ~ /^"/) { id=$i; gsub(/"/, "", id); break } if (id != "" && tolower(id) !~ /(automotive|tv|wear|watch)/) { print id; exit } }')"
-          if [[ -z "$DEVICE_ID" ]]; then
-            echo "Android SDK exposes no hardware device profile for AVD creation." >&2
-            printf '%s\n' "$DEVICE_LIST" >&2
-            exit 1
-          fi
-          echo "Selected installed Android hardware profile: $DEVICE_ID"
+          # Pixel 2 is the SDK hardware profile already confirmed by this hosted
+          # runner's API-21/API-27/API-34 Android instrumentation AVDs.
+          DEVICE_ID="pixel_2"
+          echo "Selected confirmed Android hardware profile: $DEVICE_ID"
           "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
             --package "system-images;android-30;google_apis;x86_64" \
             --abi x86_64 --device "$DEVICE_ID" \

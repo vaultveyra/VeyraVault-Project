@@ -64,11 +64,13 @@ def validate_meta_inf_entries(archive):
     return meta_inf_entries
 
 
-def verify_neon_probe_elf(archive):
-    """Require both helper ABIs and prove the ARMv7 probe itself does not use NEON."""
-    required = (
-        "lib/armeabi-v7a/libveyra_neon_probe.so",
-        "lib/arm64-v8a/libveyra_neon_probe.so",
+def verify_neon_probe_elf(archive, expected_abis=("armeabi-v7a", "arm64-v8a")):
+    """Require the probe for every packaged ABI and prove the ARMv7 probe avoids NEON."""
+    expected_abis = tuple(expected_abis)
+    if "armeabi-v7a" not in expected_abis:
+        raise ValueError("The VeyraVault runtime must retain its ARMv7 preflight ABI.")
+    required = tuple(
+        "lib/{}/libveyra_neon_probe.so".format(abi) for abi in expected_abis
     )
     names = set(archive.namelist())
     missing = [path for path in required if path not in names]
@@ -114,7 +116,7 @@ def verify_neon_probe_elf(archive):
     print("Independent ARMv7 preflight probe is built without NEON.")
 
 
-def audit(apk_path, min_api=21):
+def audit(apk_path, min_api=21, expected_abis=("armeabi-v7a", "arm64-v8a")):
     print("=== VEYRAVAULT STAGE-2 COMPILED APK AUDIT: {} ===".format(apk_path))
     with zipfile.ZipFile(apk_path, 'r') as z:
         try:
@@ -128,11 +130,11 @@ def audit(apk_path, min_api=21):
         print("All other META-INF resources remain rejected; signed Release separately verifies V1, V2 and V3.")
 
         try:
-            native_results = validate_native_libraries(z, min_api)
+            native_results = validate_native_libraries(z, min_api, expected_abis)
         except NativeElfError as exc:
             raise SystemExit("APK native ELF audit failed: {}".format(exc))
         try:
-            verify_neon_probe_elf(z)
+            verify_neon_probe_elf(z, expected_abis)
         except (ValueError, OSError) as exc:
             raise SystemExit("APK NEON preflight audit failed: {}".format(exc))
         print("Native ELF ABI / API compatibility (application minSdk {}):".format(min_api))
@@ -173,5 +175,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("apk")
     parser.add_argument("--min-api", type=int, default=21)
+    parser.add_argument(
+        "--abis",
+        nargs="+",
+        choices=("armeabi-v7a", "arm64-v8a"),
+        default=("armeabi-v7a", "arm64-v8a"),
+        help="Exact native ABI set expected in this APK (default: both supported ABIs).",
+    )
     args = parser.parse_args()
-    audit(args.apk, args.min_api)
+    audit(args.apk, args.min_api, tuple(args.abis))

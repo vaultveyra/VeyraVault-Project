@@ -94,14 +94,15 @@ assert "install-runtime32-companion.txt" in e2e_runtime32
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
-# AVD creation uses an SDK-installed hardware profile, with no interactive prompt
-# or hard-coded device model; the system-image guest ABI remains explicitly pinned.
-assert '"$AVDMANAGER" list device' in e2e_runtime32
-assert 'DEVICE_ID=' in e2e_runtime32
+# AVD creation uses the hosted runner's confirmed Pixel 2 hardware profile;
+# the guest system image ABI remains explicitly pinned to x86_64.
+assert 'DEVICE_ID="pixel_2"' in e2e_runtime32
 assert '--device "$DEVICE_ID"' in e2e_runtime32
-assert 'tolower(id) !~ /(automotive|tv|wear|watch)/' in e2e_runtime32
 assert '--abi x86_64' in e2e_runtime32
-assert '--device pixel_2' not in e2e_runtime32
+assert '"$AVDMANAGER" list device' not in e2e_runtime32
+# The Runtime32 APK intentionally contains only ARMv7 libraries. Its audit
+# must validate that declared ABI rather than requiring the host's ARM64 ABI.
+assert "scripts/audit_apk.py output_artifacts/VeyraVault-Runtime32-unsigned.apk --min-api 21 --abis armeabi-v7a" in WORKFLOW
 # The previous ARM64-only API-27 image could not install an ARMv7-only helper.
 # Require the official API-30 x86_64 image's real secondary ARM ABIs and native bridge.
 for required in (

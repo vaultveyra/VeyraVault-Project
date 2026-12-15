@@ -73,6 +73,8 @@ jobs:
         run: python3 scripts/test_stage_8_30_v1_meta_inf_policy.py
       - name: Test Stage 8.31 Native ELF compatibility
         run: python3 scripts/test_stage_8_31_native_elf_compatibility.py
+      - name: Test exact native ABI sets for host and Runtime32 APKs
+        run: python3 scripts/test_native_elf_abi_selection.py
       - name: Test Stage 8.32 Emulator KVM readiness
         run: python3 scripts/test_stage_8_32_emulator_kvm_readiness.py
       - name: Test Stage 8.33 ARMv7 NEON preflight guard
@@ -543,7 +545,7 @@ jobs:
           test -s "$RUNTIME32_APK"
           cp "$RUNTIME32_APK" output_artifacts/VeyraVault-Runtime32-unsigned.apk
           cp build_workspace/runtime32_companion_audit_report.txt output_artifacts/
-          python3 scripts/audit_apk.py output_artifacts/VeyraVault-Runtime32-unsigned.apk --min-api 21 > runtime32_apk_audit_report.txt
+          python3 scripts/audit_apk.py output_artifacts/VeyraVault-Runtime32-unsigned.apk --min-api 21 --abis armeabi-v7a > runtime32_apk_audit_report.txt
           cp runtime32_apk_audit_report.txt output_artifacts/
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n 1)"
