@@ -34,6 +34,7 @@ public final class Runtime32BridgeProvider extends ContentProvider {
     public static final String METHOD_UNINSTALL = "runtime32Uninstall";
     public static final String METHOD_ROLLBACK = "runtime32RollbackPending";
     public static final String METHOD_SYNC_HOOKS = "runtime32SyncHooks";
+    public static final String METHOD_READ_PROFILE_STATUS = "runtime32ReadProfileStatus";
 
     @Override public boolean onCreate() {
         return getContext() != null;
@@ -92,6 +93,9 @@ public final class Runtime32BridgeProvider extends ContentProvider {
             }
             if (METHOD_SYNC_HOOKS.equals(method)) {
                 return runEngine(() -> syncHooks(context, packageName, userId));
+            }
+            if (METHOD_READ_PROFILE_STATUS.equals(method)) {
+                return runEngine(() -> readProfileStatus(context, packageName, userId));
             }
             return failure("RUNTIME32_METHOD_UNSUPPORTED");
         } catch (Exception error) {
@@ -271,6 +275,35 @@ public final class Runtime32BridgeProvider extends ContentProvider {
         out.putBoolean("runtimeStatusRemoved", statusRemoved);
         out.putBoolean("cloneRowRemoved", rowRemoved);
         return out;
+    }
+
+    /**
+     * Read-only proof that the exact helper Clone has a current Worker-bound profile readback.
+     * Only symbolic apply statuses, a Binder-captured PID and booleans leave the companion;
+     * profile values, binding tokens and application data are never exposed.
+     */
+    private Bundle readProfileStatus(Context context, String packageName, int userId) {
+        try {
+            if (findLocalClone(context, packageName, userId) == null)
+                return failure("RUNTIME32_CLONE_NOT_SYNCHRONIZED");
+            ProfileRuntimeStatusStore.Snapshot snapshot =
+                    ProfileRuntimeStatusStore.read(context, packageName, userId);
+            Bundle out = new Bundle();
+            out.putBoolean("ok", true);
+            out.putBoolean("exists", snapshot.exists);
+            out.putBoolean("current", snapshot.current);
+            out.putInt("processId", snapshot.processId);
+            out.putString("localeStatus", statusName(snapshot.statuses.get("localeTag")));
+            out.putString("timeZoneStatus", statusName(snapshot.statuses.get("timeZoneId")));
+            return out;
+        } catch (Exception failure) {
+            return failure("RUNTIME32_PROFILE_STATUS_READ_FAILED:"
+                    + failure.getClass().getSimpleName());
+        }
+    }
+
+    private static String statusName(ProfileFieldRegistry.ApplyStatus status) {
+        return status == null ? "UNKNOWN" : status.name();
     }
 
     private Bundle syncHooks(Context context, String packageName, int userId) {
