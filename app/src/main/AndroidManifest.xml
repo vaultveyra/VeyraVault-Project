@@ -45,6 +45,17 @@
             android:exported="false"
             android:grantUriPermissions="false" />
 
+        <!-- Only the Android package installer receives this read-only URI grant. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.runtime32-files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/runtime32_file_paths" />
+        </provider>
+
 
         <activity
             android:name=".ui.MainActivity"
