@@ -22,6 +22,7 @@ public final class NativeAbiPolicy {
         REJECT_SPLIT_APK,
         REJECT_UNSUPPORTED_HOST_ABI,
         REJECT_HOST_BITNESS_MISMATCH,
+        REJECT_TARGET_ABI_MISMATCH,
         REJECT_EXTRACTOR_ABI_MISSING,
         REJECT_UNSUPPORTED_NATIVE_ABI,
         UNKNOWN_HOST_BITNESS,
@@ -68,8 +69,12 @@ public final class NativeAbiPolicy {
                             : "The device's primary ABI is not supported by the pinned virtualization Engine.";
                 case REJECT_HOST_BITNESS_MISMATCH:
                     return persian
-                            ? "نوع پردازش ۳۲/۶۴ بیتی موتور با ABI اصلی انتخاب‌شده برای استخراج کتابخانه‌ها سازگار نیست."
-                            : "The Engine process bitness does not match the primary ABI used by the Engine's native-library extractor.";
+                            ? "نوع پردازش موتور با ABI انتخابی خودش ناسازگار است؛ راه‌اندازی موتور متوقف شد."
+                            : "The Engine process bitness does not match its own selected native ABI; Engine startup was blocked.";
+                case REJECT_TARGET_ABI_MISMATCH:
+                    return persian
+                            ? "برنامهٔ انتخاب‌شده کتابخانهٔ Native سازگار با معماری موتور فعال را ندارد؛ برای نصب آن به موتور هم‌معماری نیاز است."
+                            : "The selected app has no native library for the active Engine ABI; a matching-bitness runtime is required.";
                 case REJECT_EXTRACTOR_ABI_MISSING:
                     return persian
                             ? "APK برنامه کتابخانه‌ای برای مسیر استخراج انتخاب‌شده توسط موتور ندارد؛ نصب متوقف شد تا از Clone ناقص جلوگیری شود."
@@ -186,7 +191,9 @@ public final class NativeAbiPolicy {
         if (decision == null) return "UNKNOWN";
         switch (decision) {
             case REJECT_HOST_BITNESS_MISMATCH:
-                return hostGateAllowed ? "TARGET_APK_ABI_COVERAGE" : "HOST_ENGINE_ABI_SELECTION";
+                return "HOST_ENGINE_ABI_SELECTION";
+            case REJECT_TARGET_ABI_MISMATCH:
+                return "TARGET_APK_ABI_COVERAGE";
             case REJECT_UNSUPPORTED_NATIVE_ABI:
             case REJECT_EXTRACTOR_ABI_MISSING:
             case REJECT_SPLIT_APK:
@@ -263,7 +270,7 @@ public final class NativeAbiPolicy {
         if (HostBitness.BIT_64 == hostBitness) {
             return hasArm64
                     ? new Result(Decision.ALLOW_ARM64)
-                    : new Result(Decision.REJECT_HOST_BITNESS_MISMATCH);
+                    : new Result(Decision.REJECT_TARGET_ABI_MISMATCH);
         }
 
         // NativeUtils in the pinned Engine tries Build.CPU_ABI first, then only
@@ -272,7 +279,7 @@ public final class NativeAbiPolicy {
         if ("armeabi-v7a".equals(primaryAbi)) {
             if (hasArmV7 || hasArmeabi) return new Result(Decision.ALLOW_ARM32);
             return hasArm64
-                    ? new Result(Decision.REJECT_HOST_BITNESS_MISMATCH)
+                    ? new Result(Decision.REJECT_TARGET_ABI_MISMATCH)
                     : new Result(Decision.REJECT_EXTRACTOR_ABI_MISSING);
         }
 
