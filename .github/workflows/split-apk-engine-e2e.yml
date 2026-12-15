@@ -319,12 +319,20 @@ jobs:
             | grep -E 'splitNames|splitSourceDirs|codePath|resourcePath' \
             | tee output_artifacts/split-apk-e2e/host-package-splits.txt
           PATH_COUNT="$(grep -c '^package:' output_artifacts/split-apk-e2e/host-package-paths.txt || true)"
-          if [[ "$PATH_COUNT" -lt 3 ]] \\
-              || ! grep -qi 'feature' output_artifacts/split-apk-e2e/host-package-paths.txt \\
-              || ! grep -qi 'arm64' output_artifacts/split-apk-e2e/host-package-paths.txt; then
+          if [[ "$PATH_COUNT" -lt 3 ]]; then
             echo "Expected base, feature, and ARM64 configuration APK paths; observed $PATH_COUNT APK path(s)." >&2
             cat output_artifacts/split-apk-e2e/host-package-paths.txt >&2
             cat output_artifacts/split-apk-e2e/host-package-splits.txt >&2 || true
+            exit 1
+          fi
+          if ! grep -qi 'feature' output_artifacts/split-apk-e2e/host-package-paths.txt; then
+            echo "The installed PackageManager split paths do not include the feature APK." >&2
+            cat output_artifacts/split-apk-e2e/host-package-paths.txt >&2
+            exit 1
+          fi
+          if ! grep -qi 'arm64' output_artifacts/split-apk-e2e/host-package-paths.txt; then
+            echo "The installed PackageManager split paths do not include the ARM64 configuration APK." >&2
+            cat output_artifacts/split-apk-e2e/host-package-paths.txt >&2
             exit 1
           fi
 
