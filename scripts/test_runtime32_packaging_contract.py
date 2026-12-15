@@ -71,21 +71,44 @@ assert "Verified using v1 scheme (JAR signing): true" in sign_job
 assert "Verified using v2 scheme (APK Signature Scheme v2): true" in sign_job
 assert "Verified using v3 scheme (APK Signature Scheme v3): true" in sign_job
 
-# The Runtime32 integration test is intentionally excluded from the generic API-34
-# suite because that suite does not install the companion; the dedicated ARM64 E2E
-# installs the signed helper first and invokes this exact test class explicitly.
+# The companion-dependent Runtime32 integration class is kept out of the
+# generic API-34 and API-27 suites. Its dedicated E2E installs the helper only
+# after verifying that the actual guest supports both ARM bitnesses.
 default_test_step = WORKFLOW[
     WORKFLOW.index("Run Room Android instrumentation tests"):
     WORKFLOW.index("# Preserve raw Gradle/AndroidJUnit reports")
 ]
 assert "Runtime32CompanionInstrumentationTest" in default_test_step
 assert "android.testInstrumentationRunnerArguments.notClass=" in default_test_step
+api27_runner = (ROOT / "scripts/run_android_api27_compatibility.sh").read_text(encoding="utf-8")
+api21_class = "com.veyravault.space.core.LegacyApi21CompatibilityInstrumentationTest"
+runtime32_class = "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
+assert "notClass=" + api21_class + "," + runtime32_class in api27_runner
+
 e2e_runtime32 = Path(ROOT / ".github/workflows/split-apk-engine-e2e.yml").read_text(encoding="utf-8")
 assert "com.veyravault.space.core.Runtime32CompanionInstrumentationTest" in e2e_runtime32
 assert "install-runtime32-companion.txt" in e2e_runtime32
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
+# The previous ARM64-only API-27 image could not install an ARMv7-only helper.
+# Require the official API-30 x86_64 image's real secondary ARM ABIs and native bridge.
+for required in (
+    '"system-images;android-30;google_apis;x86_64"',
+    '"ro.product.cpu.abilist"',
+    '"ro.product.cpu.abilist32"',
+    '"ro.product.cpu.abilist64"',
+    '"ro.dalvik.vm.native.bridge"',
+    '"ro.dalvik.vm.isa.arm"',
+    '"ro.dalvik.vm.isa.arm64"',
+    '"armeabi-v7a" not in supported_abis',
+    '"arm64-v8a" not in supported_abis',
+    '[[ -z "$NATIVE_BRIDGE" ]]',
+    '[[ "$ARM_ISA" != "x86" ]]',
+    '[[ "$ARM64_ISA" != "x86_64" ]]',
+):
+    assert required in e2e_runtime32, required
+assert "system-images;android-27;default;arm64-v8a" not in e2e_runtime32
 
 # User-controlled installation: no silent install API, no writable FileProvider URI,
 # and the installed helper signer is independently checked by Runtime32EngineClient.
