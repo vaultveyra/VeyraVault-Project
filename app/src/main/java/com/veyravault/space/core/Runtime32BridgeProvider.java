@@ -244,9 +244,12 @@ public final class Runtime32BridgeProvider extends ContentProvider {
     }
 
     private Bundle remove(Context context, String packageName, int userId, boolean pendingRollback) {
-        boolean absent = Engine.uninstallClone(packageName, userId);
-        if (!absent || !Engine.isCloneConfirmedAbsent(packageName, userId))
-            return failure("RUNTIME32_UNINSTALL_ABSENCE_UNCONFIRMED");
+        boolean absent = Engine.isCloneConfirmedAbsent(packageName, userId);
+        if (!absent) {
+            boolean uninstallReturned = Engine.uninstallClone(packageName, userId);
+            absent = uninstallReturned && Engine.isCloneConfirmedAbsent(packageName, userId);
+        }
+        if (!absent) return failure("RUNTIME32_UNINSTALL_ABSENCE_UNCONFIRMED");
 
         boolean typedRemoved = ProfileDocumentStore.removeCloneDocument(context, packageName, userId);
         boolean legacyRemoved = ProfileStore.removeCloneOverride(context, packageName, userId);
