@@ -37,7 +37,7 @@ assert "ClonePersistenceDatabase" not in repo and "androidx.room" not in repo
 # Documentation may mention the Engine by name; executable repository code must not
 # perform direct Engine operations or mutate profile hooks. Only the injected read-only
 # confirmed-absence verifier is allowed for safe pending-reservation release.
-repo_code = re.sub(r"/\\*.*?\\*/|//[^\\n]*", "", repo, flags=re.S)
+repo_code = re.sub(r"/\*.*?\*/|//[^\n]*", "", repo, flags=re.S)
 assert "Engine." not in repo_code and "VirtualHookManager" not in repo_code
 assert "Engine::isCloneConfirmedAbsent" in repo_code
 assert "engineAbsenceVerifier.isConfirmedAbsent" in repo_code
