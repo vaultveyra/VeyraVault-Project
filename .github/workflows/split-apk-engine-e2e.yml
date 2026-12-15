@@ -57,9 +57,11 @@ jobs:
     name: Build AAB and exercise ARM64/ARMv7 Engines on native ARM64 Android
     # Run the ARM64 Engine in its native ABI. The previous x86_64 guest translated
     # ARM64 instrumentation through libndk_translation and crashed before JUnit.
-    # Apple Silicon runs the arm64-v8a Android image through Hypervisor.Framework.
+    # GitHub-hosted macOS runners do not expose nested Hypervisor.Framework to
+    # guest QEMU. Keep native ARM64 guest code and explicitly use Android Emulator
+    # software TCG as the documented fallback; this is slower but avoids ARM translation.
     runs-on: macos-15
-    timeout-minutes: 180
+    timeout-minutes: 300
     steps:
       - name: Checkout feature branch
         uses: actions/checkout@v4
@@ -105,14 +107,18 @@ jobs:
             "ndk;23.2.8568313" \
             "system-images;android-30;google_apis;arm64-v8a"
 
-      - name: Verify native ARM64 emulator acceleration on Apple Silicon
+      - name: Record host hypervisor availability and enable Android Emulator software fallback
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           mkdir -p output_artifacts/split-apk-e2e
+          # -accel-check may report HVF installed even when nested guest use is
+          # rejected at VM creation. Preserve it as evidence, never as a gate.
           "$SDK_ROOT/emulator/emulator" -accel-check \
-            2>&1 | tee output_artifacts/split-apk-e2e/host-acceleration.txt
+            > output_artifacts/split-apk-e2e/host-acceleration.txt 2>&1 || true
+          cat output_artifacts/split-apk-e2e/host-acceleration.txt
+          echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
@@ -233,21 +239,26 @@ jobs:
             exit 1
           }
 
-      - name: Boot API 30 native ARM64 Google APIs emulator with Apple Hypervisor
+      - name: Boot API 30 native ARM64 Google APIs emulator with software TCG
+        timeout-minutes: 80
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          # GitHub-hosted macOS VMs cannot pass nested HVF into Android's QEMU.
+          # Android Emulator requires this opt-in when software TCG is selected.
+          export ANDROID_I_WANT_MY_TCG=yes
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
-            -accel on -gpu swiftshader_indirect -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 \
+            -accel off -gpu swiftshader_indirect -no-window -no-snapshot \
+            -no-boot-anim -no-audio -no-metrics -cores 2 -memory 4096 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
 
-          # Do not call adb wait-for-device before checking the emulator PID:
-          # adb can wait forever when QEMU exits before publishing an ADB device.
-          DEADLINE=$((SECONDS + 1800))
+          # TCG is slower than HVF; keep the ADB and Android boot checks bounded
+          # but allow up to one hour for a cold API-30 ARM64 software boot.
+          # Never call adb wait-for-device before checking the emulator PID.
+          DEADLINE=$((SECONDS + 3600))
           DEVICE_READY=""
           while (( SECONDS < DEADLINE )); do
             if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
@@ -496,7 +507,7 @@ jobs:
 
       - name: Install and run the real Engine Split end-to-end instrumentation test
         working-directory: build_workspace
-        timeout-minutes: 120
+        timeout-minutes: 180
         shell: bash
         run: |
           set -euo pipefail
