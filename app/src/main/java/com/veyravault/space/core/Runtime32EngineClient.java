@@ -1,0 +1,280 @@
+package com.veyravault.space.core;
+
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Bundle;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Host-side, signature-checked client for the independent ARMv7 companion Engine. */
+public final class Runtime32EngineClient {
+    public static final String COMPANION_PACKAGE = "com.veyravault.space.runtime32";
+    private static final String AUTHORITY = COMPANION_PACKAGE + ".runtime-bridge";
+    private static final Uri BRIDGE_URI = Uri.parse("content://" + AUTHORITY);
+
+    public static final class InstallReply {
+        public final boolean installed;
+        public final Engine.CloneInstallState state;
+        public final String diagnostic;
+
+        InstallReply(boolean installed, Engine.CloneInstallState state, String diagnostic) {
+            this.installed = installed;
+            this.state = state;
+            this.diagnostic = diagnostic;
+        }
+    }
+
+    public static final class LaunchReply {
+        public final boolean launched;
+        public final String failure;
+        public final VirtualHookManager.LocationApplyResult locationResult;
+
+        LaunchReply(boolean launched, String failure,
+                    VirtualHookManager.LocationApplyResult locationResult) {
+            this.launched = launched;
+            this.failure = failure;
+            this.locationResult = locationResult;
+        }
+    }
+
+    private Runtime32EngineClient() { }
+
+    public static boolean isCompanionInstalled(Context context) {
+        if (context == null) return false;
+        try {
+            context.getPackageManager().getPackageInfo(COMPANION_PACKAGE, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException missing) {
+            return false;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    private static boolean hasMatchingSignature(Context context) {
+        if (context == null || !isCompanionInstalled(context)) return false;
+        try {
+            return context.getPackageManager().checkSignatures(
+                    context.getPackageName(), COMPANION_PACKAGE) == PackageManager.SIGNATURE_MATCH;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    private static Bundle call(Context context, String method, Bundle extras) {
+        if (!hasMatchingSignature(context)) return error("RUNTIME32_COMPANION_MISSING_OR_SIGNATURE_MISMATCH");
+        try {
+            ContentResolver resolver = context.getContentResolver();
+            Bundle reply = resolver.call(BRIDGE_URI, method, null, extras);
+            return reply == null ? error("RUNTIME32_EMPTY_PROVIDER_RESPONSE") : reply;
+        } catch (SecurityException denied) {
+            return error("RUNTIME32_BRIDGE_PERMISSION_DENIED");
+        } catch (RuntimeException unavailable) {
+            return error("RUNTIME32_BRIDGE_UNAVAILABLE:" + unavailable.getClass().getSimpleName());
+        }
+    }
+
+    public static boolean isReady(Context context) {
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_PING, null);
+        return reply.getBoolean("ok", false)
+                && !reply.getBoolean("is64Bit", true)
+                && reply.getBoolean("coreAvailable", false)
+                && reply.getBoolean("engineReady", false)
+                && "armeabi-v7a".equals(reply.getString("processAbi"));
+    }
+
+    /** Installs one pending Clone only after the host has selected ABI32 and reserved its exact ID. */
+    public static InstallReply installReservedClone(Context context, CloneStore.CloneEntry entry,
+                                                    CloneStore.CloneReservation reservation) {
+        if (context == null || entry == null || reservation == null
+                || !"armeabi-v7a".equals(entry.engineAbi)
+                || !entry.packageName.equals(reservation.getPackageName())
+                || entry.userId != reservation.getUserId()) {
+            return new InstallReply(false, Engine.CloneInstallState.UNKNOWN,
+                    "RUNTIME32_INVALID_RESERVED_CLONE");
+        }
+        if (!isReady(context)) {
+            return new InstallReply(false, Engine.CloneInstallState.UNKNOWN,
+                    "RUNTIME32_COMPANION_NOT_READY_OR_NOT_INSTALLED");
+        }
+        if (!synchronizePendingClone(context, entry, reservation)) {
+            return new InstallReply(false, Engine.CloneInstallState.UNKNOWN,
+                    "RUNTIME32_CLONE_SNAPSHOT_SYNC_FAILED");
+        }
+        Bundle request = identity(entry.packageName, entry.userId);
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_INSTALL, request);
+        Engine.CloneInstallState state = decodeState(reply.getString("state"));
+        boolean installed = reply.getBoolean("ok", false)
+                && state == Engine.CloneInstallState.INSTALLED;
+        if (!installed && state == Engine.CloneInstallState.ABSENT) {
+            // The helper may be cleaned only after its own Engine confirms both package
+            // absence and absence of the exact managed package/user data roots.
+            rollbackPendingClone(context, entry.packageName, entry.userId);
+        }
+        String diagnostic = reply.getString("diagnostic");
+        if (diagnostic == null) diagnostic = reply.getString("error", "RUNTIME32_INSTALL_FAILED");
+        return new InstallReply(installed, state, diagnostic);
+    }
+
+    /** Synchronizes one already-committed Clone before every launch/hook operation. */
+    public static boolean synchronizeClone(Context context, CloneStore.CloneEntry entry) {
+        if (context == null || entry == null || !"armeabi-v7a".equals(entry.engineAbi)
+                || !isReady(context)) return false;
+        try {
+            CloneStore.RuntimeCloneSnapshot snapshot =
+                    CloneStore.exportRuntimeCloneSnapshot(context, entry.packageName, entry.userId);
+            return sendSnapshot(context, snapshot, entry.packageName, entry.userId);
+        } catch (Exception invalidSnapshot) {
+            return false;
+        }
+    }
+
+    private static boolean synchronizePendingClone(Context context, CloneStore.CloneEntry entry,
+                                                    CloneStore.CloneReservation reservation) {
+        try {
+            CloneStore.RuntimeCloneSnapshot snapshot =
+                    CloneStore.exportRuntimeCloneSnapshotForReservation(context, entry, reservation);
+            return sendSnapshot(context, snapshot, entry.packageName, entry.userId);
+        } catch (Exception invalidSnapshot) {
+            return false;
+        }
+    }
+
+    private static boolean sendSnapshot(Context context, CloneStore.RuntimeCloneSnapshot snapshot,
+                                        String packageName, int userId) throws Exception {
+        Bundle request = identity(packageName, userId);
+        request.putString("displayName", snapshot.clone.displayName);
+        request.putBoolean("mockGpsEnabled", snapshot.clone.mockGpsEnabled);
+        request.putDouble("latitude", snapshot.clone.latitude);
+        request.putDouble("longitude", snapshot.clone.longitude);
+        request.putString("locationLabel", snapshot.clone.locationLabel);
+        request.putBoolean("customDeviceEnabled", snapshot.clone.customDeviceEnabled);
+        request.putString("deviceBrand", snapshot.clone.deviceBrand);
+        request.putString("deviceModel", snapshot.clone.deviceModel);
+        List<String> denied = new ArrayList<>(snapshot.clone.deniedPermissions);
+        request.putStringArray("deniedPermissions", denied.toArray(new String[0]));
+        request.putString("globalDeviceJson", snapshot.globalDeviceJson);
+        request.putBoolean("masterMockGpsEnabled", snapshot.masterMockGpsEnabled);
+        request.putString("legacyProfileSnapshot",
+                ProfileStore.exportRuntimeSnapshot(context, packageName, userId));
+        request.putString("typedProfileSnapshot",
+                ProfileDocumentStore.exportRuntimeSnapshot(context, packageName, userId));
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_SYNC_CLONE, request);
+        return reply.getBoolean("ok", false)
+                && userId == reply.getInt("userId", -1)
+                && "armeabi-v7a".equals(reply.getString("engineAbi"));
+    }
+
+    public static Engine.CloneInstallState getCloneInstallState(
+            Context context, String packageName, int userId) {
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_QUERY, identity(packageName, userId));
+        return decodeState(reply.getString("state"));
+    }
+
+    public static boolean isCloneConfirmedAbsent(Context context, String packageName, int userId) {
+        return getCloneInstallState(context, packageName, userId) == Engine.CloneInstallState.ABSENT;
+    }
+
+    public static LaunchReply launchClone(Context context, CloneStore.CloneEntry entry) {
+        if (!synchronizeClone(context, entry))
+            return new LaunchReply(false, "RUNTIME32_CLONE_PROFILE_SYNC_FAILED", null);
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_LAUNCH,
+                identity(entry.packageName, entry.userId));
+        VirtualHookManager.LocationApplyResult location = decodeLocationResult(reply);
+        return new LaunchReply(reply.getBoolean("ok", false),
+                reply.getString("failure", reply.getString("error")), location);
+    }
+
+    public static boolean stopClone(Context context, String packageName, int userId) {
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_STOP,
+                identity(packageName, userId));
+        return reply.getBoolean("ok", false);
+    }
+
+    public static boolean clearCloneData(Context context, String packageName, int userId) {
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_CLEAR,
+                identity(packageName, userId));
+        return reply.getBoolean("ok", false);
+    }
+
+    /** Removes a committed Clone in the helper and records its own retirement tombstone. */
+    public static boolean uninstallClone(Context context, String packageName, int userId) {
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_UNINSTALL,
+                identity(packageName, userId));
+        return reply.getBoolean("ok", false) && reply.getBoolean("engineAbsent", false);
+    }
+
+    /** Rolls back a not-yet-committed reservation without creating a permanent helper tombstone. */
+    public static boolean rollbackPendingClone(Context context, String packageName, int userId) {
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_ROLLBACK,
+                identity(packageName, userId));
+        return reply.getBoolean("ok", false) && reply.getBoolean("engineAbsent", false);
+    }
+
+    public static boolean syncCloneHooks(Context context, String packageName, int userId) {
+        if (!synchronizeExistingIdentity(context, packageName, userId)) return false;
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_SYNC_HOOKS,
+                identity(packageName, userId));
+        return reply.getBoolean("ok", false);
+    }
+
+    private static boolean synchronizeExistingIdentity(Context context, String packageName, int userId) {
+        try {
+            for (CloneStore.CloneEntry entry : CloneStore.readAllStrict(context)) {
+                if (packageName.equals(entry.packageName) && userId == entry.userId
+                        && "armeabi-v7a".equals(entry.engineAbi)) {
+                    return synchronizeClone(context, entry);
+                }
+            }
+        } catch (Exception ignored) {
+            // Strict registry failures must not be treated as an empty successful sync.
+        }
+        return false;
+    }
+
+    private static VirtualHookManager.LocationApplyResult decodeLocationResult(Bundle reply) {
+        if (reply == null) return null;
+        String rawStatus = reply.getString("locationStatus");
+        if (rawStatus == null) return null;
+        try {
+            VirtualHookManager.LocationStatus status =
+                    VirtualHookManager.LocationStatus.valueOf(rawStatus);
+            ProfileResolver.Source enabled = decodeSource(reply.getString("enabledSource"));
+            ProfileResolver.Source latitude = decodeSource(reply.getString("latitudeSource"));
+            ProfileResolver.Source longitude = decodeSource(reply.getString("longitudeSource"));
+            String detail = reply.getString("locationDetail", "");
+            return new VirtualHookManager.LocationApplyResult(status, detail, enabled, latitude, longitude);
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    private static ProfileResolver.Source decodeSource(String raw) {
+        if (raw == null || "NONE".equals(raw)) return null;
+        try { return ProfileResolver.Source.valueOf(raw); }
+        catch (RuntimeException invalid) { return null; }
+    }
+
+    private static Engine.CloneInstallState decodeState(String raw) {
+        if (raw == null) return Engine.CloneInstallState.UNKNOWN;
+        try { return Engine.CloneInstallState.valueOf(raw); }
+        catch (RuntimeException invalid) { return Engine.CloneInstallState.UNKNOWN; }
+    }
+
+    private static Bundle identity(String packageName, int userId) {
+        Bundle out = new Bundle();
+        out.putString("packageName", packageName);
+        out.putInt("userId", userId);
+        return out;
+    }
+
+    private static Bundle error(String code) {
+        Bundle out = new Bundle();
+        out.putBoolean("ok", false);
+        out.putString("error", code);
+        return out;
+    }
+}
