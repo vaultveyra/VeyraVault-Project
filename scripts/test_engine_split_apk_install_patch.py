@@ -121,6 +121,13 @@ assert "BEnvironment.getAppLibDir(ps.pkg.packageName)" in copy
 assert "ps.pkg.applicationInfo.nativeLibraryDir" in copy
 assert "verifyNativeLibraryDirectory(" in copy
 assert "backup.renameTo(destinationDirectory)" in copy
+assert 'new File(canonicalVirtualRoot, "data/app")' in copy
+assert "canonicalAppsRoot.equals(canonicalAppParent)" in copy
+assert 'canonicalGeneration.getName().startsWith("generation-")' in copy
+assert "canonicalCodeRoot.equals(canonicalGeneration.getParentFile().getCanonicalFile())" in copy
+assert "expectedDestination.equals(canonicalDestination)" in copy
+assert "appDirectory.getAbsoluteFile().equals(canonicalApp)" not in copy
+assert "sourceDirectory.getAbsoluteFile().equals(canonicalSource)" not in copy
 assert 'new File(canonicalApp, ".lib-next-" + UUID.randomUUID())' in copy
 assert 'new File(canonicalApp, ".lib-backup-" + UUID.randomUUID())' in copy
 assert "stagingDirectory.renameTo(generationDirectory)" in copy
