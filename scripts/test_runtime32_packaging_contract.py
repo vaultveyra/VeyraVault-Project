@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Source contract for the separately signed ARMv7 companion installer package."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PREPARE = (ROOT / "scripts/prepare_workspace.py").read_text(encoding="utf-8")
+EMBED = (ROOT / "scripts/embed_runtime32_companion.py").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github/workflows/build-and-audit.yml").read_text(encoding="utf-8")
+INSTALLER = (ROOT / "app/src/main/java/com/veyravault/space/core/Runtime32Installer.java").read_text(encoding="utf-8")
+CLIENT = (ROOT / "app/src/main/java/com/veyravault/space/core/Runtime32EngineClient.java").read_text(encoding="utf-8")
+MANIFEST = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+FILE_PATHS = (ROOT / "app/src/main/res/xml/runtime32_file_paths.xml").read_text(encoding="utf-8")
+RUNTIME_MANIFEST = (ROOT / "runtime32/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+
+# Workspace generation creates an independent Android package which shares reviewed
+# Java/resources but pins its native process to ARMv7 only.
+runtime_module = PREPARE[
+    PREPARE.index("runtime32_gradle_content ="):
+    PREPARE.index("settings_gradle =", PREPARE.index("runtime32_gradle_content ="))
+]
+assert 'applicationId "com.veyravault.space.runtime32"' in runtime_module
+assert 'abiFilters "armeabi-v7a"' in runtime_module
+assert 'java.srcDirs = ["../app/src/main/java"]' in runtime_module
+assert 'res.srcDirs = ["../app/src/main/res"]' in runtime_module
+assert 'jniLibs.srcDirs = ["../app/src/main/jniLibs"]' in runtime_module
+assert "implementation project(':Bcore')" in runtime_module
+assert "modules = [\"':app'\", \"':Bcore'\", \"':runtime32'\"]" in PREPARE
+
+# The companion APK is validated before it is embedded: exact package ID,
+# one ELF32 ARM ABI, no 64-bit libraries, and the expected Bcore JNI library.
+for required in (
+    'EXPECTED_PACKAGE = "com.veyravault.space.runtime32"',
+    'EXPECTED_ASSET = Path("app/src/main/assets/runtime32/companion.apk")',
+    'REQUIRED_LIBRARY = "lib/armeabi-v7a/libblackbox.so"',
+    'if header[:4] != b"\\x7fELF" or header[4] != 1 or header[5] != 1:',
+    'int.from_bytes(header[18:20], "little") != 40',
+    'not info.filename.startswith("lib/armeabi-v7a/")',
+    "runtime32_companion_audit_report.txt",
+):
+    assert required in EMBED, required
+
+# Release sequence is deliberate: build helper, audit/embed its unsigned bytes,
+# then compile the host APK with the asset already present.
+runtime_build = WORKFLOW.index("run: ./gradlew :runtime32:assembleRelease")
+embed_step = WORKFLOW.index("run: python3 scripts/embed_runtime32_companion.py --workspace build_workspace")
+host_build = WORKFLOW.index("run: ./gradlew :app:assembleRelease")
+main_audit = WORKFLOW.index("run: python3 scripts/prepare_workspace.py --post-build")
+separate_helper = WORKFLOW.index("Preserve and separately audit unsigned Runtime32 companion")
+upload = WORKFLOW.index("name: VeyraVault-unsigned-build")
+assert runtime_build < embed_step < host_build < main_audit < separate_helper < upload
+
+# Both packages are distributed in the unsigned artifact and later signed with
+# the same private release key; the embedded bytes must equal the signed helper.
+sign_job = WORKFLOW[WORKFLOW.index("sign-release:"):]
+assert "refs/heads/feat/veyra-vault-product-foundation" in sign_job
+assert "unsigned/VeyraVault-Runtime32-unsigned.apk" in sign_job
+assert '"$RUNNER_TEMP/veyravault-release.keystore"' in sign_job
+assert sign_job.count('--ks "$RUNNER_TEMP/veyravault-release.keystore"') == 2
+assert sign_job.index('signed/VeyraVault-Runtime32.apk') < sign_job.index(
+    'zip -d "$RUNNER_TEMP/main-with-unsigned-companion.apk"'
+)
+assert sign_job.index('zip -d "$RUNNER_TEMP/main-with-unsigned-companion.apk"') < sign_job.index(
+    'zip -0 -q "$RUNNER_TEMP/main-with-unsigned-companion.apk"'
+)
+assert sign_job.index('zip -0 -q "$RUNNER_TEMP/main-with-unsigned-companion.apk"') < sign_job.index(
+    '"$ZIPALIGN" -f -p 4 "$RUNNER_TEMP/main-with-unsigned-companion.apk"'
+)
+assert 'cmp -s "$RUNNER_TEMP/extracted-runtime32.apk" signed/VeyraVault-Runtime32.apk' in sign_job
+assert "Verified using v1 scheme (JAR signing): true" in sign_job
+assert "Verified using v2 scheme (APK Signature Scheme v2): true" in sign_job
+assert "Verified using v3 scheme (APK Signature Scheme v3): true" in sign_job
+
+# User-controlled installation: no silent install API, no writable FileProvider URI,
+# and the installed helper signer is independently checked by Runtime32EngineClient.
+assert '"runtime32/companion.apk"' in INSTALLER
+assert "Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES" in INSTALLER
+assert "Intent.ACTION_INSTALL_PACKAGE" in INSTALLER
+assert "Intent.EXTRA_RETURN_RESULT" in INSTALLER
+assert "FileProvider.getUriForFile" in INSTALLER
+assert "Intent.FLAG_GRANT_READ_URI_PERMISSION" in INSTALLER
+assert "Intent.FLAG_GRANT_WRITE_URI_PERMISSION" not in INSTALLER
+assert "hasMatchingSignature(context)" in CLIENT
+assert "PackageManager.SIGNATURE_MATCH" in CLIENT
+assert 'android:authorities="' + chr(36) + '{applicationId}.runtime32-files"' in MANIFEST
+provider_start = MANIFEST.index('android:name="androidx.core.content.FileProvider"')
+assert 'android:exported="false"' in MANIFEST[provider_start:provider_start + 700]
+assert '@xml/runtime32_file_paths' in MANIFEST
+assert 'path="runtime32/"' in FILE_PATHS
+assert 'android:permission="com.veyravault.space.permission.RUNTIME32_BRIDGE"' in RUNTIME_MANIFEST
+
+print("Runtime32 companion packaging and same-signer installer contract: PASS")
