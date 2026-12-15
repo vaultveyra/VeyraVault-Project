@@ -23,20 +23,22 @@ public class Engine {
         return application == null ? context : application;
     }
 
-    /** Finds the exact main-registry Engine assignment; corrupt state never routes implicitly. */
-    private static boolean isRuntime32CloneAssigned(String packageName, int userId) {
+    /**
+     * Resolves the exact Engine assignment from the authoritative Clone row or its
+     * still-pending reservation. Null means the registry/journal could not be trusted;
+     * callers must not fall through to the host Engine in that case.
+     */
+    private static Boolean isRuntime32CloneAssigned(String packageName, int userId) {
         Context context = getHostApplicationContext();
-        if (context == null || Runtime32EngineClient.COMPANION_PACKAGE.equals(context.getPackageName()))
-            return false;
+        if (context == null) return null;
+        if (Runtime32EngineClient.COMPANION_PACKAGE.equals(context.getPackageName())) return false;
         try {
-            for (CloneStore.CloneEntry entry : CloneStore.readAllStrict(context)) {
-                if (packageName.equals(entry.packageName) && userId == entry.userId)
-                    return Runtime32EngineClient.isRuntime32Clone(entry);
-            }
-        } catch (Exception unreadableRegistry) {
-            // Do not guess a secondary runtime when the authoritative registry is unreadable.
+            String abi = CloneStore.readEngineAbiForIdentityOrReservationStrict(
+                    context, packageName, userId);
+            return "armeabi-v7a".equals(abi);
+        } catch (Exception unreadableRegistryOrReservation) {
+            return null;
         }
-        return false;
     }
 
     public enum CloneInstallState {
@@ -747,7 +749,9 @@ public class Engine {
     public static CloneInstallState getCloneInstallState(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0)
             return CloneInstallState.UNKNOWN;
-        if (isRuntime32CloneAssigned(pkg, userId)) {
+        Boolean runtime32Route = isRuntime32CloneAssigned(pkg, userId);
+        if (runtime32Route == null) return CloneInstallState.UNKNOWN;
+        if (runtime32Route.booleanValue()) {
             Context context = getHostApplicationContext();
             return Runtime32EngineClient.getCloneInstallState(context, pkg, userId);
         }
@@ -915,9 +919,9 @@ public class Engine {
      */
     public static boolean stopClone(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
-        if (isRuntime32CloneAssigned(pkg, userId)) {
-            return Runtime32EngineClient.stopClone(getHostApplicationContext(), pkg, userId);
-        }
+        Boolean runtime32Route = isRuntime32CloneAssigned(pkg, userId);
+        if (runtime32Route == null) return false;
+        if (runtime32Route.booleanValue()) return Runtime32EngineClient.stopClone(getHostApplicationContext(), pkg, userId);
         try {
             Object core = getCore();
             if (core == null) return false;
@@ -944,9 +948,9 @@ public class Engine {
      */
     public static boolean clearCloneData(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
-        if (isRuntime32CloneAssigned(pkg, userId)) {
-            return Runtime32EngineClient.clearCloneData(getHostApplicationContext(), pkg, userId);
-        }
+        Boolean runtime32Route = isRuntime32CloneAssigned(pkg, userId);
+        if (runtime32Route == null) return false;
+        if (runtime32Route.booleanValue()) return Runtime32EngineClient.clearCloneData(getHostApplicationContext(), pkg, userId);
         try {
             Object core = getCore();
             if (core == null) return false;
@@ -960,9 +964,9 @@ public class Engine {
 
     public static boolean uninstallClone(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
-        if (isRuntime32CloneAssigned(pkg, userId)) {
-            return Runtime32EngineClient.uninstallClone(getHostApplicationContext(), pkg, userId);
-        }
+        Boolean runtime32Route = isRuntime32CloneAssigned(pkg, userId);
+        if (runtime32Route == null) return false;
+        if (runtime32Route.booleanValue()) return Runtime32EngineClient.uninstallClone(getHostApplicationContext(), pkg, userId);
         try {
             Object core = getCore();
             if (core == null) return false;
