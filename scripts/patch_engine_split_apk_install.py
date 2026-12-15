@@ -102,6 +102,8 @@ def apply(workspace: str) -> None:
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
             "copyPackageNativeLibraries",
+            "publishNativeLibraryDirectory",
+            "nativeLibraryDir",
             "splitSourceDirs",
             "splitPublicSourceDirs",
             "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();",
@@ -448,6 +450,15 @@ try {
             ps.pkg.applicationInfo.publicSourceDir = publishedBase.getAbsolutePath();
             ps.pkg.applicationInfo.splitSourceDirs = publishedSplits;
             ps.pkg.applicationInfo.splitPublicSourceDirs = publishedSplits.clone();
+            if (!option.isFlag(InstallOption.FLAG_SYSTEM)) {
+                File actualLibraryDirectory = BEnvironment.getAppLibDir(ps.pkg.packageName);
+                publishNativeLibraryDirectory(
+                        new File(generationDirectory, "lib"),
+                        actualLibraryDirectory,
+                        BEnvironment.getAppDir(ps.pkg.packageName));
+                ps.pkg.applicationInfo.nativeLibraryDir =
+                        actualLibraryDirectory.getAbsolutePath();
+            }
             ps.pendingCodeStagingDirectory = null;
             ps.pendingInstallSourcePath = null;
             return 0;
@@ -564,6 +575,138 @@ try {
                 }
             }
         }
+    }
+
+    /**
+     * Publishes the complete native-library set at the directory used by
+     * ApplicationInfo.nativeLibraryDir and BEnvironment.getAppLibDir().
+     *
+     * The old directory is moved aside first; the new sibling directory is then
+     * renamed into place. Any failed publication attempts restore the old set.
+     * Only flat, validated .so files are accepted in either directory.
+     */
+    private void publishNativeLibraryDirectory(
+            File sourceDirectory, File destinationDirectory, File appDirectory) throws Exception {
+        if (sourceDirectory == null || destinationDirectory == null || appDirectory == null
+                || !sourceDirectory.isDirectory() || FileUtils.isSymlink(sourceDirectory)
+                || !appDirectory.isDirectory() || FileUtils.isSymlink(appDirectory)) {
+            throw new IOException("Native library publication directories are invalid");
+        }
+
+        File canonicalApp = appDirectory.getCanonicalFile();
+        File canonicalSource = sourceDirectory.getCanonicalFile();
+        File canonicalDestination = destinationDirectory.getCanonicalFile();
+        if (!appDirectory.getAbsoluteFile().equals(canonicalApp)
+                || !sourceDirectory.getAbsoluteFile().equals(canonicalSource)
+                || !canonicalApp.equals(canonicalDestination.getParentFile())
+                || !"lib".equals(destinationDirectory.getName())
+                || FileUtils.isSymlink(destinationDirectory)) {
+            throw new IOException("Native library publication escaped the managed app directory");
+        }
+
+        File staging = new File(canonicalApp, ".lib-next-" + UUID.randomUUID());
+        File backup = new File(canonicalApp, ".lib-backup-" + UUID.randomUUID());
+        if (!staging.mkdir()) {
+            throw new IOException("Could not create native library publication staging directory");
+        }
+
+        boolean oldDirectoryMoved = false;
+        boolean newDirectoryPublished = false;
+        try {
+            File[] sourceFiles = canonicalSource.listFiles();
+            if (sourceFiles == null) throw new IOException("Native library staging cannot be listed");
+            for (File source : sourceFiles) {
+                if (FileUtils.isSymlink(source) || !source.isFile()
+                        || !source.getName().matches("[A-Za-z0-9._+-]+\\.so")) {
+                    throw new IOException("Native library staging contains an unsafe entry");
+                }
+                File target = new File(staging, source.getName());
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                try (FileInputStream input = new FileInputStream(source);
+                     FileOutputStream output = new FileOutputStream(target, false)) {
+                    byte[] buffer = new byte[32768];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        digest.update(buffer, 0, count);
+                        output.write(buffer, 0, count);
+                    }
+                    output.flush();
+                    output.getFD().sync();
+                }
+                if (!target.isFile() || target.length() != source.length()
+                        || !Arrays.equals(digest.digest(), digestFile(target))
+                        || !target.setReadable(true, true) || !target.setReadOnly()) {
+                    throw new IOException("Native library copy failed integrity or permission checks");
+                }
+            }
+
+            if (!staging.setReadable(true, true) || !staging.setExecutable(true, true)) {
+                throw new IOException("Native library staging permissions could not be set");
+            }
+            if (destinationDirectory.exists()) {
+                if (!destinationDirectory.isDirectory()
+                        || !destinationDirectory.getAbsoluteFile().equals(canonicalDestination)
+                        || !destinationDirectory.renameTo(backup)) {
+                    throw new IOException("Existing native library directory could not be safely backed up");
+                }
+                oldDirectoryMoved = true;
+            }
+            if (!staging.renameTo(destinationDirectory)) {
+                throw new IOException("New native library directory could not be published");
+            }
+            newDirectoryPublished = true;
+
+            if (!verifyNativeLibraryDirectory(canonicalSource, destinationDirectory)) {
+                throw new IOException("Published native library directory did not match the staged ABI set");
+            }
+        } catch (Exception failure) {
+            if (newDirectoryPublished && destinationDirectory.exists()) {
+                File rejected = new File(canonicalApp, ".lib-rejected-" + UUID.randomUUID());
+                if (destinationDirectory.renameTo(rejected)) {
+                    deleteFlatNativeLibraryDirectory(rejected);
+                }
+            }
+            if (oldDirectoryMoved && backup.exists()
+                    && !backup.renameTo(destinationDirectory)) {
+                throw new IOException("Native library publication failed and the previous directory could not be restored",
+                        failure);
+            }
+            deleteFlatNativeLibraryDirectory(staging);
+            throw failure;
+        }
+
+        // Old libraries are no longer active. Cleanup is restricted to regular .so files;
+        // a cleanup failure leaves an inert hidden backup and never rolls back the new set.
+        if (oldDirectoryMoved) deleteFlatNativeLibraryDirectory(backup);
+    }
+
+    private boolean verifyNativeLibraryDirectory(File expected, File actual) throws Exception {
+        File[] expectedFiles = expected.listFiles();
+        File[] actualFiles = actual.listFiles();
+        if (expectedFiles == null || actualFiles == null
+                || expectedFiles.length != actualFiles.length) return false;
+        for (File source : expectedFiles) {
+            if (FileUtils.isSymlink(source) || !source.isFile()
+                    || !source.getName().matches("[A-Za-z0-9._+-]+\\.so")) return false;
+            File target = new File(actual, source.getName());
+            if (FileUtils.isSymlink(target) || !target.isFile()
+                    || target.length() != source.length()
+                    || !Arrays.equals(digestFile(source), digestFile(target))) return false;
+        }
+        return true;
+    }
+
+    private boolean deleteFlatNativeLibraryDirectory(File directory) {
+        if (directory == null || !directory.exists()) return true;
+        if (FileUtils.isSymlink(directory) || !directory.isDirectory()) return false;
+        File[] children = directory.listFiles();
+        if (children == null) return false;
+        for (File child : children) {
+            if (FileUtils.isSymlink(child) || !child.isFile()
+                    || !child.getName().matches("[A-Za-z0-9._+-]+\\.so")
+                    || !child.delete()) return false;
+        }
+        return directory.delete();
     }
 
 '''
