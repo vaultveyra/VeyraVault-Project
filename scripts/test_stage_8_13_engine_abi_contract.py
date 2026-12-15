@@ -318,11 +318,11 @@ public final class NativeAbiPolicyContractTest {
                 NativeAbiPolicy.Decision.ALLOW_ARM32, "dual ARM APK on 32-bit process");
 
         expect(evaluate(abis("armeabi-v7a"), 0, b64, "arm64-v8a", true).getDecision(),
-                NativeAbiPolicy.Decision.REJECT_HOST_BITNESS_MISMATCH,
-                "32-bit-only APK on 64-bit Engine process");
+                NativeAbiPolicy.Decision.REJECT_TARGET_ABI_MISMATCH,
+                "32-bit-only target APK requires a matching 32-bit Engine runtime");
         expect(evaluate(abis("arm64-v8a"), 0, b32, "armeabi-v7a", true).getDecision(),
-                NativeAbiPolicy.Decision.REJECT_HOST_BITNESS_MISMATCH,
-                "64-bit-only APK on 32-bit Engine process");
+                NativeAbiPolicy.Decision.REJECT_TARGET_ABI_MISMATCH,
+                "64-bit-only target APK requires a matching 64-bit Engine runtime");
         expect(evaluate(abis("arm64-v8a", "armeabi-v7a"), 0, b32, "arm64-v8a", true).getDecision(),
                 NativeAbiPolicy.Decision.REJECT_HOST_BITNESS_MISMATCH,
                 "process bitness disagrees with Build.CPU_ABI extractor selection");
@@ -387,6 +387,7 @@ public final class NativeAbiPolicyContractTest {
 
         System.out.println("PASS: NativeAbiPolicy production Java decision matrix.");
         System.out.println("PASS: pure-Java, ARM32/ARM64, x86, split, unreadable and unknown cases.");
+        System.out.println("PASS: Target ABI coverage mismatches are separated from host Engine ABI failures.");
         System.out.println("PASS: Extractor-primary ABI and process-bitness mismatches fail closed.");
     }
 }
