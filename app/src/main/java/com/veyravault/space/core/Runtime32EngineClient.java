@@ -40,6 +40,26 @@ public final class Runtime32EngineClient {
         }
     }
 
+    /** Minimal readback metadata; deliberately excludes profile values and binding tokens. */
+    public static final class RuntimeStatus {
+        public final boolean available;
+        public final boolean exists;
+        public final boolean current;
+        public final int processId;
+        public final String localeStatus;
+        public final String timeZoneStatus;
+
+        RuntimeStatus(boolean available, boolean exists, boolean current, int processId,
+                      String localeStatus, String timeZoneStatus) {
+            this.available = available;
+            this.exists = exists;
+            this.current = current;
+            this.processId = processId;
+            this.localeStatus = localeStatus;
+            this.timeZoneStatus = timeZoneStatus;
+        }
+    }
+
     private Runtime32EngineClient() { }
 
     public static boolean isCompanionInstalled(Context context) {
@@ -201,6 +221,19 @@ public final class Runtime32EngineClient {
                 decodeLocationResult(reply, entry.packageName, entry.userId);
         return new LaunchReply(reply.getBoolean("ok", false),
                 reply.getString("failure", reply.getString("error")), location);
+    }
+
+    /** Read-only helper-side proof of the exact 32-bit Clone Worker binding. */
+    public static RuntimeStatus readRuntimeStatus(Context context, String packageName, int userId) {
+        if (context == null || packageName == null || packageName.trim().isEmpty() || userId < 0)
+            return new RuntimeStatus(false, false, false, -1, "UNKNOWN", "UNKNOWN");
+        Bundle reply = call(context, Runtime32BridgeProvider.METHOD_READ_PROFILE_STATUS,
+                identity(packageName, userId));
+        boolean available = reply.getBoolean("ok", false);
+        return new RuntimeStatus(available, reply.getBoolean("exists", false),
+                reply.getBoolean("current", false), reply.getInt("processId", -1),
+                reply.getString("localeStatus", "UNKNOWN"),
+                reply.getString("timeZoneStatus", "UNKNOWN"));
     }
 
     public static boolean stopClone(Context context, String packageName, int userId) {
