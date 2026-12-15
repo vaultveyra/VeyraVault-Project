@@ -166,10 +166,10 @@ public final class Runtime32Installer {
     }
 
     private static PackageInfo getPackageInfo(PackageManager manager, String packageName, int flags) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            return manager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(flags));
-        }
         try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                return manager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(flags));
+            }
             return manager.getPackageInfo(packageName, flags);
         } catch (PackageManager.NameNotFoundException missing) {
             return null;
