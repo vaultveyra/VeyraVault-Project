@@ -101,6 +101,9 @@ jobs:
       - name: Test engine install/launch failure contract
         run: python3 scripts/test_engine_contract.py
 
+      - name: Test isolated Runtime32 companion and Clone routing contract
+        run: python3 scripts/test_runtime32_module_contract.py
+
       - name: Test Stage 8.70 VeyraVault uninstall postcondition and registry gate
         run: python3 scripts/test_stage_8_70_uninstall_outcome_contract.py
 
@@ -509,9 +512,28 @@ jobs:
           ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency kotlinx-coroutines-core --no-daemon --console=plain
           ./gradlew :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.room:room-runtime --no-daemon --console=plain
 
-      - name: Compile unsigned release APK
+      - name: Compile unsigned release APKs
         working-directory: ./build_workspace
-        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+        run: ./gradlew :app:assembleRelease :runtime32:assembleRelease --no-daemon --stacktrace
+
+      - name: Package and audit isolated Runtime32 companion ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output_artifacts
+          RUNTIME32_APK="$(find build_workspace/runtime32/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$RUNTIME32_APK"
+          test -s "$RUNTIME32_APK"
+          cp "$RUNTIME32_APK" output_artifacts/VeyraVault-Runtime32-unsigned.apk
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$AAPT"
+          "$AAPT" dump badging output_artifacts/VeyraVault-Runtime32-unsigned.apk | grep -F "package: name='com.veyravault.space.runtime32'"
+          unzip -l output_artifacts/VeyraVault-Runtime32-unsigned.apk | grep -F 'lib/armeabi-v7a/libblackbox.so'
+          if unzip -l output_artifacts/VeyraVault-Runtime32-unsigned.apk | grep -q 'lib/arm64-v8a/libblackbox.so'; then
+            echo "Runtime32 companion must not contain a 64-bit Engine library." >&2
+            exit 1
+          fi
 
       - name: Package and audit APK
         run: python3 scripts/prepare_workspace.py --post-build
