@@ -15,7 +15,7 @@ assert trigger_section.count('"main"') == 2
 assert trigger_section.count('"feat/veyra-vault-product-foundation"') == 1
 # Feature-branch push also signs the main APK and matching Runtime32 companion
 # so the helper embedded in the installer has the exact same trusted release certificate.
-assert "if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/veyra-vault-product-foundation')))" in workflow
+assert "if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/veyra-vault-product-foundation'))" in workflow
 
 kvm_step = workflow.find("- name: Enable KVM for Android Emulator")
 api34_step = workflow.find("- name: Run Room Android instrumentation tests")
