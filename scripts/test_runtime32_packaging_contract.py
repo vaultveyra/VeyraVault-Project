@@ -103,7 +103,7 @@ assert '"system-images;android-30;google_apis;arm64-v8a"' in e2e_runtime32
 assert '"$SDK_ROOT/emulator/emulator" -accel-check' in e2e_runtime32
 assert '|| true' in e2e_runtime32[e2e_runtime32.index('host-acceleration.txt') - 160:e2e_runtime32.index('host-acceleration.txt') + 120]
 assert 'ANDROID_I_WANT_MY_TCG=yes' in e2e_runtime32
-assert '-accel off' in e2e_runtime32
+assert '-accel off -feature -HVF' in e2e_runtime32
 assert '-accel on' not in e2e_runtime32
 assert 'timeout-minutes: 300' in e2e_runtime32
 assert 'timeout-minutes: 80' in e2e_runtime32

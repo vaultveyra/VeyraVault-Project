@@ -247,10 +247,12 @@ jobs:
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           # GitHub-hosted macOS VMs cannot pass nested HVF into Android's QEMU.
-          # Android Emulator requires this opt-in when software TCG is selected.
+          # On this classic QEMU build, -accel off alone still requests HVF;
+          # disable the HVF feature explicitly so the guest uses software TCG.
+          # Android Emulator also requires this opt-in for software TCG.
           export ANDROID_I_WANT_MY_TCG=yes
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
-            -accel off -gpu swiftshader_indirect -no-window -no-snapshot \
+            -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
             -no-boot-anim -no-audio -no-metrics -cores 2 -memory 4096 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
