@@ -28,7 +28,13 @@ reserve = STORE[signature_start:reserve_end]
 assert "packageName.equals(entry.packageName)" in reserve
 assert "packageName.equals(reservation.packageName)" in reserve
 assert "int candidate = 0;" in reserve
-assert "persistence.reserveNextUserId(packageName, allocation ->" in PROVISION
+# The legacy allocator preserves the same package-scoped Space numbering while
+# delegating to the exact ABI-aware reservation transaction.
+assert 'return reserveNextUserId(c, packageName, "host");' in STORE
+assert "String engineAbi" in STORE
+assert 'item.put("engineAbi", canonicalEngineAbi(reservation.engineAbi));' in STORE
+assert "persistence.reserveNextUserId(packageName, selectedEngineAbi, allocation ->" in PROVISION
+assert "entry.engineAbi = selectedEngineAbi;" in PROVISION
 assert "Engine.getKnownVirtualUserIds()" not in PROVISION
 assert "Engine.getKnownAccountUserIds()" not in PROVISION
 
