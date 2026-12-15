@@ -2807,8 +2807,104 @@ dependencies {{
     with open(os.path.join(ws_app, "build.gradle"), "w", encoding="utf-8") as f:
         f.write(app_gradle_content)
 
+    # A separate, non-launcher application package hosts the real 32-bit BlackBox
+    # process on ARM64 devices. It reuses the same reviewed application sources and
+    # Bcore workspace, but its APK contains only armeabi-v7a native libraries. A
+    # 64-bit process must never attempt to load the 32-bit Engine JNI libraries.
+    ws_runtime32 = os.path.join(WORKSPACE, "runtime32")
+    if os.path.exists(ws_runtime32):
+        shutil.rmtree(ws_runtime32)
+    shutil.copytree(os.path.join(ROOT, "runtime32"), ws_runtime32)
+    runtime32_gradle_content = f"""plugins {{
+    id 'com.android.application'
+}}
+
+android {{
+    namespace "com.veyravault.space"
+    compileSdk {compile_sdk}
+    ndkVersion "{NDK_VERSION}"
+
+    defaultConfig {{
+        applicationId "com.veyravault.space.runtime32"
+        minSdk {min_sdk}
+        targetSdk 28
+        versionCode 200
+        versionName "2.0.0-runtime32"
+        ndk {{
+            abiFilters "armeabi-v7a"
+        }}
+    }}
+
+    sourceSets {{
+        main {{
+            java.srcDirs = ["../app/src/main/java"]
+            res.srcDirs = ["../app/src/main/res"]
+            assets.srcDirs = ["../app/src/main/assets"]
+            jniLibs.srcDirs = ["../app/src/main/jniLibs"]
+        }}
+    }}
+
+    buildTypes {{
+        release {{
+            minifyEnabled false
+            shrinkResources false
+        }}
+        debug {{
+            minifyEnabled false
+            applicationIdSuffix ""
+        }}
+    }}
+
+    compileOptions {{
+        sourceCompatibility JavaVersion.{app_java_ver}
+        targetCompatibility JavaVersion.{app_java_ver}
+    }}
+
+    buildFeatures {{
+        buildConfig true
+    }}
+
+    lint {{
+        checkReleaseBuilds false
+        abortOnError false
+    }}
+
+    packaging {{
+        jniLibs {{
+            pickFirsts += ["lib/armeabi-v7a/*.so"]
+        }}
+        resources {{
+            excludes += [
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/NOTICE",
+                "META-INF/*.version",
+                "META-INF/com/android/build/gradle/app-metadata.properties",
+                "META-INF/version-control-info.textproto"
+            ]
+        }}
+    }}
+}}
+
+dependencies {{
+    // Runtime32 is an independent Android package and always embeds the ARMv7 Engine.
+    implementation project(':Bcore')
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.9.0'
+    implementation 'androidx.recyclerview:recyclerview:1.3.1'
+    implementation 'androidx.cardview:cardview:1.0.0'
+    implementation 'org.osmdroid:osmdroid-android:6.1.14'
+    debugImplementation 'androidx.room:room-runtime:2.6.1'
+    releaseCompileOnly 'androidx.room:room-runtime:2.6.1'
+    debugAnnotationProcessor 'androidx.room:room-compiler:2.6.1'
+}}
+
+"""
+    with open(os.path.join(ws_runtime32, "build.gradle"), "w", encoding="utf-8") as f:
+        f.write(runtime32_gradle_content)
+
     settings_gradle = os.path.join(WORKSPACE, "settings.gradle")
-    modules = ["':app'", "':Bcore'"]
+    modules = ["':app'", "':Bcore'", "':runtime32'"]
     if os.path.exists(settings_gradle):
         with open(settings_gradle, "r", encoding="utf-8", errors="ignore") as f:
             stxt = f.read()
