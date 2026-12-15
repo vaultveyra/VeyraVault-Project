@@ -95,6 +95,19 @@ public final class NativeAbiPreflight {
             return getDecision() == NativeAbiPolicy.Decision.REJECT_TARGET_ABI_MISMATCH;
         }
 
+        /** ABI required by the selected app's complete Base/Split set when the host ABI differs. */
+        public String getRequiredEngineAbi() {
+            if (!requiresAlternateEngine() || diagnosticSnapshot == null) return null;
+            String available = diagnosticSnapshot.targetNativeAbis;
+            if (available == null) return null;
+            String normalized = available.toLowerCase(java.util.Locale.US);
+            if (normalized.contains("armeabi-v7a") || normalized.contains("armeabi")) {
+                return "armeabi-v7a";
+            }
+            if (normalized.contains("arm64-v8a")) return "arm64-v8a";
+            return null;
+        }
+
         public String getDiagnosticCode() {
             if (diagnosticOverride != null) return diagnosticOverride;
             return policyResult == null
