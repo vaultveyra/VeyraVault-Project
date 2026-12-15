@@ -697,16 +697,21 @@ try {
     }
 
     private boolean deleteFlatNativeLibraryDirectory(File directory) {
-        if (directory == null || !directory.exists()) return true;
-        if (FileUtils.isSymlink(directory) || !directory.isDirectory()) return false;
-        File[] children = directory.listFiles();
-        if (children == null) return false;
-        for (File child : children) {
-            if (FileUtils.isSymlink(child) || !child.isFile()
-                    || !child.getName().matches("[A-Za-z0-9._+-]+\\.so")
-                    || !child.delete()) return false;
+        try {
+            if (directory == null || !directory.exists()) return true;
+            if (FileUtils.isSymlink(directory) || !directory.isDirectory()) return false;
+            File[] children = directory.listFiles();
+            if (children == null) return false;
+            for (File child : children) {
+                if (FileUtils.isSymlink(child) || !child.isFile()
+                        || !child.getName().matches("[A-Za-z0-9._+-]+\\.so")
+                        || !child.delete()) return false;
+            }
+            return directory.delete();
+        } catch (IOException cleanupFailure) {
+            // Cleanup is best-effort only. A suspicious or unreadable entry is left intact.
+            return false;
         }
-        return directory.delete();
     }
 
 '''
