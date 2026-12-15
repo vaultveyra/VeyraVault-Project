@@ -842,6 +842,31 @@ public class CloneStore {
         return editor.commit();
     }
 
+    /**
+     * Removes only a pre-commit Runtime32 mirror after the helper independently confirms
+     * Engine ABSENT and exact managed-data absence. Unlike committed removal, this does not
+     * create a permanent tombstone because the host reservation may be retried with the same ID.
+     */
+    static synchronized boolean rollbackSynchronizedCloneAfterConfirmedAbsence(
+            Context context, String packageName, int userId, boolean engineAbsenceConfirmed) {
+        if (context == null || !"com.veyravault.space.runtime32".equals(context.getPackageName())
+                || !ProcessUtils.isMainProcess(context) || !engineAbsenceConfirmed
+                || packageName == null || packageName.trim().isEmpty() || userId < 0) return false;
+        try {
+            List<CloneEntry> all = readAllStrict(context);
+            List<CloneEntry> kept = new ArrayList<CloneEntry>();
+            boolean found = false;
+            for (CloneEntry entry : all) {
+                if (packageName.equals(entry.packageName) && userId == entry.userId) found = true;
+                else kept.add(entry);
+            }
+            if (!found) return true;
+            return prefs(context).edit().putString(KEY_CLONES, serializeEntries(kept)).commit();
+        } catch (Exception invalidState) {
+            return false;
+        }
+    }
+
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
