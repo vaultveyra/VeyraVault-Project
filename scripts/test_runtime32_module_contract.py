@@ -51,7 +51,9 @@ assert "PackageManager.SIGNATURE_MATCH" in provider
 assert "Binder.getCallingUid()" in provider
 assert "com.veyravault.space.instrumentation" in provider
 assert "ProcessUtils.isMainProcess(context)" in provider
-assert "NativeAbiPreflight.resolveHostBitness(null)" in provider
+assert "HostCpuCompatibility.snapshot()" in provider
+assert 'hostSnapshot.processBitness' in provider
+assert 'hostSnapshot.primaryAbi' in provider
 assert "Engine.installPackageAsUser(context, packageName, userId, preflight)" in provider
 assert "Engine.launchCloneDetailed(context, entry)" in provider
 assert "EngineOperationQueue.submit(operation" in provider
