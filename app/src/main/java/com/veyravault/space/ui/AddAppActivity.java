@@ -297,11 +297,16 @@ public class AddAppActivity extends BaseActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == Runtime32Installer.REQUEST_SOURCE_PERMISSION) {
-            awaitingRuntime32SourcePermission = false;
-            if (!Runtime32Installer.resumeAfterSourcePermission(this)) {
-                completePendingRuntime32Install(false,
-                        fa ? "اجازهٔ نصب برنامه‌های خارج از فروشگاه داده نشد؛ عملیات Clone متوقف شد."
-                           : "Android did not grant this app permission to request package installs. Clone was not started.");
+            // onResume may run immediately before onActivityResult on some Android releases.
+            // Only the first callback that still owns the pending permission transition may
+            // launch the package installer; this prevents opening two concurrent install sheets.
+            if (awaitingRuntime32SourcePermission) {
+                awaitingRuntime32SourcePermission = false;
+                if (!Runtime32Installer.resumeAfterSourcePermission(this)) {
+                    completePendingRuntime32Install(false,
+                            fa ? "اجازهٔ نصب برنامه‌های خارج از فروشگاه داده نشد؛ عملیات Clone متوقف شد."
+                               : "Android did not grant this app permission to request package installs. Clone was not started.");
+                }
             }
             return;
         }
