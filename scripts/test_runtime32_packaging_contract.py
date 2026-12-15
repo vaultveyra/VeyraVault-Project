@@ -60,7 +60,7 @@ assert sign_job.count('--ks "$RUNNER_TEMP/veyravault-release.keystore"') == 2
 assert sign_job.index('signed/VeyraVault-Runtime32.apk') < sign_job.index(
     'zip -q -d "$RUNNER_TEMP/main-with-unsigned-companion.apk"'
 )
-assert sign_job.index('zip -d "$RUNNER_TEMP/main-with-unsigned-companion.apk"') < sign_job.index(
+assert sign_job.index('zip -q -d "$RUNNER_TEMP/main-with-unsigned-companion.apk"') < sign_job.index(
     'zip -0 -q "$RUNNER_TEMP/main-with-unsigned-companion.apk"'
 )
 assert sign_job.index('zip -0 -q "$RUNNER_TEMP/main-with-unsigned-companion.apk"') < sign_job.index(
