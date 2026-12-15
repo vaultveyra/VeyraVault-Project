@@ -185,14 +185,21 @@ public final class AsyncCloneRepository implements AutoCloseable {
         enqueue(() -> NativeAbiPreflight.inspectInstalledPackage(appContext, packageName), callback);
     }
 
-    /** Durably reserves the next package-scoped virtual user ID before Engine installation. */
+    /** Durably reserves the next package-scoped virtual user ID for the primary Engine. */
     public void reserveNextUserId(String packageName, Callback<CloneStore.CloneReservation> callback) {
-        if (packageName == null || packageName.trim().isEmpty()) {
+        reserveNextUserId(packageName, "host", callback);
+    }
+
+    /** Durably reserves the exact ID and Engine ABI before any companion Engine mutation. */
+    public void reserveNextUserId(String packageName, String engineAbi,
+                                  Callback<CloneStore.CloneReservation> callback) {
+        if (packageName == null || packageName.trim().isEmpty()
+                || engineAbi == null || engineAbi.trim().isEmpty()) {
             deliver(callback, Result.<CloneStore.CloneReservation>failure(
-                    Failure.INVALID_INPUT, "Package name is required"));
+                    Failure.INVALID_INPUT, "Package name and Engine ABI are required"));
             return;
         }
-        enqueue(() -> CloneStore.reserveNextUserId(appContext, packageName), callback);
+        enqueue(() -> CloneStore.reserveNextUserId(appContext, packageName, engineAbi), callback);
     }
 
     /** Commits the clone record and consumes its exact reservation in one SharedPreferences commit. */
