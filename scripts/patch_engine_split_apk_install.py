@@ -370,6 +370,10 @@ try {
                 }
                 return 0;
             } catch (Exception failure) {
+                android.util.Log.e("VeyraSplitInstall",
+                        "Legacy native-library copy failed for "
+                                + (ps == null || ps.pkg == null ? "unknown" : ps.pkg.packageName),
+                        failure);
                 return -1;
             }
         }
@@ -378,6 +382,14 @@ try {
                 || ps.pendingInstallSourcePath == null
                 || ps.pendingCodeStagingDirectory == null
                 || ps.pendingCodeGenerationDirectory == null) {
+            android.util.Log.e("VeyraSplitInstall",
+                    "Split copy transaction precondition failed: "
+                            + "settings=" + (ps != null)
+                            + ", package=" + (ps == null || ps.pkg == null ? "missing" : ps.pkg.packageName)
+                            + ", applicationInfo=" + (ps != null && ps.pkg != null && ps.pkg.applicationInfo != null)
+                            + ", source=" + (ps != null && ps.pendingInstallSourcePath != null)
+                            + ", staging=" + (ps != null && ps.pendingCodeStagingDirectory != null)
+                            + ", generation=" + (ps != null && ps.pendingCodeGenerationDirectory != null));
             if (ps != null) ps.discardPendingCodeGeneration();
             return -1;
         }
@@ -385,6 +397,7 @@ try {
         File sourceFile = new File(ps.pendingInstallSourcePath);
         File stagingDirectory = ps.pendingCodeStagingDirectory;
         File generationDirectory = ps.pendingCodeGenerationDirectory;
+        String stage = "validate source and split paths";
         try {
             if (!sourceFile.isFile() || !sourceFile.canRead()
                     || FileUtils.isSymlink(sourceFile)
@@ -421,12 +434,15 @@ try {
                         && !generationLibraryDirectory.isDirectory()) {
                     throw new IOException("Could not create generation native-library directory");
                 }
+                stage = "extract native libraries from Base and Split APKs";
                 copyPackageNativeLibraries(packageParts, generationLibraryDirectory);
             }
 
+            stage = "stage Base APK";
             File stagedBaseApk = new File(stagingDirectory, "base.apk");
             copyPackagePart(sourceFile, stagedBaseApk);
             String[] stagedSplitPaths = new String[splitCount];
+            stage = "stage Split APKs";
             for (int i = 0; i < splitCount; i++) {
                 File stagedSplit = new File(stagingDirectory, "split-" + i + ".apk");
                 copyPackagePart(packageParts.get(i + 1), stagedSplit);
@@ -436,6 +452,7 @@ try {
                 throw new IOException("Base APK changed while package generation was staged");
             }
 
+            stage = "publish immutable package-code generation";
             if (!stagingDirectory.renameTo(generationDirectory)) {
                 throw new IOException("Could not atomically publish package-code generation");
             }
@@ -451,6 +468,7 @@ try {
             ps.pkg.applicationInfo.splitSourceDirs = publishedSplits;
             ps.pkg.applicationInfo.splitPublicSourceDirs = publishedSplits.clone();
             if (!option.isFlag(InstallOption.FLAG_SYSTEM)) {
+                stage = "publish native-library directory";
                 File actualLibraryDirectory = BEnvironment.getAppLibDir(ps.pkg.packageName);
                 publishNativeLibraryDirectory(
                         new File(generationDirectory, "lib"),
@@ -459,10 +477,15 @@ try {
                 ps.pkg.applicationInfo.nativeLibraryDir =
                         actualLibraryDirectory.getAbsolutePath();
             }
+            stage = "commit CopyExecutor result";
             ps.pendingCodeStagingDirectory = null;
             ps.pendingInstallSourcePath = null;
             return 0;
         } catch (Exception failure) {
+            android.util.Log.e("VeyraSplitInstall",
+                    "CopyExecutor failed at stage '" + stage + "' for package "
+                            + (ps.pkg == null ? "unknown" : ps.pkg.packageName),
+                    failure);
             ps.discardPendingCodeGeneration();
             return -1;
         }
