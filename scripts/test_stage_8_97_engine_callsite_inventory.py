@@ -101,6 +101,7 @@ for required in (
     "readPendingReservationsStrict(c)", "readRetiredIdentitiesStrict(c)",
     "readCleanupJournalStrict(c)", "supplied.token.equals(reservation.token)",
     "supplied.packageName.equals(clone.packageName)", "supplied.userId == clone.userId",
+    "supplied.engineAbi.equals(reservation.engineAbi)",
 ):
     assert required in reservation_guard, required
 
