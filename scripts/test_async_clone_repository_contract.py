@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT / "app/src/main/java/com/veyravault/space/core/AsyncCloneRepository.java"
@@ -33,7 +34,13 @@ assert "readGlobalEnvStrict" in store
 assert "readLastActiveLaunchStrict" in store
 assert "readGlobalStrict" in profile and "readCloneOverrideStrict" in profile
 assert "ClonePersistenceDatabase" not in repo and "androidx.room" not in repo
-assert "Engine." not in repo and "VirtualHookManager" not in repo
+# Documentation may mention the Engine by name; executable repository code must not
+# perform direct Engine operations or mutate profile hooks. Only the injected read-only
+# confirmed-absence verifier is allowed for safe pending-reservation release.
+repo_code = re.sub(r"/\\*.*?\\*/|//[^\\n]*", "", repo, flags=re.S)
+assert "Engine." not in repo_code and "VirtualHookManager" not in repo_code
+assert "Engine::isCloneConfirmedAbsent" in repo_code
+assert "engineAbsenceVerifier.isConfirmedAbsent" in repo_code
 assert "ENGINE_STATE_UNCONFIRMED" in repo
 assert "static List<CloneEntry> readAllStrict" in store
 assert "CloneStore.readAllStrict(context)" in profile
