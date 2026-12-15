@@ -99,7 +99,15 @@ assert "if (!Boolean.TRUE.equals(value))" in launch
 assert launch.index("NativeAbiPreflight.inspectInstalledPackage(ctx, entry.packageName)") < launch.index("installPackageAsUser(ctx, entry.packageName, entry.userId, preflight)")
 assert launch.index("installPackageAsUser(ctx, entry.packageName, entry.userId, preflight)") < launch.index("VirtualHookManager.syncCloneHooks(ctx, entry)")
 assert launch.index("VirtualHookManager.syncCloneHooks(ctx, entry)") < launch.index('getMethod("launchApk", String.class, int.class)')
-assert launch.index("if (!Boolean.TRUE.equals(value))") < launch.index("CloneStore.recordActiveLaunch(ctx, entry)")
+# The alternate 32-bit route has its own success guard before its main-registry marker.
+alternate_call = launch.index("Runtime32EngineClient.launchClone(ctx, entry)")
+alternate_success_guard = launch.index("if (alternate.launched)", alternate_call)
+alternate_marker = launch.index("CloneStore.recordActiveLaunch(ctx, entry)", alternate_success_guard)
+assert alternate_call < alternate_success_guard < alternate_marker
+# The normal Engine route must still reject a false launch result before writing its marker.
+assert launch.index("if (!Boolean.TRUE.equals(value))") < launch.rindex(
+    "CloneStore.recordActiveLaunch(ctx, entry)"
+)
 assert "r == null || Boolean.TRUE.equals(r)" not in launch
 compat = method_body("public static boolean launchClone(")
 assert "return launchCloneDetailed(ctx, entry).launched;" in compat
