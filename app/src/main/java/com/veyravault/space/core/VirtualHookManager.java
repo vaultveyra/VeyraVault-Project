@@ -128,6 +128,14 @@ public final class VirtualHookManager {
                 || entry.packageName.trim().isEmpty() || entry.userId < 0) {
             return result(LocationStatus.FAILED, "INVALID_CLONE_IDENTITY", null);
         }
+        if ("armeabi-v7a".equals(entry.engineAbi)
+                && !Runtime32EngineClient.COMPANION_PACKAGE.equals(context.getPackageName())) {
+            LocationApplyResult companion =
+                    Runtime32EngineClient.syncCloneHooksDetailed(context, entry.packageName, entry.userId);
+            return companion == null
+                    ? result(LocationStatus.FAILED, "RUNTIME32_HOOK_SYNC_FAILED", null)
+                    : companion;
+        }
 
         final boolean masterEnabled;
         final ProfileResolver.ResolvedProfile resolved;
