@@ -288,10 +288,20 @@ jobs:
           }
           output = Path(sys.argv[1])
           output.write_text(json.dumps(device_spec, indent=2) + "\n", encoding="utf-8")
-          print("Validated bundletool device specification:")
+          runtime32_spec = dict(device_spec)
+          runtime32_spec["supportedAbis"] = ["armeabi-v7a"]
+          runtime32_output = output.with_name("split-device-spec-runtime32.json")
+          runtime32_output.write_text(
+              json.dumps(runtime32_spec, indent=2) + "\n", encoding="utf-8"
+          )
+          print("Validated ARM64 bundletool device specification:")
           print(output.read_text(encoding="utf-8"))
+          print("Validated ARMv7-only bundletool device specification:")
+          print(runtime32_output.read_text(encoding="utf-8"))
           PY
-          cp "$DEVICE_SPEC" output_artifacts/split-apk-e2e/device-spec.json
+          RUNTIME32_DEVICE_SPEC="$RUNNER_TEMP/split-device-spec-runtime32.json"
+          cp "$DEVICE_SPEC" output_artifacts/split-apk-e2e/device-spec-arm64.json
+          cp "$RUNTIME32_DEVICE_SPEC" output_artifacts/split-apk-e2e/device-spec-runtime32.json
           java -jar "$BUNDLETOOL" build-apks \
             --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
             --output="$RUNNER_TEMP/split-fixture.apks" \
@@ -300,6 +310,16 @@ jobs:
             --ks-key-alias=splitfixture \
             --ks-pass=pass:splitfixture \
             --key-pass=pass:splitfixture
+          java -jar "$BUNDLETOOL" build-apks \
+            --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
+            --output="$RUNNER_TEMP/split-fixture-runtime32.apks" \
+            --device-spec="$RUNTIME32_DEVICE_SPEC" --overwrite \
+            --ks="$RUNNER_TEMP/split-fixture.jks" \
+            --ks-key-alias=splitfixture \
+            --ks-pass=pass:splitfixture \
+            --key-pass=pass:splitfixture
+          cp "$RUNNER_TEMP/split-fixture-runtime32.apks" \
+            output_artifacts/split-apk-e2e/split-fixture-runtime32.apks
           # Preserve the exact signed APK set before installation assertions so a
           # failing device install still leaves inspectable AAB -> APK evidence.
           cp "$RUNNER_TEMP/split-fixture.apks" output_artifacts/split-apk-e2e/split-fixture.apks
