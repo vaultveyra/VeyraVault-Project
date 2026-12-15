@@ -69,6 +69,11 @@ assert "Runtime32EngineClient.launchClone" in engine
 assert "Runtime32EngineClient.uninstallClone" in engine
 assert "Runtime32EngineClient.getCloneInstallState" in engine
 assert "Runtime32EngineClient.syncCloneHooksDetailed" in hooks
+# Strict CloneStore lookups can throw checked parse/read failures. Keep the Provider
+# hook operation inside the companion FIFO and propagate those failures to runEngine's
+# bounded error response instead of silently treating corrupt local state as empty.
+assert "private Bundle syncHooks(Context context, String packageName, int userId) throws Exception" in provider
+assert "return runEngine(() -> syncHooks(context, packageName, userId));" in provider
 
 legacy_profile = (ROOT / "app/src/main/java/com/veyravault/space/core/ProfileStore.java").read_text(encoding="utf-8")
 typed_profile = (ROOT / "app/src/main/java/com/veyravault/space/core/ProfileDocumentStore.java").read_text(encoding="utf-8")
