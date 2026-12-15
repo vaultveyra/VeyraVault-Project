@@ -24,8 +24,9 @@ assert "Executors.newSingleThreadExecutor" not in launch
 assert "Executors.newSingleThreadExecutor" not in location
 
 # Preflight -> durable reservation -> install -> atomic Registry commit.
-assert provision.index("persistence.inspectNativeAbi(packageName") < provision.index("persistence.reserveNextUserId(packageName")
-assert provision.index("persistence.reserveNextUserId(packageName") < provision.index("Engine.installPackageAsUser(")
+assert provision.index("persistence.inspectNativeAbi(packageName") < provision.index("persistence.reserveNextUserId(packageName, selectedEngineAbi")
+assert "entry.engineAbi = selectedEngineAbi;" in provision
+assert provision.index("persistence.reserveNextUserId(packageName, selectedEngineAbi") < provision.index("Engine.installPackageAsUser(")
 assert provision.index("Engine.installPackageAsUser(") < provision.index("persistence.commitReservedClone(entry, reservation")
 assert "EngineOperationQueue.submit" in provision
 
