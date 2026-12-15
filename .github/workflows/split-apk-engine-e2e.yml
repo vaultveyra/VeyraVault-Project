@@ -50,14 +50,12 @@ concurrency:
 
 jobs:
   split-engine-e2e:
-    name: Build AAB and exercise real ARM64 BlackBox Engine
-    # macos-15 is Apple Silicon; preserve an ARM64 Android guest and run it in
-    # QEMU TCG. Use the minimal AOSP image so Google Play Services background
-    # churn cannot starve system_server during package installation/instrumentation.
-    runs-on: macos-15
+    name: Build AAB and exercise ARM64/ARMv7 Engines through Android native bridge
+    # The API-30 Google APIs x86_64 image exposes verified ARM64 and ARMv7 ABIs
+    # through Google's native-bridge layer. KVM keeps the actual E2E fast and
+    # permits both separate Engine bitnesses to be installed on one Android guest.
+    runs-on: ubuntu-24.04
     timeout-minutes: 180
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout feature branch
         uses: actions/checkout@v4
@@ -78,12 +76,12 @@ jobs:
         with:
           packages: ''
 
-      - name: Verify native ARM64 host and install Android SDK packages
+      - name: Verify x86_64 runner and install Android 11 dual-ABI image
         shell: bash
         run: |
           set -euo pipefail
-          test "$(uname -m)" = "arm64"
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          test "$(uname -m)" = "x86_64"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.android-sdk}}"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
@@ -100,7 +98,16 @@ jobs:
             "build-tools;34.0.0" \
             "emulator" \
             "ndk;27.0.12077973" \
-            "system-images;android-27;default;arm64-v8a"
+            "system-images;android-30;google_apis;x86_64"
+
+      - name: Enable KVM for the dual-ABI Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
@@ -121,7 +128,7 @@ jobs:
           cp tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
             output_artifacts/split-apk-e2e/split-fixture.aab
 
-      - name: Build the ARM64 VeyraVault Debug APK with the real Engine runtime
+      - name: Build ARM64 host and ARMv7 companion Debug APKs with the real Engine runtime
         working-directory: build_workspace
         run: |
           set -euo pipefail
@@ -139,26 +146,25 @@ jobs:
           mkdir -p ../output_artifacts/split-apk-e2e
           cp "$RUNTIME32_APK" ../output_artifacts/split-apk-e2e/runtime32-debug.apk
 
-      - name: Create ARM64 API 27 emulator
+      - name: Create API 30 x86_64 emulator with ARM64 and ARMv7 translation
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
-          "$AVDMANAGER" create avd --force --name split-apk-arm64-e2e \
+          "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
             --device pixel_2 \
-            --package "system-images;android-27;default;arm64-v8a"
-          "$SDK_ROOT/emulator/emulator" -list-avds | grep -qx split-apk-arm64-e2e
+            --package "system-images;android-30;google_apis;x86_64"
+          "$SDK_ROOT/emulator/emulator" -list-avds | grep -qx split-apk-dualabi-e2e
 
-      - name: Boot ARM64 Android 8.1 emulator in explicit TCG mode
+      - name: Boot API 30 Google APIs emulator with KVM acceleration
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
-          export ANDROID_I_WANT_MY_TCG=yes
-          "$SDK_ROOT/emulator/emulator" -avd split-apk-arm64-e2e \
-            -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 -feature -Vulkan \
+          "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
+            -accel on -gpu swiftshader_indirect -no-window -no-snapshot \
+            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
@@ -169,7 +175,7 @@ jobs:
           DEVICE_READY=""
           while (( SECONDS < DEADLINE )); do
             if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
-              echo "ARM64 emulator process exited before ADB became ready" >&2
+              echo "Dual-ABI emulator process exited before ADB became ready" >&2
               cat "$RUNNER_TEMP/split-apk-emulator.log"
               exit 1
             fi
@@ -180,7 +186,7 @@ jobs:
             sleep 5
           done
           if [[ "$DEVICE_READY" != "1" ]]; then
-            echo "ARM64 emulator did not publish an ADB device before the deadline" >&2
+            echo "Dual-ABI emulator did not publish an ADB device before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
@@ -188,7 +194,7 @@ jobs:
           BOOTED=""
           while (( SECONDS < DEADLINE )); do
             if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
-              echo "ARM64 emulator exited before Android completed boot" >&2
+              echo "Dual-ABI emulator exited before Android completed boot" >&2
               cat "$RUNNER_TEMP/split-apk-emulator.log"
               exit 1
             fi
@@ -197,12 +203,35 @@ jobs:
             sleep 5
           done
           if [[ "$BOOTED" != "1" ]]; then
-            echo "ARM64 API 27 TCG emulator did not reach sys.boot_completed=1 before the deadline" >&2
+            echo "API 30 dual-ABI emulator did not reach sys.boot_completed=1 before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
-          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = "arm64-v8a"
-          adb shell getprop ro.build.version.sdk
+          SDK_LEVEL="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+          ABILIST="$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
+          ABILIST32="$(adb shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
+          ABILIST64="$(adb shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
+          NATIVE_BRIDGE="$(adb shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
+          ARM_ISA="$(adb shell getprop ro.dalvik.vm.isa.arm | tr -d '\r')"
+          ARM64_ISA="$(adb shell getprop ro.dalvik.vm.isa.arm64 | tr -d '\r')"
+          if [[ "$SDK_LEVEL" != "30" ]] \
+            || [[ ",$ABILIST," != *",arm64-v8a,"* ]] \
+            || [[ ",$ABILIST," != *",armeabi-v7a,"* ]] \
+            || [[ ",$ABILIST64," != *",arm64-v8a,"* ]] \
+            || [[ ",$ABILIST32," != *",armeabi-v7a,"* ]] \
+            || [[ -z "$NATIVE_BRIDGE" ]] \
+            || [[ "$ARM_ISA" != "x86" ]] \
+            || [[ "$ARM64_ISA" != "x86_64" ]]; then
+            echo "The guest does not expose both ARM runtimes through a configured native bridge." >&2
+            printf 'sdk=%s\nabilist=%s\nabilist32=%s\nabilist64=%s\nnativeBridge=%s\narmIsa=%s\narm64Isa=%s\n' \
+              "$SDK_LEVEL" "$ABILIST" "$ABILIST32" "$ABILIST64" "$NATIVE_BRIDGE" "$ARM_ISA" "$ARM64_ISA" >&2
+            exit 1
+          fi
+          adb shell ls -l "/system/lib/$NATIVE_BRIDGE" "/system/lib64/$NATIVE_BRIDGE" \
+            | tee output_artifacts/split-apk-e2e/native-bridge-files.txt
+          printf 'sdk=%s\nabilist=%s\nabilist32=%s\nabilist64=%s\nnativeBridge=%s\narmIsa=%s\narm64Isa=%s\n' \
+            "$SDK_LEVEL" "$ABILIST" "$ABILIST32" "$ABILIST64" "$NATIVE_BRIDGE" "$ARM_ISA" "$ARM64_ISA" \
+            | tee output_artifacts/split-apk-e2e/runtime-abi-capabilities.txt
 
       - name: Build and install signed APKs from the real AAB
         shell: bash
@@ -220,10 +249,9 @@ jobs:
             -dname "CN=VeyraVault Split E2E" -keyalg RSA -keysize 2048 -validity 10000
           java -jar "$BUNDLETOOL" validate \
             --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab
-          # bundletool's connected-device DeviceAnalyzer cannot reliably read
-          # SDK metadata from this ARM64 TCG guest. Build the exact device-targeted
-          # APK set from a live, validated device-spec captured through bounded ADB
-          # property/display queries instead of falling back to a universal APK.
+          # bundletool's connected-device DeviceAnalyzer is not used as a fallback.
+          # Build the exact device-targeted APK set from the live, validated dual-ABI
+          # guest, after its ARM64 + ARMv7 native-bridge capabilities have been checked.
           export ANDROID_SERIAL=emulator-5554
           DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
           python3 - "$DEVICE_SPEC" <<'PY'
@@ -254,9 +282,30 @@ jobs:
           sdk_version = int(sdk_raw)
           abi_raw = adb("shell", "getprop", "ro.product.cpu.abilist")
           supported_abis = [item.strip() for item in abi_raw.split(",") if item.strip()]
-          if sdk_version != 27 or "arm64-v8a" not in supported_abis:
+          supported_abis32 = [
+              item.strip() for item in adb("shell", "getprop", "ro.product.cpu.abilist32").split(",")
+              if item.strip()
+          ]
+          supported_abis64 = [
+              item.strip() for item in adb("shell", "getprop", "ro.product.cpu.abilist64").split(",")
+              if item.strip()
+          ]
+          native_bridge = adb("shell", "getprop", "ro.dalvik.vm.native.bridge")
+          arm_isa = adb("shell", "getprop", "ro.dalvik.vm.isa.arm")
+          arm64_isa = adb("shell", "getprop", "ro.dalvik.vm.isa.arm64")
+          if (sdk_version != 30
+                  or "arm64-v8a" not in supported_abis
+                  or "armeabi-v7a" not in supported_abis
+                  or "arm64-v8a" not in supported_abis64
+                  or "armeabi-v7a" not in supported_abis32
+                  or not native_bridge
+                  or arm_isa != "x86"
+                  or arm64_isa != "x86_64"):
               raise SystemExit(
-                  f"Unexpected target device: sdk={sdk_version}, abis={supported_abis}"
+                  "The actual API 30 guest must expose both ARM ABIs through a native bridge: "
+                  f"sdk={sdk_version}, abis={supported_abis}, 32={supported_abis32}, "
+                  f"64={supported_abis64}, nativeBridge={native_bridge}, "
+                  f"armIsa={arm_isa}, arm64Isa={arm64_isa}"
               )
 
           locale = (
@@ -266,11 +315,11 @@ jobs:
           if not locale:
               raise SystemExit("Device locale could not be read; refusing to guess APK configuration")
 
-          # Query the emulator's read-only density property, not "wm density".
-          # This API 27 AOSP guest supplies qemu.sf.lcd_density via qemu-props;
-          # ro.sf.lcd_density is intentionally absent in this image. The value is
-          # read from the live guest and validated; never substitute a hard-coded DPI.
-          density_raw = adb("shell", "getprop", "qemu.sf.lcd_density")
+          # Query a read-only Android density property, not "wm density".
+          # Prefer the emulator-specific value and fall back to the product value;
+          # never substitute a hard-coded DPI.
+          density_raw = (adb("shell", "getprop", "qemu.sf.lcd_density")
+                         or adb("shell", "getprop", "ro.sf.lcd_density"))
           try:
               screen_density = int(density_raw)
           except ValueError:
@@ -294,7 +343,7 @@ jobs:
           runtime32_output.write_text(
               json.dumps(runtime32_spec, indent=2) + "\n", encoding="utf-8"
           )
-          print("Validated ARM64 bundletool device specification:")
+          print("Validated ARM64 host-Engine bundletool device specification on dual-ABI guest:")
           print(output.read_text(encoding="utf-8"))
           print("Validated ARMv7-only bundletool device specification:")
           print(runtime32_output.read_text(encoding="utf-8"))
@@ -338,7 +387,7 @@ jobs:
           test -s "$FEATURE_APK"
           # Include every device-selected configuration split, especially the ARM64
           # native-library split(s), alongside the base and install-time feature APKs.
-          # Use a Bash 3.2-compatible array loop on the macOS runner (no mapfile).
+          # Use a portable Bash array loop so the selected base/feature/ABI set is explicit.
           SELECTED_APKS=()
           while IFS= read -r APK_PATH; do
             SELECTED_APKS+=("$APK_PATH")
@@ -699,7 +748,7 @@ jobs:
           (Path(output_dir) / "instrumentation-run.txt").write_text(
               instrumentation_output, encoding="utf-8"
           )
-          print("ARM64 Split Engine: 1 test passed; ARMv7-only Runtime32 Clone: 1 test passed.")
+          print("ARM64 host Engine and ARMv7 Runtime32 Engine: 1 test each passed through verified native bridge.")
           PY
 
       - name: Capture logcat and emulator diagnostics
