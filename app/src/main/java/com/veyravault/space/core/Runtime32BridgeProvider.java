@@ -306,7 +306,7 @@ public final class Runtime32BridgeProvider extends ContentProvider {
         return status == null ? "UNKNOWN" : status.name();
     }
 
-    private Bundle syncHooks(Context context, String packageName, int userId) {
+    private Bundle syncHooks(Context context, String packageName, int userId) throws Exception {
         CloneStore.CloneEntry entry = findLocalClone(context, packageName, userId);
         if (entry == null) return failure("RUNTIME32_CLONE_NOT_SYNCHRONIZED");
         VirtualHookManager.LocationApplyResult result =
