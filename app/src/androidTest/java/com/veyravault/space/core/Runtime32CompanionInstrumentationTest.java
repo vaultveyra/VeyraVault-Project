@@ -89,11 +89,10 @@ public final class Runtime32CompanionInstrumentationTest {
                 + created.message, created.success);
         assertNotNull(created.clone);
         int userId = created.clone.userId;
-        assertEquals("armeabi-v7a", created.clone.engineAbi);
-        assertEquals(Engine.CloneInstallState.INSTALLED,
-                Engine.getCloneInstallState(PACKAGE, userId));
-
         try {
+            assertEquals("armeabi-v7a", created.clone.engineAbi);
+            assertEquals(Engine.CloneInstallState.INSTALLED,
+                    Engine.getCloneInstallState(PACKAGE, userId));
             Runtime32EngineClient.RuntimeStatus firstStatus =
                     launchAndWaitForProfile(context, userId, -1);
             assertTrue("The 32-bit Worker did not publish a current Clone profile readback",
