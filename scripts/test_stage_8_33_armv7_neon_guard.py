@@ -52,7 +52,10 @@ assert "return false;" in create
 assert '"armeabi-v7a".equalsIgnoreCase(primaryAbi)' in host
 
 assert "verify_neon_probe_elf" in audit
-assert "lib/armeabi-v7a/libveyra_neon_probe.so" in audit
+assert '"lib/{}/libveyra_neon_probe.so".format(abi)' in audit
+assert 'expected_abis=("armeabi-v7a", "arm64-v8a")' in audit
+assert 'verify_neon_probe_elf(z, expected_abis)' in audit
+assert 'if "armeabi-v7a" not in expected_abis' in audit
 assert "Tag_Advanced_SIMD_arch: NEON" in audit
 assert "Independent ARMv7 preflight probe is built without NEON." in audit
 assert "Install isolated NDK r23 for baseline CPU probe" in workflow
@@ -80,4 +83,4 @@ print("PASS: Engine workspace no longer injects the Probe into Engine ndk-build.
 print("PASS: dedicated NDK r23.2 compiler builds ARMv7 baseline and ARM64 Probe libraries.")
 print("PASS: ARMv7 uses AT_HWCAP/HWCAP_NEON and treats missing evidence as unknown.")
 print("PASS: Java startup gate executes before Engine initialization and fails closed.")
-print("PASS: APK audit requires both ABI probes and rejects ARMv7 Probe NEON attributes.")
+print("PASS: APK audit requires the declared ABI probes and rejects ARMv7 Probe NEON attributes.")
