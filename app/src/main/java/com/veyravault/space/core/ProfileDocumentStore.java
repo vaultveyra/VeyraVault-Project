@@ -162,6 +162,78 @@ public final class ProfileDocumentStore {
         return document;
     }
 
+    /**
+     * Exports only Global plus the one requested Clone document. The companion Engine
+     * has no authority over other Clone profiles and receives no other Clone identities.
+     */
+    static synchronized String exportRuntimeSnapshot(
+            Context context, String packageName, int userId) throws Exception {
+        if (context == null || packageName == null || packageName.trim().isEmpty() || userId < 0)
+            throw new IllegalArgumentException("Clone identity is invalid");
+        JSONObject root = readRoot(context);
+        JSONObject global = readProfileObject(root, null);
+        parseDocument(global, false);
+        String identity = cloneKey(packageName, userId);
+        JSONObject clone = readProfileObject(root, identity);
+        parseDocument(clone, true);
+
+        JSONObject snapshot = new JSONObject();
+        snapshot.put("schemaVersion", SCHEMA_VERSION);
+        snapshot.put("revision", root.getLong("revision"));
+        snapshot.put("updatedAt", root.getLong("updatedAt"));
+        if (global.length() > 0) snapshot.put("global", new JSONObject(global.toString()));
+        JSONObject selected = new JSONObject();
+        if (clone.length() > 0) selected.put(identity, new JSONObject(clone.toString()));
+        if (selected.length() > 0) snapshot.put("clones", selected);
+        return snapshot.toString();
+    }
+
+    /**
+     * Imports one filtered profile snapshot into the isolated Runtime32 package.
+     * Revision and updatedAt are preserved exactly so the existing runtime fingerprint
+     * and status readback protocol remain meaningful in the companion process.
+     */
+    static synchronized boolean synchronizeRuntimeSnapshot(Context context, String rawSnapshot) {
+        if (context == null || !"com.veyravault.space.runtime32".equals(context.getPackageName())
+                || !ProcessUtils.isMainProcess(context) || rawSnapshot == null || rawSnapshot.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            JSONObject root = new JSONObject(rawSnapshot);
+            Object version = root.opt("schemaVersion");
+            Object revision = root.opt("revision");
+            Object updatedAt = root.opt("updatedAt");
+            Object rawGlobal = root.opt("global");
+            Object rawClones = root.opt("clones");
+            if (!(version instanceof Number)
+                    || Double.compare(((Number) version).doubleValue(), SCHEMA_VERSION) != 0
+                    || !(revision instanceof Number) || ((Number) revision).longValue() < 0
+                    || !(updatedAt instanceof Number) || ((Number) updatedAt).longValue() < 0
+                    || (rawGlobal != null && rawGlobal != JSONObject.NULL && !(rawGlobal instanceof JSONObject))
+                    || (rawClones != null && !(rawClones instanceof JSONObject))) return false;
+
+            JSONObject global = rawGlobal instanceof JSONObject ? (JSONObject) rawGlobal : new JSONObject();
+            parseDocument(global, false);
+            JSONObject clones = rawClones instanceof JSONObject ? (JSONObject) rawClones : new JSONObject();
+            if (clones.length() > 1) return false;
+            java.util.Iterator<String> keys = clones.keys();
+            while (keys.hasNext()) {
+                String identity = keys.next();
+                int separator = identity.lastIndexOf('#');
+                if (separator <= 0 || separator == identity.length() - 1) return false;
+                String packageName = identity.substring(0, separator);
+                int userId = Integer.parseInt(identity.substring(separator + 1));
+                if (userId < 0 || !identity.equals(cloneKey(packageName, userId))) return false;
+                Object rawClone = clones.opt(identity);
+                if (!(rawClone instanceof JSONObject)) return false;
+                parseDocument((JSONObject) rawClone, true);
+            }
+            return prefs(context).edit().putString(KEY_DATA, root.toString()).commit();
+        } catch (Exception invalidSnapshot) {
+            return false;
+        }
+    }
+
     public static synchronized ProfileDocument readGlobalStrict(Context context) throws Exception {
         JSONObject root = readRoot(context);
         return parseDocument(readProfileObject(root, null), false);
