@@ -197,12 +197,15 @@ assert "cacheDirectory.getAbsoluteFile().equals(cache)" not in preflight
 assert "getLastSnapshotDiagnostic()" in engine
 assert "NATIVE_ABI_PREFLIGHT_SPLIT_SNAPSHOT_FAILED:" in engine
 
-# The E2E device spec must use bounded read-only properties instead of
-# querying WindowManager shell services that can stall on an ARM64/TCG guest.
+# The E2E device spec uses bounded read-only property queries. It prefers the
+# emulator density property and uses the Android product density only as a
+# read-only fallback; it never invokes WindowManager shell services or guesses DPI.
 workflow = Path(".github/workflows/split-apk-engine-e2e.yml").read_text(encoding="utf-8")
-assert 'adb("shell", "getprop", "qemu.sf.lcd_density")' in workflow
-assert 'adb("shell", "getprop", "ro.sf.lcd_density")' not in workflow
-assert "qemu-props" in workflow
+density_qemu = 'adb("shell", "getprop", "qemu.sf.lcd_density")'
+density_product = 'adb("shell", "getprop", "ro.sf.lcd_density")'
+assert density_qemu in workflow
+assert density_product in workflow
+assert workflow.index(density_qemu) < workflow.index(density_product)
 assert "screen_density = int(density_raw)" in workflow
 assert "if screen_density <= 0:" in workflow
 assert 'adb("shell", "wm", "density")' not in workflow
