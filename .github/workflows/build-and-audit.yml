@@ -531,7 +531,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p output_artifacts
-          RUNTIME32_APK="build_workspace/runtime32/build/outputs/apk/release/$(find build_workspace/runtime32/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -printf '%f\\n' | sort | head -n 1)"
+          mapfile -t RUNTIME32_APKS < <(find build_workspace/runtime32/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print | sort)
+          if [[ "${#RUNTIME32_APKS[@]}" -ne 1 ]]; then
+            echo "Expected exactly one Runtime32 release APK; found ${#RUNTIME32_APKS[@]}." >&2
+            exit 1
+          fi
+          RUNTIME32_APK="${RUNTIME32_APKS[0]}"
           test -s "$RUNTIME32_APK"
           cp "$RUNTIME32_APK" output_artifacts/VeyraVault-Runtime32-unsigned.apk
           cp build_workspace/runtime32_companion_audit_report.txt output_artifacts/
@@ -576,12 +581,10 @@ jobs:
           KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for REQUIRED_SECRET in KEYSTORE_B64 KS_PASS KEY_ALIAS KEY_PASS; do
-            if [[ -z "${!REQUIRED_SECRET:-}" ]]; then
-              echo "ERROR: Required signing secret is missing: $REQUIRED_SECRET" >&2
-              exit 1
-            fi
-          done
+          if [[ -z "${KEYSTORE_B64:-}" || -z "${KS_PASS:-}" || -z "${KEY_ALIAS:-}" || -z "${KEY_PASS:-}" ]]; then
+            echo "ERROR: Required signing secrets are missing. Refusing to report a successful signed release." >&2
+            exit 1
+          fi
 
           test -s unsigned/VeyraVault-release.apk
           test -s unsigned/VeyraVault-Runtime32-unsigned.apk
