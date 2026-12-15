@@ -201,7 +201,8 @@ public final class Runtime32EngineClient {
             return new LaunchReply(false, "RUNTIME32_CLONE_PROFILE_SYNC_FAILED", null);
         Bundle reply = call(context, Runtime32BridgeProvider.METHOD_LAUNCH,
                 identity(entry.packageName, entry.userId));
-        VirtualHookManager.LocationApplyResult location = decodeLocationResult(reply);
+        VirtualHookManager.LocationApplyResult location =
+                decodeLocationResult(reply, entry.packageName, entry.userId);
         return new LaunchReply(reply.getBoolean("ok", false),
                 reply.getString("failure", reply.getString("error")), location);
     }
@@ -232,11 +233,19 @@ public final class Runtime32EngineClient {
         return reply.getBoolean("ok", false) && reply.getBoolean("engineAbsent", false);
     }
 
-    public static boolean syncCloneHooks(Context context, String packageName, int userId) {
-        if (!synchronizeExistingIdentity(context, packageName, userId)) return false;
+    public static VirtualHookManager.LocationApplyResult syncCloneHooksDetailed(
+            Context context, String packageName, int userId) {
+        if (!synchronizeExistingIdentity(context, packageName, userId)) return null;
         Bundle reply = call(context, Runtime32BridgeProvider.METHOD_SYNC_HOOKS,
                 identity(packageName, userId));
-        return reply.getBoolean("ok", false);
+        if (!reply.getBoolean("ok", false)) return null;
+        return decodeLocationResult(reply, packageName, userId);
+    }
+
+    public static boolean syncCloneHooks(Context context, String packageName, int userId) {
+        VirtualHookManager.LocationApplyResult result =
+                syncCloneHooksDetailed(context, packageName, userId);
+        return result != null && result.status != VirtualHookManager.LocationStatus.FAILED;
     }
 
     private static boolean synchronizeExistingIdentity(Context context, String packageName, int userId) {
@@ -253,7 +262,8 @@ public final class Runtime32EngineClient {
         return false;
     }
 
-    private static VirtualHookManager.LocationApplyResult decodeLocationResult(Bundle reply) {
+    private static VirtualHookManager.LocationApplyResult decodeLocationResult(
+            Bundle reply, String packageName, int userId) {
         if (reply == null) return null;
         String rawStatus = reply.getString("locationStatus");
         if (rawStatus == null) return null;
@@ -264,7 +274,10 @@ public final class Runtime32EngineClient {
             ProfileResolver.Source latitude = decodeSource(reply.getString("latitudeSource"));
             ProfileResolver.Source longitude = decodeSource(reply.getString("longitudeSource"));
             String detail = reply.getString("locationDetail", "");
-            return new VirtualHookManager.LocationApplyResult(status, detail, enabled, latitude, longitude);
+            return VirtualHookManager.LocationApplyResult.bindToClone(
+                    packageName, userId,
+                    new VirtualHookManager.LocationApplyResult(
+                            status, detail, enabled, latitude, longitude));
         } catch (RuntimeException invalid) {
             return null;
         }
