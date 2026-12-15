@@ -71,6 +71,22 @@ assert "Verified using v1 scheme (JAR signing): true" in sign_job
 assert "Verified using v2 scheme (APK Signature Scheme v2): true" in sign_job
 assert "Verified using v3 scheme (APK Signature Scheme v3): true" in sign_job
 
+# The Runtime32 integration test is intentionally excluded from the generic API-34
+# suite because that suite does not install the companion; the dedicated ARM64 E2E
+# installs the signed helper first and invokes this exact test class explicitly.
+default_test_step = WORKFLOW[
+    WORKFLOW.index("Run Room Android instrumentation tests"):
+    WORKFLOW.index("# Preserve raw Gradle/AndroidJUnit reports")
+]
+assert "Runtime32CompanionInstrumentationTest" in default_test_step
+assert "android.testInstrumentationRunnerArguments.notClass=" in default_test_step
+e2e_runtime32 = Path(ROOT / ".github/workflows/split-apk-engine-e2e.yml").read_text(encoding="utf-8")
+assert "com.veyravault.space.core.Runtime32CompanionInstrumentationTest" in e2e_runtime32
+assert "install-runtime32-companion.txt" in e2e_runtime32
+assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
+    "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
+)
+
 # User-controlled installation: no silent install API, no writable FileProvider URI,
 # and the installed helper signer is independently checked by Runtime32EngineClient.
 assert '"runtime32/companion.apk"' in INSTALLER
