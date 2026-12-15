@@ -175,7 +175,25 @@ public final class Runtime32EngineClient {
     }
 
     public static boolean isCloneConfirmedAbsent(Context context, String packageName, int userId) {
-        return getCloneInstallState(context, packageName, userId) == Engine.CloneInstallState.ABSENT;
+        try {
+            for (CloneStore.CloneEntry entry : CloneStore.readAllStrict(context)) {
+                if (packageName.equals(entry.packageName) && userId == entry.userId) {
+                    if ("armeabi-v7a".equals(entry.engineAbi)) {
+                        return getCloneInstallState(context, packageName, userId)
+                                == Engine.CloneInstallState.ABSENT;
+                    }
+                    return Engine.isCloneConfirmedAbsent(packageName, userId);
+                }
+            }
+        } catch (Exception unreadableRegistry) {
+            return false;
+        }
+        // A missing registry row cannot select an alternate Engine safely.
+        return Engine.isCloneConfirmedAbsent(packageName, userId);
+    }
+
+    public static boolean isRuntime32Clone(CloneStore.CloneEntry entry) {
+        return entry != null && "armeabi-v7a".equals(entry.engineAbi);
     }
 
     public static LaunchReply launchClone(Context context, CloneStore.CloneEntry entry) {
