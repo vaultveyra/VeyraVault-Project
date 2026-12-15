@@ -86,14 +86,33 @@ public final class NativeAbiPreflight {
                     : policyResult.getDecision();
         }
 
+        /**
+         * True when the host Engine is healthy but the selected app's installed
+         * Base/Split APK set does not contain the ABI of this Engine process.
+         * This is an app-runtime routing requirement, not a host CPU failure.
+         */
+        public boolean requiresAlternateEngine() {
+            return diagnosticSnapshot != null
+                    && "TARGET_APK_ABI_COVERAGE".equals(diagnosticSnapshot.origin);
+        }
+
         public String getDiagnosticCode() {
             if (diagnosticOverride != null) return diagnosticOverride;
+            if (requiresAlternateEngine()) {
+                return "NATIVE_ABI_PREFLIGHT_TARGET_ABI_MISMATCH";
+            }
             return policyResult == null
                     ? "NATIVE_ABI_PREFLIGHT_UNKNOWN_APK_METADATA"
                     : policyResult.getDiagnosticCode();
         }
 
         public String getUserMessage(boolean persian) {
+            if (requiresAlternateEngine() && diagnosticSnapshot != null) {
+                return targetAbiMismatchMessage(
+                        diagnosticSnapshot.primaryAbi,
+                        diagnosticSnapshot.targetNativeAbis,
+                        persian);
+            }
             return policyResult == null
                     ? NativeAbiPolicy.unknownResult().getUserMessage(persian)
                     : policyResult.getUserMessage(persian);
@@ -195,6 +214,23 @@ public final class NativeAbiPreflight {
                 return persian ? "فراداده یا ساختار APK" : "APK metadata or structure";
             return persian ? "مورد رد ABI مشخص نشد" : "no ABI rejection identified";
         }
+    }
+
+    static String targetAbiMismatchMessage(String engineAbi, String targetAbis, boolean persian) {
+        String required = engineAbi == null || engineAbi.trim().isEmpty()
+                ? "unknown" : engineAbi.trim();
+        String available = targetAbis == null || targetAbis.trim().isEmpty()
+                ? "unknown" : targetAbis.trim();
+        if (persian) {
+            return "کتابخانهٔ Native سازگار با موتور فعال در APK این برنامه پیدا نشد. "
+                    + "ABI موردنیاز موتور: " + required
+                    + "؛ ABIهای موجود در Base و Splitها: " + available
+                    + ". نصب با این پردازش متوقف شد تا از اجرای ناقص یا Crash جلوگیری شود.";
+        }
+        return "The installed APK set has no native library compatible with the active Engine. "
+                + "Required Engine ABI: " + required
+                + "; ABIs found in Base and Splits: " + available
+                + ". Installation was blocked to prevent an incomplete launch or native crash.";
     }
 
     private static volatile String lastSnapshotDiagnostic = "NOT_STARTED";
