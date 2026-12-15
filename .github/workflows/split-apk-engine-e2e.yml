@@ -154,13 +154,20 @@ jobs:
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
-          # This hosted SDK may not include a Pixel 2 device definition. Use the
-          # generic hardware profile and answer its sole prompt explicitly.
-          # The system image ABI is also pinned explicitly, so no remote/device
-          # preference can silently select a different guest architecture.
-          printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
+          # Select a hardware profile that is actually present in this hosted SDK.
+          # Avoid interactive AVD creation and avoid pinning a specific Pixel model.
+          DEVICE_LIST="$("$AVDMANAGER" list device)"
+          DEVICE_ID="$(printf '%s\n' "$DEVICE_LIST" | awk '/^[[:space:]]*id:/ { for (i=1; i<=NF; i++) if ($i ~ /^"/) { gsub(/"/, "", $i); print $i; exit } }')"
+          if [[ -z "$DEVICE_ID" ]]; then
+            echo "Android SDK exposes no hardware device profile for AVD creation." >&2
+            printf '%s\n' "$DEVICE_LIST" >&2
+            exit 1
+          fi
+          echo "Selected installed Android hardware profile: $DEVICE_ID"
+          "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
             --package "system-images;android-30;google_apis;x86_64" \
-            --abi x86_64 2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
+            --abi x86_64 --device "$DEVICE_ID" \
+            2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
           "$SDK_ROOT/emulator/emulator" -list-avds | grep -qx split-apk-dualabi-e2e
 
       - name: Boot API 30 Google APIs emulator with KVM acceleration
