@@ -805,17 +805,27 @@ public class CloneStore {
         if (packageName == null || packageName.trim().isEmpty() || userId < 0) {
             throw new IllegalArgumentException("Clone Engine identity is invalid");
         }
-        for (CloneEntry entry : readAllStrict(context)) {
+        List<CloneEntry> clones = readAllStrict(context);
+        // Read and validate the reservation journal before choosing either route. This
+        // rejects a Clone/reservation identity collision instead of preferring one Engine.
+        List<CloneReservation> reservations = readPendingReservationsStrict(context);
+        String assignedAbi = null;
+        for (CloneEntry entry : clones) {
             if (packageName.equals(entry.packageName) && userId == entry.userId) {
-                return canonicalEngineAbi(entry.engineAbi);
+                assignedAbi = canonicalEngineAbi(entry.engineAbi);
+                break;
             }
         }
-        for (CloneReservation reservation : readPendingReservationsStrict(context)) {
+        for (CloneReservation reservation : reservations) {
             if (packageName.equals(reservation.packageName) && userId == reservation.userId) {
-                return canonicalEngineAbi(reservation.engineAbi);
+                if (assignedAbi != null) {
+                    throw new IllegalStateException("Clone identity is both committed and reserved");
+                }
+                assignedAbi = canonicalEngineAbi(reservation.engineAbi);
+                break;
             }
         }
-        return "host";
+        return assignedAbi == null ? "host" : assignedAbi;
     }
 
     static synchronized List<CloneReservation> readPendingReservationsStrict(Context c) throws Exception {
