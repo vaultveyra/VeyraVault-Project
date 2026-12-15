@@ -275,6 +275,9 @@ public final class Runtime32BridgeProvider extends ContentProvider {
         out.putBoolean("ok", result.status != VirtualHookManager.LocationStatus.FAILED);
         out.putString("locationStatus", result.status.name());
         out.putString("locationDetail", result.detail);
+        out.putString("enabledSource", sourceName(result.enabledSource));
+        out.putString("latitudeSource", sourceName(result.latitudeSource));
+        out.putString("longitudeSource", sourceName(result.longitudeSource));
         return out;
     }
 
