@@ -94,12 +94,16 @@ assert "install-runtime32-companion.txt" in e2e_runtime32
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
-# AVD creation uses the hosted runner's confirmed Pixel 2 hardware profile;
-# the guest system image ABI remains explicitly pinned to x86_64.
-assert 'DEVICE_ID="pixel_2"' in e2e_runtime32
-assert '--device "$DEVICE_ID"' in e2e_runtime32
-assert '--abi x86_64' in e2e_runtime32
-assert '"$AVDMANAGER" list device' not in e2e_runtime32
+# AVD creation uses one explicit AVD home and the Android 30 x86_64
+# image's default hardware profile, avoiding SDK-specific profile IDs.
+assert 'export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"' in e2e_runtime32
+assert "printf 'no\\\\n' | \\\"$AVDMANAGER\\\" create avd --force --name split-apk-dualabi-e2e" in e2e_runtime32
+assert '"$AVDMANAGER" list device > "$RUNNER_TEMP/avdmanager-device-list.txt" 2>&1 || true' in e2e_runtime32
+assert 'tee "$RUNNER_TEMP/avdmanager-create.txt"' in e2e_runtime32
+assert 'AVDMANAGER_STATUS=${PIPESTATUS[1]}' in e2e_runtime32
+assert '"$EMULATOR" -list-avds > "$RUNNER_TEMP/emulator-avd-list.txt" 2>&1 || true' in e2e_runtime32
+assert 'cp "$AVD_CONFIG" output_artifacts/split-apk-e2e/avd-config.ini' in e2e_runtime32
+assert '--device "$DEVICE_ID"' not in e2e_runtime32
 # The Runtime32 APK intentionally contains only ARMv7 libraries. Its audit
 # must validate that declared ABI rather than requiring the host's ARM64 ABI.
 assert "scripts/audit_apk.py output_artifacts/VeyraVault-Runtime32-unsigned.apk --min-api 21 --abis armeabi-v7a" in WORKFLOW

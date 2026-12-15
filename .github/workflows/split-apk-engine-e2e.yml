@@ -154,15 +154,50 @@ jobs:
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
-          # Pixel 2 is the SDK hardware profile already confirmed by this hosted
-          # runner's API-21/API-27/API-34 Android instrumentation AVDs.
-          DEVICE_ID="pixel_2"
-          echo "Selected confirmed Android hardware profile: $DEVICE_ID"
-          "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
-            --package "system-images;android-30;google_apis;x86_64" \
-            --abi x86_64 --device "$DEVICE_ID" \
+          EMULATOR="$SDK_ROOT/emulator/emulator"
+          # Keep avdmanager and the emulator on the same explicit AVD directory.
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME" output_artifacts/split-apk-e2e
+
+          # Preserve the SDK catalog and the exact create output in the failure artifact.
+          "$AVDMANAGER" list device > "$RUNNER_TEMP/avdmanager-device-list.txt" 2>&1 || true
+          cp "$RUNNER_TEMP/avdmanager-device-list.txt" output_artifacts/split-apk-e2e/
+
+          # Do not depend on a hardware-profile ID which can differ between hosted SDK images.
+          # The installed x86_64 system image has a single ABI; avdmanager supplies its
+          # default generic handset profile. Answer "no" to its optional custom-profile prompt.
+          set +e
+          printf 'no\\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \\
+            --package "system-images;android-30;google_apis;x86_64" \\
             2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
-          "$SDK_ROOT/emulator/emulator" -list-avds | grep -qx split-apk-dualabi-e2e
+          AVDMANAGER_STATUS=${PIPESTATUS[1]}
+          set -e
+          cp "$RUNNER_TEMP/avdmanager-create.txt" output_artifacts/split-apk-e2e/
+          printf 'avdmanager_exit_code=%s\\n' "$AVDMANAGER_STATUS" \\
+            > output_artifacts/split-apk-e2e/avdmanager-status.txt
+          if [[ "$AVDMANAGER_STATUS" -ne 0 ]]; then
+            echo "avdmanager create avd failed with exit code $AVDMANAGER_STATUS." >&2
+            cat "$RUNNER_TEMP/avdmanager-create.txt" >&2
+            exit "$AVDMANAGER_STATUS"
+          fi
+
+          "$EMULATOR" -list-avds > "$RUNNER_TEMP/emulator-avd-list.txt" 2>&1 || true
+          cp "$RUNNER_TEMP/emulator-avd-list.txt" output_artifacts/split-apk-e2e/
+          if ! grep -Fxq split-apk-dualabi-e2e "$RUNNER_TEMP/emulator-avd-list.txt"; then
+            echo "The created AVD is not visible to the Emulator process." >&2
+            cat "$RUNNER_TEMP/emulator-avd-list.txt" >&2
+            find "$ANDROID_AVD_HOME" -maxdepth 3 -type f -print >&2 || true
+            exit 1
+          fi
+
+          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-e2e.avd/config.ini"
+          if [[ ! -s "$AVD_CONFIG" ]]; then
+            echo "The expected AVD config file is missing: $AVD_CONFIG" >&2
+            find "$ANDROID_AVD_HOME" -maxdepth 3 -type f -print >&2 || true
+            exit 1
+          fi
+          cp "$AVD_CONFIG" output_artifacts/split-apk-e2e/avd-config.ini
 
       - name: Boot API 30 Google APIs emulator with KVM acceleration
         shell: bash
