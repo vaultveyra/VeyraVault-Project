@@ -60,9 +60,16 @@ assert "return editor.commit();" in remove
 assert "writeRegistryEntries(c, kept)" not in remove
 assert "requireDefaultHostProcess(c)" in remove
 assert "readAllStrict(c)" in next_id and "readReservationsStrict(c)" in next_id and "return -1;" in next_id
-reserve = body(store, "static synchronized CloneReservation reserveNextUserId(")
+reserve_default_signature = "static synchronized CloneReservation reserveNextUserId(Context c, String packageName)"
+reserve_default = body(store, reserve_default_signature)
+assert 'return reserveNextUserId(c, packageName, "host");' in reserve_default
+reserve_default_end = store.index(reserve_default_signature) + len(reserve_default_signature)
+reserve_tail = store[reserve_default_end:]
+reserve = body(reserve_tail, "static synchronized CloneReservation reserveNextUserId(")
 assert "KEY_PENDING_RESERVATIONS" in reserve and ".commit()" in reserve
 assert "requireDefaultHostProcess(c)" in reserve
+assert "selectedEngineAbi" in reserve
+assert 'item.put("engineAbi", canonicalEngineAbi(reservation.engineAbi));' in store
 assert "public static List<CloneEntry> getAll(Context c)" in store
 
 assert "CloneStore.nextFreeUserIdForPackage(" not in add_ui
@@ -83,7 +90,8 @@ assert "Engine.uninstallClone(" not in duplicate
 assert "repository.allocateNextUserId" not in main_ui
 
 assert "persistence.inspectNativeAbi(packageName" in provision
-assert "persistence.reserveNextUserId(packageName" in provision
+assert "persistence.reserveNextUserId(packageName, selectedEngineAbi" in provision
+assert "entry.engineAbi = selectedEngineAbi;" in provision
 assert "Engine.installPackageAsUser(" in provision
 assert "persistence.commitReservedClone(entry, reservation" in provision
 assert provision.index("persistence.inspectNativeAbi(packageName") < provision.index("persistence.reserveNextUserId(packageName")
