@@ -12,6 +12,8 @@ build = build_path.read_text(encoding="utf-8")
 ast.parse(build, filename=str(build_path))
 cpp = (ROOT / "app/src/main/cpp/VeyraNeonProbe.cpp").read_text(encoding="utf-8")
 java = (ROOT / "app/src/main/java/com/veyravault/space/core/NativeNeonProbe.java").read_text(encoding="utf-8")
+abi_preflight = (ROOT / "app/src/main/java/com/veyravault/space/core/NativeAbiPreflight.java").read_text(encoding="utf-8")
+runtime32_provider = (ROOT / "app/src/main/java/com/veyravault/space/core/Runtime32BridgeProvider.java").read_text(encoding="utf-8")
 vault_app = (ROOT / "app/src/main/java/com/veyravault/space/VaultApp.java").read_text(encoding="utf-8")
 engine = (ROOT / "app/src/main/java/com/veyravault/space/core/Engine.java").read_text(encoding="utf-8")
 host = (ROOT / "app/src/main/java/com/veyravault/space/core/HostCpuCompatibility.java").read_text(encoding="utf-8")
@@ -54,6 +56,16 @@ create = engine[engine.index("public static boolean doOnCreate"):engine.index("p
 assert "if (!attachInvocationCompleted || !HostCpuCompatibility.isEngineSupported())" in create
 assert "return false;" in create
 assert '"armeabi-v7a".equalsIgnoreCase(primaryAbi)' in host
+# A single process-bitness observation owns its ABI selection across every Engine gate.
+assert "NativeAbiPreflight.resolveHostBitness(null)" in host
+assert "NativeAbiPreflight.resolveHostPrimaryAbi(processBitness)" in host
+assert "HostCpuCompatibility.snapshot()" in abi_preflight
+assert "HostCpuCompatibility.snapshot()" in runtime32_provider
+for expected in (
+    "32BitProcessSelectsArmv7AbiOnDualAbiCapableDevice",
+    "64BitProcessSelectsArm64AbiOnDualAbiCapableDevice",
+):
+    assert expected in instrumentation
 
 assert "verify_neon_probe_elf" in audit
 assert '"lib/{}/libveyra_neon_probe.so".format(abi)' in audit

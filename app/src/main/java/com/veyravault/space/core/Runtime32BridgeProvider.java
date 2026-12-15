@@ -127,8 +127,9 @@ public final class Runtime32BridgeProvider extends ContentProvider {
 
     private Bundle ping() {
         try {
-            NativeAbiPolicy.HostBitness bitness = NativeAbiPreflight.resolveHostBitness(null);
-            String abi = NativeAbiPreflight.resolveHostPrimaryAbi();
+            HostCpuCompatibility.Snapshot hostSnapshot = HostCpuCompatibility.snapshot();
+            NativeAbiPolicy.HostBitness bitness = hostSnapshot.processBitness;
+            String abi = hostSnapshot.primaryAbi;
             boolean coreAvailable = Engine.getCore() != null;
             boolean ready = coreAvailable && Engine.isCreateInvocationCompleted();
             Bundle out = new Bundle();

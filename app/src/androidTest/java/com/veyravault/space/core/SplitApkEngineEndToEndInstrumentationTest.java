@@ -69,6 +69,12 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         // leaves durable evidence in the target application's private files.
         dumpBootstrapPreflight(context);
 
+        HostCpuCompatibility.Snapshot hostAbi = HostCpuCompatibility.snapshot();
+        assertEquals("The ARM64 test process must use the matching 64-bit Engine ABI",
+                NativeAbiPolicy.HostBitness.BIT_64, hostAbi.processBitness);
+        assertEquals("The ARM64 test process selected an ABI for the wrong bitness",
+                "arm64-v8a", hostAbi.primaryAbi);
+
         assertTrue("Split E2E must run with the production VaultApp, not RoomTestApplication",
                 context.getApplicationContext() instanceof VaultApp);
         assertTrue("VaultApp did not complete the Engine attach bootstrap: "

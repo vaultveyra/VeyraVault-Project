@@ -19,6 +19,24 @@ public final class NativeNeonPolicyInstrumentationTest {
     }
 
     @Test
+    public void 32BitProcessSelectsArmv7AbiOnDualAbiCapableDevice() {
+        assertEquals("armeabi-v7a", NativeAbiPolicy.selectEngineAbi(
+                NativeAbiPolicy.HostBitness.BIT_32,
+                new String[]{"armeabi-v7a", "armeabi"},
+                new String[]{"arm64-v8a"},
+                "arm64-v8a"));
+    }
+
+    @Test
+    public void 64BitProcessSelectsArm64AbiOnDualAbiCapableDevice() {
+        assertEquals("arm64-v8a", NativeAbiPolicy.selectEngineAbi(
+                NativeAbiPolicy.HostBitness.BIT_64,
+                new String[]{"armeabi-v7a"},
+                new String[]{"arm64-v8a"},
+                "armeabi-v7a"));
+    }
+
+    @Test
     public void armv7RequiresPositiveRuntimeNeonDetection() {
         assertEquals(NativeAbiPolicy.Decision.ALLOW_ARM32,
                 NativeAbiPolicy.evaluateHostCpu("armeabi-v7a",

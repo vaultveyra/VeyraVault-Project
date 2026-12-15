@@ -60,7 +60,7 @@ jobs:
     # GitHub-hosted macOS runners do not expose nested Hypervisor.Framework to
     # guest QEMU. Keep native ARM64 guest code and explicitly use Android Emulator
     # software TCG as the documented fallback; this is slower but avoids ARM translation.
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 300
     steps:
       - name: Checkout feature branch

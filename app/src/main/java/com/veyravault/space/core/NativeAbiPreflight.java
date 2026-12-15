@@ -271,9 +271,10 @@ public final class NativeAbiPreflight {
 
         // Capture the process facts before the gate. The host decision remains authoritative
         // and fail-closed; package inspection below is read-only and exists only to explain it.
-        NativeAbiPolicy.HostBitness bitness = resolveHostBitness(null);
-        String primaryAbi = resolveHostPrimaryAbi();
-        NativeAbiPolicy.Result hostCompatibility = HostCpuCompatibility.initialize();
+        HostCpuCompatibility.Snapshot hostSnapshot = HostCpuCompatibility.snapshot();
+        NativeAbiPolicy.HostBitness bitness = hostSnapshot.processBitness;
+        String primaryAbi = hostSnapshot.primaryAbi;
+        NativeAbiPolicy.Result hostCompatibility = hostSnapshot.result;
         boolean hostGateAllowed = hostCompatibility.isAllowed();
 
         final ApplicationInfo info;
@@ -685,8 +686,9 @@ public final class NativeAbiPreflight {
 
     /** Read-only host snapshot used by the Compatibility Report. */
     public static String getHostEnvironmentSummary(boolean persian) {
-        NativeAbiPolicy.HostBitness processBitness = resolveHostBitness(null);
-        String primaryAbi = resolveHostPrimaryAbi();
+        HostCpuCompatibility.Snapshot hostSnapshot = HostCpuCompatibility.snapshot();
+        NativeAbiPolicy.HostBitness processBitness = hostSnapshot.processBitness;
+        String primaryAbi = hostSnapshot.primaryAbi;
         String supported = joinAbis(Build.SUPPORTED_ABIS);
         boolean consistent = processBitness != NativeAbiPolicy.HostBitness.UNKNOWN
                 && NativeAbiPolicy.bitnessForAbi(primaryAbi) == processBitness;
@@ -707,13 +709,21 @@ public final class NativeAbiPreflight {
     }
 
     public static boolean isHostAbiSelectionConsistent() {
-        NativeAbiPolicy.HostBitness processBitness = resolveHostBitness(null);
-        return processBitness != NativeAbiPolicy.HostBitness.UNKNOWN
-                && NativeAbiPolicy.bitnessForAbi(resolveHostPrimaryAbi()) == processBitness;
+        HostCpuCompatibility.Snapshot hostSnapshot = HostCpuCompatibility.snapshot();
+        return hostSnapshot.processBitness != NativeAbiPolicy.HostBitness.UNKNOWN
+                && NativeAbiPolicy.bitnessForAbi(hostSnapshot.primaryAbi)
+                        == hostSnapshot.processBitness;
     }
 
     static String resolveHostPrimaryAbi() {
-        NativeAbiPolicy.HostBitness processBitness = resolveHostBitness(null);
+        return resolveHostPrimaryAbi(resolveHostBitness(null));
+    }
+
+    /**
+     * Selects the Engine ABI from the exact process-bitness observation already captured
+     * by the caller. Do not query Process/VMRuntime again between bitness and ABI selection.
+     */
+    static String resolveHostPrimaryAbi(NativeAbiPolicy.HostBitness processBitness) {
         if (Build.VERSION.SDK_INT >= 21) {
             return NativeAbiPolicy.selectEngineAbi(
                     processBitness,
