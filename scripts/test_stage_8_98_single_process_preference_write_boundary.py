@@ -52,15 +52,17 @@ reserve_default = method_body(
     STORE, "static synchronized CloneReservation reserveNextUserId(Context c, String packageName)"
 )
 assert 'return reserveNextUserId(c, packageName, "host");' in reserve_default
+default_reservation_signature = "static synchronized CloneReservation reserveNextUserId(Context c, String packageName)"
+default_reservation_end = STORE.index(default_reservation_signature) + len(default_reservation_signature)
+reservation_tail = STORE[default_reservation_end:]
 reserve_abi = method_body(
-    STORE, "static synchronized CloneReservation reserveNextUserId(\\n            Context c, String packageName, String engineAbi)"
+    reservation_tail, "static synchronized CloneReservation reserveNextUserId("
 )
 assert "requireDefaultHostProcess(c)" in reserve_abi
 assert reserve_abi.index("requireDefaultHostProcess(c)") < reserve_abi.index(".edit()")
 
 # Existing registry, reservation, cleanup-journal and marker writers retain the same boundary.
 guarded_writers = (
-    "static synchronized CloneReservation reserveNextUserId(\\n            Context c, String packageName, String engineAbi)",
     "static synchronized CleanupJournalEntry beginCloneCleanup(",
     "static synchronized boolean advanceCloneCleanup(",
     "static synchronized boolean finalizeCloneCleanup(",
