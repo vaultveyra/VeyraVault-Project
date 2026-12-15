@@ -6,7 +6,7 @@ JAVA_ROOT = ROOT / "app/src/main/java"
 JAVA_FILES = sorted(JAVA_ROOT.rglob("*.java"))
 ENGINE_CALL = re.compile(r"\bEngine\s*\.\s*([A-Za-z_$][\w$]*)\s*\(")
 
-assert len(JAVA_FILES) == 89, f"Expected the audited 89 Java files, found {len(JAVA_FILES)}"
+assert len(JAVA_FILES) == 91, f"Expected the audited 91 Java files, found {len(JAVA_FILES)}"
 
 calls = {}
 sources = {}
@@ -40,6 +40,15 @@ expected = {
     },
     "com/veyravault/space/core/CloneProfileLifecycleCallback.java": {
         "getCurrentHostWorkerProcessName",
+    },
+    "com/veyravault/space/core/Runtime32BridgeProvider.java": {
+        "getCore", "isCreateInvocationCompleted", "getBootstrapDiagnostic",
+        "installPackageAsUser", "getCloneInstallState", "getLastInstallDiagnostic",
+        "launchCloneDetailed", "stopClone", "clearCloneData",
+        "uninstallClone", "isCloneConfirmedAbsent",
+    },
+    "com/veyravault/space/core/Runtime32EngineClient.java": {
+        "isCloneConfirmedAbsent",
     },
     "com/veyravault/space/core/CompatibilityManager.java": {
         "getCore", "getCloneInstallState",
@@ -138,6 +147,78 @@ assert "CloneStore.releaseReservationAfterEngineAbsence(appContext, reservation,
 cleanup = store[store.index("public static synchronized int recoverRetiredCloneCleanupCompletions("):]
 assert "if (entry.getStage() != CleanupStage.REGISTRY_RETIRED) continue;" in cleanup
 assert "completeCloneCleanup(c, entry.getPackageName(), entry.getUserId())" in cleanup
+
+# The companion bridge is a separate Engine process, not another alias for the host Core.
+runtime_provider = sources["com/veyravault/space/core/Runtime32BridgeProvider.java"]
+runtime_client = sources["com/veyravault/space/core/Runtime32EngineClient.java"]
+provider_call = runtime_provider[
+    runtime_provider.index("public Bundle call("):
+    runtime_provider.index("private boolean isTrustedMainAppCaller(")
+]
+assert provider_call.index("isTrustedMainAppCaller(context)") < provider_call.index("METHOD_INSTALL.equals(method)")
+assert provider_call.index("isTrustedMainAppCaller(context)") < provider_call.index("METHOD_SYNC_CLONE.equals(method)")
+assert '!"com.veyravault.space.runtime32".equals(context.getPackageName())' in provider_call
+assert "!ProcessUtils.isMainProcess(context)" in provider_call
+
+trusted_caller = runtime_provider[
+    runtime_provider.index("private boolean isTrustedMainAppCaller("):
+    runtime_provider.index("private Bundle ping(")
+]
+assert '"com.veyravault.space".equals(packageName)' in trusted_caller
+assert '"com.veyravault.space.instrumentation".equals(packageName)' in trusted_caller
+assert "PackageManager.SIGNATURE_MATCH" in trusted_caller
+assert "getApplicationInfo(packageName, 0).uid != callingUid" in trusted_caller
+
+# Every mutating/query Engine operation is dispatched through the companion's FIFO.
+for method_name in (
+    "METHOD_INSTALL", "METHOD_QUERY", "METHOD_LAUNCH", "METHOD_STOP",
+    "METHOD_CLEAR", "METHOD_UNINSTALL", "METHOD_ROLLBACK", "METHOD_SYNC_HOOKS",
+):
+    assert f"if ({method_name}.equals(method))" in provider_call, method_name
+    branch_start = provider_call.index(f"if ({method_name}.equals(method))")
+    branch_end = provider_call.find("\\n            if (", branch_start + 1)
+    if branch_end < 0:
+        branch_end = provider_call.index("\\n            return failure", branch_start)
+    assert "runEngine(" in provider_call[branch_start:branch_end], method_name
+
+run_engine = runtime_provider[
+    runtime_provider.index("private static <T> Bundle runEngine("):
+    runtime_provider.index("@Override public Cursor query(")
+]
+assert "EngineOperationQueue.submit(operation" in run_engine
+assert "latch.await(180, TimeUnit.SECONDS)" in run_engine
+assert "RUNTIME32_ENGINE_TIMEOUT" in run_engine
+assert "RUNTIME32_ENGINE_OPERATION_FAILED" in run_engine
+assert "RUNTIME32_ENGINE_OPERATION_INTERRUPTED" in run_engine
+
+# The host client checks the installed companion's signer before every Binder call.
+client_call = runtime_client[
+    runtime_client.index("private static Bundle call("):
+    runtime_client.index("public static boolean isReady(")
+]
+assert "hasMatchingSignature(context)" in client_call
+signature_check = runtime_client[
+    runtime_client.index("private static boolean hasMatchingSignature("):
+    runtime_client.index("private static Bundle call(")
+]
+assert "PackageManager.SIGNATURE_MATCH" in signature_check
+assert 'context.getPackageName(), COMPANION_PACKAGE' in signature_check
+
+reserved_install = runtime_client[
+    runtime_client.index("public static InstallReply installReservedClone("):
+    runtime_client.index("public static boolean synchronizeClone(")
+]
+assert '"armeabi-v7a".equals(entry.engineAbi)' in reserved_install
+assert "reservation.getPackageName()" in reserved_install
+assert "reservation.getUserId()" in reserved_install
+assert "isReady(context)" in reserved_install
+assert "synchronizePendingClone(context, entry, reservation)" in reserved_install
+assert "METHOD_INSTALL" in reserved_install
+
+# A helper rejection or unknown state must not be interpreted as confirmed absence.
+assert "if (!installed && state == Engine.CloneInstallState.ABSENT)" in reserved_install
+assert "rollbackPendingClone(context, entry.packageName, entry.userId)" in reserved_install
+assert "RUNTIME32_CLONE_SNAPSHOT_SYNC_FAILED" in reserved_install
 
 print(f"Stage 8.97 whole-tree Engine call-site inventory: PASS ({len(JAVA_FILES)} Java files; {sum(len(v) for v in calls.values())} distinct Engine methods across {len(calls)} source files)")
 for source_path in sorted(calls):
