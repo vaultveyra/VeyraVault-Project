@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory(prefix="veyra-stage-827-javac-") as temp:
 
 print("PASS: App Java compatibility is read from app/build.gradle and isolated from Engine Java 21.")
 print("PASS: Android API 23/33 calls are guarded; API-21 smoke tests are isolated to the API-21 emulator.")
-print("PASS: API-34 and API-27 suites exclude the API-21-only class; the API-27 emulator verifies its real SDK level.")
+print("PASS: Generic API-34/API-27 suites exclude API-21-only and separately provisioned Runtime32 instrumentation; API-27 verifies its real SDK level.")
 print("PASS: ServiceLoader resources are checked on API 21.")
 print("PASS: CI explicitly verifies V1, V2 and V3 signatures for minSdk 21.")
 print("PASS: Native ABI policy and date formatter compile under Java 8.")
