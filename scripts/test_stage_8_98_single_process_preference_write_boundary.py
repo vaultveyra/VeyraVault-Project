@@ -46,9 +46,21 @@ for signature in (
 ):
     assert_guard_before_write(signature)
 
+# The legacy host reservation overload delegates without writing; the ABI-aware overload
+# retains the exact default-process guard immediately before its durable journal write.
+reserve_default = method_body(
+    STORE, "static synchronized CloneReservation reserveNextUserId(Context c, String packageName)"
+)
+assert 'return reserveNextUserId(c, packageName, "host");' in reserve_default
+reserve_abi = method_body(
+    STORE, "static synchronized CloneReservation reserveNextUserId(\\n            Context c, String packageName, String engineAbi)"
+)
+assert "requireDefaultHostProcess(c)" in reserve_abi
+assert reserve_abi.index("requireDefaultHostProcess(c)") < reserve_abi.index(".edit()")
+
 # Existing registry, reservation, cleanup-journal and marker writers retain the same boundary.
 guarded_writers = (
-    "static synchronized CloneReservation reserveNextUserId(",
+    "static synchronized CloneReservation reserveNextUserId(\\n            Context c, String packageName, String engineAbi)",
     "static synchronized CleanupJournalEntry beginCloneCleanup(",
     "static synchronized boolean advanceCloneCleanup(",
     "static synchronized boolean finalizeCloneCleanup(",
