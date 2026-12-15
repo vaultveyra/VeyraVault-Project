@@ -10,6 +10,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Bundle;
+import android.os.Build;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -30,6 +31,8 @@ import com.veyravault.space.core.LocaleHelper;
 import com.veyravault.space.core.AsyncCloneProvisionRepository;
 import com.veyravault.space.core.EngineOperationQueue;
 import com.veyravault.space.core.NativeAbiPreflight;
+import com.veyravault.space.core.Runtime32Installer;
+import com.veyravault.space.core.Runtime32EngineClient;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -63,6 +66,9 @@ public class AddAppActivity extends BaseActivity {
     private boolean appEnumerationRunning;
     private int appEnumerationGeneration;
     private int gridRenderGeneration;
+    private InstalledApp pendingRuntime32App;
+    private CloneCallback pendingRuntime32Callback;
+    private boolean awaitingRuntime32SourcePermission;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -283,6 +289,39 @@ public class AddAppActivity extends BaseActivity {
             }
             @Override public void afterTextChanged(Editable s) {}
         });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == Runtime32Installer.REQUEST_SOURCE_PERMISSION) {
+            awaitingRuntime32SourcePermission = false;
+            if (!Runtime32Installer.resumeAfterSourcePermission(this)) {
+                completePendingRuntime32Install(false,
+                        fa ? "اجازهٔ نصب برنامه‌های خارج از فروشگاه داده نشد؛ عملیات Clone متوقف شد."
+                           : "Android did not grant this app permission to request package installs. Clone was not started.");
+            }
+            return;
+        }
+        if (requestCode == Runtime32Installer.REQUEST_PACKAGE_INSTALL) {
+            retryPendingRuntime32CloneAfterInstall();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Some Android vendor Settings screens do not reliably return an Activity result.
+        // Re-check the user's explicit permission when VeyraVault becomes foreground again.
+        if (awaitingRuntime32SourcePermission && Build.VERSION.SDK_INT >= 26
+                && getPackageManager().canRequestPackageInstalls()) {
+            awaitingRuntime32SourcePermission = false;
+            if (!Runtime32Installer.resumeAfterSourcePermission(this)) {
+                completePendingRuntime32Install(false,
+                        fa ? "راه‌اندازی نصب‌کنندهٔ اندروید ناموفق بود."
+                           : "Android's package installer could not be opened.");
+            }
+        }
     }
 
     private android.graphics.drawable.GradientDrawable batchSelectionSurface(boolean active) {
@@ -555,6 +594,11 @@ private interface CloneCallback {
     }
 
     private void cloneSingleApp(final InstalledApp app, final CloneCallback callback) {
+        cloneSingleApp(app, callback, false);
+    }
+
+    private void cloneSingleApp(final InstalledApp app, final CloneCallback callback,
+                                final boolean companionInstallAlreadyAttempted) {
         if (app == null || app.pkg == null || app.pkg.trim().isEmpty()) {
             showCloneError(fa ? "برنامهٔ انتخاب‌شده معتبر نیست." : "The selected app is invalid.");
             callback.onComplete(false);
@@ -567,6 +611,10 @@ private interface CloneCallback {
                         ? (fa ? "نتیجهٔ نصب مشخص نشد؛ رزروهای معلق را بررسی کنید."
                               : "The install result is unknown; inspect pending reservations.")
                         : outcome.message;
+                if (!companionInstallAlreadyAttempted && isRuntime32CompanionMissing(failureMessage)) {
+                    requestRuntime32CompanionInstall(app, callback);
+                    return;
+                }
                 if (!batchMode && isAbiPreflightFailure(failureMessage)) {
                     showAbiPreflightDiagnostic(app.pkg, failureMessage);
                 } else {
@@ -583,6 +631,81 @@ private interface CloneCallback {
             }
             callback.onComplete(true);
         });
+    }
+
+    private boolean isRuntime32CompanionMissing(String message) {
+        return message != null
+                && message.contains("RUNTIME32_COMPANION_NOT_READY_OR_NOT_INSTALLED");
+    }
+
+    private void requestRuntime32CompanionInstall(
+            InstalledApp app, CloneCallback callback) {
+        if (isFinishing() || isDestroyed()) {
+            callback.onComplete(false);
+            return;
+        }
+        if (pendingRuntime32Callback != null) {
+            showCloneError(fa ? "نصب موتور کمکی دیگری در حال انجام است."
+                    : "Another 32-bit Engine installation is already pending.");
+            callback.onComplete(false);
+            return;
+        }
+        pendingRuntime32App = app;
+        pendingRuntime32Callback = callback;
+        new AlertDialog.Builder(this)
+                .setTitle(fa ? "نیاز به موتور ۳۲ بیتی" : "32-bit compatibility Engine required")
+                .setMessage(fa
+                        ? "این برنامه فقط کتابخانه‌های ARM ۳۲ بیتی دارد. برای اجرای آن، VeyraVault باید موتور کمکی ۳۲ بیتی را نصب کند. Android نصب را جداگانه به شما نشان می‌دهد و نیاز به تأیید شما دارد. هیچ برنامه‌ای بدون تأیید نصب نمی‌شود."
+                        : "This app contains only ARM 32-bit native libraries. VeyraVault needs its separately signed 32-bit companion Engine. Android will show the package installer and ask you to approve it; nothing is installed silently.")
+                .setPositiveButton(fa ? "ادامه و نصب" : "Continue to install",
+                        (dialog, which) -> {
+                            awaitingRuntime32SourcePermission = Build.VERSION.SDK_INT >= 26
+                                    && !getPackageManager().canRequestPackageInstalls();
+                            if (!Runtime32Installer.startInstallFlow(AddAppActivity.this)) {
+                                completePendingRuntime32Install(false,
+                                        fa ? "فایل موتور کمکی معتبر نیست یا نصب‌کنندهٔ Android در دسترس نیست."
+                                           : "The bundled companion package is invalid or Android's installer is unavailable.");
+                            }
+                        })
+                .setNegativeButton(fa ? "فعلاً نه" : "Not now",
+                        (dialog, which) -> completePendingRuntime32Install(false,
+                                fa ? "نصب موتور ۳۲ بیتی لغو شد؛ برنامه کلون نشد."
+                                   : "The 32-bit Engine installation was cancelled; the app was not cloned."))
+                .setOnCancelListener(dialog ->
+                        completePendingRuntime32Install(false,
+                                fa ? "نصب موتور ۳۲ بیتی لغو شد؛ برنامه کلون نشد."
+                                   : "The 32-bit Engine installation was cancelled; the app was not cloned."))
+                .show();
+    }
+
+    private void retryPendingRuntime32CloneAfterInstall() {
+        InstalledApp app = pendingRuntime32App;
+        CloneCallback callback = pendingRuntime32Callback;
+        if (app == null || callback == null) return;
+        if (!Runtime32EngineClient.isReady(getApplicationContext())) {
+            completePendingRuntime32Install(false,
+                    fa ? "موتور کمکی نصب یا تأیید امضای آن کامل نشد. هیچ Clone ناقصی ثبت نشد."
+                       : "The companion Engine is not installed or its signer did not match. No incomplete Clone was registered.");
+            return;
+        }
+        pendingRuntime32App = null;
+        pendingRuntime32Callback = null;
+        cloneSingleApp(app, callback, true);
+    }
+
+    private void completePendingRuntime32Install(boolean retry, String failureMessage) {
+        InstalledApp app = pendingRuntime32App;
+        CloneCallback callback = pendingRuntime32Callback;
+        pendingRuntime32App = null;
+        pendingRuntime32Callback = null;
+        awaitingRuntime32SourcePermission = false;
+        if (callback == null) return;
+        if (retry && app != null && Runtime32EngineClient.isReady(getApplicationContext())) {
+            cloneSingleApp(app, callback, true);
+            return;
+        }
+        showCloneError(failureMessage);
+        callback.onComplete(false);
     }
 
     private boolean isAbiPreflightFailure(String message) {
