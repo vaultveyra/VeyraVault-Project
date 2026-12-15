@@ -2848,6 +2848,10 @@ android {{
         release {{
             minifyEnabled false
             shrinkResources false
+            // Match the host APK: do not embed generated VCS metadata in the companion APK.
+            vcsInfo {{
+                include = false
+            }}
         }}
         debug {{
             minifyEnabled false

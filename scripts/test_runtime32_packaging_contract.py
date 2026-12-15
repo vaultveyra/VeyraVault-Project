@@ -20,6 +20,9 @@ runtime_module = PREPARE[
     PREPARE.index("settings_gradle =", PREPARE.index("runtime32_gradle_content ="))
 ]
 assert 'applicationId "com.veyravault.space.runtime32"' in runtime_module
+runtime_release = runtime_module[runtime_module.index("release {{"):runtime_module.index("debug {{", runtime_module.index("release {{"))]
+assert "vcsInfo {{" in runtime_release
+assert "include = false" in runtime_release
 assert 'abiFilters "armeabi-v7a"' in runtime_module
 assert 'java.srcDirs = ["../app/src/main/java"]' in runtime_module
 assert 'res.srcDirs = ["../app/src/main/res"]' in runtime_module
@@ -96,6 +99,7 @@ assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.in
 assert '"$AVDMANAGER" list device' in e2e_runtime32
 assert 'DEVICE_ID=' in e2e_runtime32
 assert '--device "$DEVICE_ID"' in e2e_runtime32
+assert 'tolower(id) !~ /(automotive|tv|wear|watch)/' in e2e_runtime32
 assert '--abi x86_64' in e2e_runtime32
 assert '--device pixel_2' not in e2e_runtime32
 # The previous ARM64-only API-27 image could not install an ARMv7-only helper.

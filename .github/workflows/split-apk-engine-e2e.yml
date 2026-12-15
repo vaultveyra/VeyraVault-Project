@@ -157,7 +157,7 @@ jobs:
           # Select a hardware profile that is actually present in this hosted SDK.
           # Avoid interactive AVD creation and avoid pinning a specific Pixel model.
           DEVICE_LIST="$("$AVDMANAGER" list device)"
-          DEVICE_ID="$(printf '%s\n' "$DEVICE_LIST" | awk '/^[[:space:]]*id:/ { for (i=1; i<=NF; i++) if ($i ~ /^"/) { gsub(/"/, "", $i); print $i; exit } }')"
+          DEVICE_ID="$(printf '%s\n' "$DEVICE_LIST" | awk '/^[[:space:]]*id:/ { id=""; for (i=1; i<=NF; i++) if ($i ~ /^"/) { id=$i; gsub(/"/, "", id); break } if (id != "" && tolower(id) !~ /(automotive|tv|wear|watch)/) { print id; exit } }')"
           if [[ -z "$DEVICE_ID" ]]; then
             echo "Android SDK exposes no hardware device profile for AVD creation." >&2
             printf '%s\n' "$DEVICE_LIST" >&2
