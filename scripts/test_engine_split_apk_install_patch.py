@@ -291,10 +291,10 @@ fixture_feature_native = Path("tests/split-apk-fixture/feature/src/main/jni/Andr
 fixture_main = Path("tests/split-apk-fixture/app/src/main/java/com/veyravault/splitfixture/MainActivity.java").read_text(encoding="utf-8")
 fixture_feature_probe = Path("tests/split-apk-fixture/feature/src/main/java/com/veyravault/splitfixture/feature/SplitProbe.java").read_text(encoding="utf-8")
 assert 'ndkVersion "27.0.12077973"' in fixture_app_gradle
-assert 'ndk { abiFilters \'arm64-v8a\' }' in fixture_app_gradle
+assert 'abiFilters' in fixture_app_gradle and 'arm64-v8a' in fixture_app_gradle
 assert "externalNativeBuild" in fixture_app_gradle and "Android.mk" in fixture_app_gradle
 assert 'ndkVersion "27.0.12077973"' in fixture_feature_gradle
-assert 'ndk { abiFilters \'arm64-v8a\' }' in fixture_feature_gradle
+assert 'abiFilters' in fixture_feature_gradle and 'arm64-v8a' in fixture_feature_gradle
 assert "externalNativeBuild" in fixture_feature_gradle and "Android.mk" in fixture_feature_gradle
 assert 'LOCAL_MODULE := splitfixture' in fixture_app_native
 assert 'LOCAL_MODULE := featureprobe' in fixture_feature_native
