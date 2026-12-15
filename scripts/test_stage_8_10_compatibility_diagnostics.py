@@ -26,7 +26,7 @@ else:
 alternate_start = launch.index("if (Runtime32EngineClient.isRuntime32Clone(entry)")
 alternate_call = launch.index("Runtime32EngineClient.launchClone(ctx, entry)", alternate_start)
 alternate_return = launch.index("return new CloneLaunchResult(alternate.launched, alternate.failure,", alternate_call)
-host_branch_anchor = "        try {\\n            CloneStore.requireCloneOperational(ctx, entry.packageName, entry.userId);"
+host_branch_anchor = "        try {\n            CloneStore.requireCloneOperational(ctx, entry.packageName, entry.userId);"
 host_branch = launch.index(host_branch_anchor, alternate_return)
 assert alternate_start < alternate_call < alternate_return < host_branch
 assert "Runtime32EngineClient.COMPANION_PACKAGE.equals(ctx.getPackageName())" in launch[alternate_start:host_branch]
