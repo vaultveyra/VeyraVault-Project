@@ -35,7 +35,16 @@ serializer = method_body(STORE, "private static String serializeRetiredIdentitie
 require('item.put("pkg", pkg)' in serializer and 'item.put("uid", userId)' in serializer,
         "Tombstones must persist the exact composite identity, not userId alone")
 
-reserve = method_body(STORE, "static synchronized CloneReservation reserveNextUserId(")
+# The two-argument API remains a compatibility wrapper; the ABI-aware overload
+# owns the shared durable reservation transaction and retired-ID exclusion.
+reserve_wrapper = method_body(
+    STORE, "static synchronized CloneReservation reserveNextUserId(Context c, String packageName)"
+)
+require('return reserveNextUserId(c, packageName, "host");' in reserve_wrapper,
+        "Legacy reservation entry point must route through the common Engine-aware allocator")
+reserve = method_body(
+    STORE, "static synchronized CloneReservation reserveNextUserId(\\n            Context c, String packageName, String engineAbi)"
+)
 require("readRetiredIdentitiesStrict(c)" in reserve and "retiredIdentity.startsWith(prefix)" in reserve,
         "Atomic allocator must exclude retired IDs only for the matching package")
 next_free = method_body(STORE, "public static synchronized int nextFreeUserIdForPackage(")
