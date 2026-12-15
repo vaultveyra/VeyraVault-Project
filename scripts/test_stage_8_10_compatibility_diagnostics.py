@@ -26,10 +26,18 @@ else:
 alternate_start = launch.index("if (Runtime32EngineClient.isRuntime32Clone(entry)")
 alternate_call = launch.index("Runtime32EngineClient.launchClone(ctx, entry)", alternate_start)
 alternate_return = launch.index("return new CloneLaunchResult(alternate.launched, alternate.failure,", alternate_call)
-host_branch_anchor = "        try {\n            CloneStore.requireCloneOperational(ctx, entry.packageName, entry.userId);"
-host_branch = launch.index(host_branch_anchor, alternate_return)
-assert alternate_start < alternate_call < alternate_return < host_branch
+host_guard = launch.index(
+    "CloneStore.requireCloneOperational(ctx, entry.packageName, entry.userId);",
+    alternate_return,
+)
+host_branch = launch.rfind("        try {", alternate_return, host_guard)
+assert host_branch >= alternate_return
+assert alternate_start < alternate_call < alternate_return < host_branch < host_guard
 assert "Runtime32EngineClient.COMPANION_PACKAGE.equals(ctx.getPackageName())" in launch[alternate_start:host_branch]
+assert "if (alternate.launched)" in launch[alternate_call:alternate_return]
+assert "CloneStore.recordActiveLaunch(ctx, entry)" in launch[alternate_call:alternate_return]
+assert "return new CloneLaunchResult(alternate.launched, alternate.failure," in launch[alternate_return:]
+assert "return new CloneLaunchResult(false, \\"CLONE_CLEANUP_IN_PROGRESS\\"" in launch[alternate_start:host_branch]
 
 # The original single-Engine launch contract remains ordered and fail-closed inside
 # the host branch; the second Engine route is checked independently above.
