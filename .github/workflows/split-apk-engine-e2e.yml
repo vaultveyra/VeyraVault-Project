@@ -115,10 +115,19 @@ jobs:
         working-directory: build_workspace
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PveyraSplitE2E --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :runtime32:assembleDebug -PveyraSplitE2E --no-daemon --stacktrace
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q 'lib/arm64-v8a/libblackbox.so'
+          RUNTIME32_APK="runtime32/build/outputs/apk/debug/runtime32-debug.apk"
           test -s app/build/outputs/apk/debug/app-debug.apk
           test -s app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          test -s "$RUNTIME32_APK"
+          unzip -l "$RUNTIME32_APK" | grep -q 'lib/armeabi-v7a/libblackbox.so'
+          if unzip -l "$RUNTIME32_APK" | grep -q 'lib/arm64-v8a/libblackbox.so'; then
+            echo "Runtime32 Debug APK must not package the ARM64 Engine." >&2
+            exit 1
+          fi
+          mkdir -p ../output_artifacts/split-apk-e2e
+          cp "$RUNTIME32_APK" ../output_artifacts/split-apk-e2e/runtime32-debug.apk
 
       - name: Create ARM64 API 27 emulator
         shell: bash
@@ -346,10 +355,12 @@ jobs:
           mkdir -p "$OUTPUT_DIR"
           APP_APK="app/build/outputs/apk/debug/app-debug.apk"
           TEST_APK="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          RUNTIME32_APK="runtime32/build/outputs/apk/debug/runtime32-debug.apk"
           AAPT="${ANDROID_HOME}/build-tools/34.0.0/aapt"
           APKANALYZER="${ANDROID_HOME}/cmdline-tools/latest/bin/apkanalyzer"
           test -s "$APP_APK"
           test -s "$TEST_APK"
+          test -s "$RUNTIME32_APK"
           test -x "$AAPT"
           test -x "$APKANALYZER"
           export ANDROID_SERIAL=emulator-5554
@@ -357,7 +368,7 @@ jobs:
           # Read package/runner metadata from the APK's decoded binary manifest.
           # "aapt dump badging" does not reliably emit instrumentation metadata
           # for modern AGP test APKs, so do not depend on a line that may be absent.
-          python3 - "$AAPT" "$APKANALYZER" "$APP_APK" "$TEST_APK" "$OUTPUT_DIR" <<'PY'
+          python3 - "$AAPT" "$APKANALYZER" "$APP_APK" "$TEST_APK" "$RUNTIME32_APK" "$OUTPUT_DIR" <<'PY'
           import re
           import subprocess
           import sys
@@ -365,7 +376,7 @@ jobs:
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          aapt, apkanalyzer, app_apk, test_apk, output_dir = sys.argv[1:]
+          aapt, apkanalyzer, app_apk, test_apk, runtime32_apk, output_dir = sys.argv[1:]
           out = Path(output_dir)
           serial = "emulator-5554"
           android_ns = "{http://schemas.android.com/apk/res/android}"
@@ -528,8 +539,24 @@ jobs:
                       "continuing to the actual instrumentation test."
                   )
 
+          # The companion is installed after the host package so its signature
+          # permission is already defined by the main VeyraVault package. Production
+          # uses ACTION_INSTALL_PACKAGE and requires explicit user confirmation.
           install_with_recovery("install-instrumentation-app.txt", app_apk)
+          install_with_recovery("install-runtime32-companion.txt", runtime32_apk)
           install_with_recovery("install-instrumentation-test.txt", test_apk)
+
+          runtime32_badging = record(
+              "runtime32-companion-badging.txt",
+              [aapt, "dump", "badging", runtime32_apk], 60,
+          )
+          if "com.veyravault.space.runtime32" not in runtime32_badging:
+              raise SystemExit("Runtime32 APK package identity mismatch")
+          if "lib/armeabi-v7a/libblackbox.so" not in subprocess.run(
+              ["unzip", "-l", runtime32_apk], stdout=subprocess.PIPE,
+              stderr=subprocess.STDOUT, text=True, check=True
+          ).stdout:
+              raise SystemExit("Runtime32 APK is missing the ARMv7 Engine JNI library")
 
           # These are supplemental diagnostics, not a gate. Successful adb install
           # responses are authoritative; the real instrumentation invocation below
