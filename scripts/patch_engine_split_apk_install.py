@@ -149,7 +149,7 @@ def apply(workspace: str) -> None:
         }
 
         // The helper may be a 32-bit process on a 64-bit-capable Android device.
-        // Build.CPU_ABI describes the device-preferred ABI, not the process which
+        // The device-preferred ABI property does not identify the process which
         // will load the extracted .so files.
         boolean process64Bit = BlackBoxCore.is64Bit();
         String processAbi = process64Bit ? "arm64-v8a" : "armeabi-v7a";
