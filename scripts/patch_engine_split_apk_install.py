@@ -5,6 +5,7 @@ from pathlib import Path
 MARKER = "VEYRAVAULT_SPLIT_APK_INSTALL"
 FILES = {
     "manager": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java",
+    "native_utils": "Bcore/src/main/java/top/niunaijun/blackbox/utils/NativeUtils.java",
     "copy": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/CopyExecutor.java",
     "compat": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/PackageManagerCompat.java",
     "thread": "Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java",
@@ -97,7 +98,11 @@ def apply(workspace: str) -> None:
     split_core_directory_guard_marked = (
         "VEYRAVAULT_SPLIT_CORE_DIRECTORY_GUARD" in source["core"]
     )
-    if all(marked) and facade_marked and process_bitness_marked and split_core_directory_guard_marked:
+    native_utils_marked = (
+        "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION" in source["native_utils"]
+    )
+    if (all(marked) and facade_marked and process_bitness_marked
+            and split_core_directory_guard_marked and native_utils_marked):
         required = (
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
@@ -114,12 +119,55 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_SPLIT_APK_INSTALL",
             "VEYRAVAULT_SPLIT_PM_READY",
             "awaitInstallService",
+            "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION",
         )
         if any(token not in "\n".join(source.values()) for token in required):
             raise RuntimeError("Partially applied split APK workspace patch")
         return
-    if any(marked) or facade_marked or process_bitness_marked or split_core_directory_guard_marked:
+    if (any(marked) or facade_marked or process_bitness_marked
+            or split_core_directory_guard_marked or native_utils_marked):
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
+
+    # The pinned NativeUtils originally selects Build.CPU_ABI (device-preferred ABI)
+    # and falls back only to generic armeabi. That is wrong for a 32-bit Runtime32
+    # process on a 64-bit-capable ARM device: select libraries by the actual Engine
+    # process bitness, and never fall back from ARM64 to a 32-bit library.
+    native_utils = source["native_utils"]
+    native_utils = add_import(
+        native_utils, "import top.niunaijun.blackbox.BlackBoxCore;"
+    )
+    native_utils = native_utils.replace(/import android\.os\.Build;\r?\n/, "")
+    native_utils_sig = "public static void copyNativeLib(File apk, File nativeLibDir) throws Exception"
+    native_utils_body = r'''
+        // VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION
+        long startTime = System.currentTimeMillis();
+        if (nativeLibDir == null) {
+            throw new IOException("Native library destination is missing");
+        }
+        if (!nativeLibDir.exists() && !nativeLibDir.mkdirs() && !nativeLibDir.isDirectory()) {
+            throw new IOException("Native library destination could not be created");
+        }
+
+        // The helper may be a 32-bit process on a 64-bit-capable Android device.
+        // Build.CPU_ABI describes the device-preferred ABI, not the process which
+        // will load the extracted .so files.
+        boolean process64Bit = BlackBoxCore.is64Bit();
+        String processAbi = process64Bit ? "arm64-v8a" : "armeabi-v7a";
+        try (ZipFile zipfile = new ZipFile(apk.getAbsolutePath())) {
+            boolean copied = findAndCopyNativeLib(zipfile, processAbi, nativeLibDir);
+            if (!copied && !process64Bit) {
+                // The pinned Engine historically accepts generic armeabi as a
+                // compatibility fallback for 32-bit ARM only.
+                copied = findAndCopyNativeLib(zipfile, "armeabi", nativeLibDir);
+            }
+            if (!copied) {
+                throw new IOException("No native libraries match the Engine process ABI: " + processAbi);
+            }
+        } finally {
+            Log.d(TAG, "Done! +" + (System.currentTimeMillis() - startTime) + "ms");
+        }
+    '''
+    native_utils = replace_method_body(native_utils, native_utils_sig, native_utils_body)
 
     # The host-side snapshot supplies a flat directory containing base.apk and
     # every PackageManager-selected split APK. PackageParser's cluster parser is
@@ -1004,7 +1052,7 @@ try {
     '''
     core = replace_method_body(core, core_file_install_sig, core_file_install_body)
 
-    outputs = {"manager": manager, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core}
+    outputs = {"manager": manager, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core}
     combined = "\n".join(outputs.values())
     for token in (
         "validateSplitPackageDirectory",
@@ -1017,13 +1065,20 @@ try {
         "VEYRAVAULT_SPLIT_PM_READY",
         "awaitInstallService",
         "PACKAGE_MANAGER_SERVICE_UNAVAILABLE",
+        "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION",
     ):
         if token not in combined:
             raise RuntimeError("Split APK patch verification failed: " + token)
     if "isPackageAbiSupported(Collections.singletonList(apkFile))" not in method_body(manager, manager_sig):
         raise RuntimeError("Base APK process-ABI validation was accidentally removed")
-    if "Build.CPU_ABI" in copy:
+    if "Build.CPU_ABI" in copy or "Build.CPU_ABI" in method_body(
+            native_utils, native_utils_sig):
         raise RuntimeError("Native extraction still selects by device-preferred ABI")
+    native_utils_method = method_body(native_utils, native_utils_sig)
+    if "BlackBoxCore.is64Bit()" not in native_utils_method:
+        raise RuntimeError("NativeUtils does not select ABI from the actual Engine process bitness")
+    if 'findAndCopyNativeLib(zipfile, "armeabi", nativeLibDir)' not in native_utils_method:
+        raise RuntimeError("The 32-bit-only generic armeabi compatibility fallback is missing")
     if "VEYRAVAULT_PROCESS_BITNESS" not in core:
         raise RuntimeError("Engine process-bitness patch is missing")
     core_file_install_body = method_body(
