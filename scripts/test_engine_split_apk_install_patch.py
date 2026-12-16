@@ -10,6 +10,7 @@ compat = (root / "core/system/pm/PackageManagerCompat.java").read_text(encoding=
 thread = (root / "app/BActivityThread.java").read_text(encoding="utf-8")
 facade = (root / "fake/frameworks/BPackageManager.java").read_text(encoding="utf-8")
 core = (root / "BlackBoxCore.java").read_text(encoding="utf-8")
+native_utils = (root / "utils/NativeUtils.java").read_text(encoding="utf-8")
 proxy_manifest = (root / "proxy/ProxyManifest.java").read_text(encoding="utf-8")
 activity_manager_proxy = (root / "fake/service/IActivityManagerProxy.java").read_text(encoding="utf-8")
 
@@ -115,6 +116,20 @@ assert "PackageParserCompat.parsePackage(parser, new File(file), 0)" in manager
 assert "PackageParserCompat.collectCertificates(parser, aPackage, 0);" in manager
 assert "isPackageAbiSupported" in manager
 assert "getEnginePrimaryAbi" in manager
+native_copy_method = extract_java_method(
+    native_utils,
+    "public static void copyNativeLib(File apk, File nativeLibDir) throws Exception",
+)
+assert "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION" in native_copy_method
+assert "BlackBoxCore.is64Bit()" in native_copy_method
+assert 'String processAbi = process64Bit ? "arm64-v8a" : "armeabi-v7a";' in native_copy_method
+assert native_copy_method.index("BlackBoxCore.is64Bit()") < native_copy_method.index(
+    "findAndCopyNativeLib(zipfile, processAbi, nativeLibDir)"
+)
+assert 'if (!copied && !process64Bit)' in native_copy_method
+assert 'findAndCopyNativeLib(zipfile, "armeabi", nativeLibDir)' in native_copy_method
+assert "Build.CPU_ABI" not in native_copy_method
+assert "No native libraries match the Engine process ABI" in native_copy_method
 assert "copyPackageNativeLibraries(packageParts, generationLibraryDirectory)" in copy
 assert "publishNativeLibraryDirectory(" in copy
 assert "BEnvironment.getAppLibDir(ps.pkg.packageName)" in copy
