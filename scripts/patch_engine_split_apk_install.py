@@ -136,7 +136,7 @@ def apply(workspace: str) -> None:
     native_utils = add_import(
         native_utils, "import top.niunaijun.blackbox.BlackBoxCore;"
     )
-    native_utils = native_utils.replace("import android.os.Build;\\r\\n", "").replace(\n        "import android.os.Build;\\n", ""\n    )
+    native_utils = native_utils.replace("import android.os.Build;", "")
     native_utils_sig = "public static void copyNativeLib(File apk, File nativeLibDir) throws Exception"
     native_utils_body = r'''
         // VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION
