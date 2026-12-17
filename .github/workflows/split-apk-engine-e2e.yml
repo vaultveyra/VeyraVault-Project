@@ -83,7 +83,7 @@ jobs:
         with:
           packages: ''
 
-      - name: Verify Apple Silicon runner and install Android 11 native ARM64 image
+      - name: Verify Apple Silicon runner and install the minimal Android 11 ARM64 ATD image
         shell: bash
         run: |
           set -euo pipefail
@@ -95,7 +95,7 @@ jobs:
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
           set +o pipefail
-          yes | "$SDKMANAGER" --licenses
+          yes | "$SDKMANAGER" --licenses --channel=3
           LICENSE_STATUS=${PIPESTATUS[1]}
           set -o pipefail
           test "$LICENSE_STATUS" -eq 0
@@ -105,8 +105,11 @@ jobs:
             "build-tools;34.0.0" \
             "emulator" \
             "ndk;27.0.12077973" \
-            "ndk;23.2.8568313" \
-            "system-images;android-30;google_apis;arm64-v8a"
+            "ndk;23.2.8568313"
+          # ATD is a test-focused Android image with fewer preinstalled packages.
+          # It retains Android PackageManager/ActivityManager and the native ARM64 ABI.
+          "$SDKMANAGER" --channel=3 --install \
+            "system-images;android-30;aosp_atd;arm64-v8a"
 
       - name: Record host hypervisor availability and enable Android Emulator software fallback
         shell: bash
@@ -201,11 +204,11 @@ jobs:
           cp "$RUNNER_TEMP/avdmanager-device-list.txt" output_artifacts/split-apk-e2e/
 
           # Do not depend on a hardware-profile ID which can differ between hosted SDK images.
-          # The ARM64 system image provides the guest CPU ABI; avdmanager supplies its
-          # default generic handset profile. Answer "no" to its optional custom-profile prompt.
+          # AOSP ATD is a test-focused Android 11 image with a reduced preinstalled
+          # package set. It retains the platform services and native ARM64 ABI needed here.
           set +e
           printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
-            --package "system-images;android-30;google_apis;arm64-v8a" \
+            --package "system-images;android-30;aosp_atd;arm64-v8a" \
             2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
           AVDMANAGER_STATUS=${PIPESTATUS[1]}
           set -e
@@ -239,10 +242,7 @@ jobs:
             exit 1
           }
 
-          # avdmanager's generic handset profile on this hosted SDK produced
-          # hw.ramSize=96M and vm.heapSize=32M. Those values are not suitable
-          # for a cold API-30 ARM64 guest running software TCG and can leave
-          # Android framework services unavailable even when QEMU reports boot.
+          # Keep guest resources bounded so software TCG leaves memory for the macOS host.
           # Set explicit, reproducible guest resources before starting QEMU.
           python3 - "$AVD_CONFIG" <<'PY'
           import sys
@@ -250,10 +250,10 @@ jobs:
 
           config = Path(sys.argv[1])
           values = {
-              "hw.ramSize": "4096M",
-              "vm.heapSize": "512M",
-              "disk.dataPartition.size": "4096M",
-              "hw.cpu.ncore": "4",
+              "hw.ramSize": "2048M",
+              "vm.heapSize": "256M",
+              "disk.dataPartition.size": "2048M",
+              "hw.cpu.ncore": "3",
           }
           lines = config.read_text(encoding="utf-8").splitlines()
           for key, value in values.items():
@@ -286,13 +286,12 @@ jobs:
           export ANDROID_I_WANT_MY_TCG=yes
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
             -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 \
+            -no-boot-anim -no-audio -no-metrics -cores 3 -memory 2048 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
 
-          # TCG is slower than HVF; keep the ADB and Android boot checks bounded
-          # but allow up to one hour for a cold API-30 ARM64 software boot.
+          # TCG is slower than HVF; the minimal ATD image reduces first-boot PackageManager work.
           # Never call adb wait-for-device before checking the emulator PID.
           DEADLINE=$((SECONDS + 3600))
           DEVICE_READY=""
@@ -326,7 +325,13 @@ jobs:
             sleep 5
           done
           if [[ "$BOOTED" != "1" ]]; then
-            echo "API 30 dual-ABI emulator did not reach sys.boot_completed=1 before the deadline" >&2
+            mkdir -p output_artifacts/split-apk-e2e
+            adb shell getprop > output_artifacts/split-apk-e2e/preboot-getprop.txt 2>&1 || true
+            adb shell service list > output_artifacts/split-apk-e2e/preboot-services.txt 2>&1 || true
+            adb shell ps -A > output_artifacts/split-apk-e2e/preboot-processes.txt 2>&1 || true
+            adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/preboot-logcat.txt 2>&1 || true
+            cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
+            echo "API 30 AOSP ATD ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
