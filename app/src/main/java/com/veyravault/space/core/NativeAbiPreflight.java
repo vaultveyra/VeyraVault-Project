@@ -729,7 +729,7 @@ public final class NativeAbiPreflight {
                     processBitness,
                     Build.SUPPORTED_32_BIT_ABIS,
                     Build.SUPPORTED_64_BIT_ABIS,
-                    null);
+                    Build.CPU_ABI);
         }
         return NativeAbiPolicy.selectEngineAbi(
                 processBitness, null, null, Build.CPU_ABI);
