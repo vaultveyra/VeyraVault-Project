@@ -237,14 +237,17 @@ native_abi_test = Path(
 ).read_text(encoding="utf-8")
 assert "mismatchedNativeAbisAcrossBaseAndFeatureAreRejected" in native_abi_test
 assert "alternateRuntimeIsSelectedOnlyWhenEveryNativePartSupportsIt" in native_abi_test
-density_qemu = 'adb("shell", "getprop", "qemu.sf.lcd_density")'
-density_product = 'adb("shell", "getprop", "ro.sf.lcd_density")'
-assert density_qemu in workflow
-assert density_product in workflow
-assert workflow.index(density_qemu) < workflow.index(density_product)
-assert "screen_density = int(density_raw)" in workflow
-assert "if screen_density <= 0:" in workflow
-assert 'adb("shell", "wm", "density")' not in workflow
+# The AVD config is the pre-boot source for the bundletool density; the
+# device spec is not created by querying a busy software-TCG emulator.
+assert 'density = int(config.get("hw.lcd.density", "0"))' in workflow
+assert "if density <= 0:" in workflow
+assert '"screenDensity": density' in workflow
+assert '"supportedLocales": ["en-US"]' in workflow
+assert 'DENSITY_RAW="$(adb shell getprop qemu.sf.lcd_density' in workflow
+assert 'DENSITY_RAW="$(adb shell getprop ro.sf.lcd_density' in workflow
+assert "EXPECTED_DENSITY=" in workflow
+assert "EXPECTED_LOCALE=" in workflow
+assert 'adb shell wm density' not in workflow
 assert "Override density:" not in workflow
 
 # The real Split E2E also verifies diagnostic coverage for the per-Clone profile IPC path.
