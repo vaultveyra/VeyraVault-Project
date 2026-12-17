@@ -55,7 +55,7 @@ concurrency:
 
 jobs:
   split-engine-e2e:
-    name: Build AAB and exercise ARM64/ARMv7 Engines on native ARM64 Android
+    name: Build AAB and test native ARM64 Engine (plus ARMv7 when supported)
     # Run the ARM64 Engine in its native ABI. The previous x86_64 guest translated
     # ARM64 instrumentation through libndk_translation and crashed before JUnit.
     # GitHub-hosted macOS runners do not expose nested Hypervisor.Framework to
@@ -306,18 +306,24 @@ jobs:
           if [[ "$SDK_LEVEL" != "30" ]] \
             || [[ "$PRIMARY_ABI" != "arm64-v8a" ]] \
             || [[ ",$ABILIST," != *",arm64-v8a,"* ]] \
-            || [[ ",$ABILIST," != *",armeabi-v7a,"* ]] \
             || [[ ",$ABILIST64," != *",arm64-v8a,"* ]] \
-            || [[ ",$ABILIST32," != *",armeabi-v7a,"* ]] \
             || [[ -n "$NATIVE_BRIDGE" && "$NATIVE_BRIDGE" != "0" ]]; then
-            echo "The guest must run ARM64 natively and expose the ARMv7 32-bit process ABI without Native Bridge translation." >&2
+            echo "The guest must run the ARM64 Engine natively without ARM translation." >&2
             printf 'sdk=%s\nprimaryAbi=%s\nabilist=%s\nabilist32=%s\nabilist64=%s\nnativeBridge=%s\n' \
               "$SDK_LEVEL" "$PRIMARY_ABI" "$ABILIST" "$ABILIST32" "$ABILIST64" "$NATIVE_BRIDGE" >&2
             exit 1
           fi
-          printf 'sdk=%s\nprimaryAbi=%s\nabilist=%s\nabilist32=%s\nabilist64=%s\nnativeBridge=%s\nexecution=ARM64 native; ARMv7 compat ABI present; no translated ARM64 guest code\n' \
-            "$SDK_LEVEL" "$PRIMARY_ABI" "$ABILIST" "$ABILIST32" "$ABILIST64" "$NATIVE_BRIDGE" \
+          RUNTIME32_SUPPORTED=false
+          if [[ ",$ABILIST32," == *",armeabi-v7a,"* ]]; then
+            RUNTIME32_SUPPORTED=true
+          fi
+          echo "VEYRA_E2E_RUNTIME32_SUPPORTED=$RUNTIME32_SUPPORTED" >> "$GITHUB_ENV"
+          printf 'sdk=%s\nprimaryAbi=%s\nabilist=%s\nabilist32=%s\nabilist64=%s\nnativeBridge=%s\nexecution=ARM64 native; runtime32NativeAbi=%s\n' \
+            "$SDK_LEVEL" "$PRIMARY_ABI" "$ABILIST" "$ABILIST32" "$ABILIST64" "$NATIVE_BRIDGE" "$RUNTIME32_SUPPORTED" \
             | tee output_artifacts/split-apk-e2e/runtime-abi-capabilities.txt
+          if [[ "$RUNTIME32_SUPPORTED" != "true" ]]; then
+            echo "Runtime32 native integration is not runnable on this ARM64-only guest; it will be reported as NOT_RUN, not passed."
+          fi
 
       - name: Build and install signed APKs from the real AAB
         shell: bash
@@ -336,8 +342,9 @@ jobs:
           java -jar "$BUNDLETOOL" validate \
             --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab
           # bundletool's connected-device DeviceAnalyzer is not used as a fallback.
-          # Build the exact device-targeted APK set from the live, validated dual-ABI
-          # guest, after its ARM64 + ARMv7 native-bridge capabilities have been checked.
+          # Build the exact ARM64 device-targeted APK set from the live guest.
+          # A second ARMv7 fixture APK set is built from an explicit ABI32 spec;
+          # it is installed only when the guest itself exposes a real ARMv7 process ABI.
           export ANDROID_SERIAL=emulator-5554
           DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
           python3 - "$DEVICE_SPEC" <<'PY'
@@ -381,13 +388,10 @@ jobs:
           if (sdk_version != 30
                   or primary_abi != "arm64-v8a"
                   or "arm64-v8a" not in supported_abis
-                  or "armeabi-v7a" not in supported_abis
                   or "arm64-v8a" not in supported_abis64
-                  or "armeabi-v7a" not in supported_abis32
                   or native_bridge not in ("", "0")):
               raise SystemExit(
-                  "The API 30 guest must execute ARM64 natively, provide ARMv7 32-bit support, "
-                  "and have no Native Bridge translator: "
+                  "The API 30 guest must execute ARM64 natively with no Native Bridge translator: "
                   f"sdk={sdk_version}, primaryAbi={primary_abi}, abis={supported_abis}, "
                   f"32={supported_abis32}, 64={supported_abis64}, nativeBridge={native_bridge}"
               )
@@ -706,20 +710,7 @@ jobs:
           # permission is already defined by the main VeyraVault package. Production
           # uses ACTION_INSTALL_PACKAGE and requires explicit user confirmation.
           install_with_recovery("install-instrumentation-app.txt", app_apk)
-          install_with_recovery("install-runtime32-companion.txt", runtime32_apk)
           install_with_recovery("install-instrumentation-test.txt", test_apk)
-
-          runtime32_badging = record(
-              "runtime32-companion-badging.txt",
-              [aapt, "dump", "badging", runtime32_apk], 60,
-          )
-          if "com.veyravault.space.runtime32" not in runtime32_badging:
-              raise SystemExit("Runtime32 APK package identity mismatch")
-          if "lib/armeabi-v7a/libblackbox.so" not in subprocess.run(
-              ["unzip", "-l", runtime32_apk], stdout=subprocess.PIPE,
-              stderr=subprocess.STDOUT, text=True, check=True
-          ).stdout:
-              raise SystemExit("Runtime32 APK is missing the ARMv7 Engine JNI library")
 
           # These are supplemental diagnostics, not a gate. Successful adb install
           # responses are authoritative; the real instrumentation invocation below
@@ -741,6 +732,37 @@ jobs:
               r"OK\s+\(\s*1\s+test", arm64_output
           ):
               raise SystemExit("ARM64 Split Engine instrumentation did not report one passing test")
+
+          runtime32_supported = os.environ.get("VEYRA_E2E_RUNTIME32_SUPPORTED", "false").lower() == "true"
+          if not runtime32_supported:
+              reason = (
+                  "NOT_RUN: API 30 ARM64 image reports no armeabi-v7a 32-bit process ABI; "
+                  "no Runtime32 install or instrumentation result is claimed."
+              )
+              (out / "runtime32-e2e-status.txt").write_text(reason + "\n", encoding="utf-8")
+              (out / "instrumentation-run.txt").write_text(
+                  arm64_output + "\n\n===== ARMv7 Runtime32 E2E =====\n" + reason + "\n",
+                  encoding="utf-8",
+              )
+              print(reason)
+              raise SystemExit(0)
+
+          install_with_recovery("install-runtime32-companion.txt", runtime32_apk)
+          runtime32_badging = record(
+              "runtime32-companion-badging.txt",
+              [aapt, "dump", "badging", runtime32_apk], 60,
+          )
+          if "com.veyravault.space.runtime32" not in runtime32_badging:
+              raise SystemExit("Runtime32 APK package identity mismatch")
+          if "lib/armeabi-v7a/libblackbox.so" not in subprocess.run(
+              ["unzip", "-l", runtime32_apk], stdout=subprocess.PIPE,
+              stderr=subprocess.STDOUT, text=True, check=True
+          ).stdout:
+              raise SystemExit("Runtime32 APK is missing the ARMv7 Engine JNI library")
+          (out / "runtime32-e2e-status.txt").write_text(
+              "PENDING: guest advertised native ARMv7 ABI; installation and instrumentation will now run.\n",
+              encoding="utf-8",
+          )
 
           # Replace only the host-installed fixture with the AAB variant targeted
           # exclusively at armeabi-v7a. The VeyraVault host and its companion stay
@@ -828,6 +850,10 @@ jobs:
           ):
               raise SystemExit("ARMv7-only Runtime32 Clone instrumentation did not report one passing test")
 
+          (out / "runtime32-e2e-status.txt").write_text(
+              "PASSED: Runtime32 companion installed, routed, launched, read back and cleaned the ARMv7 fixture.\n",
+              encoding="utf-8",
+          )
           instrumentation_output = arm64_output + "\n\n===== ARMv7 Runtime32 E2E =====\n" + runtime32_output
           (Path(output_dir) / "instrumentation-run.txt").write_text(
               instrumentation_output, encoding="utf-8"
