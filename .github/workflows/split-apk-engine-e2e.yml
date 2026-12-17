@@ -361,10 +361,10 @@ jobs:
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/framework-logcat.txt 2>&1 || true
             cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
             echo "Android reported boot complete but PackageManager/ActivityManager did not become ready; refusing to run install tests." >&2
-            printf 'package_service=%s\\nactivity_service=%s\\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" >&2
+            printf 'package_service=%s\nactivity_service=%s\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" >&2
             exit 1
           fi
-          printf 'package_service=%s\\nactivity_service=%s\\npackage_list=ready\\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" \\
+          printf 'package_service=%s\nactivity_service=%s\npackage_list=ready\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
             | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
 
           SDK_LEVEL="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
