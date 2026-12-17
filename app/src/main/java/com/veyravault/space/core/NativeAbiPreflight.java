@@ -95,16 +95,16 @@ public final class NativeAbiPreflight {
             return getDecision() == NativeAbiPolicy.Decision.REJECT_TARGET_ABI_MISMATCH;
         }
 
-        /** ABI required by the selected app's complete Base/Split set when the host ABI differs. */
+        /**
+         * The policy has already confirmed that every native-bearing APK part supports
+         * a common alternate ABI. Select that alternative from the physical device ABI,
+         * not the union of ABI directories (which may contain both 32- and 64-bit values).
+         */
         public String getRequiredEngineAbi() {
             if (!requiresAlternateEngine() || diagnosticSnapshot == null) return null;
-            String available = diagnosticSnapshot.targetNativeAbis;
-            if (available == null) return null;
-            String normalized = available.toLowerCase(java.util.Locale.US);
-            if (normalized.contains("armeabi-v7a") || normalized.contains("armeabi")) {
-                return "armeabi-v7a";
-            }
-            if (normalized.contains("arm64-v8a")) return "arm64-v8a";
+            String physicalAbi = diagnosticSnapshot.primaryAbi;
+            if ("arm64-v8a".equals(physicalAbi)) return "armeabi-v7a";
+            if ("armeabi-v7a".equals(physicalAbi)) return "arm64-v8a";
             return null;
         }
 

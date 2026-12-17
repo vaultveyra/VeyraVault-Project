@@ -199,6 +199,9 @@ assert "scanInstalledApkSet(info)" in preflight
 assert "final List<Set<String>> nativeAbisByPart" in preflight
 assert "unionNativeAbis(nativeAbisByPart)" in preflight
 assert "NativeAbiPolicy.evaluateParts(" in preflight
+assert "String physicalAbi = diagnosticSnapshot.primaryAbi" in preflight
+assert 'if ("arm64-v8a".equals(physicalAbi)) return "armeabi-v7a";' in preflight
+assert 'if ("armeabi-v7a".equals(physicalAbi)) return "arm64-v8a";' in preflight
 assert "validateSplitMetadata(info, splitCount)" in preflight
 assert "UnsupportedSplitTopologyException" not in preflight
 assert "NativeAbiPolicy.unsupportedSplitDependencies()" not in preflight
