@@ -273,7 +273,7 @@ jobs:
           PY
           cp "$AVD_CONFIG" output_artifacts/split-apk-e2e/avd-config.ini
 
-      - name: Boot API 30 native ARM64 Google APIs emulator with software TCG
+      - name: Boot API 30 native ARM64 AOSP ATD emulator with software TCG
         timeout-minutes: 80
         shell: bash
         run: |
