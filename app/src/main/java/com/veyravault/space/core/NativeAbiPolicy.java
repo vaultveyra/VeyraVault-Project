@@ -142,9 +142,14 @@ public final class NativeAbiPolicy {
     }
 
     /**
-     * Selects the Engine ABI for the actual host process bitness. Device capability
-     * arrays are separated by bitness; a 32-bit process on a 64-bit-capable handset
-     * must select the 32-bit ABI rather than Build.CPU_ABI's device-preferred ABI.
+     * Selects the Engine ABI for the actual host process bitness, but only when
+     * the physical device's primary ABI is ARM. Android may append ARM ABIs to
+     * SUPPORTED_ABIS through Native Bridge on x86 devices; those translated ABIs
+     * must never be treated as native Engine support.
+     *
+     * nativeDeviceAbi is Build.CPU_ABI (the device's primary ABI), not the
+     * process-selected ABI. A 32-bit process on an ARM64 device may still choose
+     * ARMv7 from SUPPORTED_32_BIT_ABIS.
      *
      * Only ABIs shipped by this ARM Engine build are eligible.
      */
@@ -152,7 +157,16 @@ public final class NativeAbiPolicy {
             HostBitness processBitness,
             String[] supported32BitAbis,
             String[] supported64BitAbis,
-            String legacyAbi) {
+            String nativeDeviceAbi) {
+        final String deviceAbi = nativeDeviceAbi == null ? ""
+                : nativeDeviceAbi.trim().toLowerCase(Locale.US);
+        // Fail closed on x86/x86_64 hosts even when Native Bridge advertises
+        // translated ARM ABIs in Build.SUPPORTED_*_ABIS.
+        if (!"arm64-v8a".equals(deviceAbi)
+                && !"armeabi-v7a".equals(deviceAbi)
+                && !"armeabi".equals(deviceAbi)) {
+            return null;
+        }
         final String expected;
         final String[] candidates;
         if (processBitness == HostBitness.BIT_64) {
@@ -170,9 +184,9 @@ public final class NativeAbiPolicy {
                 if (expected.equals(candidate)) return expected;
             }
         }
-        // Pre-API-21 fallback only. The caller must pass the process ABI, not a
-        // device-preferred ABI, when runtime ABI arrays are unavailable.
-        return expected.equals(legacyAbi) ? expected : null;
+        // Pre-API-21 fallback only. Modern Android must expose the expected process
+        // ABI in its bitness-specific array; never infer it from a translated ABI.
+        return expected.equals(deviceAbi) ? expected : null;
     }
 
     static Result unknownResult() {
