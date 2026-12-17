@@ -2,6 +2,11 @@ package com.veyravault.space.core;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -111,6 +116,50 @@ public final class NativeNeonPolicyInstrumentationTest {
                 NativeAbiPolicy.evaluateHostCpu("armeabi-v7a",
                         NativeAbiPolicy.HostBitness.UNKNOWN,
                         NativeNeonProbe.SUPPORTED).getDecision());
+    }
+
+    @Test
+    public void mismatchedNativeAbisAcrossBaseAndFeatureAreRejected() {
+        List<Set<String>> parts = Arrays.asList(
+                abiSet("arm64-v8a"),
+                abiSet("armeabi-v7a"));
+        assertEquals(NativeAbiPolicy.Decision.REJECT_UNSUPPORTED_NATIVE_ABI,
+                NativeAbiPolicy.evaluateParts(parts, 1,
+                        NativeAbiPolicy.HostBitness.BIT_64, "arm64-v8a", true).getDecision());
+    }
+
+    @Test
+    public void alternateRuntimeIsSelectedOnlyWhenEveryNativePartSupportsIt() {
+        List<Set<String>> parts = Arrays.asList(
+                abiSet("arm64-v8a", "armeabi-v7a"),
+                abiSet("armeabi-v7a"));
+        assertEquals(NativeAbiPolicy.Decision.REJECT_TARGET_ABI_MISMATCH,
+                NativeAbiPolicy.evaluateParts(parts, 1,
+                        NativeAbiPolicy.HostBitness.BIT_64, "arm64-v8a", true).getDecision());
+    }
+
+    @Test
+    public void javaOnlySplitDoesNotInvalidateCompatibleNativeBase() {
+        List<Set<String>> parts = Arrays.asList(
+                abiSet("arm64-v8a"),
+                new HashSet<String>());
+        assertEquals(NativeAbiPolicy.Decision.ALLOW_ARM64,
+                NativeAbiPolicy.evaluateParts(parts, 1,
+                        NativeAbiPolicy.HostBitness.BIT_64, "arm64-v8a", true).getDecision());
+    }
+
+    @Test
+    public void armv7RuntimeAcceptsEveryNativePartWithV7aOrGenericArmeabi() {
+        List<Set<String>> parts = Arrays.asList(
+                abiSet("armeabi-v7a"),
+                abiSet("armeabi"));
+        assertEquals(NativeAbiPolicy.Decision.ALLOW_ARM32,
+                NativeAbiPolicy.evaluateParts(parts, 1,
+                        NativeAbiPolicy.HostBitness.BIT_32, "armeabi-v7a", true).getDecision());
+    }
+
+    private static Set<String> abiSet(String... values) {
+        return new HashSet<String>(Arrays.asList(values));
     }
 
 }

@@ -1,6 +1,8 @@
 package com.veyravault.space.core;
 
+import java.util.Collections;
 import java.util.Locale;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -235,8 +237,8 @@ public final class NativeAbiPolicy {
     }
 
     /**
-     * Evaluate all APK parts already read from an installed package. The caller
-     * supplies the union of native ABI directories from base and every selected split.
+     * Backward-compatible single-archive entry point. Production preflight supplies
+     * the ABI set for every installed Base/Split part through evaluateParts().
      */
     public static Result evaluate(
             Set<String> nativeAbiDirectories,
@@ -244,15 +246,53 @@ public final class NativeAbiPolicy {
             HostBitness hostBitness,
             String primaryDeviceAbi,
             boolean baseArchiveReadable) {
+        return evaluateParts(Collections.singletonList(nativeAbiDirectories),
+                splitCount, hostBitness, primaryDeviceAbi, baseArchiveReadable);
+    }
 
-        // Split sets are evaluated as one package: the caller must have scanned every
-        // selected base/config/feature APK and the Engine must stage/load every part.
-        // A non-negative splitCount is metadata only; it is not itself a rejection.
-        if (splitCount < 0 || !baseArchiveReadable || nativeAbiDirectories == null)
+    /**
+     * A package is compatible only when one Engine ABI is present in every APK part
+     * that contains native libraries. Java-only parts impose no ABI requirement.
+     * This prevents a false positive where Base has ARM64 but a Feature split has
+     * only ARMv7 (or vice versa): the union contains both ABIs, but neither Engine
+     * can extract and load every part.
+     */
+    public static Result evaluateParts(
+            List<Set<String>> nativeAbisByPart,
+            int splitCount,
+            HostBitness hostBitness,
+            String primaryDeviceAbi,
+            boolean baseArchiveReadable) {
+
+        if (splitCount < 0 || !baseArchiveReadable
+                || nativeAbisByPart == null || nativeAbisByPart.isEmpty()) {
             return new Result(Decision.UNKNOWN_APK_METADATA);
+        }
 
-        if (nativeAbiDirectories.isEmpty())
-            return new Result(Decision.ALLOW_PURE_JAVA);
+        boolean hasNativeLibraries = false;
+        boolean allPartsSupportArm64 = true;
+        boolean allPartsSupportArm32 = true;
+        boolean allPartsSupportGenericArmeabi = true;
+
+        for (Set<String> partAbis : nativeAbisByPart) {
+            if (partAbis == null) return new Result(Decision.UNKNOWN_APK_METADATA);
+            if (partAbis.isEmpty()) continue;
+
+            hasNativeLibraries = true;
+            boolean partSupportsArm64 = partAbis.contains("arm64-v8a");
+            boolean partSupportsArm32 = partAbis.contains("armeabi-v7a")
+                    || partAbis.contains("armeabi");
+            boolean partSupportsGenericArmeabi = partAbis.contains("armeabi");
+
+            if (!partSupportsArm64 && !partSupportsArm32) {
+                return new Result(Decision.REJECT_UNSUPPORTED_NATIVE_ABI);
+            }
+            allPartsSupportArm64 &= partSupportsArm64;
+            allPartsSupportArm32 &= partSupportsArm32;
+            allPartsSupportGenericArmeabi &= partSupportsGenericArmeabi;
+        }
+
+        if (!hasNativeLibraries) return new Result(Decision.ALLOW_PURE_JAVA);
 
         if (hostBitness == null || hostBitness == HostBitness.UNKNOWN)
             return new Result(Decision.UNKNOWN_HOST_BITNESS);
@@ -271,37 +311,23 @@ public final class NativeAbiPolicy {
         if (primaryBitness != hostBitness)
             return new Result(Decision.REJECT_HOST_BITNESS_MISMATCH);
 
-        boolean hasArm64 = nativeAbiDirectories.contains("arm64-v8a");
-        boolean hasArmV7 = nativeAbiDirectories.contains("armeabi-v7a");
-        boolean hasArmeabi = nativeAbiDirectories.contains("armeabi");
-
-        // An APK containing only non-ARM native directories (for example x86,
-        // x86_64, mips or an unknown ABI) is not a pure-Java APK. Do not classify
-        // it as a missing ARM extractor path.
-        if (!hasArm64 && !hasArmV7 && !hasArmeabi)
-            return new Result(Decision.REJECT_UNSUPPORTED_NATIVE_ABI);
-
         if (HostBitness.BIT_64 == hostBitness) {
-            return hasArm64
-                    ? new Result(Decision.ALLOW_ARM64)
-                    : new Result(Decision.REJECT_TARGET_ABI_MISMATCH);
+            if (allPartsSupportArm64) return new Result(Decision.ALLOW_ARM64);
+            if (allPartsSupportArm32) return new Result(Decision.REJECT_TARGET_ABI_MISMATCH);
+            return new Result(Decision.REJECT_UNSUPPORTED_NATIVE_ABI);
         }
 
-        // NativeUtils in the pinned Engine tries Build.CPU_ABI first, then only
-        // "armeabi". When the primary ABI is armeabi-v7a, the exact v7a path is
-        // selected first; generic armeabi is the only fallback.
         if ("armeabi-v7a".equals(primaryAbi)) {
-            if (hasArmV7 || hasArmeabi) return new Result(Decision.ALLOW_ARM32);
-            return hasArm64
-                    ? new Result(Decision.REJECT_TARGET_ABI_MISMATCH)
-                    : new Result(Decision.REJECT_EXTRACTOR_ABI_MISSING);
+            if (allPartsSupportArm32) return new Result(Decision.ALLOW_ARM32);
+            if (allPartsSupportArm64) return new Result(Decision.REJECT_TARGET_ABI_MISMATCH);
+            return new Result(Decision.REJECT_UNSUPPORTED_NATIVE_ABI);
         }
 
         if ("armeabi".equals(primaryAbi)) {
-            if (hasArmeabi) return new Result(Decision.ALLOW_ARM32);
-            return hasArm64 || hasArmV7
-                    ? new Result(Decision.REJECT_EXTRACTOR_ABI_MISSING)
-                    : new Result(Decision.REJECT_UNSUPPORTED_NATIVE_ABI);
+            if (allPartsSupportGenericArmeabi) return new Result(Decision.ALLOW_ARM32);
+            if (allPartsSupportArm64 || allPartsSupportArm32)
+                return new Result(Decision.REJECT_EXTRACTOR_ABI_MISSING);
+            return new Result(Decision.REJECT_UNSUPPORTED_NATIVE_ABI);
         }
 
         return new Result(Decision.REJECT_UNSUPPORTED_NATIVE_ABI);

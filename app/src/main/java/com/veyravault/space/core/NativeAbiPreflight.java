@@ -326,10 +326,13 @@ public final class NativeAbiPreflight {
         }
 
         String packageFingerprint = fingerprint(info);
+        final List<Set<String>> nativeAbisByPart;
         final Set<String> nativeAbis;
         try {
-            // Scan every PackageManager-selected APK part (base plus all splits), not just base.
-            nativeAbis = scanInstalledApkSet(info);
+            // Keep each PackageManager-selected APK part separate: the Engine extracts
+            // native libraries from each Base/Config/Feature APK independently.
+            nativeAbisByPart = scanInstalledApkSet(info);
+            nativeAbis = unionNativeAbis(nativeAbisByPart);
         } catch (IOException archiveFailure) {
             DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, null, splitCount,
                     hostGateAllowed, "APK_ARCHIVE_SCAN_FAILED",
@@ -353,8 +356,8 @@ public final class NativeAbiPreflight {
                     splitCount, null, snapshot);
         }
 
-        NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluate(
-                nativeAbis, splitCount, bitness, primaryAbi, true);
+        NativeAbiPolicy.Result decision = NativeAbiPolicy.evaluateParts(
+                nativeAbisByPart, splitCount, bitness, primaryAbi, true);
         DiagnosticSnapshot snapshot = diagnosticSnapshot(bitness, primaryAbi, nativeAbis,
                 splitCount, true, "SCANNED", decision.getDecision());
         return new Result(packageName, packageFingerprint, decision, splitCount, null, snapshot);
@@ -420,21 +423,33 @@ public final class NativeAbiPreflight {
         return new Result(packageName, fingerprint, decision, -1, diagnosticCode, snapshot);
     }
 
-    private static Set<String> scanInstalledApkSet(ApplicationInfo info) throws IOException {
-        Set<String> abis = new LinkedHashSet<String>();
-        scanApkPart(info.sourceDir, abis);
+    private static List<Set<String>> scanInstalledApkSet(ApplicationInfo info)
+            throws IOException {
+        List<Set<String>> abisByPart = new ArrayList<Set<String>>();
+        abisByPart.add(scanApkPart(info.sourceDir));
         String[] splits = info.splitSourceDirs;
         if (splits != null) {
-            for (String split : splits) scanApkPart(split, abis);
+            for (String split : splits) abisByPart.add(scanApkPart(split));
         }
-        return abis;
+        return abisByPart;
     }
 
-    private static void scanApkPart(String path, Set<String> abis) throws IOException {
+    private static Set<String> unionNativeAbis(List<Set<String>> abisByPart) {
+        Set<String> combined = new LinkedHashSet<String>();
+        if (abisByPart != null) {
+            for (Set<String> partAbis : abisByPart) {
+                if (partAbis != null) combined.addAll(partAbis);
+            }
+        }
+        return combined;
+    }
+
+    private static Set<String> scanApkPart(String path) throws IOException {
         if (path == null || path.trim().isEmpty()) throw new IOException("APK part path missing");
         File file = new File(path);
         if (!file.isFile() || !file.canRead())
             throw new IOException("APK part is not a readable regular file");
+        Set<String> abis = new LinkedHashSet<String>();
         try (ZipFile archive = new ZipFile(file)) {
             Enumeration<? extends ZipEntry> entries = archive.entries();
             while (entries.hasMoreElements()) {
@@ -447,6 +462,7 @@ public final class NativeAbiPreflight {
                 }
             }
         }
+        return abis;
     }
 
     private static void validateSplitMetadata(ApplicationInfo info, int splitCount) throws Exception {

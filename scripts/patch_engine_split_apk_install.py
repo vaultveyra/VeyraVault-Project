@@ -306,14 +306,25 @@ def apply(workspace: str) -> None:
 
     private boolean isPackageAbiSupported(List<File> packageParts) throws IOException {
         if (packageParts == null || packageParts.isEmpty()) return false;
-        Set<String> nativeAbis = new HashSet<String>();
-        for (File part : packageParts) scanSplitApkAbis(part, nativeAbis);
-        if (nativeAbis.isEmpty()) return true; // Pure-Java package set.
-        String engineAbi = getEnginePrimaryAbi();
-        if ("arm64-v8a".equals(engineAbi)) return nativeAbis.contains(engineAbi);
-        if ("armeabi-v7a".equals(engineAbi)) {
-            return nativeAbis.contains("armeabi-v7a") || nativeAbis.contains("armeabi");
+        boolean hasNativeLibraries = false;
+        boolean allPartsSupportArm64 = true;
+        boolean allPartsSupportArm32 = true;
+        for (File part : packageParts) {
+            Set<String> partAbis = new HashSet<String>();
+            scanSplitApkAbis(part, partAbis);
+            if (partAbis.isEmpty()) continue; // Java-only APK parts do not constrain ABI.
+            hasNativeLibraries = true;
+            boolean partSupportsArm64 = partAbis.contains("arm64-v8a");
+            boolean partSupportsArm32 = partAbis.contains("armeabi-v7a")
+                    || partAbis.contains("armeabi");
+            if (!partSupportsArm64 && !partSupportsArm32) return false;
+            allPartsSupportArm64 &= partSupportsArm64;
+            allPartsSupportArm32 &= partSupportsArm32;
         }
+        if (!hasNativeLibraries) return true; // Pure-Java package set.
+        String engineAbi = getEnginePrimaryAbi();
+        if ("arm64-v8a".equals(engineAbi)) return allPartsSupportArm64;
+        if ("armeabi-v7a".equals(engineAbi)) return allPartsSupportArm32;
         return false;
     }
 

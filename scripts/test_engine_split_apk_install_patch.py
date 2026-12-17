@@ -116,6 +116,13 @@ assert "PackageParserCompat.parsePackage(parser, new File(file), 0)" in manager
 assert "PackageParserCompat.collectCertificates(parser, aPackage, 0);" in manager
 assert "isPackageAbiSupported" in manager
 assert "getEnginePrimaryAbi" in manager
+engine_abi_validator = extract_java_method(
+    manager, "private boolean isPackageAbiSupported(List<File> packageParts)"
+)
+assert "for (File part : packageParts)" in engine_abi_validator
+assert "Set<String> partAbis = new HashSet<String>()" in engine_abi_validator
+assert "allPartsSupportArm64 &= partSupportsArm64" in engine_abi_validator
+assert "allPartsSupportArm32 &= partSupportsArm32" in engine_abi_validator
 native_copy_method = extract_java_method(
     native_utils,
     "public static void copyNativeLib(File apk, File nativeLibDir) throws Exception",
@@ -185,7 +192,13 @@ app = Path("app/src/main/java/com/veyravault/space/core")
 preflight = (app / "NativeAbiPreflight.java").read_text(encoding="utf-8")
 policy = (app / "NativeAbiPolicy.java").read_text(encoding="utf-8")
 engine = (app / "Engine.java").read_text(encoding="utf-8")
+assert "public static Result evaluateParts(" in policy
+assert "List<Set<String>> nativeAbisByPart" in policy
+assert "allPartsSupportArm64" in policy and "allPartsSupportArm32" in policy
 assert "scanInstalledApkSet(info)" in preflight
+assert "final List<Set<String>> nativeAbisByPart" in preflight
+assert "unionNativeAbis(nativeAbisByPart)" in preflight
+assert "NativeAbiPolicy.evaluateParts(" in preflight
 assert "validateSplitMetadata(info, splitCount)" in preflight
 assert "UnsupportedSplitTopologyException" not in preflight
 assert "NativeAbiPolicy.unsupportedSplitDependencies()" not in preflight
@@ -216,6 +229,11 @@ assert "NATIVE_ABI_PREFLIGHT_SPLIT_SNAPSHOT_FAILED:" in engine
 # emulator density property and uses the Android product density only as a
 # read-only fallback; it never invokes WindowManager shell services or guesses DPI.
 workflow = Path(".github/workflows/split-apk-engine-e2e.yml").read_text(encoding="utf-8")
+native_abi_test = Path(
+    "app/src/androidTest/java/com/veyravault/space/core/NativeNeonPolicyInstrumentationTest.java"
+).read_text(encoding="utf-8")
+assert "mismatchedNativeAbisAcrossBaseAndFeatureAreRejected" in native_abi_test
+assert "alternateRuntimeIsSelectedOnlyWhenEveryNativePartSupportsIt" in native_abi_test
 density_qemu = 'adb("shell", "getprop", "qemu.sf.lcd_density")'
 density_product = 'adb("shell", "getprop", "ro.sf.lcd_density")'
 assert density_qemu in workflow
