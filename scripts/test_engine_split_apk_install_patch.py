@@ -327,19 +327,26 @@ assert "SELECTED_APKS=()" in workflow
 assert 'SELECTED_APKS+=("$APK_PATH")' in workflow
 assert 'adb install-multiple -r "${SELECTED_APKS[@]}"' in workflow
 assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
-# The API-30 ARM64 E2E guest must not inherit avdmanager's tiny generic-profile
-# memory defaults. Require explicit guest resources and wait for live framework
-# Binder services; sys.boot_completed alone previously passed with no package service.
-assert '"hw.ramSize": "4096M"' in workflow
-assert '"vm.heapSize": "512M"' in workflow
-assert '"disk.dataPartition.size": "4096M"' in workflow
-assert '"hw.cpu.ncore": "4"' in workflow
+# The API-30 ARM64 E2E guest uses the minimal AOSP ATD image because
+# GitHub-hosted macOS ARM64 has no nested HVF; software TCG must avoid the
+# full Google APIs image's larger first-boot package scan. Require explicit,
+# bounded guest resources and preserve diagnostics for an incomplete boot.
+assert '"system-images;android-30;aosp_atd;arm64-v8a"' in workflow
+assert '"system-images;android-30;google_apis;arm64-v8a"' not in workflow
+assert '--channel=3 --install' in workflow
+assert '--licenses --channel=3' in workflow
+assert '"hw.ramSize": "2048M"' in workflow
+assert '"vm.heapSize": "256M"' in workflow
+assert '"disk.dataPartition.size": "2048M"' in workflow
+assert '"hw.cpu.ncore": "3"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
-assert '-no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096' in workflow
+assert '-no-boot-anim -no-audio -no-metrics -cores 3 -memory 2048' in workflow
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
 assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow
 assert 'adb shell cmd package list packages' in workflow
 assert 'framework-services-ready.txt' in workflow
 assert 'framework-logcat.txt' in workflow
+assert 'preboot-processes.txt' in workflow
+assert 'preboot-logcat.txt' in workflow
 
