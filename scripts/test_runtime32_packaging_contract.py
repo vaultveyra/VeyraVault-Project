@@ -91,6 +91,8 @@ assert "notClass=" + api21_class + "," + runtime32_class in api27_runner
 e2e_runtime32 = Path(ROOT / ".github/workflows/split-apk-engine-e2e.yml").read_text(encoding="utf-8")
 assert "com.veyravault.space.core.Runtime32CompanionInstrumentationTest" in e2e_runtime32
 assert "install-runtime32-companion.txt" in e2e_runtime32
+assert "runtime32-e2e-status.txt" in e2e_runtime32
+assert "NOT_RUN: API 30 ARM64 image reports no armeabi-v7a 32-bit process ABI" in e2e_runtime32
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
