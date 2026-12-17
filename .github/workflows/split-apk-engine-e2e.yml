@@ -536,6 +536,7 @@ jobs:
           # "aapt dump badging" does not reliably emit instrumentation metadata
           # for modern AGP test APKs, so do not depend on a line that may be absent.
           python3 - "$AAPT" "$APKANALYZER" "$APP_APK" "$TEST_APK" "$RUNTIME32_APK" "$OUTPUT_DIR" <<'PY'
+          import os
           import re
           import subprocess
           import sys
