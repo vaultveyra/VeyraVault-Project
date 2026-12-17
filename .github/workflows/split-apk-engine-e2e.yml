@@ -233,12 +233,45 @@ jobs:
             find "$ANDROID_AVD_HOME" -maxdepth 3 -type f -print >&2 || true
             exit 1
           fi
-          cp "$AVD_CONFIG" output_artifacts/split-apk-e2e/avd-config.ini
           grep -Fxq 'abi.type=arm64-v8a' "$AVD_CONFIG" || {
             echo "AVD is not configured for the native ARM64 guest ABI." >&2
             cat "$AVD_CONFIG" >&2
             exit 1
           }
+
+          # avdmanager's generic handset profile on this hosted SDK produced
+          # hw.ramSize=96M and vm.heapSize=32M. Those values are not suitable
+          # for a cold API-30 ARM64 guest running software TCG and can leave
+          # Android framework services unavailable even when QEMU reports boot.
+          # Set explicit, reproducible guest resources before starting QEMU.
+          python3 - "$AVD_CONFIG" <<'PY'
+          import sys
+          from pathlib import Path
+
+          config = Path(sys.argv[1])
+          values = {
+              "hw.ramSize": "4096M",
+              "vm.heapSize": "512M",
+              "disk.dataPartition.size": "4096M",
+              "hw.cpu.ncore": "4",
+          }
+          lines = config.read_text(encoding="utf-8").splitlines()
+          for key, value in values.items():
+              prefix = key + "="
+              matches = [i for i, line in enumerate(lines) if line.startswith(prefix)]
+              if matches:
+                  lines[matches[0]] = prefix + value
+                  for duplicate in reversed(matches[1:]):
+                      del lines[duplicate]
+              else:
+                  lines.append(prefix + value)
+          config.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          for key, expected in values.items():
+              actual = next((line.split("=", 1)[1] for line in lines if line.startswith(key + "=")), None)
+              if actual != expected:
+                  raise SystemExit(f"AVD resource setting mismatch: {key}={actual!r}")
+          PY
+          cp "$AVD_CONFIG" output_artifacts/split-apk-e2e/avd-config.ini
 
       - name: Boot API 30 native ARM64 Google APIs emulator with software TCG
         timeout-minutes: 80
@@ -297,6 +330,38 @@ jobs:
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
+
+          # sys.boot_completed alone is insufficient: this runner previously
+          # reported boot complete while PackageManager and Settings Binder
+          # services were absent. Do not start APK installation until Android's
+          # core framework services respond and the package command works.
+          PACKAGE_SERVICES_READY=""
+          for attempt in $(seq 1 60); do
+            PACKAGE_SERVICE="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
+            ACTIVITY_SERVICE="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
+            if [[ "$PACKAGE_SERVICE" == *"found"* && "$ACTIVITY_SERVICE" == *"found"* ]]; then
+              PACKAGE_LIST="$(adb shell cmd package list packages 2>&1 || true)"
+              if [[ "$PACKAGE_LIST" == *"package:"* ]]; then
+                PACKAGE_SERVICES_READY=1
+                break
+              fi
+            fi
+            sleep 5
+          done
+          if [[ "$PACKAGE_SERVICES_READY" != "1" ]]; then
+            mkdir -p output_artifacts/split-apk-e2e
+            adb shell getprop > output_artifacts/split-apk-e2e/framework-getprop.txt 2>&1 || true
+            adb shell service list > output_artifacts/split-apk-e2e/framework-services.txt 2>&1 || true
+            adb shell ps -A > output_artifacts/split-apk-e2e/framework-processes.txt 2>&1 || true
+            adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/framework-logcat.txt 2>&1 || true
+            cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
+            echo "Android reported boot complete but PackageManager/ActivityManager did not become ready; refusing to run install tests." >&2
+            printf 'package_service=%s\\nactivity_service=%s\\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" >&2
+            exit 1
+          fi
+          printf 'package_service=%s\\nactivity_service=%s\\npackage_list=ready\\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" \\
+            | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
+
           SDK_LEVEL="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
           PRIMARY_ABI="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
           ABILIST="$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
