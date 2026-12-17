@@ -130,10 +130,13 @@ for required in (
     '"ro.dalvik.vm.native.bridge"',
     '[[ "$PRIMARY_ABI" != "arm64-v8a" ]]',
     '[[ ",$ABILIST64," != *",arm64-v8a,"* ]]',
-    '[[ ",$ABILIST32," != *",armeabi-v7a,"* ]]',
     '[[ -n "$NATIVE_BRIDGE" && "$NATIVE_BRIDGE" != "0" ]]',
+    'RUNTIME32_SUPPORTED=false',
+    'if [[ ",$ABILIST32," == *",armeabi-v7a,"* ]]',
+    'VEYRA_E2E_RUNTIME32_SUPPORTED=$RUNTIME32_SUPPORTED',
+    'runtime32_supported = os.environ.get("VEYRA_E2E_RUNTIME32_SUPPORTED", "false").lower() == "true"',
+    'no armeabi-v7a 32-bit process ABI',
     'primary_abi != "arm64-v8a"',
-    '"armeabi-v7a" not in supported_abis32',
     'native_bridge not in ("", "0")',
 ):
     assert required in e2e_runtime32, required
