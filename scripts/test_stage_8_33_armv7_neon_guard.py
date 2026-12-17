@@ -59,11 +59,20 @@ assert '"armeabi-v7a".equalsIgnoreCase(primaryAbi)' in host
 # A single process-bitness observation owns its ABI selection across every Engine gate.
 assert "NativeAbiPreflight.resolveHostBitness(null)" in host
 assert "NativeAbiPreflight.resolveHostPrimaryAbi(processBitness)" in host
+assert "Build.CPU_ABI" in abi_preflight[
+    abi_preflight.index("static String resolveHostPrimaryAbi(NativeAbiPolicy.HostBitness processBitness)"):
+    abi_preflight.index("static NativeAbiPolicy.HostBitness resolveHostBitness")
+]
+assert "nativeDeviceAbi" in (ROOT / "app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java").read_text(encoding="utf-8")
+assert "Fail closed on x86/x86_64 hosts" in (ROOT / "app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java").read_text(encoding="utf-8")
 assert "HostCpuCompatibility.snapshot()" in abi_preflight
 assert "HostCpuCompatibility.snapshot()" in runtime32_provider
 for expected in (
     "bit32ProcessSelectsArmv7AbiOnDualAbiCapableDevice",
     "bit64ProcessSelectsArm64AbiOnDualAbiCapableDevice",
+    "translatedArm64AbiIsNotSelectedOnX86_64Host",
+    "armv7NativeDeviceSelectsArmv7ForIts32BitProcess",
+    "x86DeviceCannotBorrowTranslatedArmv7Abi",
 ):
     assert expected in instrumentation
 
