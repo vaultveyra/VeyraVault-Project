@@ -365,7 +365,6 @@ jobs:
             exit 1
           fi
           printf 'package_service=%s\nactivity_service=%s\npackage_list=ready\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
-            | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
 
           SDK_LEVEL="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
           PRIMARY_ABI="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
