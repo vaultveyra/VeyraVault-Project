@@ -327,3 +327,16 @@ assert "SELECTED_APKS=()" in workflow
 assert 'SELECTED_APKS+=("$APK_PATH")' in workflow
 assert 'adb install-multiple -r "${SELECTED_APKS[@]}"' in workflow
 assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
+# The API-30 ARM64 E2E guest must not inherit avdmanager's tiny generic-profile
+# memory defaults. Require explicit guest resources and wait for live framework
+# Binder services; sys.boot_completed alone previously passed with no package service.
+assert '"hw.ramSize": "4096M"' in workflow
+assert '"vm.heapSize": "512M"' in workflow
+assert '"disk.dataPartition.size": "4096M"' in workflow
+assert '"hw.cpu.ncore": "4"' in workflow
+assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
+assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow
+assert 'adb shell cmd package list packages' in workflow
+assert 'framework-services-ready.txt' in workflow
+assert 'framework-logcat.txt' in workflow
+
