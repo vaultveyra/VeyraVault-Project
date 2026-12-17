@@ -97,11 +97,13 @@ assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.in
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
 # E2E runs on an Apple Silicon ARM64 host with a native API-30 ARM64
-# system image. This prevents the libndk_translation crash seen on x86_64.
+# AOSP ATD image. The test-focused image reduces first-boot workload under
+# software TCG while preserving the native ARM64 ABI required by BlackBox.
 assert 'runs-on: macos-15' in e2e_runtime32
 assert e2e_runtime32.count('NativeNeonPolicyInstrumentationTest.java') >= 2
 assert 'test "$(uname -m)" = "arm64"' in e2e_runtime32
-assert '"system-images;android-30;google_apis;arm64-v8a"' in e2e_runtime32
+assert '"system-images;android-30;aosp_atd;arm64-v8a"' in e2e_runtime32
+assert '"system-images;android-30;google_apis;arm64-v8a"' not in e2e_runtime32
 assert '"$SDK_ROOT/emulator/emulator" -accel-check' in e2e_runtime32
 assert '|| true' in e2e_runtime32[e2e_runtime32.index('host-acceleration.txt') - 160:e2e_runtime32.index('host-acceleration.txt') + 120]
 assert 'ANDROID_I_WANT_MY_TCG=yes' in e2e_runtime32
