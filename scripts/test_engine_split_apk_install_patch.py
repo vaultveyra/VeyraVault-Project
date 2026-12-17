@@ -359,9 +359,9 @@ assert '--licenses --channel=3' in workflow
 assert '"hw.ramSize": "2048M"' in workflow
 assert '"vm.heapSize": "256M"' in workflow
 assert '"disk.dataPartition.size": "2048M"' in workflow
-assert '"hw.cpu.ncore": "3"' in workflow
+assert '"hw.cpu.ncore": "4"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
-assert '-no-boot-anim -no-audio -no-metrics -cores 3 -memory 2048' in workflow
+assert '-no-boot-anim -no-audio -no-metrics -cores 4 -memory 2048' in workflow
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
 assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow
@@ -376,10 +376,26 @@ assert 'package_list=ready' in workflow
 assert "preinstall-health.txt" in workflow
 assert "live-logcat.txt" in workflow
 assert "install-failure-state.txt" in workflow
-assert "PACKAGE_INSTALL_READY" in workflow
 assert "INSTALL_STATUS=${PIPESTATUS[0]}" in workflow
 assert "--no-streaming" in workflow
 assert "ARMv7 process ABI optional" in workflow
 assert "on dual-ABI guest" not in workflow
+prepare_step = workflow.index("      - name: Prepare signed Split APK sets from the real AAB before emulator boot")
+boot_step = workflow.index("      - name: Boot API 30 native ARM64 AOSP ATD emulator with software TCG")
+install_step = workflow.index("      - name: Verify native ARM64 guest and install prebuilt signed Split APKs")
+assert prepare_step < boot_step < install_step
+assert workflow.index('java -jar "$BUNDLETOOL" build-apks', prepare_step) < boot_step
+assert "five continuous minutes" in workflow
+assert "STABLE_REQUIRED=60" in workflow
+assert "pidof system_server" in workflow
+assert "LAST_SYSTEM_SERVER_PID" in workflow
+assert "hw.lcd.density" in workflow
+assert "EXPECTED_LOCALE" in workflow
+assert "bundletool_apk_set_preparation=completed_before_emulator_boot" in workflow
+install_section = workflow[install_step:workflow.index("      - name: Install and run the real Engine Split end-to-end instrumentation test", install_step)]
+assert "build-apks" not in install_section
+assert "curl --proto" not in install_section
+assert "selected-apk-files.txt" in install_section
+assert "preselected-apk-files.txt" in workflow
 assert '\\n            | tee output_artifacts/split-apk-e2e/framework-services-ready.txt' not in workflow
 
