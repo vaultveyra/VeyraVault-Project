@@ -273,6 +273,100 @@ jobs:
           PY
           cp "$AVD_CONFIG" output_artifacts/split-apk-e2e/avd-config.ini
 
+      - name: Prepare signed Split APK sets from the real AAB before emulator boot
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUNDLETOOL="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          BUNDLETOOL_SHA256="a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" \
+            -o "$BUNDLETOOL"
+          printf '%s  %s\n' "$BUNDLETOOL_SHA256" "$BUNDLETOOL" | shasum -a 256 -c -
+
+          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-e2e.avd/config.ini"
+          test -s "$AVD_CONFIG"
+          DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
+          python3 - "$AVD_CONFIG" "$DEVICE_SPEC" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          config = {}
+          for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+              if "=" in line:
+                  key, value = line.split("=", 1)
+                  config[key.strip()] = value.strip()
+          density = int(config.get("hw.lcd.density", "0"))
+          if density <= 0:
+              raise SystemExit("AVD config does not contain a valid hw.lcd.density")
+          if config.get("abi.type") != "arm64-v8a":
+              raise SystemExit("The AVD config is not native ARM64")
+          device_spec = {
+              "supportedAbis": ["arm64-v8a"],
+              "supportedLocales": ["en-US"],
+              "screenDensity": density,
+              "sdkVersion": 30,
+          }
+          output = Path(sys.argv[2])
+          output.write_text(json.dumps(device_spec, indent=2) + "\n", encoding="utf-8")
+          runtime32_spec = dict(device_spec)
+          runtime32_spec["supportedAbis"] = ["armeabi-v7a"]
+          output.with_name("split-device-spec-runtime32.json").write_text(
+              json.dumps(runtime32_spec, indent=2) + "\n", encoding="utf-8"
+          )
+          print(output.read_text(encoding="utf-8"))
+          PY
+          RUNTIME32_DEVICE_SPEC="$RUNNER_TEMP/split-device-spec-runtime32.json"
+          cp "$DEVICE_SPEC" output_artifacts/split-apk-e2e/device-spec-arm64.json
+          cp "$RUNTIME32_DEVICE_SPEC" output_artifacts/split-apk-e2e/device-spec-runtime32.json
+
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/split-fixture.jks" \
+            -storepass splitfixture -keypass splitfixture -alias splitfixture \
+            -dname "CN=VeyraVault Split E2E" -keyalg RSA -keysize 2048 -validity 10000
+          java -jar "$BUNDLETOOL" validate \
+            --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab
+
+          # Build both APK sets while the Android emulator is still stopped.
+          # Bundletool/JVM work must not compete with software-TCG guest boot or
+          # system_server/package-manager threads on this three-vCPU macOS runner.
+          java -jar "$BUNDLETOOL" build-apks \
+            --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
+            --output="$RUNNER_TEMP/split-fixture.apks" \
+            --device-spec="$DEVICE_SPEC" --overwrite \
+            --ks="$RUNNER_TEMP/split-fixture.jks" \
+            --ks-key-alias=splitfixture \
+            --ks-pass=pass:splitfixture \
+            --key-pass=pass:splitfixture
+          java -jar "$BUNDLETOOL" build-apks \
+            --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
+            --output="$RUNNER_TEMP/split-fixture-runtime32.apks" \
+            --device-spec="$RUNTIME32_DEVICE_SPEC" --overwrite \
+            --ks="$RUNNER_TEMP/split-fixture.jks" \
+            --ks-key-alias=splitfixture \
+            --ks-pass=pass:splitfixture \
+            --key-pass=pass:splitfixture
+
+          cp "$RUNNER_TEMP/split-fixture.apks" output_artifacts/split-apk-e2e/split-fixture.apks
+          cp "$RUNNER_TEMP/split-fixture-runtime32.apks" \
+            output_artifacts/split-apk-e2e/split-fixture-runtime32.apks
+          cp "$BUNDLETOOL" output_artifacts/split-apk-e2e/bundletool-all-1.18.3.jar
+          unzip -l "$RUNNER_TEMP/split-fixture.apks" \
+            | tee output_artifacts/split-apk-e2e/apk-set-contents.txt
+
+          EXTRACTED_APKS="$RUNNER_TEMP/split-fixture-extracted"
+          rm -rf "$EXTRACTED_APKS"
+          mkdir -p "$EXTRACTED_APKS"
+          unzip -q "$RUNNER_TEMP/split-fixture.apks" -d "$EXTRACTED_APKS"
+          test -s "$EXTRACTED_APKS/splits/base-master.apk"
+          test -s "$EXTRACTED_APKS/splits/feature-master.apk"
+          find "$EXTRACTED_APKS/splits" -maxdepth 1 -type f -name '*.apk' -print \
+            | sort | tee output_artifacts/split-apk-e2e/preselected-apk-files.txt
+          grep -q 'base-arm64_v8a.apk' output_artifacts/split-apk-e2e/preselected-apk-files.txt
+          grep -q 'feature-arm64_v8a.apk' output_artifacts/split-apk-e2e/preselected-apk-files.txt
+          echo "bundletool_apk_set_preparation=completed_before_emulator_boot" \
+            | tee output_artifacts/split-apk-e2e/apk-set-preparation-status.txt
+
       - name: Boot API 30 native ARM64 AOSP ATD emulator with software TCG
         timeout-minutes: 80
         shell: bash
@@ -393,100 +487,6 @@ jobs:
           if [[ "$RUNTIME32_SUPPORTED" != "true" ]]; then
             echo "Runtime32 native integration is not runnable on this ARM64-only guest; it will be reported as NOT_RUN, not passed."
           fi
-
-      - name: Prepare signed Split APK sets from the real AAB before emulator boot
-        shell: bash
-        run: |
-          set -euo pipefail
-          BUNDLETOOL="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
-          BUNDLETOOL_SHA256="a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
-          curl --proto '=https' --tlsv1.2 -fsSL \
-            "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" \
-            -o "$BUNDLETOOL"
-          printf '%s  %s\n' "$BUNDLETOOL_SHA256" "$BUNDLETOOL" | shasum -a 256 -c -
-
-          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-e2e.avd/config.ini"
-          test -s "$AVD_CONFIG"
-          DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
-          python3 - "$AVD_CONFIG" "$DEVICE_SPEC" <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          config = {}
-          for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
-              if "=" in line:
-                  key, value = line.split("=", 1)
-                  config[key.strip()] = value.strip()
-          density = int(config.get("hw.lcd.density", "0"))
-          if density <= 0:
-              raise SystemExit("AVD config does not contain a valid hw.lcd.density")
-          if config.get("abi.type") != "arm64-v8a":
-              raise SystemExit("The AVD config is not native ARM64")
-          device_spec = {
-              "supportedAbis": ["arm64-v8a"],
-              "supportedLocales": ["en-US"],
-              "screenDensity": density,
-              "sdkVersion": 30,
-          }
-          output = Path(sys.argv[2])
-          output.write_text(json.dumps(device_spec, indent=2) + "\n", encoding="utf-8")
-          runtime32_spec = dict(device_spec)
-          runtime32_spec["supportedAbis"] = ["armeabi-v7a"]
-          output.with_name("split-device-spec-runtime32.json").write_text(
-              json.dumps(runtime32_spec, indent=2) + "\n", encoding="utf-8"
-          )
-          print(output.read_text(encoding="utf-8"))
-          PY
-          RUNTIME32_DEVICE_SPEC="$RUNNER_TEMP/split-device-spec-runtime32.json"
-          cp "$DEVICE_SPEC" output_artifacts/split-apk-e2e/device-spec-arm64.json
-          cp "$RUNTIME32_DEVICE_SPEC" output_artifacts/split-apk-e2e/device-spec-runtime32.json
-
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/split-fixture.jks" \
-            -storepass splitfixture -keypass splitfixture -alias splitfixture \
-            -dname "CN=VeyraVault Split E2E" -keyalg RSA -keysize 2048 -validity 10000
-          java -jar "$BUNDLETOOL" validate \
-            --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab
-
-          # Build both APK sets while the Android emulator is still stopped.
-          # Bundletool/JVM work must not compete with software-TCG guest boot or
-          # system_server/package-manager threads on this three-vCPU macOS runner.
-          java -jar "$BUNDLETOOL" build-apks \
-            --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
-            --output="$RUNNER_TEMP/split-fixture.apks" \
-            --device-spec="$DEVICE_SPEC" --overwrite \
-            --ks="$RUNNER_TEMP/split-fixture.jks" \
-            --ks-key-alias=splitfixture \
-            --ks-pass=pass:splitfixture \
-            --key-pass=pass:splitfixture
-          java -jar "$BUNDLETOOL" build-apks \
-            --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
-            --output="$RUNNER_TEMP/split-fixture-runtime32.apks" \
-            --device-spec="$RUNTIME32_DEVICE_SPEC" --overwrite \
-            --ks="$RUNNER_TEMP/split-fixture.jks" \
-            --ks-key-alias=splitfixture \
-            --ks-pass=pass:splitfixture \
-            --key-pass=pass:splitfixture
-
-          cp "$RUNNER_TEMP/split-fixture.apks" output_artifacts/split-apk-e2e/split-fixture.apks
-          cp "$RUNNER_TEMP/split-fixture-runtime32.apks" \
-            output_artifacts/split-apk-e2e/split-fixture-runtime32.apks
-          cp "$BUNDLETOOL" output_artifacts/split-apk-e2e/bundletool-all-1.18.3.jar
-          unzip -l "$RUNNER_TEMP/split-fixture.apks" \
-            | tee output_artifacts/split-apk-e2e/apk-set-contents.txt
-
-          EXTRACTED_APKS="$RUNNER_TEMP/split-fixture-extracted"
-          rm -rf "$EXTRACTED_APKS"
-          mkdir -p "$EXTRACTED_APKS"
-          unzip -q "$RUNNER_TEMP/split-fixture.apks" -d "$EXTRACTED_APKS"
-          test -s "$EXTRACTED_APKS/splits/base-master.apk"
-          test -s "$EXTRACTED_APKS/splits/feature-master.apk"
-          find "$EXTRACTED_APKS/splits" -maxdepth 1 -type f -name '*.apk' -print \
-            | sort | tee output_artifacts/split-apk-e2e/preselected-apk-files.txt
-          grep -q 'base-arm64_v8a.apk' output_artifacts/split-apk-e2e/preselected-apk-files.txt
-          grep -q 'feature-arm64_v8a.apk' output_artifacts/split-apk-e2e/preselected-apk-files.txt
-          echo "bundletool_apk_set_preparation=completed_before_emulator_boot" \
-            | tee output_artifacts/split-apk-e2e/apk-set-preparation-status.txt
 
       - name: Verify native ARM64 guest and install prebuilt signed Split APKs
         timeout-minutes: 30
