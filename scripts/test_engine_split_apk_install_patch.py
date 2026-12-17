@@ -334,6 +334,9 @@ assert '"hw.ramSize": "4096M"' in workflow
 assert '"vm.heapSize": "512M"' in workflow
 assert '"disk.dataPartition.size": "4096M"' in workflow
 assert '"hw.cpu.ncore": "4"' in workflow
+assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
+assert '-no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096' in workflow
+
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
 assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow
 assert 'adb shell cmd package list packages' in workflow
