@@ -265,7 +265,7 @@ jobs:
                       del lines[duplicate]
               else:
                   lines.append(prefix + value)
-          config.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          config.write_text("\n".join(lines) + "\n", encoding="utf-8")
           for key, expected in values.items():
               actual = next((line.split("=", 1)[1] for line in lines if line.startswith(key + "=")), None)
               if actual != expected:
@@ -286,7 +286,7 @@ jobs:
           export ANDROID_I_WANT_MY_TCG=yes
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
             -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 2 -memory 4096 \
+            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
