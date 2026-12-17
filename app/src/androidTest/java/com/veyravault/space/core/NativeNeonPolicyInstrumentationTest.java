@@ -33,7 +33,34 @@ public final class NativeNeonPolicyInstrumentationTest {
                 NativeAbiPolicy.HostBitness.BIT_64,
                 new String[]{"armeabi-v7a"},
                 new String[]{"arm64-v8a"},
+                "arm64-v8a"));
+    }
+
+    @Test
+    public void translatedArm64AbiIsNotSelectedOnX86_64Host() {
+        assertEquals(null, NativeAbiPolicy.selectEngineAbi(
+                NativeAbiPolicy.HostBitness.BIT_64,
+                new String[]{"armeabi-v7a"},
+                new String[]{"arm64-v8a"},
+                "x86_64"));
+    }
+
+    @Test
+    public void armv7NativeDeviceSelectsArmv7ForIts32BitProcess() {
+        assertEquals("armeabi-v7a", NativeAbiPolicy.selectEngineAbi(
+                NativeAbiPolicy.HostBitness.BIT_32,
+                new String[]{"armeabi-v7a"},
+                new String[0],
                 "armeabi-v7a"));
+    }
+
+    @Test
+    public void x86DeviceCannotBorrowTranslatedArmv7Abi() {
+        assertEquals(null, NativeAbiPolicy.selectEngineAbi(
+                NativeAbiPolicy.HostBitness.BIT_32,
+                new String[]{"armeabi-v7a"},
+                new String[]{"arm64-v8a"},
+                "x86_64"));
     }
 
     @Test
