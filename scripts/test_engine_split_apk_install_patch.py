@@ -346,7 +346,7 @@ assert 'engineFile("getAppLibDir"' in e2e_test
 assert 'libsplitfixture.so' in e2e_test and 'libfeatureprobe.so' in e2e_test
 assert "SELECTED_APKS=()" in workflow
 assert 'SELECTED_APKS+=("$APK_PATH")' in workflow
-assert 'adb install-multiple -r "${SELECTED_APKS[@]}"' in workflow
+assert 'adb install-multiple --no-streaming -r "${SELECTED_APKS[@]}"' in workflow
 assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
 # The API-30 ARM64 E2E guest uses the minimal AOSP ATD image because
 # GitHub-hosted macOS ARM64 has no nested HVF; software TCG must avoid the
@@ -373,5 +373,13 @@ assert 'preboot-logcat.txt' in workflow
 # The readiness printf must pipe on the same shell line; a dangling pipe
 # on the following line is a Bash syntax error after the emulator has booted.
 assert 'package_list=ready' in workflow
+assert "preinstall-health.txt" in workflow
+assert "live-logcat.txt" in workflow
+assert "install-failure-state.txt" in workflow
+assert "PACKAGE_INSTALL_READY" in workflow
+assert "INSTALL_STATUS=${PIPESTATUS[0]}" in workflow
+assert "--no-streaming" in workflow
+assert "ARMv7 process ABI optional" in workflow
+assert "on dual-ABI guest" not in workflow
 assert '\\n            | tee output_artifacts/split-apk-e2e/framework-services-ready.txt' not in workflow
 

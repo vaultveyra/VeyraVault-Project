@@ -187,7 +187,7 @@ jobs:
           mkdir -p ../output_artifacts/split-apk-e2e
           cp "$RUNTIME32_APK" ../output_artifacts/split-apk-e2e/runtime32-debug.apk
 
-      - name: Create API 30 native ARM64 emulator with ARMv7 process support
+      - name: Create API 30 native ARM64 emulator (ARMv7 process ABI optional)
         shell: bash
         run: |
           set -euo pipefail
@@ -500,9 +500,9 @@ jobs:
           runtime32_output.write_text(
               json.dumps(runtime32_spec, indent=2) + "\n", encoding="utf-8"
           )
-          print("Validated ARM64 host-Engine bundletool device specification on dual-ABI guest:")
+          print("Validated ARM64 host-Engine bundletool device specification on native ARM64 guest:")
           print(output.read_text(encoding="utf-8"))
-          print("Validated ARMv7-only bundletool device specification:")
+          print("Validated ARMv7-only bundletool device specification (install only when guest ABI32 is present):")
           print(runtime32_output.read_text(encoding="utf-8"))
           PY
           RUNTIME32_DEVICE_SPEC="$RUNNER_TEMP/split-device-spec-runtime32.json"
@@ -556,8 +556,70 @@ jobs:
           fi
           printf '%s\n' "${SELECTED_APKS[@]}" \
             | tee output_artifacts/split-apk-e2e/selected-apk-files.txt
-          adb install-multiple -r "${SELECTED_APKS[@]}" 2>&1 \
+          # Recheck PackageManager immediately before install. The guest uses
+          # software TCG, so the framework can become unresponsive after the
+          # initial boot-ready gate while bundletool prepares the APK set.
+          PACKAGE_INSTALL_READY=""
+          for attempt in $(seq 1 6); do
+            PACKAGE_SERVICE_NOW="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
+            ACTIVITY_SERVICE_NOW="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
+            PACKAGE_LIST_NOW="$(adb shell cmd package list packages 2>&1 || true)"
+            if [[ "$PACKAGE_SERVICE_NOW" == *"found"* && "$ACTIVITY_SERVICE_NOW" == *"found"* && "$PACKAGE_LIST_NOW" == *"package:"* ]]; then
+              PACKAGE_INSTALL_READY=1
+              break
+            fi
+            sleep 5
+          done
+          {
+            echo "sys.boot_completed=$(adb shell getprop sys.boot_completed 2>&1 || true)"
+            echo "package_service=$PACKAGE_SERVICE_NOW"
+            echo "activity_service=$ACTIVITY_SERVICE_NOW"
+            adb devices -l || true
+            adb shell cat /proc/meminfo || true
+            adb shell dumpsys meminfo system_server || true
+          } > output_artifacts/split-apk-e2e/preinstall-health.txt 2>&1 || true
+          if [[ "$PACKAGE_INSTALL_READY" != "1" ]]; then
+            echo "PackageManager/ActivityManager stopped responding before APK installation; the fixture install was not attempted." >&2
+            cat output_artifacts/split-apk-e2e/preinstall-health.txt >&2 || true
+            exit 1
+          fi
+
+          # Keep a live framework log while the install transaction is running.
+          # This preserves the first system_server/PackageManager failure even
+          # when ADB becomes unavailable after the package service exits.
+          LOGCAT_LIVE="$RUNNER_TEMP/split-apk-install-live-logcat.txt"
+          adb logcat -b all -v threadtime > "$LOGCAT_LIVE" 2>&1 &
+          LOGCAT_PID=$!
+          finish_live_logcat() {
+            kill "$LOGCAT_PID" 2>/dev/null || true
+            wait "$LOGCAT_PID" 2>/dev/null || true
+            if [[ -s "$LOGCAT_LIVE" ]]; then
+              cp "$LOGCAT_LIVE" output_artifacts/split-apk-e2e/live-logcat.txt
+            fi
+          }
+          trap finish_live_logcat EXIT
+
+          # --no-streaming transfers the selected APKs before opening the
+          # PackageInstaller session; this avoids an ADB streaming-session
+          # pipe being confused with a PackageManager-side disconnect.
+          set +e
+          adb install-multiple --no-streaming -r "${SELECTED_APKS[@]}" 2>&1 \
             | tee output_artifacts/split-apk-e2e/adb-install-multiple.txt
+          INSTALL_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [[ "$INSTALL_STATUS" -ne 0 ]]; then
+            {
+              echo "install_exit_code=$INSTALL_STATUS"
+              adb devices -l || true
+              adb shell getprop sys.boot_completed || true
+              adb shell service check package || true
+              adb shell service check activity || true
+              adb shell service list || true
+              adb shell ps -A || true
+              adb logcat -b all -d -v threadtime || true
+            } > output_artifacts/split-apk-e2e/install-failure-state.txt 2>&1 || true
+            exit "$INSTALL_STATUS"
+          fi
           adb shell pm path com.veyravault.splitfixture \
             | tee output_artifacts/split-apk-e2e/host-package-paths.txt
           adb shell dumpsys package com.veyravault.splitfixture \
