@@ -388,10 +388,12 @@ boot_step = workflow.index("      - name: Boot API 30 native ARM64 AOSP ATD emul
 install_step = workflow.index("      - name: Verify native ARM64 guest and install prebuilt signed Split APKs")
 assert prepare_step < boot_step < install_step
 assert workflow.index('java -jar "$BUNDLETOOL" build-apks', prepare_step) < boot_step
-assert "five continuous minutes" in workflow
-assert "STABLE_REQUIRED=60" in workflow
+assert "five continuous minutes" not in workflow
+assert "STABLE_REQUIRED=60" not in workflow
 assert "pidof system_server" in workflow
-assert "LAST_SYSTEM_SERVER_PID" in workflow
+assert "LAST_SYSTEM_SERVER_PID" not in workflow
+assert "package-service-readiness.txt" in workflow
+assert "readiness_samples=1" in workflow
 assert "hw.lcd.density" in workflow
 assert "EXPECTED_LOCALE" in workflow
 assert "bundletool_apk_set_preparation=completed_before_emulator_boot" in workflow
