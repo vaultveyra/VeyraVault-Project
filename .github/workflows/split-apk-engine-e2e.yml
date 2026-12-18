@@ -122,10 +122,10 @@ jobs:
           "$SDK_ROOT/emulator/emulator" -accel-check \
             > output_artifacts/split-apk-e2e/host-acceleration.txt 2>&1 || true
           cat output_artifacts/split-apk-e2e/host-acceleration.txt
-          grep -Fqx 0 output_artifacts/split-apk-e2e/host-acceleration.txt || {
+          if ! grep -Fqx "0" output_artifacts/split-apk-e2e/host-acceleration.txt; then
             echo "Native ARM64 E2E requires a usable host hypervisor; refusing software emulation." >&2
             exit 1
-          }
+          fi
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
