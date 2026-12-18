@@ -250,10 +250,10 @@ jobs:
 
           config = Path(sys.argv[1])
           values = {
-              "hw.ramSize": "3072M",
-              "vm.heapSize": "256M",
+              "hw.ramSize": "4096M",
+              "vm.heapSize": "512M",
               "disk.dataPartition.size": "2048M",
-              "hw.cpu.ncore": "2",
+              "hw.cpu.ncore": "4",
           }
           lines = config.read_text(encoding="utf-8").splitlines()
           for key, value in values.items():
@@ -380,7 +380,7 @@ jobs:
           export ANDROID_I_WANT_MY_TCG=yes
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
             -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
+            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
