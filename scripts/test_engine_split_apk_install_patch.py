@@ -351,10 +351,9 @@ assert "SELECTED_APKS=()" in workflow
 assert 'SELECTED_APKS+=("$APK_PATH")' in workflow
 assert 'adb install-multiple --no-streaming -r "${SELECTED_APKS[@]}"' in workflow
 assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
-# The API-28 ARM64 E2E guest uses the minimal AOSP ATD image and requires
-# host Hypervisor.Framework acceleration. Software TCG is intentionally
-# rejected because it stalls system_server and invalidates install results.
-# Require explicit guest resources and preserve boot diagnostics.
+# The API-28 ARM64 AOSP guest uses explicit software TCG because the
+# hosted macOS runner does not expose nested HVF to the guest. Keep the
+# guest deliberately smaller than the failed API-30/34 TCG attempts.
 assert '"system-images;android-28;default;arm64-v8a"' in workflow
 assert '"system-images;android-28;google_apis;arm64-v8a"' not in workflow
 assert '--channel=3 --install' in workflow
@@ -365,9 +364,10 @@ assert '"disk.dataPartition.size": "2048M"' in workflow
 assert '"hw.cpu.ncore": "2"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
 assert '-accel off -feature -HVF -gpu swiftshader_indirect' in workflow
-assert 'grep -Fqx "0" output_artifacts/split-apk-e2e/host-acceleration.txt' in workflow
-assert 'requires a usable host hypervisor' in workflow
-assert '-no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096' in workflow
+assert '"$SDK_ROOT/emulator/emulator" -version' in workflow
+assert 'guest_acceleration=software_tcg' in workflow
+assert '-accel on' not in workflow
+assert '-no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072' in workflow
 primary_boot = workflow.split(
     "- name: Boot API 28 native ARM64 AOSP emulator with software TCG",
     1,
