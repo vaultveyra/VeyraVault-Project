@@ -554,8 +554,8 @@ jobs:
           PACKAGE_SERVICE_NOW="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
           ACTIVITY_SERVICE_NOW="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
           SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
-          if [[ "$PACKAGE_SERVICE_NOW" != *"found"* \\
-            || "$ACTIVITY_SERVICE_NOW" != *"found"* \\
+          if [[ "$PACKAGE_SERVICE_NOW" != *"found"* \
+            || "$ACTIVITY_SERVICE_NOW" != *"found"* \
             || -z "$SYSTEM_SERVER_PID" ]]; then
             {
               echo "readiness=failed"
@@ -581,7 +581,7 @@ jobs:
             echo "activity_service=found"
             echo "package_list=verified_during_boot"
           } | tee output_artifacts/split-apk-e2e/preinstall-health.txt
-          printf 'sample=1\\nsystem_server_pid=%s\\npackage_service=found\\nactivity_service=found\\npackage_list=verified_during_boot\\n' \\
+          printf 'sample=1\nsystem_server_pid=%s\npackage_service=found\nactivity_service=found\npackage_list=verified_during_boot\n' \
             "$SYSTEM_SERVER_PID" | tee output_artifacts/split-apk-e2e/package-service-readiness.txt
           SELECTED_APKS=()
           while IFS= read -r APK_PATH; do
