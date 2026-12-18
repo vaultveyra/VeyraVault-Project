@@ -372,11 +372,22 @@ try {
     parser_sig = "private PackageParser.Package parserApk(String file)"
     parser_body = r'''
         try {
-            PackageParser parser = PackageParserCompat.createParser(new File(file));
-            PackageParser.Package aPackage =
-                    PackageParserCompat.parsePackage(parser, new File(file), 0);
+            File packageInput = new File(file);
+            PackageParser parser = PackageParserCompat.createParser(packageInput);
+            PackageParser.Package aPackage;
+            if (packageInput.isDirectory()) {
+                // PackageParserCompat.parsePackage() delegates to parsePackage(File),
+                // not parseClusterPackage(File). Use the framework cluster parser so
+                // base + feature/config splits are parsed as one coherent package.
+                java.lang.reflect.Method clusterParser = PackageParser.class.getDeclaredMethod(
+                        "parseClusterPackage", File.class, int.class);
+                clusterParser.setAccessible(true);
+                aPackage = (PackageParser.Package) clusterParser.invoke(parser, packageInput, 0);
+            } else {
+                aPackage = PackageParserCompat.parsePackage(parser, packageInput, 0);
+            }
             if (aPackage == null || aPackage.applicationInfo == null) return null;
-            if (new File(file).isDirectory()) {
+            if (packageInput.isDirectory()) {
                 Field splitPathsField = aPackage.getClass().getField("splitCodePaths");
                 Field splitNamesField = aPackage.getClass().getField("splitNames");
                 String[] splitPaths = (String[]) splitPathsField.get(aPackage);
@@ -392,11 +403,12 @@ try {
                     appSplitNames.set(aPackage.applicationInfo, splitNames.clone());
                 }
             }
-            // PackageParser cluster parsing checks package/version/split metadata;
-            // certificate collection checks signer consistency across the full set.
+            // Cluster parsing checks package/version/split metadata; certificate
+            // collection checks signer consistency across the complete package set.
             PackageParserCompat.collectCertificates(parser, aPackage, 0);
             return aPackage;
         } catch (Throwable failure) {
+            failure.printStackTrace();
             return null;
         }
     '''
