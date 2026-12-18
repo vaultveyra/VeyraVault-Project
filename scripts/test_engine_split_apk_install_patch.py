@@ -115,6 +115,11 @@ assert "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in manag
 # The field belongs to ApplicationInfo (API 26+), not PackageParser.Package.
 assert 'getField("splitDependencies")' not in manager
 assert "PackageParserCompat.collectCertificates(parser, aPackage, 0);" in manager
+assert "VEYRAVAULT_SPLIT_PARSER_FAILURE" in manager
+assert 'parserStage = "parse package or split cluster";' in manager
+assert 'parserStage = "read split cluster paths and names";' in manager
+assert 'parserStage = "collect package and split certificates";' in manager
+assert 'android.util.Log.e("VeyraSplitParser"' in manager
 assert "isPackageAbiSupported" in manager
 assert "getEnginePrimaryAbi" in manager
 engine_abi_validator = extract_java_method(
