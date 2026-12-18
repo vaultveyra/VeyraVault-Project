@@ -106,14 +106,14 @@ assert '"system-images;android-28;default;arm64-v8a"' in e2e_runtime32
 assert '"system-images;android-28;google_apis;arm64-v8a"' not in e2e_runtime32
 assert '"$SDK_ROOT/emulator/emulator" -version' in e2e_runtime32
 assert 'guest_acceleration=software_tcg' in e2e_runtime32
-assert 'ANDROID_I_WANT_MY_TCG=yes' not in e2e_runtime32
+assert 'export ANDROID_I_WANT_MY_TCG=yes' in e2e_runtime32
 assert '-accel off -feature -HVF' in e2e_runtime32
 assert 'timeout-minutes: 300' in e2e_runtime32
 assert 'timeout-minutes: 80' in e2e_runtime32
 assert 'timeout-minutes: 180' in e2e_runtime32
 assert 'DEADLINE=$((SECONDS + 3600))' in e2e_runtime32
 assert 'DEADLINE=$((SECONDS + 1800))' not in e2e_runtime32
-assert 'ANDROID_I_WANT_MY_TCG=yes' not in e2e_runtime32
+assert 'export ANDROID_I_WANT_MY_TCG=yes' in e2e_runtime32
 assert 'does not expose nested HVF' in e2e_runtime32
 assert 'export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"' in e2e_runtime32
 assert 'printf \'no\\n\' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e' in e2e_runtime32
