@@ -355,16 +355,16 @@ assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
 # GitHub-hosted macOS ARM64 has no nested HVF; software TCG must avoid the
 # full Google APIs image's larger first-boot package scan. Require explicit,
 # bounded guest resources and preserve diagnostics for an incomplete boot.
-assert '"system-images;android-30;aosp_atd;arm64-v8a"' in workflow
-assert '"system-images;android-30;google_apis;arm64-v8a"' not in workflow
+assert '"system-images;android-34;aosp_atd;arm64-v8a"' in workflow
+assert '"system-images;android-34;google_apis;arm64-v8a"' not in workflow
 assert '--channel=3 --install' in workflow
 assert '--licenses --channel=3' in workflow
-assert '"hw.ramSize": "2048M"' in workflow
+assert '"hw.ramSize": "3072M"' in workflow
 assert '"vm.heapSize": "256M"' in workflow
 assert '"disk.dataPartition.size": "2048M"' in workflow
-assert '"hw.cpu.ncore": "4"' in workflow
+assert '"hw.cpu.ncore": "2"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
-assert '-no-boot-anim -no-audio -no-metrics -cores 4 -memory 2048' in workflow
+assert '-no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072' in workflow
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
 assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow
@@ -384,7 +384,7 @@ assert "--no-streaming" in workflow
 assert "ARMv7 process ABI optional" in workflow
 assert "on dual-ABI guest" not in workflow
 prepare_step = workflow.index("      - name: Prepare signed Split APK sets from the real AAB before emulator boot")
-boot_step = workflow.index("      - name: Boot API 30 native ARM64 AOSP ATD emulator with software TCG")
+boot_step = workflow.index("      - name: Boot API 34 native ARM64 AOSP ATD emulator with software TCG")
 install_step = workflow.index("      - name: Verify native ARM64 guest and install prebuilt signed Split APKs")
 assert prepare_step < boot_step < install_step
 assert workflow.index('java -jar "$BUNDLETOOL" build-apks', prepare_step) < boot_step
