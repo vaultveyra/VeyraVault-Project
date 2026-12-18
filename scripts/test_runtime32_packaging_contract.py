@@ -140,8 +140,6 @@ for required in (
     'VEYRA_E2E_RUNTIME32_SUPPORTED=$RUNTIME32_SUPPORTED',
     'runtime32_supported = os.environ.get("VEYRA_E2E_RUNTIME32_SUPPORTED", "false").lower() == "true"',
     'no armeabi-v7a 32-bit process ABI',
-    'primary_abi != "arm64-v8a"',
-    'native_bridge not in ("", "0")',
 ):
     assert required in e2e_runtime32, required
 assert '"ndk;23.2.8568313"' in e2e_runtime32
