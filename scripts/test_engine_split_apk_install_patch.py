@@ -368,8 +368,13 @@ assert '-accel on -gpu swiftshader_indirect' in workflow
 assert 'grep -Fqx "0" output_artifacts/split-apk-e2e/host-acceleration.txt' in workflow
 assert 'requires a usable host hypervisor' in workflow
 assert '-no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096' in workflow
-assert '-accel off -feature -HVF' not in workflow
-assert 'ANDROID_I_WANT_MY_TCG=yes' not in workflow
+primary_boot = workflow.split(
+    "- name: Boot API 34 native ARM64 AOSP ATD emulator with host HVF acceleration",
+    1,
+)[1].split("\n      - name:", 1)[0]
+assert "-accel on -gpu swiftshader_indirect" in primary_boot
+assert "-accel off -feature -HVF" not in primary_boot
+assert "ANDROID_I_WANT_MY_TCG=yes" not in primary_boot
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
 assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow
