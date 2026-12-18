@@ -83,7 +83,7 @@ jobs:
         with:
           packages: ''
 
-      - name: Verify Apple Silicon runner and install the minimal Android 11 ARM64 ATD image
+      - name: Verify Apple Silicon runner and install the Android 9 API 28 ARM64 AOSP image
         shell: bash
         run: |
           set -euo pipefail
@@ -106,26 +106,22 @@ jobs:
             "emulator" \
             "ndk;27.0.12077973" \
             "ndk;23.2.8568313"
-          # ATD is a test-focused Android image with fewer preinstalled packages.
-          # It retains Android PackageManager/ActivityManager and the native ARM64 ABI.
+          # Android 9 API 28 has a lighter AOSP userspace than the API 30/34 guests
+          # whose system_server watchdogs fired under software TCG on hosted macOS.
+          # The ARM64 image still exercises the same 64-bit native Engine and split APIs.
           "$SDKMANAGER" --channel=3 --install \
-            "system-images;android-34;aosp_atd;arm64-v8a"
+            "system-images;android-28;default;arm64-v8a"
 
-      - name: Record host hypervisor availability and enable Android Emulator software fallback
+      - name: Record native ARM64 software-emulation test environment
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           mkdir -p output_artifacts/split-apk-e2e
-          # Require native host Hypervisor.Framework acceleration for the ARM64 guest.
-          # Refuse software emulation: prior TCG runs watchdog-killed system_server.
-          "$SDK_ROOT/emulator/emulator" -accel-check \
-            > output_artifacts/split-apk-e2e/host-acceleration.txt 2>&1 || true
-          cat output_artifacts/split-apk-e2e/host-acceleration.txt
-          if ! grep -Fqx "0" output_artifacts/split-apk-e2e/host-acceleration.txt; then
-            echo "Native ARM64 E2E requires a usable host hypervisor; refusing software emulation." >&2
-            exit 1
-          fi
+          "$SDK_ROOT/emulator/emulator" -version \
+            | tee output_artifacts/split-apk-e2e/emulator-version.txt
+          printf 'guest_acceleration=software_tcg\n' \
+            | tee output_artifacts/split-apk-e2e/host-acceleration.txt
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
@@ -190,7 +186,7 @@ jobs:
           mkdir -p ../output_artifacts/split-apk-e2e
           cp "$RUNTIME32_APK" ../output_artifacts/split-apk-e2e/runtime32-debug.apk
 
-      - name: Create API 34 native ARM64 emulator (ARMv7 process ABI optional)
+      - name: Create API 28 native ARM64 emulator (ARMv7 process ABI optional)
         shell: bash
         run: |
           set -euo pipefail
@@ -211,7 +207,7 @@ jobs:
           # package set. It retains the platform services and native ARM64 ABI needed here.
           set +e
           printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
-            --package "system-images;android-34;aosp_atd;arm64-v8a" \
+            --package "system-images;android-28;default;arm64-v8a" \
             2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
           AVDMANAGER_STATUS=${PIPESTATUS[1]}
           set -e
@@ -253,10 +249,10 @@ jobs:
 
           config = Path(sys.argv[1])
           values = {
-              "hw.ramSize": "4096M",
-              "vm.heapSize": "512M",
+              "hw.ramSize": "3072M",
+              "vm.heapSize": "256M",
               "disk.dataPartition.size": "2048M",
-              "hw.cpu.ncore": "4",
+              "hw.cpu.ncore": "2",
           }
           lines = config.read_text(encoding="utf-8").splitlines()
           for key, value in values.items():
@@ -309,7 +305,7 @@ jobs:
               "supportedAbis": ["arm64-v8a"],
               "supportedLocales": ["en-US"],
               "screenDensity": density,
-              "sdkVersion": 34,
+              "sdkVersion": 28,
           }
           output = Path(sys.argv[2])
           output.write_text(json.dumps(device_spec, indent=2) + "\n", encoding="utf-8")
@@ -370,22 +366,22 @@ jobs:
           echo "bundletool_apk_set_preparation=completed_before_emulator_boot" \
             | tee output_artifacts/split-apk-e2e/apk-set-preparation-status.txt
 
-      - name: Boot API 34 native ARM64 AOSP ATD emulator with host HVF acceleration
+      - name: Boot API 28 native ARM64 AOSP emulator with software TCG
         timeout-minutes: 80
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
-          # The host preflight above confirmed Hypervisor.Framework is usable. Keep the
-          # ARM64 guest native and accelerated; never fall back silently to TCG.
+          # Hosted macOS does not expose nested HVF to the guest. Use explicit software
+          # TCG with the lighter API-28 AOSP image; never claim hardware acceleration.
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
-            -accel on -gpu swiftshader_indirect -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 \
+            -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
+            -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
 
-          # TCG is slower than HVF; the minimal ATD image reduces first-boot PackageManager work.
+          # Software TCG is slower; the lower-API AOSP image reduces first-boot PackageManager work.
           # Never call adb wait-for-device before checking the emulator PID.
           DEADLINE=$((SECONDS + 3600))
           DEVICE_READY=""
@@ -425,7 +421,7 @@ jobs:
             adb shell ps -A > output_artifacts/split-apk-e2e/preboot-processes.txt 2>&1 || true
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/preboot-logcat.txt 2>&1 || true
             cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
-            echo "API 34 AOSP ATD ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
+            echo "API 28 AOSP ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
@@ -873,7 +869,7 @@ jobs:
           runtime32_supported = os.environ.get("VEYRA_E2E_RUNTIME32_SUPPORTED", "false").lower() == "true"
           if not runtime32_supported:
               reason = (
-                  "NOT_RUN: API 34 ARM64 image reports no armeabi-v7a 32-bit process ABI; "
+                  "NOT_RUN: API 28 ARM64 image reports no armeabi-v7a 32-bit process ABI; "
                   "no Runtime32 install or instrumentation result is claimed."
               )
               (out / "runtime32-e2e-status.txt").write_text(reason + "\n", encoding="utf-8")
