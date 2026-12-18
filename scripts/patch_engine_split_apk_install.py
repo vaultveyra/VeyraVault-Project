@@ -371,9 +371,13 @@ try {
     # populated by parseClusterPackage. Bridge them before BPackage snapshots appInfo.
     parser_sig = "private PackageParser.Package parserApk(String file)"
     parser_body = r'''
+        String parserStage = "initialize";
+        File packageInput = new File(file);
+        PackageParser parser = null;
         try {
-            File packageInput = new File(file);
-            PackageParser parser = PackageParserCompat.createParser(packageInput);
+            parserStage = "create parser";
+            parser = PackageParserCompat.createParser(packageInput);
+            parserStage = "parse package or split cluster";
             // Use the Engine's API-level compatibility bridge for both monolithic
             // APKs and split-cluster directories. On Android 9, the framework's
             // public parsePackage(File, int) dispatches directories to
@@ -383,6 +387,7 @@ try {
                     PackageParserCompat.parsePackage(parser, packageInput, 0);
             if (aPackage == null || aPackage.applicationInfo == null) return null;
             if (packageInput.isDirectory()) {
+                parserStage = "read split cluster paths and names";
                 Field splitPathsField = aPackage.getClass().getField("splitCodePaths");
                 Field splitNamesField = aPackage.getClass().getField("splitNames");
                 String[] splitPaths = (String[]) splitPathsField.get(aPackage);
@@ -400,9 +405,21 @@ try {
             }
             // Cluster parsing checks package/version/split metadata; certificate
             // collection checks signer consistency across the complete package set.
+            parserStage = "collect package and split certificates";
             PackageParserCompat.collectCertificates(parser, aPackage, 0);
             return aPackage;
         } catch (Throwable failure) {
+            // Preserve the exact failure stage and stack trace in Logcat. The old
+            // generic null return hid whether API-28 cluster parsing, split metadata
+            // extraction, or certificate collection rejected a valid installed set.
+            android.util.Log.e("VeyraSplitParser",
+                    "VEYRAVAULT_SPLIT_PARSER_FAILURE: stage=" + parserStage
+                            + "; sdk=" + Build.VERSION.SDK_INT
+                            + "; input=" + packageInput.getAbsolutePath()
+                            + "; exists=" + packageInput.exists()
+                            + "; directory=" + packageInput.isDirectory()
+                            + "; parser=" + (parser == null ? "null" : parser.getClass().getName()),
+                    failure);
             failure.printStackTrace();
             return null;
         }
