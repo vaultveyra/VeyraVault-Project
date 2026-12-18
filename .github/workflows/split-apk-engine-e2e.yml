@@ -1075,7 +1075,7 @@ jobs:
           )
           capture(
               ["adb", "logcat", "-d", "-v", "threadtime", "-s",
-               "VeyraSplitEngineDiag:E", "AndroidRuntime:E"],
+               "VeyraSplitEngineDiag:E", "VeyraSplitParser:E", "AndroidRuntime:E"],
               "engine-focused-logcat.txt",
               15,
           )
