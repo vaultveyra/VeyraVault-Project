@@ -107,12 +107,14 @@ assert "VEYRAVAULT_SPLIT_APK_INSTALL" in manager
 assert "validateSplitPackageDirectory" in manager
 assert "isSplitPackageAbiSupported" in manager
 assert "PackageParser.Package aPackage = parserApk(apkFile.getAbsolutePath());" in manager
-assert "PackageParserCompat.parsePackage(parser, new File(file), 0)" in manager
+assert 'getDeclaredMethod(\n                        "parseClusterPackage", File.class, int.class)' in manager
+assert "clusterParser.invoke(parser, packageInput, 0)" in manager
+assert "PackageParserCompat.parsePackage(parser, packageInput, 0)" in manager
+assert "parsePackage(File)" in manager
 assert 'getField("splitCodePaths")' in manager
 assert "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
 # The field belongs to ApplicationInfo (API 26+), not PackageParser.Package.
 assert 'getField("splitDependencies")' not in manager
-assert "PackageParserCompat.parsePackage(parser, new File(file), 0)" in manager
 assert "PackageParserCompat.collectCertificates(parser, aPackage, 0);" in manager
 assert "isPackageAbiSupported" in manager
 assert "getEnginePrimaryAbi" in manager
