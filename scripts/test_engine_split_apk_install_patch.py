@@ -365,7 +365,7 @@ assert '"vm.heapSize": "256M"' in workflow
 assert '"disk.dataPartition.size": "2048M"' in workflow
 assert '"hw.cpu.ncore": "2"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
-assert '-accel off -feature -HVF -gpu swiftshader_indirect' in workflow
+assert '-accel off -feature -HVF -gpu off' in workflow
 assert '"$SDK_ROOT/emulator/emulator" -version' in workflow
 assert "export ANDROID_I_WANT_MY_TCG=yes" in workflow
 assert 'guest_acceleration=software_tcg' in workflow
@@ -375,7 +375,7 @@ primary_boot = workflow.split(
     "- name: Boot API 28 native ARM64 AOSP emulator with software TCG",
     1,
 )[1].split("\n      - name:", 1)[0]
-assert "-accel off -feature -HVF -gpu swiftshader_indirect" in primary_boot
+assert "-accel off -feature -HVF -gpu off" in primary_boot
 assert "-accel on" not in primary_boot
 assert "export ANDROID_I_WANT_MY_TCG=yes" in primary_boot
 
