@@ -546,49 +546,22 @@ jobs:
             echo "Runtime32 native integration is not runnable on this ARM64-only guest; it will be reported as NOT_RUN, not passed."
           fi
 
-          # Require five continuous minutes of PackageManager/ActivityManager
-          # health with the same system_server PID. A one-time successful Binder
-          # query is not sufficient on a software-TCG guest that can restart during
-          # first boot or while host-side packaging is active.
-          STABLE_REQUIRED=60
-          STABLE_COUNT=0
-          LAST_SYSTEM_SERVER_PID=""
-          STABILITY_LOG=output_artifacts/split-apk-e2e/package-service-stability.txt
-          : > "$STABILITY_LOG"
-          STABILITY_DEADLINE=$((SECONDS + 1200))
-          while (( SECONDS < STABILITY_DEADLINE )); do
-            PACKAGE_SERVICE_NOW="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
-            ACTIVITY_SERVICE_NOW="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
-            PACKAGE_LIST_NOW="$(adb shell cmd package list packages 2>&1 || true)"
-            SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
-            if [[ "$PACKAGE_SERVICE_NOW" == *"found"* \
-              && "$ACTIVITY_SERVICE_NOW" == *"found"* \
-              && "$PACKAGE_LIST_NOW" == *"package:"* \
-              && -n "$SYSTEM_SERVER_PID" ]]; then
-              if [[ "$SYSTEM_SERVER_PID" == "$LAST_SYSTEM_SERVER_PID" ]]; then
-                STABLE_COUNT=$((STABLE_COUNT + 1))
-              else
-                STABLE_COUNT=1
-                LAST_SYSTEM_SERVER_PID="$SYSTEM_SERVER_PID"
-              fi
-            else
-              STABLE_COUNT=0
-              LAST_SYSTEM_SERVER_PID=""
-            fi
-            printf 'sample=%s\nsystem_server_pid=%s\npackage_service=%s\nactivity_service=%s\npackage_list=%s\n\n' \
-              "$STABLE_COUNT" "$SYSTEM_SERVER_PID" "$PACKAGE_SERVICE_NOW" "$ACTIVITY_SERVICE_NOW" \
-              "$( [[ "$PACKAGE_LIST_NOW" == *"package:"* ]] && echo ready || echo unavailable )" \
-              >> "$STABILITY_LOG"
-            if (( STABLE_COUNT >= STABLE_REQUIRED )); then
-              break
-            fi
-            sleep 5
-          done
-          if (( STABLE_COUNT < STABLE_REQUIRED )); then
+          # Boot already verified PackageManager and ActivityManager once. Do not
+          # poll Binder services/package lists for five minutes on the software-TCG
+          # ARM64 guest: repeated queries can starve system_server and trigger its
+          # Watchdog before the real install test. Use one lightweight readiness
+          # snapshot, then let install-multiple itself be the authoritative check.
+          PACKAGE_SERVICE_NOW="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
+          ACTIVITY_SERVICE_NOW="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
+          SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
+          if [[ "$PACKAGE_SERVICE_NOW" != *"found"* \\
+            || "$ACTIVITY_SERVICE_NOW" != *"found"* \\
+            || -z "$SYSTEM_SERVER_PID" ]]; then
             {
-              echo "stable_samples=$STABLE_COUNT"
-              echo "required_samples=$STABLE_REQUIRED"
-              echo "last_system_server_pid=$LAST_SYSTEM_SERVER_PID"
+              echo "readiness=failed"
+              echo "system_server_pid=$SYSTEM_SERVER_PID"
+              echo "package_service=$PACKAGE_SERVICE_NOW"
+              echo "activity_service=$ACTIVITY_SERVICE_NOW"
               adb devices -l || true
               adb shell getprop sys.boot_completed || true
               adb shell service list || true
@@ -597,22 +570,19 @@ jobs:
               adb logcat -b all -d -v threadtime || true
             } > output_artifacts/split-apk-e2e/preinstall-health.txt 2>&1 || true
             cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
-            echo "PackageManager/ActivityManager did not remain stable for five continuous minutes; fixture installation was not attempted." >&2
-            tail -80 "$STABILITY_LOG" >&2 || true
+            echo "PackageManager/ActivityManager are not ready; refusing to run install tests." >&2
             exit 1
           fi
           {
-            echo "stable_samples=$STABLE_COUNT"
-            echo "stable_seconds_at_least=300"
-            echo "system_server_pid=$LAST_SYSTEM_SERVER_PID"
+            echo "readiness=ready"
+            echo "readiness_samples=1"
+            echo "system_server_pid=$SYSTEM_SERVER_PID"
             echo "package_service=found"
             echo "activity_service=found"
-            echo "package_list=ready"
+            echo "package_list=verified_during_boot"
           } | tee output_artifacts/split-apk-e2e/preinstall-health.txt
-          printf 'stable_samples=%s\nsystem_server_pid=%s\npackage_service=found\nactivity_service=found\npackage_list=ready\n' \
-            "$STABLE_COUNT" "$LAST_SYSTEM_SERVER_PID" \
-            | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
-
+          printf 'sample=1\\nsystem_server_pid=%s\\npackage_service=found\\nactivity_service=found\\npackage_list=verified_during_boot\\n' \\
+            "$SYSTEM_SERVER_PID" | tee output_artifacts/split-apk-e2e/package-service-readiness.txt
           SELECTED_APKS=()
           while IFS= read -r APK_PATH; do
             SELECTED_APKS+=("$APK_PATH")
