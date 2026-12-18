@@ -378,7 +378,7 @@ jobs:
           # Hosted macOS does not expose nested HVF to the guest. Use explicit software
           # TCG with the lighter API-28 AOSP image; never claim hardware acceleration.
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
-            -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
+            -accel off -feature -HVF -gpu off -no-window -no-snapshot \
             -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
@@ -458,6 +458,34 @@ jobs:
             exit 1
           fi
           printf 'package_service=%s\nactivity_service=%s\npackage_list=ready\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
+
+          # SwiftShader previously crashed system_server RenderThread with SIGSEGV
+          # on software TCG. Keep GPU emulation disabled and require a sustained
+          # framework-health window before pushing the signed split set.
+          STABLE_FRAMEWORK_SAMPLES=0
+          : > output_artifacts/split-apk-e2e/framework-stability.txt
+          for attempt in $(seq 1 12); do
+            PACKAGE_SERVICE="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
+            ACTIVITY_SERVICE="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
+            SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
+            PACKAGE_LIST="$(adb shell cmd package list packages 2>&1 || true)"
+            if [[ "$PACKAGE_SERVICE" == *"found"* && "$ACTIVITY_SERVICE" == *"found"* && -n "$SYSTEM_SERVER_PID" && "$PACKAGE_LIST" == *"package:"* ]]; then
+              STABLE_FRAMEWORK_SAMPLES=$((STABLE_FRAMEWORK_SAMPLES + 1))
+            else
+              STABLE_FRAMEWORK_SAMPLES=0
+            fi
+            printf 'sample=%s package=%s activity=%s system_server_pid=%s package_list=%s\n' \
+              "$attempt" "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" "$SYSTEM_SERVER_PID" \
+              "$( [[ "$PACKAGE_LIST" == *"package:"* ]] && echo ready || echo unavailable )" \
+              >> output_artifacts/split-apk-e2e/framework-stability.txt
+            if [[ "$STABLE_FRAMEWORK_SAMPLES" -ge 6 ]]; then break; fi
+            sleep 5
+          done
+          if [[ "$STABLE_FRAMEWORK_SAMPLES" -lt 6 ]]; then
+            adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/framework-stability-logcat.txt 2>&1 || true
+            echo "PackageManager/ActivityManager did not remain healthy for six consecutive samples; refusing to run install tests." >&2
+            exit 1
+          fi
 
           SDK_LEVEL="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
           PRIMARY_ABI="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
