@@ -359,12 +359,12 @@ assert '"system-images;android-34;aosp_atd;arm64-v8a"' in workflow
 assert '"system-images;android-34;google_apis;arm64-v8a"' not in workflow
 assert '--channel=3 --install' in workflow
 assert '--licenses --channel=3' in workflow
-assert '"hw.ramSize": "3072M"' in workflow
-assert '"vm.heapSize": "256M"' in workflow
+assert '"hw.ramSize": "4096M"' in workflow
+assert '"vm.heapSize": "512M"' in workflow
 assert '"disk.dataPartition.size": "2048M"' in workflow
-assert '"hw.cpu.ncore": "2"' in workflow
+assert '"hw.cpu.ncore": "4"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
-assert '-no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072' in workflow
+assert '-no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096' in workflow
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
 assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow
