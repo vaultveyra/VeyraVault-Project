@@ -75,7 +75,7 @@ assert "Verified using v2 scheme (APK Signature Scheme v2): true" in sign_job
 assert "Verified using v3 scheme (APK Signature Scheme v3): true" in sign_job
 
 # The companion-dependent Runtime32 integration class is kept out of the
-# generic API-34 and API-27 suites. Its dedicated E2E installs the helper only
+# generic API-28 and API-27 suites. Its dedicated E2E installs the helper only
 # after verifying that the actual guest supports both ARM bitnesses.
 default_test_step = WORKFLOW[
     WORKFLOW.index("Run Room Android instrumentation tests"):
@@ -92,30 +92,30 @@ e2e_runtime32 = Path(ROOT / ".github/workflows/split-apk-engine-e2e.yml").read_t
 assert "com.veyravault.space.core.Runtime32CompanionInstrumentationTest" in e2e_runtime32
 assert "install-runtime32-companion.txt" in e2e_runtime32
 assert "runtime32-e2e-status.txt" in e2e_runtime32
-assert "NOT_RUN: API 34 ARM64 image reports no armeabi-v7a 32-bit process ABI" in e2e_runtime32
+assert "NOT_RUN: API 28 ARM64 image reports no armeabi-v7a 32-bit process ABI" in e2e_runtime32
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
-# E2E runs on an Apple Silicon ARM64 host with a native API-34 ARM64
+# E2E runs on an Apple Silicon ARM64 host with a native API-28 ARM64
 # AOSP ATD image. The test-focused image reduces first-boot workload while
 # preserving the native ARM64 ABI required by BlackBox.
 assert 'runs-on: macos-15' in e2e_runtime32
 assert e2e_runtime32.count('NativeNeonPolicyInstrumentationTest.java') >= 2
 assert 'test "$(uname -m)" = "arm64"' in e2e_runtime32
-assert '"system-images;android-34;aosp_atd;arm64-v8a"' in e2e_runtime32
-assert '"system-images;android-34;google_apis;arm64-v8a"' not in e2e_runtime32
-assert '"$SDK_ROOT/emulator/emulator" -accel-check' in e2e_runtime32
-assert '|| true' in e2e_runtime32[e2e_runtime32.index('host-acceleration.txt') - 160:e2e_runtime32.index('host-acceleration.txt') + 120]
+assert '"system-images;android-28;default;arm64-v8a"' in e2e_runtime32
+assert '"system-images;android-28;google_apis;arm64-v8a"' not in e2e_runtime32
+assert '"$SDK_ROOT/emulator/emulator" -version' in e2e_runtime32
+assert 'guest_acceleration=software_tcg' in e2e_runtime32
 assert 'ANDROID_I_WANT_MY_TCG=yes' not in e2e_runtime32
 assert '-accel off -feature -HVF' not in e2e_runtime32
-assert '-accel on' in e2e_runtime32
+assert '-accel off -feature -HVF' in e2e_runtime32
 assert 'timeout-minutes: 300' in e2e_runtime32
 assert 'timeout-minutes: 80' in e2e_runtime32
 assert 'timeout-minutes: 180' in e2e_runtime32
 assert 'DEADLINE=$((SECONDS + 3600))' in e2e_runtime32
 assert 'DEADLINE=$((SECONDS + 1800))' not in e2e_runtime32
 assert 'ANDROID_I_WANT_MY_TCG=yes' not in e2e_runtime32
-assert 'GitHub-hosted macOS VMs cannot pass nested HVF' not in e2e_runtime32
+assert 'GitHub-hosted macOS VMs cannot pass nested HVF' in e2e_runtime32
 assert 'export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"' in e2e_runtime32
 assert 'printf \'no\\n\' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e' in e2e_runtime32
 assert '"$AVDMANAGER" list device > "$RUNNER_TEMP/avdmanager-device-list.txt" 2>&1 || true' in e2e_runtime32
