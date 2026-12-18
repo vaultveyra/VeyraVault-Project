@@ -117,12 +117,15 @@ jobs:
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           mkdir -p output_artifacts/split-apk-e2e
-          # Require the host Hypervisor.Framework accelerator for the native ARM64 guest.
-          # The captured host check must report accel=0 before the emulator is started.
+          # Require native host Hypervisor.Framework acceleration for the ARM64 guest.
+          # Refuse software emulation: prior TCG runs watchdog-killed system_server.
           "$SDK_ROOT/emulator/emulator" -accel-check \
             > output_artifacts/split-apk-e2e/host-acceleration.txt 2>&1 || true
           cat output_artifacts/split-apk-e2e/host-acceleration.txt
-          grep -Eq '^0
+          grep -Fqx 0 output_artifacts/split-apk-e2e/host-acceleration.txt || {
+            echo "Native ARM64 E2E requires a usable host hypervisor; refusing software emulation." >&2
+            exit 1
+          }
 
       - name: Prepare the exact pinned BlackBox Engine workspace
         run: python3 scripts/prepare_workspace.py
