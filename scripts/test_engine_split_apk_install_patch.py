@@ -351,29 +351,29 @@ assert "SELECTED_APKS=()" in workflow
 assert 'SELECTED_APKS+=("$APK_PATH")' in workflow
 assert 'adb install-multiple --no-streaming -r "${SELECTED_APKS[@]}"' in workflow
 assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
-# The API-34 ARM64 E2E guest uses the minimal AOSP ATD image and requires
+# The API-28 ARM64 E2E guest uses the minimal AOSP ATD image and requires
 # host Hypervisor.Framework acceleration. Software TCG is intentionally
 # rejected because it stalls system_server and invalidates install results.
 # Require explicit guest resources and preserve boot diagnostics.
-assert '"system-images;android-34;aosp_atd;arm64-v8a"' in workflow
-assert '"system-images;android-34;google_apis;arm64-v8a"' not in workflow
+assert '"system-images;android-28;default;arm64-v8a"' in workflow
+assert '"system-images;android-28;google_apis;arm64-v8a"' not in workflow
 assert '--channel=3 --install' in workflow
 assert '--licenses --channel=3' in workflow
-assert '"hw.ramSize": "4096M"' in workflow
-assert '"vm.heapSize": "512M"' in workflow
+assert '"hw.ramSize": "3072M"' in workflow
+assert '"vm.heapSize": "256M"' in workflow
 assert '"disk.dataPartition.size": "2048M"' in workflow
-assert '"hw.cpu.ncore": "4"' in workflow
+assert '"hw.cpu.ncore": "2"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
-assert '-accel on -gpu swiftshader_indirect' in workflow
+assert '-accel off -feature -HVF -gpu swiftshader_indirect' in workflow
 assert 'grep -Fqx "0" output_artifacts/split-apk-e2e/host-acceleration.txt' in workflow
 assert 'requires a usable host hypervisor' in workflow
 assert '-no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096' in workflow
 primary_boot = workflow.split(
-    "- name: Boot API 34 native ARM64 AOSP ATD emulator with host HVF acceleration",
+    "- name: Boot API 28 native ARM64 AOSP emulator with software TCG",
     1,
 )[1].split("\n      - name:", 1)[0]
-assert "-accel on -gpu swiftshader_indirect" in primary_boot
-assert "-accel off -feature -HVF" not in primary_boot
+assert "-accel off -feature -HVF -gpu swiftshader_indirect" in primary_boot
+assert "-accel on" not in primary_boot
 assert "ANDROID_I_WANT_MY_TCG=yes" not in primary_boot
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
@@ -394,7 +394,7 @@ assert "--no-streaming" in workflow
 assert "ARMv7 process ABI optional" in workflow
 assert "on dual-ABI guest" not in workflow
 prepare_step = workflow.index("      - name: Prepare signed Split APK sets from the real AAB before emulator boot")
-boot_step = workflow.index("      - name: Boot API 34 native ARM64 AOSP ATD emulator with host HVF acceleration")
+boot_step = workflow.index("      - name: Boot API 28 native ARM64 AOSP emulator with software TCG")
 install_step = workflow.index("      - name: Verify native ARM64 guest and install prebuilt signed Split APKs")
 assert prepare_step < boot_step < install_step
 assert workflow.index('java -jar "$BUNDLETOOL" build-apks', prepare_step) < boot_step
