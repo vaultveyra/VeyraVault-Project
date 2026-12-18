@@ -365,7 +365,7 @@ assert '"disk.dataPartition.size": "2048M"' in workflow
 assert '"hw.cpu.ncore": "4"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
 assert '-accel on -gpu swiftshader_indirect' in workflow
-assert 'grep -Fqx 0 output_artifacts/split-apk-e2e/host-acceleration.txt' in workflow
+assert 'grep -Fqx "0" output_artifacts/split-apk-e2e/host-acceleration.txt' in workflow
 assert 'requires a usable host hypervisor' in workflow
 assert '-no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096' in workflow
 assert '-accel off -feature -HVF' not in workflow
