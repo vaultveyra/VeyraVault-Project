@@ -109,7 +109,7 @@ jobs:
           # ATD is a test-focused Android image with fewer preinstalled packages.
           # It retains Android PackageManager/ActivityManager and the native ARM64 ABI.
           "$SDKMANAGER" --channel=3 --install \
-            "system-images;android-30;aosp_atd;arm64-v8a"
+            "system-images;android-34;aosp_atd;arm64-v8a"
 
       - name: Record host hypervisor availability and enable Android Emulator software fallback
         shell: bash
@@ -187,7 +187,7 @@ jobs:
           mkdir -p ../output_artifacts/split-apk-e2e
           cp "$RUNTIME32_APK" ../output_artifacts/split-apk-e2e/runtime32-debug.apk
 
-      - name: Create API 30 native ARM64 emulator (ARMv7 process ABI optional)
+      - name: Create API 34 native ARM64 emulator (ARMv7 process ABI optional)
         shell: bash
         run: |
           set -euo pipefail
@@ -208,7 +208,7 @@ jobs:
           # package set. It retains the platform services and native ARM64 ABI needed here.
           set +e
           printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
-            --package "system-images;android-30;aosp_atd;arm64-v8a" \
+            --package "system-images;android-34;aosp_atd;arm64-v8a" \
             2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
           AVDMANAGER_STATUS=${PIPESTATUS[1]}
           set -e
@@ -250,10 +250,10 @@ jobs:
 
           config = Path(sys.argv[1])
           values = {
-              "hw.ramSize": "2048M",
+              "hw.ramSize": "3072M",
               "vm.heapSize": "256M",
               "disk.dataPartition.size": "2048M",
-              "hw.cpu.ncore": "4",
+              "hw.cpu.ncore": "2",
           }
           lines = config.read_text(encoding="utf-8").splitlines()
           for key, value in values.items():
@@ -306,7 +306,7 @@ jobs:
               "supportedAbis": ["arm64-v8a"],
               "supportedLocales": ["en-US"],
               "screenDensity": density,
-              "sdkVersion": 30,
+              "sdkVersion": 34,
           }
           output = Path(sys.argv[2])
           output.write_text(json.dumps(device_spec, indent=2) + "\n", encoding="utf-8")
@@ -367,7 +367,7 @@ jobs:
           echo "bundletool_apk_set_preparation=completed_before_emulator_boot" \
             | tee output_artifacts/split-apk-e2e/apk-set-preparation-status.txt
 
-      - name: Boot API 30 native ARM64 AOSP ATD emulator with software TCG
+      - name: Boot API 34 native ARM64 AOSP ATD emulator with software TCG
         timeout-minutes: 80
         shell: bash
         run: |
@@ -380,7 +380,7 @@ jobs:
           export ANDROID_I_WANT_MY_TCG=yes
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
             -accel off -feature -HVF -gpu swiftshader_indirect -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 2048 \
+            -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
@@ -425,7 +425,7 @@ jobs:
             adb shell ps -A > output_artifacts/split-apk-e2e/preboot-processes.txt 2>&1 || true
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/preboot-logcat.txt 2>&1 || true
             cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
-            echo "API 30 AOSP ATD ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
+            echo "API 34 AOSP ATD ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
@@ -466,7 +466,7 @@ jobs:
           ABILIST32="$(adb shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
           ABILIST64="$(adb shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
           NATIVE_BRIDGE="$(adb shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
-          if [[ "$SDK_LEVEL" != "30" ]] \
+          if [[ "$SDK_LEVEL" != "34" ]] \
             || [[ "$PRIMARY_ABI" != "arm64-v8a" ]] \
             || [[ ",$ABILIST," != *",arm64-v8a,"* ]] \
             || [[ ",$ABILIST64," != *",arm64-v8a,"* ]] \
@@ -516,7 +516,7 @@ jobs:
           fi
           EXPECTED_LOCALE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["supportedLocales"][0])' "$DEVICE_SPEC")"
           EXPECTED_DENSITY="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["screenDensity"])' "$DEVICE_SPEC")"
-          if [[ "$SDK_LEVEL" != "30" ]] \
+          if [[ "$SDK_LEVEL" != "34" ]] \
             || [[ "$PRIMARY_ABI" != "arm64-v8a" ]] \
             || [[ ",$ABILIST," != *",arm64-v8a,"* ]] \
             || [[ ",$ABILIST64," != *",arm64-v8a,"* ]] \
@@ -873,7 +873,7 @@ jobs:
           runtime32_supported = os.environ.get("VEYRA_E2E_RUNTIME32_SUPPORTED", "false").lower() == "true"
           if not runtime32_supported:
               reason = (
-                  "NOT_RUN: API 30 ARM64 image reports no armeabi-v7a 32-bit process ABI; "
+                  "NOT_RUN: API 34 ARM64 image reports no armeabi-v7a 32-bit process ABI; "
                   "no Runtime32 install or instrumentation result is claimed."
               )
               (out / "runtime32-e2e-status.txt").write_text(reason + "\n", encoding="utf-8")
