@@ -374,18 +374,13 @@ try {
         try {
             File packageInput = new File(file);
             PackageParser parser = PackageParserCompat.createParser(packageInput);
-            PackageParser.Package aPackage;
-            if (packageInput.isDirectory()) {
-                // PackageParserCompat.parsePackage() delegates to parsePackage(File),
-                // not parseClusterPackage(File). Use the framework cluster parser so
-                // base + feature/config splits are parsed as one coherent package.
-                java.lang.reflect.Method clusterParser = PackageParser.class.getDeclaredMethod(
-                        "parseClusterPackage", File.class, int.class);
-                clusterParser.setAccessible(true);
-                aPackage = (PackageParser.Package) clusterParser.invoke(parser, packageInput, 0);
-            } else {
-                aPackage = PackageParserCompat.parsePackage(parser, packageInput, 0);
-            }
+            // Use the Engine's API-level compatibility bridge for both monolithic
+            // APKs and split-cluster directories. On Android 9, the framework's
+            // public parsePackage(File, int) dispatches directories to
+            // parseClusterPackage(File, int); the compat bridge selects the correct
+            // hidden-framework signature for each supported Android release.
+            PackageParser.Package aPackage =
+                    PackageParserCompat.parsePackage(parser, packageInput, 0);
             if (aPackage == null || aPackage.applicationInfo == null) return null;
             if (packageInput.isDirectory()) {
                 Field splitPathsField = aPackage.getClass().getField("splitCodePaths");
