@@ -127,11 +127,11 @@ assert '--device "$DEVICE_ID"' not in e2e_runtime32
 # The native guest must run ARM64 without a translation layer and also expose
 # a real 32-bit ARMv7 process ABI for the isolated Runtime32 companion.
 for required in (
-    '"ro.product.cpu.abi"',
-    '"ro.product.cpu.abilist"',
-    '"ro.product.cpu.abilist32"',
-    '"ro.product.cpu.abilist64"',
-    '"ro.dalvik.vm.native.bridge"',
+    "getprop ro.product.cpu.abi",
+    "getprop ro.product.cpu.abilist",
+    "getprop ro.product.cpu.abilist32",
+    "getprop ro.product.cpu.abilist64",
+    "getprop ro.dalvik.vm.native.bridge",
     '[[ "$PRIMARY_ABI" != "arm64-v8a" ]]',
     '[[ ",$ABILIST64," != *",arm64-v8a,"* ]]',
     '[[ -n "$NATIVE_BRIDGE" && "$NATIVE_BRIDGE" != "0" ]]',
