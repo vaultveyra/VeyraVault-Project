@@ -365,6 +365,7 @@ assert '"hw.cpu.ncore": "2"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
 assert '-accel off -feature -HVF -gpu swiftshader_indirect' in workflow
 assert '"$SDK_ROOT/emulator/emulator" -version' in workflow
+assert "export ANDROID_I_WANT_MY_TCG=yes" in workflow
 assert 'guest_acceleration=software_tcg' in workflow
 assert '-accel on' not in workflow
 assert '-no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072' in workflow
@@ -374,7 +375,7 @@ primary_boot = workflow.split(
 )[1].split("\n      - name:", 1)[0]
 assert "-accel off -feature -HVF -gpu swiftshader_indirect" in primary_boot
 assert "-accel on" not in primary_boot
-assert "ANDROID_I_WANT_MY_TCG=yes" not in primary_boot
+assert "export ANDROID_I_WANT_MY_TCG=yes" in primary_boot
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
 assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow
