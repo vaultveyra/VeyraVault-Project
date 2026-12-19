@@ -176,8 +176,8 @@ def apply(workspace: str) -> None:
     manager = add_import(manager, "import android.os.Build;")
     manager = add_import(manager, "import java.io.IOException;")
     manager = add_import(manager, "import java.util.Collections;")
-    manager = add_import(manager, "import java.lang.reflect.Field;
-import java.lang.reflect.Method;")
+    manager = add_import(manager, "import java.lang.reflect.Field;")
+    manager = add_import(manager, "import java.lang.reflect.Method;")
     manager = add_import(manager, "import java.util.Enumeration;")
     manager = add_import(manager, "import java.util.HashSet;")
     manager = add_import(manager, "import java.util.Set;")
