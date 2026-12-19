@@ -176,7 +176,8 @@ def apply(workspace: str) -> None:
     manager = add_import(manager, "import android.os.Build;")
     manager = add_import(manager, "import java.io.IOException;")
     manager = add_import(manager, "import java.util.Collections;")
-    manager = add_import(manager, "import java.lang.reflect.Field;")
+    manager = add_import(manager, "import java.lang.reflect.Field;
+import java.lang.reflect.Method;")
     manager = add_import(manager, "import java.util.Enumeration;")
     manager = add_import(manager, "import java.util.HashSet;")
     manager = add_import(manager, "import java.util.Set;")
@@ -366,9 +367,9 @@ try {
         raise RuntimeError("Pinned PackageManager class end is missing")
     manager = manager[:manager_end] + helpers + manager[manager_end:]
 
-    # Android 8.1 PackageParser stores parsed split paths in Package.splitCodePaths
-    # and names in Package.splitNames; ApplicationInfo.splitSourceDirs is not
-    # populated by parseClusterPackage. Bridge them before BPackage snapshots appInfo.
+    # PackageParser.PackageLite owns the validated cluster split paths and names.
+    # PackageParser.Package does not expose splitCodePaths/splitNames on API 28.
+    # Read the PackageLite metadata after the full Package parse validates the cluster.
     parser_sig = "private PackageParser.Package parserApk(String file)"
     parser_body = r'''
         String parserStage = "initialize";
@@ -388,16 +389,21 @@ try {
             if (aPackage == null || aPackage.applicationInfo == null) return null;
             if (packageInput.isDirectory()) {
                 parserStage = "read split cluster paths and names";
-                // Resolve fields from the framework Package type, not the runtime
-                // implementation class returned by the parser. Some Android releases
-                // expose Package through an implementation subclass whose public-field
-                // lookup does not surface inherited hidden framework members.
-                Field splitPathsField = PackageParser.Package.class.getDeclaredField("splitCodePaths");
-                Field splitNamesField = PackageParser.Package.class.getDeclaredField("splitNames");
+                // The framework stores split cluster paths/names on PackageLite,
+                // not Package. Parse the lightweight cluster metadata through the
+                // public static framework entry point, then bridge its validated
+                // ordered paths into ApplicationInfo for the Engine's package model.
+                Method parseLite = PackageParser.class.getDeclaredMethod(
+                        "parsePackageLite", File.class, int.class);
+                parseLite.setAccessible(true);
+                Object packageLite = parseLite.invoke(null, packageInput, 0);
+                if (packageLite == null) return null;
+                Field splitPathsField = packageLite.getClass().getDeclaredField("splitCodePaths");
+                Field splitNamesField = packageLite.getClass().getDeclaredField("splitNames");
                 splitPathsField.setAccessible(true);
                 splitNamesField.setAccessible(true);
-                String[] splitPaths = (String[]) splitPathsField.get(aPackage);
-                String[] splitNames = (String[]) splitNamesField.get(aPackage);
+                String[] splitPaths = (String[]) splitPathsField.get(packageLite);
+                String[] splitNames = (String[]) splitNamesField.get(packageLite);
                 if (splitPaths == null || splitNames == null
                         || splitPaths.length == 0 || splitPaths.length != splitNames.length) {
                     return null;
