@@ -410,6 +410,50 @@ jobs:
             exit 1
           fi
 
+          # Android 9 emulator starts vendor.gnss_service even when hw.gps=no.
+          # The HAL can block GnssGeofenceProvider's synchronous capability query,
+          # causing the system_server watchdog to kill the framework under software TCG.
+          # This is an APK/Engine install test; it does not exercise GPS.
+          # Stop only the guest GNSS HAL, before system_server binds the geofence proxy.
+          mkdir -p output_artifacts/split-apk-e2e
+          GNSS_CONTROL="output_artifacts/split-apk-e2e/gnss-service-control.txt"
+          GNSS_SERVICE="vendor.gnss_service"
+          {
+            echo "purpose=disable_guest_gnss_hal_for_package_install_e2e"
+            echo "service=$GNSS_SERVICE"
+            adb root
+          } 2>&1 | tee "$GNSS_CONTROL"
+          adb wait-for-device
+          ADB_ID="$(adb shell id 2>&1 | tr -d '\r' || true)"
+          if [[ "$ADB_ID" != *"uid=0"* ]]; then
+            echo "Root ADB is required to stop the guest-only GNSS HAL safely." | tee -a "$GNSS_CONTROL" >&2
+            adb shell getprop init.svc.vendor.gnss_service 2>&1 | tee -a "$GNSS_CONTROL" >&2 || true
+            exit 1
+          fi
+          GNSS_STATE="$(adb shell getprop init.svc.vendor.gnss_service 2>/dev/null | tr -d '\r' || true)"
+          echo "state_before_stop=$GNSS_STATE" | tee -a "$GNSS_CONTROL"
+          if [[ "$GNSS_STATE" != "stopped" ]]; then
+            adb shell stop "$GNSS_SERVICE" 2>&1 | tee -a "$GNSS_CONTROL"
+          fi
+          GNSS_STOPPED=""
+          for attempt in $(seq 1 20); do
+            GNSS_STATE="$(adb shell getprop init.svc.vendor.gnss_service 2>/dev/null | tr -d '\r' || true)"
+            echo "verify_attempt=$attempt state=$GNSS_STATE" >> "$GNSS_CONTROL"
+            if [[ "$GNSS_STATE" == "stopped" ]]; then
+              GNSS_STOPPED=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$GNSS_STOPPED" != "1" ]]; then
+            echo "GNSS HAL did not stop; refusing to run an unstable install test." | tee -a "$GNSS_CONTROL" >&2
+            adb shell getprop init.svc.vendor.gnss_service 2>&1 | tee -a "$GNSS_CONTROL" >&2 || true
+            adb shell ps -A 2>&1 | grep -i gnss | tee -a "$GNSS_CONTROL" >&2 || true
+            exit 1
+          fi
+          echo "gnss_hal=stopped_before_framework_boot_completion" | tee -a "$GNSS_CONTROL"
+          adb wait-for-device
+
           BOOTED=""
           while (( SECONDS < DEADLINE )); do
             if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
@@ -468,7 +512,7 @@ jobs:
           # framework-health window before pushing the signed split set.
           STABLE_FRAMEWORK_SAMPLES=0
           : > output_artifacts/split-apk-e2e/framework-stability.txt
-          for attempt in $(seq 1 12); do
+          for attempt in $(seq 1 24); do
             PACKAGE_SERVICE="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
             ACTIVITY_SERVICE="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
             SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"

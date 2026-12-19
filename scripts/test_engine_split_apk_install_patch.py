@@ -113,6 +113,8 @@ assert "PackageParserCompat.parsePackage(parser, packageInput, 0)" in manager
 assert "readSplitNameFromApk" in manager
 assert "BRAssetManager.get(assets).addAssetPath" in manager
 assert 'openXmlResourceParser(cookie.intValue(), "AndroidManifest.xml")' in manager
+assert "if (manifestAssets != null)" in manager
+assert "manifestAssets.close();" in manager
 assert "parsed.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
 assert "parsed.applicationInfo.splitPublicSourceDirs = splitPaths.clone();" in manager
 assert 'getField("splitNames")' in manager
@@ -392,6 +394,11 @@ primary_boot = workflow.split(
 assert "-accel off -feature -HVF -gpu off" in primary_boot
 assert "-accel on" not in primary_boot
 assert "export ANDROID_I_WANT_MY_TCG=yes" in primary_boot
+assert 'GNSS_SERVICE="vendor.gnss_service"' in primary_boot
+assert 'adb shell stop "$GNSS_SERVICE"' in primary_boot
+assert 'adb shell getprop init.svc.vendor.gnss_service' in primary_boot
+assert "gnss-service-control.txt" in primary_boot
+assert "for attempt in $(seq 1 24); do" in primary_boot
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
 assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow

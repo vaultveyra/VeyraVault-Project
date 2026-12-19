@@ -115,6 +115,7 @@ def apply(workspace: str) -> None:
             "parsed.applicationInfo.splitSourceDirs = splitPaths.clone();",
             "parsed.applicationInfo.splitPublicSourceDirs = splitPaths.clone();",
             "VEYRAVAULT_SPLIT_CLUSTER_VALIDATED",
+            "manifestAssets.close();",
             "isPackageAbiSupported",
             "getEnginePrimaryAbi",
             "VEYRAVAULT_PROCESS_BITNESS",
@@ -354,7 +355,7 @@ def apply(workspace: str) -> None:
                     failure);
             return false;
         } finally {
-            if (manifestAssets != null && Build.VERSION.SDK_INT >= 28) {
+            if (manifestAssets != null) {
                 try { manifestAssets.close(); } catch (Throwable ignored) { }
             }
         }
