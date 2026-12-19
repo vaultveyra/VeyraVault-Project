@@ -398,6 +398,22 @@ try {
                 parseLite.setAccessible(true);
                 Object packageLite = parseLite.invoke(null, packageInput, 0);
                 if (packageLite == null) return null;
+                // Record actual runtime members before accessing hidden PackageLite fields.
+                StringBuilder liteShape = new StringBuilder();
+                for (Field member : packageLite.getClass().getDeclaredFields()) {
+                    if (liteShape.length() > 0) liteShape.append(",");
+                    liteShape.append(member.getName());
+                }
+                StringBuilder liteMethods = new StringBuilder();
+                for (Method member : packageLite.getClass().getDeclaredMethods()) {
+                    if (liteMethods.length() > 0) liteMethods.append(",");
+                    liteMethods.append(member.getName());
+                }
+                android.util.Log.e("VeyraSplitParser",
+                        "VEYRAVAULT_PACKAGE_LITE_SHAPE: class=" + packageLite.getClass().getName()
+                                + "; fields=" + liteShape + "; methods=" + liteMethods
+                                + "; appSplitPaths="
+                                + java.util.Arrays.toString(aPackage.applicationInfo.splitSourceDirs));
                 Field splitPathsField = packageLite.getClass().getDeclaredField("splitCodePaths");
                 Field splitNamesField = packageLite.getClass().getDeclaredField("splitNames");
                 splitPathsField.setAccessible(true);
