@@ -109,18 +109,24 @@ assert "isSplitPackageAbiSupported" in manager
 assert "PackageParser.Package aPackage = parserApk(apkFile.getAbsolutePath());" in manager
 assert "PackageParserCompat.parsePackage(parser, packageInput, 0)" in manager
 assert "parsePackage(File, int)" in manager
-assert "aPackage.splitCodePaths" in manager
-assert "aPackage.splitNames" in manager
+assert "readSplitNameFromApk" in manager
+assert "BRAssetManager.get(assets).addAssetPath" in manager
+assert 'openXmlResourceParser(cookie.intValue(), "AndroidManifest.xml")' in manager
+assert "parsed.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
+assert "parsed.applicationInfo.splitPublicSourceDirs = splitPaths.clone();" in manager
+assert 'getField("splitNames")' in manager
+assert "aPackage.splitCodePaths" not in manager
+assert "aPackage.splitNames" not in manager
 assert 'getDeclaredField("splitCodePaths")' not in manager
 assert 'getDeclaredField("splitNames")' not in manager
 assert '"parsePackageLite"' not in manager
-assert "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
-# The field belongs to ApplicationInfo (API 26+), not PackageParser.Package.
 assert 'getField("splitDependencies")' not in manager
 assert "PackageParserCompat.collectCertificates(parser, aPackage, 0);" in manager
 assert "VEYRAVAULT_SPLIT_PARSER_FAILURE" in manager
 assert 'parserStage = "parse package or split cluster";' in manager
-assert 'parserStage = "read split cluster paths and names";' in manager
+assert "VEYRAVAULT_SPLIT_CLUSTER_VALIDATED" in manager
+assert "VEYRAVAULT_SPLIT_CLUSTER_VALIDATION_FAILURE" in manager
+assert 'parserStage = "read split cluster paths and names";' not in manager
 assert 'parserStage = "collect package and split certificates";' in manager
 assert 'android.util.Log.e("VeyraSplitParser"' in manager
 assert "isPackageAbiSupported" in manager

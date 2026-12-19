@@ -174,15 +174,19 @@ def apply(workspace: str) -> None:
     # responsible for package/version/split-name and signing-certificate coherence.
     manager = source["manager"]
     manager = add_import(manager, "import android.os.Build;")
+    manager = add_import(manager, "import android.content.res.AssetManager;")
+    manager = add_import(manager, "import android.content.res.XmlResourceParser;")
+    manager = add_import(manager, "import black.android.content.res.BRAssetManager;")
     manager = add_import(manager, "import java.io.IOException;")
     manager = add_import(manager, "import java.util.Collections;")
     manager = add_import(manager, "import java.lang.reflect.Field;")
-    manager = add_import(manager, "import java.lang.reflect.Method;")
     manager = add_import(manager, "import java.util.Enumeration;")
     manager = add_import(manager, "import java.util.HashSet;")
     manager = add_import(manager, "import java.util.Set;")
+    manager = add_import(manager, "import java.util.TreeMap;")
     manager = add_import(manager, "import java.util.zip.ZipEntry;")
     manager = add_import(manager, "import java.util.zip.ZipFile;")
+    manager = add_import(manager, "import org.xmlpull.v1.XmlPullParser;")
 
     manager_sig = "private InstallResult installPackageAsUserLocked(String file, InstallOption option, int userId)"
     manager_body = method_body(manager, manager_sig)
@@ -246,6 +250,7 @@ def apply(workspace: str) -> None:
     helpers = r'''
     // VEYRAVAULT_SPLIT_APK_INSTALL: validate the exact PackageParser cluster before staging.
     private boolean validateSplitPackageDirectory(File directory, PackageParser.Package parsed) {
+        AssetManager manifestAssets = null;
         try {
             if (directory == null || parsed == null || parsed.applicationInfo == null
                     || !directory.isDirectory()
@@ -256,51 +261,132 @@ def apply(workspace: str) -> None:
             File canonicalDirectory = directory.getCanonicalFile();
             File base = new File(basePath);
             File canonicalBase = base.getCanonicalFile();
-            if (!canonicalBase.getParentFile().equals(canonicalDirectory)
+            if (canonicalBase.getParentFile() == null
+                    || !canonicalBase.getParentFile().equals(canonicalDirectory)
                     || !base.isFile() || !base.canRead() || FileUtils.isSymlink(base)) return false;
 
-            String[] splitPaths = parsed.applicationInfo.splitSourceDirs;
-            if (splitPaths == null || splitPaths.length == 0) return false;
-            Set<String> canonicalPaths = new HashSet<String>();
-            canonicalPaths.add(canonicalBase.getPath());
-            for (String path : splitPaths) {
-                if (path == null || path.trim().isEmpty()) return false;
-                File split = new File(path);
-                File canonicalSplit = split.getCanonicalFile();
-                if (!canonicalSplit.getParentFile().equals(canonicalDirectory)
-                        || !split.isFile() || !split.canRead() || FileUtils.isSymlink(split)
-                        || !canonicalPaths.add(canonicalSplit.getPath())) return false;
-            }
-
             File[] children = directory.listFiles();
-            if (children == null || children.length != splitPaths.length + 1) return false;
+            if (children == null || children.length < 2) return false;
+            Set<String> canonicalPaths = new HashSet<String>();
+            TreeMap<String, File> splitFilesByName = new TreeMap<String, File>();
+            int baseCount = 0;
+            manifestAssets = BRAssetManager.get()._new();
+            if (manifestAssets == null) throw new IOException("Could not create APK manifest AssetManager");
+
             for (File child : children) {
                 if (FileUtils.isSymlink(child) || !child.isFile()
-                        || !child.getName().toLowerCase(java.util.Locale.US).endsWith(".apk")) {
-                    return false;
+                        || !child.getName().toLowerCase(java.util.Locale.US).endsWith(".apk")
+                        || !child.canRead()) return false;
+                File canonicalChild = child.getCanonicalFile();
+                if (canonicalChild.getParentFile() == null
+                        || !canonicalChild.getParentFile().equals(canonicalDirectory)
+                        || !canonicalPaths.add(canonicalChild.getPath())) return false;
+
+                String splitName = readSplitNameFromApk(manifestAssets, child, parsed.packageName);
+                if (splitName == null) {
+                    if (!canonicalChild.equals(canonicalBase)) return false;
+                    baseCount++;
+                } else {
+                    if (canonicalChild.equals(canonicalBase)
+                            || splitName.trim().isEmpty()
+                            || splitFilesByName.put(splitName, child) != null) return false;
                 }
             }
 
+            if (baseCount != 1 || splitFilesByName.isEmpty()
+                    || children.length != splitFilesByName.size() + 1) return false;
+
+            // Cluster parsing validates package/version consistency and split topology.
+            // ApplicationInfo.splitNames is public on API 26+; use it when the runtime
+            // exposes it, otherwise use deterministic manifest-name ordering.
+            String[] declaredNames = null;
+            Field appSplitNamesField = null;
             if (Build.VERSION.SDK_INT >= 26) {
-                Field namesField = ApplicationInfo.class.getField("splitNames");
-                Object value = namesField.get(parsed.applicationInfo);
-                if (!(value instanceof String[]) || ((String[]) value).length != splitPaths.length) {
-                    return false;
-                }
-                Set<String> names = new HashSet<String>();
-                for (String name : (String[]) value) {
-                    if (name == null || name.trim().isEmpty() || !names.add(name)) return false;
+                try {
+                    appSplitNamesField = ApplicationInfo.class.getField("splitNames");
+                    Object value = appSplitNamesField.get(parsed.applicationInfo);
+                    if (value instanceof String[]) {
+                        declaredNames = (String[]) value;
+                    } else if (value != null) {
+                        return false;
+                    }
+                } catch (NoSuchFieldException unavailableOnRuntime) {
+                    appSplitNamesField = null;
                 }
             }
-            // PackageParserCompat.parsePackage(directory) plus collectCertificates()
-            // validates the cluster's package/version/split graph and signer consistency.
+
+            String[] orderedNames = declaredNames != null
+                    ? declaredNames.clone()
+                    : splitFilesByName.keySet().toArray(new String[0]);
+            if (orderedNames.length != splitFilesByName.size()) return false;
+
+            Set<String> uniqueNames = new HashSet<String>();
+            String[] splitPaths = new String[orderedNames.length];
+            for (int i = 0; i < orderedNames.length; i++) {
+                String splitName = orderedNames[i];
+                File split = splitFilesByName.get(splitName);
+                if (splitName == null || splitName.trim().isEmpty()
+                        || !uniqueNames.add(splitName) || split == null) return false;
+                splitPaths[i] = split.getCanonicalPath();
+            }
+            if (uniqueNames.size() != splitFilesByName.size()) return false;
+
+            if (appSplitNamesField != null) {
+                appSplitNamesField.set(parsed.applicationInfo, orderedNames.clone());
+            }
+            parsed.applicationInfo.splitSourceDirs = splitPaths.clone();
+            parsed.applicationInfo.splitPublicSourceDirs = splitPaths.clone();
+
+            android.util.Log.i("VeyraSplitParser",
+                    "VEYRAVAULT_SPLIT_CLUSTER_VALIDATED: package=" + parsed.packageName
+                            + "; base=" + canonicalBase.getPath()
+                            + "; splitCount=" + splitPaths.length
+                            + "; pathOrder=manifest-split-name");
             return true;
         } catch (Throwable failure) {
+            android.util.Log.e("VeyraSplitParser",
+                    "VEYRAVAULT_SPLIT_CLUSTER_VALIDATION_FAILURE: sdk=" + Build.VERSION.SDK_INT
+                            + "; input=" + (directory == null ? "null" : directory.getAbsolutePath())
+                            + "; package=" + (parsed == null ? "null" : parsed.packageName),
+                    failure);
             return false;
+        } finally {
+            if (manifestAssets != null && Build.VERSION.SDK_INT >= 28) {
+                try { manifestAssets.close(); } catch (Throwable ignored) { }
+            }
         }
     }
 
-        private String getEnginePrimaryAbi() {
+    // Map each validated splitName to its exact staged APK path without reading
+    // hidden PackageParser.Package or PackageLite members.
+    private String readSplitNameFromApk(
+            AssetManager assets, File apk, String expectedPackageName) throws Exception {
+        Integer cookie = BRAssetManager.get(assets).addAssetPath(apk.getAbsolutePath());
+        if (cookie == null || cookie.intValue() <= 0) {
+            throw new IOException("AssetManager rejected APK path: " + apk.getAbsolutePath());
+        }
+        XmlResourceParser manifest = null;
+        try {
+            manifest = assets.openXmlResourceParser(cookie.intValue(), "AndroidManifest.xml");
+            int event = manifest.getEventType();
+            while (event != XmlPullParser.START_TAG && event != XmlPullParser.END_DOCUMENT) {
+                event = manifest.next();
+            }
+            if (event != XmlPullParser.START_TAG || !"manifest".equals(manifest.getName())) {
+                throw new IOException("APK manifest root element is missing: " + apk.getName());
+            }
+            String packageName = manifest.getAttributeValue(null, "package");
+            if (expectedPackageName == null || !expectedPackageName.equals(packageName)) {
+                throw new IOException("Split package name mismatch in " + apk.getName());
+            }
+            String splitName = manifest.getAttributeValue(null, "split");
+            return splitName == null || splitName.trim().isEmpty() ? null : splitName;
+        } finally {
+            if (manifest != null) manifest.close();
+        }
+    }
+
+    private String getEnginePrimaryAbi() {
         // BlackBoxCore.is64Bit reflects the actual Engine process bitness.
         return BlackBoxCore.is64Bit() ? "arm64-v8a" : "armeabi-v7a";
     }
@@ -329,8 +415,8 @@ def apply(workspace: str) -> None:
         return false;
     }
 
-private boolean isSplitPackageAbiSupported(File directory, PackageParser.Package parsed) {
-try {
+    private boolean isSplitPackageAbiSupported(File directory, PackageParser.Package parsed) {
+        try {
             List<File> packageParts = new ArrayList<File>();
             packageParts.add(new File(parsed.baseCodePath));
             String[] splitPaths = parsed.applicationInfo.splitSourceDirs;
@@ -367,9 +453,9 @@ try {
         raise RuntimeError("Pinned PackageManager class end is missing")
     manager = manager[:manager_end] + helpers + manager[manager_end:]
 
-    # PackageParser.PackageLite owns the validated cluster split paths and names.
-    # PackageParser.Package does not expose splitCodePaths/splitNames on API 28.
-    # Read the PackageLite metadata after the full Package parse validates the cluster.
+    # Parse complete clusters through the pinned Engine compatibility bridge.
+    # Split paths are mapped from each APK's binary manifest during validation;
+    # never access hidden PackageParser.Package or PackageLite fields.
     parser_sig = "private PackageParser.Package parserApk(String file)"
     parser_body = r'''
         String parserStage = "initialize";
@@ -379,43 +465,18 @@ try {
             parserStage = "create parser";
             parser = PackageParserCompat.createParser(packageInput);
             parserStage = "parse package or split cluster";
-            // Use the Engine's API-level compatibility bridge for both monolithic
-            // APKs and split-cluster directories. On Android 9, the framework's
-            // public parsePackage(File, int) dispatches directories to
-            // parseClusterPackage(File, int); the compat bridge selects the correct
-            // hidden-framework signature for each supported Android release.
+            // PackageParserCompat.parsePackage dispatches directory inputs to the
+            // framework's cluster parser where supported and retains API fallbacks.
             PackageParser.Package aPackage =
                     PackageParserCompat.parsePackage(parser, packageInput, 0);
             if (aPackage == null || aPackage.applicationInfo == null) return null;
-            if (packageInput.isDirectory()) {
-                parserStage = "read split cluster paths and names";
-                // The pinned Engine's PackageParser.Package stub exposes the
-                // cluster fields as direct members. Read them directly: Android's
-                // hidden-API reflection filter can hide these members from
-                // getDeclaredFields()/getDeclaredField() even though parsePackage()
-                // successfully parsed the complete cluster.
-                String[] splitPaths = aPackage.splitCodePaths;
-                String[] splitNames = aPackage.splitNames;
-                if (splitPaths == null || splitNames == null
-                        || splitPaths.length == 0 || splitPaths.length != splitNames.length) {
-                    return null;
-                }
-                aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();
-                aPackage.applicationInfo.splitPublicSourceDirs = splitPaths.clone();
-                if (Build.VERSION.SDK_INT >= 26) {
-                    Field appSplitNames = ApplicationInfo.class.getField("splitNames");
-                    appSplitNames.set(aPackage.applicationInfo, splitNames.clone());
-                }
-            }
-            // Cluster parsing checks package/version/split metadata; certificate
+
+            // Cluster parsing validates package/version/split topology; certificate
             // collection checks signer consistency across the complete package set.
             parserStage = "collect package and split certificates";
             PackageParserCompat.collectCertificates(parser, aPackage, 0);
             return aPackage;
         } catch (Throwable failure) {
-            // Preserve the exact failure stage and stack trace in Logcat. The old
-            // generic null return hid whether API-28 cluster parsing, split metadata
-            // extraction, or certificate collection rejected a valid installed set.
             android.util.Log.e("VeyraSplitParser",
                     "VEYRAVAULT_SPLIT_PARSER_FAILURE: stage=" + parserStage
                             + "; sdk=" + Build.VERSION.SDK_INT
