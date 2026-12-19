@@ -110,7 +110,10 @@ assert "PackageParser.Package aPackage = parserApk(apkFile.getAbsolutePath());" 
 assert "PackageParserCompat.parsePackage(parser, packageInput, 0)" in manager
 assert "PackageParser.class.getDeclaredMethod" not in manager
 assert "parsePackage(File, int)" in manager
-assert 'getField("splitCodePaths")' in manager
+assert 'PackageParser.Package.class.getDeclaredField("splitCodePaths")' in manager
+assert 'PackageParser.Package.class.getDeclaredField("splitNames")' in manager
+assert 'splitPathsField.setAccessible(true)' in manager
+assert 'splitNamesField.setAccessible(true)' in manager
 assert "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
 # The field belongs to ApplicationInfo (API 26+), not PackageParser.Package.
 assert 'getField("splitDependencies")' not in manager
