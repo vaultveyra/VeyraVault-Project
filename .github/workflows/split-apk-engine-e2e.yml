@@ -253,6 +253,10 @@ jobs:
               "vm.heapSize": "256M",
               "disk.dataPartition.size": "2048M",
               "hw.cpu.ncore": "2",
+              # The API-28 guest watchdog blocked in GnssGeofenceProvider while
+              # waiting for emulated GPS hardware, then killed system_server.
+              # GPS is not part of this package-install/Engine acceptance test.
+              "hw.gps": "no",
           }
           lines = config.read_text(encoding="utf-8").splitlines()
           for key, value in values.items():
