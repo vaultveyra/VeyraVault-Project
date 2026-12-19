@@ -260,7 +260,7 @@ def apply(workspace: str) -> None:
                     || !directory.isDirectory()
                     || !directory.getAbsoluteFile().equals(directory.getCanonicalFile())
                     || FileUtils.isSymlink(directory)) return false;
-            String basePath = parsed.baseCodePath;
+            String basePath = parsed.applicationInfo.sourceDir;
             if (basePath == null || basePath.trim().isEmpty()) return false;
             File canonicalDirectory = directory.getCanonicalFile();
             File base = new File(basePath);
@@ -422,7 +422,7 @@ def apply(workspace: str) -> None:
     private boolean isSplitPackageAbiSupported(File directory, PackageParser.Package parsed) {
         try {
             List<File> packageParts = new ArrayList<File>();
-            packageParts.add(new File(parsed.baseCodePath));
+            packageParts.add(new File(parsed.applicationInfo.sourceDir));
             String[] splitPaths = parsed.applicationInfo.splitSourceDirs;
             if (splitPaths != null) {
                 for (String path : splitPaths) packageParts.add(new File(path));

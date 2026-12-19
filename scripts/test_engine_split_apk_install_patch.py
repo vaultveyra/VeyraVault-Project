@@ -119,6 +119,8 @@ assert "parsed.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
 assert "parsed.applicationInfo.splitPublicSourceDirs = splitPaths.clone();" in manager
 assert 'getField("splitNames")' in manager
 assert "aPackage.splitCodePaths" not in manager
+assert "parsed.baseCodePath" not in manager
+assert "parsed.applicationInfo.sourceDir" in manager
 assert "aPackage.splitNames" not in manager
 assert 'getDeclaredField("splitCodePaths")' not in manager
 assert 'getDeclaredField("splitNames")' not in manager
