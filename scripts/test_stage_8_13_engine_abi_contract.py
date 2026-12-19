@@ -80,7 +80,7 @@ assert "splitSourceDirs" in copy and "splitPublicSourceDirs" in copy, (
 assert "validateSplitPackageDirectory" in pm and "isSplitPackageAbiSupported" in pm, (
     "Package manager does not validate split clusters and native ABI compatibility"
 )
-assert "PackageParser.Package.class.getDeclaredField(\"splitCodePaths\")" in pm and "PackageParser.Package.class.getDeclaredField(\"splitNames\")" in pm and "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in pm, (
+assert 'getDeclaredMethod(\n                        "parsePackageLite", File.class, int.class)' in pm and 'packageLite.getClass().getDeclaredField("splitCodePaths")' in pm and 'packageLite.getClass().getDeclaredField("splitNames")' in pm and "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in pm, (
     "Android 8.1 PackageParser split paths are not bridged into ApplicationInfo"
 )
 assert "PackageParserCompat.collectCertificates(parser, aPackage, 0);" in pm, (
