@@ -393,6 +393,8 @@ assert '"hw.ramSize": "3072M"' in workflow
 assert '"vm.heapSize": "256M"' in workflow
 assert '"disk.dataPartition.size": "2048M"' in workflow
 assert '"hw.cpu.ncore": "2"' in workflow
+assert '"hw.gps": "yes"' in workflow
+assert '"hw.gsmModem": "no"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
 assert '-accel off -feature -HVF -gpu off' in workflow
 assert '"$SDK_ROOT/emulator/emulator" -version' in workflow
@@ -414,6 +416,13 @@ assert "Keep the emulator-provided GNSS HIDL service in its normal boot lifecycl
 assert "LAST_STABLE_SYSTEM_SERVER_PID" in primary_boot
 assert 'stable_same_pid=%s' in primary_boot
 assert "for attempt in $(seq 1 24); do" in primary_boot
+assert "cmd battery unplug" in primary_boot
+assert "cmd jobscheduler cancel android 801" in primary_boot
+assert "cmd jobscheduler cancel android 800" in primary_boot
+assert "cmd battery unplug" in workflow
+assert "cmd jobscheduler cancel android 801" in workflow
+assert "cmd jobscheduler cancel android 800" in workflow
+assert "BatteryService's shell override" in workflow
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow
 assert 'ACTIVITY_SERVICE="$(adb shell service check activity' in workflow

@@ -253,10 +253,13 @@ jobs:
               "vm.heapSize": "256M",
               "disk.dataPartition.size": "2048M",
               "hw.cpu.ncore": "2",
-              # GPS data is not needed by this install test. Keep the emulator's
-              # hardware GPS feature disabled, but do not stop its GNSS HIDL service:
-              # Android 9's native class initializer synchronously waits for that service.
-              "hw.gps": "no",
+              # Keep the emulated GPS/GNSS endpoint enabled. API 28's geofence
+              # availability probe can block system_server when the GNSS HAL is present
+              # but the AVD advertises GPS as absent.
+              "hw.gps": "yes",
+              # This install fixture does not need telephony; disabling the emulated
+              # GSM modem avoids RIL polling/wakelock contention under software TCG.
+              "hw.gsmModem": "no",
           }
           lines = config.read_text(encoding="utf-8").splitlines()
           for key, value in values.items():
@@ -469,6 +472,36 @@ jobs:
           fi
           printf 'package_service=%s\nactivity_service=%s\npackage_list=ready\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
 
+          # Android 9 schedules two PackageManager dexopt jobs:
+          # 801 is the one-off post-boot update; 800 is the idle/charging job.
+          # Under software TCG, dex2oat competes with PackageManager and can cause
+          # framework ANRs during split transfer. Unplug this test-only AVD and
+          # cancel both jobs. Job 801 does not reschedule when explicitly stopped;
+          # job 800 remains pending but cannot run while the AVD is unplugged.
+          DEXOPT_CONTROL_FILE="output_artifacts/split-apk-e2e/background-dexopt-control.txt"
+          : > "$DEXOPT_CONTROL_FILE"
+          set +e
+          adb shell cmd battery unplug >> "$DEXOPT_CONTROL_FILE" 2>&1
+          BATTERY_UNPLUG_STATUS=$?
+          adb shell cmd jobscheduler cancel android 801 >> "$DEXOPT_CONTROL_FILE" 2>&1
+          POST_BOOT_CANCEL_STATUS=$?
+          adb shell cmd jobscheduler cancel android 800 >> "$DEXOPT_CONTROL_FILE" 2>&1
+          IDLE_CANCEL_STATUS=$?
+          set -e
+          adb shell dumpsys battery >> "$DEXOPT_CONTROL_FILE" 2>&1 || true
+          printf 'battery_unplug_exit_code=%s\npost_boot_cancel_exit_code=%s\nidle_cancel_exit_code=%s\n' \
+            "$BATTERY_UNPLUG_STATUS" "$POST_BOOT_CANCEL_STATUS" "$IDLE_CANCEL_STATUS" \
+            >> "$DEXOPT_CONTROL_FILE"
+          if [[ "$BATTERY_UNPLUG_STATUS" -ne 0 \
+            || "$POST_BOOT_CANCEL_STATUS" -ne 0 \
+            || "$IDLE_CANCEL_STATUS" -ne 0 ]] \
+            || grep -Eq 'AC powered: true|USB powered: true|Wireless powered: true' "$DEXOPT_CONTROL_FILE"; then
+            adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/dexopt-control-logcat.txt 2>&1 || true
+            echo "Could not unplug the API 28 test AVD and cancel BackgroundDexOptService jobs 801/800." >&2
+            cat "$DEXOPT_CONTROL_FILE" >&2
+            exit 1
+          fi
+
           # SwiftShader previously crashed system_server RenderThread with SIGSEGV
           # on software TCG. Keep GPU emulation disabled and require a sustained
           # framework-health window before pushing the signed split set.
@@ -628,6 +661,32 @@ jobs:
           } | tee output_artifacts/split-apk-e2e/preinstall-health.txt
           printf 'sample=1\nsystem_server_pid=%s\npackage_service=found\nactivity_service=found\npackage_list=verified_during_boot\n' \
             "$SYSTEM_SERVER_PID" | tee output_artifacts/split-apk-e2e/package-service-readiness.txt
+          # A system_server restart resets BatteryService's shell override,
+          # so unplug again and cancel both Android 9 dexopt jobs immediately
+          # before the package transfer.
+          DEXOPT_CONTROL_FILE="output_artifacts/split-apk-e2e/background-dexopt-before-install.txt"
+          : > "$DEXOPT_CONTROL_FILE"
+          set +e
+          adb shell cmd battery unplug >> "$DEXOPT_CONTROL_FILE" 2>&1
+          BATTERY_UNPLUG_STATUS=$?
+          adb shell cmd jobscheduler cancel android 801 >> "$DEXOPT_CONTROL_FILE" 2>&1
+          POST_BOOT_CANCEL_STATUS=$?
+          adb shell cmd jobscheduler cancel android 800 >> "$DEXOPT_CONTROL_FILE" 2>&1
+          IDLE_CANCEL_STATUS=$?
+          set -e
+          adb shell dumpsys battery >> "$DEXOPT_CONTROL_FILE" 2>&1 || true
+          printf 'battery_unplug_exit_code=%s\npost_boot_cancel_exit_code=%s\nidle_cancel_exit_code=%s\n' \
+            "$BATTERY_UNPLUG_STATUS" "$POST_BOOT_CANCEL_STATUS" "$IDLE_CANCEL_STATUS" \
+            >> "$DEXOPT_CONTROL_FILE"
+          if [[ "$BATTERY_UNPLUG_STATUS" -ne 0 \
+            || "$POST_BOOT_CANCEL_STATUS" -ne 0 \
+            || "$IDLE_CANCEL_STATUS" -ne 0 ]] \
+            || grep -Eq 'AC powered: true|USB powered: true|Wireless powered: true' "$DEXOPT_CONTROL_FILE"; then
+            adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/dexopt-control-logcat-before-install.txt 2>&1 || true
+            echo "Could not unplug the API 28 test AVD and cancel BackgroundDexOptService jobs before Split APK transfer." >&2
+            cat "$DEXOPT_CONTROL_FILE" >&2
+            exit 1
+          fi
           SELECTED_APKS=()
           while IFS= read -r APK_PATH; do
             SELECTED_APKS+=("$APK_PATH")
