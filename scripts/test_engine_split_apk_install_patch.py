@@ -121,6 +121,11 @@ assert 'getField("splitNames")' in manager
 assert "aPackage.splitCodePaths" not in manager
 assert "parsed.baseCodePath" not in manager
 assert "parsed.applicationInfo.sourceDir" in manager
+assert "VEYRAVAULT_SPLIT_CLUSTER_REJECTED" in manager
+assert "BASE_SOURCE_DIR_MISSING" in manager
+assert "CLUSTER_PART_COUNT_MISMATCH" in manager
+assert "DECLARED_SPLIT_COUNT_MISMATCH" in manager
+assert "SPLIT_NAME_PATH_MAPPING_INVALID" in manager
 assert "aPackage.splitNames" not in manager
 assert 'getDeclaredField("splitCodePaths")' not in manager
 assert 'getDeclaredField("splitNames")' not in manager

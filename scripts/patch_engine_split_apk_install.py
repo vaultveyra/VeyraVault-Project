@@ -252,6 +252,13 @@ def apply(workspace: str) -> None:
     manager = replace_method_body(manager, manager_sig, manager_body)
 
     helpers = r'''
+
+    private boolean rejectSplitPackage(String reason) {
+        android.util.Log.e("VeyraSplitParser",
+                "VEYRAVAULT_SPLIT_CLUSTER_REJECTED: reason=" + reason);
+        return false;
+    }
+
     // VEYRAVAULT_SPLIT_APK_INSTALL: validate the exact PackageParser cluster before staging.
     private boolean validateSplitPackageDirectory(File directory, PackageParser.Package parsed) {
         AssetManager manifestAssets = null;
@@ -259,18 +266,18 @@ def apply(workspace: str) -> None:
             if (directory == null || parsed == null || parsed.applicationInfo == null
                     || !directory.isDirectory()
                     || !directory.getAbsoluteFile().equals(directory.getCanonicalFile())
-                    || FileUtils.isSymlink(directory)) return false;
+                    || FileUtils.isSymlink(directory)) return rejectSplitPackage("DIRECTORY_PRECONDITION_REJECTED");
             String basePath = parsed.applicationInfo.sourceDir;
-            if (basePath == null || basePath.trim().isEmpty()) return false;
+            if (basePath == null || basePath.trim().isEmpty()) return rejectSplitPackage("BASE_SOURCE_DIR_MISSING");
             File canonicalDirectory = directory.getCanonicalFile();
             File base = new File(basePath);
             File canonicalBase = base.getCanonicalFile();
             if (canonicalBase.getParentFile() == null
                     || !canonicalBase.getParentFile().equals(canonicalDirectory)
-                    || !base.isFile() || !base.canRead() || FileUtils.isSymlink(base)) return false;
+                    || !base.isFile() || !base.canRead() || FileUtils.isSymlink(base)) return rejectSplitPackage("BASE_PATH_OUTSIDE_OR_UNREADABLE");
 
             File[] children = directory.listFiles();
-            if (children == null || children.length < 2) return false;
+            if (children == null || children.length < 2) return rejectSplitPackage("APK_CHILDREN_MISSING");
             Set<String> canonicalPaths = new HashSet<String>();
             TreeMap<String, File> splitFilesByName = new TreeMap<String, File>();
             int baseCount = 0;
@@ -280,25 +287,25 @@ def apply(workspace: str) -> None:
             for (File child : children) {
                 if (FileUtils.isSymlink(child) || !child.isFile()
                         || !child.getName().toLowerCase(java.util.Locale.US).endsWith(".apk")
-                        || !child.canRead()) return false;
+                        || !child.canRead()) return rejectSplitPackage("CHILD_APK_INVALID");
                 File canonicalChild = child.getCanonicalFile();
                 if (canonicalChild.getParentFile() == null
                         || !canonicalChild.getParentFile().equals(canonicalDirectory)
-                        || !canonicalPaths.add(canonicalChild.getPath())) return false;
+                        || !canonicalPaths.add(canonicalChild.getPath())) return rejectSplitPackage("CHILD_PATH_INVALID");
 
                 String splitName = readSplitNameFromApk(manifestAssets, child, parsed.packageName);
                 if (splitName == null) {
-                    if (!canonicalChild.equals(canonicalBase)) return false;
+                    if (!canonicalChild.equals(canonicalBase)) return rejectSplitPackage("BASE_MANIFEST_PATH_MISMATCH");
                     baseCount++;
                 } else {
                     if (canonicalChild.equals(canonicalBase)
                             || splitName.trim().isEmpty()
-                            || splitFilesByName.put(splitName, child) != null) return false;
+                            || splitFilesByName.put(splitName, child) != null) return rejectSplitPackage("SPLIT_NAME_INVALID_OR_DUPLICATE");
                 }
             }
 
             if (baseCount != 1 || splitFilesByName.isEmpty()
-                    || children.length != splitFilesByName.size() + 1) return false;
+                    || children.length != splitFilesByName.size() + 1) return rejectSplitPackage("CLUSTER_PART_COUNT_MISMATCH");
 
             // Cluster parsing validates package/version consistency and split topology.
             // ApplicationInfo.splitNames is public on API 26+; use it when the runtime
@@ -312,7 +319,7 @@ def apply(workspace: str) -> None:
                     if (value instanceof String[]) {
                         declaredNames = (String[]) value;
                     } else if (value != null) {
-                        return false;
+                        return rejectSplitPackage("SPLIT_NAMES_FIELD_TYPE_INVALID");
                     }
                 } catch (NoSuchFieldException unavailableOnRuntime) {
                     appSplitNamesField = null;
@@ -322,7 +329,7 @@ def apply(workspace: str) -> None:
             String[] orderedNames = declaredNames != null
                     ? declaredNames.clone()
                     : splitFilesByName.keySet().toArray(new String[0]);
-            if (orderedNames.length != splitFilesByName.size()) return false;
+            if (orderedNames.length != splitFilesByName.size()) return rejectSplitPackage("DECLARED_SPLIT_COUNT_MISMATCH");
 
             Set<String> uniqueNames = new HashSet<String>();
             String[] splitPaths = new String[orderedNames.length];
@@ -330,10 +337,10 @@ def apply(workspace: str) -> None:
                 String splitName = orderedNames[i];
                 File split = splitFilesByName.get(splitName);
                 if (splitName == null || splitName.trim().isEmpty()
-                        || !uniqueNames.add(splitName) || split == null) return false;
+                        || !uniqueNames.add(splitName) || split == null) return rejectSplitPackage("SPLIT_NAME_PATH_MAPPING_INVALID");
                 splitPaths[i] = split.getCanonicalPath();
             }
-            if (uniqueNames.size() != splitFilesByName.size()) return false;
+            if (uniqueNames.size() != splitFilesByName.size()) return rejectSplitPackage("SPLIT_SET_MISMATCH");
 
             if (appSplitNamesField != null) {
                 appSplitNamesField.set(parsed.applicationInfo, orderedNames.clone());
