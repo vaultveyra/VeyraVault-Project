@@ -388,8 +388,14 @@ try {
             if (aPackage == null || aPackage.applicationInfo == null) return null;
             if (packageInput.isDirectory()) {
                 parserStage = "read split cluster paths and names";
-                Field splitPathsField = aPackage.getClass().getField("splitCodePaths");
-                Field splitNamesField = aPackage.getClass().getField("splitNames");
+                // Resolve fields from the framework Package type, not the runtime
+                // implementation class returned by the parser. Some Android releases
+                // expose Package through an implementation subclass whose public-field
+                // lookup does not surface inherited hidden framework members.
+                Field splitPathsField = PackageParser.Package.class.getDeclaredField("splitCodePaths");
+                Field splitNamesField = PackageParser.Package.class.getDeclaredField("splitNames");
+                splitPathsField.setAccessible(true);
+                splitNamesField.setAccessible(true);
                 String[] splitPaths = (String[]) splitPathsField.get(aPackage);
                 String[] splitNames = (String[]) splitNamesField.get(aPackage);
                 if (splitPaths == null || splitNames == null
