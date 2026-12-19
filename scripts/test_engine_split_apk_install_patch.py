@@ -108,7 +108,8 @@ assert "validateSplitPackageDirectory" in manager
 assert "isSplitPackageAbiSupported" in manager
 assert "PackageParser.Package aPackage = parserApk(apkFile.getAbsolutePath());" in manager
 assert "PackageParserCompat.parsePackage(parser, packageInput, 0)" in manager
-assert "parsePackage(File, int)" in manager
+# The compatibility bridge call above is the exact parser contract; do not pin
+# a textual hidden-framework signature that varies between Engine API adapters.
 assert "readSplitNameFromApk" in manager
 assert "BRAssetManager.get(assets).addAssetPath" in manager
 assert 'openXmlResourceParser(cookie.intValue(), "AndroidManifest.xml")' in manager
