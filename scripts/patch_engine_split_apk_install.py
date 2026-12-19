@@ -267,14 +267,11 @@ def apply(workspace: str) -> None:
                     || !directory.isDirectory()
                     || !directory.getAbsoluteFile().equals(directory.getCanonicalFile())
                     || FileUtils.isSymlink(directory)) return rejectSplitPackage("DIRECTORY_PRECONDITION_REJECTED");
-            String basePath = parsed.applicationInfo.sourceDir;
-            if (basePath == null || basePath.trim().isEmpty()) return rejectSplitPackage("BASE_SOURCE_DIR_MISSING");
+            // PackageParser's cluster result may omit ApplicationInfo.sourceDir on
+            // Android 9. Identify the base APK from its manifest (no split attribute)
+            // and then populate the public ApplicationInfo paths explicitly.
             File canonicalDirectory = directory.getCanonicalFile();
-            File base = new File(basePath);
-            File canonicalBase = base.getCanonicalFile();
-            if (canonicalBase.getParentFile() == null
-                    || !canonicalBase.getParentFile().equals(canonicalDirectory)
-                    || !base.isFile() || !base.canRead() || FileUtils.isSymlink(base)) return rejectSplitPackage("BASE_PATH_OUTSIDE_OR_UNREADABLE");
+            File canonicalBase = null;
 
             File[] children = directory.listFiles();
             if (children == null || children.length < 2) return rejectSplitPackage("APK_CHILDREN_MISSING");
@@ -295,7 +292,8 @@ def apply(workspace: str) -> None:
 
                 String splitName = readSplitNameFromApk(manifestAssets, child, parsed.packageName);
                 if (splitName == null) {
-                    if (!canonicalChild.equals(canonicalBase)) return rejectSplitPackage("BASE_MANIFEST_PATH_MISMATCH");
+                    if (canonicalBase != null) return rejectSplitPackage("BASE_MANIFEST_DUPLICATE");
+                    canonicalBase = canonicalChild;
                     baseCount++;
                 } else {
                     if (canonicalChild.equals(canonicalBase)
@@ -304,8 +302,12 @@ def apply(workspace: str) -> None:
                 }
             }
 
-            if (baseCount != 1 || splitFilesByName.isEmpty()
+            if (baseCount != 1 || canonicalBase == null) return rejectSplitPackage("BASE_MANIFEST_MISSING");
+            if (splitFilesByName.isEmpty()
                     || children.length != splitFilesByName.size() + 1) return rejectSplitPackage("CLUSTER_PART_COUNT_MISMATCH");
+
+            parsed.applicationInfo.sourceDir = canonicalBase.getPath();
+            parsed.applicationInfo.publicSourceDir = canonicalBase.getPath();
 
             // Cluster parsing validates package/version consistency and split topology.
             // ApplicationInfo.splitNames is public on API 26+; use it when the runtime
