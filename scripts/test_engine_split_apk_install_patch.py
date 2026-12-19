@@ -5,6 +5,7 @@ import importlib.util
 
 root = Path("build_workspace/Bcore/src/main/java/top/niunaijun/blackbox")
 manager = (root / "core/system/pm/BPackageManagerService.java").read_text(encoding="utf-8")
+bpackage = (root / "core/system/pm/BPackage.java").read_text(encoding="utf-8")
 copy = (root / "core/system/pm/installer/CopyExecutor.java").read_text(encoding="utf-8")
 compat = (root / "core/system/pm/PackageManagerCompat.java").read_text(encoding="utf-8")
 thread = (root / "app/BActivityThread.java").read_text(encoding="utf-8")
@@ -120,6 +121,9 @@ assert "parsed.applicationInfo.splitPublicSourceDirs = splitPaths.clone();" in m
 assert 'getField("splitNames")' in manager
 assert "aPackage.splitCodePaths" not in manager
 assert "parsed.baseCodePath" not in manager
+assert "VEYRAVAULT_SPLIT_BASE_CODE_PATH_FROM_APPLICATION_INFO" in bpackage
+assert "this.baseCodePath = aPackage.applicationInfo == null ? null : aPackage.applicationInfo.sourceDir;" in bpackage
+assert "aPackage.baseCodePath" not in bpackage
 assert "parsed.applicationInfo.sourceDir = canonicalBase.getPath();" in manager
 assert "parsed.applicationInfo.publicSourceDir = canonicalBase.getPath();" in manager
 assert "BASE_MANIFEST_MISSING" in manager

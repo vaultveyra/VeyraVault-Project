@@ -5,6 +5,7 @@ from pathlib import Path
 MARKER = "VEYRAVAULT_SPLIT_APK_INSTALL"
 FILES = {
     "manager": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java",
+    "bpackage": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackage.java",
     "native_utils": "Bcore/src/main/java/top/niunaijun/blackbox/utils/NativeUtils.java",
     "copy": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/CopyExecutor.java",
     "compat": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/PackageManagerCompat.java",
@@ -93,6 +94,7 @@ def apply(workspace: str) -> None:
         source[key] = path.read_text(encoding="utf-8")
 
     marked = [MARKER in source[key] for key in ("manager", "copy", "compat", "thread")]
+    bpackage_marked = "VEYRAVAULT_SPLIT_BASE_CODE_PATH_FROM_APPLICATION_INFO" in source["bpackage"]
     facade_marked = "VEYRAVAULT_SPLIT_PM_READY" in source["facade"]
     process_bitness_marked = "VEYRAVAULT_PROCESS_BITNESS" in source["core"]
     split_core_directory_guard_marked = (
@@ -101,7 +103,7 @@ def apply(workspace: str) -> None:
     native_utils_marked = (
         "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION" in source["native_utils"]
     )
-    if (all(marked) and facade_marked and process_bitness_marked
+    if (all(marked) and bpackage_marked and facade_marked and process_bitness_marked
             and split_core_directory_guard_marked and native_utils_marked):
         required = (
             "validateSplitPackageDirectory",
@@ -124,13 +126,29 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_SPLIT_PM_READY",
             "awaitInstallService",
             "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION",
+            "VEYRAVAULT_SPLIT_BASE_CODE_PATH_FROM_APPLICATION_INFO",
+            "this.baseCodePath = aPackage.applicationInfo == null ? null : aPackage.applicationInfo.sourceDir;",
         )
         if any(token not in "\n".join(source.values()) for token in required):
             raise RuntimeError("Partially applied split APK workspace patch")
         return
-    if (any(marked) or facade_marked or process_bitness_marked
+    if (any(marked) or bpackage_marked or facade_marked or process_bitness_marked
             or split_core_directory_guard_marked or native_utils_marked):
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
+
+    # The pinned BPackage constructor referenced PackageParser.Package.baseCodePath,
+    # a hidden framework member absent on Android 9. The base path is established
+    # from the validated base APK manifest into ApplicationInfo.sourceDir before the
+    # constructor is called, so retain that public field instead.
+    bpackage = source["bpackage"]
+    old_base_path_assignment = "        this.baseCodePath = aPackage.baseCodePath;"
+    if bpackage.count(old_base_path_assignment) != 1:
+        raise RuntimeError("Pinned BPackage baseCodePath constructor assignment changed")
+    bpackage = bpackage.replace(
+        old_base_path_assignment,
+        "        // VEYRAVAULT_SPLIT_BASE_CODE_PATH_FROM_APPLICATION_INFO\n"
+        "        this.baseCodePath = aPackage.applicationInfo == null ? null : aPackage.applicationInfo.sourceDir;",
+    )
 
     # The pinned NativeUtils originally selects Build.CPU_ABI (device-preferred ABI)
     # and falls back only to generic armeabi. That is wrong for a 32-bit Runtime32
@@ -1165,7 +1183,7 @@ def apply(workspace: str) -> None:
     '''
     core = replace_method_body(core, core_file_install_sig, core_file_install_body)
 
-    outputs = {"manager": manager, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core}
+    outputs = {"manager": manager, "bpackage": bpackage, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core}
     combined = "\n".join(outputs.values())
     for token in (
         "validateSplitPackageDirectory",
