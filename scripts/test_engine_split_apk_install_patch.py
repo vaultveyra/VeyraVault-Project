@@ -394,10 +394,12 @@ primary_boot = workflow.split(
 assert "-accel off -feature -HVF -gpu off" in primary_boot
 assert "-accel on" not in primary_boot
 assert "export ANDROID_I_WANT_MY_TCG=yes" in primary_boot
-assert 'GNSS_SERVICE="vendor.gnss_service"' in primary_boot
-assert 'adb shell stop "$GNSS_SERVICE"' in primary_boot
-assert 'adb shell getprop init.svc.vendor.gnss_service' in primary_boot
-assert "gnss-service-control.txt" in primary_boot
+assert 'GNSS_SERVICE="vendor.gnss_service"' not in primary_boot
+assert 'adb shell stop ' not in primary_boot
+assert "gnss-service-control.txt" not in primary_boot
+assert "Keep the emulator-provided GNSS HIDL service in its normal boot lifecycle." in primary_boot
+assert "LAST_STABLE_SYSTEM_SERVER_PID" in primary_boot
+assert 'stable_same_pid=%s' in primary_boot
 assert "for attempt in $(seq 1 24); do" in primary_boot
 
 assert 'PACKAGE_SERVICE="$(adb shell service check package' in workflow

@@ -253,9 +253,9 @@ jobs:
               "vm.heapSize": "256M",
               "disk.dataPartition.size": "2048M",
               "hw.cpu.ncore": "2",
-              # The API-28 guest watchdog blocked in GnssGeofenceProvider while
-              # waiting for emulated GPS hardware, then killed system_server.
-              # GPS is not part of this package-install/Engine acceptance test.
+              # GPS data is not needed by this install test. Keep the emulator's
+              # hardware GPS feature disabled, but do not stop its GNSS HIDL service:
+              # Android 9's native class initializer synchronously waits for that service.
               "hw.gps": "no",
           }
           lines = config.read_text(encoding="utf-8").splitlines()
@@ -410,49 +410,11 @@ jobs:
             exit 1
           fi
 
-          # Android 9 emulator starts vendor.gnss_service even when hw.gps=no.
-          # The HAL can block GnssGeofenceProvider's synchronous capability query,
-          # causing the system_server watchdog to kill the framework under software TCG.
-          # This is an APK/Engine install test; it does not exercise GPS.
-          # Stop only the guest GNSS HAL, before system_server binds the geofence proxy.
-          mkdir -p output_artifacts/split-apk-e2e
-          GNSS_CONTROL="output_artifacts/split-apk-e2e/gnss-service-control.txt"
-          GNSS_SERVICE="vendor.gnss_service"
-          {
-            echo "purpose=disable_guest_gnss_hal_for_package_install_e2e"
-            echo "service=$GNSS_SERVICE"
-            adb root
-          } 2>&1 | tee "$GNSS_CONTROL"
-          adb wait-for-device
-          ADB_ID="$(adb shell id 2>&1 | tr -d '\r' || true)"
-          if [[ "$ADB_ID" != *"uid=0"* ]]; then
-            echo "Root ADB is required to stop the guest-only GNSS HAL safely." | tee -a "$GNSS_CONTROL" >&2
-            adb shell getprop init.svc.vendor.gnss_service 2>&1 | tee -a "$GNSS_CONTROL" >&2 || true
-            exit 1
-          fi
-          GNSS_STATE="$(adb shell getprop init.svc.vendor.gnss_service 2>/dev/null | tr -d '\r' || true)"
-          echo "state_before_stop=$GNSS_STATE" | tee -a "$GNSS_CONTROL"
-          if [[ "$GNSS_STATE" != "stopped" ]]; then
-            adb shell stop "$GNSS_SERVICE" 2>&1 | tee -a "$GNSS_CONTROL"
-          fi
-          GNSS_STOPPED=""
-          for attempt in $(seq 1 20); do
-            GNSS_STATE="$(adb shell getprop init.svc.vendor.gnss_service 2>/dev/null | tr -d '\r' || true)"
-            echo "verify_attempt=$attempt state=$GNSS_STATE" >> "$GNSS_CONTROL"
-            if [[ "$GNSS_STATE" == "stopped" ]]; then
-              GNSS_STOPPED=1
-              break
-            fi
-            sleep 1
-          done
-          if [[ "$GNSS_STOPPED" != "1" ]]; then
-            echo "GNSS HAL did not stop; refusing to run an unstable install test." | tee -a "$GNSS_CONTROL" >&2
-            adb shell getprop init.svc.vendor.gnss_service 2>&1 | tee -a "$GNSS_CONTROL" >&2 || true
-            adb shell ps -A 2>&1 | grep -i gnss | tee -a "$GNSS_CONTROL" >&2 || true
-            exit 1
-          fi
-          echo "gnss_hal=stopped_before_framework_boot_completion" | tee -a "$GNSS_CONTROL"
-          adb wait-for-device
+          # Keep the emulator-provided GNSS HIDL service in its normal boot lifecycle.
+          # Android 9 GnssLocationProvider.class_init_native synchronously calls HIDL
+          # getService(); stopping vendor.gnss_service here leaves system_server blocked.
+          # GPS is not exercised by this APK/Engine test, but its HAL must remain available
+          # for framework initialization. The health gate below waits through any restart.
 
           BOOTED=""
           while (( SECONDS < DEADLINE )); do
@@ -511,6 +473,7 @@ jobs:
           # on software TCG. Keep GPU emulation disabled and require a sustained
           # framework-health window before pushing the signed split set.
           STABLE_FRAMEWORK_SAMPLES=0
+          LAST_STABLE_SYSTEM_SERVER_PID=""
           : > output_artifacts/split-apk-e2e/framework-stability.txt
           for attempt in $(seq 1 24); do
             PACKAGE_SERVICE="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
@@ -518,13 +481,20 @@ jobs:
             SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
             PACKAGE_LIST="$(adb shell cmd package list packages 2>&1 || true)"
             if [[ "$PACKAGE_SERVICE" == *"found"* && "$ACTIVITY_SERVICE" == *"found"* && -n "$SYSTEM_SERVER_PID" && "$PACKAGE_LIST" == *"package:"* ]]; then
-              STABLE_FRAMEWORK_SAMPLES=$((STABLE_FRAMEWORK_SAMPLES + 1))
+              if [[ "$SYSTEM_SERVER_PID" == "$LAST_STABLE_SYSTEM_SERVER_PID" ]]; then
+                STABLE_FRAMEWORK_SAMPLES=$((STABLE_FRAMEWORK_SAMPLES + 1))
+              else
+                STABLE_FRAMEWORK_SAMPLES=1
+                LAST_STABLE_SYSTEM_SERVER_PID="$SYSTEM_SERVER_PID"
+              fi
             else
               STABLE_FRAMEWORK_SAMPLES=0
+              LAST_STABLE_SYSTEM_SERVER_PID=""
             fi
-            printf 'sample=%s package=%s activity=%s system_server_pid=%s package_list=%s\n' \
+            printf 'sample=%s package=%s activity=%s system_server_pid=%s package_list=%s stable_same_pid=%s\n' \
               "$attempt" "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" "$SYSTEM_SERVER_PID" \
               "$( [[ "$PACKAGE_LIST" == *"package:"* ]] && echo ready || echo unavailable )" \
+              "$STABLE_FRAMEWORK_SAMPLES" \
               >> output_artifacts/split-apk-e2e/framework-stability.txt
             if [[ "$STABLE_FRAMEWORK_SAMPLES" -ge 6 ]]; then break; fi
             sleep 5
