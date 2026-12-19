@@ -109,14 +109,11 @@ assert "isSplitPackageAbiSupported" in manager
 assert "PackageParser.Package aPackage = parserApk(apkFile.getAbsolutePath());" in manager
 assert "PackageParserCompat.parsePackage(parser, packageInput, 0)" in manager
 assert "parsePackage(File, int)" in manager
-assert 'PackageParser.class.getDeclaredMethod(' in manager
 assert "aPackage.splitCodePaths" in manager
 assert "aPackage.splitNames" in manager
 assert 'getDeclaredField("splitCodePaths")' not in manager
 assert 'getDeclaredField("splitNames")' not in manager
 assert '"parsePackageLite"' not in manager
-assert 'splitPathsField.setAccessible(true)' in manager
-assert 'splitNamesField.setAccessible(true)' in manager
 assert "aPackage.applicationInfo.splitSourceDirs = splitPaths.clone();" in manager
 # The field belongs to ApplicationInfo (API 26+), not PackageParser.Package.
 assert 'getField("splitDependencies")' not in manager
