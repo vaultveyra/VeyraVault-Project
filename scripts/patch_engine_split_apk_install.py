@@ -389,37 +389,13 @@ try {
             if (aPackage == null || aPackage.applicationInfo == null) return null;
             if (packageInput.isDirectory()) {
                 parserStage = "read split cluster paths and names";
-                // The framework stores split cluster paths/names on PackageLite,
-                // not Package. Parse the lightweight cluster metadata through the
-                // public static framework entry point, then bridge its validated
-                // ordered paths into ApplicationInfo for the Engine's package model.
-                Method parseLite = PackageParser.class.getDeclaredMethod(
-                        "parsePackageLite", File.class, int.class);
-                parseLite.setAccessible(true);
-                Object packageLite = parseLite.invoke(null, packageInput, 0);
-                if (packageLite == null) return null;
-                // Record actual runtime members before accessing hidden PackageLite fields.
-                StringBuilder liteShape = new StringBuilder();
-                for (Field member : packageLite.getClass().getDeclaredFields()) {
-                    if (liteShape.length() > 0) liteShape.append(",");
-                    liteShape.append(member.getName());
-                }
-                StringBuilder liteMethods = new StringBuilder();
-                for (Method member : packageLite.getClass().getDeclaredMethods()) {
-                    if (liteMethods.length() > 0) liteMethods.append(",");
-                    liteMethods.append(member.getName());
-                }
-                android.util.Log.e("VeyraSplitParser",
-                        "VEYRAVAULT_PACKAGE_LITE_SHAPE: class=" + packageLite.getClass().getName()
-                                + "; fields=" + liteShape + "; methods=" + liteMethods
-                                + "; appSplitPaths="
-                                + java.util.Arrays.toString(aPackage.applicationInfo.splitSourceDirs));
-                Field splitPathsField = packageLite.getClass().getDeclaredField("splitCodePaths");
-                Field splitNamesField = packageLite.getClass().getDeclaredField("splitNames");
-                splitPathsField.setAccessible(true);
-                splitNamesField.setAccessible(true);
-                String[] splitPaths = (String[]) splitPathsField.get(packageLite);
-                String[] splitNames = (String[]) splitNamesField.get(packageLite);
+                // The pinned Engine's PackageParser.Package stub exposes the
+                // cluster fields as direct members. Read them directly: Android's
+                // hidden-API reflection filter can hide these members from
+                // getDeclaredFields()/getDeclaredField() even though parsePackage()
+                // successfully parsed the complete cluster.
+                String[] splitPaths = aPackage.splitCodePaths;
+                String[] splitNames = aPackage.splitNames;
                 if (splitPaths == null || splitNames == null
                         || splitPaths.length == 0 || splitPaths.length != splitNames.length) {
                     return null;
