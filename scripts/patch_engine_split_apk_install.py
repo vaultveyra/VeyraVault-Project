@@ -14,6 +14,7 @@ FILES = {
     "facade": "Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BPackageManager.java",
     "core": "Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java",
     "hcallback": "Bcore/src/main/java/top/niunaijun/blackbox/fake/service/HCallbackProxy.java",
+    "system_provider": "Bcore/src/main/java/top/niunaijun/blackbox/fake/service/context/providers/SystemProviderStub.java",
 }
 
 
@@ -108,10 +109,11 @@ def apply(workspace: str) -> None:
         "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION" in source["native_utils"]
     )
     hcallback_marked = "VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES" in source["hcallback"]
+    system_provider_marked = "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY" in source["system_provider"]
     if (all(marked) and installer_service_marked and bpackage_marked
             and bpackage_signing_compat_marked and facade_marked
             and process_bitness_marked and split_core_directory_guard_marked
-            and native_utils_marked and hcallback_marked):
+            and native_utils_marked and hcallback_marked and system_provider_marked):
         required = (
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
@@ -147,6 +149,11 @@ def apply(workspace: str) -> None:
             "android.app.servertransaction.ClientTransaction",
             "android.app.ActivityThread$CreateServiceData",
             "getHandlerMessageCode",
+            "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY",
+            "String virtualPackage = BActivityThread.getAppPackageName();",
+            "virtualPackage.equals(args[0])",
+            "args[0] = hostPackage;",
+            "mAppPkg = appPkg;",
         )
         if any(token not in "\n".join(source.values()) for token in required):
             raise RuntimeError("Partially applied split APK workspace patch")
@@ -154,7 +161,7 @@ def apply(workspace: str) -> None:
     if (any(marked) or bpackage_marked or bpackage_signing_compat_marked
             or facade_marked or process_bitness_marked
             or split_core_directory_guard_marked or native_utils_marked
-            or installer_service_marked or hcallback_marked):
+            or installer_service_marked or hcallback_marked or system_provider_marked):
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
 
     # Instrument the actual installer executor boundary. LinkageError (including
@@ -1423,7 +1430,63 @@ def apply(workspace: str) -> None:
         hcallback_helper + hcallback_helper_anchor,
         1,
     )
-    outputs = {"manager": manager, "installer_service": installer_service, "bpackage": bpackage, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core, "hcallback": hcallback}
+    # Android 9's IContentProvider.call(String callingPkg, String method,
+    # String arg, Bundle extras) carries the virtual app package as arg[0], while
+    # Binder reports the real host-process UID to the system SettingsProvider.
+    # Bind only that exact active virtual package to the host package identity.
+    # Do not bypass AppOps or rewrite unrelated callers.
+    system_provider = source["system_provider"]
+    system_provider = add_import(
+        system_provider, "import top.niunaijun.blackbox.app.BActivityThread;"
+    )
+    system_provider = system_provider.replace(
+        "    private IInterface mBase;\n",
+        "    public static final String TAG = \"SystemProviderStub\";\n"
+        "    private IInterface mBase;\n"
+        "    private String mAppPkg;\n",
+        1,
+    )
+    system_provider_wrapper_sig = "public IInterface wrapper(IInterface contentProviderProxy, String appPkg)"
+    system_provider_wrapper_body = r"""
+        mBase = contentProviderProxy;
+        mAppPkg = appPkg;
+        injectHook();
+        return (IInterface) getProxyInvocation();
+    """
+    system_provider = replace_method_body(
+        system_provider, system_provider_wrapper_sig, system_provider_wrapper_body
+    )
+    call_anchor = '        if ("call".equals(methodName)) {'
+    if system_provider.count(call_anchor) != 1:
+        raise RuntimeError("Pinned SystemProviderStub call-method anchor changed")
+    caller_identity = r"""
+            // VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY
+            // Android 9 IContentProvider.call() places callingPkg in the first
+            // String parameter. The system provider sees the real host UID from
+            // Binder, so the active virtual package must not be sent as that UID's
+            // claimed package name.
+            if (args != null && args.length > 0 && args[0] instanceof String
+                    && method.getParameterTypes().length > 0
+                    && method.getParameterTypes()[0] == String.class) {
+                String virtualPackage = BActivityThread.getAppPackageName();
+                String hostPackage = mAppPkg;
+                if (hostPackage == null || hostPackage.trim().isEmpty()) {
+                    hostPackage = BlackBoxCore.getHostPkg();
+                }
+                if (virtualPackage != null && !virtualPackage.trim().isEmpty()
+                        && virtualPackage.equals(args[0])
+                        && hostPackage != null && !hostPackage.trim().isEmpty()) {
+                    args[0] = hostPackage;
+                    android.util.Log.i(TAG,
+                            "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY: active virtual caller mapped to host-process package");
+                }
+            }
+"""
+    system_provider = replaceOnce(
+        system_provider, call_anchor, call_anchor + "\n" + caller_identity,
+        "insert system provider caller-identity mapping"
+    )
+    outputs = {"manager": manager, "installer_service": installer_service, "bpackage": bpackage, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core, "hcallback": hcallback, "system_provider": system_provider}
     combined = "\n".join(outputs.values())
     for token in (
         "validateSplitPackageDirectory",
@@ -1439,6 +1502,7 @@ def apply(workspace: str) -> None:
         "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION",
         "VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES",
         "getHandlerMessageCode",
+        "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY",
     ):
         if token not in combined:
             raise RuntimeError("Split APK patch verification failed: " + token)

@@ -1154,7 +1154,7 @@ jobs:
               ["adb", "logcat", "-b", "all", "-d", "-v", "threadtime", "-s",
                "VeyraSplitEngineDiag:V", "VeyraSplitInstall:V",
                "VeyraSplitParser:V", "BPackageManagerService:V",
-               "BPackageInstallerService:V", "InstallResult:V", "AndroidRuntime:E"],
+               "BPackageInstallerService:V", "SystemProviderStub:I", "InstallResult:V", "AndroidRuntime:E"],
               "engine-focused-logcat.txt",
               30,
           )

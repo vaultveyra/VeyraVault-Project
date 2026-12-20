@@ -14,6 +14,7 @@ facade = (root / "fake/frameworks/BPackageManager.java").read_text(encoding="utf
 core = (root / "BlackBoxCore.java").read_text(encoding="utf-8")
 native_utils = (root / "utils/NativeUtils.java").read_text(encoding="utf-8")
 hcallback = (root / "fake/service/HCallbackProxy.java").read_text(encoding="utf-8")
+system_provider = Path("build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/fake/service/context/providers/SystemProviderStub.java").read_text(encoding="utf-8")
 proxy_manifest = (root / "proxy/ProxyManifest.java").read_text(encoding="utf-8")
 activity_manager_proxy = (root / "fake/service/IActivityManagerProxy.java").read_text(encoding="utf-8")
 
@@ -154,6 +155,16 @@ assert "BRActivityThreadH.get().CREATE_SERVICE()" not in callback_handler
 assert "catch (Throwable unavailable)" in hcallback
 assert "android.app.servertransaction.ClientTransaction" in hcallback
 assert "android.app.ActivityThread$CreateServiceData" in hcallback
+assert "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY" in system_provider
+system_provider_invoke = extract_java_method(
+    system_provider, "public Object invoke(Object proxy, Method method, Object[] args) throws Throwable"
+)
+assert "mAppPkg = appPkg;" in system_provider
+assert "BActivityThread.getAppPackageName()" in system_provider_invoke
+assert "method.getParameterTypes()[0] == String.class" in system_provider_invoke
+assert "virtualPackage.equals(args[0])" in system_provider_invoke
+assert "args[0] = hostPackage;" in system_provider_invoke
+assert "BlackBoxCore.getHostPkg()" in system_provider_invoke
 assert "parsed.applicationInfo.sourceDir = canonicalBase.getPath();" in manager
 assert "parsed.applicationInfo.publicSourceDir = canonicalBase.getPath();" in manager
 assert "BASE_MANIFEST_MISSING" in manager
