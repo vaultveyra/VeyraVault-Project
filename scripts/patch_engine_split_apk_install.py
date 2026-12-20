@@ -165,7 +165,10 @@ def apply(workspace: str) -> None:
             "BActivityThread.getAppPackageName()",
             "virtualPackage.equals(args[0])",
             "args[0] = hostPackage;",
-            "isSystemProviderAuthority(providerName)",
+            "isSystemProviderAuthority(mNames)",
+            "VEYRAVAULT_PROVIDER_WRAPPER_SELECTED",
+            "VEYRAVAULT_SYSTEM_PROVIDER_UPDATE_ALREADY_WRAPPED",
+            "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_INSTALLED",
             "new SystemProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())",
         )
         if any(token not in "\n".join(source.values()) for token in required):
