@@ -56,7 +56,7 @@ assert launcher_replacement.index("packageName.equals(resolvedPackage)") < launc
 assert launcher_replacement.index("Collections.sort(ris") < launcher_replacement.index("ResolveInfo resolvedInfo = ris.get(0)")
 assert launcher_replacement.index("Integer.compare(right.priority, left.priority)") < launcher_replacement.index(
     "Integer.compare(right.preferredOrder, left.preferredOrder)"
-) < launcher_replacement.index("right.isDefault != left.isDefault") < launcher_replacement.index(
+) < launcher_replacement.index("left.isDefault != right.isDefault") < launcher_replacement.index(
     "Integer.compare(right.match, left.match)"
 )
 assert "getExtras()" not in launcher_replacement
