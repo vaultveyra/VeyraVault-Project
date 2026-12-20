@@ -15,6 +15,7 @@ core = (root / "BlackBoxCore.java").read_text(encoding="utf-8")
 native_utils = (root / "utils/NativeUtils.java").read_text(encoding="utf-8")
 hcallback = (root / "fake/service/HCallbackProxy.java").read_text(encoding="utf-8")
 system_provider = Path("build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/fake/service/context/providers/SystemProviderStub.java").read_text(encoding="utf-8")
+provider_delegate = Path("build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/fake/delegate/ContentProviderDelegate.java").read_text(encoding="utf-8")
 proxy_manifest = (root / "proxy/ProxyManifest.java").read_text(encoding="utf-8")
 activity_manager_proxy = (root / "fake/service/IActivityManagerProxy.java").read_text(encoding="utf-8")
 
@@ -165,6 +166,17 @@ assert "method.getParameterTypes()[0] == String.class" in system_provider_invoke
 assert "virtualPackage.equals(args[0])" in system_provider_invoke
 assert "args[0] = hostPackage;" in system_provider_invoke
 assert "BlackBoxCore.getHostPkg()" in system_provider_invoke
+assert "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION" in provider_delegate
+delegate_init = extract_java_method(provider_delegate, "public static void init()")
+assert "isSystemProviderAuthority(providerName)" in delegate_init
+assert "new SystemProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())" in delegate_init
+assert "new ContentProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())" in delegate_init
+delegate_helper = extract_java_method(
+    provider_delegate, "private static boolean isSystemProviderAuthority(String authority)"
+)
+assert '"settings".equals(authority)' in delegate_helper
+assert '"media".equals(authority)' in delegate_helper
+assert '"telephony".equals(authority)' in delegate_helper
 assert "parsed.applicationInfo.sourceDir = canonicalBase.getPath();" in manager
 assert "parsed.applicationInfo.publicSourceDir = canonicalBase.getPath();" in manager
 assert "BASE_MANIFEST_MISSING" in manager

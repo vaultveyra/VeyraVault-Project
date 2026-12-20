@@ -15,6 +15,7 @@ FILES = {
     "core": "Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java",
     "hcallback": "Bcore/src/main/java/top/niunaijun/blackbox/fake/service/HCallbackProxy.java",
     "system_provider": "Bcore/src/main/java/top/niunaijun/blackbox/fake/service/context/providers/SystemProviderStub.java",
+    "provider_delegate": "Bcore/src/main/java/top/niunaijun/blackbox/fake/delegate/ContentProviderDelegate.java",
 }
 
 
@@ -110,10 +111,12 @@ def apply(workspace: str) -> None:
     )
     hcallback_marked = "VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES" in source["hcallback"]
     system_provider_marked = "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY" in source["system_provider"]
+    provider_delegate_marked = "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION" in source["provider_delegate"]
     if (all(marked) and installer_service_marked and bpackage_marked
             and bpackage_signing_compat_marked and facade_marked
             and process_bitness_marked and split_core_directory_guard_marked
-            and native_utils_marked and hcallback_marked and system_provider_marked):
+            and native_utils_marked and hcallback_marked and system_provider_marked
+            and provider_delegate_marked):
         required = (
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
@@ -150,10 +153,14 @@ def apply(workspace: str) -> None:
             "android.app.ActivityThread$CreateServiceData",
             "getHandlerMessageCode",
             "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY",
+        "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION",
             "String virtualPackage = BActivityThread.getAppPackageName();",
             "virtualPackage.equals(args[0])",
             "args[0] = hostPackage;",
             "mAppPkg = appPkg;",
+            "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION",
+            "isSystemProviderAuthority(providerName)",
+            "new SystemProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())",
         )
         if any(token not in "\n".join(source.values()) for token in required):
             raise RuntimeError("Partially applied split APK workspace patch")
@@ -161,7 +168,8 @@ def apply(workspace: str) -> None:
     if (any(marked) or bpackage_marked or bpackage_signing_compat_marked
             or facade_marked or process_bitness_marked
             or split_core_directory_guard_marked or native_utils_marked
-            or installer_service_marked or hcallback_marked or system_provider_marked):
+            or installer_service_marked or hcallback_marked or system_provider_marked
+            or provider_delegate_marked):
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
 
     # Instrument the actual installer executor boundary. LinkageError (including
@@ -1486,7 +1494,43 @@ def apply(workspace: str) -> None:
         system_provider, call_anchor, call_anchor + "\n" + caller_identity,
         "insert system provider caller-identity mapping"
     )
-    outputs = {"manager": manager, "installer_service": installer_service, "bpackage": bpackage, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core, "hcallback": hcallback, "system_provider": system_provider}
+    # ContentProviderDelegate.init() revisits providers after ActivityThread
+    # publishes them. Keep the system-provider wrapper selected by update()
+    # instead of replacing it with the generic app-provider wrapper.
+    provider_delegate = source["provider_delegate"]
+    generic_wrapper = (
+        "                BRActivityThreadProviderClientRecordP.get(value)._set_mProvider("
+        "new ContentProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg()));"
+    )
+    system_wrapper = r"""
+                // VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION
+                if (isSystemProviderAuthority(providerName)) {
+                    BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(
+                            new SystemProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg()));
+                } else {
+                    BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(
+                            new ContentProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg()));
+                }
+    """
+    if provider_delegate.count(generic_wrapper) != 1:
+        raise RuntimeError("Pinned ContentProviderDelegate provider-wrapper anchor changed")
+    provider_delegate = provider_delegate.replace(generic_wrapper, system_wrapper.strip("\n"), 1)
+    delegate_helper_anchor = "    public static void clearSettingProvider() {"
+    delegate_helper = r"""
+    private static boolean isSystemProviderAuthority(String authority) {
+        // VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION
+        return "settings".equals(authority)
+                || "media".equals(authority)
+                || "telephony".equals(authority);
+    }
+
+"""
+    if provider_delegate.count(delegate_helper_anchor) != 1:
+        raise RuntimeError("Pinned ContentProviderDelegate helper anchor changed")
+    provider_delegate = provider_delegate.replace(
+        delegate_helper_anchor, delegate_helper + delegate_helper_anchor, 1
+    )
+    outputs = {"manager": manager, "installer_service": installer_service, "bpackage": bpackage, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core, "hcallback": hcallback, "system_provider": system_provider, "provider_delegate": provider_delegate}
     combined = "\n".join(outputs.values())
     for token in (
         "validateSplitPackageDirectory",
