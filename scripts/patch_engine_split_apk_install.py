@@ -1578,6 +1578,11 @@ def apply(workspace: str) -> None:
 """
     if provider_delegate.count(delegate_helper_anchor) != 1:
         raise RuntimeError("Pinned ContentProviderDelegate helper anchor changed")
+    if provider_delegate.count(delegate_helper_anchor) != 1:
+        raise RuntimeError("Pinned ContentProviderDelegate helper anchor changed")
+    provider_delegate = provider_delegate.replace(
+        delegate_helper_anchor, delegate_helper + delegate_helper_anchor, 1
+    )
     settings_cache_helper = r"""
     private static boolean isVeyraProviderStub(IInterface provider) {
         if (provider == null || !Proxy.isProxyClass(provider.getClass())) return false;
