@@ -167,6 +167,7 @@ assert "method.getParameterTypes()[0] == String.class" in system_provider_stub_i
 assert "virtualPackage.equals(args[0])" in system_provider_stub_invoke
 assert "args[0] = hostPackage;" in system_provider_stub_invoke
 assert "BlackBoxCore.getHostPkg()" in system_provider_stub_invoke
+assert "VEYRAVAULT_SYSTEM_PROVIDER_CALL_INTERCEPTED" in system_provider_stub_invoke
 assert "VEYRAVAULT_CONTENT_PROVIDER_CALL_IDENTITY_FALLBACK" in content_provider_stub
 content_provider_stub_invoke = extract_java_method(
     content_provider_stub, "public Object invoke(Object proxy, Method method, Object[] args) throws Throwable"
@@ -193,9 +194,10 @@ settings_cache_helper = extract_java_method(
     provider_delegate,
     "private static void primeAndWrapSettingsCache(String namespace, Object cache, android.content.ContentResolver resolver)",
 )
-assert 'Settings.System.getString(resolver, "screen_brightness")' in settings_cache_helper
-assert 'Settings.Secure.getString(resolver, "user_setup_complete")' in settings_cache_helper
-assert 'Settings.Global.getString(resolver, "device_provisioned")' in settings_cache_helper
+assert "SystemClock.elapsedRealtimeNanos()" in settings_cache_helper
+assert 'Settings.System.getString(resolver, probeName)' in settings_cache_helper
+assert 'Settings.Secure.getString(resolver, probeName)' in settings_cache_helper
+assert 'Settings.Global.getString(resolver, probeName)' in settings_cache_helper
 assert "BRSettingsNameValueCacheOreo.get(cache).mProviderHolder()" in settings_cache_helper
 assert "BRSettingsContentProviderHolder.get(holder).mContentProvider()" in settings_cache_helper
 assert "BRSettingsContentProviderHolder.get(holder)._set_mContentProvider(wrapped)" in settings_cache_helper
@@ -207,6 +209,17 @@ assert "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED" in settings_cache_helper
 assert "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_FAILURE" in settings_cache_helper
 assert "Proxy.getInvocationHandler(provider)" in settings_cache_helper
 assert "isVeyraProviderStub(provider)" in settings_cache_helper
+assert "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_READBACK_VERIFIED" in settings_cache_helper
+system_wrapper_guard = extract_java_method(
+    provider_delegate, "private static boolean isSystemProviderStub(IInterface provider)"
+)
+assert "handler instanceof SystemProviderStub" in system_wrapper_guard
+clear_provider_cache = extract_java_method(
+    provider_delegate, "private static void clearContentProvider(Object cache)"
+)
+assert "isSystemProviderStub(current)" in clear_provider_cache
+assert "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_PRESERVED" in clear_provider_cache
+assert "BRSettingsContentProviderHolder.get(holder)._set_mContentProvider(null)" in clear_provider_cache
 delegate_helper = extract_java_method(
     provider_delegate, "private static boolean isSystemProviderAuthority(String[] authorities)"
 )

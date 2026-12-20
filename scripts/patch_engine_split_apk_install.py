@@ -173,6 +173,11 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_INSTALLED",
             "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED",
             "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_FAILURE",
+            "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_PRESERVED",
+            "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_READBACK_VERIFIED",
+            "VEYRAVAULT_SYSTEM_PROVIDER_CALL_INTERCEPTED",
+            "isSystemProviderStub",
+            'probeName = "__veyra_provider_probe_"',
             "primeAndWrapSettingsCache",
             "Settings.System.getString(resolver, \"screen_brightness\")",
             "Settings.Secure.getString(resolver, \"user_setup_complete\")",
@@ -1494,10 +1499,17 @@ def apply(workspace: str) -> None:
             // String parameter. The system provider sees the real host UID from
             // Binder, so the active virtual package must not be sent as that UID's
             // claimed package name.
+            String interceptedCaller = args != null && args.length > 0
+                    && args[0] instanceof String ? (String) args[0] : "non-string-or-missing";
+            String interceptedVirtualPackage = BActivityThread.getAppPackageName();
+            android.util.Log.i(TAG, "VEYRAVAULT_SYSTEM_PROVIDER_CALL_INTERCEPTED: caller="
+                    + interceptedCaller + ";activeVirtual="
+                    + (interceptedVirtualPackage == null ? "missing" : interceptedVirtualPackage)
+                    + ";parameterCount=" + method.getParameterTypes().length);
             if (args != null && args.length > 0 && args[0] instanceof String
                     && method.getParameterTypes().length > 0
                     && method.getParameterTypes()[0] == String.class) {
-                String virtualPackage = BActivityThread.getAppPackageName();
+                String virtualPackage = interceptedVirtualPackage;
                 String hostPackage = mAppPkg;
                 if (hostPackage == null || hostPackage.trim().isEmpty()) {
                     hostPackage = BlackBoxCore.getHostPkg();
@@ -1590,6 +1602,11 @@ def apply(workspace: str) -> None:
         return handler instanceof SystemProviderStub || handler instanceof ContentProviderStub;
     }
 
+    private static boolean isSystemProviderStub(IInterface provider) {
+        if (provider == null || !Proxy.isProxyClass(provider.getClass())) return false;
+        return Proxy.getInvocationHandler(provider) instanceof SystemProviderStub;
+    }
+
     /**
      * Settings.NameValueCache retains its own ContentProviderHolder. Wrapping only
      * ActivityThread.mProviderMap does not prove that the static Settings cache uses
@@ -1603,12 +1620,16 @@ def apply(workspace: str) -> None:
             return;
         }
         try {
+            // A unique key defeats Android 9 NameValueCache value hits after
+            // a holder has been cleared or an earlier initialization has completed.
+            String probeName = "__veyra_provider_probe_"
+                    + android.os.SystemClock.elapsedRealtimeNanos();
             if ("system".equals(namespace)) {
-                android.provider.Settings.System.getString(resolver, "screen_brightness");
+                android.provider.Settings.System.getString(resolver, probeName);
             } else if ("secure".equals(namespace)) {
-                android.provider.Settings.Secure.getString(resolver, "user_setup_complete");
+                android.provider.Settings.Secure.getString(resolver, probeName);
             } else if ("global".equals(namespace)) {
-                android.provider.Settings.Global.getString(resolver, "device_provisioned");
+                android.provider.Settings.Global.getString(resolver, probeName);
             } else {
                 throw new IllegalArgumentException("Unknown Settings namespace");
             }
@@ -1640,9 +1661,19 @@ def apply(workspace: str) -> None:
                     provider, BlackBoxCore.getHostPkg());
             if (BuildCompat.isOreo()) {
                 BRSettingsContentProviderHolder.get(holder)._set_mContentProvider(wrapped);
+                IInterface readBack = BRSettingsContentProviderHolder.get(holder).mContentProvider();
+                if (readBack != wrapped) {
+                    throw new IllegalStateException("Settings holder did not retain the SystemProviderStub");
+                }
             } else {
                 BRSettingsNameValueCache.get(cache)._set_mContentProvider(wrapped);
+                IInterface readBack = (IInterface) BRSettingsNameValueCache.get(cache).mContentProvider();
+                if (readBack != wrapped) {
+                    throw new IllegalStateException("Settings cache did not retain the SystemProviderStub");
+                }
             }
+            android.util.Log.i(TAG, "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_READBACK_VERIFIED: namespace="
+                    + namespace + ";sameWrapper=true");
             android.util.Log.i(TAG, "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED: namespace="
                     + namespace + ";providerPresent=true;systemWrapper=true");
         } catch (Throwable failure) {
@@ -1711,6 +1742,9 @@ def apply(workspace: str) -> None:
     provider_delegate = replace_method_body(
         provider_delegate, delegate_init_sig, delegate_init_body
     )
+    provider_delegate = replace_method_body(
+        provider_delegate, "private static void clearContentProvider(Object cache)", "    private static void clearContentProvider(Object cache) {\n        if (cache == null) return;\n        if (BuildCompat.isOreo()) {\n            Object holder = BRSettingsNameValueCacheOreo.get(cache).mProviderHolder();\n            if (holder != null) {\n                IInterface current = BRSettingsContentProviderHolder.get(holder).mContentProvider();\n                if (isSystemProviderStub(current)) {\n                    android.util.Log.i(TAG, \"VEYRAVAULT_SETTINGS_CACHE_PROVIDER_PRESERVED: existingSystemWrapper=true\");\n                    return;\n                }\n                BRSettingsContentProviderHolder.get(holder)._set_mContentProvider(null);\n            }\n        } else {\n            IInterface current = (IInterface) BRSettingsNameValueCache.get(cache).mContentProvider();\n            if (isSystemProviderStub(current)) {\n                android.util.Log.i(TAG, \"VEYRAVAULT_SETTINGS_CACHE_PROVIDER_PRESERVED: existingSystemWrapper=true\");\n                return;\n            }\n            BRSettingsNameValueCache.get(cache)._set_mContentProvider(null);\n        }\n    }"
+    )
     # Android 9 can route SettingsProvider through ActivityThread's generic
     # ProviderClientRecord wrapper after ContentProviderDelegate.init(). The
     # generic wrapper is therefore a real call path, not merely a fallback.
@@ -1765,6 +1799,11 @@ def apply(workspace: str) -> None:
         "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY",
         "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED",
         "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_FAILURE",
+        "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_PRESERVED",
+        "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_READBACK_VERIFIED",
+        "VEYRAVAULT_SYSTEM_PROVIDER_CALL_INTERCEPTED",
+        "isSystemProviderStub",
+        'probeName = "__veyra_provider_probe_"',
         "primeAndWrapSettingsCache",
     ):
         if token not in combined:
