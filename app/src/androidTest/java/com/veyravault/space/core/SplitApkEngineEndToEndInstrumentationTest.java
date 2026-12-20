@@ -162,8 +162,8 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                 resolvedLaunchIntent.getComponent());
         assertEquals("Launcher resolution escaped the requested virtual package",
                 PACKAGE, resolvedLaunchIntent.getComponent().getPackageName());
-        assertEquals("CATEGORY_INFO must not override the normal app launcher",
-                PACKAGE + ".MainActivity", resolvedLaunchIntent.getComponent().getClassName());
+        assertEquals("The higher-priority launcher alias must win over the earlier manifest entry",
+                PACKAGE + ".PreferredLauncherAlias", resolvedLaunchIntent.getComponent().getClassName());
         assertTrue("The selected entry must retain CATEGORY_LAUNCHER",
                 resolvedLaunchIntent.hasCategory(Intent.CATEGORY_LAUNCHER));
         assertFalse("The selected entry must not be the CATEGORY_INFO diagnostic screen",
