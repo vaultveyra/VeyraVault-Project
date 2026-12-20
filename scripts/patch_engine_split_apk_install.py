@@ -1375,7 +1375,7 @@ def apply(workspace: str) -> None:
         return false;
     """
     hcallback = replace_method_body(hcallback, hcallback_message_sig, hcallback_message_body)
-    hcallback_helper_anchor = "    private Object getLaunchActivityItem(Object client) {"
+    hcallback_helper_anchor = "    private Object getLaunchActivityItem(Object clientTransaction) {"
     if hcallback.count(hcallback_helper_anchor) != 1:
         raise RuntimeError("Pinned HCallbackProxy launch-item helper anchor changed")
     hcallback_helper = r"""
