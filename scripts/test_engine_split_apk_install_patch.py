@@ -213,7 +213,7 @@ assert "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_READBACK_VERIFIED" in settings_cache_
 system_wrapper_guard = extract_java_method(
     provider_delegate, "private static boolean isSystemProviderStub(IInterface provider)"
 )
-assert "handler instanceof SystemProviderStub" in system_wrapper_guard
+assert "Proxy.getInvocationHandler(provider) instanceof SystemProviderStub" in system_wrapper_guard
 clear_provider_cache = extract_java_method(
     provider_delegate, "private static void clearContentProvider(Object cache)"
 )
