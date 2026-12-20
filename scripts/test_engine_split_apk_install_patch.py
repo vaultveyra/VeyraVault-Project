@@ -113,7 +113,11 @@ assert "failure instanceof Error" in installer_service
 assert "failure.getClass().getName(), failure);" in installer_service
 assert "VEYRAVAULT_SPLIT_APK_INSTALL" in manager
 assert "VEYRAVAULT_SPLIT_INSTALL_FAILURE" in manager
-assert "Slog.e(TAG, \"VEYRAVAULT_SPLIT_INSTALL_FAILURE:" in manager
+assert 'android.util.Log.e("VeyraSplitInstall", "VEYRAVAULT_SPLIT_INSTALL_FAILURE:' in manager
+assert 'veyraInstallStage = "parse base and split manifests";' in manager
+assert 'veyraInstallStage = "validate complete split cluster and ABI";' in manager
+assert 'veyraInstallStage = "register parsed package settings";' in manager
+assert 'veyraInstallStage = "run package installer executors";' in manager
 assert "+ t.getClass().getName(), t);" in manager
 assert "validateSplitPackageDirectory" in manager
 assert "isSplitPackageAbiSupported" in manager
