@@ -105,6 +105,9 @@ assert "BlackBoxCore.get().getHandler().post" in worker_bind
 assert "handleBindApplication(packageName, processName)" in worker_bind
 assert "conditionVariable.block()" in worker_bind
 assert "VEYRAVAULT_SPLIT_APK_INSTALL" in manager
+assert "VEYRAVAULT_SPLIT_INSTALL_FAILURE" in manager
+assert "Slog.e(TAG, \"VEYRAVAULT_SPLIT_INSTALL_FAILURE:" in manager
+assert "+ t.getClass().getName(), t);" in manager
 assert "validateSplitPackageDirectory" in manager
 assert "isSplitPackageAbiSupported" in manager
 assert "PackageParser.Package aPackage = parserApk(apkFile.getAbsolutePath());" in manager

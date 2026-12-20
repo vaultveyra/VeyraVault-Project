@@ -123,6 +123,7 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_PROCESS_BITNESS",
             "VEYRAVAULT_SPLIT_CORE_DIRECTORY_GUARD",
             "VEYRAVAULT_SPLIT_APK_INSTALL",
+            "VEYRAVAULT_SPLIT_INSTALL_FAILURE",
             "VEYRAVAULT_SPLIT_PM_READY",
             "awaitInstallService",
             "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION",
@@ -267,6 +268,23 @@ def apply(workspace: str) -> None:
 
 '''
     manager_body = manager_body[:start] + install_prefix + manager_body[end:]
+
+    # The upstream install method catches Throwable and returns a generic InstallResult.
+    # Preserve the complete cause/stack in Android logcat so hidden API linkage failures
+    # are diagnosable from the CI artifact instead of collapsing to NoSuchFieldError.
+    install_failure_catch = """        } catch (Throwable t) {
+            t.printStackTrace();"""
+    if manager_body.count(install_failure_catch) != 1:
+        raise RuntimeError("Pinned Engine install failure catch changed; refusing to patch diagnostics")
+    manager_body = manager_body.replace(
+        install_failure_catch,
+        """        } catch (Throwable t) {
+            Slog.e(TAG, "VEYRAVAULT_SPLIT_INSTALL_FAILURE: package="
+                    + (result.packageName == null ? "unknown" : result.packageName)
+                    + "; userId=" + userId + "; error=" + t.getClass().getName(), t);
+            t.printStackTrace();""",
+        1,
+    )
     manager = replace_method_body(manager, manager_sig, manager_body)
 
     helpers = r'''
