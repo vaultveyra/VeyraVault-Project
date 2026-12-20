@@ -1248,7 +1248,7 @@ def apply(workspace: str) -> None:
     '''
     core = replace_method_body(core, core_file_install_sig, core_file_install_body)
 
-    outputs = {"manager": manager, "bpackage": bpackage, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core}
+    outputs = {"manager": manager, "installer_service": installer_service, "bpackage": bpackage, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core}
     combined = "\n".join(outputs.values())
     for token in (
         "validateSplitPackageDirectory",
