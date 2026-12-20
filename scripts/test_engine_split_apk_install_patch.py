@@ -15,6 +15,7 @@ core = (root / "BlackBoxCore.java").read_text(encoding="utf-8")
 native_utils = (root / "utils/NativeUtils.java").read_text(encoding="utf-8")
 hcallback = (root / "fake/service/HCallbackProxy.java").read_text(encoding="utf-8")
 system_provider_stub = Path("build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/fake/service/context/providers/SystemProviderStub.java").read_text(encoding="utf-8")
+content_provider_stub = Path("build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/fake/service/context/providers/ContentProviderStub.java").read_text(encoding="utf-8")
 provider_delegate = Path("build_workspace/Bcore/src/main/java/top/niunaijun/blackbox/fake/delegate/ContentProviderDelegate.java").read_text(encoding="utf-8")
 proxy_manifest = (root / "proxy/ProxyManifest.java").read_text(encoding="utf-8")
 activity_manager_proxy = (root / "fake/service/IActivityManagerProxy.java").read_text(encoding="utf-8")
@@ -166,14 +167,26 @@ assert "method.getParameterTypes()[0] == String.class" in system_provider_stub_i
 assert "virtualPackage.equals(args[0])" in system_provider_stub_invoke
 assert "args[0] = hostPackage;" in system_provider_stub_invoke
 assert "BlackBoxCore.getHostPkg()" in system_provider_stub_invoke
+assert "VEYRAVAULT_CONTENT_PROVIDER_CALL_IDENTITY_FALLBACK" in content_provider_stub
+content_provider_stub_invoke = extract_java_method(
+    content_provider_stub, "public Object invoke(Object proxy, Method method, Object[] args) throws Throwable"
+)
+assert "mAppPkg = appPkg;" in content_provider_stub
+assert "BActivityThread.getAppPackageName()" in content_provider_stub_invoke
+assert "method.getParameterTypes()[0] == String.class" in content_provider_stub_invoke
+assert "virtualPackage.equals(args[0])" in content_provider_stub_invoke
+assert "args[0] = hostPackage;" in content_provider_stub_invoke
+assert "VEYRAVAULT_PROVIDER_WRAPPER_SELECTED" in provider_delegate
+assert "VEYRAVAULT_SYSTEM_PROVIDER_UPDATE_ALREADY_WRAPPED" in provider_delegate
 assert "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION" in provider_delegate
 delegate_init = extract_java_method(provider_delegate, "public static void init()")
-assert "isSystemProviderAuthority(providerName)" in delegate_init
+assert "isSystemProviderAuthority(mNames)" in delegate_init
 assert "new SystemProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())" in delegate_init
 assert "new ContentProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())" in delegate_init
 delegate_helper = extract_java_method(
-    provider_delegate, "private static boolean isSystemProviderAuthority(String authority)"
+    provider_delegate, "private static boolean isSystemProviderAuthority(String[] authorities)"
 )
+assert "for (String authority : authorities)" in delegate_helper
 assert '"settings".equals(authority)' in delegate_helper
 assert '"media".equals(authority)' in delegate_helper
 assert '"telephony".equals(authority)' in delegate_helper
