@@ -1591,8 +1591,7 @@ def apply(workspace: str) -> None:
      * that wrapper, so prime each cache with the host resolver and wrap the exact
      * IContentProvider stored in its holder.
      */
-    private static void primeAndWrapSettingsCache(
-            String namespace, Object cache, android.content.ContentResolver resolver) {
+    private static void primeAndWrapSettingsCache(String namespace, Object cache, android.content.ContentResolver resolver) {
         if (cache == null || resolver == null) {
             android.util.Log.w(TAG, "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_FAILURE: namespace="
                     + namespace + ";reason=cache_or_resolver_missing");
