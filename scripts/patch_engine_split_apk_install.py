@@ -260,6 +260,14 @@ def apply(workspace: str) -> None:
 
     manager_sig = "private InstallResult installPackageAsUserLocked(String file, InstallOption option, int userId)"
     manager_body = method_body(manager, manager_sig)
+    stage_anchor = "        long l = System.currentTimeMillis();"
+    if manager_body.count(stage_anchor) != 1:
+        raise RuntimeError("Pinned Engine install timing anchor changed")
+    manager_body = manager_body.replace(
+        stage_anchor,
+        stage_anchor + "\n        String veyraInstallStage = \"initialize\";",
+        1,
+    )
     start_anchor = "            PackageInfo packageArchiveInfo = BlackBoxCore.getPackageManager().getPackageArchiveInfo("
     end_anchor = "            if (option.isFlag(InstallOption.FLAG_SYSTEM))"
     if manager_body.count(start_anchor) != 1 or manager_body.count(end_anchor) != 1:
@@ -268,6 +276,8 @@ def apply(workspace: str) -> None:
     end = manager_body.index(end_anchor, start)
     install_prefix = r'''
             // VEYRAVAULT_SPLIT_APK_INSTALL
+            veyraInstallStage = "parse base and split manifests";
+            android.util.Log.i("VeyraSplitInstall", "VEYRAVAULT_SPLIT_MANAGER_STAGE: stage=" + veyraInstallStage);
             PackageInfo packageArchiveInfo = null;
             PackageParser.Package aPackage = parserApk(apkFile.getAbsolutePath());
             if (aPackage == null || aPackage.applicationInfo == null
@@ -276,6 +286,8 @@ def apply(workspace: str) -> None:
             }
             String packageName = aPackage.packageName;
             if (apkFile.isDirectory()) {
+                veyraInstallStage = "validate complete split cluster and ABI";
+                android.util.Log.i("VeyraSplitInstall", "VEYRAVAULT_SPLIT_MANAGER_STAGE: stage=" + veyraInstallStage);
                 if (option.isFlag(InstallOption.FLAG_SYSTEM)
                         || !validateSplitPackageDirectory(apkFile, aPackage)
                         || !isSplitPackageAbiSupported(apkFile, aPackage)) {
@@ -324,11 +336,26 @@ def apply(workspace: str) -> None:
     if manager_body.count(install_failure_catch) != 1:
         raise RuntimeError("Pinned Engine install failure catch changed; refusing to patch diagnostics")
     manager_body = manager_body.replace(
+        "            BPackageSettings bPackageSettings = mSettings.getPackageLPw(aPackage.packageName, aPackage, option);",
+        """            veyraInstallStage = "register parsed package settings";
+            android.util.Log.i("VeyraSplitInstall", "VEYRAVAULT_SPLIT_MANAGER_STAGE: stage=" + veyraInstallStage);
+            BPackageSettings bPackageSettings = mSettings.getPackageLPw(aPackage.packageName, aPackage, option);""",
+        1,
+    )
+    manager_body = manager_body.replace(
+        "            int i = BPackageInstallerService.get().installPackageAsUser(bPackageSettings, userId);",
+        """            veyraInstallStage = "run package installer executors";
+            android.util.Log.i("VeyraSplitInstall", "VEYRAVAULT_SPLIT_MANAGER_STAGE: stage=" + veyraInstallStage);
+            int i = BPackageInstallerService.get().installPackageAsUser(bPackageSettings, userId);""",
+        1,
+    )
+    manager_body = manager_body.replace(
         install_failure_catch,
         """        } catch (Throwable t) {
-            Slog.e(TAG, "VEYRAVAULT_SPLIT_INSTALL_FAILURE: package="
+            android.util.Log.e("VeyraSplitInstall", "VEYRAVAULT_SPLIT_INSTALL_FAILURE: package="
                     + (result.packageName == null ? "unknown" : result.packageName)
-                    + "; userId=" + userId + "; error=" + t.getClass().getName(), t);
+                    + "; userId=" + userId + "; stage=" + veyraInstallStage
+                    + "; error=" + t.getClass().getName(), t);
             t.printStackTrace();""",
         1,
     )
