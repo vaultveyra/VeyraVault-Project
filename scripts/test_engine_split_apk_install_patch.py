@@ -7,6 +7,7 @@ root = Path("build_workspace/Bcore/src/main/java/top/niunaijun/blackbox")
 manager = (root / "core/system/pm/BPackageManagerService.java").read_text(encoding="utf-8")
 bpackage = (root / "core/system/pm/BPackage.java").read_text(encoding="utf-8")
 copy = (root / "core/system/pm/installer/CopyExecutor.java").read_text(encoding="utf-8")
+installer_service = (root / "core/system/pm/BPackageInstallerService.java").read_text(encoding="utf-8")
 compat = (root / "core/system/pm/PackageManagerCompat.java").read_text(encoding="utf-8")
 thread = (root / "app/BActivityThread.java").read_text(encoding="utf-8")
 facade = (root / "fake/frameworks/BPackageManager.java").read_text(encoding="utf-8")
@@ -104,6 +105,12 @@ assert "Looper.myLooper() != Looper.getMainLooper()" in worker_bind
 assert "BlackBoxCore.get().getHandler().post" in worker_bind
 assert "handleBindApplication(packageName, processName)" in worker_bind
 assert "conditionVariable.block()" in worker_bind
+assert "VEYRAVAULT_SPLIT_EXECUTOR_STAGE_DIAGNOSTICS" in installer_service
+assert "VEYRAVAULT_SPLIT_EXECUTOR_START" in installer_service
+assert "VEYRAVAULT_SPLIT_EXECUTOR_RESULT" in installer_service
+assert "VEYRAVAULT_SPLIT_EXECUTOR_FAILURE" in installer_service
+assert "failure instanceof Error" in installer_service
+assert "failure.getClass().getName(), failure);" in installer_service
 assert "VEYRAVAULT_SPLIT_APK_INSTALL" in manager
 assert "VEYRAVAULT_SPLIT_INSTALL_FAILURE" in manager
 assert "Slog.e(TAG, \"VEYRAVAULT_SPLIT_INSTALL_FAILURE:" in manager
