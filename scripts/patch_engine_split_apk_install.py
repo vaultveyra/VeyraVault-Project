@@ -179,14 +179,19 @@ def apply(workspace: str) -> None:
             "isSystemProviderStub",
             'probeName = "__veyra_provider_probe_"',
             "primeAndWrapSettingsCache",
-            "Settings.System.getString(resolver, \"screen_brightness\")",
-            "Settings.Secure.getString(resolver, \"user_setup_complete\")",
-            "Settings.Global.getString(resolver, \"device_provisioned\")",
+            "Settings.System.getString(resolver, probeName)",
+            "Settings.Secure.getString(resolver, probeName)",
+            "Settings.Global.getString(resolver, probeName)",
             "new SystemProviderStub().wrapper(provider, BlackBoxCore.getHostPkg())",
             "new SystemProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())",
         )
-        if any(token not in "\n".join(source.values()) for token in required):
-            raise RuntimeError("Partially applied split APK workspace patch")
+        combined_source = "\n".join(source.values())
+        missing_tokens = [token for token in required if token not in combined_source]
+        if missing_tokens:
+            raise RuntimeError(
+                "Partially applied split APK workspace patch; missing generated tokens: "
+                + ", ".join(missing_tokens)
+            )
         return
     if (any(marked) or bpackage_marked or bpackage_signing_compat_marked
             or facade_marked or process_bitness_marked
