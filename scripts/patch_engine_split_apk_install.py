@@ -1490,9 +1490,10 @@ def apply(workspace: str) -> None:
                 }
             }
 """
-    system_provider = replaceOnce(
-        system_provider, call_anchor, call_anchor + "\n" + caller_identity,
-        "insert system provider caller-identity mapping"
+    if system_provider.count(call_anchor) != 1:
+        raise RuntimeError("Pinned SystemProviderStub call-method anchor changed")
+    system_provider = system_provider.replace(
+        call_anchor, call_anchor + "\n" + caller_identity, 1
     )
     # ContentProviderDelegate.init() revisits providers after ActivityThread
     # publishes them. Keep the system-provider wrapper selected by update()
