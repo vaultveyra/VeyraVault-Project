@@ -97,6 +97,7 @@ def apply(workspace: str) -> None:
     marked = [MARKER in source[key] for key in ("manager", "copy", "compat", "thread")]
     installer_service_marked = "VEYRAVAULT_SPLIT_EXECUTOR_STAGE_DIAGNOSTICS" in source["installer_service"]
     bpackage_marked = "VEYRAVAULT_SPLIT_BASE_CODE_PATH_FROM_APPLICATION_INFO" in source["bpackage"]
+    bpackage_signing_compat_marked = "VEYRAVAULT_SIGNING_HISTORY_FIELD_COMPAT" in source["bpackage"]
     facade_marked = "VEYRAVAULT_SPLIT_PM_READY" in source["facade"]
     process_bitness_marked = "VEYRAVAULT_PROCESS_BITNESS" in source["core"]
     split_core_directory_guard_marked = (
@@ -105,7 +106,8 @@ def apply(workspace: str) -> None:
     native_utils_marked = (
         "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION" in source["native_utils"]
     )
-    if (all(marked) and installer_service_marked and bpackage_marked and facade_marked
+    if (all(marked) and installer_service_marked and bpackage_marked
+            and bpackage_signing_compat_marked and facade_marked
             and process_bitness_marked and split_core_directory_guard_marked and native_utils_marked):
         required = (
             "validateSplitPackageDirectory",
@@ -135,11 +137,15 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION",
             "VEYRAVAULT_SPLIT_BASE_CODE_PATH_FROM_APPLICATION_INFO",
             "this.baseCodePath = aPackage.applicationInfo == null ? null : aPackage.applicationInfo.sourceDir;",
+            "VEYRAVAULT_SIGNING_HISTORY_FIELD_COMPAT",
+            'getDeclaredField("pastSigningCertificates")',
+            "return signingDetails.signatures;",
         )
         if any(token not in "\n".join(source.values()) for token in required):
             raise RuntimeError("Partially applied split APK workspace patch")
         return
-    if (any(marked) or bpackage_marked or facade_marked or process_bitness_marked
+    if (any(marked) or bpackage_marked or bpackage_signing_compat_marked
+            or facade_marked or process_bitness_marked
             or split_core_directory_guard_marked or native_utils_marked or installer_service_marked):
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
 
@@ -197,6 +203,48 @@ def apply(workspace: str) -> None:
         "        // VEYRAVAULT_SPLIT_BASE_CODE_PATH_FROM_APPLICATION_INFO\n"
         "        this.baseCodePath = aPackage.applicationInfo == null ? null : aPackage.applicationInfo.sourceDir;",
     )
+
+    # The signing-history field is optional across Android 9 framework variants.
+    # A direct DEX field reference can fail linkage with NoSuchFieldError before
+    # package installation starts. Use reflection when the field is available;
+    # fall back to the parser-verified current signer array when it is absent or
+    # restricted. This is restrictive for certificate-rotation history, not a
+    # bypass of package signature verification.
+    bpackage_signing_sig = "public SigningDetails(PackageParser.SigningDetails signingDetails)"
+    bpackage_signing_body = r"""
+        // VEYRAVAULT_SIGNING_HISTORY_FIELD_COMPAT
+        this.signatures = BPackage.resolveSigningHistoryCompat(signingDetails);
+    """
+    bpackage = replace_method_body(bpackage, bpackage_signing_sig, bpackage_signing_body)
+    signing_helper_anchor = "    public static final class SigningDetails implements Parcelable {"
+    if bpackage.count(signing_helper_anchor) != 1:
+        raise RuntimeError("Pinned BPackage SigningDetails class anchor changed")
+    signing_helper = r"""
+    // VEYRAVAULT_SIGNING_HISTORY_FIELD_COMPAT
+    private static Signature[] resolveSigningHistoryCompat(
+            PackageParser.SigningDetails signingDetails) {
+        if (signingDetails == null) return null;
+        try {
+            java.lang.reflect.Field historyField =
+                    signingDetails.getClass().getDeclaredField("pastSigningCertificates");
+            historyField.setAccessible(true);
+            Object historyValue = historyField.get(signingDetails);
+            if (historyValue instanceof Signature[]) {
+                Signature[] history = (Signature[]) historyValue;
+                if (history.length > 0) return history;
+            }
+        } catch (Throwable unavailable) {
+            // OEM/API implementations may omit or restrict this optional hidden field.
+            // Retaining current verified signers is safer than blocking all installs.
+            android.util.Log.w("VeyraSigningCompat",
+                    "Optional signing history unavailable; using current verified signers: "
+                            + unavailable.getClass().getSimpleName());
+        }
+        return signingDetails.signatures;
+    }
+
+"""
+    bpackage = bpackage.replace(signing_helper_anchor, signing_helper + signing_helper_anchor, 1)
 
     # The pinned NativeUtils originally selects Build.CPU_ABI (device-preferred ABI)
     # and falls back only to generic armeabi. That is wrong for a 32-bit Runtime32

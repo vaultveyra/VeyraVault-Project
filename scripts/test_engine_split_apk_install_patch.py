@@ -138,6 +138,10 @@ assert "parsed.baseCodePath" not in manager
 assert "VEYRAVAULT_SPLIT_BASE_CODE_PATH_FROM_APPLICATION_INFO" in bpackage
 assert "this.baseCodePath = aPackage.applicationInfo == null ? null : aPackage.applicationInfo.sourceDir;" in bpackage
 assert "aPackage.baseCodePath" not in bpackage
+assert "VEYRAVAULT_SIGNING_HISTORY_FIELD_COMPAT" in bpackage
+assert 'getDeclaredField("pastSigningCertificates")' in bpackage
+assert "return signingDetails.signatures;" in bpackage
+assert "signingDetails.pastSigningCertificates" not in bpackage
 assert "parsed.applicationInfo.sourceDir = canonicalBase.getPath();" in manager
 assert "parsed.applicationInfo.publicSourceDir = canonicalBase.getPath();" in manager
 assert "BASE_MANIFEST_MISSING" in manager
