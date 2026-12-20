@@ -5,6 +5,7 @@ from pathlib import Path
 MARKER = "VEYRAVAULT_SPLIT_APK_INSTALL"
 FILES = {
     "manager": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageManagerService.java",
+    "installer_service": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackageInstallerService.java",
     "bpackage": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/BPackage.java",
     "native_utils": "Bcore/src/main/java/top/niunaijun/blackbox/utils/NativeUtils.java",
     "copy": "Bcore/src/main/java/top/niunaijun/blackbox/core/system/pm/installer/CopyExecutor.java",
@@ -136,6 +137,47 @@ def apply(workspace: str) -> None:
     if (any(marked) or bpackage_marked or facade_marked or process_bitness_marked
             or split_core_directory_guard_marked or native_utils_marked):
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
+
+    # Instrument the actual installer executor boundary. LinkageError (including
+    # NoSuchFieldError) is not caught by the upstream CopyExecutor's Exception
+    # handler, so capture the exact executor stage before it reaches PackageManager.
+    installer_service = source["installer_service"]
+    installer_sig = "public int installPackageAsUser(BPackageSettings ps, int userId)"
+    installer_body = r'''
+        // VEYRAVAULT_SPLIT_EXECUTOR_STAGE_DIAGNOSTICS
+        if (ps == null || ps.pkg == null || ps.installOption == null) {
+            android.util.Log.e(TAG, "VEYRAVAULT_SPLIT_EXECUTOR_FAILURE: stage=precondition; settings="
+                    + (ps != null) + "; package=" + (ps == null || ps.pkg == null
+                    ? "missing" : ps.pkg.packageName));
+            return -1;
+        }
+        List<Executor> executors = new ArrayList<>();
+        executors.add(new CreateUserExecutor());
+        executors.add(new CreatePackageExecutor());
+        executors.add(new CopyExecutor());
+        InstallOption option = ps.installOption;
+        for (Executor executor : executors) {
+            String stage = executor.getClass().getSimpleName();
+            android.util.Log.i(TAG, "VEYRAVAULT_SPLIT_EXECUTOR_START: package="
+                    + ps.pkg.packageName + "; userId=" + userId + "; stage=" + stage);
+            try {
+                int exec = executor.exec(ps, option, userId);
+                android.util.Log.i(TAG, "VEYRAVAULT_SPLIT_EXECUTOR_RESULT: package="
+                        + ps.pkg.packageName + "; userId=" + userId + "; stage="
+                        + stage + "; result=" + exec);
+                if (exec != 0) return exec;
+            } catch (Throwable failure) {
+                android.util.Log.e(TAG, "VEYRAVAULT_SPLIT_EXECUTOR_FAILURE: package="
+                        + ps.pkg.packageName + "; userId=" + userId + "; stage="
+                        + stage + "; error=" + failure.getClass().getName(), failure);
+                if (failure instanceof Error) throw (Error) failure;
+                if (failure instanceof RuntimeException) throw (RuntimeException) failure;
+                return -1;
+            }
+        }
+        return 0;
+    '''
+    installer_service = replace_method_body(installer_service, installer_sig, installer_body)
 
     # The pinned BPackage constructor referenced PackageParser.Package.baseCodePath,
     # a hidden framework member absent on Android 9. The base path is established
