@@ -1151,10 +1151,12 @@ jobs:
               15,
           )
           capture(
-              ["adb", "logcat", "-d", "-v", "threadtime", "-s",
-               "VeyraSplitEngineDiag:E", "VeyraSplitParser:E", "AndroidRuntime:E"],
+              ["adb", "logcat", "-b", "all", "-d", "-v", "threadtime", "-s",
+               "VeyraSplitEngineDiag:V", "VeyraSplitInstall:V",
+               "VeyraSplitParser:V", "BPackageManagerService:V",
+               "BPackageInstallerService:V", "InstallResult:V", "AndroidRuntime:E"],
               "engine-focused-logcat.txt",
-              15,
+              30,
           )
           capture(
               ["adb", "shell", "pm", "path", "com.veyravault.splitfixture"],
