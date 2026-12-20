@@ -1742,6 +1742,8 @@ def apply(workspace: str) -> None:
     provider_delegate = replace_method_body(
         provider_delegate, delegate_init_sig, delegate_init_body
     )
+    # Preserve the Settings.NameValueCache wrapper across re-entrant provider
+    # installation; a second init must not expose a raw SettingsProvider Binder.
     provider_delegate = replace_method_body(
         provider_delegate, "private static void clearContentProvider(Object cache)", "    private static void clearContentProvider(Object cache) {\n        if (cache == null) return;\n        if (BuildCompat.isOreo()) {\n            Object holder = BRSettingsNameValueCacheOreo.get(cache).mProviderHolder();\n            if (holder != null) {\n                IInterface current = BRSettingsContentProviderHolder.get(holder).mContentProvider();\n                if (isSystemProviderStub(current)) {\n                    android.util.Log.i(TAG, \"VEYRAVAULT_SETTINGS_CACHE_PROVIDER_PRESERVED: existingSystemWrapper=true\");\n                    return;\n                }\n                BRSettingsContentProviderHolder.get(holder)._set_mContentProvider(null);\n            }\n        } else {\n            IInterface current = (IInterface) BRSettingsNameValueCache.get(cache).mContentProvider();\n            if (isSystemProviderStub(current)) {\n                android.util.Log.i(TAG, \"VEYRAVAULT_SETTINGS_CACHE_PROVIDER_PRESERVED: existingSystemWrapper=true\");\n                return;\n            }\n            BRSettingsNameValueCache.get(cache)._set_mContentProvider(null);\n        }\n    }"
     )
