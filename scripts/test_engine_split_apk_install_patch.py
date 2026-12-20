@@ -200,6 +200,7 @@ assert "BRSettingsNameValueCacheOreo.get(cache).mProviderHolder()" in settings_c
 assert "BRSettingsContentProviderHolder.get(holder).mContentProvider()" in settings_cache_helper
 assert "BRSettingsContentProviderHolder.get(holder)._set_mContentProvider(wrapped)" in settings_cache_helper
 assert "BRSettingsNameValueCache.get(cache).mContentProvider()" in settings_cache_helper
+assert "provider = (IInterface) BRSettingsNameValueCache.get(cache).mContentProvider();" in settings_cache_helper
 assert "BRSettingsNameValueCache.get(cache)._set_mContentProvider(wrapped)" in settings_cache_helper
 assert "new SystemProviderStub().wrapper(" in settings_cache_helper
 assert "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED" in settings_cache_helper

@@ -1622,7 +1622,7 @@ def apply(workspace: str) -> None:
                 }
                 provider = BRSettingsContentProviderHolder.get(holder).mContentProvider();
             } else {
-                provider = BRSettingsNameValueCache.get(cache).mContentProvider();
+                provider = (IInterface) BRSettingsNameValueCache.get(cache).mContentProvider();
             }
             if (provider == null) {
                 throw new IllegalStateException("Settings cache did not retain an IContentProvider");
