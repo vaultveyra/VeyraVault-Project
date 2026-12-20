@@ -95,6 +95,7 @@ def apply(workspace: str) -> None:
         source[key] = path.read_text(encoding="utf-8")
 
     marked = [MARKER in source[key] for key in ("manager", "copy", "compat", "thread")]
+    installer_service_marked = "VEYRAVAULT_SPLIT_EXECUTOR_STAGE_DIAGNOSTICS" in source["installer_service"]
     bpackage_marked = "VEYRAVAULT_SPLIT_BASE_CODE_PATH_FROM_APPLICATION_INFO" in source["bpackage"]
     facade_marked = "VEYRAVAULT_SPLIT_PM_READY" in source["facade"]
     process_bitness_marked = "VEYRAVAULT_PROCESS_BITNESS" in source["core"]
@@ -104,8 +105,8 @@ def apply(workspace: str) -> None:
     native_utils_marked = (
         "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION" in source["native_utils"]
     )
-    if (all(marked) and bpackage_marked and facade_marked and process_bitness_marked
-            and split_core_directory_guard_marked and native_utils_marked):
+    if (all(marked) and installer_service_marked and bpackage_marked and facade_marked
+            and process_bitness_marked and split_core_directory_guard_marked and native_utils_marked):
         required = (
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
@@ -125,6 +126,10 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_SPLIT_CORE_DIRECTORY_GUARD",
             "VEYRAVAULT_SPLIT_APK_INSTALL",
             "VEYRAVAULT_SPLIT_INSTALL_FAILURE",
+            "VEYRAVAULT_SPLIT_EXECUTOR_STAGE_DIAGNOSTICS",
+            "VEYRAVAULT_SPLIT_EXECUTOR_START",
+            "VEYRAVAULT_SPLIT_EXECUTOR_RESULT",
+            "VEYRAVAULT_SPLIT_EXECUTOR_FAILURE",
             "VEYRAVAULT_SPLIT_PM_READY",
             "awaitInstallService",
             "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION",
@@ -135,7 +140,7 @@ def apply(workspace: str) -> None:
             raise RuntimeError("Partially applied split APK workspace patch")
         return
     if (any(marked) or bpackage_marked or facade_marked or process_bitness_marked
-            or split_core_directory_guard_marked or native_utils_marked):
+            or split_core_directory_guard_marked or native_utils_marked or installer_service_marked):
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
 
     # Instrument the actual installer executor boundary. LinkageError (including
