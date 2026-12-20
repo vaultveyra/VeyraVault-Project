@@ -181,8 +181,31 @@ assert "VEYRAVAULT_SYSTEM_PROVIDER_UPDATE_ALREADY_WRAPPED" in provider_delegate
 assert "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION" in provider_delegate
 delegate_init = extract_java_method(provider_delegate, "public static void init()")
 assert "isSystemProviderAuthority(mNames)" in delegate_init
-assert "new SystemProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())" in delegate_init
-assert "new ContentProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())" in delegate_init
+assert "boolean systemProvider = isSystemProviderAuthority(mNames)" in delegate_init
+assert "new SystemProviderStub().wrapper(provider, BlackBoxCore.getHostPkg())" in delegate_init
+assert "new ContentProviderStub().wrapper(provider, BlackBoxCore.getHostPkg())" in delegate_init
+assert "resolver = BlackBoxCore.getContext().getContentResolver()" in delegate_init
+assert 'resolver.call(Uri.parse("content://settings")' in delegate_init
+assert 'primeAndWrapSettingsCache("system", systemCache, resolver)' in delegate_init
+assert 'primeAndWrapSettingsCache("secure", secureCache, resolver)' in delegate_init
+assert 'primeAndWrapSettingsCache("global", globalCache, resolver)' in delegate_init
+settings_cache_helper = extract_java_method(
+    provider_delegate,
+    "private static void primeAndWrapSettingsCache(String namespace, Object cache, android.content.ContentResolver resolver)",
+)
+assert 'Settings.System.getString(resolver, "screen_brightness")' in settings_cache_helper
+assert 'Settings.Secure.getString(resolver, "user_setup_complete")' in settings_cache_helper
+assert 'Settings.Global.getString(resolver, "device_provisioned")' in settings_cache_helper
+assert "BRSettingsNameValueCacheOreo.get(cache).mProviderHolder()" in settings_cache_helper
+assert "BRSettingsContentProviderHolder.get(holder).mContentProvider()" in settings_cache_helper
+assert "BRSettingsContentProviderHolder.get(holder)._set_mContentProvider(wrapped)" in settings_cache_helper
+assert "BRSettingsNameValueCache.get(cache).mContentProvider()" in settings_cache_helper
+assert "BRSettingsNameValueCache.get(cache)._set_mContentProvider(wrapped)" in settings_cache_helper
+assert "new SystemProviderStub().wrapper(" in settings_cache_helper
+assert "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED" in settings_cache_helper
+assert "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_FAILURE" in settings_cache_helper
+assert "Proxy.getInvocationHandler(provider)" in settings_cache_helper
+assert "isVeyraProviderStub(provider)" in settings_cache_helper
 delegate_helper = extract_java_method(
     provider_delegate, "private static boolean isSystemProviderAuthority(String[] authorities)"
 )
@@ -190,6 +213,12 @@ assert "for (String authority : authorities)" in delegate_helper
 assert '"settings".equals(authority)' in delegate_helper
 assert '"media".equals(authority)' in delegate_helper
 assert '"telephony".equals(authority)' in delegate_helper
+provider_wrapper_guard = extract_java_method(
+    provider_delegate, "private static boolean isVeyraProviderStub(IInterface provider)"
+)
+assert "Proxy.isProxyClass(provider.getClass())" in provider_wrapper_guard
+assert "handler instanceof SystemProviderStub" in provider_wrapper_guard
+assert "handler instanceof ContentProviderStub" in provider_wrapper_guard
 assert "parsed.applicationInfo.sourceDir = canonicalBase.getPath();" in manager
 assert "parsed.applicationInfo.publicSourceDir = canonicalBase.getPath();" in manager
 assert "BASE_MANIFEST_MISSING" in manager

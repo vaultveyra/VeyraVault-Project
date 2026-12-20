@@ -114,11 +114,13 @@ def apply(workspace: str) -> None:
     system_provider_marked = "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY" in source["system_provider"]
     content_provider_marked = "VEYRAVAULT_CONTENT_PROVIDER_CALL_IDENTITY_FALLBACK" in source["content_provider"]
     provider_delegate_marked = "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION" in source["provider_delegate"]
+    settings_cache_marked = "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED" in source["provider_delegate"]
     if (all(marked) and installer_service_marked and bpackage_marked
             and bpackage_signing_compat_marked and facade_marked
             and process_bitness_marked and split_core_directory_guard_marked
             and native_utils_marked and hcallback_marked and system_provider_marked
-            and provider_delegate_marked and content_provider_marked):
+            and provider_delegate_marked and content_provider_marked
+            and settings_cache_marked):
         required = (
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
@@ -169,6 +171,13 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_PROVIDER_WRAPPER_SELECTED",
             "VEYRAVAULT_SYSTEM_PROVIDER_UPDATE_ALREADY_WRAPPED",
             "VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_INSTALLED",
+            "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED",
+            "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_FAILURE",
+            "primeAndWrapSettingsCache",
+            "Settings.System.getString(resolver, \"screen_brightness\")",
+            "Settings.Secure.getString(resolver, \"user_setup_complete\")",
+            "Settings.Global.getString(resolver, \"device_provisioned\")",
+            "new SystemProviderStub().wrapper(provider, BlackBoxCore.getHostPkg())",
             "new SystemProviderStub().wrapper(iInterface, BlackBoxCore.getHostPkg())",
         )
         if any(token not in "\n".join(source.values()) for token in required):
@@ -178,7 +187,8 @@ def apply(workspace: str) -> None:
             or facade_marked or process_bitness_marked
             or split_core_directory_guard_marked or native_utils_marked
             or installer_service_marked or hcallback_marked or system_provider_marked
-            or provider_delegate_marked or content_provider_marked):
+            or provider_delegate_marked or content_provider_marked
+            or settings_cache_marked):
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
 
     # Instrument the actual installer executor boundary. LinkageError (including
@@ -1568,8 +1578,129 @@ def apply(workspace: str) -> None:
 """
     if provider_delegate.count(delegate_helper_anchor) != 1:
         raise RuntimeError("Pinned ContentProviderDelegate helper anchor changed")
+    settings_cache_helper = r"""
+    private static boolean isVeyraProviderStub(IInterface provider) {
+        if (provider == null || !Proxy.isProxyClass(provider.getClass())) return false;
+        Object handler = Proxy.getInvocationHandler(provider);
+        return handler instanceof SystemProviderStub || handler instanceof ContentProviderStub;
+    }
+
+    /**
+     * Settings.NameValueCache retains its own ContentProviderHolder. Wrapping only
+     * ActivityThread.mProviderMap does not prove that the static Settings cache uses
+     * that wrapper, so prime each cache with the host resolver and wrap the exact
+     * IContentProvider stored in its holder.
+     */
+    private static void primeAndWrapSettingsCache(
+            String namespace, Object cache, android.content.ContentResolver resolver) {
+        if (cache == null || resolver == null) {
+            android.util.Log.w(TAG, "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_FAILURE: namespace="
+                    + namespace + ";reason=cache_or_resolver_missing");
+            return;
+        }
+        try {
+            if ("system".equals(namespace)) {
+                android.provider.Settings.System.getString(resolver, "screen_brightness");
+            } else if ("secure".equals(namespace)) {
+                android.provider.Settings.Secure.getString(resolver, "user_setup_complete");
+            } else if ("global".equals(namespace)) {
+                android.provider.Settings.Global.getString(resolver, "device_provisioned");
+            } else {
+                throw new IllegalArgumentException("Unknown Settings namespace");
+            }
+
+            IInterface provider;
+            Object holder = null;
+            if (BuildCompat.isOreo()) {
+                holder = BRSettingsNameValueCacheOreo.get(cache).mProviderHolder();
+                if (holder == null) {
+                    throw new IllegalStateException("Settings ContentProviderHolder is missing");
+                }
+                provider = BRSettingsContentProviderHolder.get(holder).mContentProvider();
+            } else {
+                provider = BRSettingsNameValueCache.get(cache).mContentProvider();
+            }
+            if (provider == null) {
+                throw new IllegalStateException("Settings cache did not retain an IContentProvider");
+            }
+            if (isVeyraProviderStub(provider)) {
+                Object handler = Proxy.getInvocationHandler(provider);
+                if (handler instanceof SystemProviderStub) {
+                    android.util.Log.i(TAG, "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED: namespace="
+                            + namespace + ";alreadyWrapped=true");
+                    return;
+                }
+            }
+
+            IInterface wrapped = new SystemProviderStub().wrapper(
+                    provider, BlackBoxCore.getHostPkg());
+            if (BuildCompat.isOreo()) {
+                BRSettingsContentProviderHolder.get(holder)._set_mContentProvider(wrapped);
+            } else {
+                BRSettingsNameValueCache.get(cache)._set_mContentProvider(wrapped);
+            }
+            android.util.Log.i(TAG, "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED: namespace="
+                    + namespace + ";providerPresent=true;systemWrapper=true");
+        } catch (Throwable failure) {
+            android.util.Log.e(TAG, "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_FAILURE: namespace="
+                    + namespace + ";error=" + failure.getClass().getName(), failure);
+        }
+    }
+
+"""
+    if provider_delegate.count(delegate_helper_anchor) != 1:
+        raise RuntimeError("Pinned ContentProviderDelegate Settings-cache helper anchor changed")
     provider_delegate = provider_delegate.replace(
-        delegate_helper_anchor, delegate_helper + delegate_helper_anchor, 1
+        delegate_helper_anchor, settings_cache_helper + delegate_helper_anchor, 1
+    )
+
+    delegate_init_sig = "public static void init()"
+    delegate_init_body = r"""
+        // VEYRAVAULT_SYSTEM_PROVIDER_WRAPPER_PRESERVATION
+        clearSettingProvider();
+        android.content.ContentResolver resolver = BlackBoxCore.getContext().getContentResolver();
+        resolver.call(Uri.parse("content://settings"), "", null, null);
+
+        Object activityThread = BlackBoxCore.mainThread();
+        ArrayMap<Object, Object> map =
+                (ArrayMap<Object, Object>) BRActivityThread.get(activityThread).mProviderMap();
+        if (map != null) {
+            for (Object value : map.values()) {
+                String[] mNames = BRActivityThreadProviderClientRecordP.get(value).mNames();
+                if (mNames == null || mNames.length == 0) continue;
+                String providerName = mNames[0];
+                if (!sInjected.contains(providerName)) {
+                    sInjected.add(providerName);
+                    IInterface provider =
+                            BRActivityThreadProviderClientRecordP.get(value).mProvider();
+                    if (provider != null && !isVeyraProviderStub(provider)) {
+                        if (isSystemProviderAuthority(mNames)) {
+                            BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(
+                                    new SystemProviderStub().wrapper(provider, BlackBoxCore.getHostPkg()));
+                        } else {
+                            BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(
+                                    new ContentProviderStub().wrapper(provider, BlackBoxCore.getHostPkg()));
+                        }
+                    }
+                    BRActivityThreadProviderClientRecordP.get(value)._set_mNames(
+                            new String[]{providerName});
+                }
+            }
+        }
+
+        // Settings.Global is available from API 17; System and Secure exist earlier.
+        Object systemCache = BRSettingsSystem.get().sNameValueCache();
+        primeAndWrapSettingsCache("system", systemCache, resolver);
+        Object secureCache = BRSettingsSecure.get().sNameValueCache();
+        primeAndWrapSettingsCache("secure", secureCache, resolver);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1
+                && BRSettingsGlobal.getRealClass() != null) {
+            Object globalCache = BRSettingsGlobal.get().sNameValueCache();
+            primeAndWrapSettingsCache("global", globalCache, resolver);
+        }
+    """
+    provider_delegate = replace_method_body(
+        provider_delegate, delegate_init_sig, delegate_init_body
     )
     # Android 9 can route SettingsProvider through ActivityThread's generic
     # ProviderClientRecord wrapper after ContentProviderDelegate.init(). The
@@ -1623,6 +1754,9 @@ def apply(workspace: str) -> None:
         "VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES",
         "getHandlerMessageCode",
         "VEYRAVAULT_SYSTEM_PROVIDER_CALLER_IDENTITY",
+        "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_WRAPPED",
+        "VEYRAVAULT_SETTINGS_CACHE_PROVIDER_FAILURE",
+        "primeAndWrapSettingsCache",
     ):
         if token not in combined:
             raise RuntimeError("Split APK patch verification failed: " + token)
