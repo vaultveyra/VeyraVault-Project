@@ -20,6 +20,11 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_LAUNCH_RESOLVE_BLOCKED",
             "VEYRAVAULT_LAUNCH_RESOLVE_SELECTED",
             "packageName.equals(resolvedPackage)",
+            "Collections.sort(ris",
+            "Integer.compare(right.priority, left.priority)",
+            "Integer.compare(right.preferredOrder, left.preferredOrder)",
+            "right.isDefault != left.isDefault",
+            "Integer.compare(right.match, left.match)",
             "return null;",
         )
         if any(token not in source for token in required):
@@ -128,6 +133,19 @@ def apply(workspace: str) -> None:
             return null;
         }
 
+        // Mirror PackageManager's launcher candidate ordering instead of trusting
+        // IntentResolver's registration order (which is not guaranteed to be ranked).
+        Collections.sort(ris, new java.util.Comparator<ResolveInfo>() {
+            @Override
+            public int compare(ResolveInfo left, ResolveInfo right) {
+                int order = Integer.compare(right.priority, left.priority);
+                if (order != 0) return order;
+                order = Integer.compare(right.preferredOrder, left.preferredOrder);
+                if (order != 0) return order;
+                if (left.isDefault != right.isDefault) return left.isDefault ? -1 : 1;
+                return Integer.compare(right.match, left.match);
+            }
+        });
         ResolveInfo resolvedInfo = ris.get(0);
         if (resolvedInfo == null || resolvedInfo.activityInfo == null) {
             Log.w(TAG, "VEYRAVAULT_LAUNCH_RESOLVE_INVALID_COMPONENT package=" + packageName
