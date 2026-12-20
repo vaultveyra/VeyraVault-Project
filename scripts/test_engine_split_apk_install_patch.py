@@ -13,6 +13,7 @@ thread = (root / "app/BActivityThread.java").read_text(encoding="utf-8")
 facade = (root / "fake/frameworks/BPackageManager.java").read_text(encoding="utf-8")
 core = (root / "BlackBoxCore.java").read_text(encoding="utf-8")
 native_utils = (root / "utils/NativeUtils.java").read_text(encoding="utf-8")
+hcallback = (root / "fake/service/HCallbackProxy.java").read_text(encoding="utf-8")
 proxy_manifest = (root / "proxy/ProxyManifest.java").read_text(encoding="utf-8")
 activity_manager_proxy = (root / "fake/service/IActivityManagerProxy.java").read_text(encoding="utf-8")
 
@@ -142,6 +143,17 @@ assert "VEYRAVAULT_SIGNING_HISTORY_FIELD_COMPAT" in bpackage
 assert 'getDeclaredField("pastSigningCertificates")' in bpackage
 assert "return signingDetails.signatures;" in bpackage
 assert "signingDetails.pastSigningCertificates" not in bpackage
+assert "VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES" in hcallback
+callback_handler = extract_java_method(hcallback, "public boolean handleMessage(@NonNull Message msg)")
+assert 'isHandlerMessage(msg, "EXECUTE_TRANSACTION",' in callback_handler
+assert 'isHandlerMessage(msg, "LAUNCH_ACTIVITY",' in callback_handler
+assert 'isHandlerMessage(msg, "CREATE_SERVICE",' in callback_handler
+assert "BRActivityThreadH.get().EXECUTE_TRANSACTION()" not in callback_handler
+assert "BRActivityThreadH.get().LAUNCH_ACTIVITY()" not in callback_handler
+assert "BRActivityThreadH.get().CREATE_SERVICE()" not in callback_handler
+assert "catch (Throwable unavailable)" in hcallback
+assert "android.app.servertransaction.ClientTransaction" in hcallback
+assert "android.app.ActivityThread$CreateServiceData" in hcallback
 assert "parsed.applicationInfo.sourceDir = canonicalBase.getPath();" in manager
 assert "parsed.applicationInfo.publicSourceDir = canonicalBase.getPath();" in manager
 assert "BASE_MANIFEST_MISSING" in manager

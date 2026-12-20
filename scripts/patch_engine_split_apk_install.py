@@ -13,6 +13,7 @@ FILES = {
     "thread": "Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java",
     "facade": "Bcore/src/main/java/top/niunaijun/blackbox/fake/frameworks/BPackageManager.java",
     "core": "Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java",
+    "hcallback": "Bcore/src/main/java/top/niunaijun/blackbox/fake/service/HCallbackProxy.java",
 }
 
 
@@ -106,9 +107,11 @@ def apply(workspace: str) -> None:
     native_utils_marked = (
         "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION" in source["native_utils"]
     )
+    hcallback_marked = "VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES" in source["hcallback"]
     if (all(marked) and installer_service_marked and bpackage_marked
             and bpackage_signing_compat_marked and facade_marked
-            and process_bitness_marked and split_core_directory_guard_marked and native_utils_marked):
+            and process_bitness_marked and split_core_directory_guard_marked
+            and native_utils_marked and hcallback_marked):
         required = (
             "validateSplitPackageDirectory",
             "isSplitPackageAbiSupported",
@@ -140,13 +143,18 @@ def apply(workspace: str) -> None:
             "VEYRAVAULT_SIGNING_HISTORY_FIELD_COMPAT",
             'getDeclaredField("pastSigningCertificates")',
             "return signingDetails.signatures;",
+            "VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES",
+            "android.app.servertransaction.ClientTransaction",
+            "android.app.ActivityThread$CreateServiceData",
+            "getHandlerMessageCode",
         )
         if any(token not in "\n".join(source.values()) for token in required):
             raise RuntimeError("Partially applied split APK workspace patch")
         return
     if (any(marked) or bpackage_marked or bpackage_signing_compat_marked
             or facade_marked or process_bitness_marked
-            or split_core_directory_guard_marked or native_utils_marked or installer_service_marked):
+            or split_core_directory_guard_marked or native_utils_marked
+            or installer_service_marked or hcallback_marked):
         raise RuntimeError("Partially applied split APK workspace patch; refusing to continue")
 
     # Instrument the actual installer executor boundary. LinkageError (including
@@ -1323,7 +1331,99 @@ def apply(workspace: str) -> None:
     '''
     core = replace_method_body(core, core_file_install_sig, core_file_install_body)
 
-    outputs = {"manager": manager, "installer_service": installer_service, "bpackage": bpackage, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core}
+
+    # ActivityThread.H message-code reflection can return null on some Android 9
+    # framework builds. The previous primitive bridge call then unboxed null and
+    # crashed the app process before a virtual Activity could bind. Guard the
+    # bridge lookup and identify the Android framework payload class as a stable
+    # fallback for launch transactions and service creation messages.
+    hcallback = source["hcallback"]
+    hcallback_message_sig = "public boolean handleMessage(@NonNull Message msg)"
+    hcallback_message_body = r"""
+        // VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES
+        if (!mBeing.getAndSet(true)) {
+            try {
+                if (BuildCompat.isPie()) {
+                    if (isHandlerMessage(msg, "EXECUTE_TRANSACTION",
+                            "android.app.servertransaction.ClientTransaction")) {
+                        if (handleLaunchActivity(msg.obj)) {
+                            getH().sendMessageAtFrontOfQueue(Message.obtain(msg));
+                            return true;
+                        }
+                    }
+                } else {
+                    if (isHandlerMessage(msg, "LAUNCH_ACTIVITY",
+                            "android.app.ActivityThread$ActivityClientRecord")) {
+                        if (handleLaunchActivity(msg.obj)) {
+                            getH().sendMessageAtFrontOfQueue(Message.obtain(msg));
+                            return true;
+                        }
+                    }
+                }
+                if (isHandlerMessage(msg, "CREATE_SERVICE",
+                        "android.app.ActivityThread$CreateServiceData")) {
+                    return handleCreateService(msg.obj);
+                }
+                if (mOtherCallback != null) {
+                    return mOtherCallback.handleMessage(msg);
+                }
+                return false;
+            } finally {
+                mBeing.set(false);
+            }
+        }
+        return false;
+    """
+    hcallback = replace_method_body(hcallback, hcallback_message_sig, hcallback_message_body)
+    hcallback_helper_anchor = "    private Object getLaunchActivityItem(Object client) {"
+    if hcallback.count(hcallback_helper_anchor) != 1:
+        raise RuntimeError("Pinned HCallbackProxy launch-item helper anchor changed")
+    hcallback_helper = r"""
+    // VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES
+    private boolean isHandlerMessage(Message message, String fieldName, String payloadClassName) {
+        if (message == null) return false;
+        Integer expectedCode = getHandlerMessageCode(fieldName);
+        if (expectedCode != null && message.what == expectedCode.intValue()) return true;
+        Object payload = message.obj;
+        return payload != null && payloadClassName.equals(payload.getClass().getName());
+    }
+
+    private Integer getHandlerMessageCode(String fieldName) {
+        try {
+            if ("EXECUTE_TRANSACTION".equals(fieldName)) {
+                return Integer.valueOf(BRActivityThreadH.get().EXECUTE_TRANSACTION());
+            }
+            if ("LAUNCH_ACTIVITY".equals(fieldName)) {
+                return Integer.valueOf(BRActivityThreadH.get().LAUNCH_ACTIVITY());
+            }
+            if ("CREATE_SERVICE".equals(fieldName)) {
+                return Integer.valueOf(BRActivityThreadH.get().CREATE_SERVICE());
+            }
+        } catch (Throwable unavailable) {
+            if (mMessageCodeFallbackLogged.compareAndSet(false, true)) {
+                Log.w(TAG, "ActivityThread.H." + fieldName
+                        + " could not be resolved; falling back to framework message payload type: "
+                        + unavailable.getClass().getSimpleName());
+            }
+        }
+        return null;
+    }
+
+"""
+    hcallback = hcallback.replace(
+        "    private AtomicBoolean mBeing = new AtomicBoolean(false);\n",
+        "    private AtomicBoolean mBeing = new AtomicBoolean(false);\n"
+        "    private final AtomicBoolean mMessageCodeFallbackLogged = new AtomicBoolean(false);\n",
+        1,
+    )
+    if "mMessageCodeFallbackLogged" not in hcallback:
+        raise RuntimeError("HCallbackProxy fallback diagnostic field was not inserted")
+    hcallback = hcallback.replace(
+        hcallback_helper_anchor,
+        hcallback_helper + hcallback_helper_anchor,
+        1,
+    )
+    outputs = {"manager": manager, "installer_service": installer_service, "bpackage": bpackage, "native_utils": native_utils, "copy": copy, "compat": compat, "thread": thread, "facade": facade, "core": core, "hcallback": hcallback}
     combined = "\n".join(outputs.values())
     for token in (
         "validateSplitPackageDirectory",
@@ -1337,6 +1437,8 @@ def apply(workspace: str) -> None:
         "awaitInstallService",
         "PACKAGE_MANAGER_SERVICE_UNAVAILABLE",
         "VEYRAVAULT_PROCESS_ABI_NATIVE_EXTRACTION",
+        "VEYRAVAULT_SAFE_ACTIVITY_HANDLER_MESSAGE_CODES",
+        "getHandlerMessageCode",
     ):
         if token not in combined:
             raise RuntimeError("Split APK patch verification failed: " + token)
