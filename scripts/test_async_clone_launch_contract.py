@@ -53,6 +53,12 @@ for token in (
 assert launcher_replacement.index("packageName.equals(resolvedPackage)") < launcher_replacement.index(
     "intent.setClassName(resolvedPackage, resolvedActivity)"
 )
+assert launcher_replacement.index("Collections.sort(ris") < launcher_replacement.index("ResolveInfo resolvedInfo = ris.get(0)")
+assert launcher_replacement.index("Integer.compare(right.priority, left.priority)") < launcher_replacement.index(
+    "Integer.compare(right.preferredOrder, left.preferredOrder)"
+) < launcher_replacement.index("right.isDefault != left.isDefault") < launcher_replacement.index(
+    "Integer.compare(right.match, left.match)"
+)
 assert "getExtras()" not in launcher_replacement
 assert "getMessage()" not in launcher_replacement
 assert "Log.getStackTraceString" not in launcher_replacement
