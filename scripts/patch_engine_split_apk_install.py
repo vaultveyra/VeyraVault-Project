@@ -1673,13 +1673,18 @@ def apply(workspace: str) -> None:
                     sInjected.add(providerName);
                     IInterface provider =
                             BRActivityThreadProviderClientRecordP.get(value).mProvider();
-                    if (provider != null && !isVeyraProviderStub(provider)) {
-                        if (isSystemProviderAuthority(mNames)) {
-                            BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(
-                                    new SystemProviderStub().wrapper(provider, BlackBoxCore.getHostPkg()));
-                        } else {
-                            BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(
-                                    new ContentProviderStub().wrapper(provider, BlackBoxCore.getHostPkg()));
+                    if (provider != null) {
+                        boolean systemProvider = isSystemProviderAuthority(mNames);
+                        android.util.Log.i(TAG, "VEYRAVAULT_PROVIDER_WRAPPER_SELECTED: system="
+                                + systemProvider + "; authorities=" + java.util.Arrays.toString(mNames));
+                        if (!isVeyraProviderStub(provider)) {
+                            if (systemProvider) {
+                                BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(
+                                        new SystemProviderStub().wrapper(provider, BlackBoxCore.getHostPkg()));
+                            } else {
+                                BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(
+                                        new ContentProviderStub().wrapper(provider, BlackBoxCore.getHostPkg()));
+                            }
                         }
                     }
                     BRActivityThreadProviderClientRecordP.get(value)._set_mNames(
