@@ -29,6 +29,7 @@ GUARD = """        // VEYRAVAULT_STALE_TASK_PROCESS_GUARD_V1
 
 HELPER = """    private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName) {
         if (taskRecord == null) return false;
+        List<ProcessRecord> recordedProcesses = new LinkedList<>();
         synchronized (taskRecord.activities) {
             for (ActivityRecord activity : taskRecord.activities) {
                 if (activity == null || activity.finished || activity.userId != userId
@@ -36,14 +37,17 @@ HELPER = """    private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int
                         || !packageName.equals(activity.info.packageName)) {
                     continue;
                 }
-                ProcessRecord recorded = activity.processRecord;
-                if (recorded.pid <= 0) continue;
-                List<ProcessRecord> current = BProcessManagerService.get()
-                        .getPackageProcessAsUser(activity.info.packageName, userId);
-                for (ProcessRecord live : current) {
-                    if (live == recorded && live.pid > 0 && live.userId == userId) {
-                        return true;
-                    }
+                recordedProcesses.add(activity.processRecord);
+            }
+        }
+        // Do not nest the Activity list lock with the Process Manager map lock.
+        List<ProcessRecord> current = BProcessManagerService.get()
+                .getPackageProcessAsUser(packageName, userId);
+        for (ProcessRecord recorded : recordedProcesses) {
+            if (recorded.pid <= 0) continue;
+            for (ProcessRecord live : current) {
+                if (live == recorded && live.pid > 0 && live.userId == userId) {
+                    return true;
                 }
             }
         }
