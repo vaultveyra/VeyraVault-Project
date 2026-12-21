@@ -29,6 +29,9 @@ ACTIVITY_PATH = Path(
     "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
     "BActivityManagerService.java"
 )
+ACTIVITY_STACK_PATH = Path(
+    "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java"
+)
 JOB_PATH = Path(
     "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
     "BJobManagerService.java"
@@ -341,6 +344,14 @@ SETTINGS_FIXTURE = """class Settings {
 }
 """
 
+ACTIVITY_STACK_FIXTURE = """class ActivityStack {
+    private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName) {
+        List<ProcessRecord> current = BProcessManagerService.get().getPackageProcessAsUser(packageName, userId);
+        return current != null;
+    }
+}
+"""
+
 ACTIVITY_FIXTURE = """class BActivityManagerService {
     public Intent sendBroadcast(Intent intent, String resolvedType, int userId) throws RemoteException {
         BProcessManagerService.get().findProcessRecord(packageName, processName, userId);
@@ -488,6 +499,7 @@ FIXTURES = {
     PACKAGE_PATH: PACKAGE_FIXTURE,
     SETTINGS_PATH: SETTINGS_FIXTURE,
     ACTIVITY_PATH: ACTIVITY_FIXTURE,
+    ACTIVITY_STACK_PATH: ACTIVITY_STACK_FIXTURE,
     JOB_PATH: JOB_FIXTURE,
     ACTIVE_PATH: ACTIVE_FIXTURE,
     NOTIFICATION_PATH: NOTIFICATION_FIXTURE,
