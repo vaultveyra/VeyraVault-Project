@@ -11,7 +11,7 @@ HELPER_ANCHOR = "    private void finishAllActivity(int userId) {"
 GUARD = """        // VEYRAVAULT_STALE_TASK_PROCESS_GUARD_V1
         // A task can outlive its virtual process. Never bring that stale task
         // forward as if its app Activity/Worker were still alive.
-        if (taskRecord != null && !hasLiveVirtualProcess(taskRecord, userId)) {
+        if (taskRecord != null && !hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)) {
             synchronized (taskRecord.activities) {
                 for (ActivityRecord stale : taskRecord.activities) {
                     if (stale.userId == userId && !stale.finished) {
@@ -26,12 +26,12 @@ GUARD = """        // VEYRAVAULT_STALE_TASK_PROCESS_GUARD_V1
 
 """
 
-HELPER = """    private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId) {
+HELPER = """    private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName) {
         if (taskRecord == null) return false;
         synchronized (taskRecord.activities) {
             for (ActivityRecord activity : taskRecord.activities) {
                 if (activity == null || activity.finished || activity.userId != userId
-                        || activity.processRecord == null || activity.info == null) {
+                        || activity.processRecord == null || activity.info == null\n                        || !packageName.equals(activity.info.packageName)) {
                     continue;
                 }
                 ProcessRecord recorded = activity.processRecord;
