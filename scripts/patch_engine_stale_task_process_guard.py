@@ -14,7 +14,8 @@ GUARD = """        // VEYRAVAULT_STALE_TASK_PROCESS_GUARD_V1
         if (taskRecord != null && !hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)) {
             synchronized (taskRecord.activities) {
                 for (ActivityRecord stale : taskRecord.activities) {
-                    if (stale.userId == userId && !stale.finished) {
+                    if (stale.userId == userId && !stale.finished && stale.info != null
+                            && activityInfo.packageName.equals(stale.info.packageName)) {
                         stale.finished = true;
                         Log.w(TAG, "VEYRAVAULT_STALE_TASK_ACTIVITY_RETIRED package="
                                 + (stale.info == null ? "unknown" : stale.info.packageName)
@@ -56,7 +57,7 @@ def apply(workspace: str) -> None:
         raise RuntimeError("Pinned Engine ActivityStack is missing: " + RELATIVE)
     source = path.read_text(encoding="utf-8")
     if MARKER in source:
-        if source.count(MARKER) != 1 or "hasLiveVirtualProcess(taskRecord, userId)" not in source:
+        if source.count(MARKER) != 1 or "hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)" not in source or "private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName)" not in source:
             raise RuntimeError("Partial stale-task guard detected")
         return
     if source.count(BRANCH_ANCHOR) != 1:
