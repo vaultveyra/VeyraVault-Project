@@ -2623,6 +2623,7 @@ def main():
     apply_launcher_first_resolution(WORKSPACE)
     from patch_engine_launcher_activity_reentry import apply as apply_launcher_activity_reentry
     apply_launcher_activity_reentry(WORKSPACE)
+    # Keep stale-task retirement ahead of the Process Manager caller-graph audit.
     from patch_engine_stale_task_process_guard import apply as apply_stale_task_process_guard
     apply_stale_task_process_guard(WORKSPACE)
     from patch_engine_bind_application_guards import apply as apply_bind_application_guards
