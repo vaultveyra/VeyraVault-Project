@@ -140,6 +140,60 @@ class LauncherActivityReentryContractTests(unittest.TestCase):
         self.assertIn('restartedProfileStatus.statuses.get("timeZoneId")', instrumentation)
 
 
+    def test_stale_task_process_guard_is_wired_and_fail_closed(self):
+        guard_path = ROOT / "scripts" / "patch_engine_stale_task_process_guard.py"
+        spec = importlib.util.spec_from_file_location("stale_task_guard", guard_path)
+        self.assertIsNotNone(spec)
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        prepare = PREPARE_PATH.read_text(encoding="utf-8")
+        self.assertIn("apply_stale_task_process_guard(WORKSPACE)", prepare)
+        self.assertIn("hasLiveVirtualProcess(taskRecord, userId)", guard.GUARD)
+        self.assertIn("getPackageProcessAsUser(activity.info.packageName, userId)", guard.HELPER)
+        self.assertIn("live == recorded && live.pid > 0 && live.userId == userId", guard.HELPER)
+        fixture = """package test;
+import java.util.List;
+class ProcessRecord { int pid; int userId; }
+class ActivityRecord { boolean finished; int userId; ProcessRecord processRecord; Info info; }
+class Info { String packageName; }
+class TaskRecord { List<ActivityRecord> activities; }
+class BProcessManagerService {
+    static BProcessManagerService get() { return null; }
+    List<ProcessRecord> getPackageProcessAsUser(String packageName, int userId) { return null; }
+}
+class ActivityStack {
+    private void selectTask(TaskRecord taskRecord, int userId) {
+""" + guard.GUARD + """        if (taskRecord == null || taskRecord.needNewTask()) { }
+    }
+""" + guard.HELPER + """    private void finishAllActivity(int userId) { }
+}
+"""
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / guard.RELATIVE
+            path.parent.mkdir(parents=True)
+            path.write_text(fixture, encoding="utf-8")
+            guard.apply(temp)
+            once = path.read_bytes()
+            guard.apply(temp)
+            self.assertEqual(once, path.read_bytes())
+            generated = path.read_text(encoding="utf-8")
+            self.assertEqual(1, generated.count(guard.MARKER))
+            self.assertEqual(1, generated.count("private boolean hasLiveVirtualProcess("))
+
+    def test_stale_task_process_guard_rejects_upstream_drift(self):
+        guard_path = ROOT / "scripts" / "patch_engine_stale_task_process_guard.py"
+        spec = importlib.util.spec_from_file_location("stale_task_guard_drift", guard_path)
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / guard.RELATIVE
+            path.parent.mkdir(parents=True)
+            path.write_text("class ActivityStack { void changed() {} }", encoding="utf-8")
+            before = path.read_bytes()
+            with self.assertRaisesRegex(RuntimeError, "anchor drifted"):
+                guard.apply(temp)
+            self.assertEqual(before, path.read_bytes())
+
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(LauncherActivityReentryContractTests)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
