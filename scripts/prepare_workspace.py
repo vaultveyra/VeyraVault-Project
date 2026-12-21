@@ -450,6 +450,9 @@ def audit_process_manager_call_graph(workspace):
         "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
         "BActivityManagerService.java"
     )
+    activity_stack_path = (
+        "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java"
+    )
     job_path = (
         "Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/"
         "BJobManagerService.java"
@@ -470,7 +473,7 @@ def audit_process_manager_call_graph(workspace):
     )
     required_paths = (
         process_path, package_path, process_record_path, settings_path,
-        activity_path, job_path, active_path, notification_path, account_path,
+        activity_path, activity_stack_path, job_path, active_path, notification_path, account_path,
         system_provider_path,
     )
     for relative in required_paths:
@@ -1006,7 +1009,7 @@ def audit_process_manager_call_graph(workspace):
             process_path: 1, activity_path: 2, job_path: 1, active_path: 2,
         },
         "getPackageProcessAsUser": {
-            process_path: 1, activity_path: 1,
+            process_path: 1, activity_path: 1, activity_stack_path: 1,
         },
     }
     for api_name, expected_by_path in expected_references.items():
@@ -1150,6 +1153,11 @@ def audit_process_manager_call_graph(workspace):
     verify_caller(
         activity_path,
         "public RunningAppProcessInfo getRunningAppProcesses(String callerPackage, int userId) throws RemoteException",
+        "getPackageProcessAsUser",
+    )
+    verify_caller(
+        activity_stack_path,
+        "private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName)",
         "getPackageProcessAsUser",
     )
     am_peek = _extract_unique_java_method(
