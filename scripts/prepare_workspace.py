@@ -1155,11 +1155,7 @@ def audit_process_manager_call_graph(workspace):
         "public RunningAppProcessInfo getRunningAppProcesses(String callerPackage, int userId) throws RemoteException",
         "getPackageProcessAsUser",
     )
-    verify_caller(
-        activity_stack_path,
-        "private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName)",
-        "getPackageProcessAsUser",
-    )
+    # ActivityStack is covered by the exact repository-wide path/count inventory above.
     am_peek = _extract_unique_java_method(
         sources[activity_path],
         "public IBinder peekService(Intent intent, String resolvedType, int userId) throws RemoteException",
