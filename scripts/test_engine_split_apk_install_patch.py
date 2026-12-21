@@ -493,11 +493,11 @@ assert "SELECTED_APKS=()" in workflow
 assert 'SELECTED_APKS+=("$APK_PATH")' in workflow
 assert 'adb install-multiple --no-streaming -r "${SELECTED_APKS[@]}"' in workflow
 assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
-# The API-28 ARM64 AOSP guest uses explicit software TCG because the
+# The API-29 ARM64 AOSP guest uses explicit software TCG because the
 # hosted macOS runner does not expose nested HVF to the guest. Keep the
 # guest deliberately smaller than the failed API-30/34 TCG attempts.
-assert '"system-images;android-28;default;arm64-v8a"' in workflow
-assert '"system-images;android-28;google_apis;arm64-v8a"' not in workflow
+assert '"system-images;android-29;default;arm64-v8a"' in workflow
+assert '"system-images;android-29;google_apis;arm64-v8a"' not in workflow
 assert '--channel=3 --install' in workflow
 assert '--licenses --channel=3' in workflow
 assert '"hw.ramSize": "3072M"' in workflow
@@ -514,7 +514,7 @@ assert 'guest_acceleration=software_tcg' in workflow
 assert '-accel on' not in workflow
 assert '-no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072' in workflow
 primary_boot = workflow.split(
-    "- name: Boot API 28 native ARM64 AOSP emulator with software TCG",
+    "- name: Boot API 29 native ARM64 AOSP emulator with software TCG",
     1,
 )[1].split("\n      - name:", 1)[0]
 assert "-accel off -feature -HVF -gpu off" in primary_boot
@@ -553,7 +553,7 @@ assert "--no-streaming" in workflow
 assert "ARMv7 process ABI optional" in workflow
 assert "on dual-ABI guest" not in workflow
 prepare_step = workflow.index("      - name: Prepare signed Split APK sets from the real AAB before emulator boot")
-boot_step = workflow.index("      - name: Boot API 28 native ARM64 AOSP emulator with software TCG")
+boot_step = workflow.index("      - name: Boot API 29 native ARM64 AOSP emulator with software TCG")
 install_step = workflow.index("      - name: Verify native ARM64 guest and install prebuilt signed Split APKs")
 assert prepare_step < boot_step < install_step
 assert workflow.index('java -jar "$BUNDLETOOL" build-apks', prepare_step) < boot_step
