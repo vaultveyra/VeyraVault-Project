@@ -189,6 +189,8 @@ jobs:
           fi
           mkdir -p ../output_artifacts/split-apk-e2e
           cp "$RUNTIME32_APK" ../output_artifacts/split-apk-e2e/runtime32-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../output_artifacts/split-apk-e2e/host-debug.apk
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../output_artifacts/split-apk-e2e/instrumentation-debug.apk
 
       - name: Create API 28 native ARM64 emulator (ARMv7 process ABI optional)
         shell: bash
@@ -1188,5 +1190,299 @@ jobs:
             build_workspace/app/build/reports/androidTests/
             build_workspace/app/build/outputs/androidTest-results/
             build_workspace/app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  runtime32-abi32-e2e:
+    name: Runtime32 E2E on dual-ABI ARM64 GSI (native ARMv7, no bridge)
+    needs: split-engine-e2e
+    runs-on: macos-15
+    timeout-minutes: 300
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ''
+
+      - name: Download exact Split E2E build outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: veyravault-split-apk-engine-e2e
+          path: e2e
+
+      - name: Install API 28 ARM64 emulator base and prepare AVD
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "arm64"
+          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          AVDMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/avdmanager"
+          test -x "$SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses --channel=3
+          LICENSE_STATUS=\${PIPESTATUS[1]}
+          set -o pipefail
+          test "$LICENSE_STATUS" -eq 0
+          "$SDKMANAGER" --channel=3 --install \
+            "platform-tools" "build-tools;34.0.0" "emulator" \
+            "system-images;android-28;default;arm64-v8a"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME" runtime32-evidence
+          printf 'no\n' | "$AVDMANAGER" create avd --force \
+            --name runtime32-abi32-gsi \
+            --package "system-images;android-28;default;arm64-v8a"
+          AVD_CONFIG="$ANDROID_AVD_HOME/runtime32-abi32-gsi.avd/config.ini"
+          test -s "$AVD_CONFIG"
+          python3 - "$AVD_CONFIG" <<'PY'
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          lines = path.read_text(encoding="utf-8").splitlines()
+          values = {
+              "abi.type": "arm64-v8a",
+              "hw.ramSize": "3072M",
+              "vm.heapSize": "256M",
+              "disk.dataPartition.size": "2048M",
+              "disk.systemPartition.size": "2048M",
+              "hw.cpu.ncore": "2",
+              "hw.gps": "yes",
+              "hw.gsmModem": "no",
+          }
+          for key, value in values.items():
+              prefix = key + "="
+              matches = [i for i, line in enumerate(lines) if line.startswith(prefix)]
+              if matches:
+                  lines[matches[0]] = prefix + value
+                  for duplicate in reversed(matches[1:]):
+                      del lines[duplicate]
+              else:
+                  lines.append(prefix + value)
+          path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+          cp "$AVD_CONFIG" runtime32-evidence/avd-config.ini
+
+      - name: Download and verify official Android 9 dual-ABI GSI
+        shell: bash
+        run: |
+          set -euo pipefail
+          GSI_BUILD_ID="7129344"
+          GSI_URL="https://dl.google.com/dl/android/aosp/aosp_arm64_ab-img-\${GSI_BUILD_ID}.zip"
+          mkdir -p "$RUNNER_TEMP/runtime32-gsi"
+          curl --proto '=https' --tlsv1.2 -fSL --retry 3 --retry-all-errors \
+            "$GSI_URL" -o "$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip"
+          unzip -l "$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip" \
+            | tee runtime32-evidence/gsi-archive-list.txt
+          unzip -q "$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip" \
+            -d "$RUNNER_TEMP/runtime32-gsi/extracted"
+          SYSTEM_IMAGE="$(find "$RUNNER_TEMP/runtime32-gsi/extracted" -type f -name system.img -print -quit)"
+          test -n "$SYSTEM_IMAGE"
+          test -s "$SYSTEM_IMAGE"
+          cp "$SYSTEM_IMAGE" "$RUNNER_TEMP/runtime32-gsi/system.img"
+          if [[ -f "$RUNNER_TEMP/runtime32-gsi/extracted/vbmeta.img" ]]; then
+            cp "$RUNNER_TEMP/runtime32-gsi/extracted/vbmeta.img" "$RUNNER_TEMP/runtime32-gsi/vbmeta.img"
+          fi
+          shasum -a 256 "$RUNNER_TEMP/runtime32-gsi/system.img" \
+            | tee runtime32-evidence/gsi-system-sha256.txt
+          printf 'source_url=%s\nbuild_id=%s\n' "$GSI_URL" "$GSI_BUILD_ID" \
+            | tee runtime32-evidence/gsi-source.txt
+
+      - name: Boot ARM64 AVD and flash the dual-ABI GSI
+        timeout-minutes: 100
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT}}"
+          EMULATOR="$SDK_ROOT/emulator/emulator"
+          ADB="$SDK_ROOT/platform-tools/adb"
+          FASTBOOT="$SDK_ROOT/platform-tools/fastboot"
+          export ANDROID_AVD_HOME="\${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+          nohup "$EMULATOR" -avd runtime32-abi32-gsi \
+            -no-window -gpu swiftshader_indirect -no-snapshot -noaudio \
+            -no-boot-anim -no-metrics -accel off -feature -HVF \
+            > "$RUNNER_TEMP/runtime32-gsi-emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          echo "$EMULATOR_PID" > runtime32-evidence/emulator.pid
+          "$ADB" wait-for-device
+          BOOTED=false
+          for attempt in $(seq 1 720); do
+            BOOT_STATE="$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$BOOT_STATE" == "1" ]]; then BOOTED=true; break; fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Android Emulator exited before initial boot." >&2
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$BOOTED" != "true" ]]; then
+            cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/emulator-before-flash.log || true
+            "$ADB" logcat -d -v threadtime > runtime32-evidence/logcat-before-flash.txt 2>&1 || true
+            exit 1
+          fi
+          SERIAL="$("$ADB" devices | awk '/^emulator-/{print $1; exit}')"
+          test -n "$SERIAL"
+          echo "emulator_serial=$SERIAL" | tee runtime32-evidence/serial.txt
+          "$ADB" -s "$SERIAL" reboot bootloader
+          FASTBOOT_READY=false
+          for attempt in $(seq 1 180); do
+            if "$FASTBOOT" devices | awk '{print $1}' | grep -Fxq "$SERIAL"; then
+              FASTBOOT_READY=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$FASTBOOT_READY" != "true" ]]; then
+            "$ADB" devices -l > runtime32-evidence/adb-fastboot-transition.txt 2>&1 || true
+            "$FASTBOOT" devices -l > runtime32-evidence/fastboot-devices.txt 2>&1 || true
+            exit 1
+          fi
+          "$FASTBOOT" -s "$SERIAL" getvar all > runtime32-evidence/fastboot-getvar-all.txt 2>&1 || true
+          SLOT_INFO="$("$FASTBOOT" -s "$SERIAL" getvar has-slot:system 2>&1 || true)"
+          CURRENT_SLOT="$("$FASTBOOT" -s "$SERIAL" getvar current-slot 2>&1 || true)"
+          printf '%s\n%s\n' "$SLOT_INFO" "$CURRENT_SLOT" > runtime32-evidence/fastboot-slot-info.txt
+          if printf '%s' "$SLOT_INFO" | grep -qi 'yes'; then
+            SLOT="$(printf '%s' "$CURRENT_SLOT" | sed -n 's/.*current-slot: *\([ab]\).*/\1/p' | head -n 1)"
+            [[ -n "$SLOT" ]] || SLOT="a"
+            SYSTEM_PARTITION="system_$SLOT"
+            VBMETA_PARTITION="vbmeta_$SLOT"
+          else
+            SYSTEM_PARTITION="system"
+            VBMETA_PARTITION="vbmeta"
+          fi
+          "$FASTBOOT" -s "$SERIAL" flash "$SYSTEM_PARTITION" "$RUNNER_TEMP/runtime32-gsi/system.img" \
+            2>&1 | tee runtime32-evidence/fastboot-flash-system.txt
+          if [[ -s "$RUNNER_TEMP/runtime32-gsi/vbmeta.img" ]]; then
+            "$FASTBOOT" -s "$SERIAL" --disable-verity --disable-verification \
+              flash "$VBMETA_PARTITION" "$RUNNER_TEMP/runtime32-gsi/vbmeta.img" \
+              2>&1 | tee runtime32-evidence/fastboot-flash-vbmeta.txt
+          fi
+          "$FASTBOOT" -s "$SERIAL" -w 2>&1 | tee runtime32-evidence/fastboot-wipe.txt
+          "$FASTBOOT" -s "$SERIAL" reboot
+          "$ADB" wait-for-device
+          BOOTED=false
+          for attempt in $(seq 1 900); do
+            BOOT_STATE="$("$ADB" -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$BOOT_STATE" == "1" ]]; then BOOTED=true; break; fi
+            sleep 5
+          done
+          cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/emulator-after-flash.log || true
+          if [[ "$BOOTED" != "true" ]]; then
+            "$ADB" -s "$SERIAL" logcat -d -b all -v threadtime > runtime32-evidence/logcat-gsi-boot-failure.txt 2>&1 || true
+            exit 1
+          fi
+          echo "emulator_serial=$SERIAL" >> "$GITHUB_ENV"
+
+      - name: Prove native dual-ABI guest and run real Runtime32 Clone E2E
+        timeout-minutes: 100
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT}}"
+          ADB="$SDK_ROOT/platform-tools/adb"
+          SERIAL="\${emulator_serial:-$("$ADB" devices | awk '/^emulator-/{print $1; exit}')}"
+          test -n "$SERIAL"
+          mkdir -p runtime32-evidence
+
+          getprop_value() {
+            "$ADB" -s "$SERIAL" shell getprop "$1" | tr -d '\r'
+          }
+          ABI32="$(getprop_value ro.product.cpu.abilist32)"
+          ABI64="$(getprop_value ro.product.cpu.abilist64)"
+          ZYGOTE="$(getprop_value ro.zygote)"
+          NATIVE_BRIDGE="$(getprop_value ro.dalvik.vm.native.bridge)"
+          PRIMARY_ABI="$(getprop_value ro.product.cpu.abi)"
+          {
+            echo "primaryAbi=$PRIMARY_ABI"
+            echo "abilist64=$ABI64"
+            echo "abilist32=$ABI32"
+            echo "zygote=$ZYGOTE"
+            echo "nativeBridge=$NATIVE_BRIDGE"
+          } | tee runtime32-evidence/guest-abi-properties.txt
+          [[ ",$ABI64," == *",arm64-v8a,"* ]]
+          [[ ",$ABI32," == *",armeabi-v7a,"* ]]
+          [[ "$ZYGOTE" == "zygote64_32" || "$ZYGOTE" == "zygote32_64" ]]
+          [[ -z "$NATIVE_BRIDGE" || "$NATIVE_BRIDGE" == "0" ]]
+          echo "native_dual_abi_guest=PASS" | tee runtime32-evidence/environment-status.txt
+
+          test -s e2e/host-debug.apk
+          test -s e2e/instrumentation-debug.apk
+          test -s e2e/runtime32-debug.apk
+          test -s e2e/split-fixture-runtime32.apks
+          test -s e2e/instrumentation-package-metadata.txt
+
+          APP_PACKAGE="$(sed -n 's/^app_package=//p' e2e/instrumentation-package-metadata.txt)"
+          TEST_PACKAGE="$(sed -n 's/^test_package=//p' e2e/instrumentation-package-metadata.txt)"
+          RUNNER="$(sed -n 's/^runner=//p' e2e/instrumentation-package-metadata.txt)"
+          TARGET_PACKAGE="$(sed -n 's/^target_package=//p' e2e/instrumentation-package-metadata.txt)"
+          test -n "$APP_PACKAGE"
+          test -n "$TEST_PACKAGE"
+          test -n "$RUNNER"
+          test "$APP_PACKAGE" = "$TARGET_PACKAGE"
+
+          "$ADB" -s "$SERIAL" install -r -t e2e/host-debug.apk \
+            | tee runtime32-evidence/install-host.txt
+          "$ADB" -s "$SERIAL" install -r -t e2e/runtime32-debug.apk \
+            | tee runtime32-evidence/install-runtime32-companion.txt
+          "$ADB" -s "$SERIAL" install -r -t e2e/instrumentation-debug.apk \
+            | tee runtime32-evidence/install-instrumentation.txt
+
+          mkdir -p "$RUNNER_TEMP/runtime32-fixture-splits"
+          unzip -q e2e/split-fixture-runtime32.apks -d "$RUNNER_TEMP/runtime32-fixture-splits"
+          FIXTURE_SPLITS=()
+          while IFS= read -r split_path; do
+            FIXTURE_SPLITS+=("$split_path")
+          done < <(find "$RUNNER_TEMP/runtime32-fixture-splits/splits" -maxdepth 1 -type f -name '*.apk' -print | sort)
+          [[ "\${#FIXTURE_SPLITS[@]}" -ge 3 ]]
+          printf '%s\n' "\${FIXTURE_SPLITS[@]}" | tee runtime32-evidence/fixture-split-files.txt
+          "$ADB" -s "$SERIAL" install-multiple -r -t "\${FIXTURE_SPLITS[@]}" \
+            | tee runtime32-evidence/install-runtime32-fixture.txt
+
+          "$ADB" -s "$SERIAL" shell pm path com.veyravault.splitfixture \
+            | tee runtime32-evidence/fixture-installed-paths.txt
+          grep -qi 'feature' runtime32-evidence/fixture-installed-paths.txt
+          grep -Eqi 'armeabi[_-]v7a' runtime32-evidence/fixture-installed-paths.txt
+
+          "$ADB" -s "$SERIAL" shell am instrument -w -r \
+            -e class com.veyravault.space.core.Runtime32CompanionInstrumentationTest \
+            "$TEST_PACKAGE/$RUNNER" \
+            | tee runtime32-evidence/instrumentation-runtime32.txt
+          if grep -q 'FAILURES!!!' runtime32-evidence/instrumentation-runtime32.txt \
+            || ! grep -Eq 'OK[[:space:]]+\([[:space:]]*1[[:space:]]+test' runtime32-evidence/instrumentation-runtime32.txt; then
+            echo "Runtime32 instrumentation did not report one passing test." >&2
+            exit 1
+          fi
+          echo "PASSED: native ARM64 host + native ARMv7 companion + real Clone create/launch/readback/stop/relaunch/cleanup." \
+            | tee runtime32-evidence/runtime32-e2e-status.txt
+
+      - name: Capture Runtime32 GSI diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p runtime32-evidence
+          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          ADB="$SDK_ROOT/platform-tools/adb"
+          SERIAL="\${emulator_serial:-$("$ADB" devices | awk '/^emulator-/{print $1; exit}' || true)}"
+          if [[ -n "$SERIAL" ]]; then
+            "$ADB" -s "$SERIAL" logcat -d -b all -v threadtime > runtime32-evidence/logcat.txt 2>&1 || true
+            "$ADB" -s "$SERIAL" shell getprop > runtime32-evidence/final-getprop.txt 2>&1 || true
+            "$ADB" -s "$SERIAL" shell ps -A -o USER,PID,PPID,NAME,ARGS > runtime32-evidence/process-list.txt 2>&1 || true
+          fi
+          if [[ -f "$RUNNER_TEMP/runtime32-gsi-emulator.log" ]]; then
+            cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/emulator.log || true
+          fi
+
+      - name: Upload native ABI32 qualification and Runtime32 E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veyravault-runtime32-abi32-e2e
+          path: runtime32-evidence/
           if-no-files-found: warn
           retention-days: 14
