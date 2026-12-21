@@ -32,7 +32,8 @@ HELPER = """    private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int
         synchronized (taskRecord.activities) {
             for (ActivityRecord activity : taskRecord.activities) {
                 if (activity == null || activity.finished || activity.userId != userId
-                        || activity.processRecord == null || activity.info == null\n                        || !packageName.equals(activity.info.packageName)) {
+                        || activity.processRecord == null || activity.info == null
+                        || !packageName.equals(activity.info.packageName)) {
                     continue;
                 }
                 ProcessRecord recorded = activity.processRecord;
