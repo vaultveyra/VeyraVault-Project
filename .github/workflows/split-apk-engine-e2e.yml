@@ -10,6 +10,7 @@ on:
       - 'scripts/test_engine_split_apk_install_patch.py'
       - 'scripts/patch_engine_launcher_activity_reentry.py'
       - 'scripts/test_engine_launcher_activity_reentry.py'
+      - 'scripts/patch_engine_stale_task_process_guard.py'
       - 'scripts/test_runtime32_packaging_contract.py'
       - 'scripts/build_neon_probe.py'
       - 'scripts/test_stage_8_33_armv7_neon_guard.py'
@@ -38,6 +39,7 @@ on:
       - 'scripts/test_engine_split_apk_install_patch.py'
       - 'scripts/patch_engine_launcher_activity_reentry.py'
       - 'scripts/test_engine_launcher_activity_reentry.py'
+      - 'scripts/patch_engine_stale_task_process_guard.py'
       - 'scripts/test_runtime32_packaging_contract.py'
       - 'app/src/main/java/com/veyravault/space/core/NativeAbiPreflight.java'
       - 'app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java'
@@ -87,7 +89,7 @@ jobs:
         with:
           packages: ''
 
-      - name: Verify Apple Silicon runner and install the Android 9 API 28 ARM64 AOSP image
+      - name: Verify Apple Silicon runner and install the Android 10 API 29 ARM64 AOSP image
         shell: bash
         run: |
           set -euo pipefail
@@ -110,11 +112,11 @@ jobs:
             "emulator" \
             "ndk;27.0.12077973" \
             "ndk;23.2.8568313"
-          # Android 9 API 28 has a lighter AOSP userspace than the API 30/34 guests
-          # whose system_server watchdogs fired under software TCG on hosted macOS.
-          # The ARM64 image still exercises the same 64-bit native Engine and split APIs.
+          # API 29 is the next AOSP ARM64 candidate after the API 29 system_server
+          # GNSS watchdog failure under software TCG. It still exercises the same
+          # 64-bit native Engine and Split APK installation APIs.
           "$SDKMANAGER" --channel=3 --install \
-            "system-images;android-28;default;arm64-v8a"
+            "system-images;android-29;default;arm64-v8a"
 
       - name: Record native ARM64 software-emulation test environment
         shell: bash
@@ -192,7 +194,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk ../output_artifacts/split-apk-e2e/host-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../output_artifacts/split-apk-e2e/instrumentation-debug.apk
 
-      - name: Create API 28 native ARM64 emulator (ARMv7 process ABI optional)
+      - name: Create API 29 native ARM64 emulator (ARMv7 process ABI optional)
         shell: bash
         run: |
           set -euo pipefail
@@ -212,8 +214,8 @@ jobs:
           # AOSP ATD is a test-focused Android 11 image with a reduced preinstalled
           # package set. It retains the platform services and native ARM64 ABI needed here.
           set +e
-          printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-e2e \
-            --package "system-images;android-28;default;arm64-v8a" \
+          printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-api29-e2e \
+            --package "system-images;android-29;default;arm64-v8a" \
             2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
           AVDMANAGER_STATUS=${PIPESTATUS[1]}
           set -e
@@ -228,14 +230,14 @@ jobs:
 
           "$EMULATOR" -list-avds > "$RUNNER_TEMP/emulator-avd-list.txt" 2>&1 || true
           cp "$RUNNER_TEMP/emulator-avd-list.txt" output_artifacts/split-apk-e2e/
-          if ! grep -Fxq split-apk-dualabi-e2e "$RUNNER_TEMP/emulator-avd-list.txt"; then
+          if ! grep -Fxq split-apk-dualabi-api29-e2e "$RUNNER_TEMP/emulator-avd-list.txt"; then
             echo "The created AVD is not visible to the Emulator process." >&2
             cat "$RUNNER_TEMP/emulator-avd-list.txt" >&2
             find "$ANDROID_AVD_HOME" -maxdepth 3 -type f -print >&2 || true
             exit 1
           fi
 
-          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-e2e.avd/config.ini"
+          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-api29-e2e.avd/config.ini"
           if [[ ! -s "$AVD_CONFIG" ]]; then
             echo "The expected AVD config file is missing: $AVD_CONFIG" >&2
             find "$ANDROID_AVD_HOME" -maxdepth 3 -type f -print >&2 || true
@@ -259,9 +261,9 @@ jobs:
               "vm.heapSize": "256M",
               "disk.dataPartition.size": "2048M",
               "hw.cpu.ncore": "2",
-              # Keep the emulated GPS/GNSS endpoint enabled. API 28's geofence
-              # availability probe can block system_server when the GNSS HAL is present
-              # but the AVD advertises GPS as absent.
+              # Keep the emulated GPS/GNSS endpoint enabled. The previous system_server
+              # watchdog evidence involved GNSS geofence capability checks; disabling GPS
+              # would mask that path rather than verify framework health.
               "hw.gps": "yes",
               # This install fixture does not need telephony; disabling the emulated
               # GSM modem avoids RIL polling/wakelock contention under software TCG.
@@ -296,7 +298,7 @@ jobs:
             -o "$BUNDLETOOL"
           printf '%s  %s\n' "$BUNDLETOOL_SHA256" "$BUNDLETOOL" | shasum -a 256 -c -
 
-          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-e2e.avd/config.ini"
+          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-api29-e2e.avd/config.ini"
           test -s "$AVD_CONFIG"
           DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
           python3 - "$AVD_CONFIG" "$DEVICE_SPEC" <<'PY'
@@ -318,7 +320,7 @@ jobs:
               "supportedAbis": ["arm64-v8a"],
               "supportedLocales": ["en-US"],
               "screenDensity": density,
-              "sdkVersion": 28,
+              "sdkVersion": 29,
           }
           output = Path(sys.argv[2])
           output.write_text(json.dumps(device_spec, indent=2) + "\n", encoding="utf-8")
@@ -379,7 +381,7 @@ jobs:
           echo "bundletool_apk_set_preparation=completed_before_emulator_boot" \
             | tee output_artifacts/split-apk-e2e/apk-set-preparation-status.txt
 
-      - name: Boot API 28 native ARM64 AOSP emulator with software TCG
+      - name: Boot API 29 native ARM64 AOSP emulator with software TCG
         timeout-minutes: 80
         shell: bash
         run: |
@@ -389,15 +391,15 @@ jobs:
           # when no usable nested host accelerator is exposed.
           export ANDROID_I_WANT_MY_TCG=yes
           # Hosted macOS does not expose nested HVF to the guest. Use explicit software
-          # TCG with the lighter API-28 AOSP image; never claim hardware acceleration.
-          "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-e2e \
+          # TCG with the API-29 AOSP image; never claim hardware acceleration.
+          "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-api29-e2e \
             -accel off -feature -HVF -gpu off -no-window -no-snapshot \
             -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
 
-          # Software TCG is slower; the lower-API AOSP image reduces first-boot PackageManager work.
+          # Software TCG is slower; retain the explicit framework readiness gate below.
           # Never call adb wait-for-device before checking the emulator PID.
           DEADLINE=$((SECONDS + 3600))
           DEVICE_READY=""
@@ -420,10 +422,10 @@ jobs:
           fi
 
           # Keep the emulator-provided GNSS HIDL service in its normal boot lifecycle.
-          # Android 9 GnssLocationProvider.class_init_native synchronously calls HIDL
-          # getService(); stopping vendor.gnss_service here leaves system_server blocked.
-          # GPS is not exercised by this APK/Engine test, but its HAL must remain available
-          # for framework initialization. The health gate below waits through any restart.
+          # The earlier watchdog evidence involved system_server's GNSS geofence capability
+          # path; disabling GPS would hide that behavior rather than validate a fix.
+          # GPS is not exercised by this APK/Engine test, but the HAL remains enabled.
+          # The health gate below waits through any restart.
 
           BOOTED=""
           while (( SECONDS < DEADLINE )); do
@@ -443,7 +445,7 @@ jobs:
             adb shell ps -A > output_artifacts/split-apk-e2e/preboot-processes.txt 2>&1 || true
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/preboot-logcat.txt 2>&1 || true
             cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
-            echo "API 28 AOSP ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
+            echo "API 29 AOSP ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
@@ -478,7 +480,7 @@ jobs:
           fi
           printf 'package_service=%s\nactivity_service=%s\npackage_list=ready\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
 
-          # Android 9 schedules two PackageManager dexopt jobs:
+          # Android 10 (API 29) schedules the two PackageManager dexopt jobs:
           # 801 is the one-off post-boot update; 800 is the idle/charging job.
           # Under software TCG, dex2oat competes with PackageManager and can cause
           # framework ANRs during split transfer. Unplug this test-only AVD and
@@ -503,7 +505,7 @@ jobs:
             || "$IDLE_CANCEL_STATUS" -ne 0 ]] \
             || grep -Eq 'AC powered: true|USB powered: true|Wireless powered: true' "$DEXOPT_CONTROL_FILE"; then
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/dexopt-control-logcat.txt 2>&1 || true
-            echo "Could not unplug the API 28 test AVD and cancel BackgroundDexOptService jobs 801/800." >&2
+            echo "Could not unplug the API 29 test AVD and cancel BackgroundDexOptService jobs 801/800." >&2
             cat "$DEXOPT_CONTROL_FILE" >&2
             exit 1
           fi
@@ -550,7 +552,7 @@ jobs:
           ABILIST32="$(adb shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
           ABILIST64="$(adb shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
           NATIVE_BRIDGE="$(adb shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
-          if [[ "$SDK_LEVEL" != "28" ]] \
+          if [[ "$SDK_LEVEL" != "29" ]] \
             || [[ "$PRIMARY_ABI" != "arm64-v8a" ]] \
             || [[ ",$ABILIST," != *",arm64-v8a,"* ]] \
             || [[ ",$ABILIST64," != *",arm64-v8a,"* ]] \
@@ -600,7 +602,7 @@ jobs:
           fi
           EXPECTED_LOCALE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["supportedLocales"][0])' "$DEVICE_SPEC")"
           EXPECTED_DENSITY="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["screenDensity"])' "$DEVICE_SPEC")"
-          if [[ "$SDK_LEVEL" != "28" ]] \
+          if [[ "$SDK_LEVEL" != "29" ]] \
             || [[ "$PRIMARY_ABI" != "arm64-v8a" ]] \
             || [[ ",$ABILIST," != *",arm64-v8a,"* ]] \
             || [[ ",$ABILIST64," != *",arm64-v8a,"* ]] \
@@ -668,7 +670,7 @@ jobs:
           printf 'sample=1\nsystem_server_pid=%s\npackage_service=found\nactivity_service=found\npackage_list=verified_during_boot\n' \
             "$SYSTEM_SERVER_PID" | tee output_artifacts/split-apk-e2e/package-service-readiness.txt
           # A system_server restart resets BatteryService's shell override,
-          # so unplug again and cancel both Android 9 dexopt jobs immediately
+          # so unplug again and cancel both Android 10 (API 29) dexopt jobs immediately
           # before the package transfer.
           DEXOPT_CONTROL_FILE="output_artifacts/split-apk-e2e/background-dexopt-before-install.txt"
           : > "$DEXOPT_CONTROL_FILE"
@@ -689,7 +691,7 @@ jobs:
             || "$IDLE_CANCEL_STATUS" -ne 0 ]] \
             || grep -Eq 'AC powered: true|USB powered: true|Wireless powered: true' "$DEXOPT_CONTROL_FILE"; then
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/dexopt-control-logcat-before-install.txt 2>&1 || true
-            echo "Could not unplug the API 28 test AVD and cancel BackgroundDexOptService jobs before Split APK transfer." >&2
+            echo "Could not unplug the API 29 test AVD and cancel BackgroundDexOptService jobs before Split APK transfer." >&2
             cat "$DEXOPT_CONTROL_FILE" >&2
             exit 1
           fi
@@ -983,7 +985,7 @@ jobs:
           runtime32_supported = os.environ.get("VEYRA_E2E_RUNTIME32_SUPPORTED", "false").lower() == "true"
           if not runtime32_supported:
               reason = (
-                  "NOT_RUN: API 28 ARM64 image reports no armeabi-v7a 32-bit process ABI; "
+                  "NOT_RUN: API 29 ARM64 image reports no armeabi-v7a 32-bit process ABI; "
                   "no Runtime32 install or instrumentation result is claimed."
               )
               (out / "runtime32-e2e-status.txt").write_text(reason + "\n", encoding="utf-8")
