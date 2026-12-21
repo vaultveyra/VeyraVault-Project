@@ -125,3 +125,26 @@ assert "isDestroyed()" not in provision
 print("PASS: Clone provisioning and Engine calls share one serialized process-wide queue.")
 print("PASS: Preflight/reservation/install/commit ordering and fail-closed rollback are enforced.")
 print("PASS: Add App and Duplicate Clone no longer run synchronous Engine install work on the UI thread.")
+
+
+# P0-01: Runtime32 handoff is a typed preflight outcome, never message parsing.
+assert "public enum FailureReason" in provision
+assert "NEEDS_RUNTIME32" in provision
+assert "public final FailureReason failureReason;" in provision
+assert "failureReason == null ? FailureReason.OTHER : failureReason" in provision
+assert "FailureReason.NONE" in provision
+preflight_start = provision.index("final NativeAbiPreflight.Result preflight")
+preflight_end = provision.index("// The reservation is durable and token-bound before Engine installation begins.", preflight_start)
+preflight_block = provision[preflight_start:preflight_end]
+armv7_start = preflight_block.index('} else if (preflight.requiresAlternateEngine()')
+armv7_end = preflight_block.index('} else {', armv7_start)
+armv7_branch = preflight_block[armv7_start:armv7_end]
+assert '"armeabi-v7a".equals(preflight.getRequiredEngineAbi())' in armv7_branch
+assert "if (!Runtime32EngineClient.isReady(appContext))" in armv7_branch
+assert "FailureReason.NEEDS_RUNTIME32" in armv7_branch
+assert "selectedEngineAbi = \"armeabi-v7a\";" in armv7_branch
+assert "reserveNextUserId" not in armv7_branch
+assert "FailureReason.NEEDS_RUNTIME32" not in preflight_block[:armv7_start]
+assert "FailureReason.NEEDS_RUNTIME32" not in preflight_block[armv7_end:]
+assert "new Outcome(true, entry" in provision and "FailureReason.NONE" in provision
+print("PASS: P0-01 Repository returns NEEDS_RUNTIME32 only for exact ARMv7 alternate-engine preflight with not-ready companion, before any reservation.")

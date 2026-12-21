@@ -303,7 +303,7 @@ public class AddAppActivity extends BaseActivity {
             if (awaitingRuntime32SourcePermission) {
                 awaitingRuntime32SourcePermission = false;
                 if (!Runtime32Installer.resumeAfterSourcePermission(this)) {
-                    completePendingRuntime32Install(false,
+                    completePendingRuntime32Install(
                             fa ? "اجازهٔ نصب برنامه‌های خارج از فروشگاه داده نشد؛ عملیات Clone متوقف شد."
                                : "Android did not grant this app permission to request package installs. Clone was not started.");
                 }
@@ -311,7 +311,13 @@ public class AddAppActivity extends BaseActivity {
             return;
         }
         if (requestCode == Runtime32Installer.REQUEST_PACKAGE_INSTALL) {
-            retryPendingRuntime32CloneAfterInstall();
+            if (resultCode == RESULT_OK) {
+                retryPendingRuntime32CloneAfterInstall();
+            } else {
+                completePendingRuntime32Install(fa
+                        ? "نصب موتور کمکی توسط Android لغو یا ناموفق شد؛ برنامه کلون نشد."
+                        : "Android package installation was cancelled or failed; the app was not cloned.");
+            }
         }
     }
 
@@ -324,7 +330,7 @@ public class AddAppActivity extends BaseActivity {
                 && getPackageManager().canRequestPackageInstalls()) {
             awaitingRuntime32SourcePermission = false;
             if (!Runtime32Installer.resumeAfterSourcePermission(this)) {
-                completePendingRuntime32Install(false,
+                completePendingRuntime32Install(
                         fa ? "راه‌اندازی نصب‌کنندهٔ اندروید ناموفق بود."
                            : "Android's package installer could not be opened.");
             }
@@ -618,7 +624,9 @@ private interface CloneCallback {
                         ? (fa ? "نتیجهٔ نصب مشخص نشد؛ رزروهای معلق را بررسی کنید."
                               : "The install result is unknown; inspect pending reservations.")
                         : outcome.message;
-                if (!companionInstallAlreadyAttempted && isRuntime32CompanionMissing(failureMessage)) {
+                if (!companionInstallAlreadyAttempted && outcome != null
+                        && outcome.failureReason
+                        == AsyncCloneProvisionRepository.FailureReason.NEEDS_RUNTIME32) {
                     requestRuntime32CompanionInstall(app, callback);
                     return;
                 }
@@ -638,11 +646,6 @@ private interface CloneCallback {
             }
             callback.onComplete(true);
         });
-    }
-
-    private boolean isRuntime32CompanionMissing(String message) {
-        return message != null
-                && message.contains("RUNTIME32_COMPANION_NOT_READY_OR_NOT_INSTALLED");
     }
 
     private void requestRuntime32CompanionInstall(
@@ -669,17 +672,17 @@ private interface CloneCallback {
                             awaitingRuntime32SourcePermission = Build.VERSION.SDK_INT >= 26
                                     && !getPackageManager().canRequestPackageInstalls();
                             if (!Runtime32Installer.startInstallFlow(AddAppActivity.this)) {
-                                completePendingRuntime32Install(false,
+                                completePendingRuntime32Install(
                                         fa ? "فایل موتور کمکی معتبر نیست یا نصب‌کنندهٔ Android در دسترس نیست."
                                            : "The bundled companion package is invalid or Android's installer is unavailable.");
                             }
                         })
                 .setNegativeButton(fa ? "فعلاً نه" : "Not now",
-                        (dialog, which) -> completePendingRuntime32Install(false,
+                        (dialog, which) -> completePendingRuntime32Install(
                                 fa ? "نصب موتور ۳۲ بیتی لغو شد؛ برنامه کلون نشد."
                                    : "The 32-bit Engine installation was cancelled; the app was not cloned."))
                 .setOnCancelListener(dialog ->
-                        completePendingRuntime32Install(false,
+                        completePendingRuntime32Install(
                                 fa ? "نصب موتور ۳۲ بیتی لغو شد؛ برنامه کلون نشد."
                                    : "The 32-bit Engine installation was cancelled; the app was not cloned."))
                 .show();
@@ -690,7 +693,7 @@ private interface CloneCallback {
         CloneCallback callback = pendingRuntime32Callback;
         if (app == null || callback == null) return;
         if (!Runtime32EngineClient.isReady(getApplicationContext())) {
-            completePendingRuntime32Install(false,
+            completePendingRuntime32Install(
                     fa ? "موتور کمکی نصب یا تأیید امضای آن کامل نشد. هیچ Clone ناقصی ثبت نشد."
                        : "The companion Engine is not installed or its signer did not match. No incomplete Clone was registered.");
             return;
@@ -700,17 +703,12 @@ private interface CloneCallback {
         cloneSingleApp(app, callback, true);
     }
 
-    private void completePendingRuntime32Install(boolean retry, String failureMessage) {
-        InstalledApp app = pendingRuntime32App;
+    private void completePendingRuntime32Install(String failureMessage) {
         CloneCallback callback = pendingRuntime32Callback;
         pendingRuntime32App = null;
         pendingRuntime32Callback = null;
         awaitingRuntime32SourcePermission = false;
         if (callback == null) return;
-        if (retry && app != null && Runtime32EngineClient.isReady(getApplicationContext())) {
-            cloneSingleApp(app, callback, true);
-            return;
-        }
         showCloneError(failureMessage);
         callback.onComplete(false);
     }

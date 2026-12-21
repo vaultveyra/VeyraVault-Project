@@ -14,18 +14,27 @@ public final class AsyncCloneProvisionRepository {
         void onComplete(Outcome outcome);
     }
 
+    public enum FailureReason {
+        NONE,
+        NEEDS_RUNTIME32,
+        OTHER
+    }
+
     public static final class Outcome {
         public final boolean success;
         public final CloneStore.CloneEntry clone;
         public final String message;
         public final boolean reservationRetained;
+        public final FailureReason failureReason;
 
         private Outcome(boolean success, CloneStore.CloneEntry clone,
-                        String message, boolean reservationRetained) {
+                        String message, boolean reservationRetained,
+                        FailureReason failureReason) {
             this.success = success;
             this.clone = clone;
             this.message = message;
             this.reservationRetained = reservationRetained;
+            this.failureReason = failureReason == null ? FailureReason.OTHER : failureReason;
         }
     }
 
@@ -92,7 +101,8 @@ public final class AsyncCloneProvisionRepository {
                     deliver(callback, failure((persian
                             ? "این برنامه فقط کتابخانهٔ ۳۲ بیتی ARM دارد، اما موتور همراه ۳۲ بیتی نصب یا آماده نیست. "
                             : "This app is ARMv7-only, but the signed 32-bit companion Engine is not installed and ready. ")
-                            + "[" + preflight.getDiagnosticCode() + "]", false));
+                            + "[" + preflight.getDiagnosticCode() + "]", false,
+                            FailureReason.NEEDS_RUNTIME32));
                     return;
                 }
                 selectedEngineAbi = "armeabi-v7a";
@@ -169,7 +179,8 @@ public final class AsyncCloneProvisionRepository {
                             if (save.isSuccess()) {
                                 deliver(callback, new Outcome(true, entry,
                                         persian ? "کلون با موفقیت به فهرست فضاها اضافه شد."
-                                                : "Clone was added to the Spaces registry.", false));
+                                                : "Clone was added to the Spaces registry.", false,
+                                        FailureReason.NONE));
                                 return;
                             }
 
@@ -243,7 +254,12 @@ public final class AsyncCloneProvisionRepository {
     }
 
     private static Outcome failure(String message, boolean reservationRetained) {
-        return new Outcome(false, null, message, reservationRetained);
+        return failure(message, reservationRetained, FailureReason.OTHER);
+    }
+
+    private static Outcome failure(String message, boolean reservationRetained,
+                                    FailureReason failureReason) {
+        return new Outcome(false, null, message, reservationRetained, failureReason);
     }
 
     private static String safeError(Throwable error) {

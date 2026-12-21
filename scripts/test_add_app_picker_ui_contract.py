@@ -80,3 +80,29 @@ assert "new LinearLayout.LayoutParams(dp(48), dp(48))" in source
 assert "tv.setTextSize(10.5f);" in source
 assert "tv.setMaxLines(2);" in source and "tv.setEllipsize(TextUtils.TruncateAt.END);" in source
 print("PASS: four-column Add grid at 320dp/360dp/393dp; narrow-width fallback and compact centered cards are preserved.")
+
+
+# P0-01: Add App uses typed outcomes, explicit Android installer result and one-shot handoff.
+assert "outcome.failureReason" in source
+assert "AsyncCloneProvisionRepository.FailureReason.NEEDS_RUNTIME32" in source
+assert "isRuntime32CompanionMissing" not in source
+assert 'message.contains("RUNTIME32_COMPANION_NOT_READY_OR_NOT_INSTALLED")' not in source
+result_start = source.index("protected void onActivityResult(")
+result_end = source.index("protected void onResume()", result_start)
+result_handler = source[result_start:result_end]
+assert "if (resultCode == RESULT_OK)" in result_handler
+assert "retryPendingRuntime32CloneAfterInstall();" in result_handler
+assert "completePendingRuntime32Install(fa" in result_handler
+retry_start = source.index("private void retryPendingRuntime32CloneAfterInstall()")
+retry_end = source.index("private void completePendingRuntime32Install(", retry_start)
+retry_handler = source[retry_start:retry_end]
+assert "Runtime32EngineClient.isReady(getApplicationContext())" in retry_handler
+assert retry_handler.index("pendingRuntime32App = null;") < retry_handler.index("cloneSingleApp(app, callback, true);")
+assert retry_handler.index("pendingRuntime32Callback = null;") < retry_handler.index("cloneSingleApp(app, callback, true);")
+assert "private void completePendingRuntime32Install(String failureMessage)" in source
+assert "completePendingRuntime32Install(boolean retry" not in source
+assert "if (pendingRuntime32Callback != null)" in source
+assert "pendingRuntime32Callback = null;" in source
+assert "awaitingRuntime32SourcePermission" in result_handler
+assert "awaitingRuntime32SourcePermission" in source[source.index("protected void onResume()"):source.index("private android.graphics.drawable.GradientDrawable batchSelectionSurface")]
+print("PASS: P0-01 Add App uses typed handoff, accepts only RESULT_OK plus a fresh readiness check, and clears pending state before its single retry.")
