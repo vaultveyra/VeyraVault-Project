@@ -41,8 +41,7 @@ HELPER = """    private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int
             }
         }
         // Do not nest the Activity list lock with the Process Manager map lock.
-        List<ProcessRecord> current = BProcessManagerService.get()
-                .getPackageProcessAsUser(packageName, userId);
+        List<ProcessRecord> current = BProcessManagerService.get().getPackageProcessAsUser(packageName, userId);
         for (ProcessRecord recorded : recordedProcesses) {
             if (recorded.pid <= 0) continue;
             for (ProcessRecord live : current) {
