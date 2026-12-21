@@ -1275,23 +1275,30 @@ jobs:
           PY
           cp "$AVD_CONFIG" runtime32-evidence/avd-config.ini
 
-      - name: Download and verify official Android 11 dual-ABI GSI from AOSP CI
+      - name: Download and verify latest official Android 11 dual-ABI GSI from AOSP CI
         shell: bash
         run: |
           set -euo pipefail
-          GSI_BUILD_ID="7129344"
+          GSI_BRANCH="android11-gsi"
           GSI_TARGET="aosp_arm64_ab-userdebug"
-          GSI_ARTIFACT="aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
-          GSI_API_URL="https://androidbuildinternal.googleapis.com/android/internal/build/v3/builds/${GSI_BUILD_ID}/${GSI_TARGET}/attempts/latest/artifacts/${GSI_ARTIFACT}/url"
+          GSI_BUILDS_API="https://androidbuild-pa.googleapis.com/v4/builds?branches=${GSI_BRANCH}&buildAttemptStatus=COMPLETE&buildType=SUBMITTED&pageSize=1&successful=true&targets=${GSI_TARGET}"
+          GSI_TARGET_URL="https://androidbuild-pa.googleapis.com/v4/builds"
           GSI_ZIP="$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip"
           mkdir -p "$RUNNER_TEMP/runtime32-gsi"
-          printf 'build_id=%s\ntarget=%s\nartifact=%s\napi_url=%s\n' \
-            "$GSI_BUILD_ID" "$GSI_TARGET" "$GSI_ARTIFACT" "$GSI_API_URL" \
-            | tee runtime32-evidence/gsi-source.txt
-          # Resolve the artifact through Google's documented Android Build API.
-          # The old ci.android.com/submitted/... URL returned HTML instead of the ZIP.
+          # Follow the current official fetch_artifact API: resolve the latest
+          # successful build on the Android 11 GSI branch, rather than pinning
+          # a stale build ID whose artifact may have expired or disappeared.
           curl --proto '=https' --tlsv1.2 -fSL --retry 3 --retry-all-errors \
-            "$GSI_API_URL" -o "$GSI_ZIP"
+            -H 'Accept: application/json' "$GSI_BUILDS_API" \
+            -o "$RUNNER_TEMP/runtime32-gsi/builds.json"
+          GSI_BUILD_ID="$(jq -er '.builds[0].buildId' "$RUNNER_TEMP/runtime32-gsi/builds.json")"
+          GSI_ARTIFACT="aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
+          GSI_API_URL="${GSI_TARGET_URL}/${GSI_BUILD_ID}/${GSI_TARGET}/attempts/latest/artifacts/${GSI_ARTIFACT}/url"
+          printf 'branch=%s\ntarget=%s\nbuild_id=%s\nartifact=%s\napi_url=%s\n' \
+            "$GSI_BRANCH" "$GSI_TARGET" "$GSI_BUILD_ID" "$GSI_ARTIFACT" "$GSI_API_URL" \
+            | tee runtime32-evidence/gsi-source.txt
+          curl --proto '=https' --tlsv1.2 -fSL --retry 3 --retry-all-errors \
+            -H 'Accept: application/json' "$GSI_API_URL" -o "$GSI_ZIP"
           GSI_SIZE="$(stat -f%z "$GSI_ZIP")"
           printf 'download_bytes=%s\n' "$GSI_SIZE" \
             | tee -a runtime32-evidence/gsi-source.txt
