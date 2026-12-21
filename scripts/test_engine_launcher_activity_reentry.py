@@ -182,6 +182,8 @@ class ActivityStack {
             self.assertEqual(1, generated.count("private boolean hasLiveVirtualProcess("))
             self.assertNotIn("\\n                        ||", generated)
             self.assertIn("activityInfo.packageName.equals(stale.info.packageName)", generated)
+            self.assertIn("if (staleTargetActivityFound) {\\n                taskRecord = null;", generated)
+            self.assertIn("stale != null && stale.userId == userId", generated)
 
     def test_stale_task_process_guard_rejects_upstream_drift(self):
         guard_path = ROOT / "scripts" / "patch_engine_stale_task_process_guard.py"
