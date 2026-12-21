@@ -1274,7 +1274,7 @@ jobs:
         run: |
           set -euo pipefail
           GSI_BUILD_ID="7129344"
-          GSI_URL="https://ci.android.com/builds/submitted/${GSI_BUILD_ID}/aosp_arm64_ab/latest/aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
+          GSI_URL="https://ci.android.com/builds/submitted/${GSI_BUILD_ID}/aosp_arm64_ab-userdebug/latest/aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
           mkdir -p "$RUNNER_TEMP/runtime32-gsi"
           curl --proto '=https' --tlsv1.2 -fSL --retry 3 --retry-all-errors \
             "$GSI_URL" -o "$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip"
