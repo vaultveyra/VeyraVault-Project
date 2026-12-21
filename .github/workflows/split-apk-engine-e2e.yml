@@ -892,16 +892,16 @@ jobs:
                       if isinstance(partial, bytes):
                           partial = partial.decode("utf-8", "replace")
                       transcript.append(
-                          f"ATTEMPT={attempt}\n{partial}\nINSTALL_TIMEOUT"
+                          f"ATTEMPT={attempt}\\n{partial}\\nINSTALL_TIMEOUT"
                       )
-                      (out / label).write_text("\n".join(transcript), encoding="utf-8")
+                      (out / label).write_text("\\n".join(transcript), encoding="utf-8")
                       raise SystemExit(f"{label} timed out during attempt {attempt}")
                   transcript.append(
-                      f"ATTEMPT={attempt} EXIT_CODE={result.returncode}\n{result.stdout}"
+                      f"ATTEMPT={attempt} EXIT_CODE={result.returncode}\\n{result.stdout}"
                   )
                   if result.returncode == 0:
-                      (out / label).write_text("\n".join(transcript), encoding="utf-8")
-                      print(f"--- {label} ---\n" + "\n".join(transcript))
+                      (out / label).write_text("\\n".join(transcript), encoding="utf-8")
+                      print(f"--- {label} ---\\n" + "\\n".join(transcript))
                       return
                   transient = re.search(
                       r"Broken pipe|Failure calling service package|DeadObjectException|"
@@ -909,7 +909,7 @@ jobs:
                       result.stdout or "", re.IGNORECASE,
                   )
                   if not transient or attempt == 3:
-                      (out / label).write_text("\n".join(transcript), encoding="utf-8")
+                      (out / label).write_text("\\n".join(transcript), encoding="utf-8")
                       raise SystemExit(f"{label} failed with exit code {result.returncode}")
                   # A cheap Binder service-presence check only; never enumerate packages
                   # while the emulated system_server is under load.
@@ -920,7 +920,7 @@ jobs:
                           text=True, timeout=60, check=False,
                       )
                       transcript.append(
-                          f"SERVICE_CHECK_EXIT={readiness.returncode}\n{readiness.stdout}"
+                          f"SERVICE_CHECK_EXIT={readiness.returncode}\\n{readiness.stdout}"
                       )
                   except subprocess.TimeoutExpired:
                       transcript.append("SERVICE_CHECK_TIMEOUT")
@@ -936,16 +936,16 @@ jobs:
                       text=True, timeout=300, check=False,
                   )
                   path.write_text(
-                      f"EXIT_CODE={result.returncode}\n{result.stdout}",
+                      f"EXIT_CODE={result.returncode}\\n{result.stdout}",
                       encoding="utf-8",
                   )
-                  print(f"--- optional installed path: {package} ---\n{result.stdout}")
+                  print(f"--- optional installed path: {package} ---\\n{result.stdout}")
               except subprocess.TimeoutExpired as error:
                   partial = error.stdout or ""
                   if isinstance(partial, bytes):
                       partial = partial.decode("utf-8", "replace")
                   path.write_text(
-                      partial + "\nOPTIONAL_PACKAGE_PATH_QUERY_TIMED_OUT_AFTER=300s\n",
+                      partial + "\\nOPTIONAL_PACKAGE_PATH_QUERY_TIMED_OUT_AFTER=300s\\n",
                       encoding="utf-8",
                   )
                   print(
@@ -1132,13 +1132,13 @@ jobs:
                           timeout=timeout_seconds,
                           check=False,
                       )
-                      output.write(f"\nEXIT_CODE={result.returncode}\n")
+                      output.write(f"\\nEXIT_CODE={result.returncode}\\n")
               except subprocess.TimeoutExpired:
                   with path.open("a", encoding="utf-8") as output:
-                      output.write(f"\nTIMED_OUT_AFTER={timeout_seconds}s\n")
+                      output.write(f"\\nTIMED_OUT_AFTER={timeout_seconds}s\\n")
               except OSError as error:
                   with path.open("a", encoding="utf-8") as output:
-                      output.write(f"\nCOMMAND_UNAVAILABLE={type(error).__name__}\n")
+                      output.write(f"\\nCOMMAND_UNAVAILABLE={type(error).__name__}\\n")
 
           capture(["adb", "logcat", "-d", "-v", "threadtime"], "logcat.txt", 30)
           # The Binder diagnostics live in the target app's private files directory.
