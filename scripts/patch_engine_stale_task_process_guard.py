@@ -12,16 +12,24 @@ GUARD = """        // VEYRAVAULT_STALE_TASK_PROCESS_GUARD_V1
         // A task can outlive its virtual process. Never bring that stale task
         // forward as if its app Activity/Worker were still alive.
         if (taskRecord != null && !hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)) {
+            boolean staleTargetActivityFound = false;
             synchronized (taskRecord.activities) {
                 for (ActivityRecord stale : taskRecord.activities) {
-                    if (stale.userId == userId && !stale.finished && stale.info != null
+                    if (stale != null && stale.userId == userId && stale.info != null
                             && activityInfo.packageName.equals(stale.info.packageName)) {
-                        stale.finished = true;
-                        Log.w(TAG, "VEYRAVAULT_STALE_TASK_ACTIVITY_RETIRED package="
-                                + (stale.info == null ? "unknown" : stale.info.packageName)
-                                + " userId=" + userId);
+                        staleTargetActivityFound = true;
+                        if (!stale.finished) {
+                            stale.finished = true;
+                            Log.w(TAG, "VEYRAVAULT_STALE_TASK_ACTIVITY_RETIRED package="
+                                    + stale.info.packageName + " userId=" + userId);
+                        }
                     }
                 }
+            }
+            // A shared-affinity Task may still contain another package's live Activity.
+            // Do not let that unrelated Activity prevent a fresh Task for this package.
+            if (staleTargetActivityFound) {
+                taskRecord = null;
             }
         }
 
@@ -61,7 +69,7 @@ def apply(workspace: str) -> None:
         raise RuntimeError("Pinned Engine ActivityStack is missing: " + RELATIVE)
     source = path.read_text(encoding="utf-8")
     if MARKER in source:
-        if source.count(MARKER) != 1 or "hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)" not in source or "private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName)" not in source:
+        if source.count(MARKER) != 1 or "hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)" not in source or "private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName)" not in source or "if (staleTargetActivityFound) {\\n                taskRecord = null;" not in source:
             raise RuntimeError("Partial stale-task guard detected")
         return
     if source.count(BRANCH_ANCHOR) != 1:
