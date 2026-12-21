@@ -117,8 +117,10 @@ ON_CREATE_REPLACEMENT = r'''protected void onCreate(@Nullable Bundle savedInstan
                 String requestId = getIntent() == null ? null
                         : getIntent().getStringExtra(KEY_REQUEST_ID);
                 synchronized (REQUEST_LOCK) {
-                    suppressNextResumeFinish = requestId != null
-                            && REQUESTS.containsKey(requestId);
+                    LaunchRequest pending = requestId == null ? null : REQUESTS.get(requestId);
+                    suppressNextResumeFinish = pending != null
+                            && (pending.state == REQUEST_QUEUED
+                                || pending.state == REQUEST_DISPATCHING);
                 }
             }
         } catch (Exception e) {
@@ -251,8 +253,10 @@ DISPATCH_HELPERS = r'''private static String resolveTargetPackage(Intent launchI
         synchronized (REQUEST_LOCK) {
             // Suppress only the resume belonging to a still-pending valid request.
             // A replay of an already-completed token must not strand the Splash Activity.
-            suppressNextResumeFinish = accepted && requestId != null
-                    && REQUESTS.containsKey(requestId);
+            LaunchRequest pending = requestId == null ? null : REQUESTS.get(requestId);
+            suppressNextResumeFinish = accepted && pending != null
+                    && (pending.state == REQUEST_QUEUED
+                        || pending.state == REQUEST_DISPATCHING);
         }
     }
 
@@ -400,12 +404,13 @@ PATCHED_REQUIRED = (
     "VEYRAVAULT_LAUNCH_DISPATCH_FAILED",
     "void onNewIntent(Intent intent)",
     "setIntent(intent);",
-    "suppressNextResumeFinish = accepted && requestId != null",
-    "suppressNextResumeFinish = requestId != null",
+    "suppressNextResumeFinish = accepted && pending != null",
+    "suppressNextResumeFinish = pending != null",
     "pausedAfterDispatch",
     "private void advanceLauncherState()",
     "CURRENT_ACTIVITY",
-    "REQUESTS.containsKey(requestId)",
+    "pending.state == REQUEST_QUEUED",
+    "pending.state == REQUEST_DISPATCHING",
 )
 
 

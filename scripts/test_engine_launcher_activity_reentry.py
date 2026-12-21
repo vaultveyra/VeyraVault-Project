@@ -27,11 +27,19 @@ PATCHED_FIXTURE = r'''class LauncherActivity extends Activity {
     private static final java.util.concurrent.ExecutorService LAUNCH_EXECUTOR =
             java.util.concurrent.Executors.newSingleThreadExecutor();
     private static final Object REQUEST_LOCK = new Object();
+    private static final int REQUEST_QUEUED = 0;
+    private static final int REQUEST_DISPATCHING = 1;
+    private static final java.util.Map<String, LaunchRequest> REQUESTS =
+            new java.util.HashMap<>();
+    private static final class LaunchRequest { int state; }
     private static boolean dispatchScheduled;
     private boolean suppressNextResumeFinish;
     private volatile boolean pausedAfterDispatch;
     private void restoreRequestState(String requestId) {
-        suppressNextResumeFinish = requestId != null && REQUESTS.containsKey(requestId);
+        LaunchRequest pending = requestId == null ? null : REQUESTS.get(requestId);
+        suppressNextResumeFinish = pending != null
+                && (pending.state == REQUEST_QUEUED
+                    || pending.state == REQUEST_DISPATCHING);
     }
     private boolean consumeLaunchEnvelope(Intent intent, boolean first, boolean fresh) {
         return true;
@@ -43,8 +51,10 @@ PATCHED_FIXTURE = r'''class LauncherActivity extends Activity {
         boolean accepted = consumeLaunchEnvelope(intent, false, true);
         String requestId = intent == null ? null : intent.getStringExtra(KEY_REQUEST_ID);
         synchronized (REQUEST_LOCK) {
-            suppressNextResumeFinish = accepted && requestId != null
-                    && REQUESTS.containsKey(requestId);
+            LaunchRequest pending = requestId == null ? null : REQUESTS.get(requestId);
+            suppressNextResumeFinish = accepted && pending != null
+                    && (pending.state == REQUEST_QUEUED
+                        || pending.state == REQUEST_DISPATCHING);
         }
     }
     private void dispatch() {
@@ -66,7 +76,8 @@ class LauncherActivityReentryContractTests(unittest.TestCase):
         )
         self.assertEqual(5, len(patch.EXPECTED_METHOD_SHA256))
         self.assertIn("void onNewIntent(Intent intent)", patch.PATCHED_REQUIRED)
-        self.assertIn("REQUESTS.containsKey(requestId)", patch.PATCHED_REQUIRED)
+        self.assertIn("pending.state == REQUEST_QUEUED", patch.PATCHED_REQUIRED)
+        self.assertIn("pending.state == REQUEST_DISPATCHING", patch.PATCHED_REQUIRED)
         self.assertIn("UUID.randomUUID()", patch.LAUNCH_REPLACEMENT)
         self.assertIn("launchIntent.filterEquals(candidateIntent)", patch.FIELD_REPLACEMENT)
 
@@ -81,8 +92,9 @@ class LauncherActivityReentryContractTests(unittest.TestCase):
             self.assertEqual(before, source_path.read_bytes())
 
     def test_completed_token_replay_does_not_suppress_finish(self):
-        self.assertIn("suppressNextResumeFinish = accepted && requestId != null", patch.ON_CREATE_REPLACEMENT + patch.DISPATCH_HELPERS)
-        self.assertIn("&& REQUESTS.containsKey(requestId);", patch.DISPATCH_HELPERS)
+        self.assertIn("suppressNextResumeFinish = accepted && pending != null", patch.ON_CREATE_REPLACEMENT + patch.DISPATCH_HELPERS)
+        self.assertIn("pending.state == REQUEST_QUEUED", patch.ON_CREATE_REPLACEMENT + patch.DISPATCH_HELPERS)
+        self.assertIn("pending.state == REQUEST_DISPATCHING", patch.ON_CREATE_REPLACEMENT + patch.DISPATCH_HELPERS)
         self.assertIn("CONSUMED_REQUEST_IDS.contains(requestId)", patch.DISPATCH_HELPERS)
 
     def test_legacy_thread_sleep_or_single_boolean_lifecycle_is_rejected(self):
