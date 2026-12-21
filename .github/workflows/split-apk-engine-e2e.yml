@@ -1218,7 +1218,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(uname -m)" = "arm64"
-          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
@@ -1227,7 +1227,7 @@ jobs:
           test -x "$SDKMANAGER"
           set +o pipefail
           yes | "$SDKMANAGER" --licenses --channel=3
-          LICENSE_STATUS=\${PIPESTATUS[1]}
+          LICENSE_STATUS=${PIPESTATUS[1]}
           set -o pipefail
           test "$LICENSE_STATUS" -eq 0
           "$SDKMANAGER" --channel=3 --install \
@@ -1274,7 +1274,7 @@ jobs:
         run: |
           set -euo pipefail
           GSI_BUILD_ID="7129344"
-          GSI_URL="https://dl.google.com/dl/android/aosp/aosp_arm64_ab-img-\${GSI_BUILD_ID}.zip"
+          GSI_URL="https://dl.google.com/dl/android/aosp/aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
           mkdir -p "$RUNNER_TEMP/runtime32-gsi"
           curl --proto '=https' --tlsv1.2 -fSL --retry 3 --retry-all-errors \
             "$GSI_URL" -o "$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip"
@@ -1299,11 +1299,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT}}"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           EMULATOR="$SDK_ROOT/emulator/emulator"
           ADB="$SDK_ROOT/platform-tools/adb"
           FASTBOOT="$SDK_ROOT/platform-tools/fastboot"
-          export ANDROID_AVD_HOME="\${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
           nohup "$EMULATOR" -avd runtime32-abi32-gsi \
             -no-window -gpu swiftshader_indirect -no-snapshot -noaudio \
             -no-boot-anim -no-metrics -accel off -feature -HVF \
@@ -1384,9 +1384,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT}}"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           ADB="$SDK_ROOT/platform-tools/adb"
-          SERIAL="\${emulator_serial:-$("$ADB" devices | awk '/^emulator-/{print $1; exit}')}"
+          SERIAL="${emulator_serial:-$("$ADB" devices | awk '/^emulator-/{print $1; exit}')}"
           test -n "$SERIAL"
           mkdir -p runtime32-evidence
 
@@ -1439,9 +1439,9 @@ jobs:
           while IFS= read -r split_path; do
             FIXTURE_SPLITS+=("$split_path")
           done < <(find "$RUNNER_TEMP/runtime32-fixture-splits/splits" -maxdepth 1 -type f -name '*.apk' -print | sort)
-          [[ "\${#FIXTURE_SPLITS[@]}" -ge 3 ]]
-          printf '%s\n' "\${FIXTURE_SPLITS[@]}" | tee runtime32-evidence/fixture-split-files.txt
-          "$ADB" -s "$SERIAL" install-multiple -r -t "\${FIXTURE_SPLITS[@]}" \
+          [[ "${#FIXTURE_SPLITS[@]}" -ge 3 ]]
+          printf '%s\n' "${FIXTURE_SPLITS[@]}" | tee runtime32-evidence/fixture-split-files.txt
+          "$ADB" -s "$SERIAL" install-multiple -r -t "${FIXTURE_SPLITS[@]}" \
             | tee runtime32-evidence/install-runtime32-fixture.txt
 
           "$ADB" -s "$SERIAL" shell pm path com.veyravault.splitfixture \
@@ -1466,9 +1466,9 @@ jobs:
         shell: bash
         run: |
           mkdir -p runtime32-evidence
-          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
           ADB="$SDK_ROOT/platform-tools/adb"
-          SERIAL="\${emulator_serial:-$("$ADB" devices | awk '/^emulator-/{print $1; exit}' || true)}"
+          SERIAL="${emulator_serial:-$("$ADB" devices | awk '/^emulator-/{print $1; exit}' || true)}"
           if [[ -n "$SERIAL" ]]; then
             "$ADB" -s "$SERIAL" logcat -d -b all -v threadtime > runtime32-evidence/logcat.txt 2>&1 || true
             "$ADB" -s "$SERIAL" shell getprop > runtime32-evidence/final-getprop.txt 2>&1 || true
