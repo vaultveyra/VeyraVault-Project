@@ -69,7 +69,7 @@ def apply(workspace: str) -> None:
         raise RuntimeError("Pinned Engine ActivityStack is missing: " + RELATIVE)
     source = path.read_text(encoding="utf-8")
     if MARKER in source:
-        if source.count(MARKER) != 1 or "hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)" not in source or "private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName)" not in source or "if (staleTargetActivityFound) {\\n                taskRecord = null;" not in source:
+        if source.count(MARKER) != 1 or "hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)" not in source or "private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int userId, String packageName)" not in source or "if (staleTargetActivityFound) {\n                taskRecord = null;" not in source:
             raise RuntimeError("Partial stale-task guard detected")
         return
     if source.count(BRANCH_ANCHOR) != 1:
