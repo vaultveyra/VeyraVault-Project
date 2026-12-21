@@ -148,7 +148,7 @@ class LauncherActivityReentryContractTests(unittest.TestCase):
         spec.loader.exec_module(guard)
         prepare = PREPARE_PATH.read_text(encoding="utf-8")
         self.assertIn("apply_stale_task_process_guard(WORKSPACE)", prepare)
-        self.assertIn("hasLiveVirtualProcess(taskRecord, userId)", guard.GUARD)
+        self.assertIn("hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)", guard.GUARD)
         self.assertIn("getPackageProcessAsUser(activity.info.packageName, userId)", guard.HELPER)
         self.assertIn("live == recorded && live.pid > 0 && live.userId == userId", guard.HELPER)
         fixture = """package test;
@@ -161,8 +161,9 @@ class BProcessManagerService {
     static BProcessManagerService get() { return null; }
     List<ProcessRecord> getPackageProcessAsUser(String packageName, int userId) { return null; }
 }
+class ActivityInfo { String packageName; }
 class ActivityStack {
-    private void selectTask(TaskRecord taskRecord, int userId) {
+    private void selectTask(TaskRecord taskRecord, int userId, ActivityInfo activityInfo) {
 """ + guard.GUARD + """        if (taskRecord == null || taskRecord.needNewTask()) { }
     }
 """ + guard.HELPER + """    private void finishAllActivity(int userId) { }
@@ -179,6 +180,8 @@ class ActivityStack {
             generated = path.read_text(encoding="utf-8")
             self.assertEqual(1, generated.count(guard.MARKER))
             self.assertEqual(1, generated.count("private boolean hasLiveVirtualProcess("))
+            self.assertNotIn("\\n                        ||", generated)
+            self.assertIn("activityInfo.packageName.equals(stale.info.packageName)", generated)
 
     def test_stale_task_process_guard_rejects_upstream_drift(self):
         guard_path = ROOT / "scripts" / "patch_engine_stale_task_process_guard.py"
