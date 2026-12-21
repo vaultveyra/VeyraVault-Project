@@ -103,6 +103,9 @@ jobs:
       - name: Test engine install/launch failure contract
         run: python3 scripts/test_engine_contract.py
 
+      - name: Test pinned LauncherActivity re-entry patch contract
+        run: python3 scripts/test_engine_launcher_activity_reentry.py
+
       - name: Test isolated Runtime32 companion and Clone routing contract
         run: python3 scripts/test_runtime32_module_contract.py
 

@@ -2613,6 +2613,8 @@ def main():
     apply_clone_notification_badges(WORKSPACE)
     from patch_engine_launcher_resolution import apply as apply_launcher_first_resolution
     apply_launcher_first_resolution(WORKSPACE)
+    from patch_engine_launcher_activity_reentry import apply as apply_launcher_activity_reentry
+    apply_launcher_activity_reentry(WORKSPACE)
     from patch_engine_bind_application_guards import apply as apply_bind_application_guards
     apply_bind_application_guards(WORKSPACE)
     from patch_engine_bootstrap_diagnostics import apply as apply_bootstrap_diagnostics
