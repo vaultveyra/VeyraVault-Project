@@ -1213,7 +1213,7 @@ jobs:
           name: veyravault-split-apk-engine-e2e
           path: e2e
 
-      - name: Install API 28 ARM64 emulator base and prepare AVD
+      - name: Install API 30 ARM64 emulator base and prepare AVD
         shell: bash
         run: |
           set -euo pipefail
@@ -1232,14 +1232,14 @@ jobs:
           test "$LICENSE_STATUS" -eq 0
           "$SDKMANAGER" --channel=3 --install \
             "platform-tools" "build-tools;34.0.0" "emulator" \
-            "system-images;android-28;default;arm64-v8a"
+            "system-images;android-30;default;arm64-v8a"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           mkdir -p "$ANDROID_AVD_HOME" runtime32-evidence
           printf 'no\n' | "$AVDMANAGER" create avd --force \
-            --name runtime32-abi32-gsi \
-            --package "system-images;android-28;default;arm64-v8a"
-          AVD_CONFIG="$ANDROID_AVD_HOME/runtime32-abi32-gsi.avd/config.ini"
+            --name runtime32-abi32-gsi-api30 \
+            --package "system-images;android-30;default;arm64-v8a"
+          AVD_CONFIG="$ANDROID_AVD_HOME/runtime32-abi32-gsi-api30.avd/config.ini"
           test -s "$AVD_CONFIG"
           python3 - "$AVD_CONFIG" <<'PY'
           import sys
@@ -1250,8 +1250,8 @@ jobs:
               "abi.type": "arm64-v8a",
               "hw.ramSize": "3072M",
               "vm.heapSize": "256M",
-              "disk.dataPartition.size": "2048M",
-              "disk.systemPartition.size": "2048M",
+              "disk.dataPartition.size": "4096M",
+              "disk.systemPartition.size": "4096M",
               "hw.cpu.ncore": "2",
               "hw.gps": "yes",
               "hw.gsmModem": "no",
@@ -1269,12 +1269,12 @@ jobs:
           PY
           cp "$AVD_CONFIG" runtime32-evidence/avd-config.ini
 
-      - name: Download and verify official Android 9 dual-ABI GSI
+      - name: Download and verify official Android 11 dual-ABI GSI from AOSP CI
         shell: bash
         run: |
           set -euo pipefail
           GSI_BUILD_ID="7129344"
-          GSI_URL="https://dl.google.com/dl/android/aosp/aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
+          GSI_URL="https://ci.android.com/builds/submitted/${GSI_BUILD_ID}/aosp_arm64_ab/latest/aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
           mkdir -p "$RUNNER_TEMP/runtime32-gsi"
           curl --proto '=https' --tlsv1.2 -fSL --retry 3 --retry-all-errors \
             "$GSI_URL" -o "$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip"
@@ -1304,7 +1304,7 @@ jobs:
           ADB="$SDK_ROOT/platform-tools/adb"
           FASTBOOT="$SDK_ROOT/platform-tools/fastboot"
           export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
-          nohup "$EMULATOR" -avd runtime32-abi32-gsi \
+          nohup "$EMULATOR" -avd runtime32-abi32-gsi-api30 \
             -no-window -gpu swiftshader_indirect -no-snapshot -noaudio \
             -no-boot-anim -no-metrics -accel off -feature -HVF \
             > "$RUNNER_TEMP/runtime32-gsi-emulator.log" 2>&1 &
@@ -1356,13 +1356,29 @@ jobs:
             SYSTEM_PARTITION="system"
             VBMETA_PARTITION="vbmeta"
           fi
-          "$FASTBOOT" -s "$SERIAL" flash "$SYSTEM_PARTITION" "$RUNNER_TEMP/runtime32-gsi/system.img" \
-            2>&1 | tee runtime32-evidence/fastboot-flash-system.txt
+          # Disable AVB from bootloader fastboot before entering userspace fastbootd.
           if [[ -s "$RUNNER_TEMP/runtime32-gsi/vbmeta.img" ]]; then
             "$FASTBOOT" -s "$SERIAL" --disable-verity --disable-verification \
               flash "$VBMETA_PARTITION" "$RUNNER_TEMP/runtime32-gsi/vbmeta.img" \
               2>&1 | tee runtime32-evidence/fastboot-flash-vbmeta.txt
           fi
+          "$FASTBOOT" -s "$SERIAL" reboot fastboot 2>&1 | tee runtime32-evidence/fastbootd-reboot.txt
+          FASTBOOTD_READY=false
+          for attempt in $(seq 1 180); do
+            FASTBOOTD_INFO="$("$FASTBOOT" -s "$SERIAL" getvar is-userspace 2>&1 || true)"
+            if printf '%s' "$FASTBOOTD_INFO" | grep -qi 'yes'; then
+              FASTBOOTD_READY=true
+              break
+            fi
+            sleep 2
+          done
+          printf '%s\n' "$FASTBOOTD_INFO" > runtime32-evidence/fastbootd-status.txt
+          if [[ "$FASTBOOTD_READY" != "true" ]]; then
+            echo "Android 11 AVD did not enter userspace fastbootd." >&2
+            exit 1
+          fi
+          "$FASTBOOT" -s "$SERIAL" flash "$SYSTEM_PARTITION" "$RUNNER_TEMP/runtime32-gsi/system.img" \
+            2>&1 | tee runtime32-evidence/fastboot-flash-system.txt
           "$FASTBOOT" -s "$SERIAL" -w 2>&1 | tee runtime32-evidence/fastboot-wipe.txt
           "$FASTBOOT" -s "$SERIAL" reboot
           "$ADB" wait-for-device
@@ -1395,29 +1411,35 @@ jobs:
           getprop_value() {
             "$ADB" -s "$SERIAL" shell getprop "$1" | tr -d '\r'
           }
+          SDK_VERSION="$(getprop_value ro.build.version.sdk)"
+          RELEASE_VERSION="$(getprop_value ro.build.version.release)"
           ABI32="$(getprop_value ro.product.cpu.abilist32)"
           ABI64="$(getprop_value ro.product.cpu.abilist64)"
           ZYGOTE="$(getprop_value ro.zygote)"
           NATIVE_BRIDGE="$(getprop_value ro.dalvik.vm.native.bridge)"
           PRIMARY_ABI="$(getprop_value ro.product.cpu.abi)"
           {
+            echo "sdkVersion=$SDK_VERSION"
+            echo "releaseVersion=$RELEASE_VERSION"
             echo "primaryAbi=$PRIMARY_ABI"
             echo "abilist64=$ABI64"
             echo "abilist32=$ABI32"
             echo "zygote=$ZYGOTE"
             echo "nativeBridge=$NATIVE_BRIDGE"
           } | tee runtime32-evidence/guest-abi-properties.txt
+          [[ "$SDK_VERSION" == "30" ]]
           [[ ",$ABI64," == *",arm64-v8a,"* ]]
           [[ ",$ABI32," == *",armeabi-v7a,"* ]]
           [[ "$ZYGOTE" == "zygote64_32" || "$ZYGOTE" == "zygote32_64" ]]
           [[ -z "$NATIVE_BRIDGE" || "$NATIVE_BRIDGE" == "0" ]]
           echo "native_dual_abi_guest=PASS" | tee runtime32-evidence/environment-status.txt
 
-          test -s $E2E_DIR/host-debug.apk
-          test -s $E2E_DIR/instrumentation-debug.apk
-          test -s $E2E_DIR/runtime32-debug.apk
-          test -s $E2E_DIR/split-fixture-runtime32.apks
-          test -s $E2E_DIR/instrumentation-package-metadata.txt
+          test -s "$E2E_DIR/host-debug.apk"
+          test -s "$E2E_DIR/instrumentation-debug.apk"
+          test -s "$E2E_DIR/runtime32-debug.apk"
+          test -s "$E2E_DIR/split-fixture.aab"
+          test -s "$E2E_DIR/bundletool-all-1.18.3.jar"
+          test -s "$E2E_DIR/instrumentation-package-metadata.txt"
 
           APP_PACKAGE="$(sed -n 's/^app_package=//p' $E2E_DIR/instrumentation-package-metadata.txt)"
           TEST_PACKAGE="$(sed -n 's/^test_package=//p' $E2E_DIR/instrumentation-package-metadata.txt)"
@@ -1435,8 +1457,43 @@ jobs:
           "$ADB" -s "$SERIAL" install -r -t $E2E_DIR/instrumentation-debug.apk \
             | tee runtime32-evidence/install-instrumentation.txt
 
+          # Rebuild the ARMv7 fixture APK set for the API 30 GSI guest.
+          AVD_CONFIG="$ANDROID_AVD_HOME/runtime32-abi32-gsi-api30.avd/config.ini"
+          DEVICE_SPEC="$RUNNER_TEMP/runtime32-device-spec-api30.json"
+          python3 - "$AVD_CONFIG" "$DEVICE_SPEC" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          config = {}
+          for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+              if "=" in line:
+                  key, value = line.split("=", 1)
+                  config[key.strip()] = value.strip()
+          density = int(config.get("hw.lcd.density", "0"))
+          if density <= 0:
+              raise SystemExit("API 30 AVD does not expose a valid screen density")
+          spec = {
+              "supportedAbis": ["armeabi-v7a"],
+              "supportedLocales": ["en-US"],
+              "screenDensity": density,
+              "sdkVersion": 30,
+          }
+          Path(sys.argv[2]).write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
+          PY
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/runtime32-fixture.jks" \
+            -storepass splitfixture -keypass splitfixture -alias splitfixture \
+            -dname "CN=VeyraVault Runtime32 API30 E2E" -keyalg RSA -keysize 2048 -validity 10000
+          java -jar "$E2E_DIR/bundletool-all-1.18.3.jar" build-apks \
+            --bundle="$E2E_DIR/split-fixture.aab" \
+            --output="$RUNNER_TEMP/split-fixture-runtime32-api30.apks" \
+            --device-spec="$DEVICE_SPEC" --overwrite \
+            --ks="$RUNNER_TEMP/runtime32-fixture.jks" \
+            --ks-key-alias=splitfixture \
+            --ks-pass=pass:splitfixture \
+            --key-pass=pass:splitfixture
           mkdir -p "$RUNNER_TEMP/runtime32-fixture-splits"
-          unzip -q $E2E_DIR/split-fixture-runtime32.apks -d "$RUNNER_TEMP/runtime32-fixture-splits"
+          unzip -q "$RUNNER_TEMP/split-fixture-runtime32-api30.apks" \
+            -d "$RUNNER_TEMP/runtime32-fixture-splits"
           FIXTURE_SPLITS=()
           while IFS= read -r split_path; do
             FIXTURE_SPLITS+=("$split_path")
