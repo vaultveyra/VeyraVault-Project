@@ -149,7 +149,7 @@ class LauncherActivityReentryContractTests(unittest.TestCase):
         prepare = PREPARE_PATH.read_text(encoding="utf-8")
         self.assertIn("apply_stale_task_process_guard(WORKSPACE)", prepare)
         self.assertIn("hasLiveVirtualProcess(taskRecord, userId, activityInfo.packageName)", guard.GUARD)
-        self.assertIn("getPackageProcessAsUser(activity.info.packageName, userId)", guard.HELPER)
+        self.assertIn("getPackageProcessAsUser(packageName, userId)", guard.HELPER)
         self.assertIn("live == recorded && live.pid > 0 && live.userId == userId", guard.HELPER)
         fixture = """package test;
 import java.util.List;
