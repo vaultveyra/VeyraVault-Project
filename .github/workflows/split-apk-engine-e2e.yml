@@ -112,7 +112,7 @@ jobs:
             "emulator" \
             "ndk;27.0.12077973" \
             "ndk;23.2.8568313"
-          # API 29 is the next AOSP ARM64 candidate after the API 29 system_server
+          # API 29 is the next AOSP ARM64 candidate after the API 28 system_server
           # GNSS watchdog failure under software TCG. It still exercises the same
           # 64-bit native Engine and Split APK installation APIs.
           "$SDKMANAGER" --channel=3 --install \
