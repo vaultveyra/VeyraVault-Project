@@ -1384,6 +1384,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          E2E_DIR="e2e/output_artifacts/split-apk-e2e"
+          test -d "$E2E_DIR"
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           ADB="$SDK_ROOT/platform-tools/adb"
           SERIAL="${emulator_serial:-$("$ADB" devices | awk '/^emulator-/{print $1; exit}')}"
@@ -1411,30 +1413,30 @@ jobs:
           [[ -z "$NATIVE_BRIDGE" || "$NATIVE_BRIDGE" == "0" ]]
           echo "native_dual_abi_guest=PASS" | tee runtime32-evidence/environment-status.txt
 
-          test -s e2e/host-debug.apk
-          test -s e2e/instrumentation-debug.apk
-          test -s e2e/runtime32-debug.apk
-          test -s e2e/split-fixture-runtime32.apks
-          test -s e2e/instrumentation-package-metadata.txt
+          test -s $E2E_DIR/host-debug.apk
+          test -s $E2E_DIR/instrumentation-debug.apk
+          test -s $E2E_DIR/runtime32-debug.apk
+          test -s $E2E_DIR/split-fixture-runtime32.apks
+          test -s $E2E_DIR/instrumentation-package-metadata.txt
 
-          APP_PACKAGE="$(sed -n 's/^app_package=//p' e2e/instrumentation-package-metadata.txt)"
-          TEST_PACKAGE="$(sed -n 's/^test_package=//p' e2e/instrumentation-package-metadata.txt)"
-          RUNNER="$(sed -n 's/^runner=//p' e2e/instrumentation-package-metadata.txt)"
-          TARGET_PACKAGE="$(sed -n 's/^target_package=//p' e2e/instrumentation-package-metadata.txt)"
+          APP_PACKAGE="$(sed -n 's/^app_package=//p' $E2E_DIR/instrumentation-package-metadata.txt)"
+          TEST_PACKAGE="$(sed -n 's/^test_package=//p' $E2E_DIR/instrumentation-package-metadata.txt)"
+          RUNNER="$(sed -n 's/^runner=//p' $E2E_DIR/instrumentation-package-metadata.txt)"
+          TARGET_PACKAGE="$(sed -n 's/^target_package=//p' $E2E_DIR/instrumentation-package-metadata.txt)"
           test -n "$APP_PACKAGE"
           test -n "$TEST_PACKAGE"
           test -n "$RUNNER"
           test "$APP_PACKAGE" = "$TARGET_PACKAGE"
 
-          "$ADB" -s "$SERIAL" install -r -t e2e/host-debug.apk \
+          "$ADB" -s "$SERIAL" install -r -t $E2E_DIR/host-debug.apk \
             | tee runtime32-evidence/install-host.txt
-          "$ADB" -s "$SERIAL" install -r -t e2e/runtime32-debug.apk \
+          "$ADB" -s "$SERIAL" install -r -t $E2E_DIR/runtime32-debug.apk \
             | tee runtime32-evidence/install-runtime32-companion.txt
-          "$ADB" -s "$SERIAL" install -r -t e2e/instrumentation-debug.apk \
+          "$ADB" -s "$SERIAL" install -r -t $E2E_DIR/instrumentation-debug.apk \
             | tee runtime32-evidence/install-instrumentation.txt
 
           mkdir -p "$RUNNER_TEMP/runtime32-fixture-splits"
-          unzip -q e2e/split-fixture-runtime32.apks -d "$RUNNER_TEMP/runtime32-fixture-splits"
+          unzip -q $E2E_DIR/split-fixture-runtime32.apks -d "$RUNNER_TEMP/runtime32-fixture-splits"
           FIXTURE_SPLITS=()
           while IFS= read -r split_path; do
             FIXTURE_SPLITS+=("$split_path")
