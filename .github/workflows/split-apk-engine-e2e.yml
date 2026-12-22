@@ -480,6 +480,85 @@ jobs:
           fi
           printf 'package_service=%s\nactivity_service=%s\npackage_list=ready\n' "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" | tee output_artifacts/split-apk-e2e/framework-services-ready.txt
 
+          # Do not mutate BatteryService or JobScheduler until their Binder services
+          # are present across three consecutive samples on one system_server PID.
+          # The read-only dumpsys probes below confirm both service endpoints respond.
+          SERVICE_PREFLIGHT_FILE="output_artifacts/split-apk-e2e/platform-service-preflight-before-controls.txt"
+          mkdir -p output_artifacts/split-apk-e2e
+          : > "$SERVICE_PREFLIGHT_FILE"
+          SERVICE_PREFLIGHT_STABLE_SAMPLES=0
+          LAST_SERVICE_PREFLIGHT_PID=""
+          for attempt in $(seq 1 24); do
+            PACKAGE_PREFLIGHT_SERVICE="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
+            ACTIVITY_PREFLIGHT_SERVICE="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
+            BATTERY_PREFLIGHT_SERVICE="$(adb shell service check battery 2>&1 | tr -d '\r' || true)"
+            JOBSCHEDULER_PREFLIGHT_SERVICE="$(adb shell service check jobscheduler 2>&1 | tr -d '\r' || true)"
+            SERVICE_PREFLIGHT_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
+
+            if [[ "$PACKAGE_PREFLIGHT_SERVICE" == *"found"* \
+              && "$ACTIVITY_PREFLIGHT_SERVICE" == *"found"* \
+              && "$BATTERY_PREFLIGHT_SERVICE" == *"found"* \
+              && "$JOBSCHEDULER_PREFLIGHT_SERVICE" == *"found"* \
+              && -n "$SERVICE_PREFLIGHT_PID" ]]; then
+              if [[ "$SERVICE_PREFLIGHT_PID" == "$LAST_SERVICE_PREFLIGHT_PID" ]]; then
+                SERVICE_PREFLIGHT_STABLE_SAMPLES=$((SERVICE_PREFLIGHT_STABLE_SAMPLES + 1))
+              else
+                SERVICE_PREFLIGHT_STABLE_SAMPLES=1
+                LAST_SERVICE_PREFLIGHT_PID="$SERVICE_PREFLIGHT_PID"
+              fi
+            else
+              SERVICE_PREFLIGHT_STABLE_SAMPLES=0
+              LAST_SERVICE_PREFLIGHT_PID=""
+            fi
+
+            printf 'sample=%s package=%s activity=%s battery=%s jobscheduler=%s system_server_pid=%s stable_same_pid=%s\n' \
+              "$attempt" "$PACKAGE_PREFLIGHT_SERVICE" "$ACTIVITY_PREFLIGHT_SERVICE" \
+              "$BATTERY_PREFLIGHT_SERVICE" "$JOBSCHEDULER_PREFLIGHT_SERVICE" \
+              "$SERVICE_PREFLIGHT_PID" "$SERVICE_PREFLIGHT_STABLE_SAMPLES" \
+              >> "$SERVICE_PREFLIGHT_FILE"
+
+            if [[ "$SERVICE_PREFLIGHT_STABLE_SAMPLES" -ge 3 ]]; then break; fi
+            sleep 5
+          done
+
+          if [[ "$SERVICE_PREFLIGHT_STABLE_SAMPLES" -lt 3 ]]; then
+            adb shell service list > output_artifacts/split-apk-e2e/service-preflight-services.txt 2>&1 || true
+            adb shell ps -A > output_artifacts/split-apk-e2e/service-preflight-processes.txt 2>&1 || true
+            adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/service-preflight-logcat.txt 2>&1 || true
+            echo "Android platform services did not remain ready for three consecutive samples on one system_server PID; refusing Battery/JobScheduler controls." >&2
+            cat "$SERVICE_PREFLIGHT_FILE" >&2
+            exit 1
+          fi
+
+          BATTERY_PREFLIGHT_DUMPSYS_STATUS=0
+          adb shell dumpsys battery \
+            > output_artifacts/split-apk-e2e/service-preflight-battery-dumpsys.txt 2>&1 \
+            || BATTERY_PREFLIGHT_DUMPSYS_STATUS=$?
+          JOBSCHEDULER_PREFLIGHT_DUMPSYS_STATUS=0
+          adb shell dumpsys jobscheduler \
+            > output_artifacts/split-apk-e2e/service-preflight-jobscheduler-dumpsys.txt 2>&1 \
+            || JOBSCHEDULER_PREFLIGHT_DUMPSYS_STATUS=$?
+          SERVICE_PREFLIGHT_PID_AFTER_PROBES="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
+
+          if [[ "$BATTERY_PREFLIGHT_DUMPSYS_STATUS" -ne 0 \
+            || "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_STATUS" -ne 0 \
+            || ! -s output_artifacts/split-apk-e2e/service-preflight-battery-dumpsys.txt \
+            || ! -s output_artifacts/split-apk-e2e/service-preflight-jobscheduler-dumpsys.txt \
+            || -z "$SERVICE_PREFLIGHT_PID_AFTER_PROBES" \
+            || "$SERVICE_PREFLIGHT_PID_AFTER_PROBES" != "$LAST_SERVICE_PREFLIGHT_PID" ]]; then
+            adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/service-preflight-probe-logcat.txt 2>&1 || true
+            echo "Read-only Battery/JobScheduler service probes failed or system_server restarted; refusing Battery/JobScheduler controls." >&2
+            printf 'battery_dumpsys_exit=%s\njobscheduler_dumpsys_exit=%s\nsystem_server_pid_before=%s\nsystem_server_pid_after=%s\n' \
+              "$BATTERY_PREFLIGHT_DUMPSYS_STATUS" "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_STATUS" \
+              "$LAST_SERVICE_PREFLIGHT_PID" "$SERVICE_PREFLIGHT_PID_AFTER_PROBES" >&2
+            exit 1
+          fi
+
+          printf 'preflight=ready\nstable_samples=%s\nsystem_server_pid=%s\nbattery_dumpsys_exit=%s\njobscheduler_dumpsys_exit=%s\n' \
+            "$SERVICE_PREFLIGHT_STABLE_SAMPLES" "$SERVICE_PREFLIGHT_PID_AFTER_PROBES" \
+            "$BATTERY_PREFLIGHT_DUMPSYS_STATUS" "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_STATUS" \
+            | tee -a "$SERVICE_PREFLIGHT_FILE"
+
           # Android 10 (API 30) schedules the two PackageManager dexopt jobs:
           # 801 is the one-off post-boot update; 800 is the idle/charging job.
           # Under software TCG, dex2oat competes with PackageManager and can cause
