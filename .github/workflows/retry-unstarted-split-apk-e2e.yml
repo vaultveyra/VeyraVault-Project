@@ -1,0 +1,180 @@
+name: Retry unstarted Split APK E2E runner jobs
+
+on:
+  push:
+    branches:
+      - feat/veyra-vault-product-foundation
+    paths:
+      - 'scripts/prepare_workspace.py'
+      - 'scripts/patch_engine_split_apk_install.py'
+      - 'scripts/test_engine_split_apk_install_patch.py'
+      - 'scripts/patch_engine_launcher_activity_reentry.py'
+      - 'scripts/test_engine_launcher_activity_reentry.py'
+      - 'scripts/patch_engine_stale_task_process_guard.py'
+      - 'scripts/test_runtime32_packaging_contract.py'
+      - 'scripts/build_neon_probe.py'
+      - 'scripts/test_stage_8_33_armv7_neon_guard.py'
+      - 'app/src/main/java/com/veyravault/space/core/NativeAbiPreflight.java'
+      - 'app/src/main/java/com/veyravault/space/core/NativeAbiPolicy.java'
+      - 'app/src/main/java/com/veyravault/space/core/Engine.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/NativeNeonPolicyInstrumentationTest.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/Runtime32CompanionInstrumentationTest.java'
+      - 'app/src/main/java/com/veyravault/space/core/Runtime32*.java'
+      - 'app/src/main/java/com/veyravault/space/core/CloneStore.java'
+      - 'app/src/main/java/com/veyravault/space/core/ProfileStore.java'
+      - 'app/src/main/java/com/veyravault/space/core/ProfileDocumentStore.java'
+      - 'app/src/main/java/com/veyravault/space/core/AsyncCloneProvisionRepository.java'
+      - 'app/src/main/java/com/veyravault/space/core/VirtualHookManager.java'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'runtime32/**'
+      - 'tests/split-apk-fixture/**'
+      - '.github/workflows/split-apk-engine-e2e.yml'
+      - '.github/workflows/retry-unstarted-split-apk-e2e.yml'
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: split-apk-e2e-unstarted-retry-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  retry-unstarted-e2e:
+    name: Retry only pre-runner acquisition cancellations
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Monitor and retry the matching Split APK E2E job
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+          EVENT_PATH: ${{ github.event_path }}
+          SELF_PATH: .github/workflows/retry-unstarted-split-apk-e2e.yml
+          TARGET_WORKFLOW_ID: '451376263'
+          TARGET_JOB_NAME: Build AAB and test native ARM64 Engine (plus ARMv7 when supported)
+          MAX_RUN_ATTEMPTS: '5'
+        run: |
+          set -euo pipefail
+
+          # On this workflow's add/update-only push, monitor the preceding code
+          # SHA because the primary E2E workflow does not trigger on this helper.
+          TARGET_SHA="$CURRENT_SHA"
+          if jq -e --arg self "$SELF_PATH" '([.commits[]? | (.added[]?, .modified[]?, .removed[]?)] | unique) == [$self]' "$EVENT_PATH" >/dev/null; then
+            TARGET_SHA="$PUSH_BEFORE"
+          fi
+
+          if [[ -z "$TARGET_SHA" || "$TARGET_SHA" =~ ^0+$ ]]; then
+            echo "No prior code SHA is available; nothing to monitor."
+            exit 0
+          fi
+
+          branch_sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq '.commit.sha')"
+          if [[ "$branch_sha" != "$CURRENT_SHA" ]]; then
+            echo "A newer branch commit superseded this monitor; no retry."
+            exit 0
+          fi
+
+          run_id=""
+          for _ in $(seq 1 40); do
+            run_list="$(gh api -X GET "repos/$REPO/actions/workflows/$TARGET_WORKFLOW_ID/runs" -f "branch=$BRANCH" -f "event=push" -F "per_page=100")"
+            run_id="$(jq -r --arg sha "$TARGET_SHA" --arg branch "$BRANCH" '[.workflow_runs[]? | select(.head_sha == $sha and .head_branch == $branch)] | sort_by(.created_at) | last | .id // empty' <<<"$run_list")"
+            [[ -n "$run_id" ]] && break
+            sleep 15
+          done
+
+          if [[ -z "$run_id" ]]; then
+            echo "No matching Split APK E2E run appeared for SHA $TARGET_SHA; no retry."
+            exit 0
+          fi
+
+          echo "Monitoring Split APK E2E run $run_id at SHA $TARGET_SHA."
+          while true; do
+            branch_sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq '.commit.sha')"
+            if [[ "$branch_sha" != "$CURRENT_SHA" ]]; then
+              echo "A newer commit superseded SHA $CURRENT_SHA; stopping without retry."
+              exit 0
+            fi
+
+            run_json="$(gh api "repos/$REPO/actions/runs/$run_id")"
+            run_sha="$(jq -r '.head_sha' <<<"$run_json")"
+            run_attempt="$(jq -r '.run_attempt' <<<"$run_json")"
+            run_status="$(jq -r '.status' <<<"$run_json")"
+            if [[ "$run_sha" != "$TARGET_SHA" ]]; then
+              echo "Run SHA changed unexpectedly; refusing to retry."
+              exit 0
+            fi
+
+            jobs_json="$(gh api "repos/$REPO/actions/runs/$run_id/attempts/$run_attempt/jobs" -F "per_page=100")"
+            job_json="$(jq -c --arg name "$TARGET_JOB_NAME" '[.jobs[]? | select(.name == $name)] | last // empty' <<<"$jobs_json")"
+
+            if [[ -z "$job_json" ]]; then
+              echo "Target job is not visible yet (run status: $run_status); polling."
+              sleep 30
+              continue
+            fi
+
+            job_status="$(jq -r '.status' <<<"$job_json")"
+            if [[ "$job_status" != "completed" ]]; then
+              sleep 60
+              continue
+            fi
+
+            conclusion="$(jq -r '.conclusion // "null"' <<<"$job_json")"
+            runner_id="$(jq -r '.runner_id // "null"' <<<"$job_json")"
+            step_count="$(jq -r '(.steps // []) | length' <<<"$job_json")"
+            job_id="$(jq -r '.id' <<<"$job_json")"
+
+            if [[ "$conclusion" == "success" ]]; then
+              echo "The ARM64 E2E job passed; no retry is needed."
+              exit 0
+            fi
+
+            # Never retry build, emulator, install, instrumentation, or test
+            # failures after a runner was assigned or a step began.
+            if [[ "$conclusion" != "cancelled" || "$runner_id" != "0" || "$step_count" != "0" ]]; then
+              echo "Not a pre-runner cancellation (conclusion=$conclusion, runner_id=$runner_id, steps=$step_count); no retry."
+              exit 0
+            fi
+
+            created_at="$(jq -r '.created_at' <<<"$job_json")"
+            completed_at="$(jq -r '.completed_at' <<<"$job_json")"
+            created_epoch="$(date -u -d "$created_at" +%s)"
+            completed_epoch="$(date -u -d "$completed_at" +%s)"
+            queued_seconds=$((completed_epoch - created_epoch))
+            if (( queued_seconds < 840 )); then
+              echo "Cancellation occurred after only $queued_seconds seconds; it does not match the runner-acquisition timeout; no retry."
+              exit 0
+            fi
+
+            if (( run_attempt >= MAX_RUN_ATTEMPTS )); then
+              echo "Runner acquisition remained unavailable after $run_attempt total attempts; retry cap reached."
+              exit 0
+            fi
+
+            echo "Confirmed runner-acquisition cancellation: runner_id=0, steps=0, wait=$queued_seconds seconds."
+            echo "Requesting one targeted retry for job $job_id (attempt $run_attempt -> next attempt)."
+            gh api --method POST -H "Accept: application/vnd.github+json" "repos/$REPO/actions/jobs/$job_id/rerun" >/dev/null
+
+            incremented=false
+            for _ in $(seq 1 60); do
+              latest_run="$(gh api "repos/$REPO/actions/runs/$run_id")"
+              latest_attempt="$(jq -r '.run_attempt' <<<"$latest_run")"
+              if (( latest_attempt > run_attempt )); then
+                incremented=true
+                break
+              fi
+              sleep 5
+            done
+
+            if [[ "$incremented" != "true" ]]; then
+              echo "Retry was submitted, but GitHub did not expose a new attempt within five minutes."
+              exit 0
+            fi
+            echo "New attempt $latest_attempt started; monitoring it."
+          done
