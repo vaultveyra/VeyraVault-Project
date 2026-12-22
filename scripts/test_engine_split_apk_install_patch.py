@@ -496,7 +496,7 @@ assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
 # The API-30 ARM64 AOSP ATD guest uses explicit software TCG because the
 # hosted macOS runner does not expose nested HVF to the guest. Keep the
 # reduced-service AOSP ATD image as the primary Split APK test environment.
-assert '"system-images;android-30;aosp_atd;arm64-v8a"' in workflow
+assert '"system-images;android-30;default;arm64-v8a"' in workflow
 assert '"system-images;android-30;google_apis;arm64-v8a"' not in workflow
 assert '--channel=3 --install' in workflow
 assert '--licenses --channel=3' in workflow
