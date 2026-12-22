@@ -116,7 +116,7 @@ assert 'DEADLINE=$((SECONDS + 1800))' not in e2e_runtime32
 assert 'export ANDROID_I_WANT_MY_TCG=yes' in e2e_runtime32
 assert 'does not expose nested HVF' in e2e_runtime32
 assert 'export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"' in e2e_runtime32
-assert 'printf \'no\\n\' | "$AVDMANAGER" create avd --force --name runtime32-abi32-gsi-api30' in e2e_runtime32
+assert 'printf \'no\\n\' | "$AVDMANAGER" create avd --force \\' in e2e_runtime32 and '\n            --name runtime32-abi32-gsi-api30 \\' in e2e_runtime32
 assert '"$AVDMANAGER" list device > "$RUNNER_TEMP/avdmanager-device-list.txt" 2>&1 || true' in e2e_runtime32
 assert 'tee "$RUNNER_TEMP/avdmanager-create.txt"' in e2e_runtime32
 assert 'AVDMANAGER_STATUS=${PIPESTATUS[1]}' in e2e_runtime32
