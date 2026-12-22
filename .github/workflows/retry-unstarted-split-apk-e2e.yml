@@ -52,9 +52,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.ref_name }}
-          PUSH_BEFORE: ${{ github.event.before }}
           CURRENT_SHA: ${{ github.sha }}
-          EVENT_PATH: ${{ github.event_path }}
           SELF_PATH: .github/workflows/retry-unstarted-split-apk-e2e.yml
           TARGET_WORKFLOW_ID: '451376263'
           TARGET_JOB_NAME: Build AAB and test native ARM64 Engine (plus ARMv7 when supported)
@@ -62,17 +60,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          # On this workflow's add/update-only push, monitor the preceding code
-          # SHA because the primary E2E workflow does not trigger on this helper.
-          TARGET_SHA="$CURRENT_SHA"
-          if jq -e --arg self "$SELF_PATH" '([.commits[]? | (.added[]?, .modified[]?, .removed[]?)] | unique) == [$self]' "$EVENT_PATH" >/dev/null; then
-            TARGET_SHA="$PUSH_BEFORE"
-          fi
-
-          if [[ -z "$TARGET_SHA" || "$TARGET_SHA" =~ ^0+$ ]]; then
-            echo "No prior code SHA is available; nothing to monitor."
-            exit 0
-          fi
+          # Do not rely on github.event_path: it is not exposed as a file
+          # environment value here. Read the pushed commit's changed paths
+          # from the GitHub API and choose the matching primary E2E run.
+          changed_files="$(gh api "repos/$REPO/commits/$CURRENT_SHA" --jq '[.files[]?.filename]')"
+          other_change_count="$(jq --arg self "$SELF_PATH" '[.[] | select(. != $self)] | length' <<<"$changed_files")"
 
           branch_sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq '.commit.sha')"
           if [[ "$branch_sha" != "$CURRENT_SHA" ]]; then
@@ -80,20 +72,36 @@ jobs:
             exit 0
           fi
 
-          run_id=""
-          for _ in $(seq 1 40); do
+          run_json=""
+          if [[ "$other_change_count" == "0" ]]; then
+            # Helper-only commit: retry the newest primary Split E2E run for
+            # this branch, which belongs to the code commit immediately before it.
             run_list="$(gh api -X GET "repos/$REPO/actions/workflows/$TARGET_WORKFLOW_ID/runs" -f "branch=$BRANCH" -f "event=push" -F "per_page=100")"
-            run_id="$(jq -r --arg sha "$TARGET_SHA" --arg branch "$BRANCH" '[.workflow_runs[]? | select(.head_sha == $sha and .head_branch == $branch)] | sort_by(.created_at) | last | .id // empty' <<<"$run_list")"
-            [[ -n "$run_id" ]] && break
-            sleep 15
-          done
+            run_json="$(jq -c --arg branch "$BRANCH" '[.workflow_runs[]? | select(.head_branch == $branch)] | sort_by(.created_at) | last // empty' <<<"$run_list")"
+          else
+            # Code/test commit: wait only for the primary E2E run on this exact SHA.
+            for _ in $(seq 1 40); do
+              run_list="$(gh api -X GET "repos/$REPO/actions/workflows/$TARGET_WORKFLOW_ID/runs" -f "branch=$BRANCH" -f "event=push" -F "per_page=100")"
+              run_json="$(jq -c --arg sha "$CURRENT_SHA" --arg branch "$BRANCH" '[.workflow_runs[]? | select(.head_sha == $sha and .head_branch == $branch)] | sort_by(.created_at) | last // empty' <<<"$run_list")"
+              [[ -n "$run_json" ]] && break
+              sleep 15
+            done
+          fi
 
-          if [[ -z "$run_id" ]]; then
-            echo "No matching Split APK E2E run appeared for SHA $TARGET_SHA; no retry."
+          if [[ -z "$run_json" || "$run_json" == "null" ]]; then
+            echo "No matching primary Split APK E2E run was found; no retry."
             exit 0
           fi
 
-          echo "Monitoring Split APK E2E run $run_id at SHA $TARGET_SHA."
+          run_id="$(jq -r '.id' <<<"$run_json")"
+          target_sha="$(jq -r '.head_sha' <<<"$run_json")"
+          target_branch="$(jq -r '.head_branch' <<<"$run_json")"
+          if [[ "$target_branch" != "$BRANCH" || -z "$target_sha" ]]; then
+            echo "Selected run does not belong to this feature branch; refusing to retry."
+            exit 0
+          fi
+
+          echo "Monitoring primary Split APK E2E run $run_id at SHA $target_sha."
           while true; do
             branch_sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq '.commit.sha')"
             if [[ "$branch_sha" != "$CURRENT_SHA" ]]; then
@@ -105,7 +113,7 @@ jobs:
             run_sha="$(jq -r '.head_sha' <<<"$run_json")"
             run_attempt="$(jq -r '.run_attempt' <<<"$run_json")"
             run_status="$(jq -r '.status' <<<"$run_json")"
-            if [[ "$run_sha" != "$TARGET_SHA" ]]; then
+            if [[ "$run_sha" != "$target_sha" ]]; then
               echo "Run SHA changed unexpectedly; refusing to retry."
               exit 0
             fi
