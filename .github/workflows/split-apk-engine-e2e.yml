@@ -418,10 +418,10 @@ jobs:
             exit 1
           fi
           PARSER_FIXTURE_DIR="$(mktemp -d)"
-          printf "Can't find service: battery\\n" > "$PARSER_FIXTURE_DIR/battery-missing.txt"
-          printf "Can't find service: jobscheduler\\n" > "$PARSER_FIXTURE_DIR/jobscheduler-missing.txt"
-          printf "Current Battery Service state:\\n AC powered: false\\n" > "$PARSER_FIXTURE_DIR/battery-valid.txt"
-          printf "Started users: [0]\\nmReadyToRock=true\\n" > "$PARSER_FIXTURE_DIR/jobscheduler-valid.txt"
+          printf '%s\n' "Can't find service: battery" > "$PARSER_FIXTURE_DIR/battery-missing.txt"
+          printf '%s\n' "Can't find service: jobscheduler" > "$PARSER_FIXTURE_DIR/jobscheduler-missing.txt"
+          printf '%s\n' 'Current Battery Service state:' ' AC powered: false' > "$PARSER_FIXTURE_DIR/battery-valid.txt"
+          printf '%s\n' 'Started users: [0]' 'mReadyToRock=true' > "$PARSER_FIXTURE_DIR/jobscheduler-valid.txt"
           : > "$PARSER_FIXTURE_DIR/empty.txt"
           if battery_dumpsys_is_valid "$PARSER_FIXTURE_DIR/battery-missing.txt" \
             || jobscheduler_dumpsys_is_valid "$PARSER_FIXTURE_DIR/jobscheduler-missing.txt" \
@@ -551,7 +551,7 @@ jobs:
               && service_check_is_found "$ACTIVITY_PREFLIGHT_SERVICE" activity \
               && service_check_is_found "$BATTERY_PREFLIGHT_SERVICE" battery \
               && service_check_is_found "$JOBSCHEDULER_PREFLIGHT_SERVICE" jobscheduler \
-              && -n "$SERVICE_PREFLIGHT_PID"; then
+              && [[ -n "$SERVICE_PREFLIGHT_PID" ]]; then
               if [[ "$SERVICE_PREFLIGHT_PID" == "$LAST_SERVICE_PREFLIGHT_PID" ]]; then
                 SERVICE_PREFLIGHT_STABLE_SAMPLES=$((SERVICE_PREFLIGHT_STABLE_SAMPLES + 1))
               else
