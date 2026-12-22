@@ -386,6 +386,57 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          service_check_is_found() {
+            local actual="$1" service="$2"
+            [[ "$actual" == "Service ${service}: found" ]]
+          }
+          battery_dumpsys_is_valid() {
+            local dump_file="$1"
+            [[ -s "$dump_file" ]] \
+              && grep -Fqx 'Current Battery Service state:' "$dump_file" \
+              && grep -Eq '^[[:space:]]*AC powered: (true|false)$' "$dump_file" \
+              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException" "$dump_file"
+          }
+          jobscheduler_dumpsys_is_valid() {
+            local dump_file="$1"
+            [[ -s "$dump_file" ]] \
+              && grep -Fq 'Started users:' "$dump_file" \
+              && grep -Eq '^[[:space:]]*mReadyToRock=(true|false)$' "$dump_file" \
+              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException" "$dump_file"
+          }
+          # Contract-test the exact negative cases observed in prior emulator artifacts.
+          if service_check_is_found "Service battery: not found" battery \
+            || service_check_is_found "Service jobscheduler: not found" jobscheduler \
+            || service_check_is_found "" battery \
+            || service_check_is_found "Service battery: found" jobscheduler; then
+            echo "Strict service-check parser accepted missing, empty, or mismatched output." >&2
+            exit 1
+          fi
+          if ! service_check_is_found "Service battery: found" battery \
+            || ! service_check_is_found "Service jobscheduler: found" jobscheduler; then
+            echo "Strict service-check parser rejected a valid service response." >&2
+            exit 1
+          fi
+          PARSER_FIXTURE_DIR="$(mktemp -d)"
+          printf "Can't find service: battery\\n" > "$PARSER_FIXTURE_DIR/battery-missing.txt"
+          printf "Can't find service: jobscheduler\\n" > "$PARSER_FIXTURE_DIR/jobscheduler-missing.txt"
+          printf "Current Battery Service state:\\n AC powered: false\\n" > "$PARSER_FIXTURE_DIR/battery-valid.txt"
+          printf "Started users: [0]\\nmReadyToRock=true\\n" > "$PARSER_FIXTURE_DIR/jobscheduler-valid.txt"
+          : > "$PARSER_FIXTURE_DIR/empty.txt"
+          if battery_dumpsys_is_valid "$PARSER_FIXTURE_DIR/battery-missing.txt" \
+            || jobscheduler_dumpsys_is_valid "$PARSER_FIXTURE_DIR/jobscheduler-missing.txt" \
+            || battery_dumpsys_is_valid "$PARSER_FIXTURE_DIR/empty.txt" \
+            || jobscheduler_dumpsys_is_valid "$PARSER_FIXTURE_DIR/empty.txt"; then
+            echo "Strict dumpsys parser accepted missing-service or empty output." >&2
+            exit 1
+          fi
+          if ! battery_dumpsys_is_valid "$PARSER_FIXTURE_DIR/battery-valid.txt" \
+            || ! jobscheduler_dumpsys_is_valid "$PARSER_FIXTURE_DIR/jobscheduler-valid.txt"; then
+            echo "Strict dumpsys parser rejected valid Android 11 output fixtures." >&2
+            exit 1
+          fi
+          rm -rf "$PARSER_FIXTURE_DIR"
+
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           # Emulator requires this opt-in to run TCG software CPU emulation
           # when no usable nested host accelerator is exposed.
@@ -458,7 +509,8 @@ jobs:
           for attempt in $(seq 1 60); do
             PACKAGE_SERVICE="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
             ACTIVITY_SERVICE="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
-            if [[ "$PACKAGE_SERVICE" == *"found"* && "$ACTIVITY_SERVICE" == *"found"* ]]; then
+            if service_check_is_found "$PACKAGE_SERVICE" package \
+              && service_check_is_found "$ACTIVITY_SERVICE" activity; then
               PACKAGE_LIST="$(adb shell cmd package list packages 2>&1 || true)"
               if [[ "$PACKAGE_LIST" == *"package:"* ]]; then
                 PACKAGE_SERVICES_READY=1
@@ -495,11 +547,11 @@ jobs:
             JOBSCHEDULER_PREFLIGHT_SERVICE="$(adb shell service check jobscheduler 2>&1 | tr -d '\r' || true)"
             SERVICE_PREFLIGHT_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
 
-            if [[ "$PACKAGE_PREFLIGHT_SERVICE" == *"found"* \
-              && "$ACTIVITY_PREFLIGHT_SERVICE" == *"found"* \
-              && "$BATTERY_PREFLIGHT_SERVICE" == *"found"* \
-              && "$JOBSCHEDULER_PREFLIGHT_SERVICE" == *"found"* \
-              && -n "$SERVICE_PREFLIGHT_PID" ]]; then
+            if service_check_is_found "$PACKAGE_PREFLIGHT_SERVICE" package \
+              && service_check_is_found "$ACTIVITY_PREFLIGHT_SERVICE" activity \
+              && service_check_is_found "$BATTERY_PREFLIGHT_SERVICE" battery \
+              && service_check_is_found "$JOBSCHEDULER_PREFLIGHT_SERVICE" jobscheduler \
+              && -n "$SERVICE_PREFLIGHT_PID"; then
               if [[ "$SERVICE_PREFLIGHT_PID" == "$LAST_SERVICE_PREFLIGHT_PID" ]]; then
                 SERVICE_PREFLIGHT_STABLE_SAMPLES=$((SERVICE_PREFLIGHT_STABLE_SAMPLES + 1))
               else
@@ -539,11 +591,19 @@ jobs:
             > output_artifacts/split-apk-e2e/service-preflight-jobscheduler-dumpsys.txt 2>&1 \
             || JOBSCHEDULER_PREFLIGHT_DUMPSYS_STATUS=$?
           SERVICE_PREFLIGHT_PID_AFTER_PROBES="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
+          BATTERY_PREFLIGHT_DUMPSYS_CONTENT_VALID=false
+          JOBSCHEDULER_PREFLIGHT_DUMPSYS_CONTENT_VALID=false
+          if battery_dumpsys_is_valid output_artifacts/split-apk-e2e/service-preflight-battery-dumpsys.txt; then
+            BATTERY_PREFLIGHT_DUMPSYS_CONTENT_VALID=true
+          fi
+          if jobscheduler_dumpsys_is_valid output_artifacts/split-apk-e2e/service-preflight-jobscheduler-dumpsys.txt; then
+            JOBSCHEDULER_PREFLIGHT_DUMPSYS_CONTENT_VALID=true
+          fi
 
           if [[ "$BATTERY_PREFLIGHT_DUMPSYS_STATUS" -ne 0 \
             || "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_STATUS" -ne 0 \
-            || ! -s output_artifacts/split-apk-e2e/service-preflight-battery-dumpsys.txt \
-            || ! -s output_artifacts/split-apk-e2e/service-preflight-jobscheduler-dumpsys.txt \
+            || "$BATTERY_PREFLIGHT_DUMPSYS_CONTENT_VALID" != "true" \
+            || "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_CONTENT_VALID" != "true" \
             || -z "$SERVICE_PREFLIGHT_PID_AFTER_PROBES" \
             || "$SERVICE_PREFLIGHT_PID_AFTER_PROBES" != "$LAST_SERVICE_PREFLIGHT_PID" ]]; then
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/service-preflight-probe-logcat.txt 2>&1 || true
@@ -551,12 +611,17 @@ jobs:
             printf 'battery_dumpsys_exit=%s\njobscheduler_dumpsys_exit=%s\nsystem_server_pid_before=%s\nsystem_server_pid_after=%s\n' \
               "$BATTERY_PREFLIGHT_DUMPSYS_STATUS" "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_STATUS" \
               "$LAST_SERVICE_PREFLIGHT_PID" "$SERVICE_PREFLIGHT_PID_AFTER_PROBES" >&2
+            printf 'battery_dumpsys_content_valid=%s\njobscheduler_dumpsys_content_valid=%s\n' \
+              "$BATTERY_PREFLIGHT_DUMPSYS_CONTENT_VALID" "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_CONTENT_VALID" >&2
+            cat output_artifacts/split-apk-e2e/service-preflight-battery-dumpsys.txt >&2 || true
+            cat output_artifacts/split-apk-e2e/service-preflight-jobscheduler-dumpsys.txt >&2 || true
             exit 1
           fi
 
-          printf 'preflight=ready\nstable_samples=%s\nsystem_server_pid=%s\nbattery_dumpsys_exit=%s\njobscheduler_dumpsys_exit=%s\n' \
+          printf 'preflight=ready\nstable_samples=%s\nsystem_server_pid=%s\nbattery_dumpsys_exit=%s\njobscheduler_dumpsys_exit=%s\nbattery_dumpsys_content_valid=%s\njobscheduler_dumpsys_content_valid=%s\n' \
             "$SERVICE_PREFLIGHT_STABLE_SAMPLES" "$SERVICE_PREFLIGHT_PID_AFTER_PROBES" \
             "$BATTERY_PREFLIGHT_DUMPSYS_STATUS" "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_STATUS" \
+            "$BATTERY_PREFLIGHT_DUMPSYS_CONTENT_VALID" "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_CONTENT_VALID" \
             | tee -a "$SERVICE_PREFLIGHT_FILE"
 
           # Android 10 (API 30) schedules the two PackageManager dexopt jobs:
@@ -600,7 +665,9 @@ jobs:
             ACTIVITY_SERVICE="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
             SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
             PACKAGE_LIST="$(adb shell cmd package list packages 2>&1 || true)"
-            if [[ "$PACKAGE_SERVICE" == *"found"* && "$ACTIVITY_SERVICE" == *"found"* && -n "$SYSTEM_SERVER_PID" && "$PACKAGE_LIST" == *"package:"* ]]; then
+            if service_check_is_found "$PACKAGE_SERVICE" package \
+              && service_check_is_found "$ACTIVITY_SERVICE" activity \
+              && [[ -n "$SYSTEM_SERVER_PID" && "$PACKAGE_LIST" == *"package:"* ]]; then
               if [[ "$SYSTEM_SERVER_PID" == "$LAST_STABLE_SYSTEM_SERVER_PID" ]]; then
                 STABLE_FRAMEWORK_SAMPLES=$((STABLE_FRAMEWORK_SAMPLES + 1))
               else
@@ -658,6 +725,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          service_check_is_found() {
+            local actual="$1" service="$2"
+            [[ "$actual" == "Service ${service}: found" ]]
+          }
+          battery_dumpsys_is_valid() {
+            local dump_file="$1"
+            [[ -s "$dump_file" ]] \
+              && grep -Fqx 'Current Battery Service state:' "$dump_file" \
+              && grep -Eq '^[[:space:]]*AC powered: (true|false)$' "$dump_file" \
+              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException" "$dump_file"
+          }
+          jobscheduler_dumpsys_is_valid() {
+            local dump_file="$1"
+            [[ -s "$dump_file" ]] \
+              && grep -Fq 'Started users:' "$dump_file" \
+              && grep -Eq '^[[:space:]]*mReadyToRock=(true|false)$' "$dump_file" \
+              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException" "$dump_file"
+          }
           export ANDROID_SERIAL=emulator-5554
           DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
           EXTRACTED_APKS="$RUNNER_TEMP/split-fixture-extracted"
@@ -719,9 +804,9 @@ jobs:
           PACKAGE_SERVICE_NOW="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
           ACTIVITY_SERVICE_NOW="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
           SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
-          if [[ "$PACKAGE_SERVICE_NOW" != *"found"* \
-            || "$ACTIVITY_SERVICE_NOW" != *"found"* \
-            || -z "$SYSTEM_SERVER_PID" ]]; then
+          if ! service_check_is_found "$PACKAGE_SERVICE_NOW" package \
+            || ! service_check_is_found "$ACTIVITY_SERVICE_NOW" activity \
+            || -z "$SYSTEM_SERVER_PID"; then
             {
               echo "readiness=failed"
               echo "system_server_pid=$SYSTEM_SERVER_PID"
@@ -773,13 +858,24 @@ jobs:
               > output_artifacts/split-apk-e2e/service-recovery-jobscheduler-dumpsys.txt 2>&1 \
               || JOBSCHEDULER_DUMPSYS_STATUS=$?
 
-            if [[ "$PACKAGE_SERVICE" == *"found"* \
-              && "$ACTIVITY_SERVICE" == *"found"* \
-              && "$BATTERY_SERVICE" == *"found"* \
-              && "$JOBSCHEDULER_SERVICE" == *"found"* \
-              && "$BATTERY_DUMPSYS_STATUS" -eq 0 \
-              && "$JOBSCHEDULER_DUMPSYS_STATUS" -eq 0 \
-              && -n "$SYSTEM_SERVER_PID" ]]; then
+            BATTERY_DUMPSYS_CONTENT_VALID=false
+            JOBSCHEDULER_DUMPSYS_CONTENT_VALID=false
+            if battery_dumpsys_is_valid output_artifacts/split-apk-e2e/service-recovery-battery-dumpsys.txt; then
+              BATTERY_DUMPSYS_CONTENT_VALID=true
+            fi
+            if jobscheduler_dumpsys_is_valid output_artifacts/split-apk-e2e/service-recovery-jobscheduler-dumpsys.txt; then
+              JOBSCHEDULER_DUMPSYS_CONTENT_VALID=true
+            fi
+
+            if service_check_is_found "$PACKAGE_SERVICE" package \
+              && service_check_is_found "$ACTIVITY_SERVICE" activity \
+              && service_check_is_found "$BATTERY_SERVICE" battery \
+              && service_check_is_found "$JOBSCHEDULER_SERVICE" jobscheduler \
+              && [[ "$BATTERY_DUMPSYS_STATUS" -eq 0 ]] \
+              && [[ "$JOBSCHEDULER_DUMPSYS_STATUS" -eq 0 ]] \
+              && [[ "$BATTERY_DUMPSYS_CONTENT_VALID" == "true" ]] \
+              && [[ "$JOBSCHEDULER_DUMPSYS_CONTENT_VALID" == "true" ]] \
+              && [[ -n "$SYSTEM_SERVER_PID" ]]; then
               if [[ "$SYSTEM_SERVER_PID" == "$LAST_SERVICE_RECOVERY_PID" ]]; then
                 SERVICE_RECOVERY_STABLE_SAMPLES=$((SERVICE_RECOVERY_STABLE_SAMPLES + 1))
               else
@@ -791,10 +887,11 @@ jobs:
               LAST_SERVICE_RECOVERY_PID=""
             fi
 
-            printf 'sample=%s package=%s activity=%s battery=%s jobscheduler=%s battery_dumpsys_exit=%s jobscheduler_dumpsys_exit=%s system_server_pid=%s stable_samples=%s\n' \
+            printf 'sample=%s package=%s activity=%s battery=%s jobscheduler=%s battery_dumpsys_exit=%s jobscheduler_dumpsys_exit=%s battery_dumpsys_valid=%s jobscheduler_dumpsys_valid=%s system_server_pid=%s stable_samples=%s\n' \
               "$attempt" "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" \
               "$BATTERY_SERVICE" "$JOBSCHEDULER_SERVICE" \
               "$BATTERY_DUMPSYS_STATUS" "$JOBSCHEDULER_DUMPSYS_STATUS" \
+              "$BATTERY_DUMPSYS_CONTENT_VALID" "$JOBSCHEDULER_DUMPSYS_CONTENT_VALID" \
               "$SYSTEM_SERVER_PID" "$SERVICE_RECOVERY_STABLE_SAMPLES" \
               >> "$SERVICE_RECOVERY_FILE"
 
