@@ -92,7 +92,7 @@ e2e_runtime32 = Path(ROOT / ".github/workflows/split-apk-engine-e2e.yml").read_t
 assert "com.veyravault.space.core.Runtime32CompanionInstrumentationTest" in e2e_runtime32
 assert "install-runtime32-companion.txt" in e2e_runtime32
 assert "runtime32-e2e-status.txt" in e2e_runtime32
-assert "NOT_RUN: API 29 ARM64 image reports no armeabi-v7a 32-bit process ABI" in e2e_runtime32
+assert "NOT_RUN: API 30 ARM64 image reports no armeabi-v7a 32-bit process ABI" in e2e_runtime32
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
@@ -102,8 +102,8 @@ assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.in
 assert 'runs-on: macos-15' in e2e_runtime32
 assert e2e_runtime32.count('NativeNeonPolicyInstrumentationTest.java') >= 2
 assert 'test "$(uname -m)" = "arm64"' in e2e_runtime32
-assert '"system-images;android-29;default;arm64-v8a"' in e2e_runtime32
-assert '"system-images;android-29;google_apis;arm64-v8a"' not in e2e_runtime32
+assert '"system-images;android-30;default;arm64-v8a"' in e2e_runtime32
+assert '"system-images;android-30;google_apis;arm64-v8a"' not in e2e_runtime32
 assert '"$SDK_ROOT/emulator/emulator" -version' in e2e_runtime32
 assert 'guest_acceleration=software_tcg' in e2e_runtime32
 assert 'export ANDROID_I_WANT_MY_TCG=yes' in e2e_runtime32
@@ -116,7 +116,7 @@ assert 'DEADLINE=$((SECONDS + 1800))' not in e2e_runtime32
 assert 'export ANDROID_I_WANT_MY_TCG=yes' in e2e_runtime32
 assert 'does not expose nested HVF' in e2e_runtime32
 assert 'export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"' in e2e_runtime32
-assert 'printf \'no\\n\' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-api29-e2e' in e2e_runtime32
+assert 'printf \'no\\n\' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-api30-e2e' in e2e_runtime32
 assert '"$AVDMANAGER" list device > "$RUNNER_TEMP/avdmanager-device-list.txt" 2>&1 || true' in e2e_runtime32
 assert 'tee "$RUNNER_TEMP/avdmanager-create.txt"' in e2e_runtime32
 assert 'AVDMANAGER_STATUS=${PIPESTATUS[1]}' in e2e_runtime32
