@@ -118,7 +118,7 @@ jobs:
               exit 0
             fi
 
-            jobs_json="$(gh api "repos/$REPO/actions/runs/$run_id/attempts/$run_attempt/jobs" -F "per_page=100")"
+            jobs_json="$(gh api "repos/$REPO/actions/runs/$run_id/jobs" -F "per_page=100")"
             job_json="$(jq -c --arg name "$TARGET_JOB_NAME" '[.jobs[]? | select(.name == $name)] | last // empty' <<<"$jobs_json")"
 
             if [[ -z "$job_json" ]]; then
