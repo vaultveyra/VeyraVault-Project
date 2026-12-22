@@ -712,7 +712,7 @@ jobs:
               LAST_SERVICE_RECOVERY_PID=""
             fi
 
-            printf 'sample=%s package=%s activity=%s battery=%s jobscheduler=%s battery_dumpsys_exit=%s jobscheduler_dumpsys_exit=%s system_server_pid=%s stable_samples=%s\\n' \
+            printf 'sample=%s package=%s activity=%s battery=%s jobscheduler=%s battery_dumpsys_exit=%s jobscheduler_dumpsys_exit=%s system_server_pid=%s stable_samples=%s\n' \
               "$attempt" "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" \
               "$BATTERY_SERVICE" "$JOBSCHEDULER_SERVICE" \
               "$BATTERY_DUMPSYS_STATUS" "$JOBSCHEDULER_DUMPSYS_STATUS" \
