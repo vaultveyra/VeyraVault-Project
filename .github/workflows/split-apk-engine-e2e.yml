@@ -669,6 +669,68 @@ jobs:
           } | tee output_artifacts/split-apk-e2e/preinstall-health.txt
           printf 'sample=1\nsystem_server_pid=%s\npackage_service=found\nactivity_service=found\npackage_list=verified_during_boot\n' \
             "$SYSTEM_SERVER_PID" | tee output_artifacts/split-apk-e2e/package-service-readiness.txt
+          # system_server may report Package/Activity readiness before BatteryService
+          # and JobScheduler have finished re-registering after a restart. Wait for
+          # both Binder services and read-only dumpsys probes to succeed in three
+          # consecutive samples on one stable system_server PID. Keep this bounded
+          # and fail closed: no APK transfer occurs while either service is absent.
+          SERVICE_RECOVERY_FILE="output_artifacts/split-apk-e2e/platform-service-recovery-before-install.txt"
+          : > "$SERVICE_RECOVERY_FILE"
+          SERVICE_RECOVERY_STABLE_SAMPLES=0
+          LAST_SERVICE_RECOVERY_PID=""
+          for attempt in $(seq 1 24); do
+            PACKAGE_SERVICE="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
+            ACTIVITY_SERVICE="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
+            BATTERY_SERVICE="$(adb shell service check battery 2>&1 | tr -d '\r' || true)"
+            JOBSCHEDULER_SERVICE="$(adb shell service check jobscheduler 2>&1 | tr -d '\r' || true)"
+            SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
+
+            BATTERY_DUMPSYS_STATUS=0
+            adb shell dumpsys battery \
+              > output_artifacts/split-apk-e2e/service-recovery-battery-dumpsys.txt 2>&1 \
+              || BATTERY_DUMPSYS_STATUS=$?
+            JOBSCHEDULER_DUMPSYS_STATUS=0
+            adb shell dumpsys jobscheduler \
+              > output_artifacts/split-apk-e2e/service-recovery-jobscheduler-dumpsys.txt 2>&1 \
+              || JOBSCHEDULER_DUMPSYS_STATUS=$?
+
+            if [[ "$PACKAGE_SERVICE" == *"found"* \
+              && "$ACTIVITY_SERVICE" == *"found"* \
+              && "$BATTERY_SERVICE" == *"found"* \
+              && "$JOBSCHEDULER_SERVICE" == *"found"* \
+              && "$BATTERY_DUMPSYS_STATUS" -eq 0 \
+              && "$JOBSCHEDULER_DUMPSYS_STATUS" -eq 0 \
+              && -n "$SYSTEM_SERVER_PID" ]]; then
+              if [[ "$SYSTEM_SERVER_PID" == "$LAST_SERVICE_RECOVERY_PID" ]]; then
+                SERVICE_RECOVERY_STABLE_SAMPLES=$((SERVICE_RECOVERY_STABLE_SAMPLES + 1))
+              else
+                SERVICE_RECOVERY_STABLE_SAMPLES=1
+                LAST_SERVICE_RECOVERY_PID="$SYSTEM_SERVER_PID"
+              fi
+            else
+              SERVICE_RECOVERY_STABLE_SAMPLES=0
+              LAST_SERVICE_RECOVERY_PID=""
+            fi
+
+            printf 'sample=%s package=%s activity=%s battery=%s jobscheduler=%s battery_dumpsys_exit=%s jobscheduler_dumpsys_exit=%s system_server_pid=%s stable_samples=%s\\n' \
+              "$attempt" "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" \
+              "$BATTERY_SERVICE" "$JOBSCHEDULER_SERVICE" \
+              "$BATTERY_DUMPSYS_STATUS" "$JOBSCHEDULER_DUMPSYS_STATUS" \
+              "$SYSTEM_SERVER_PID" "$SERVICE_RECOVERY_STABLE_SAMPLES" \
+              >> "$SERVICE_RECOVERY_FILE"
+
+            if [[ "$SERVICE_RECOVERY_STABLE_SAMPLES" -ge 3 ]]; then break; fi
+            sleep 5
+          done
+
+          if [[ "$SERVICE_RECOVERY_STABLE_SAMPLES" -lt 3 ]]; then
+            adb logcat -b all -d -v threadtime \
+              > output_artifacts/split-apk-e2e/service-recovery-logcat.txt 2>&1 || true
+            echo "BatteryService and JobScheduler did not recover for three consecutive samples on a stable system_server PID; refusing Split APK transfer." >&2
+            cat "$SERVICE_RECOVERY_FILE" >&2
+            exit 1
+          fi
+
           # A system_server restart resets BatteryService's shell override,
           # so unplug again and cancel both Android 10 (API 29) dexopt jobs immediately
           # before the package transfer.
