@@ -215,7 +215,7 @@ jobs:
           # useful for testing, while retaining the platform APIs under test.
           set +e
           printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-api30-aosp-atd-e2e \
-            --package "system-images;android-29;default;arm64-v8a" \
+            --package "system-images;android-30;aosp_atd;arm64-v8a" \
             2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
           AVDMANAGER_STATUS=${PIPESTATUS[1]}
           set -e
@@ -320,7 +320,7 @@ jobs:
               "supportedAbis": ["arm64-v8a"],
               "supportedLocales": ["en-US"],
               "screenDensity": density,
-              "sdkVersion": 29,
+              "sdkVersion": 30,
           }
           output = Path(sys.argv[2])
           output.write_text(json.dumps(device_spec, indent=2) + "\n", encoding="utf-8")
@@ -552,7 +552,7 @@ jobs:
           ABILIST32="$(adb shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
           ABILIST64="$(adb shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
           NATIVE_BRIDGE="$(adb shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
-          if [[ "$SDK_LEVEL" != "29" ]] \
+          if [[ "$SDK_LEVEL" != "30" ]] \
             || [[ "$PRIMARY_ABI" != "arm64-v8a" ]] \
             || [[ ",$ABILIST," != *",arm64-v8a,"* ]] \
             || [[ ",$ABILIST64," != *",arm64-v8a,"* ]] \
@@ -602,7 +602,7 @@ jobs:
           fi
           EXPECTED_LOCALE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["supportedLocales"][0])' "$DEVICE_SPEC")"
           EXPECTED_DENSITY="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["screenDensity"])' "$DEVICE_SPEC")"
-          if [[ "$SDK_LEVEL" != "29" ]] \
+          if [[ "$SDK_LEVEL" != "30" ]] \
             || [[ "$PRIMARY_ABI" != "arm64-v8a" ]] \
             || [[ ",$ABILIST," != *",arm64-v8a,"* ]] \
             || [[ ",$ABILIST64," != *",arm64-v8a,"* ]] \
