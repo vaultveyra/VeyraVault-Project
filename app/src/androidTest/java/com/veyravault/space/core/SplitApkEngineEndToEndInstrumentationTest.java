@@ -220,6 +220,9 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         assertTrue("The first Clone Worker PID must be a real positive Binder caller PID",
                 profileStatus.processId > 0);
         assertNotNull("The first Clone binding token must be persisted", profileStatus.processBindingToken);
+        assertNotNull("The first Clone Worker process name must be persisted", profileStatus.processName);
+        assertTrue("The exact first Clone Worker PID/name must be visible before stop",
+                isExactProcessRunning(context, profileStatus.processId, profileStatus.processName));
 
         // Existing-Clone regression: stop only the virtual process, then relaunch the same
         // installed package/user without reinstalling, clearing data, changing IDs or
@@ -238,8 +241,9 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                 registeredBeforeRestart);
         assertEquals(Engine.CloneInstallState.INSTALLED,
                 Engine.getCloneInstallState(PACKAGE, cloneUserId));
-        assertTrue("The existing Clone process could not be stopped through BlackBox",
+        assertTrue("The existing Clone process could not be stopped and its exit verified",
                 runOnEngineQueue(() -> Engine.stopClone(PACKAGE, cloneUserId)));
+        waitForExactProcessExit(context, profileStatus.processId, profileStatus.processName, 30000L);
         assertEquals("Stopping a Clone process must not uninstall its package",
                 Engine.CloneInstallState.INSTALLED,
                 Engine.getCloneInstallState(PACKAGE, cloneUserId));
@@ -247,6 +251,12 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                 "1", readText(launchCounter).trim());
         assertEquals("The feature marker must remain present across process stop",
                 EXPECTED_MARKER, readText(marker).trim());
+
+        // This file is a completion sentinel, not user data. Remove only the sentinel so
+        // the next assertion proves that the restarted Worker wrote a fresh result.
+        assertTrue("Could not invalidate the first-run feature completion sentinel", marker.delete());
+        assertFalse("The first-run feature completion sentinel must be absent before relaunch",
+                marker.exists());
 
         final AtomicReference<AsyncCloneLaunchRepository.Outcome> restartOutcome =
                 new AtomicReference<>();
@@ -267,6 +277,7 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                             : restarted.error),
                 restarted.isLaunched());
         waitForText(launchCounter, "2", 120);
+        waitForFile(marker, 120);
         assertEquals("The same Clone's split feature must remain usable after process restart",
                 EXPECTED_MARKER, readText(marker).trim());
         assertEquals("Relaunch must not reinstall or replace the existing virtual package",
@@ -610,6 +621,32 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
             else if (child.isFile() && child.getName().toLowerCase().endsWith(".apk")) count++;
         }
         return count;
+    }
+
+    private static boolean isExactProcessRunning(
+            Context context, int processId, String processName) {
+        android.app.ActivityManager manager = (android.app.ActivityManager)
+                context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) throw new IllegalStateException("ActivityManager unavailable");
+        List<android.app.ActivityManager.RunningAppProcessInfo> processes =
+                manager.getRunningAppProcesses();
+        if (processes == null) throw new IllegalStateException("Process enumeration unavailable");
+        for (android.app.ActivityManager.RunningAppProcessInfo process : processes) {
+            if (process != null && process.pid == processId) {
+                return processName.equals(process.processName);
+            }
+        }
+        return false;
+    }
+
+    private static void waitForExactProcessExit(
+            Context context, int processId, String processName, long timeoutMs) {
+        long deadline = SystemClock.elapsedRealtime() + timeoutMs;
+        do {
+            if (!isExactProcessRunning(context, processId, processName)) return;
+            SystemClock.sleep(100L);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        fail("The original Clone Worker PID/name is still running after stop request");
     }
 
     private static void waitForText(File file, String expected, int timeoutSeconds)
