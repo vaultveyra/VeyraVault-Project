@@ -395,14 +395,14 @@ jobs:
             [[ -s "$dump_file" ]] \
               && grep -Fqx 'Current Battery Service state:' "$dump_file" \
               && grep -Eq '^[[:space:]]*AC powered: (true|false)$' "$dump_file" \
-              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException" "$dump_file"
+              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException|DUMP TIMEOUT" "$dump_file"
           }
           jobscheduler_dumpsys_is_valid() {
             local dump_file="$1"
             [[ -s "$dump_file" ]] \
               && grep -Fq 'Started users:' "$dump_file" \
               && grep -Eq '^[[:space:]]*mReadyToRock=(true|false)$' "$dump_file" \
-              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException" "$dump_file"
+              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException|DUMP TIMEOUT" "$dump_file"
           }
           # Contract-test the exact negative cases observed in prior emulator artifacts.
           if service_check_is_found "Service battery: not found" battery \
@@ -422,11 +422,15 @@ jobs:
           printf '%s\n' "Can't find service: jobscheduler" > "$PARSER_FIXTURE_DIR/jobscheduler-missing.txt"
           printf '%s\n' 'Current Battery Service state:' ' AC powered: false' > "$PARSER_FIXTURE_DIR/battery-valid.txt"
           printf '%s\n' 'Started users: [0]' 'mReadyToRock=true' > "$PARSER_FIXTURE_DIR/jobscheduler-valid.txt"
+          printf '%s\n' 'Started users: [0]' 'mReadyToRock=true' "*** SERVICE 'jobscheduler' DUMP TIMEOUT (10000ms) EXPIRED ***" > "$PARSER_FIXTURE_DIR/jobscheduler-timeout.txt"
+          printf '%s\n' 'Current Battery Service state:' ' AC powered: false' "*** SERVICE 'battery' DUMP TIMEOUT (10000ms) EXPIRED ***" > "$PARSER_FIXTURE_DIR/battery-timeout.txt"
           : > "$PARSER_FIXTURE_DIR/empty.txt"
           if battery_dumpsys_is_valid "$PARSER_FIXTURE_DIR/battery-missing.txt" \
             || jobscheduler_dumpsys_is_valid "$PARSER_FIXTURE_DIR/jobscheduler-missing.txt" \
             || battery_dumpsys_is_valid "$PARSER_FIXTURE_DIR/empty.txt" \
-            || jobscheduler_dumpsys_is_valid "$PARSER_FIXTURE_DIR/empty.txt"; then
+            || jobscheduler_dumpsys_is_valid "$PARSER_FIXTURE_DIR/empty.txt" \
+            || battery_dumpsys_is_valid "$PARSER_FIXTURE_DIR/battery-timeout.txt" \
+            || jobscheduler_dumpsys_is_valid "$PARSER_FIXTURE_DIR/jobscheduler-timeout.txt"; then
             echo "Strict dumpsys parser accepted missing-service or empty output." >&2
             exit 1
           fi
@@ -734,14 +738,14 @@ jobs:
             [[ -s "$dump_file" ]] \
               && grep -Fqx 'Current Battery Service state:' "$dump_file" \
               && grep -Eq '^[[:space:]]*AC powered: (true|false)$' "$dump_file" \
-              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException" "$dump_file"
+              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException|DUMP TIMEOUT" "$dump_file"
           }
           jobscheduler_dumpsys_is_valid() {
             local dump_file="$1"
             [[ -s "$dump_file" ]] \
               && grep -Fq 'Started users:' "$dump_file" \
               && grep -Eq '^[[:space:]]*mReadyToRock=(true|false)$' "$dump_file" \
-              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException" "$dump_file"
+              && ! grep -Eiq "Can't find service:|Permission Denial:|Failure calling service|Exception occurred while dumping|DeadObjectException|DUMP TIMEOUT" "$dump_file"
           }
           export ANDROID_SERIAL=emulator-5554
           DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
