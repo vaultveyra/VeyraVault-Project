@@ -265,6 +265,12 @@ jobs:
               # watchdog evidence involved GNSS geofence capability checks; disabling GPS
               # would mask that path rather than verify framework health.
               "hw.gps": "yes",
+              # These peripherals are outside the install/runtime test surface. Disabling
+              # them avoids camera/audio emulation work without masking GNSS framework paths.
+              "hw.camera.back": "none",
+              "hw.camera.front": "none",
+              "hw.audioInput": "no",
+              "hw.audioOutput": "no",
               # This install fixture does not need telephony; disabling the emulated
               # GSM modem avoids RIL polling/wakelock contention under software TCG.
               "hw.gsmModem": "no",
@@ -454,6 +460,63 @@ jobs:
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
 
+          # Capture host pressure continuously while the ARM64 guest is translated by TCG.
+          # The sampler is read-only and does not compete with Android framework services.
+          mkdir -p output_artifacts/split-apk-e2e
+          {
+            echo "host_arch=$(uname -m)"
+            echo "host_logical_cpus=$(sysctl -n hw.ncpu 2>/dev/null || echo unknown)"
+            echo "host_memory_bytes=$(sysctl -n hw.memsize 2>/dev/null || echo unknown)"
+            date -u
+            ps -p "$EMULATOR_PID" -o pid,ppid,%cpu,%mem,etime,rss,vsz,command
+          } > output_artifacts/split-apk-e2e/host-resource-baseline.txt 2>&1
+          (
+            while kill -0 "$EMULATOR_PID" 2>/dev/null; do
+              printf '\n===== host sample %s =====\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+              ps -p "$EMULATOR_PID" -o pid,ppid,%cpu,%mem,etime,rss,vsz,command
+              sleep 30
+            done
+          ) > output_artifacts/split-apk-e2e/host-emulator-resource-samples.txt 2>&1 &
+          HOST_MONITOR_PID=$!
+
+          capture_boot_failure_diagnostics() {
+            local status="$1"
+            set +e
+            echo "boot_step_exit_code=$status" > output_artifacts/split-apk-e2e/boot-failure-summary.txt
+            date -u >> output_artifacts/split-apk-e2e/boot-failure-summary.txt
+            ps -Ao pid,ppid,%cpu,%mem,etime,rss,vsz,command \
+              > output_artifacts/split-apk-e2e/host-processes-at-failure.txt 2>&1
+            adb shell getprop > output_artifacts/split-apk-e2e/failure-getprop.txt 2>&1
+            adb shell service list > output_artifacts/split-apk-e2e/failure-services.txt 2>&1
+            adb shell ps -A -T > output_artifacts/split-apk-e2e/failure-process-threads.txt 2>&1
+            adb shell top -b -n 1 -H -m 40 > output_artifacts/split-apk-e2e/failure-guest-top.txt 2>&1
+            adb shell dumpsys cpuinfo > output_artifacts/split-apk-e2e/failure-cpuinfo.txt 2>&1
+            adb shell dumpsys meminfo system_server > output_artifacts/split-apk-e2e/failure-system-server-meminfo.txt 2>&1
+            local system_server_pid
+            system_server_pid="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+            if [[ -n "$system_server_pid" ]]; then
+              echo "system_server_pid_at_capture=$system_server_pid" \
+                > output_artifacts/split-apk-e2e/failure-system-server-stack-request.txt
+              adb shell kill -3 "$system_server_pid" \
+                >> output_artifacts/split-apk-e2e/failure-system-server-stack-request.txt 2>&1
+              sleep 2
+              adb pull /data/anr/traces.txt \
+                output_artifacts/split-apk-e2e/failure-system-server-traces.txt \
+                >> output_artifacts/split-apk-e2e/failure-system-server-stack-request.txt 2>&1
+            fi
+            adb logcat -b all -d -v threadtime \
+              > output_artifacts/split-apk-e2e/failure-logcat.txt 2>&1
+            cp "$RUNNER_TEMP/split-apk-emulator.log" \
+              output_artifacts/split-apk-e2e/failure-emulator-host.log 2>/dev/null
+            return "$status"
+          }
+          cleanup_boot_monitors() {
+            [[ -z "${HOST_MONITOR_PID:-}" ]] || kill "$HOST_MONITOR_PID" 2>/dev/null || true
+            [[ -z "${LOGCAT_MONITOR_PID:-}" ]] || kill "$LOGCAT_MONITOR_PID" 2>/dev/null || true
+          }
+          trap cleanup_boot_monitors EXIT
+          trap 'status=$?; trap - ERR; capture_boot_failure_diagnostics "$status"; exit "$status"' ERR
+
           # Software TCG is slower; retain the explicit framework readiness gate below.
           # Never call adb wait-for-device before checking the emulator PID.
           DEADLINE=$((SECONDS + 3600))
@@ -470,6 +533,11 @@ jobs:
             fi
             sleep 5
           done
+          if [[ "$DEVICE_READY" == "1" ]]; then
+            adb logcat -b all -v threadtime \
+              > output_artifacts/split-apk-e2e/continuous-boot-logcat.txt 2>&1 &
+            LOGCAT_MONITOR_PID=$!
+          fi
           if [[ "$DEVICE_READY" != "1" ]]; then
             echo "Dual-ABI emulator did not publish an ADB device before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
@@ -1507,6 +1575,10 @@ jobs:
               "disk.systemPartition.size": "4096M",
               "hw.cpu.ncore": "2",
               "hw.gps": "yes",
+              "hw.camera.back": "none",
+              "hw.camera.front": "none",
+              "hw.audioInput": "no",
+              "hw.audioOutput": "no",
               "hw.gsmModem": "no",
           }
           for key, value in values.items():
@@ -1574,12 +1646,51 @@ jobs:
           ADB="$SDK_ROOT/platform-tools/adb"
           FASTBOOT="$SDK_ROOT/platform-tools/fastboot"
           export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+          # Match the primary E2E emulator: GPU off avoids the known SwiftShader
+          # RenderThread crash path; explicit TCG and bounded guest resources make
+          # the ARM64 translation mode reproducible on hosted Apple Silicon.
+          export ANDROID_I_WANT_MY_TCG=yes
           nohup "$EMULATOR" -avd runtime32-abi32-gsi-api30 \
-            -no-window -gpu swiftshader_indirect -no-snapshot -noaudio \
+            -no-window -gpu off -no-snapshot -no-audio \
             -no-boot-anim -no-metrics -accel off -feature -HVF \
+            -cores 2 -memory 3072 \
             > "$RUNNER_TEMP/runtime32-gsi-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > runtime32-evidence/emulator.pid
+          {
+            echo "host_arch=$(uname -m)"
+            echo "host_logical_cpus=$(sysctl -n hw.ncpu 2>/dev/null || echo unknown)"
+            echo "host_memory_bytes=$(sysctl -n hw.memsize 2>/dev/null || echo unknown)"
+            date -u
+            ps -p "$EMULATOR_PID" -o pid,ppid,%cpu,%mem,etime,rss,vsz,command
+          } > runtime32-evidence/host-resource-baseline.txt 2>&1
+          (
+            while kill -0 "$EMULATOR_PID" 2>/dev/null; do
+              printf '\n===== host sample %s =====\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+              ps -p "$EMULATOR_PID" -o pid,ppid,%cpu,%mem,etime,rss,vsz,command
+              sleep 30
+            done
+          ) > runtime32-evidence/host-emulator-resource-samples.txt 2>&1 &
+          HOST_MONITOR_PID=$!
+          capture_runtime32_failure_diagnostics() {
+            local status="$1"
+            set +e
+            echo "runtime32_boot_step_exit_code=$status" > runtime32-evidence/boot-failure-summary.txt
+            date -u >> runtime32-evidence/boot-failure-summary.txt
+            ps -Ao pid,ppid,%cpu,%mem,etime,rss,vsz,command \
+              > runtime32-evidence/host-processes-at-failure.txt 2>&1
+            "$ADB" devices -l > runtime32-evidence/failure-adb-devices.txt 2>&1
+            "$ADB" shell getprop > runtime32-evidence/failure-getprop.txt 2>&1
+            "$ADB" shell service list > runtime32-evidence/failure-services.txt 2>&1
+            "$ADB" shell ps -A -T > runtime32-evidence/failure-process-threads.txt 2>&1
+            "$ADB" shell top -b -n 1 -H -m 40 > runtime32-evidence/failure-guest-top.txt 2>&1
+            "$ADB" shell dumpsys cpuinfo > runtime32-evidence/failure-cpuinfo.txt 2>&1
+            "$ADB" logcat -b all -d -v threadtime > runtime32-evidence/failure-logcat.txt 2>&1
+            cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" \
+              runtime32-evidence/failure-emulator-host.log 2>/dev/null
+            return "$status"
+          }
+          trap 'status=$?; trap - ERR; capture_runtime32_failure_diagnostics "$status"; exit "$status"' ERR
           "$ADB" wait-for-device
           BOOTED=false
           for attempt in $(seq 1 720); do
