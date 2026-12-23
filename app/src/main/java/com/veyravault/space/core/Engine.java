@@ -918,7 +918,7 @@ public class Engine {
     /**
      * Stops one exact Clone Worker and returns true only after ActivityManager no longer
      * reports the previously bound Worker PID/name. A successful Engine method invocation
-     * alone is only a stop request and must never be treated as process termination.
+     * alone is only a stop request; it does not expose a verified process-termination result.
      */
     public static boolean stopClone(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
