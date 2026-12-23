@@ -389,7 +389,7 @@ jobs:
           echo "bundletool_apk_set_preparation=completed_before_emulator_boot" \
             | tee output_artifacts/split-apk-e2e/apk-set-preparation-status.txt
 
-      - name: Boot API 30 native ARM64 AOSP ATD emulator with software TCG
+      - name: Boot API 30 native ARM64 AOSP emulator with software TCG
         timeout-minutes: 80
         shell: bash
         run: |
