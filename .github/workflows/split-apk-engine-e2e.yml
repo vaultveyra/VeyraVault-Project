@@ -808,35 +808,26 @@ jobs:
           PACKAGE_SERVICE_NOW="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
           ACTIVITY_SERVICE_NOW="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
           SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
+          PREINSTALL_READINESS=ready
           if ! service_check_is_found "$PACKAGE_SERVICE_NOW" package \
             || ! service_check_is_found "$ACTIVITY_SERVICE_NOW" activity \
             || -z "$SYSTEM_SERVER_PID"; then
-            {
-              echo "readiness=failed"
-              echo "system_server_pid=$SYSTEM_SERVER_PID"
-              echo "package_service=$PACKAGE_SERVICE_NOW"
-              echo "activity_service=$ACTIVITY_SERVICE_NOW"
-              adb devices -l || true
-              adb shell getprop sys.boot_completed || true
-              adb shell service list || true
-              adb shell ps -A || true
-              adb shell cat /proc/meminfo || true
-              adb logcat -b all -d -v threadtime || true
-            } > output_artifacts/split-apk-e2e/preinstall-health.txt 2>&1 || true
-            cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
-            echo "PackageManager/ActivityManager are not ready; refusing to run install tests." >&2
-            exit 1
+            # A single Binder sample can land during a system_server restart even
+            # after boot has completed. Record it, then let the bounded recovery
+            # gate below decide whether the framework is genuinely stable.
+            PREINSTALL_READINESS=transient-unavailable
           fi
           {
-            echo "readiness=ready"
+            echo "readiness=$PREINSTALL_READINESS"
             echo "readiness_samples=1"
             echo "system_server_pid=$SYSTEM_SERVER_PID"
-            echo "package_service=found"
-            echo "activity_service=found"
-            echo "package_list=verified_during_boot"
+            echo "package_service=$PACKAGE_SERVICE_NOW"
+            echo "activity_service=$ACTIVITY_SERVICE_NOW"
+            echo "next_gate=bounded_service_recovery"
           } | tee output_artifacts/split-apk-e2e/preinstall-health.txt
-          printf 'sample=1\nsystem_server_pid=%s\npackage_service=found\nactivity_service=found\npackage_list=verified_during_boot\n' \
-            "$SYSTEM_SERVER_PID" | tee output_artifacts/split-apk-e2e/package-service-readiness.txt
+          printf 'sample=1\nsystem_server_pid=%s\npackage_service=%s\nactivity_service=%s\nnext_gate=bounded_service_recovery\n' \
+            "$SYSTEM_SERVER_PID" "$PACKAGE_SERVICE_NOW" "$ACTIVITY_SERVICE_NOW" \
+            | tee output_artifacts/split-apk-e2e/package-service-readiness.txt
           # system_server may report Package/Activity readiness before BatteryService
           # and JobScheduler have finished re-registering after a restart. Wait for
           # both Binder services and read-only dumpsys probes to succeed in three
@@ -853,22 +844,33 @@ jobs:
             JOBSCHEDULER_SERVICE="$(adb shell service check jobscheduler 2>&1 | tr -d '\r' || true)"
             SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
 
-            BATTERY_DUMPSYS_STATUS=0
-            adb shell dumpsys battery \
-              > output_artifacts/split-apk-e2e/service-recovery-battery-dumpsys.txt 2>&1 \
-              || BATTERY_DUMPSYS_STATUS=$?
-            JOBSCHEDULER_DUMPSYS_STATUS=0
-            adb shell dumpsys jobscheduler \
-              > output_artifacts/split-apk-e2e/service-recovery-jobscheduler-dumpsys.txt 2>&1 \
-              || JOBSCHEDULER_DUMPSYS_STATUS=$?
-
+            # Do not issue dumpsys requests while Binder services are absent:
+            # repeated dead-service probes add load during system_server recovery.
+            BATTERY_DUMPSYS_STATUS=125
+            JOBSCHEDULER_DUMPSYS_STATUS=125
             BATTERY_DUMPSYS_CONTENT_VALID=false
             JOBSCHEDULER_DUMPSYS_CONTENT_VALID=false
-            if battery_dumpsys_is_valid output_artifacts/split-apk-e2e/service-recovery-battery-dumpsys.txt; then
-              BATTERY_DUMPSYS_CONTENT_VALID=true
-            fi
-            if jobscheduler_dumpsys_is_valid output_artifacts/split-apk-e2e/service-recovery-jobscheduler-dumpsys.txt; then
-              JOBSCHEDULER_DUMPSYS_CONTENT_VALID=true
+            : > output_artifacts/split-apk-e2e/service-recovery-battery-dumpsys.txt
+            : > output_artifacts/split-apk-e2e/service-recovery-jobscheduler-dumpsys.txt
+            if service_check_is_found "$PACKAGE_SERVICE" package \
+              && service_check_is_found "$ACTIVITY_SERVICE" activity \
+              && service_check_is_found "$BATTERY_SERVICE" battery \
+              && service_check_is_found "$JOBSCHEDULER_SERVICE" jobscheduler \
+              && [[ -n "$SYSTEM_SERVER_PID" ]]; then
+              BATTERY_DUMPSYS_STATUS=0
+              adb shell dumpsys battery \
+                > output_artifacts/split-apk-e2e/service-recovery-battery-dumpsys.txt 2>&1 \
+                || BATTERY_DUMPSYS_STATUS=$?
+              JOBSCHEDULER_DUMPSYS_STATUS=0
+              adb shell dumpsys jobscheduler \
+                > output_artifacts/split-apk-e2e/service-recovery-jobscheduler-dumpsys.txt 2>&1 \
+                || JOBSCHEDULER_DUMPSYS_STATUS=$?
+              if battery_dumpsys_is_valid output_artifacts/split-apk-e2e/service-recovery-battery-dumpsys.txt; then
+                BATTERY_DUMPSYS_CONTENT_VALID=true
+              fi
+              if jobscheduler_dumpsys_is_valid output_artifacts/split-apk-e2e/service-recovery-jobscheduler-dumpsys.txt; then
+                JOBSCHEDULER_DUMPSYS_CONTENT_VALID=true
+              fi
             fi
 
             if service_check_is_found "$PACKAGE_SERVICE" package \
@@ -1440,6 +1442,7 @@ jobs:
   runtime32-abi32-e2e:
     name: Runtime32 E2E on dual-ABI ARM64 GSI (native ARMv7, no bridge)
     needs: split-engine-e2e
+    if: ${{ always() && needs.split-engine-e2e.result != 'cancelled' }}
     runs-on: macos-15
     timeout-minutes: 300
     steps:
