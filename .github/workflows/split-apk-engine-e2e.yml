@@ -1,4 +1,5 @@
 name: VeyraVault Split APK Engine End-to-End
+# Focused current-head E2E rerun trigger; test configuration and runner remain unchanged.
 
 on:
   push:
