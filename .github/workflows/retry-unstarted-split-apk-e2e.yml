@@ -160,6 +160,15 @@ jobs:
               exit 0
             fi
 
+            # GitHub rejects a job rerun while a downstream job keeps the parent
+            # workflow run active. Wait for the complete run to settle before the
+            # same narrowly qualified pre-runner retry; do not broaden retry gates.
+            if [[ "$run_status" != "completed" ]]; then
+              echo "Pre-runner cancellation confirmed, but parent workflow is still $run_status; waiting before the targeted rerun."
+              sleep 30
+              continue
+            fi
+
             if (( run_attempt >= MAX_RUN_ATTEMPTS )); then
               echo "Runner acquisition remained unavailable after $run_attempt total attempts; retry cap reached."
               exit 0
