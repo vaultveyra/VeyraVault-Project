@@ -89,7 +89,7 @@ jobs:
         with:
           packages: ''
 
-      - name: Verify Apple Silicon runner and install the full Android 11 API 30 ARM64 default image
+      - name: Verify Apple Silicon runner and install Android 11 API 30 ARM64 AOSP ATD image
         shell: bash
         run: |
           set -euo pipefail
@@ -112,11 +112,12 @@ jobs:
             "emulator" \
             "ndk;27.0.12077973" \
             "ndk;23.2.8568313"
-          # API 30 default is the full Android 11 guest with standard framework services. This controlled
-          # environment experiment keeps the native ARM64 Engine and Split APK
-          # installation path unchanged while reducing unrelated framework load.
+          # AOSP ATD is the Android 11 Automated Test Device image. It removes
+          # nonessential preinstalled apps and disables System UI / hardware rendering
+          # to reduce emulator load while preserving the API 30 platform under test.
+          # The native ARM64 Engine and Split APK installation path remain unchanged.
           "$SDKMANAGER" --channel=3 --install \
-            "system-images;android-30;default;arm64-v8a"
+            "system-images;android-30;aosp_atd;arm64-v8a"
 
       - name: Record native ARM64 software-emulation test environment
         shell: bash
@@ -194,7 +195,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk ../output_artifacts/split-apk-e2e/host-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../output_artifacts/split-apk-e2e/instrumentation-debug.apk
 
-      - name: Create API 30 native ARM64 emulator (ARMv7 process ABI optional)
+      - name: Create API 30 native ARM64 AOSP ATD emulator (ARMv7 process ABI optional)
         shell: bash
         run: |
           set -euo pipefail
@@ -211,11 +212,12 @@ jobs:
           cp "$RUNNER_TEMP/avdmanager-device-list.txt" output_artifacts/split-apk-e2e/
 
           # Do not depend on a hardware-profile ID which can differ between hosted SDK images.
-          # The full default image retains the standard preinstalled apps and framework services that are
-          # useful for testing, while retaining the platform APIs under test.
+          # AOSP ATD removes nonessential preinstalled apps and disables System UI /
+          # hardware rendering to reduce unrelated emulator load. PackageManager,
+          # ActivityManager and the strict API 30 service checks remain mandatory.
           set +e
-          printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-api30-default-e2e \
-            --package "system-images;android-30;default;arm64-v8a" \
+          printf 'no\n' | "$AVDMANAGER" create avd --force --name split-apk-dualabi-api30-aosp-atd-e2e \
+            --package "system-images;android-30;aosp_atd;arm64-v8a" \
             2>&1 | tee "$RUNNER_TEMP/avdmanager-create.txt"
           AVDMANAGER_STATUS=${PIPESTATUS[1]}
           set -e
@@ -230,14 +232,14 @@ jobs:
 
           "$EMULATOR" -list-avds > "$RUNNER_TEMP/emulator-avd-list.txt" 2>&1 || true
           cp "$RUNNER_TEMP/emulator-avd-list.txt" output_artifacts/split-apk-e2e/
-          if ! grep -Fxq split-apk-dualabi-api30-default-e2e "$RUNNER_TEMP/emulator-avd-list.txt"; then
+          if ! grep -Fxq split-apk-dualabi-api30-aosp-atd-e2e "$RUNNER_TEMP/emulator-avd-list.txt"; then
             echo "The created AVD is not visible to the Emulator process." >&2
             cat "$RUNNER_TEMP/emulator-avd-list.txt" >&2
             find "$ANDROID_AVD_HOME" -maxdepth 3 -type f -print >&2 || true
             exit 1
           fi
 
-          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-api30-default-e2e.avd/config.ini"
+          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-api30-aosp-atd-e2e.avd/config.ini"
           if [[ ! -s "$AVD_CONFIG" ]]; then
             echo "The expected AVD config file is missing: $AVD_CONFIG" >&2
             find "$ANDROID_AVD_HOME" -maxdepth 3 -type f -print >&2 || true
@@ -304,7 +306,7 @@ jobs:
             -o "$BUNDLETOOL"
           printf '%s  %s\n' "$BUNDLETOOL_SHA256" "$BUNDLETOOL" | shasum -a 256 -c -
 
-          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-api30-default-e2e.avd/config.ini"
+          AVD_CONFIG="$ANDROID_AVD_HOME/split-apk-dualabi-api30-aosp-atd-e2e.avd/config.ini"
           test -s "$AVD_CONFIG"
           DEVICE_SPEC="$RUNNER_TEMP/split-device-spec.json"
           python3 - "$AVD_CONFIG" "$DEVICE_SPEC" <<'PY'
@@ -387,7 +389,7 @@ jobs:
           echo "bundletool_apk_set_preparation=completed_before_emulator_boot" \
             | tee output_artifacts/split-apk-e2e/apk-set-preparation-status.txt
 
-      - name: Boot API 30 native ARM64 AOSP emulator with software TCG
+      - name: Boot API 30 native ARM64 AOSP ATD emulator with software TCG
         timeout-minutes: 80
         shell: bash
         run: |
@@ -453,7 +455,7 @@ jobs:
           export ANDROID_I_WANT_MY_TCG=yes
           # Hosted macOS does not expose nested HVF to the guest. Use explicit software
           # TCG with the API-30 AOSP ATD image; never claim hardware acceleration.
-          "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-api30-default-e2e \
+          "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-api30-aosp-atd-e2e \
             -accel off -feature -HVF -gpu off -no-window -no-snapshot \
             -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
@@ -568,7 +570,7 @@ jobs:
             adb shell ps -A > output_artifacts/split-apk-e2e/preboot-processes.txt 2>&1 || true
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/preboot-logcat.txt 2>&1 || true
             cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
-            echo "API 30 AOSP ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
+            echo "API 30 AOSP ATD ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
             exit 1
           fi
