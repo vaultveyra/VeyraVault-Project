@@ -1,7 +1,9 @@
 package com.veyravault.space.core;
 
+import android.app.ActivityManager;
 import android.app.Application;
 import android.content.Context;
+import android.os.SystemClock;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -914,29 +916,83 @@ public class Engine {
     }
 
     /**
-     * Returns true only when a supported stop method was invoked without a reflection error.
-     * The pinned Engine API does not expose a verified process-termination result.
+     * Stops one exact Clone Worker and returns true only after ActivityManager no longer
+     * reports the previously bound Worker PID/name. A successful Engine method invocation
+     * alone is only a stop request and must never be treated as process termination.
      */
     public static boolean stopClone(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
-        Boolean runtime32Route = isRuntime32CloneAssigned(pkg, userId);
-        if (runtime32Route == null) return false;
-        if (runtime32Route.booleanValue()) return Runtime32EngineClient.stopClone(getHostApplicationContext(), pkg, userId);
-        try {
-            Object core = getCore();
-            if (core == null) return false;
-            for (Method method : core.getClass().getMethods()) {
-                if ((method.getName().equals("stopPackage") || method.getName().equals("killApplication"))
-                        && method.getParameterTypes().length == 2
-                        && method.getParameterTypes()[0] == String.class
-                        && method.getParameterTypes()[1] == int.class) {
-                    method.invoke(core, pkg, userId);
-                    return true;
-                }
-            }
-        } catch (Throwable ignored) {
+        Context context = getHostApplicationContext();
+        if (context == null) return false;
+
+        ProfileRuntimeStatusStore.Snapshot previous =
+                ProfileRuntimeStatusStore.read(context, pkg, userId);
+        String workerPrefix = context.getPackageName() + ":p";
+        if (!previous.exists || previous.processId <= 0 || previous.processName == null
+                || !previous.processName.startsWith(workerPrefix)
+                || !Boolean.TRUE.equals(isExactWorkerRunning(
+                        context, previous.processId, previous.processName))) {
             return false;
         }
+
+        Boolean runtime32Route = isRuntime32CloneAssigned(pkg, userId);
+        if (runtime32Route == null) return false;
+        boolean requested;
+        if (runtime32Route.booleanValue()) {
+            requested = Runtime32EngineClient.stopClone(context, pkg, userId);
+        } else {
+            requested = false;
+            try {
+                Object core = getCore();
+                if (core == null) return false;
+                for (Method method : core.getClass().getMethods()) {
+                    if ((method.getName().equals("stopPackage")
+                            || method.getName().equals("killApplication"))
+                            && method.getParameterTypes().length == 2
+                            && method.getParameterTypes()[0] == String.class
+                            && method.getParameterTypes()[1] == int.class) {
+                        method.invoke(core, pkg, userId);
+                        requested = true;
+                        break;
+                    }
+                }
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+        return requested && waitForExactWorkerExit(
+                context, previous.processId, previous.processName, 30000L);
+    }
+
+    /**
+     * Returns null when process enumeration is unavailable, rather than confusing an
+     * unavailable process list with proof that the Worker has exited.
+     */
+    private static Boolean isExactWorkerRunning(
+            Context context, int processId, String processName) {
+        if (context == null || processId <= 0 || processName == null) return null;
+        ActivityManager manager = (ActivityManager)
+                context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) return null;
+        List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
+        if (processes == null) return null;
+        for (ActivityManager.RunningAppProcessInfo process : processes) {
+            if (process != null && process.pid == processId) {
+                return processName.equals(process.processName);
+            }
+        }
+        return Boolean.FALSE;
+    }
+
+    private static boolean waitForExactWorkerExit(
+            Context context, int processId, String processName, long timeoutMs) {
+        long deadline = SystemClock.elapsedRealtime() + timeoutMs;
+        do {
+            Boolean running = isExactWorkerRunning(context, processId, processName);
+            if (Boolean.FALSE.equals(running)) return true;
+            if (running == null) return false;
+            SystemClock.sleep(100L);
+        } while (SystemClock.elapsedRealtime() < deadline);
         return false;
     }
 
