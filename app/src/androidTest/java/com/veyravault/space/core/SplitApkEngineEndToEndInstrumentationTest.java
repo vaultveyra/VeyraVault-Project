@@ -241,8 +241,17 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                 registeredBeforeRestart);
         assertEquals(Engine.CloneInstallState.INSTALLED,
                 Engine.getCloneInstallState(PACKAGE, cloneUserId));
-        assertTrue("The existing Clone process could not be stopped and its exit verified",
-                runOnEngineQueue(() -> Engine.stopClone(PACKAGE, cloneUserId)));
+        boolean cloneStopVerified = runOnEngineQueue(
+                () -> Engine.stopClone(PACKAGE, cloneUserId));
+        String workerStateAfterStop = exactProcessDiagnostic(
+                profileStatus.processId, profileStatus.processName);
+        assertTrue("The existing Clone process could not be stopped and its exit verified"
+                        + "; stopVerified=" + cloneStopVerified
+                        + "; workerPid=" + profileStatus.processId
+                        + "; workerName=" + safeToken(profileStatus.processName)
+                        + "; procStateAfterStop=" + workerStateAfterStop
+                        + "; installState=" + Engine.getCloneInstallState(PACKAGE, cloneUserId),
+                cloneStopVerified);
         waitForExactProcessExit(context, profileStatus.processId, profileStatus.processName, 30000L);
         assertEquals("Stopping a Clone process must not uninstall its package",
                 Engine.CloneInstallState.INSTALLED,
@@ -658,6 +667,26 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
             throw new IllegalStateException(
                     "Cannot verify exact Worker PID/name from procfs for PID " + processId,
                     unreadable);
+        }
+    }
+
+    private static String exactProcessDiagnostic(int processId, String processName) {
+        File procDirectory = new File("/proc/" + processId);
+        if (!procDirectory.isDirectory()) return "PROC_DIRECTORY_ABSENT";
+        try (FileInputStream input = new FileInputStream(new File(procDirectory, "cmdline"))) {
+            byte[] buffer = new byte[512];
+            int count = input.read(buffer);
+            if (count <= 0) return "CMDLINE_EMPTY";
+            int length = 0;
+            while (length < count && buffer[length] != 0) length++;
+            String actual = new String(buffer, 0, length, StandardCharsets.UTF_8);
+            return processName.equals(actual) ? "EXACT_WORKER_STILL_RUNNING"
+                    : "PID_REUSED_BY_" + safeToken(actual);
+        } catch (java.io.FileNotFoundException missingCmdline) {
+            return procDirectory.isDirectory()
+                    ? "CMDLINE_MISSING_PROC_DIRECTORY_PRESENT" : "PROC_DIRECTORY_ABSENT";
+        } catch (IOException unreadable) {
+            return "PROC_READ_FAILED_" + unreadable.getClass().getSimpleName();
         }
     }
 
