@@ -921,7 +921,7 @@ public class Engine {
      * Stops one exact, currently authenticated Clone Worker and verifies that the same PID
      * no longer runs the bound virtual ProcessRecord name. The stored processName is the
      * Clone's virtual process name (for example, its package name), not the host :pN slot.
-     * A successful Engine method invocation alone is only a stop request.
+     * The returned boolean is a process-termination result, not merely confirmation that an Engine stop request was invoked.
      */
     public static boolean stopClone(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
