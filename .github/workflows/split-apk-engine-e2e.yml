@@ -458,7 +458,7 @@ jobs:
           # TCG with the API-30 AOSP ATD image; never claim hardware acceleration.
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-api30-aosp-atd-e2e \
             -accel off -feature -HVF -gpu off -no-window -no-snapshot \
-            -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
+            -netfast -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
@@ -732,38 +732,47 @@ jobs:
           # SwiftShader previously crashed system_server RenderThread with SIGSEGV
           # on software TCG. Keep GPU emulation disabled and require a sustained
           # framework-health window before pushing the signed split set.
+          # The prior run showed NetworkStack ANR followed by system_server
+          # crashing with "Lost network stack". Package/Activity readiness alone
+          # is therefore insufficient: require the NetworkStack process and
+          # system_server to retain the same PIDs across a sustained health window.
           STABLE_FRAMEWORK_SAMPLES=0
           LAST_STABLE_SYSTEM_SERVER_PID=""
+          LAST_STABLE_NETWORKSTACK_PID=""
           : > output_artifacts/split-apk-e2e/framework-stability.txt
-          for attempt in $(seq 1 24); do
+          for attempt in $(seq 1 36); do
             PACKAGE_SERVICE="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
             ACTIVITY_SERVICE="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
-            SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
+            SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
+            NETWORKSTACK_PID="$(adb shell pidof com.android.networkstack.process 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
             PACKAGE_LIST="$(adb shell cmd package list packages 2>&1 || true)"
             if service_check_is_found "$PACKAGE_SERVICE" package \
               && service_check_is_found "$ACTIVITY_SERVICE" activity \
-              && [[ -n "$SYSTEM_SERVER_PID" && "$PACKAGE_LIST" == *"package:"* ]]; then
-              if [[ "$SYSTEM_SERVER_PID" == "$LAST_STABLE_SYSTEM_SERVER_PID" ]]; then
+              && [[ -n "$SYSTEM_SERVER_PID" && -n "$NETWORKSTACK_PID" && "$PACKAGE_LIST" == *"package:"* ]]; then
+              if [[ "$SYSTEM_SERVER_PID" == "$LAST_STABLE_SYSTEM_SERVER_PID" \
+                && "$NETWORKSTACK_PID" == "$LAST_STABLE_NETWORKSTACK_PID" ]]; then
                 STABLE_FRAMEWORK_SAMPLES=$((STABLE_FRAMEWORK_SAMPLES + 1))
               else
                 STABLE_FRAMEWORK_SAMPLES=1
                 LAST_STABLE_SYSTEM_SERVER_PID="$SYSTEM_SERVER_PID"
+                LAST_STABLE_NETWORKSTACK_PID="$NETWORKSTACK_PID"
               fi
             else
               STABLE_FRAMEWORK_SAMPLES=0
               LAST_STABLE_SYSTEM_SERVER_PID=""
+              LAST_STABLE_NETWORKSTACK_PID=""
             fi
-            printf 'sample=%s package=%s activity=%s system_server_pid=%s package_list=%s stable_same_pid=%s\n' \
-              "$attempt" "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" "$SYSTEM_SERVER_PID" \
+            printf 'sample=%s package=%s activity=%s system_server_pid=%s networkstack_pid=%s package_list=%s stable_same_pids=%s\n' \
+              "$attempt" "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" "$SYSTEM_SERVER_PID" "$NETWORKSTACK_PID" \
               "$( [[ "$PACKAGE_LIST" == *"package:"* ]] && echo ready || echo unavailable )" \
               "$STABLE_FRAMEWORK_SAMPLES" \
               >> output_artifacts/split-apk-e2e/framework-stability.txt
-            if [[ "$STABLE_FRAMEWORK_SAMPLES" -ge 6 ]]; then break; fi
+            if [[ "$STABLE_FRAMEWORK_SAMPLES" -ge 12 ]]; then break; fi
             sleep 5
           done
-          if [[ "$STABLE_FRAMEWORK_SAMPLES" -lt 6 ]]; then
+          if [[ "$STABLE_FRAMEWORK_SAMPLES" -lt 12 ]]; then
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/framework-stability-logcat.txt 2>&1 || true
-            echo "PackageManager/ActivityManager did not remain healthy for six consecutive samples; refusing to run install tests." >&2
+            echo "PackageManager, ActivityManager, and NetworkStack did not remain healthy with stable process identities for twelve consecutive samples; refusing to run install tests." >&2
             exit 1
           fi
 
