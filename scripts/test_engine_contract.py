@@ -29,6 +29,27 @@ assert 'return hostPackage + ":p" + ((Integer) slot).intValue();' in worker_iden
 assert "ProcessUtils.currentProcessName" not in worker_identity
 print("BlackBox worker identity is read from Engine process state, not virtualized ActivityManager: PASS")
 
+# stopClone must use the authenticated virtual ProcessRecord name, not the host :pN slot.
+stop_clone = method_body("public static boolean stopClone(")
+for token in (
+    "previous.exists",
+    "previous.processId <= 0",
+    "previous.processName == null",
+    "previous.processName.trim().isEmpty()",
+    "ProfileRuntimeBindingRegistry.matchesLatestForClone(",
+    "previous.processBindingToken",
+    "isExactWorkerRunning(",
+    "waitForExactWorkerExit(",
+):
+    assert token in stop_clone, token
+assert "previous.processName.startsWith(workerPrefix)" not in stop_clone
+assert "workerPrefix" not in stop_clone
+assert stop_clone.index("ProfileRuntimeBindingRegistry.matchesLatestForClone(") < stop_clone.index(
+    "isExactWorkerRunning("
+)
+assert stop_clone.index("isExactWorkerRunning(") < stop_clone.index("stopPackage")
+print("Clone stop uses exact PID/package/user/name/token binding and /proc identity, without invalid host :pN assumption: PASS")
+
 # The workspace has not yet been generated at this contract-test stage.
 # Verify the deterministic source patch here; the generated Engine contract below
 # is asserted by test_engine_split_apk_install_patch.py after prepare_workspace().

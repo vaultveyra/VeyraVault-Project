@@ -918,9 +918,10 @@ public class Engine {
     }
 
     /**
-     * Stops one exact Clone Worker and returns true only after ActivityManager no longer
-     * reports the previously bound Worker PID/name. A successful Engine method invocation
-     * alone is only a stop request; it does not expose a verified process-termination result.
+     * Stops one exact, currently authenticated Clone Worker and verifies that the same PID
+     * no longer runs the bound virtual ProcessRecord name. The stored processName is the
+     * Clone's virtual process name (for example, its package name), not the host :pN slot.
+     * A successful Engine method invocation alone is only a stop request.
      */
     public static boolean stopClone(String pkg, int userId) {
         if (pkg == null || pkg.trim().isEmpty() || userId < 0) return false;
@@ -929,9 +930,14 @@ public class Engine {
 
         ProfileRuntimeStatusStore.Snapshot previous =
                 ProfileRuntimeStatusStore.read(context, pkg, userId);
-        String workerPrefix = context.getPackageName() + ":p";
-        if (!previous.exists || previous.processId <= 0 || previous.processName == null
-                || !previous.processName.startsWith(workerPrefix)
+        // ProfileRuntimeStatusStore records the authenticated BlackBox ProcessRecord name:
+        // the virtual target process name, not the host application's :pN proxy slot.
+        // Require the exact latest PID/package/user/name/token binding before acting on it.
+        if (!previous.exists || previous.processId <= 0
+                || previous.processName == null || previous.processName.trim().isEmpty()
+                || !ProfileRuntimeBindingRegistry.matchesLatestForClone(
+                        previous.processId, pkg, userId, previous.processName,
+                        previous.processBindingToken)
                 || !Boolean.TRUE.equals(isExactWorkerRunning(
                         context, previous.processId, previous.processName))) {
             return false;
@@ -967,12 +973,11 @@ public class Engine {
     }
 
     /**
-     * Verifies the exact host Worker identity through its kernel command line.
-     * ActivityManager process enumeration is virtualized by BlackBox in some process
-     * contexts and is not authoritative for a persisted :pN Worker PID. The host app
-     * shares the UID with its Workers, so /proc/<pid>/cmdline is the direct identity
-     * check used by the E2E acceptance test. Null means the live process could not be
-     * inspected; it must never be treated as proof that the Worker has exited.
+     * Verifies the exact authenticated BlackBox Worker PID against its bound virtual
+     * ProcessRecord name through the kernel command line. That name may be the target
+     * package/process name rather than the host application's :pN slot. ActivityManager
+     * process enumeration is virtualized in this context and is not authoritative.
+     * Null means the live process could not be inspected; it is never proof of exit.
      */
     private static Boolean isExactWorkerRunning(
             Context context, int processId, String processName) {
