@@ -1630,7 +1630,7 @@ jobs:
 
           # Do not use curl --fail here: preserve the HTTP response body and
           # selected response headers so a 403 is diagnosable, not just curl 56.
-          GSI_HTTP_STATUS="$(curl --silent --show-error --proto '=https' --tlsv1.2 \
+          GSI_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
             --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \
             "${GSI_CURL_HEADERS[@]}" \
             --dump-header "$GSI_DIAG/builds-response-headers.txt" \
@@ -1661,7 +1661,7 @@ jobs:
             "$GSI_BUILD_ID" "$GSI_ARTIFACT" "$GSI_API_URL" \
             | tee -a runtime32-evidence/gsi-source.txt
 
-          GSI_ARTIFACT_STATUS="$(curl --silent --show-error --proto '=https' --tlsv1.2 \
+          GSI_ARTIFACT_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
             --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \
             "${GSI_CURL_HEADERS[@]}" \
             --dump-header "$GSI_DIAG/artifact-response-headers.txt" \
