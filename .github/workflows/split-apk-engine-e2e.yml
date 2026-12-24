@@ -1273,6 +1273,31 @@ jobs:
             exit 1
           fi
 
+          # Final fail-closed DexOpt guard: this runs after the install-step service
+          # recovery loop, at the last point before any package transfer. A prior
+          # boot-step readback is not a substitute for this immediate verification.
+          FINAL_DEXOPT_SCHEDULER_FILE="output_artifacts/split-apk-e2e/dexopt-scheduler-final-pretransfer.txt"
+          FINAL_DEXOPT_SCHEDULER_STATUS=0
+          adb shell dumpsys jobscheduler > "$FINAL_DEXOPT_SCHEDULER_FILE" 2>&1 \
+            || FINAL_DEXOPT_SCHEDULER_STATUS=$?
+          FINAL_DEXOPT_PROPERTY="$(adb shell getprop pm.dexopt.disable_bg_dexopt | tr -d '\r')"
+          {
+            echo "pm.dexopt.disable_bg_dexopt=$FINAL_DEXOPT_PROPERTY"
+            echo "jobscheduler_dump_exit_code=$FINAL_DEXOPT_SCHEDULER_STATUS"
+            echo "jobscheduler_dump_content_valid=$(jobscheduler_dumpsys_is_valid "$FINAL_DEXOPT_SCHEDULER_FILE" && echo true || echo false)"
+          } | tee output_artifacts/split-apk-e2e/dexopt-scheduler-final-pretransfer-status.txt
+          if [[ "$FINAL_DEXOPT_SCHEDULER_STATUS" -ne 0 ]] \
+            || ! jobscheduler_dumpsys_is_valid "$FINAL_DEXOPT_SCHEDULER_FILE" \
+            || [[ "$FINAL_DEXOPT_PROPERTY" != "true" ]] \
+            || grep -Fq 'android/com.android.server.pm.BackgroundDexOptService' "$FINAL_DEXOPT_SCHEDULER_FILE"; then
+            echo "The final pre-transfer DexOpt invariant failed; refusing battery/job controls and all Split APK transfer." >&2
+            grep -n -F 'android/com.android.server.pm.BackgroundDexOptService' "$FINAL_DEXOPT_SCHEDULER_FILE" >&2 || true
+            adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/dexopt-final-pretransfer-failure-logcat.txt 2>&1 || true
+            exit 1
+          fi
+          printf 'final_pretransfer_property=true\nbackground_dexopt_component_absent=true\n' \
+            | tee -a output_artifacts/split-apk-e2e/dexopt-scheduler-final-pretransfer-status.txt
+
           # A system_server restart resets BatteryService's shell override,
           # so unplug again and cancel both Android 10 (API 30) dexopt jobs immediately
           # before the package transfer.
