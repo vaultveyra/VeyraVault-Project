@@ -1599,6 +1599,10 @@ jobs:
 
       - name: Download and verify latest official Android 11 dual-ABI GSI from AOSP CI
         shell: bash
+        env:
+          # Optional Google Android Build API credentials. Never print these values.
+          ANDROID_BUILD_ACCESS_TOKEN: ${{ secrets.ANDROID_BUILD_ACCESS_TOKEN }}
+          ANDROID_BUILD_PROJECT_ID: ${{ secrets.ANDROID_BUILD_PROJECT_ID }}
         run: |
           set -euo pipefail
           GSI_BRANCH="android11-gsi"
@@ -1606,21 +1610,70 @@ jobs:
           GSI_BUILDS_API="https://androidbuild-pa.googleapis.com/v4/builds?branches=${GSI_BRANCH}&buildAttemptStatus=COMPLETE&buildType=SUBMITTED&pageSize=1&successful=true&targets=${GSI_TARGET}"
           GSI_TARGET_URL="https://androidbuild-pa.googleapis.com/v4/builds"
           GSI_ZIP="$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip"
-          mkdir -p "$RUNNER_TEMP/runtime32-gsi"
-          # Follow the current official fetch_artifact API: resolve the latest
-          # successful build on the Android 11 GSI branch, rather than pinning
-          # a stale build ID whose artifact may have expired or disappeared.
-          curl --proto '=https' --tlsv1.2 -fSL --retry 3 --retry-all-errors \
-            -H 'Accept: application/json' "$GSI_BUILDS_API" \
-            -o "$RUNNER_TEMP/runtime32-gsi/builds.json"
-          GSI_BUILD_ID="$(jq -er '.builds[0].buildId' "$RUNNER_TEMP/runtime32-gsi/builds.json")"
+          GSI_DIAG="$RUNNER_TEMP/runtime32-gsi"
+          mkdir -p "$GSI_DIAG" runtime32-evidence
+          GSI_CURL_HEADERS=(-H 'Accept: application/json')
+          if [[ -n "${ANDROID_BUILD_PROJECT_ID:-}" ]]; then
+            GSI_CURL_HEADERS+=(-H "X-Goog-User-Project: ${ANDROID_BUILD_PROJECT_ID}")
+          fi
+          if [[ -n "${ANDROID_BUILD_ACCESS_TOKEN:-}" ]]; then
+            GSI_CURL_HEADERS+=(-H "Authorization: Bearer ${ANDROID_BUILD_ACCESS_TOKEN}")
+            GSI_AUTH_MODE="bearer"
+          else
+            GSI_AUTH_MODE="anonymous"
+          fi
+          {
+            printf 'branch=%s\ntarget=%s\nauth_mode=%s\nproject_id_configured=%s\n' \
+              "$GSI_BRANCH" "$GSI_TARGET" "$GSI_AUTH_MODE" \
+              "$([[ -n "${ANDROID_BUILD_PROJECT_ID:-}" ]] && echo true || echo false)"
+          } | tee runtime32-evidence/gsi-source.txt
+
+          # Do not use curl --fail here: preserve the HTTP response body and
+          # selected response headers so a 403 is diagnosable, not just curl 56.
+          GSI_HTTP_STATUS="$(curl --silent --show-error --proto '=https' --tlsv1.2 \
+            --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \
+            "${GSI_CURL_HEADERS[@]}" \
+            --dump-header "$GSI_DIAG/builds-response-headers.txt" \
+            --output "$GSI_DIAG/builds-response-body.txt" \
+            --write-out '%{http_code}' "$GSI_BUILDS_API")"
+          printf 'builds_http_status=%s\n' "$GSI_HTTP_STATUS" \
+            | tee -a runtime32-evidence/gsi-source.txt
+          grep -Ei '^(HTTP/|content-type:|date:|server:|www-authenticate:|x-guploader-uploadid:|x-goog-request-id:)' \
+            "$GSI_DIAG/builds-response-headers.txt" \
+            > runtime32-evidence/gsi-response-headers-sanitized.txt || true
+          if [[ "$GSI_HTTP_STATUS" != "200" ]]; then
+            head -c 8192 "$GSI_DIAG/builds-response-body.txt" \
+              | tee runtime32-evidence/gsi-response-error-body.txt
+            printf '\nAOSP Android Build API returned HTTP %s while listing builds. ' "$GSI_HTTP_STATUS" >&2
+            printf 'See sanitized response headers/body in the uploaded Runtime32 evidence. ' >&2
+            if [[ "$GSI_HTTP_STATUS" == "401" || "$GSI_HTTP_STATUS" == "403" ]]; then
+              printf 'If the response requires authenticated access or quota project attribution, configure ANDROID_BUILD_ACCESS_TOKEN and/or ANDROID_BUILD_PROJECT_ID as repository Actions secrets.\n' >&2
+            else
+              printf '\n' >&2
+            fi
+            exit 22
+          fi
+          cp "$GSI_DIAG/builds-response-body.txt" "$GSI_DIAG/builds.json"
+          GSI_BUILD_ID="$(jq -er '.builds[0].buildId' "$GSI_DIAG/builds.json")"
           GSI_ARTIFACT="aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
           GSI_API_URL="${GSI_TARGET_URL}/${GSI_BUILD_ID}/${GSI_TARGET}/attempts/latest/artifacts/${GSI_ARTIFACT}/url"
-          printf 'branch=%s\ntarget=%s\nbuild_id=%s\nartifact=%s\napi_url=%s\n' \
-            "$GSI_BRANCH" "$GSI_TARGET" "$GSI_BUILD_ID" "$GSI_ARTIFACT" "$GSI_API_URL" \
-            | tee runtime32-evidence/gsi-source.txt
-          curl --proto '=https' --tlsv1.2 -fSL --retry 3 --retry-all-errors \
-            -H 'Accept: application/json' "$GSI_API_URL" -o "$GSI_ZIP"
+          printf 'build_id=%s\nartifact=%s\napi_url=%s\n' \
+            "$GSI_BUILD_ID" "$GSI_ARTIFACT" "$GSI_API_URL" \
+            | tee -a runtime32-evidence/gsi-source.txt
+
+          GSI_ARTIFACT_STATUS="$(curl --silent --show-error --proto '=https' --tlsv1.2 \
+            --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \
+            "${GSI_CURL_HEADERS[@]}" \
+            --dump-header "$GSI_DIAG/artifact-response-headers.txt" \
+            --output "$GSI_ZIP" --write-out '%{http_code}' "$GSI_API_URL")"
+          printf 'artifact_url_http_status=%s\n' "$GSI_ARTIFACT_STATUS" \
+            | tee -a runtime32-evidence/gsi-source.txt
+          if [[ "$GSI_ARTIFACT_STATUS" != "200" ]]; then
+            head -c 8192 "$GSI_ZIP" \
+              | tee runtime32-evidence/gsi-artifact-error-body.txt
+            printf '\nAOSP artifact URL endpoint returned HTTP %s.\n' "$GSI_ARTIFACT_STATUS" >&2
+            exit 23
+          fi
           GSI_SIZE="$(stat -f%z "$GSI_ZIP")"
           printf 'download_bytes=%s\n' "$GSI_SIZE" \
             | tee -a runtime32-evidence/gsi-source.txt
@@ -1628,13 +1681,13 @@ jobs:
           file "$GSI_ZIP" | tee runtime32-evidence/gsi-file-type.txt
           unzip -tq "$GSI_ZIP"
           unzip -l "$GSI_ZIP" | tee runtime32-evidence/gsi-archive-list.txt
-          unzip -q "$GSI_ZIP" -d "$RUNNER_TEMP/runtime32-gsi/extracted"
-          SYSTEM_IMAGE="$(find "$RUNNER_TEMP/runtime32-gsi/extracted" -type f -name system.img -print -quit)"
+          unzip -q "$GSI_ZIP" -d "$GSI_DIAG/extracted"
+          SYSTEM_IMAGE="$(find "$GSI_DIAG/extracted" -type f -name system.img -print -quit)"
           test -n "$SYSTEM_IMAGE"
           test -s "$SYSTEM_IMAGE"
           cp "$SYSTEM_IMAGE" "$RUNNER_TEMP/runtime32-gsi/system.img"
-          if [[ -f "$RUNNER_TEMP/runtime32-gsi/extracted/vbmeta.img" ]]; then
-            cp "$RUNNER_TEMP/runtime32-gsi/extracted/vbmeta.img" "$RUNNER_TEMP/runtime32-gsi/vbmeta.img"
+          if [[ -f "$GSI_DIAG/extracted/vbmeta.img" ]]; then
+            cp "$GSI_DIAG/extracted/vbmeta.img" "$RUNNER_TEMP/runtime32-gsi/vbmeta.img"
           fi
           shasum -a 256 "$RUNNER_TEMP/runtime32-gsi/system.img" \
             | tee runtime32-evidence/gsi-system-sha256.txt
