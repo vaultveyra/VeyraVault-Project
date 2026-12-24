@@ -603,7 +603,7 @@ jobs:
           done
           if [[ "$DEVICE_READY" == "1" ]]; then
             adb logcat -b all -v threadtime \
-              > output_artifacts/split-apk-e2e/continuous-boot-logcat.txt 2>&1 &
+              > output_artifacts/split-apk-e2e/boot-prime-firstboot-logcat.txt 2>&1 &
             LOGCAT_MONITOR_PID=$!
           fi
           if [[ "$DEVICE_READY" != "1" ]]; then
@@ -612,6 +612,130 @@ jobs:
             capture_boot_failure_diagnostics 1 || true
             exit 1
           fi
+
+          # Only the disposable API-30 AOSP ATD guest may use adbd root. The first
+          # boot is a short configuration pass: persist the test-only DexOpt property,
+          # reboot once, and run all health/install gates on the second boot.
+          FIRST_BOOT_BUILD_TYPE="$(adb shell getprop ro.build.type | tr -d '\r')"
+          FIRST_BOOT_DEBUGGABLE="$(adb shell getprop ro.debuggable | tr -d '\r')"
+          printf 'first_boot_build_type=%s\nfirst_boot_debuggable=%s\n' \
+            "$FIRST_BOOT_BUILD_TYPE" "$FIRST_BOOT_DEBUGGABLE" \
+            | tee output_artifacts/split-apk-e2e/dexopt-prime-eligibility.txt
+          if [[ "$FIRST_BOOT_BUILD_TYPE" != "userdebug" || "$FIRST_BOOT_DEBUGGABLE" != "1" ]]; then
+            echo "The disposable AOSP guest is not a debuggable userdebug build; refusing local.prop mutation." >&2
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+
+          if [[ -n "${LOGCAT_MONITOR_PID:-}" ]]; then
+            kill "$LOGCAT_MONITOR_PID" 2>/dev/null || true
+            wait "$LOGCAT_MONITOR_PID" 2>/dev/null || true
+            unset LOGCAT_MONITOR_PID
+          fi
+
+          ADB_ROOT_STATUS=0
+          adb root > output_artifacts/split-apk-e2e/dexopt-prime-adb-root.txt 2>&1 || ADB_ROOT_STATUS=$?
+          if [[ "$ADB_ROOT_STATUS" -ne 0 ]]; then
+            echo "adb root failed on the disposable AOSP guest; refusing local.prop mutation." >&2
+            cat output_artifacts/split-apk-e2e/dexopt-prime-adb-root.txt >&2 || true
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+          ROOT_ADB_RECONNECTED=""
+          for attempt in $(seq 1 30); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "The emulator process exited while waiting for root adbd reconnection." >&2
+              capture_boot_failure_diagnostics 1 || true
+              exit 1
+            fi
+            ROOT_ADB_STATE="$(adb get-state 2>/dev/null || true)"
+            if [[ "$ROOT_ADB_STATE" == "device" ]]; then
+              ROOT_ADB_RECONNECTED=1
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ROOT_ADB_RECONNECTED" != "1" ]]; then
+            echo "ADB did not reconnect after the scoped adb root request." >&2
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+          ROOT_ADB_UID="$(adb shell id -u 2>/dev/null | tr -d '\r' | tail -n 1)"
+          printf 'adb_root_exit_code=%s\nadb_reconnected=true\nroot_uid=%s\n' \
+            "$ADB_ROOT_STATUS" "$ROOT_ADB_UID" \
+            | tee output_artifacts/split-apk-e2e/dexopt-prime-root-readback.txt
+          if [[ "$ROOT_ADB_UID" != "0" ]]; then
+            echo "adbd did not obtain UID 0 on the disposable test guest." >&2
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+
+          # Preserve any unrelated local.prop entries. Replace only this one
+          # test-only key, apply restrictive ownership/mode, then restore its label.
+          adb shell '
+            set -eu
+            local_prop=/data/local.prop
+            local_prop_tmp=/data/local.prop.veyra-e2e.tmp
+            if [ -f "$local_prop" ]; then
+              grep -v "^pm\\.dexopt\\.disable_bg_dexopt=" "$local_prop" > "$local_prop_tmp" || true
+            else
+              : > "$local_prop_tmp"
+            fi
+            printf "%s\\n" "pm.dexopt.disable_bg_dexopt=true" >> "$local_prop_tmp"
+            chown root:root "$local_prop_tmp"
+            chmod 0600 "$local_prop_tmp"
+            mv -f "$local_prop_tmp" "$local_prop"
+            restorecon "$local_prop"
+            sync
+            test "$(grep -Fxc "pm.dexopt.disable_bg_dexopt=true" "$local_prop")" -eq 1
+            ls -lZ "$local_prop"
+            cat "$local_prop"
+          ' | tee output_artifacts/split-apk-e2e/dexopt-prime-local-prop-before-reboot.txt
+
+          adb reboot > output_artifacts/split-apk-e2e/dexopt-prime-reboot-request.txt 2>&1
+          REBOOT_DISCONNECTED=""
+          for attempt in $(seq 1 60); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "The emulator process exited during the DexOpt-property reboot." >&2
+              cat "$RUNNER_TEMP/split-apk-emulator.log" >&2 || true
+              exit 1
+            fi
+            REBOOT_ADB_STATE="$(adb get-state 2>/dev/null || true)"
+            if [[ "$REBOOT_ADB_STATE" != "device" ]]; then
+              REBOOT_DISCONNECTED=1
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$REBOOT_DISCONNECTED" != "1" ]]; then
+            echo "The guest did not disconnect from ADB after the requested reboot." >&2
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+
+          SECOND_BOOT_DEVICE_READY=""
+          for attempt in $(seq 1 180); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "The emulator process exited before ADB returned after the DexOpt-property reboot." >&2
+              cat "$RUNNER_TEMP/split-apk-emulator.log" >&2 || true
+              exit 1
+            fi
+            if adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" { found=1 } END { exit !found }'; then
+              SECOND_BOOT_DEVICE_READY=1
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$SECOND_BOOT_DEVICE_READY" != "1" ]]; then
+            echo "The API 30 guest did not reconnect after the DexOpt-property reboot." >&2
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+          adb logcat -b all -v threadtime \
+            > output_artifacts/split-apk-e2e/continuous-boot-logcat.txt 2>&1 &
+          LOGCAT_MONITOR_PID=$!
+          # Reset the boot deadline: second-boot health is the environment under test.
+          DEADLINE=$((SECONDS + 3600))
 
           # Keep the emulator-provided GNSS HIDL service in its normal boot lifecycle.
           # The earlier watchdog evidence involved system_server's GNSS geofence capability
@@ -640,6 +764,29 @@ jobs:
             cp "$RUNNER_TEMP/split-apk-emulator.log" output_artifacts/split-apk-e2e/emulator.log || true
             echo "API 30 AOSP ATD ARM64 emulator did not reach sys.boot_completed=1 before the deadline" >&2
             cat "$RUNNER_TEMP/split-apk-emulator.log"
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+
+          # AOSP Android 11 loads local.prop after /data is mounted and before
+          # zygote-start. A readback is mandatory because ALLOW_LOCAL_PROP_OVERRIDE
+          # is a build-time option and is not implied by ro.debuggable alone.
+          SECOND_BOOT_BUILD_TYPE="$(adb shell getprop ro.build.type | tr -d '\r')"
+          SECOND_BOOT_DEBUGGABLE="$(adb shell getprop ro.debuggable | tr -d '\r')"
+          DEXOPT_DISABLE_PROPERTY="$(adb shell getprop pm.dexopt.disable_bg_dexopt | tr -d '\r')"
+          {
+            echo "second_boot_build_type=$SECOND_BOOT_BUILD_TYPE"
+            echo "second_boot_debuggable=$SECOND_BOOT_DEBUGGABLE"
+            echo "pm.dexopt.disable_bg_dexopt=$DEXOPT_DISABLE_PROPERTY"
+          } | tee output_artifacts/split-apk-e2e/dexopt-prime-property-readback.txt
+          adb logcat -b all -d -v threadtime \
+            > output_artifacts/split-apk-e2e/dexopt-prime-property-load-logcat.txt 2>&1
+          if [[ "$SECOND_BOOT_BUILD_TYPE" != "userdebug" \
+            || "$SECOND_BOOT_DEBUGGABLE" != "1" \
+            || "$DEXOPT_DISABLE_PROPERTY" != "true" ]] \
+            || grep -Fq "Could not set 'pm.dexopt.disable_bg_dexopt' to 'true' in /data/local.prop" \
+              output_artifacts/split-apk-e2e/dexopt-prime-property-load-logcat.txt; then
+            echo "The test-only DexOpt suppression property was not loaded from /data/local.prop on second boot; refusing all APK installation." >&2
             capture_boot_failure_diagnostics 1 || true
             exit 1
           fi
@@ -770,6 +917,23 @@ jobs:
             "$BATTERY_PREFLIGHT_DUMPSYS_CONTENT_VALID" "$JOBSCHEDULER_PREFLIGHT_DUMPSYS_CONTENT_VALID" \
             | tee -a "$SERVICE_PREFLIGHT_FILE"
 
+          # Confirm the disabled property prevented Android 11 from scheduling
+          # either BackgroundDexOptService job; do not rely on post-schedule cancel.
+          DEXOPT_SCHEDULER_FILE="output_artifacts/split-apk-e2e/dexopt-scheduler-property-gate.txt"
+          DEXOPT_SCHEDULER_STATUS=0
+          adb shell dumpsys jobscheduler > "$DEXOPT_SCHEDULER_FILE" 2>&1 || DEXOPT_SCHEDULER_STATUS=$?
+          if [[ "$DEXOPT_SCHEDULER_STATUS" -ne 0 ]] \
+            || ! jobscheduler_dumpsys_is_valid "$DEXOPT_SCHEDULER_FILE" \
+            || grep -Fq 'android/com.android.server.pm.BackgroundDexOptService' "$DEXOPT_SCHEDULER_FILE"; then
+            echo "BackgroundDexOptService jobs 800/801 are present or JobScheduler dump is invalid after the pre-zygote property gate." >&2
+            grep -n -F 'android/com.android.server.pm.BackgroundDexOptService' "$DEXOPT_SCHEDULER_FILE" >&2 || true
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+          printf 'pm.dexopt.disable_bg_dexopt=true\nbackground_dexopt_jobs_absent=true\njobscheduler_dump_exit_code=%s\n' \
+            "$DEXOPT_SCHEDULER_STATUS" \
+            | tee output_artifacts/split-apk-e2e/dexopt-scheduler-property-gate-status.txt
+
           # Android 10 (API 30) schedules the two PackageManager dexopt jobs:
           # 801 is the one-off post-boot update; 800 is the idle/charging job.
           # Under software TCG, dex2oat competes with PackageManager and can cause
@@ -869,6 +1033,27 @@ jobs:
             capture_boot_failure_diagnostics 1 || true
             exit 1
           fi
+
+          # Recheck after the full 12-sample window, immediately before native
+          # ABI checks and Split transfer, in case system_server was restarted.
+          PREINSTALL_DEXOPT_SCHEDULER_FILE="output_artifacts/split-apk-e2e/dexopt-scheduler-preinstall-verification.txt"
+          PREINSTALL_DEXOPT_SCHEDULER_STATUS=0
+          adb shell dumpsys jobscheduler > "$PREINSTALL_DEXOPT_SCHEDULER_FILE" 2>&1 \
+            || PREINSTALL_DEXOPT_SCHEDULER_STATUS=$?
+          if [[ "$PREINSTALL_DEXOPT_SCHEDULER_STATUS" -ne 0 ]] \
+            || ! jobscheduler_dumpsys_is_valid "$PREINSTALL_DEXOPT_SCHEDULER_FILE" \
+            || grep -Fq 'android/com.android.server.pm.BackgroundDexOptService' \
+              "$PREINSTALL_DEXOPT_SCHEDULER_FILE" \
+            || [[ "$(adb shell getprop pm.dexopt.disable_bg_dexopt | tr -d '\r')" != "true" ]]; then
+            echo "The DexOpt property or no-scheduled-jobs invariant was lost before Split transfer; refusing install." >&2
+            grep -n -F 'android/com.android.server.pm.BackgroundDexOptService' \
+              "$PREINSTALL_DEXOPT_SCHEDULER_FILE" >&2 || true
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+          printf 'property_readback=true\nbackground_dexopt_jobs_absent=true\njobscheduler_dump_exit_code=%s\n' \
+            "$PREINSTALL_DEXOPT_SCHEDULER_STATUS" \
+            | tee output_artifacts/split-apk-e2e/dexopt-scheduler-preinstall-verification-status.txt
 
           SDK_LEVEL="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
           PRIMARY_ABI="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
