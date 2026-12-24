@@ -495,8 +495,19 @@ jobs:
             adb shell top -b -n 1 -H -m 40 > output_artifacts/split-apk-e2e/failure-guest-top.txt 2>&1
             adb shell dumpsys cpuinfo > output_artifacts/split-apk-e2e/failure-cpuinfo.txt 2>&1
             adb shell dumpsys meminfo system_server > output_artifacts/split-apk-e2e/failure-system-server-meminfo.txt 2>&1
-            local system_server_pid
+            local system_server_pid networkstack_pid
             system_server_pid="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+            networkstack_pid="$(adb shell pidof com.android.networkstack.process 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+            if [[ -n "$networkstack_pid" ]]; then
+              {
+                printf 'networkstack_pid_at_capture=%s\n' "$networkstack_pid"
+                adb shell kill -3 "$networkstack_pid"
+              } > output_artifacts/split-apk-e2e/failure-networkstack-stack-request.txt 2>&1
+              sleep 2
+            else
+              echo "networkstack_pid_at_capture=unavailable" \
+                > output_artifacts/split-apk-e2e/failure-networkstack-stack-request.txt
+            fi
             if [[ -n "$system_server_pid" ]]; then
               echo "system_server_pid_at_capture=$system_server_pid" \
                 > output_artifacts/split-apk-e2e/failure-system-server-stack-request.txt
@@ -507,6 +518,8 @@ jobs:
                 output_artifacts/split-apk-e2e/failure-system-server-traces.txt \
                 >> output_artifacts/split-apk-e2e/failure-system-server-stack-request.txt 2>&1
             fi
+            adb shell dumpsys activity lastanr \
+              > output_artifacts/split-apk-e2e/failure-last-anr.txt 2>&1
             adb logcat -b all -d -v threadtime \
               > output_artifacts/split-apk-e2e/failure-logcat.txt 2>&1
             cp "$RUNNER_TEMP/split-apk-emulator.log" \
@@ -741,14 +754,22 @@ jobs:
           LAST_STABLE_NETWORKSTACK_PID=""
           : > output_artifacts/split-apk-e2e/framework-stability.txt
           for attempt in $(seq 1 36); do
-            PACKAGE_SERVICE="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
-            ACTIVITY_SERVICE="$(adb shell service check activity 2>&1 | tr -d '\r' || true)"
-            SYSTEM_SERVER_PID="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
-            NETWORKSTACK_PID="$(adb shell pidof com.android.networkstack.process 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
-            PACKAGE_LIST="$(adb shell cmd package list packages 2>&1 || true)"
+            # One ADB round-trip per sample avoids repeatedly spawning five shell
+            # commands against an already stressed software-TCG guest. Binder
+            # service presence and both process identities remain mandatory.
+            FRAMEWORK_SAMPLE="$(adb shell '
+              printf "package_service="; service check package 2>&1
+              printf "activity_service="; service check activity 2>&1
+              printf "system_server_pid="; pidof system_server 2>/dev/null
+              printf "networkstack_pid="; pidof com.android.networkstack.process 2>/dev/null
+            ' 2>&1 | tr -d '\r' || true)"
+            PACKAGE_SERVICE="$(printf '%s\n' "$FRAMEWORK_SAMPLE" | sed -n 's/^package_service=//p' | head -n 1)"
+            ACTIVITY_SERVICE="$(printf '%s\n' "$FRAMEWORK_SAMPLE" | sed -n 's/^activity_service=//p' | head -n 1)"
+            SYSTEM_SERVER_PID="$(printf '%s\n' "$FRAMEWORK_SAMPLE" | sed -n 's/^system_server_pid=//p' | head -n 1)"
+            NETWORKSTACK_PID="$(printf '%s\n' "$FRAMEWORK_SAMPLE" | sed -n 's/^networkstack_pid=//p' | head -n 1)"
             if service_check_is_found "$PACKAGE_SERVICE" package \
               && service_check_is_found "$ACTIVITY_SERVICE" activity \
-              && [[ -n "$SYSTEM_SERVER_PID" && -n "$NETWORKSTACK_PID" && "$PACKAGE_LIST" == *"package:"* ]]; then
+              && [[ -n "$SYSTEM_SERVER_PID" && -n "$NETWORKSTACK_PID" ]]; then
               if [[ "$SYSTEM_SERVER_PID" == "$LAST_STABLE_SYSTEM_SERVER_PID" \
                 && "$NETWORKSTACK_PID" == "$LAST_STABLE_NETWORKSTACK_PID" ]]; then
                 STABLE_FRAMEWORK_SAMPLES=$((STABLE_FRAMEWORK_SAMPLES + 1))
@@ -762,9 +783,8 @@ jobs:
               LAST_STABLE_SYSTEM_SERVER_PID=""
               LAST_STABLE_NETWORKSTACK_PID=""
             fi
-            printf 'sample=%s package=%s activity=%s system_server_pid=%s networkstack_pid=%s package_list=%s stable_same_pids=%s\n' \
+            printf 'sample=%s package=%s activity=%s system_server_pid=%s networkstack_pid=%s package_list=deferred stable_same_pids=%s\n' \
               "$attempt" "$PACKAGE_SERVICE" "$ACTIVITY_SERVICE" "$SYSTEM_SERVER_PID" "$NETWORKSTACK_PID" \
-              "$( [[ "$PACKAGE_LIST" == *"package:"* ]] && echo ready || echo unavailable )" \
               "$STABLE_FRAMEWORK_SAMPLES" \
               >> output_artifacts/split-apk-e2e/framework-stability.txt
             if [[ "$STABLE_FRAMEWORK_SAMPLES" -ge 12 ]]; then break; fi
@@ -773,6 +793,21 @@ jobs:
           if [[ "$STABLE_FRAMEWORK_SAMPLES" -lt 12 ]]; then
             adb logcat -b all -d -v threadtime > output_artifacts/split-apk-e2e/framework-stability-logcat.txt 2>&1 || true
             echo "PackageManager, ActivityManager, and NetworkStack did not remain healthy with stable process identities for twelve consecutive samples; refusing to run install tests." >&2
+            capture_boot_failure_diagnostics 1 || true
+            exit 1
+          fi
+
+          # Validate an actual PackageManager query once after the low-overhead
+          # stability window, rather than issuing it every five seconds.
+          PACKAGE_LIST="$(adb shell cmd package list packages 2>&1 || true)"
+          if [[ "$PACKAGE_LIST" == *"package:"* ]]; then
+            printf 'package_list_query=ready\n' \
+              | tee output_artifacts/split-apk-e2e/framework-stability-package-query.txt
+          else
+            printf 'package_list_query=unavailable\n' \
+              | tee output_artifacts/split-apk-e2e/framework-stability-package-query.txt
+            echo "PackageManager Binder was present but its package-list query failed after the stability window; refusing to run install tests." >&2
+            capture_boot_failure_diagnostics 1 || true
             exit 1
           fi
 
