@@ -623,20 +623,42 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         return count;
     }
 
+    /**
+     * Verifies the Binder-reported Worker PID against the kernel process command line.
+     * ActivityManager's process list is virtualized by BlackBox and may omit or rename
+     * host Worker processes, so it is not authoritative for this exact-PID assertion.
+     *
+     * @return true only when this PID currently belongs to the exact expected process;
+     *         false when the PID has exited or has been reused by a different process.
+     */
     private static boolean isExactProcessRunning(
             Context context, int processId, String processName) {
-        android.app.ActivityManager manager = (android.app.ActivityManager)
-                context.getSystemService(Context.ACTIVITY_SERVICE);
-        if (manager == null) throw new IllegalStateException("ActivityManager unavailable");
-        List<android.app.ActivityManager.RunningAppProcessInfo> processes =
-                manager.getRunningAppProcesses();
-        if (processes == null) throw new IllegalStateException("Process enumeration unavailable");
-        for (android.app.ActivityManager.RunningAppProcessInfo process : processes) {
-            if (process != null && process.pid == processId) {
-                return processName.equals(process.processName);
-            }
+        if (processId <= 0 || processName == null || processName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Invalid exact Worker identity");
         }
-        return false;
+        File procDirectory = new File("/proc/" + processId);
+        if (!procDirectory.isDirectory()) return false;
+
+        File commandLine = new File(procDirectory, "cmdline");
+        byte[] buffer = new byte[512];
+        try (FileInputStream input = new FileInputStream(commandLine)) {
+            int count = input.read(buffer);
+            if (count <= 0) {
+                throw new IllegalStateException("Worker /proc cmdline is empty for PID " + processId);
+            }
+            int length = 0;
+            while (length < count && buffer[length] != 0) length++;
+            String actualProcessName = new String(buffer, 0, length, StandardCharsets.UTF_8);
+            return processName.equals(actualProcessName);
+        } catch (java.io.FileNotFoundException exitedDuringRead) {
+            if (!procDirectory.isDirectory()) return false;
+            throw new IllegalStateException(
+                    "Cannot read live Worker cmdline for PID " + processId, exitedDuringRead);
+        } catch (java.io.IOException unreadable) {
+            throw new IllegalStateException(
+                    "Cannot verify exact Worker PID/name from procfs for PID " + processId,
+                    unreadable);
+        }
     }
 
     private static void waitForExactProcessExit(
