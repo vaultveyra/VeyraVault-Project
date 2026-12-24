@@ -1,10 +1,12 @@
 package com.veyravault.space.core;
 
-import android.app.ActivityManager;
 import android.app.Application;
 import android.content.Context;
 import android.os.SystemClock;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -965,23 +967,33 @@ public class Engine {
     }
 
     /**
-     * Returns null when process enumeration is unavailable, rather than confusing an
-     * unavailable process list with proof that the Worker has exited.
+     * Verifies the exact host Worker identity through its kernel command line.
+     * ActivityManager process enumeration is virtualized by BlackBox in some process
+     * contexts and is not authoritative for a persisted :pN Worker PID. The host app
+     * shares the UID with its Workers, so /proc/<pid>/cmdline is the direct identity
+     * check used by the E2E acceptance test. Null means the live process could not be
+     * inspected; it must never be treated as proof that the Worker has exited.
      */
     private static Boolean isExactWorkerRunning(
             Context context, int processId, String processName) {
         if (context == null || processId <= 0 || processName == null) return null;
-        ActivityManager manager = (ActivityManager)
-                context.getSystemService(Context.ACTIVITY_SERVICE);
-        if (manager == null) return null;
-        List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
-        if (processes == null) return null;
-        for (ActivityManager.RunningAppProcessInfo process : processes) {
-            if (process != null && process.pid == processId) {
-                return processName.equals(process.processName);
-            }
+        File procDirectory = new File("/proc/" + processId);
+        if (!procDirectory.isDirectory()) return Boolean.FALSE;
+
+        byte[] buffer = new byte[512];
+        try (FileInputStream input = new FileInputStream(new File(procDirectory, "cmdline"))) {
+            int count = input.read(buffer);
+            if (count <= 0) return null;
+            int length = 0;
+            while (length < count && buffer[length] != 0) length++;
+            String actualProcessName =
+                    new String(buffer, 0, length, StandardCharsets.UTF_8);
+            return processName.equals(actualProcessName);
+        } catch (java.io.FileNotFoundException exitedDuringRead) {
+            return procDirectory.isDirectory() ? null : Boolean.FALSE;
+        } catch (IOException unreadableProcessIdentity) {
+            return null;
         }
-        return Boolean.FALSE;
     }
 
     private static boolean waitForExactWorkerExit(
