@@ -2134,7 +2134,7 @@ jobs:
           shasum -a 256 "$RUNNER_TEMP/runtime32-gsi/system.img" \
             | tee runtime32-evidence/gsi-system-sha256.txt
 
-      - name: Boot ARM64 AVD and flash the dual-ABI GSI
+      - name: Boot ARM64 AVD directly with the official Android 11 GSI system image
         timeout-minutes: 100
         shell: bash
         run: |
@@ -2142,13 +2142,137 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           EMULATOR="$SDK_ROOT/emulator/emulator"
           ADB="$SDK_ROOT/platform-tools/adb"
-          FASTBOOT="$SDK_ROOT/platform-tools/fastboot"
           export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
-          # Match the primary E2E emulator: GPU off avoids the known SwiftShader
-          # RenderThread crash path; explicit TCG and bounded guest resources make
-          # the ARM64 translation mode reproducible on hosted Apple Silicon.
+          GSI_SYSTEM_IMAGE="$RUNNER_TEMP/runtime32-gsi/system.img"
+          SYSTEM_IMAGE_RUNTIME="$GSI_SYSTEM_IMAGE"
+          test -s "$GSI_SYSTEM_IMAGE"
+          mkdir -p runtime32-evidence
+
+          # AVDs boot directly through the Android Emulator; they do not expose
+          # a separate hardware bootloader/fastboot transport. The Emulator's
+          # documented -system option replaces the initial system partition
+          # while preserving the API 30 AVD kernel, ramdisk and vendor image.
+          # Convert Android sparse GSI files to raw ext4 first when required.
+          python3 - "$GSI_SYSTEM_IMAGE" "$RUNNER_TEMP/runtime32-gsi/system-raw.img" <<'PY'
+          import os
+          import shutil
+          import struct
+          import sys
+
+          source, destination = sys.argv[1:3]
+          with open(source, "rb") as stream:
+              magic_bytes = stream.read(4)
+          if len(magic_bytes) != 4:
+              raise SystemExit("GSI system.img is truncated")
+          magic = struct.unpack("<I", magic_bytes)[0]
+          if magic != 0xED26FF3A:
+              print("format=raw")
+              raise SystemExit(0)
+
+          with open(source, "rb") as src:
+              header = src.read(28)
+              if len(header) != 28:
+                  raise SystemExit("Sparse GSI header is truncated")
+              (magic, major, minor, file_header_size, chunk_header_size,
+               block_size, total_blocks, total_chunks, image_checksum) = struct.unpack(
+                  "<IHHHHIIII", header
+              )
+              if magic != 0xED26FF3A or major != 1:
+                  raise SystemExit("Unsupported Android sparse image format")
+              if file_header_size < 28 or chunk_header_size < 12 or block_size == 0:
+                  raise SystemExit("Invalid Android sparse image header")
+              src.seek(file_header_size)
+              total_bytes = block_size * total_blocks
+              produced_blocks = 0
+              with open(destination, "wb") as dst:
+                  for index in range(total_chunks):
+                      raw_header = src.read(chunk_header_size)
+                      if len(raw_header) != chunk_header_size:
+                          raise SystemExit(f"Sparse image chunk {index} header is truncated")
+                      chunk_type, reserved, chunk_blocks, total_size = struct.unpack(
+                          "<HHII", raw_header[:12]
+                      )
+                      payload_size = total_size - chunk_header_size
+                      if payload_size < 0:
+                          raise SystemExit(f"Sparse image chunk {index} has invalid size")
+                      chunk_bytes = block_size * chunk_blocks
+
+                      if chunk_type == 0xCAC1:  # RAW
+                          if payload_size != chunk_bytes:
+                              raise SystemExit(f"Sparse RAW chunk {index} size mismatch")
+                          remaining = payload_size
+                          while remaining:
+                              data = src.read(min(4 * 1024 * 1024, remaining))
+                              if not data:
+                                  raise SystemExit(f"Sparse RAW chunk {index} is truncated")
+                              dst.write(data)
+                              remaining -= len(data)
+                      elif chunk_type == 0xCAC2:  # FILL
+                          if payload_size != 4:
+                              raise SystemExit(f"Sparse FILL chunk {index} size mismatch")
+                          pattern = src.read(4)
+                          if len(pattern) != 4:
+                              raise SystemExit(f"Sparse FILL chunk {index} is truncated")
+                          unit = pattern * (1024 * 1024)
+                          remaining = chunk_bytes
+                          while remaining:
+                              take = min(len(unit), remaining)
+                              dst.write(unit[:take])
+                              remaining -= take
+                      elif chunk_type == 0xCAC3:  # DONT_CARE
+                          if payload_size != 0:
+                              raise SystemExit(f"Sparse DONT_CARE chunk {index} has payload")
+                          dst.seek(chunk_bytes, os.SEEK_CUR)
+                      elif chunk_type == 0xCAC4:  # CRC32
+                          if chunk_blocks != 0 or payload_size != 4:
+                              raise SystemExit(f"Sparse CRC chunk {index} is invalid")
+                          if len(src.read(4)) != 4:
+                              raise SystemExit(f"Sparse CRC chunk {index} is truncated")
+                      else:
+                          raise SystemExit(
+                              f"Unsupported Android sparse chunk type 0x{chunk_type:04x}"
+                          )
+                      produced_blocks += chunk_blocks
+
+                  if produced_blocks != total_blocks:
+                      raise SystemExit(
+                          f"Sparse block count mismatch: {produced_blocks} != {total_blocks}"
+                      )
+                  dst.truncate(total_bytes)
+                  dst.flush()
+                  os.fsync(dst.fileno())
+          print("format=android_sparse_converted_to_raw")
+          print(f"expanded_bytes={total_bytes}")
+          PY
+
+          IMAGE_FORMAT="$(python3 - "$GSI_SYSTEM_IMAGE" <<'PY'
+          import struct, sys
+          with open(sys.argv[1], "rb") as f:
+              b = f.read(4)
+          print("android_sparse" if len(b) == 4 and struct.unpack("<I", b)[0] == 0xED26FF3A else "raw")
+          PY
+          )"
+          if [[ "$IMAGE_FORMAT" == "android_sparse" ]]; then
+            SYSTEM_IMAGE_RUNTIME="$RUNNER_TEMP/runtime32-gsi/system-raw.img"
+            test -s "$SYSTEM_IMAGE_RUNTIME"
+          fi
+          {
+            echo "gsi_system_image_format=$IMAGE_FORMAT"
+            echo "emulator_system_image_path=$SYSTEM_IMAGE_RUNTIME"
+            shasum -a 256 "$SYSTEM_IMAGE_RUNTIME"
+            file "$SYSTEM_IMAGE_RUNTIME"
+          } | tee runtime32-evidence/gsi-emulator-system-image.txt
+
+          SYSTEM_DIR="$SDK_ROOT/system-images/android-30/default/arm64-v8a"
+          test -s "$SYSTEM_DIR/kernel-ranchu"
+          test -s "$SYSTEM_DIR/ramdisk.img"
+          cp "$SYSTEM_DIR/kernel-ranchu" runtime32-evidence/avd-kernel-ranchu.info
+          cp "$SYSTEM_DIR/ramdisk.img" runtime32-evidence/avd-ramdisk.info
+
+          # Match the primary E2E emulator's deterministic software-TCG mode.
           export ANDROID_I_WANT_MY_TCG=yes
           nohup "$EMULATOR" -avd runtime32-abi32-gsi-api30 \
+            -system "$SYSTEM_IMAGE_RUNTIME" \
             -no-window -gpu off -no-snapshot -no-audio \
             -no-boot-anim -no-metrics -accel off -feature -HVF \
             -cores 2 -memory 3072 \
@@ -2169,109 +2293,56 @@ jobs:
               sleep 30
             done
           ) > runtime32-evidence/host-emulator-resource-samples.txt 2>&1 &
-          HOST_MONITOR_PID=$!
-          capture_runtime32_failure_diagnostics() {
-            local status="$1"
-            set +e
-            echo "runtime32_boot_step_exit_code=$status" > runtime32-evidence/boot-failure-summary.txt
-            date -u >> runtime32-evidence/boot-failure-summary.txt
-            ps -Ao pid,ppid,%cpu,%mem,etime,rss,vsz,command \
-              > runtime32-evidence/host-processes-at-failure.txt 2>&1
-            "$ADB" devices -l > runtime32-evidence/failure-adb-devices.txt 2>&1
-            "$ADB" shell getprop > runtime32-evidence/failure-getprop.txt 2>&1
-            "$ADB" shell service list > runtime32-evidence/failure-services.txt 2>&1
-            "$ADB" shell ps -A -T > runtime32-evidence/failure-process-threads.txt 2>&1
-            "$ADB" shell top -b -n 1 -H -m 40 > runtime32-evidence/failure-guest-top.txt 2>&1
-            "$ADB" shell dumpsys cpuinfo > runtime32-evidence/failure-cpuinfo.txt 2>&1
-            "$ADB" logcat -b all -d -v threadtime > runtime32-evidence/failure-logcat.txt 2>&1
-            cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" \
-              runtime32-evidence/failure-emulator-host.log 2>/dev/null
-            return "$status"
-          }
-          trap 'status=$?; trap - ERR; capture_runtime32_failure_diagnostics "$status"; exit "$status"' ERR
-          "$ADB" wait-for-device
-          BOOTED=false
-          for attempt in $(seq 1 720); do
-            BOOT_STATE="$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-            if [[ "$BOOT_STATE" == "1" ]]; then BOOTED=true; break; fi
-            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
-              echo "Android Emulator exited before initial boot." >&2
-              break
-            fi
-            sleep 5
-          done
-          if [[ "$BOOTED" != "true" ]]; then
-            cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/emulator-before-flash.log || true
-            "$ADB" logcat -d -v threadtime > runtime32-evidence/logcat-before-flash.txt 2>&1 || true
-            exit 1
-          fi
-          SERIAL="$("$ADB" devices | awk '/^emulator-/{print $1; exit}')"
-          test -n "$SERIAL"
-          echo "emulator_serial=$SERIAL" | tee runtime32-evidence/serial.txt
-          "$ADB" -s "$SERIAL" reboot bootloader
-          FASTBOOT_READY=false
-          for attempt in $(seq 1 180); do
-            if "$FASTBOOT" devices | awk '{print $1}' | grep -Fxq "$SERIAL"; then
-              FASTBOOT_READY=true
-              break
-            fi
-            sleep 2
-          done
-          if [[ "$FASTBOOT_READY" != "true" ]]; then
-            "$ADB" devices -l > runtime32-evidence/adb-fastboot-transition.txt 2>&1 || true
-            "$FASTBOOT" devices -l > runtime32-evidence/fastboot-devices.txt 2>&1 || true
-            exit 1
-          fi
-          "$FASTBOOT" -s "$SERIAL" getvar all > runtime32-evidence/fastboot-getvar-all.txt 2>&1 || true
-          SLOT_INFO="$("$FASTBOOT" -s "$SERIAL" getvar has-slot:system 2>&1 || true)"
-          CURRENT_SLOT="$("$FASTBOOT" -s "$SERIAL" getvar current-slot 2>&1 || true)"
-          printf '%s\n%s\n' "$SLOT_INFO" "$CURRENT_SLOT" > runtime32-evidence/fastboot-slot-info.txt
-          if printf '%s' "$SLOT_INFO" | grep -qi 'yes'; then
-            SLOT="$(printf '%s' "$CURRENT_SLOT" | sed -n 's/.*current-slot: *\([ab]\).*/\1/p' | head -n 1)"
-            [[ -n "$SLOT" ]] || SLOT="a"
-            SYSTEM_PARTITION="system_$SLOT"
-            VBMETA_PARTITION="vbmeta_$SLOT"
-          else
-            SYSTEM_PARTITION="system"
-            VBMETA_PARTITION="vbmeta"
-          fi
-          # Disable AVB from bootloader fastboot before entering userspace fastbootd.
-          if [[ -s "$RUNNER_TEMP/runtime32-gsi/vbmeta.img" ]]; then
-            "$FASTBOOT" -s "$SERIAL" --disable-verity --disable-verification \
-              flash "$VBMETA_PARTITION" "$RUNNER_TEMP/runtime32-gsi/vbmeta.img" \
-              2>&1 | tee runtime32-evidence/fastboot-flash-vbmeta.txt
-          fi
-          "$FASTBOOT" -s "$SERIAL" reboot fastboot 2>&1 | tee runtime32-evidence/fastbootd-reboot.txt
-          FASTBOOTD_READY=false
-          for attempt in $(seq 1 180); do
-            FASTBOOTD_INFO="$("$FASTBOOT" -s "$SERIAL" getvar is-userspace 2>&1 || true)"
-            if printf '%s' "$FASTBOOTD_INFO" | grep -qi 'yes'; then
-              FASTBOOTD_READY=true
-              break
-            fi
-            sleep 2
-          done
-          printf '%s\n' "$FASTBOOTD_INFO" > runtime32-evidence/fastbootd-status.txt
-          if [[ "$FASTBOOTD_READY" != "true" ]]; then
-            echo "Android 11 AVD did not enter userspace fastbootd." >&2
-            exit 1
-          fi
-          "$FASTBOOT" -s "$SERIAL" flash "$SYSTEM_PARTITION" "$RUNNER_TEMP/runtime32-gsi/system.img" \
-            2>&1 | tee runtime32-evidence/fastboot-flash-system.txt
-          "$FASTBOOT" -s "$SERIAL" -w 2>&1 | tee runtime32-evidence/fastboot-wipe.txt
-          "$FASTBOOT" -s "$SERIAL" reboot
-          "$ADB" wait-for-device
+
+          SERIAL=""
           BOOTED=false
           for attempt in $(seq 1 900); do
-            BOOT_STATE="$("$ADB" -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-            if [[ "$BOOT_STATE" == "1" ]]; then BOOTED=true; break; fi
+            SERIAL="$("$ADB" devices | awk '/^emulator-/{print $1; exit}')"
+            if [[ -n "$SERIAL" ]]; then
+              BOOT_STATE="$("$ADB" -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [[ "$BOOT_STATE" == "1" ]]; then
+                BOOTED=true
+                break
+              fi
+            fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Android Emulator exited before GSI boot completed." >&2
+              break
+            fi
             sleep 5
           done
-          cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/emulator-after-flash.log || true
+
           if [[ "$BOOTED" != "true" ]]; then
-            "$ADB" -s "$SERIAL" logcat -d -b all -v threadtime > runtime32-evidence/logcat-gsi-boot-failure.txt 2>&1 || true
+            {
+              echo "runtime32_gsi_boot=FAILED"
+              date -u
+              "$ADB" devices -l || true
+              "$ADB" -s "${SERIAL:-emulator-5554}" shell getprop 2>/dev/null || true
+            } > runtime32-evidence/gsi-boot-failure-summary.txt
+            "$ADB" logcat -b all -d -v threadtime > runtime32-evidence/gsi-boot-failure-logcat.txt 2>&1 || true
+            cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/gsi-boot-failure-emulator.log || true
             exit 1
           fi
+
+          SDK_VERSION="$("$ADB" -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
+          BUILD_FINGERPRINT="$("$ADB" -s "$SERIAL" shell getprop ro.build.fingerprint | tr -d '\r')"
+          {
+            echo "emulator_serial=$SERIAL"
+            echo "sdk=$SDK_VERSION"
+            echo "build_fingerprint=$BUILD_FINGERPRINT"
+            echo "abilist=$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abilist | tr -d '\r')"
+            echo "abilist32=$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
+            echo "abilist64=$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
+            echo "zygote=$("$ADB" -s "$SERIAL" shell getprop ro.zygote | tr -d '\r')"
+            echo "native_bridge=$("$ADB" -s "$SERIAL" shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
+          } | tee runtime32-evidence/gsi-boot-properties.txt
+          test "$SDK_VERSION" = "30"
+          if [[ "$BUILD_FINGERPRINT" == *"sdk_phone_arm64"* ]]; then
+            echo "The AVD booted its stock SDK system image instead of the selected GSI." >&2
+            exit 1
+          fi
+          "$ADB" -s "$SERIAL" logcat -b all -d -v threadtime > runtime32-evidence/gsi-boot-logcat.txt
+          cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/gsi-emulator-host.log
           echo "emulator_serial=$SERIAL" >> "$GITHUB_ENV"
 
       - name: Prove native dual-ABI guest and run real Runtime32 Clone E2E
