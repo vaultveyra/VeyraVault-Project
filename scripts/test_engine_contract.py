@@ -49,9 +49,9 @@ assert stop_clone.index("ProfileRuntimeBindingRegistry.matchesLatestForClone(") 
     "readExactWorkerStartTime("
 )
 assert stop_clone.index("readExactWorkerStartTime(") < stop_clone.index("stopPackage")
-assert "startTimeTicks" in ENGINE
-assert "stat.state == 'Z' || stat.state == 'X'" in ENGINE
-assert "!expectedStartTime.equals(stat.startTimeTicks)" in ENGINE
+assert "startTimeTicks" in source
+assert "stat.state == 'Z' || stat.state == 'X'" in source
+assert "!expectedStartTime.equals(stat.startTimeTicks)" in source
 print("Clone stop pins exact PID starttime and verifies exit, zombie/dead state or PID reuse fail-closed: PASS")
 
 # The workspace has not yet been generated at this contract-test stage.
