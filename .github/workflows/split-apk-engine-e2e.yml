@@ -677,17 +677,22 @@ jobs:
             local_prop=/data/local.prop
             local_prop_tmp=/data/local.prop.veyra-e2e.tmp
             if [ -f "$local_prop" ]; then
-              grep -v "^pm\\.dexopt\\.disable_bg_dexopt=" "$local_prop" > "$local_prop_tmp" || true
+              grep -Ev "^pm\\.dexopt\\.(disable_bg_dexopt|boot|first-boot)=" "$local_prop" > "$local_prop_tmp" || true
             else
               : > "$local_prop_tmp"
             fi
-            printf "%s\\n" "pm.dexopt.disable_bg_dexopt=true" >> "$local_prop_tmp"
+            printf "%s\\n" \
+              "pm.dexopt.disable_bg_dexopt=true" \
+              "pm.dexopt.boot=verify" \
+              "pm.dexopt.first-boot=verify" >> "$local_prop_tmp"
             chown root:root "$local_prop_tmp"
             chmod 0600 "$local_prop_tmp"
             mv -f "$local_prop_tmp" "$local_prop"
             restorecon "$local_prop"
             sync
             test "$(grep -Fxc "pm.dexopt.disable_bg_dexopt=true" "$local_prop")" -eq 1
+            test "$(grep -Fxc "pm.dexopt.boot=verify" "$local_prop")" -eq 1
+            test "$(grep -Fxc "pm.dexopt.first-boot=verify" "$local_prop")" -eq 1
             ls -lZ "$local_prop"
             cat "$local_prop"
           ' | tee output_artifacts/split-apk-e2e/dexopt-prime-local-prop-before-reboot.txt
@@ -774,16 +779,22 @@ jobs:
           SECOND_BOOT_BUILD_TYPE="$(adb shell getprop ro.build.type | tr -d '\r')"
           SECOND_BOOT_DEBUGGABLE="$(adb shell getprop ro.debuggable | tr -d '\r')"
           DEXOPT_DISABLE_PROPERTY="$(adb shell getprop pm.dexopt.disable_bg_dexopt | tr -d '\r')"
+          DEXOPT_BOOT_FILTER="$(adb shell getprop pm.dexopt.boot | tr -d '\r')"
+          DEXOPT_FIRST_BOOT_FILTER="$(adb shell getprop pm.dexopt.first-boot | tr -d '\r')"
           {
             echo "second_boot_build_type=$SECOND_BOOT_BUILD_TYPE"
             echo "second_boot_debuggable=$SECOND_BOOT_DEBUGGABLE"
             echo "pm.dexopt.disable_bg_dexopt=$DEXOPT_DISABLE_PROPERTY"
+            echo "pm.dexopt.boot=$DEXOPT_BOOT_FILTER"
+            echo "pm.dexopt.first-boot=$DEXOPT_FIRST_BOOT_FILTER"
           } | tee output_artifacts/split-apk-e2e/dexopt-prime-property-readback.txt
           adb logcat -b all -d -v threadtime \
             > output_artifacts/split-apk-e2e/dexopt-prime-property-load-logcat.txt 2>&1
           if [[ "$SECOND_BOOT_BUILD_TYPE" != "userdebug" \
             || "$SECOND_BOOT_DEBUGGABLE" != "1" \
-            || "$DEXOPT_DISABLE_PROPERTY" != "true" ]] \
+            || "$DEXOPT_DISABLE_PROPERTY" != "true" \
+            || "$DEXOPT_BOOT_FILTER" != "verify" \
+            || "$DEXOPT_FIRST_BOOT_FILTER" != "verify" ]] \
             || grep -Fq "Could not set 'pm.dexopt.disable_bg_dexopt' to 'true' in /data/local.prop" \
               output_artifacts/split-apk-e2e/dexopt-prime-property-load-logcat.txt; then
             echo "The test-only DexOpt suppression property was not loaded from /data/local.prop on second boot; refusing all APK installation." >&2
@@ -1044,7 +1055,9 @@ jobs:
             || ! jobscheduler_dumpsys_is_valid "$PREINSTALL_DEXOPT_SCHEDULER_FILE" \
             || grep -Fq 'android/com.android.server.pm.BackgroundDexOptService' \
               "$PREINSTALL_DEXOPT_SCHEDULER_FILE" \
-            || [[ "$(adb shell getprop pm.dexopt.disable_bg_dexopt | tr -d '\r')" != "true" ]]; then
+            || [[ "$(adb shell getprop pm.dexopt.disable_bg_dexopt | tr -d '\r')" != "true" ]] \
+            || [[ "$(adb shell getprop pm.dexopt.boot | tr -d '\r')" != "verify" ]] \
+            || [[ "$(adb shell getprop pm.dexopt.first-boot | tr -d '\r')" != "verify" ]]; then
             echo "The DexOpt property or no-scheduled-jobs invariant was lost before Split transfer; refusing install." >&2
             grep -n -F 'android/com.android.server.pm.BackgroundDexOptService' \
               "$PREINSTALL_DEXOPT_SCHEDULER_FILE" >&2 || true
@@ -1281,14 +1294,20 @@ jobs:
           adb shell dumpsys jobscheduler > "$FINAL_DEXOPT_SCHEDULER_FILE" 2>&1 \
             || FINAL_DEXOPT_SCHEDULER_STATUS=$?
           FINAL_DEXOPT_PROPERTY="$(adb shell getprop pm.dexopt.disable_bg_dexopt | tr -d '\r')"
+          FINAL_DEXOPT_BOOT_FILTER="$(adb shell getprop pm.dexopt.boot | tr -d '\r')"
+          FINAL_DEXOPT_FIRST_BOOT_FILTER="$(adb shell getprop pm.dexopt.first-boot | tr -d '\r')"
           {
             echo "pm.dexopt.disable_bg_dexopt=$FINAL_DEXOPT_PROPERTY"
+            echo "pm.dexopt.boot=$FINAL_DEXOPT_BOOT_FILTER"
+            echo "pm.dexopt.first-boot=$FINAL_DEXOPT_FIRST_BOOT_FILTER"
             echo "jobscheduler_dump_exit_code=$FINAL_DEXOPT_SCHEDULER_STATUS"
             echo "jobscheduler_dump_content_valid=$(jobscheduler_dumpsys_is_valid "$FINAL_DEXOPT_SCHEDULER_FILE" && echo true || echo false)"
           } | tee output_artifacts/split-apk-e2e/dexopt-scheduler-final-pretransfer-status.txt
           if [[ "$FINAL_DEXOPT_SCHEDULER_STATUS" -ne 0 ]] \
             || ! jobscheduler_dumpsys_is_valid "$FINAL_DEXOPT_SCHEDULER_FILE" \
             || [[ "$FINAL_DEXOPT_PROPERTY" != "true" ]] \
+            || [[ "$FINAL_DEXOPT_BOOT_FILTER" != "verify" ]] \
+            || [[ "$FINAL_DEXOPT_FIRST_BOOT_FILTER" != "verify" ]] \
             || grep -Fq 'android/com.android.server.pm.BackgroundDexOptService' "$FINAL_DEXOPT_SCHEDULER_FILE"; then
             echo "The final pre-transfer DexOpt invariant failed; refusing battery/job controls and all Split APK transfer." >&2
             grep -n -F 'android/com.android.server.pm.BackgroundDexOptService' "$FINAL_DEXOPT_SCHEDULER_FILE" >&2 || true
