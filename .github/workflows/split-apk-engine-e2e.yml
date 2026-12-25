@@ -1935,7 +1935,7 @@ jobs:
           PY
           cp "$AVD_CONFIG" runtime32-evidence/avd-config.ini
 
-      - name: Download and verify latest official Android 11 dual-ABI GSI from AOSP CI
+      - name: Download and verify official Android 11 dual-ABI GSI source
         shell: bash
         env:
           # Optional Google Android Build API credentials. Never print these values.
@@ -2018,9 +2018,51 @@ jobs:
               > runtime32-evidence/gsi-public-status-error-body.txt 2>/dev/null || true
           fi
 
-          # Retain the authenticated Build API path only as an explicit fallback
-          # when repository secrets have been configured by the owner.
+          # If the Android 11 CI index no longer publishes this target, fall
+          # back to Google's checksum-published Android 11 ARM64 GSI release.
+          # The guest's runtime ABI properties below remain the acceptance gate;
+          # the release filename alone is never treated as ABI32 proof.
           if [[ "$GSI_DOWNLOAD_SOURCE" != "public_ci_dashboard" ]]; then
+            GSI_RELEASE_FILE="aosp_arm64-exp-RP1A.200720.009-6720564-019b517d.zip"
+            GSI_RELEASE_URL="https://dl.google.com/developers/android/rvc/images/gsi/${GSI_RELEASE_FILE}"
+            GSI_RELEASE_SHA256="019b517dad4c3ee475302b4e8e96fe35934968a083c4edfe387611f08e2f71bc"
+            rm -f "$GSI_ZIP"
+            printf 'official_release_file=%s\nofficial_release_expected_sha256=%s\n' \\
+              "$GSI_RELEASE_FILE" "$GSI_RELEASE_SHA256" \\
+              | tee -a runtime32-evidence/gsi-source.txt
+            GSI_RELEASE_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \\
+              --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 90 \\
+              --dump-header "$GSI_DIAG/official-release-headers.txt" \\
+              --output "$GSI_ZIP" --write-out '%{http_code}' "$GSI_RELEASE_URL")"
+            printf 'official_release_http_status=%s\n' "$GSI_RELEASE_HTTP_STATUS" \\
+              | tee -a runtime32-evidence/gsi-source.txt
+            grep -Ei '^(HTTP/|content-type:|date:|server:|location:)' \\
+              "$GSI_DIAG/official-release-headers.txt" \\
+              > runtime32-evidence/gsi-official-release-headers-sanitized.txt || true
+            if [[ "$GSI_RELEASE_HTTP_STATUS" == "200" ]] && unzip -tq "$GSI_ZIP" >/dev/null 2>&1; then
+              GSI_RELEASE_ACTUAL_SHA256="$(shasum -a 256 "$GSI_ZIP" | awk '{print $1}')"
+              printf 'official_release_actual_sha256=%s\n' "$GSI_RELEASE_ACTUAL_SHA256" \\
+                | tee -a runtime32-evidence/gsi-source.txt
+              if [[ "$GSI_RELEASE_ACTUAL_SHA256" == "$GSI_RELEASE_SHA256" ]]; then
+                GSI_DOWNLOAD_SOURCE="official_google_gsi_release"
+                echo "official_release_build=RP1A.200720.009" \\
+                  | tee -a runtime32-evidence/gsi-source.txt
+              else
+                head -c 8192 "$GSI_ZIP" \\
+                  > runtime32-evidence/gsi-official-release-checksum-error.txt 2>/dev/null || true
+                rm -f "$GSI_ZIP"
+              fi
+            else
+              head -c 8192 "$GSI_ZIP" \\
+                > runtime32-evidence/gsi-official-release-error-body.txt 2>/dev/null || true
+              rm -f "$GSI_ZIP"
+            fi
+          fi
+
+          # Retain the authenticated Build API path only as a final explicit
+          # fallback when the two public official Google routes are unavailable
+          # and repository secrets have been configured by the owner.
+          if [[ "$GSI_DOWNLOAD_SOURCE" != "public_ci_dashboard" && "$GSI_DOWNLOAD_SOURCE" != "official_google_gsi_release" ]]; then
             if [[ -n "${ANDROID_BUILD_ACCESS_TOKEN:-}" || -n "${ANDROID_BUILD_PROJECT_ID:-}" ]]; then
               GSI_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
                 --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \
