@@ -670,8 +670,12 @@ jobs:
             exit 1
           fi
 
-          # Preserve any unrelated local.prop entries. Replace only this one
-          # test-only key, apply restrictive ownership/mode, then restore its label.
+          # Preserve unrelated local.prop entries and replace only these three
+          # test-only DexOpt controls. API 30's default boot filter is "quicken";
+          # under software TCG, boot-time dex2oat starves PackageManager and can
+          # trigger system_server Watchdog. "verify" keeps framework/install
+          # behavior under test without expensive AOT compilation on this guest.
+          # Apply restrictive ownership/mode, then restore the SELinux label.
           adb shell '
             set -eu
             local_prop=/data/local.prop
@@ -797,7 +801,7 @@ jobs:
             || "$DEXOPT_FIRST_BOOT_FILTER" != "verify" ]] \
             || grep -Fq "Could not set 'pm.dexopt.disable_bg_dexopt' to 'true' in /data/local.prop" \
               output_artifacts/split-apk-e2e/dexopt-prime-property-load-logcat.txt; then
-            echo "The test-only DexOpt suppression property was not loaded from /data/local.prop on second boot; refusing all APK installation." >&2
+            echo "The test-only DexOpt property set was not loaded from /data/local.prop on second boot; refusing all APK installation." >&2
             capture_boot_failure_diagnostics 1 || true
             exit 1
           fi
