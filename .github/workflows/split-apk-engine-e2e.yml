@@ -2036,7 +2036,7 @@ jobs:
               if [[ "$GSI_HTTP_STATUS" != "200" ]]; then
                 head -c 8192 "$GSI_DIAG/builds-response-body.txt" \
                   > runtime32-evidence/gsi-response-error-body.txt
-                printf 'AOSP Android Build API returned HTTP %s after the public CI route was unavailable.\\n' "$GSI_HTTP_STATUS" >&2
+                printf 'AOSP Android Build API returned HTTP %s after the public CI route was unavailable.\n' "$GSI_HTTP_STATUS" >&2
                 exit 22
               fi
               cp "$GSI_DIAG/builds-response-body.txt" "$GSI_DIAG/builds.json"
@@ -2056,7 +2056,7 @@ jobs:
               if [[ "$GSI_ARTIFACT_STATUS" != "200" ]] || ! unzip -tq "$GSI_ZIP" >/dev/null 2>&1; then
                 head -c 8192 "$GSI_ZIP" \
                   > runtime32-evidence/gsi-artifact-error-body.txt 2>/dev/null || true
-                printf 'AOSP Build API artifact retrieval failed or returned a non-ZIP payload.\\n' >&2
+                printf 'AOSP Build API artifact retrieval failed or returned a non-ZIP payload.\n' >&2
                 exit 23
               fi
               GSI_DOWNLOAD_SOURCE="androidbuild_api"
@@ -2077,6 +2077,7 @@ jobs:
           printf 'download_bytes=%s\n' "$GSI_SIZE" \
             | tee -a runtime32-evidence/gsi-source.txt
           test "$GSI_SIZE" -gt 10485760
+          shasum -a 256 "$GSI_ZIP" | tee runtime32-evidence/gsi-archive-sha256.txt
           file "$GSI_ZIP" | tee runtime32-evidence/gsi-file-type.txt
           unzip -tq "$GSI_ZIP"
           unzip -l "$GSI_ZIP" | tee runtime32-evidence/gsi-archive-list.txt
