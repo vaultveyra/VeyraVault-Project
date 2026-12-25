@@ -2027,33 +2027,33 @@ jobs:
             GSI_RELEASE_URL="https://dl.google.com/developers/android/rvc/images/gsi/${GSI_RELEASE_FILE}"
             GSI_RELEASE_SHA256="019b517dad4c3ee475302b4e8e96fe35934968a083c4edfe387611f08e2f71bc"
             rm -f "$GSI_ZIP"
-            printf 'official_release_file=%s\nofficial_release_expected_sha256=%s\n' \\
-              "$GSI_RELEASE_FILE" "$GSI_RELEASE_SHA256" \\
+            printf 'official_release_file=%s\nofficial_release_expected_sha256=%s\n' \
+              "$GSI_RELEASE_FILE" "$GSI_RELEASE_SHA256" \
               | tee -a runtime32-evidence/gsi-source.txt
-            GSI_RELEASE_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \\
-              --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 90 \\
-              --dump-header "$GSI_DIAG/official-release-headers.txt" \\
+            GSI_RELEASE_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
+              --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 90 \
+              --dump-header "$GSI_DIAG/official-release-headers.txt" \
               --output "$GSI_ZIP" --write-out '%{http_code}' "$GSI_RELEASE_URL")"
-            printf 'official_release_http_status=%s\n' "$GSI_RELEASE_HTTP_STATUS" \\
+            printf 'official_release_http_status=%s\n' "$GSI_RELEASE_HTTP_STATUS" \
               | tee -a runtime32-evidence/gsi-source.txt
-            grep -Ei '^(HTTP/|content-type:|date:|server:|location:)' \\
-              "$GSI_DIAG/official-release-headers.txt" \\
+            grep -Ei '^(HTTP/|content-type:|date:|server:|location:)' \
+              "$GSI_DIAG/official-release-headers.txt" \
               > runtime32-evidence/gsi-official-release-headers-sanitized.txt || true
             if [[ "$GSI_RELEASE_HTTP_STATUS" == "200" ]] && unzip -tq "$GSI_ZIP" >/dev/null 2>&1; then
               GSI_RELEASE_ACTUAL_SHA256="$(shasum -a 256 "$GSI_ZIP" | awk '{print $1}')"
-              printf 'official_release_actual_sha256=%s\n' "$GSI_RELEASE_ACTUAL_SHA256" \\
+              printf 'official_release_actual_sha256=%s\n' "$GSI_RELEASE_ACTUAL_SHA256" \
                 | tee -a runtime32-evidence/gsi-source.txt
               if [[ "$GSI_RELEASE_ACTUAL_SHA256" == "$GSI_RELEASE_SHA256" ]]; then
                 GSI_DOWNLOAD_SOURCE="official_google_gsi_release"
-                echo "official_release_build=RP1A.200720.009" \\
+                echo "official_release_build=RP1A.200720.009" \
                   | tee -a runtime32-evidence/gsi-source.txt
               else
-                head -c 8192 "$GSI_ZIP" \\
+                head -c 8192 "$GSI_ZIP" \
                   > runtime32-evidence/gsi-official-release-checksum-error.txt 2>/dev/null || true
                 rm -f "$GSI_ZIP"
               fi
             else
-              head -c 8192 "$GSI_ZIP" \\
+              head -c 8192 "$GSI_ZIP" \
                 > runtime32-evidence/gsi-official-release-error-body.txt 2>/dev/null || true
               rm -f "$GSI_ZIP"
             fi
