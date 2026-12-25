@@ -1827,7 +1827,8 @@ jobs:
   runtime32-abi32-e2e:
     name: Runtime32 E2E on dual-ABI ARM64 GSI (native ARMv7, no bridge)
     needs: split-engine-e2e
-    if: ${{ always() && needs.split-engine-e2e.result != 'cancelled' }}
+    # Runtime32 must consume only a completed primary E2E artifact; never run against a cancelled/failed producer.
+    if: ${{ needs.split-engine-e2e.result == 'success' }}
     runs-on: macos-15
     timeout-minutes: 300
     steps:
