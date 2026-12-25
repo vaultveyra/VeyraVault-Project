@@ -1945,6 +1945,8 @@ jobs:
           set -euo pipefail
           GSI_BRANCH="android11-gsi"
           GSI_TARGET="aosp_arm64_ab-userdebug"
+          GSI_TARGET_ID="${GSI_BRANCH}.${GSI_TARGET}"
+          GSI_PUBLIC_STATUS_URL="https://ci.android.com/builds/branches/${GSI_BRANCH}/status.json"
           GSI_BUILDS_API="https://androidbuild-pa.googleapis.com/v4/builds?branches=${GSI_BRANCH}&buildAttemptStatus=COMPLETE&buildType=SUBMITTED&pageSize=1&successful=true&targets=${GSI_TARGET}"
           GSI_TARGET_URL="https://androidbuild-pa.googleapis.com/v4/builds"
           GSI_ZIP="$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip"
@@ -1961,57 +1963,116 @@ jobs:
             GSI_AUTH_MODE="anonymous"
           fi
           {
-            printf 'branch=%s\ntarget=%s\nauth_mode=%s\nproject_id_configured=%s\n' \
-              "$GSI_BRANCH" "$GSI_TARGET" "$GSI_AUTH_MODE" \
+            printf 'branch=%s\ntarget=%s\ntarget_id=%s\nauth_mode=%s\nproject_id_configured=%s\n' \\
+              "$GSI_BRANCH" "$GSI_TARGET" "$GSI_TARGET_ID" "$GSI_AUTH_MODE" \\
               "$([[ -n "${ANDROID_BUILD_PROJECT_ID:-}" ]] && echo true || echo false)"
           } | tee runtime32-evidence/gsi-source.txt
 
-          # Do not use curl --fail here: preserve the HTTP response body and
-          # selected response headers so a 403 is diagnosable, not just curl 56.
-          GSI_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
-            --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \
-            "${GSI_CURL_HEADERS[@]}" \
-            --dump-header "$GSI_DIAG/builds-response-headers.txt" \
-            --output "$GSI_DIAG/builds-response-body.txt" \
-            --write-out '%{http_code}' "$GSI_BUILDS_API")"
-          printf 'builds_http_status=%s\n' "$GSI_HTTP_STATUS" \
+          # Prefer the documented public Android CI dashboard. Its status.json
+          # identifies the last-known-good build; the submitted-build raw route
+          # serves the matching official target artifact without the restricted
+          # androidbuild-pa.googleapis.com API.
+          GSI_DOWNLOAD_SOURCE=""
+          GSI_PUBLIC_STATUS_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \\
+            --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \\
+            --dump-header "$GSI_DIAG/public-status-headers.txt" \\
+            --output "$GSI_DIAG/public-status.json" \\
+            --write-out '%{http_code}' "$GSI_PUBLIC_STATUS_URL")"
+          printf 'public_status_http_status=%s\n' "$GSI_PUBLIC_STATUS_HTTP_STATUS" \\
             | tee -a runtime32-evidence/gsi-source.txt
-          grep -Ei '^(HTTP/|content-type:|date:|server:|www-authenticate:|x-guploader-uploadid:|x-goog-request-id:)' \
-            "$GSI_DIAG/builds-response-headers.txt" \
-            > runtime32-evidence/gsi-response-headers-sanitized.txt || true
-          if [[ "$GSI_HTTP_STATUS" != "200" ]]; then
-            head -c 8192 "$GSI_DIAG/builds-response-body.txt" \
-              | tee runtime32-evidence/gsi-response-error-body.txt
-            printf '\nAOSP Android Build API returned HTTP %s while listing builds. ' "$GSI_HTTP_STATUS" >&2
-            printf 'See sanitized response headers/body in the uploaded Runtime32 evidence. ' >&2
-            if [[ "$GSI_HTTP_STATUS" == "401" || "$GSI_HTTP_STATUS" == "403" ]]; then
-              printf 'If the response requires authenticated access or quota project attribution, configure ANDROID_BUILD_ACCESS_TOKEN and/or ANDROID_BUILD_PROJECT_ID as repository Actions secrets.\n' >&2
-            else
-              printf '\n' >&2
-            fi
-            exit 22
-          fi
-          cp "$GSI_DIAG/builds-response-body.txt" "$GSI_DIAG/builds.json"
-          GSI_BUILD_ID="$(jq -er '.builds[0].buildId' "$GSI_DIAG/builds.json")"
-          GSI_ARTIFACT="aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
-          GSI_API_URL="${GSI_TARGET_URL}/${GSI_BUILD_ID}/${GSI_TARGET}/attempts/latest/artifacts/${GSI_ARTIFACT}/url"
-          printf 'build_id=%s\nartifact=%s\napi_url=%s\n' \
-            "$GSI_BUILD_ID" "$GSI_ARTIFACT" "$GSI_API_URL" \
-            | tee -a runtime32-evidence/gsi-source.txt
+          grep -Ei '^(HTTP/|content-type:|date:|server:|location:)' \\
+            "$GSI_DIAG/public-status-headers.txt" \\
+            > runtime32-evidence/gsi-public-status-headers-sanitized.txt || true
 
-          GSI_ARTIFACT_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
-            --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \
-            "${GSI_CURL_HEADERS[@]}" \
-            --dump-header "$GSI_DIAG/artifact-response-headers.txt" \
-            --output "$GSI_ZIP" --write-out '%{http_code}' "$GSI_API_URL")"
-          printf 'artifact_url_http_status=%s\n' "$GSI_ARTIFACT_STATUS" \
-            | tee -a runtime32-evidence/gsi-source.txt
-          if [[ "$GSI_ARTIFACT_STATUS" != "200" ]]; then
-            head -c 8192 "$GSI_ZIP" \
-              | tee runtime32-evidence/gsi-artifact-error-body.txt
-            printf '\nAOSP artifact URL endpoint returned HTTP %s.\n' "$GSI_ARTIFACT_STATUS" >&2
-            exit 23
+          if [[ "$GSI_PUBLIC_STATUS_HTTP_STATUS" == "200" ]]; then
+            GSI_BUILD_ID="$(jq -er --arg target "$GSI_TARGET_ID" \\
+              '.targets[] | select(.ID == $target) | .last_known_good_build | tostring | select(test("^[0-9]+$"))' \\
+              "$GSI_DIAG/public-status.json" 2>/dev/null)" || GSI_BUILD_ID=""
+            if [[ -n "$GSI_BUILD_ID" ]]; then
+              GSI_ARTIFACT="aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
+              GSI_PUBLIC_ARTIFACT_URL="https://ci.android.com/builds/submitted/${GSI_BUILD_ID}/${GSI_TARGET}/latest/raw/${GSI_ARTIFACT}"
+              printf 'public_build_id=%s\npublic_artifact=%s\npublic_artifact_url=%s\n' \\
+                "$GSI_BUILD_ID" "$GSI_ARTIFACT" "$GSI_PUBLIC_ARTIFACT_URL" \\
+                | tee -a runtime32-evidence/gsi-source.txt
+              GSI_PUBLIC_ARTIFACT_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \\
+                --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 90 \\
+                --dump-header "$GSI_DIAG/public-artifact-headers.txt" \\
+                --output "$GSI_ZIP" --write-out '%{http_code}' "$GSI_PUBLIC_ARTIFACT_URL")"
+              printf 'public_artifact_http_status=%s\n' "$GSI_PUBLIC_ARTIFACT_HTTP_STATUS" \\
+                | tee -a runtime32-evidence/gsi-source.txt
+              grep -Ei '^(HTTP/|content-type:|date:|server:|location:)' \\
+                "$GSI_DIAG/public-artifact-headers.txt" \\
+                > runtime32-evidence/gsi-public-artifact-headers-sanitized.txt || true
+              if [[ "$GSI_PUBLIC_ARTIFACT_HTTP_STATUS" == "200" ]] && unzip -tq "$GSI_ZIP" >/dev/null 2>&1; then
+                GSI_DOWNLOAD_SOURCE="public_ci_dashboard"
+              else
+                head -c 8192 "$GSI_ZIP" \\
+                  > runtime32-evidence/gsi-public-artifact-error-body.txt 2>/dev/null || true
+                rm -f "$GSI_ZIP"
+              fi
+            else
+              cp "$GSI_DIAG/public-status.json" runtime32-evidence/gsi-public-status-no-target.json
+            fi
+          else
+            head -c 8192 "$GSI_DIAG/public-status.json" \\
+              > runtime32-evidence/gsi-public-status-error-body.txt 2>/dev/null || true
           fi
+
+          # Retain the authenticated Build API path only as an explicit fallback
+          # when repository secrets have been configured by the owner.
+          if [[ "$GSI_DOWNLOAD_SOURCE" != "public_ci_dashboard" ]]; then
+            if [[ -n "${ANDROID_BUILD_ACCESS_TOKEN:-}" || -n "${ANDROID_BUILD_PROJECT_ID:-}" ]]; then
+              GSI_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \\
+                --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \\
+                "${GSI_CURL_HEADERS[@]}" \\
+                --dump-header "$GSI_DIAG/builds-response-headers.txt" \\
+                --output "$GSI_DIAG/builds-response-body.txt" \\
+                --write-out '%{http_code}' "$GSI_BUILDS_API")"
+              printf 'builds_http_status=%s\n' "$GSI_HTTP_STATUS" \\
+                | tee -a runtime32-evidence/gsi-source.txt
+              grep -Ei '^(HTTP/|content-type:|date:|server:|www-authenticate:|x-guploader-uploadid:|x-goog-request-id:)' \\
+                "$GSI_DIAG/builds-response-headers.txt" \\
+                > runtime32-evidence/gsi-response-headers-sanitized.txt || true
+              if [[ "$GSI_HTTP_STATUS" != "200" ]]; then
+                head -c 8192 "$GSI_DIAG/builds-response-body.txt" \\
+                  > runtime32-evidence/gsi-response-error-body.txt
+                printf 'AOSP Android Build API returned HTTP %s after the public CI route was unavailable.\\n' "$GSI_HTTP_STATUS" >&2
+                exit 22
+              fi
+              cp "$GSI_DIAG/builds-response-body.txt" "$GSI_DIAG/builds.json"
+              GSI_BUILD_ID="$(jq -er '.builds[0].buildId' "$GSI_DIAG/builds.json")"
+              GSI_ARTIFACT="aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
+              GSI_API_URL="${GSI_TARGET_URL}/${GSI_BUILD_ID}/${GSI_TARGET}/attempts/latest/artifacts/${GSI_ARTIFACT}/url"
+              printf 'api_build_id=%s\napi_artifact=%s\napi_url=%s\n' \\
+                "$GSI_BUILD_ID" "$GSI_ARTIFACT" "$GSI_API_URL" \\
+                | tee -a runtime32-evidence/gsi-source.txt
+              GSI_ARTIFACT_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \\
+                --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 90 \\
+                "${GSI_CURL_HEADERS[@]}" \\
+                --dump-header "$GSI_DIAG/artifact-response-headers.txt" \\
+                --output "$GSI_ZIP" --write-out '%{http_code}' "$GSI_API_URL")"
+              printf 'artifact_url_http_status=%s\n' "$GSI_ARTIFACT_STATUS" \\
+                | tee -a runtime32-evidence/gsi-source.txt
+              if [[ "$GSI_ARTIFACT_STATUS" != "200" ]] || ! unzip -tq "$GSI_ZIP" >/dev/null 2>&1; then
+                head -c 8192 "$GSI_ZIP" \\
+                  > runtime32-evidence/gsi-artifact-error-body.txt 2>/dev/null || true
+                printf 'AOSP Build API artifact retrieval failed or returned a non-ZIP payload.\\n' >&2
+                exit 23
+              fi
+              GSI_DOWNLOAD_SOURCE="androidbuild_api"
+            else
+              {
+                echo "public_status_http_status=$GSI_PUBLIC_STATUS_HTTP_STATUS"
+                echo "public_target_id=$GSI_TARGET_ID"
+                echo "public_route_unavailable=true"
+                echo "build_api_credentials_configured=false"
+              } > runtime32-evidence/gsi-retrieval-blocked.txt
+              echo "No verified artifact was available through the public AOSP CI route, and no Build API credentials are configured. Runtime32 remains blocked before flashing." >&2
+              exit 22
+            fi
+          fi
+          printf 'download_source=%s\n' "$GSI_DOWNLOAD_SOURCE" \\
+            | tee -a runtime32-evidence/gsi-source.txt
           GSI_SIZE="$(stat -f%z "$GSI_ZIP")"
           printf 'download_bytes=%s\n' "$GSI_SIZE" \
             | tee -a runtime32-evidence/gsi-source.txt
