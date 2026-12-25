@@ -38,17 +38,21 @@ for token in (
     "previous.processName.trim().isEmpty()",
     "ProfileRuntimeBindingRegistry.matchesLatestForClone(",
     "previous.processBindingToken",
-    "isExactWorkerRunning(",
+    "readExactWorkerStartTime(",
+    "workerStartTime == null",
     "waitForExactWorkerExit(",
 ):
     assert token in stop_clone, token
 assert "previous.processName.startsWith(workerPrefix)" not in stop_clone
 assert "workerPrefix" not in stop_clone
 assert stop_clone.index("ProfileRuntimeBindingRegistry.matchesLatestForClone(") < stop_clone.index(
-    "isExactWorkerRunning("
+    "readExactWorkerStartTime("
 )
-assert stop_clone.index("isExactWorkerRunning(") < stop_clone.index("stopPackage")
-print("Clone stop uses exact PID/package/user/name/token binding and /proc identity, without invalid host :pN assumption: PASS")
+assert stop_clone.index("readExactWorkerStartTime(") < stop_clone.index("stopPackage")
+assert "startTimeTicks" in ENGINE
+assert "stat.state == 'Z' || stat.state == 'X'" in ENGINE
+assert "!expectedStartTime.equals(stat.startTimeTicks)" in ENGINE
+print("Clone stop pins exact PID starttime and verifies exit, zombie/dead state or PID reuse fail-closed: PASS")
 
 # The workspace has not yet been generated at this contract-test stage.
 # Verify the deterministic source patch here; the generated Engine contract below

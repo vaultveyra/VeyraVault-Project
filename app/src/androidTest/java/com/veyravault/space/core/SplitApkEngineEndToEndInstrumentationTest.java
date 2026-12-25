@@ -224,6 +224,10 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         assertNotNull("The first Clone Worker process name must be persisted", profileStatus.processName);
         assertTrue("The exact first Clone Worker PID/name must be visible before stop",
                 isExactProcessRunning(context, profileStatus.processId, profileStatus.processName));
+        String workerStartTime = exactProcessStartTime(
+                profileStatus.processId, profileStatus.processName);
+        assertNotNull("The exact Worker kernel starttime must be readable before stop",
+                workerStartTime);
 
         // Existing-Clone regression: stop only the virtual process, then relaunch the same
         // installed package/user without reinstalling, clearing data, changing IDs or
@@ -253,7 +257,8 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
                         + "; procStateAfterStop=" + workerStateAfterStop
                         + "; installState=" + Engine.getCloneInstallState(PACKAGE, cloneUserId),
                 cloneStopVerified);
-        waitForExactProcessExit(context, profileStatus.processId, profileStatus.processName, 30000L);
+        waitForExactProcessExit(
+                context, profileStatus.processId, workerStartTime, 30000L);
         assertEquals("Stopping a Clone process must not uninstall its package",
                 Engine.CloneInstallState.INSTALLED,
                 Engine.getCloneInstallState(PACKAGE, cloneUserId));
@@ -671,34 +676,87 @@ public final class SplitApkEngineEndToEndInstrumentationTest {
         }
     }
 
-    private static String exactProcessDiagnostic(int processId, String processName) {
+    private static String exactProcessStartTime(int processId, String processName) {
         File procDirectory = new File("/proc/" + processId);
-        if (!procDirectory.isDirectory()) return "PROC_DIRECTORY_ABSENT";
+        if (!procDirectory.isDirectory()) return null;
         try (FileInputStream input = new FileInputStream(new File(procDirectory, "cmdline"))) {
             byte[] buffer = new byte[512];
             int count = input.read(buffer);
-            if (count <= 0) return "CMDLINE_EMPTY";
+            if (count <= 0) return null;
             int length = 0;
             while (length < count && buffer[length] != 0) length++;
             String actual = new String(buffer, 0, length, StandardCharsets.UTF_8);
-            return processName.equals(actual) ? "EXACT_WORKER_STILL_RUNNING"
-                    : "PID_REUSED_BY_" + safeToken(actual);
-        } catch (java.io.FileNotFoundException missingCmdline) {
-            return procDirectory.isDirectory()
-                    ? "CMDLINE_MISSING_PROC_DIRECTORY_PRESENT" : "PROC_DIRECTORY_ABSENT";
+            if (!processName.equals(actual)) return null;
+            String[] stat = readProcStatFields(procDirectory);
+            if (stat == null || "Z".equals(stat[0]) || "X".equals(stat[0])) return null;
+            return stat[1];
+        } catch (IOException unreadable) {
+            return null;
+        }
+    }
+
+    private static String[] readProcStatFields(File procDirectory) throws IOException {
+        byte[] buffer = new byte[4096];
+        try (FileInputStream input = new FileInputStream(new File(procDirectory, "stat"))) {
+            int count = input.read(buffer);
+            if (count <= 0 || count == buffer.length) return null;
+            String value = new String(buffer, 0, count, StandardCharsets.US_ASCII).trim();
+            int closeParen = value.lastIndexOf(')');
+            if (closeParen < 0 || closeParen + 1 >= value.length()) return null;
+            String[] fields = value.substring(closeParen + 1).trim().split("\\s+");
+            if (fields.length <= 19 || fields[0].length() != 1
+                    || !fields[19].matches("[0-9]+")) return null;
+            return new String[] { fields[0], fields[19] };
+        }
+    }
+
+    private static String exactProcessDiagnostic(int processId, String processName) {
+        File procDirectory = new File("/proc/" + processId);
+        if (!procDirectory.isDirectory()) return "PROC_DIRECTORY_ABSENT";
+        try {
+            String[] stat = readProcStatFields(procDirectory);
+            String cmdlineState;
+            try (FileInputStream input = new FileInputStream(new File(procDirectory, "cmdline"))) {
+                byte[] buffer = new byte[512];
+                int count = input.read(buffer);
+                if (count <= 0) {
+                    cmdlineState = "CMDLINE_EMPTY";
+                } else {
+                    int length = 0;
+                    while (length < count && buffer[length] != 0) length++;
+                    String actual = new String(buffer, 0, length, StandardCharsets.UTF_8);
+                    cmdlineState = processName.equals(actual)
+                            ? "EXACT_WORKER_STILL_RUNNING"
+                            : "CMDLINE_OTHER_" + safeToken(actual);
+                }
+            }
+            if (stat == null) return cmdlineState + ";PROC_STAT_UNREADABLE";
+            return cmdlineState + ";PROC_STATE=" + stat[0] + ";STARTTIME=" + stat[1];
         } catch (IOException unreadable) {
             return "PROC_READ_FAILED_" + unreadable.getClass().getSimpleName();
         }
     }
 
     private static void waitForExactProcessExit(
-            Context context, int processId, String processName, long timeoutMs) {
+            Context context, int processId, String expectedStartTime, long timeoutMs) {
+        File procDirectory = new File("/proc/" + processId);
         long deadline = SystemClock.elapsedRealtime() + timeoutMs;
         do {
-            if (!isExactProcessRunning(context, processId, processName)) return;
+            if (!procDirectory.exists()) return;
+            if (!procDirectory.isDirectory()) {
+                fail("The original Clone Worker procfs identity became unreadable");
+            }
+            try {
+                String[] stat = readProcStatFields(procDirectory);
+                if (stat != null && (!expectedStartTime.equals(stat[1])
+                        || "Z".equals(stat[0]) || "X".equals(stat[0]))) return;
+            } catch (IOException unreadable) {
+                // Retry briefly; unreadable procfs is never treated as proof of exit.
+            }
             SystemClock.sleep(100L);
         } while (SystemClock.elapsedRealtime() < deadline);
-        fail("The original Clone Worker PID/name is still running after stop request");
+        if (!procDirectory.exists()) return;
+        fail("The original Clone Worker PID/starttime is still live after stop request");
     }
 
     private static void waitForText(File file, String expected, int timeoutSeconds)

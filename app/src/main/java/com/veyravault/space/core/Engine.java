@@ -937,11 +937,14 @@ public class Engine {
                 || previous.processName == null || previous.processName.trim().isEmpty()
                 || !ProfileRuntimeBindingRegistry.matchesLatestForClone(
                         previous.processId, pkg, userId, previous.processName,
-                        previous.processBindingToken)
-                || !Boolean.TRUE.equals(isExactWorkerRunning(
-                        context, previous.processId, previous.processName))) {
+                        previous.processBindingToken)) {
             return false;
         }
+        // Pin the exact kernel process instance before requesting stop. PID alone is
+        // insufficient because Linux may reuse it immediately after the Worker exits.
+        String workerStartTime = readExactWorkerStartTime(
+                context, previous.processId, previous.processName);
+        if (workerStartTime == null) return false;
 
         Boolean runtime32Route = isRuntime32CloneAssigned(pkg, userId);
         if (runtime32Route == null) return false;
@@ -969,22 +972,53 @@ public class Engine {
             }
         }
         return requested && waitForExactWorkerExit(
-                context, previous.processId, previous.processName, 30000L);
+                context, previous.processId, workerStartTime, 30000L);
+    }
+
+    private static final class ProcStatSnapshot {
+        final char state;
+        final String startTimeTicks;
+
+        ProcStatSnapshot(char state, String startTimeTicks) {
+            this.state = state;
+            this.startTimeTicks = startTimeTicks;
+        }
     }
 
     /**
-     * Verifies the exact authenticated BlackBox Worker PID against its bound virtual
-     * ProcessRecord name through the kernel command line. That name may be the target
-     * package/process name rather than the host application's :pN slot. ActivityManager
-     * process enumeration is virtualized in this context and is not authoritative.
-     * Null means the live process could not be inspected; it is never proof of exit.
+     * Reads Linux /proc stat for one PID. The comm field is parenthesized and may itself
+     * contain spaces or parentheses, so parse after its final closing parenthesis.
+     * starttime is field 22 (index 19 after state/field 3).
      */
-    private static Boolean isExactWorkerRunning(
-            Context context, int processId, String processName) {
-        if (context == null || processId <= 0 || processName == null) return null;
-        File procDirectory = new File("/proc/" + processId);
-        if (!procDirectory.isDirectory()) return Boolean.FALSE;
+    private static ProcStatSnapshot readProcStat(File procDirectory) {
+        if (procDirectory == null) return null;
+        byte[] buffer = new byte[4096];
+        try (FileInputStream input = new FileInputStream(new File(procDirectory, "stat"))) {
+            int count = input.read(buffer);
+            if (count <= 0 || count == buffer.length) return null;
+            String value = new String(buffer, 0, count, StandardCharsets.US_ASCII).trim();
+            int closeParen = value.lastIndexOf(')');
+            if (closeParen < 0 || closeParen + 1 >= value.length()) return null;
+            String[] fields = value.substring(closeParen + 1).trim().split("\\s+");
+            if (fields.length <= 19 || fields[0].length() != 1
+                    || !fields[19].matches("[0-9]+")) return null;
+            return new ProcStatSnapshot(fields[0].charAt(0), fields[19]);
+        } catch (IOException unreadableStat) {
+            return null;
+        }
+    }
 
+    /**
+     * Authenticates the live Worker using its exact command line, then pins the kernel
+     * starttime for this PID instance. The starttime prevents a later PID reuse from
+     * being mistaken for the original Clone Worker.
+     */
+    private static String readExactWorkerStartTime(
+            Context context, int processId, String processName) {
+        if (context == null || processId <= 0 || processName == null
+                || processName.trim().isEmpty()) return null;
+        File procDirectory = new File("/proc/" + processId);
+        if (!procDirectory.isDirectory()) return null;
         byte[] buffer = new byte[512];
         try (FileInputStream input = new FileInputStream(new File(procDirectory, "cmdline"))) {
             int count = input.read(buffer);
@@ -993,24 +1027,38 @@ public class Engine {
             while (length < count && buffer[length] != 0) length++;
             String actualProcessName =
                     new String(buffer, 0, length, StandardCharsets.UTF_8);
-            return processName.equals(actualProcessName);
-        } catch (java.io.FileNotFoundException exitedDuringRead) {
-            return procDirectory.isDirectory() ? null : Boolean.FALSE;
+            if (!processName.equals(actualProcessName)) return null;
+            ProcStatSnapshot stat = readProcStat(procDirectory);
+            if (stat == null || stat.state == 'Z' || stat.state == 'X') return null;
+            return stat.startTimeTicks;
         } catch (IOException unreadableProcessIdentity) {
             return null;
         }
     }
 
+    /**
+     * Verifies termination of the exact process instance pinned before stop. The original
+     * PID disappearing, its starttime changing (PID reuse), or its unchanged starttime
+     * entering zombie/dead state proves that the original process can no longer execute.
+     * An unreadable or ambiguous procfs state is never treated as success.
+     */
     private static boolean waitForExactWorkerExit(
-            Context context, int processId, String processName, long timeoutMs) {
+            Context context, int processId, String expectedStartTime, long timeoutMs) {
+        if (context == null || processId <= 0 || expectedStartTime == null
+                || expectedStartTime.trim().isEmpty()) return false;
+        File procDirectory = new File("/proc/" + processId);
         long deadline = SystemClock.elapsedRealtime() + timeoutMs;
         do {
-            Boolean running = isExactWorkerRunning(context, processId, processName);
-            if (Boolean.FALSE.equals(running)) return true;
-            if (running == null) return false;
+            if (!procDirectory.exists()) return true;
+            if (!procDirectory.isDirectory()) return false;
+            ProcStatSnapshot stat = readProcStat(procDirectory);
+            if (stat != null) {
+                if (!expectedStartTime.equals(stat.startTimeTicks)
+                        || stat.state == 'Z' || stat.state == 'X') return true;
+            }
             SystemClock.sleep(100L);
         } while (SystemClock.elapsedRealtime() < deadline);
-        return false;
+        return !procDirectory.exists();
     }
 
     /**
