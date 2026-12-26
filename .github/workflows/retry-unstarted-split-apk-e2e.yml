@@ -55,7 +55,8 @@ jobs:
           CURRENT_SHA: ${{ github.sha }}
           SELF_PATH: .github/workflows/retry-unstarted-split-apk-e2e.yml
           TARGET_WORKFLOW_ID: '451376263'
-          TARGET_JOB_NAME: Build AAB and test native ARM64 Engine (plus ARMv7 when supported)
+          PRIMARY_JOB_NAME: Build AAB and test native ARM64 Engine (plus ARMv7 when supported)
+          RUNTIME32_JOB_NAME: Runtime32 E2E on dual-ABI ARM64 GSI (native ARMv7, no bridge)
           MAX_RUN_ATTEMPTS: '5'
         run: |
           set -euo pipefail
@@ -101,7 +102,8 @@ jobs:
             exit 0
           fi
 
-          echo "Monitoring primary Split APK E2E run $run_id at SHA $target_sha."
+          echo "Monitoring primary ARM64 and dependent Runtime32 jobs in Split APK E2E run $run_id at SHA $target_sha."
+          target_job_name="$PRIMARY_JOB_NAME"
           while true; do
             branch_sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq '.commit.sha')"
             if [[ "$branch_sha" != "$CURRENT_SHA" ]]; then
@@ -119,7 +121,7 @@ jobs:
             fi
 
             jobs_json="$(gh api -X GET "repos/$REPO/actions/runs/$run_id/jobs?per_page=100")"
-            job_json="$(jq -c --arg name "$TARGET_JOB_NAME" '[.jobs[]? | select(.name == $name)] | last // empty' <<<"$jobs_json")"
+            job_json="$(jq -c --arg name "$target_job_name" '[.jobs[]? | select(.name == $name)] | last // empty' <<<"$jobs_json")"
 
             if [[ -z "$job_json" ]]; then
               echo "Target job is not visible yet (run status: $run_status); polling."
@@ -139,14 +141,24 @@ jobs:
             job_id="$(jq -r '.id' <<<"$job_json")"
 
             if [[ "$conclusion" == "success" ]]; then
-              echo "The ARM64 E2E job passed; no retry is needed."
+              if [[ "$target_job_name" == "$PRIMARY_JOB_NAME" ]]; then
+                echo "Primary ARM64 E2E passed; now monitoring the dependent Runtime32 ABI32 job."
+                target_job_name="$RUNTIME32_JOB_NAME"
+                continue
+              fi
+              echo "Runtime32 ABI32 E2E passed; no retry is needed."
+              exit 0
+            fi
+
+            if [[ "$conclusion" == "skipped" && "$target_job_name" == "$RUNTIME32_JOB_NAME" ]]; then
+              echo "Runtime32 job was skipped by its upstream dependency; no retry."
               exit 0
             fi
 
             # Never retry build, emulator, install, instrumentation, or test
             # failures after a runner was assigned or a step began.
             if [[ "$conclusion" != "cancelled" || "$runner_id" != "0" || "$step_count" != "0" ]]; then
-              echo "Not a pre-runner cancellation (conclusion=$conclusion, runner_id=$runner_id, steps=$step_count); no retry."
+              echo "Not a pre-runner cancellation for $target_job_name (conclusion=$conclusion, runner_id=$runner_id, steps=$step_count); no retry."
               exit 0
             fi
 
@@ -156,7 +168,7 @@ jobs:
             completed_epoch="$(date -u -d "$completed_at" +%s)"
             queued_seconds=$((completed_epoch - created_epoch))
             if (( queued_seconds < 840 )); then
-              echo "Cancellation occurred after only $queued_seconds seconds; it does not match the runner-acquisition timeout; no retry."
+              echo "Cancellation of $target_job_name occurred after only $queued_seconds seconds; it does not match the runner-acquisition timeout; no retry."
               exit 0
             fi
 
@@ -174,7 +186,7 @@ jobs:
               exit 0
             fi
 
-            echo "Confirmed runner-acquisition cancellation: runner_id=0, steps=0, wait=$queued_seconds seconds."
+            echo "Confirmed runner-acquisition cancellation for $target_job_name: runner_id=0, steps=0, wait=$queued_seconds seconds."
             echo "Requesting one targeted retry for job $job_id (attempt $run_attempt -> next attempt)."
             gh api --method POST -H "Accept: application/vnd.github+json" "repos/$REPO/actions/jobs/$job_id/rerun" >/dev/null
 
