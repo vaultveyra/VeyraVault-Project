@@ -1921,6 +1921,12 @@ jobs:
               "hw.audioInput": "no",
               "hw.audioOutput": "no",
               "hw.gsmModem": "no",
+              # The disposable API-30 AVD boots a separately supplied Android 11 GSI.
+              # That GSI does not ship the Emulator's host-side encryptionkey.img
+              # seed. Disable only the Emulator EncryptUserData feature for this
+              # throwaway ABI qualification guest; this does not change VeyraVault,
+              # the app APKs, or the Clone runtime implementation.
+              "hw.featureflags": "-EncryptUserData",
           }
           for key, value in values.items():
               prefix = key + "="
@@ -2305,8 +2311,10 @@ jobs:
                 break
               fi
             fi
-            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
-              echo "Android Emulator exited before GSI boot completed." >&2
+            PROCESS_STATE="$(ps -p "$EMULATOR_PID" -o stat= 2>/dev/null | awk '{print $1}' || true)"
+            if [[ -z "$PROCESS_STATE" || "$PROCESS_STATE" == Z* ]]; then
+              echo "Android Emulator process exited (state=${PROCESS_STATE:-missing}) before GSI boot completed." >&2
+              cat "$RUNNER_TEMP/runtime32-gsi-emulator.log" >&2 || true
               break
             fi
             sleep 5
