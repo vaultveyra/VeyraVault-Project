@@ -2482,14 +2482,34 @@ jobs:
         if: always()
         shell: bash
         run: |
+          set -u
           mkdir -p runtime32-evidence
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
           ADB="$SDK_ROOT/platform-tools/adb"
-          SERIAL="${emulator_serial:-$("$ADB" devices | awk '/^emulator-/{print $1; exit}' || true)}"
+
+          # A failed/unresponsive emulator must never hold the diagnostic and
+          # artifact-upload steps indefinitely. macOS ships Perl; alarm bounds
+          # each adb process without adding third-party tools or changing tests.
+          bounded_adb() {
+            local seconds="$1"
+            shift
+            perl -e 'alarm shift; exec @ARGV' "$seconds" "$ADB" "$@"
+          }
+
+          SERIAL="${emulator_serial:-$(bounded_adb 15 devices 2>/dev/null | awk '/^emulator-/{print $1; exit}' || true)}"
           if [[ -n "$SERIAL" ]]; then
-            "$ADB" -s "$SERIAL" logcat -d -b all -v threadtime > runtime32-evidence/logcat.txt 2>&1 || true
-            "$ADB" -s "$SERIAL" shell getprop > runtime32-evidence/final-getprop.txt 2>&1 || true
-            "$ADB" -s "$SERIAL" shell ps -A -o USER,PID,PPID,NAME,ARGS > runtime32-evidence/process-list.txt 2>&1 || true
+            bounded_adb 30 -s "$SERIAL" logcat -d -b all -v threadtime \
+              > runtime32-evidence/logcat.txt 2>&1 \
+              || echo "adb logcat timed out or failed; see emulator.log." > runtime32-evidence/logcat-capture-status.txt
+            bounded_adb 20 -s "$SERIAL" shell getprop \
+              > runtime32-evidence/final-getprop.txt 2>&1 \
+              || echo "adb getprop timed out or failed." > runtime32-evidence/getprop-capture-status.txt
+            bounded_adb 20 -s "$SERIAL" shell ps -A -o USER,PID,PPID,NAME,ARGS \
+              > runtime32-evidence/process-list.txt 2>&1 \
+              || echo "adb process-list capture timed out or failed." > runtime32-evidence/process-capture-status.txt
+          else
+            echo "No responsive emulator serial was available for guest diagnostics." \
+              > runtime32-evidence/guest-diagnostics-status.txt
           fi
           if [[ -f "$RUNNER_TEMP/runtime32-gsi-emulator.log" ]]; then
             cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/emulator.log || true
