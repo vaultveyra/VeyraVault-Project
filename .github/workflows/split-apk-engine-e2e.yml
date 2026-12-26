@@ -2275,12 +2275,17 @@ jobs:
           cp "$SYSTEM_DIR/kernel-ranchu" runtime32-evidence/avd-kernel-ranchu.info
           cp "$SYSTEM_DIR/ramdisk.img" runtime32-evidence/avd-ramdisk.info
 
-          # Match the primary E2E emulator's deterministic software-TCG mode.
+          # Probe the runner's actual accelerator support before boot.
+          # Prefer HVF when the hosted macOS runner exposes it; otherwise Android
+          # Emulator's auto mode falls back to software TCG without forcing a
+          # disabled HVF feature. Keep the selected capability in the evidence.
+          "$EMULATOR" -accel-check > runtime32-evidence/emulator-accel-check.txt 2>&1 || true
+          # Allow the emulator to select a usable host accelerator automatically.
           export ANDROID_I_WANT_MY_TCG=yes
           nohup "$EMULATOR" -avd runtime32-abi32-gsi-api30 \
             -system "$SYSTEM_IMAGE_RUNTIME" \
             -no-window -gpu off -no-snapshot -no-audio \
-            -no-boot-anim -no-metrics -accel off -feature -HVF \
+            -no-boot-anim -no-metrics -accel auto \
             -cores 2 -memory 3072 \
             > "$RUNNER_TEMP/runtime32-gsi-emulator.log" 2>&1 &
           EMULATOR_PID=$!
