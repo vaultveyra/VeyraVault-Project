@@ -263,7 +263,7 @@ jobs:
               "hw.ramSize": "3072M",
               "vm.heapSize": "256M",
               "disk.dataPartition.size": "2048M",
-              "hw.cpu.ncore": "2",
+              "hw.cpu.ncore": "3",
               # Keep the emulated GPS/GNSS endpoint enabled. The previous system_server
               # watchdog evidence involved GNSS geofence capability checks; disabling GPS
               # would mask that path rather than verify framework health.
@@ -458,7 +458,7 @@ jobs:
           # TCG with the API-30 AOSP ATD image; never claim hardware acceleration.
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-api30-aosp-atd-e2e \
             -accel off -feature -HVF -gpu off -no-window -no-snapshot \
-            -netfast -no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072 \
+            -netfast -no-boot-anim -no-audio -no-metrics -cores 3 -memory 3072 \
             > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
@@ -1914,7 +1914,7 @@ jobs:
               "vm.heapSize": "256M",
               "disk.dataPartition.size": "4096M",
               "disk.systemPartition.size": "4096M",
-              "hw.cpu.ncore": "2",
+              "hw.cpu.ncore": "3",
               "hw.gps": "yes",
               "hw.camera.back": "none",
               "hw.camera.front": "none",
@@ -2285,7 +2285,7 @@ jobs:
             -system "$SYSTEM_IMAGE_RUNTIME" \
             -no-window -gpu off -no-snapshot -no-audio \
             -no-boot-anim -no-metrics -accel off -feature -HVF \
-            -cores 2 -memory 3072 \
+            -cores 3 -memory 3072 \
             > "$RUNNER_TEMP/runtime32-gsi-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > runtime32-evidence/emulator.pid
