@@ -21,6 +21,40 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
+      - name: Reclaim unused hosted-runner disk space and verify capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Disk capacity before cleanup:"
+          df -h "$RUNNER_TEMP"
+          # This job builds the Linux emulator from source and does not use the
+          # preinstalled Android SDK, .NET, Haskell, PowerShell, or CodeQL tools.
+          # The hosted runner is disposable; remove only these unused toolchains.
+          for path in \
+            /usr/local/lib/android/sdk/ndk \
+            /usr/local/lib/android/sdk/system-images \
+            /usr/local/lib/android/sdk/platforms \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/share/powershell \
+            /opt/hostedtoolcache/CodeQL; do
+            if [[ -e "$path" ]]; then
+              sudo rm -rf "$path"
+            fi
+          done
+          sudo apt-get clean
+          if command -v docker >/dev/null 2>&1; then
+            sudo docker system prune --all --force --volumes || true
+          fi
+          echo "Disk capacity after cleanup:"
+          df -h "$RUNNER_TEMP"
+          AVAILABLE_BYTES="$(df -PB1 "$RUNNER_TEMP" | awk 'NR==2 {print $4}')"
+          MIN_REQUIRED_BYTES=$((30 * 1024 * 1024 * 1024))
+          if [[ -z "$AVAILABLE_BYTES" || "$AVAILABLE_BYTES" -lt "$MIN_REQUIRED_BYTES" ]]; then
+            echo "Insufficient disk space for AOSP emulator source checkout: need at least 30 GiB free." >&2
+            exit 1
+          fi
+
       - name: Install official AOSP emulator cross-build prerequisites
         shell: bash
         run: |
