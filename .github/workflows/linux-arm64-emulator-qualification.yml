@@ -1,0 +1,301 @@
+name: Linux ARM64 Android Emulator Qualification
+
+on:
+  push:
+    branches:
+      - feat/veyra-vault-product-foundation
+    paths:
+      - .github/workflows/linux-arm64-emulator-qualification.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-arm64-emulator-qualification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux-arm64-emulator:
+    name: Build official AOSP Linux ARM64 emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Install official AOSP emulator cross-build prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            git curl ca-certificates unzip zip python3 python-is-python3 \
+            build-essential g++-aarch64-linux-gnu crossbuild-essential-arm64 \
+            autoconf automake libtool libtool-bin pkg-config libxml2-utils
+          # AOSP documents this compatibility package for its bundled LLVM tools
+          # on Ubuntu 24.04 hosts.
+          curl -fsSLo "$RUNNER_TEMP/libtinfo5.deb" \
+            https://security.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.1_amd64.deb
+          sudo dpkg -i "$RUNNER_TEMP/libtinfo5.deb"
+
+      - name: Sync official Android Emulator source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/bin" "$RUNNER_TEMP/emu-main-dev"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod 0755 "$HOME/bin/repo"
+          export PATH="$HOME/bin:$PATH"
+          cd "$RUNNER_TEMP/emu-main-dev"
+          repo init -u https://android.googlesource.com/platform/manifest \
+            -b emu-main-dev --depth=1
+          repo sync -c -j8 --force-sync
+          repo manifest -r > "$GITHUB_WORKSPACE/emu-source-manifest.xml"
+
+      - name: Cross-compile official emulator for Linux AArch64
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/emu-main-dev/external/qemu"
+          ./android/rebuild.sh --target linux_aarch64 --task Distribution 2>&1 \
+            | tee "$GITHUB_WORKSPACE/emulator-build.log"
+          test -x objs/distribution/emulator/emulator
+          QEMU_BIN="$(find objs/distribution/emulator -type f \
+            -name 'qemu-system-aarch64-headless' -print -quit)"
+          test -n "$QEMU_BIN"
+          file "$QEMU_BIN" | tee "$GITHUB_WORKSPACE/emulator-qemu-file.txt"
+          grep -qi 'ARM aarch64' "$GITHUB_WORKSPACE/emulator-qemu-file.txt"
+          tar -C objs/distribution -czf \
+            "$GITHUB_WORKSPACE/emulator-linux-aarch64.tar.gz" emulator
+
+      - name: Upload official Linux ARM64 emulator distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-aosp-linux-arm64-emulator
+          path: |
+            emulator-linux-aarch64.tar.gz
+            emu-source-manifest.xml
+            emulator-build.log
+            emulator-qemu-file.txt
+          if-no-files-found: error
+          retention-days: 3
+
+  qualify-linux-arm64-tcg-boot:
+    name: Boot Android 11 ARM64 guest with Linux TCG
+    runs-on: ubuntu-24.04-arm
+    needs: build-linux-arm64-emulator
+    timeout-minutes: 240
+    steps:
+      - name: Download official emulator distribution
+        uses: actions/download-artifact@v4
+        with:
+          name: official-aosp-linux-arm64-emulator
+          path: emulator-input
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK system image without x86 platform-tools
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: |
+            platforms;android-30
+            system-images;android-30;aosp_atd;arm64-v8a
+
+      - name: Install native ARM64 ADB and emulator runtime dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            adb libx11-6 libx11-xcb1 libxcb1 libxcb-keysyms1 \
+            libxkbcommon0 libxrandr2 libegl1 libgl1 libglu1-mesa \
+            libpulse0 libwayland-client0 libtinfo6
+          mkdir -p "$ANDROID_HOME/platform-tools"
+          ln -sf "$(command -v adb)" "$ANDROID_HOME/platform-tools/adb"
+          rm -rf "$ANDROID_HOME/emulator"
+          tar -xzf emulator-input/emulator-linux-aarch64.tar.gz -C "$ANDROID_HOME"
+          test -x "$ANDROID_HOME/emulator/emulator"
+          file "$ANDROID_HOME/emulator/emulator" \
+            | tee output_artifacts-linux-arm64-emulator-file.txt
+          grep -qi 'ARM aarch64' output_artifacts-linux-arm64-emulator-file.txt
+          mkdir -p output_artifacts/linux-arm64-emulator-qualification
+
+      - name: Create API 30 AOSP ATD ARM64 virtual device
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          mkdir -p "$HOME/.android/avd"
+          printf 'no\n' | avdmanager create avd --force \
+            --name linux-arm64-api30-aosp-atd-e2e \
+            --package 'system-images;android-30;aosp_atd;arm64-v8a'
+          AVD_CONFIG="$HOME/.android/avd/linux-arm64-api30-aosp-atd-e2e.avd/config.ini"
+          python3 - "$AVD_CONFIG" <<'PY'
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          values = {
+              "hw.cpu.arch": "arm64",
+              "hw.cpu.ncore": "4",
+              "hw.ramSize": "4096M",
+              "hw.gpu.enabled": "no",
+              "hw.gpu.mode": "off",
+              "hw.gsmModem": "no",
+              "hw.gps": "yes",
+              "hw.audioInput": "no",
+              "hw.audioOutput": "no",
+              "showDeviceFrame": "no",
+              "fastboot.forceColdBoot": "yes",
+              "fastboot.forceFastBoot": "no",
+          }
+          lines = path.read_text(encoding="utf-8").splitlines()
+          for key, value in values.items():
+              lines = [line for line in lines if not line.startswith(key + "=")]
+              lines.append(f"{key}={value}")
+          path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+          cp "$AVD_CONFIG" output_artifacts/linux-arm64-emulator-qualification/avd-config.ini
+          "$ANDROID_HOME/emulator/emulator" -accel-check \
+            > output_artifacts/linux-arm64-emulator-qualification/emulator-accel-check.txt 2>&1 || true
+          adb version > output_artifacts/linux-arm64-emulator-qualification/adb-version.txt
+
+      - name: Boot and verify sustained Android framework health under TCG
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="output_artifacts/linux-arm64-emulator-qualification"
+          mkdir -p "$OUT"
+          export ANDROID_I_WANT_MY_TCG=yes
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" \
+            -avd linux-arm64-api30-aosp-atd-e2e \
+            -accel off -gpu off -no-window -no-snapshot -wipe-data \
+            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 \
+            > "$RUNNER_TEMP/linux-arm64-emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          echo "$EMULATOR_PID" > "$OUT/emulator.pid"
+          cleanup() {
+            set +e
+            if [[ -n "${LOGCAT_PID:-}" ]]; then
+              kill "$LOGCAT_PID" 2>/dev/null || true
+              wait "$LOGCAT_PID" 2>/dev/null || true
+            fi
+            adb logcat -b all -d -v threadtime > "$OUT/final-logcat.txt" 2>&1 || true
+            adb shell getprop > "$OUT/final-getprop.txt" 2>&1 || true
+            adb shell service list > "$OUT/final-services.txt" 2>&1 || true
+            adb shell ps -A -T > "$OUT/final-process-threads.txt" 2>&1 || true
+            adb shell dumpsys cpuinfo > "$OUT/final-cpuinfo.txt" 2>&1 || true
+            cp "$RUNNER_TEMP/linux-arm64-emulator.log" "$OUT/emulator.log" 2>/dev/null || true
+            kill "$EMULATOR_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          DEADLINE=$((SECONDS + 5400))
+          SERIAL=""
+          while (( SECONDS < DEADLINE )); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Linux ARM64 emulator process exited before ADB became ready." >&2
+              exit 1
+            fi
+            SERIAL="$(adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
+            [[ -n "$SERIAL" ]] && break
+            sleep 5
+          done
+          if [[ -z "$SERIAL" ]]; then
+            echo "No ADB device appeared before the 90-minute deadline." >&2
+            exit 1
+          fi
+          echo "serial=$SERIAL" | tee "$OUT/adb-device.txt"
+          adb -s "$SERIAL" logcat -b all -v threadtime > "$OUT/continuous-logcat.txt" 2>&1 &
+          LOGCAT_PID=$!
+
+          BOOT_COMPLETED=""
+          for attempt in $(seq 1 720); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Emulator process exited during Android boot." >&2
+              exit 1
+            fi
+            BOOT_COMPLETED="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$BOOT_COMPLETED" == "1" ]]; then
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$BOOT_COMPLETED" != "1" ]]; then
+            echo "Android did not report sys.boot_completed=1 within 60 minutes." >&2
+            exit 1
+          fi
+
+          STABLE=0
+          LAST_SYSTEM_SERVER=""
+          LAST_NETWORKSTACK=""
+          : > "$OUT/framework-stability.txt"
+          for attempt in $(seq 1 36); do
+            SAMPLE="$(adb -s "$SERIAL" shell '
+              printf "package_service="; service check package 2>&1
+              printf "activity_service="; service check activity 2>&1
+              printf "system_server_pid="; pidof system_server 2>/dev/null
+              printf "networkstack_pid="; pidof com.android.networkstack.process 2>/dev/null
+            ' 2>&1 | tr -d '\r' || true)"
+            PACKAGE="$(printf '%s\n' "$SAMPLE" | sed -n 's/^package_service=//p' | head -n 1)"
+            ACTIVITY="$(printf '%s\n' "$SAMPLE" | sed -n 's/^activity_service=//p' | head -n 1)"
+            SYSTEM_SERVER="$(printf '%s\n' "$SAMPLE" | sed -n 's/^system_server_pid=//p' | head -n 1)"
+            NETWORKSTACK="$(printf '%s\n' "$SAMPLE" | sed -n 's/^networkstack_pid=//p' | head -n 1)"
+            if [[ "$PACKAGE" == "Service package: found" \
+              && "$ACTIVITY" == "Service activity: found" \
+              && -n "$SYSTEM_SERVER" && -n "$NETWORKSTACK" ]]; then
+              if [[ "$SYSTEM_SERVER" == "$LAST_SYSTEM_SERVER" \
+                && "$NETWORKSTACK" == "$LAST_NETWORKSTACK" ]]; then
+                STABLE=$((STABLE + 1))
+              else
+                STABLE=1
+                LAST_SYSTEM_SERVER="$SYSTEM_SERVER"
+                LAST_NETWORKSTACK="$NETWORKSTACK"
+              fi
+            else
+              STABLE=0
+              LAST_SYSTEM_SERVER=""
+              LAST_NETWORKSTACK=""
+            fi
+            printf 'sample=%s package=%s activity=%s system_server_pid=%s networkstack_pid=%s stable_same_pids=%s\n' \
+              "$attempt" "$PACKAGE" "$ACTIVITY" "$SYSTEM_SERVER" "$NETWORKSTACK" "$STABLE" \
+              >> "$OUT/framework-stability.txt"
+            if [[ "$STABLE" -ge 12 ]]; then
+              break
+            fi
+            sleep 5
+          done
+          if [[ "$STABLE" -lt 12 ]]; then
+            echo "Framework services and NetworkStack did not retain stable PIDs for 12 consecutive samples." >&2
+            exit 1
+          fi
+
+          SDK="$(adb -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
+          PRIMARY_ABI="$(adb -s "$SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')"
+          ABI64="$(adb -s "$SERIAL" shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
+          NATIVE_BRIDGE="$(adb -s "$SERIAL" shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
+          printf 'sdk=%s\nprimaryAbi=%s\nabilist64=%s\nnativeBridge=%s\nframeworkStableSamples=%s\n' \
+            "$SDK" "$PRIMARY_ABI" "$ABI64" "$NATIVE_BRIDGE" "$STABLE" \
+            | tee "$OUT/qualification-result.txt"
+          if [[ "$SDK" != "30" || "$PRIMARY_ABI" != "arm64-v8a" \
+            || ",$ABI64," != *",arm64-v8a,"* \
+            || ( -n "$NATIVE_BRIDGE" && "$NATIVE_BRIDGE" != "0" ) ]]; then
+            echo "The guest is not a native Android 11 ARM64 guest without a native bridge." >&2
+            exit 1
+          fi
+          echo "qualification=PASS" | tee -a "$OUT/qualification-result.txt"
+
+      - name: Upload Linux ARM64 emulator qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64-emulator-qualification
+          path: |
+            output_artifacts/linux-arm64-emulator-qualification/
+            output_artifacts-linux-arm64-emulator-file.txt
+            emulator-input/emu-source-manifest.xml
+          if-no-files-found: warn
+          retention-days: 14
