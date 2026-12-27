@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: linux-arm64-emulator-qualification-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-linux-arm64-emulator:
@@ -50,6 +50,7 @@ jobs:
           sudo dpkg -i "$RUNNER_TEMP"/libtinfo5_*_amd64.deb
 
       - name: Sync official Android Emulator source
+        timeout-minutes: 165
         shell: bash
         run: |
           set -euo pipefail
@@ -58,11 +59,33 @@ jobs:
           chmod 0755 "$HOME/bin/repo"
           export PATH="$HOME/bin:$PATH"
           cd "$RUNNER_TEMP/emu-main-dev"
+
+          echo "[$(date -u +%FT%TZ)] Starting repo init."
           repo init -u https://android.googlesource.com/platform/manifest \
-            -b emu-main-dev --depth=1
+            -b emu-main-dev --depth=1 2>&1 \
+            | tee "$GITHUB_WORKSPACE/emu-repo-init.log"
+          echo "[$(date -u +%FT%TZ)] repo init completed."
+
+          : > "$GITHUB_WORKSPACE/emu-repo-sync.log"
+          echo "[$(date -u +%FT%TZ)] Starting repo sync (parallelism=4, retries=3)."
           repo sync -c -j4 --force-sync --retry-fetches=3 2>&1 \
-            | tee "$GITHUB_WORKSPACE/emu-repo-sync.log"
+            | tee "$GITHUB_WORKSPACE/emu-repo-sync.log" &
+          SYNC_PID=$!
+          while kill -0 "$SYNC_PID" 2>/dev/null; do
+            echo "[$(date -u +%FT%TZ)] AOSP repo sync is still running; latest output:"
+            tail -n 8 "$GITHUB_WORKSPACE/emu-repo-sync.log" || true
+            sleep 60
+          done
+          set +e
+          wait "$SYNC_PID"
+          SYNC_EXIT=$?
+          set -e
+          echo "[$(date -u +%FT%TZ)] repo sync exited with code $SYNC_EXIT."
+          if [[ "$SYNC_EXIT" -ne 0 ]]; then
+            exit "$SYNC_EXIT"
+          fi
           repo manifest -r > "$GITHUB_WORKSPACE/emu-source-manifest.xml"
+          echo "[$(date -u +%FT%TZ)] Resolved source manifest captured."
 
       - name: Preserve AOSP source-sync diagnostics
         if: always()
