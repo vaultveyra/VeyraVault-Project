@@ -32,9 +32,15 @@ jobs:
             autoconf automake libtool libtool-bin pkg-config libxml2-utils
           # AOSP documents this compatibility package for its bundled LLVM tools
           # on Ubuntu 24.04 hosts.
-          curl -fsSLo "$RUNNER_TEMP/libtinfo5.deb" \
-            https://security.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.1_amd64.deb
-          sudo dpkg -i "$RUNNER_TEMP/libtinfo5.deb"
+          printf '%s\n' \
+            'deb [arch=amd64] https://security.ubuntu.com/ubuntu jammy-security universe' \
+            | tee "$RUNNER_TEMP/jammy-security.list" >/dev/null
+          sudo apt-get update \
+            -o Dir::Etc::sourcelist="$RUNNER_TEMP/jammy-security.list" \
+            -o Dir::Etc::sourceparts="-" \
+            -o APT::Get::List-Cleanup="0"
+          (cd "$RUNNER_TEMP" && apt-get download libtinfo5=6.3-2ubuntu0.4)
+          sudo dpkg -i "$RUNNER_TEMP/libtinfo5_6.3-2ubuntu0.4_amd64.deb"
 
       - name: Sync official Android Emulator source
         shell: bash
@@ -111,7 +117,7 @@ jobs:
           sudo apt-get install -y \
             adb libx11-6 libx11-xcb1 libxcb1 libxcb-keysyms1 \
             libxkbcommon0 libxrandr2 libegl1 libgl1 libglu1-mesa \
-            libpulse0 libwayland-client0 libtinfo6
+            libpulse0 libwayland-client0 libtinfo6 file
           mkdir -p "$ANDROID_HOME/platform-tools"
           ln -sf "$(command -v adb)" "$ANDROID_HOME/platform-tools/adb"
           rm -rf "$ANDROID_HOME/emulator"
