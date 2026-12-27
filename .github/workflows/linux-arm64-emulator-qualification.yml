@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/emu-main-dev/external/qemu"
-          ./android/rebuild.sh --target linux_aarch64 --task Distribution 2>&1 \
+          ./android/rebuild.sh --target linux_aarch64 --task Compile 2>&1 \
             | tee "$GITHUB_WORKSPACE/emulator-build.log"
           test -x objs/distribution/emulator/emulator
           QEMU_BIN="$(find objs/distribution/emulator -type f \
