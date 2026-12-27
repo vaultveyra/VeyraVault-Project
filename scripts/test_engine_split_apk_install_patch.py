@@ -503,7 +503,7 @@ assert '--licenses --channel=3' in workflow
 assert '"hw.ramSize": "3072M"' in workflow
 assert '"vm.heapSize": "256M"' in workflow
 assert '"disk.dataPartition.size": "2048M"' in workflow
-assert '"hw.cpu.ncore": "2"' in workflow
+assert '"hw.cpu.ncore": "3"' in workflow
 assert '"hw.gps": "yes"' in workflow
 assert '"hw.gsmModem": "no"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
@@ -512,7 +512,7 @@ assert '"$SDK_ROOT/emulator/emulator" -version' in workflow
 assert "export ANDROID_I_WANT_MY_TCG=yes" in workflow
 assert 'guest_acceleration=software_tcg' in workflow
 assert '-accel on' not in workflow
-assert '-no-boot-anim -no-audio -no-metrics -cores 2 -memory 3072' in workflow
+assert '-no-boot-anim -no-audio -no-metrics -cores 3 -memory 3072' in workflow
 primary_boot = workflow.split(
     "- name: Boot API 30 native ARM64 AOSP emulator with software TCG",
     1,
