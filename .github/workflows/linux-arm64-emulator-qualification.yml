@@ -93,6 +93,7 @@ jobs:
         with:
           name: aosp-source-sync-diagnostics
           path: |
+            emu-repo-init.log
             emu-repo-sync.log
             emu-source-manifest.xml
           if-no-files-found: warn
