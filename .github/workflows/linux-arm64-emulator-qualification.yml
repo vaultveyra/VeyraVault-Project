@@ -60,8 +60,20 @@ jobs:
           cd "$RUNNER_TEMP/emu-main-dev"
           repo init -u https://android.googlesource.com/platform/manifest \
             -b emu-main-dev --depth=1
-          repo sync -c -j8 --force-sync
+          repo sync -c -j4 --force-sync --retry-fetches=3 2>&1 \
+            | tee "$GITHUB_WORKSPACE/emu-repo-sync.log"
           repo manifest -r > "$GITHUB_WORKSPACE/emu-source-manifest.xml"
+
+      - name: Preserve AOSP source-sync diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aosp-source-sync-diagnostics
+          path: |
+            emu-repo-sync.log
+            emu-source-manifest.xml
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Cross-compile official emulator for Linux AArch64
         shell: bash
