@@ -39,8 +39,15 @@ jobs:
             -o Dir::Etc::sourcelist="$RUNNER_TEMP/jammy-security.list" \
             -o Dir::Etc::sourceparts="-" \
             -o APT::Get::List-Cleanup="0"
-          (cd "$RUNNER_TEMP" && apt-get download libtinfo5=6.3-2ubuntu0.4)
-          sudo dpkg -i "$RUNNER_TEMP/libtinfo5_6.3-2ubuntu0.4_amd64.deb"
+          (
+            cd "$RUNNER_TEMP"
+            apt-get download \
+              -o Dir::Etc::sourcelist="$RUNNER_TEMP/jammy-security.list" \
+              -o Dir::Etc::sourceparts="-" \
+              -o APT::Get::List-Cleanup="0" \
+              libtinfo5
+          )
+          sudo dpkg -i "$RUNNER_TEMP"/libtinfo5_*_amd64.deb
 
       - name: Sync official Android Emulator source
         shell: bash
