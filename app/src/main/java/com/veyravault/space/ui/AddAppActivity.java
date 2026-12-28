@@ -32,9 +32,6 @@ import com.veyravault.space.core.AsyncCloneProvisionRepository;
 import com.veyravault.space.core.EngineOperationQueue;
 import com.veyravault.space.core.NativeAbiPreflight;
 import com.veyravault.space.core.Runtime32Installer;
-import com.veyravault.space.core.Runtime32EngineClient;
-import com.veyravault.space.core.Runtime32Installer;
-import com.veyravault.space.core.Runtime32EngineClient;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -692,14 +689,10 @@ private interface CloneCallback {
         InstalledApp app = pendingRuntime32App;
         CloneCallback callback = pendingRuntime32Callback;
         if (app == null || callback == null) return;
-        if (!Runtime32EngineClient.isReady(getApplicationContext())) {
-            completePendingRuntime32Install(
-                    fa ? "موتور کمکی نصب یا تأیید امضای آن کامل نشد. هیچ Clone ناقصی ثبت نشد."
-                       : "The companion Engine is not installed or its signer did not match. No incomplete Clone was registered.");
-            return;
-        }
         pendingRuntime32App = null;
         pendingRuntime32Callback = null;
+        // The repository rechecks the signed companion asynchronously on the Engine queue.
+        // No reservation is made unless that single serialized readiness probe succeeds.
         cloneSingleApp(app, callback, true);
     }
 
