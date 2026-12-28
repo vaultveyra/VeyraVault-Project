@@ -1850,8 +1850,8 @@ jobs:
   runtime32-abi32-e2e:
     name: Runtime32 E2E on dual-ABI ARM64 GSI (native ARMv7, no bridge)
     needs: split-engine-e2e
-    # Runtime32 must consume only a completed primary E2E artifact; never run against a cancelled/failed producer.
-    if: ${{ needs.split-engine-e2e.result == 'success' }}
+    # Run independently after the producer completes; artifact preflight below fails closed if outputs are incomplete.
+    if: ${{ always() && (needs.split-engine-e2e.result == 'success' || needs.split-engine-e2e.result == 'failure') }}
     runs-on: macos-15
     timeout-minutes: 300
     steps:
@@ -1874,6 +1874,93 @@ jobs:
         with:
           name: veyravault-split-apk-engine-e2e
           path: e2e
+
+      - name: Preflight same-run Runtime32 inputs and derive instrumentation metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          E2E_DIR="e2e/output_artifacts/split-apk-e2e"
+          test -d "$E2E_DIR"
+
+          # Fail closed before emulator setup if the producer artifact is incomplete.
+          for required in \
+            host-debug.apk \
+            instrumentation-debug.apk \
+            runtime32-debug.apk \
+            split-fixture.aab \
+            bundletool-all-1.18.3.jar; do
+            if [[ ! -s "$E2E_DIR/$required" ]]; then
+              echo "Required same-run Runtime32 input is missing or empty: $E2E_DIR/$required" >&2
+              exit 1
+            fi
+          done
+
+          # Validate container integrity before any emulator is installed or booted.
+          python3 - "$E2E_DIR" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          for name in ("host-debug.apk", "instrumentation-debug.apk", "runtime32-debug.apk", "split-fixture.aab"):
+              path = root / name
+              with zipfile.ZipFile(path) as archive:
+                  bad_member = archive.testzip()
+                  if bad_member:
+                      raise SystemExit(f"{name} has a corrupt ZIP member: {bad_member}")
+          jar = root / "bundletool-all-1.18.3.jar"
+          if jar.stat().st_size <= 0:
+              raise SystemExit("Bundletool JAR is empty")
+          PY
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install "build-tools;34.0.0"
+          APKANALYZER="$SDK_ROOT/cmdline-tools/latest/bin/apkanalyzer"
+          test -x "$APKANALYZER"
+
+          # Recreate metadata from the downloaded APK manifests. The primary job
+          # may have failed before its later metadata-generation step ran.
+          python3 - "$APKANALYZER" "$E2E_DIR" <<'PY'
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          apkanalyzer = sys.argv[1]
+          root = Path(sys.argv[2])
+          android_ns = "{http://schemas.android.com/apk/res/android}"
+
+          def manifest(apk_name):
+              result = subprocess.run(
+                  [apkanalyzer, "manifest", "print", str(root / apk_name)],
+                  check=True, capture_output=True, text=True, timeout=90,
+              )
+              return ET.fromstring(result.stdout)
+
+          app = manifest("host-debug.apk")
+          test = manifest("instrumentation-debug.apk")
+          app_package = app.attrib.get("package", "")
+          test_package = test.attrib.get("package", "")
+          nodes = test.findall("instrumentation")
+          if not app_package or not test_package or len(nodes) != 1:
+              raise SystemExit("Downloaded APK manifests lack unique app/test instrumentation metadata")
+          runner = nodes[0].attrib.get(android_ns + "name", "")
+          target = nodes[0].attrib.get(android_ns + "targetPackage", "")
+          if not runner or not target or target != app_package:
+              raise SystemExit(
+                  f"Instrumentation manifest mismatch: app={app_package!r}, target={target!r}, runner={runner!r}"
+              )
+          metadata = (
+              f"app_package={app_package}\n"
+              f"test_package={test_package}\n"
+              f"runner={runner}\n"
+              f"target_package={target}\n"
+          )
+          (root / "instrumentation-package-metadata.txt").write_text(metadata, encoding="utf-8")
+          print(metadata, end="")
+          PY
 
       - name: Install API 30 ARM64 emulator base and prepare AVD
         shell: bash
