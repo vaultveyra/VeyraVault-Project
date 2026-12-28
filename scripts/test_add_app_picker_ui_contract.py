@@ -96,7 +96,9 @@ assert "completePendingRuntime32Install(fa" in result_handler
 retry_start = source.index("private void retryPendingRuntime32CloneAfterInstall()")
 retry_end = source.index("private void completePendingRuntime32Install(", retry_start)
 retry_handler = source[retry_start:retry_end]
-assert "Runtime32EngineClient.isReady(getApplicationContext())" in retry_handler
+assert "Runtime32EngineClient" not in retry_handler
+assert "isReady(" not in retry_handler
+assert "Runtime32EngineClient" not in source
 assert retry_handler.index("pendingRuntime32App = null;") < retry_handler.index("cloneSingleApp(app, callback, true);")
 assert retry_handler.index("pendingRuntime32Callback = null;") < retry_handler.index("cloneSingleApp(app, callback, true);")
 assert "private void completePendingRuntime32Install(String failureMessage)" in source
@@ -105,4 +107,4 @@ assert "if (pendingRuntime32Callback != null)" in source
 assert "pendingRuntime32Callback = null;" in source
 assert "awaitingRuntime32SourcePermission" in result_handler
 assert "awaitingRuntime32SourcePermission" in source[source.index("protected void onResume()"):source.index("private android.graphics.drawable.GradientDrawable batchSelectionSurface")]
-print("PASS: P0-01 Add App uses typed handoff, accepts only RESULT_OK plus a fresh readiness check, and clears pending state before its single retry.")
+print("PASS: P0-01 Add App uses typed handoff, relies on the repository's serialized asynchronous readiness gate, and clears pending state before its single retry.")
