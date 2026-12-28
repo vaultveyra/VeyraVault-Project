@@ -9,6 +9,7 @@ on:
       - 'scripts/probe_android_emulator_runner_acceleration.py'
       - 'scripts/test_stage_9_75_runner_acceleration_probe.py'
       - '.github/workflows/provider-runner-acceleration-qualification.yml'
+      - '.github/workflows/linux-arm64-emulator-qualification.yml'
 
 permissions:
   contents: read
