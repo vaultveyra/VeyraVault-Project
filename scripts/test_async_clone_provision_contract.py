@@ -140,11 +140,25 @@ armv7_start = preflight_block.index('} else if (preflight.requiresAlternateEngin
 armv7_end = preflight_block.index('} else {', armv7_start)
 armv7_branch = preflight_block[armv7_start:armv7_end]
 assert '"armeabi-v7a".equals(preflight.getRequiredEngineAbi())' in armv7_branch
-assert "if (!Runtime32EngineClient.isReady(appContext))" in armv7_branch
+assert "EngineOperationQueue.submit(" in armv7_branch
+assert "Runtime32EngineClient.isReady(appContext)" in armv7_branch
+assert "readinessFailure != null || !Boolean.TRUE.equals(runtime32Ready)" in armv7_branch
 assert "FailureReason.NEEDS_RUNTIME32" in armv7_branch
-assert "selectedEngineAbi = \"armeabi-v7a\";" in armv7_branch
+assert "reserveAndInstall(packageName, displayName, persian, callback," in armv7_branch
 assert "reserveNextUserId" not in armv7_branch
+assert provision.index("EngineOperationQueue.submit(") < provision.index("private void reserveAndInstall(")
+reserve_helper_start = provision.index("private void reserveAndInstall(")
+reserve_helper_end = provision.index("private void releaseAfterConfirmedAbsence(", reserve_helper_start)
+reserve_helper = provision[reserve_helper_start:reserve_helper_end]
+assert reserve_helper.index("persistence.reserveNextUserId(") < reserve_helper.index("EngineOperationQueue.submit(")
+assert "Runtime32EngineClient.isReady(appContext)" not in add_app
+assert "Runtime32EngineClient" not in add_app
+retry_start = add_app.index("private void retryPendingRuntime32CloneAfterInstall()")
+retry_end = add_app.index("private void completePendingRuntime32Install(", retry_start)
+retry_block = add_app[retry_start:retry_end]
+assert "cloneSingleApp(app, callback, true);" in retry_block
+assert "isReady(" not in retry_block
 assert "FailureReason.NEEDS_RUNTIME32" not in preflight_block[:armv7_start]
 assert "FailureReason.NEEDS_RUNTIME32" not in preflight_block[armv7_end:]
 assert "new Outcome(true, entry" in provision and "FailureReason.NONE" in provision
-print("PASS: P0-01 Repository returns NEEDS_RUNTIME32 only for exact ARMv7 alternate-engine preflight with not-ready companion, before any reservation.")
+print("PASS: P0-01 returns NEEDS_RUNTIME32 only after a queued ARMv7 companion probe fails, before any reservation.")
