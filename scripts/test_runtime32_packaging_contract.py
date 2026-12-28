@@ -89,6 +89,27 @@ runtime32_class = "com.veyravault.space.core.Runtime32CompanionInstrumentationTe
 assert "notClass=" + api21_class + "," + runtime32_class in api27_runner
 
 e2e_runtime32 = Path(ROOT / ".github/workflows/split-apk-engine-e2e.yml").read_text(encoding="utf-8")
+# The independent Runtime32 job may proceed after a producer failure, but never
+# after cancellation or skip. It must validate same-run artifacts and derive
+# metadata before attempting emulator installation/boot.
+assert "always() && (needs.split-engine-e2e.result == 'success' || needs.split-engine-e2e.result == 'failure')" in e2e_runtime32
+assert "name: Preflight same-run Runtime32 inputs and derive instrumentation metadata" in e2e_runtime32
+preflight_start = e2e_runtime32.index("name: Preflight same-run Runtime32 inputs and derive instrumentation metadata")
+emulator_setup = e2e_runtime32.index("name: Install API 30 ARM64 emulator base and prepare AVD")
+assert preflight_start < emulator_setup
+preflight_block = e2e_runtime32[preflight_start:emulator_setup]
+for required_input in (
+    "host-debug.apk",
+    "instrumentation-debug.apk",
+    "runtime32-debug.apk",
+    "split-fixture.aab",
+    "bundletool-all-1.18.3.jar",
+):
+    assert required_input in preflight_block, required_input
+assert "zipfile.ZipFile" in preflight_block
+assert 'apkanalyzer, "manifest", "print"' in preflight_block
+assert 'instrumentation-package-metadata.txt' in preflight_block
+assert "Runtime32CompanionInstrumentationTest" in e2e_runtime32
 assert "com.veyravault.space.core.Runtime32CompanionInstrumentationTest" in e2e_runtime32
 assert "install-runtime32-companion.txt" in e2e_runtime32
 assert "runtime32-e2e-status.txt" in e2e_runtime32
