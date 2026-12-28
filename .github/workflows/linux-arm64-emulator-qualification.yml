@@ -101,22 +101,29 @@ jobs:
           echo "[$(date -u +%FT%TZ)] repo init completed."
 
           : > "$GITHUB_WORKSPACE/emu-repo-sync.log"
-          echo "[$(date -u +%FT%TZ)] Starting repo sync (parallelism=4, retries=3)."
-          repo sync -c -j4 --force-sync --retry-fetches=3 2>&1 \
-            | tee "$GITHUB_WORKSPACE/emu-repo-sync.log" &
-          SYNC_PID=$!
-          while kill -0 "$SYNC_PID" 2>/dev/null; do
-            echo "[$(date -u +%FT%TZ)] AOSP repo sync is still running; latest output:"
-            tail -n 8 "$GITHUB_WORKSPACE/emu-repo-sync.log" || true
-            sleep 60
-          done
+          echo "[$(date -u +%FT%TZ)] Starting repo sync (parallelism=4, retries=3, hard limit=150 minutes)."
+          echo "[$(date -u +%FT%TZ)] Disk and inode capacity before sync:"
+          df -h "$RUNNER_TEMP"
+          df -i "$RUNNER_TEMP"
           set +e
-          wait "$SYNC_PID"
-          SYNC_EXIT=$?
+          timeout --signal=TERM --kill-after=90s 150m \
+            repo sync -c -j4 --force-sync --retry-fetches=3 2>&1 \
+            | tee "$GITHUB_WORKSPACE/emu-repo-sync.log"
+          SYNC_STATUS=("${PIPESTATUS[@]}")
           set -e
-          echo "[$(date -u +%FT%TZ)] repo sync exited with code $SYNC_EXIT."
+          SYNC_EXIT="${SYNC_STATUS[0]}"
+          TEE_EXIT="${SYNC_STATUS[1]}"
+          echo "[$(date -u +%FT%TZ)] repo sync exit code: $SYNC_EXIT; tee exit code: $TEE_EXIT."
+          echo "[$(date -u +%FT%TZ)] Disk and inode capacity after sync:"
+          df -h "$RUNNER_TEMP"
+          df -i "$RUNNER_TEMP"
           if [[ "$SYNC_EXIT" -ne 0 ]]; then
+            echo "AOSP repo sync failed or reached its 150-minute hard limit (exit $SYNC_EXIT)." >&2
             exit "$SYNC_EXIT"
+          fi
+          if [[ "$TEE_EXIT" -ne 0 ]]; then
+            echo "Could not persist the complete AOSP repo sync log (tee exit $TEE_EXIT)." >&2
+            exit "$TEE_EXIT"
           fi
           repo manifest -r > "$GITHUB_WORKSPACE/emu-source-manifest.xml"
           echo "[$(date -u +%FT%TZ)] Resolved source manifest captured."
