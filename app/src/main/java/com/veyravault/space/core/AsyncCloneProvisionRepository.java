@@ -97,139 +97,153 @@ public final class AsyncCloneProvisionRepository {
                 selectedEngineAbi = "host";
             } else if (preflight.requiresAlternateEngine()
                     && "armeabi-v7a".equals(preflight.getRequiredEngineAbi())) {
-                if (!Runtime32EngineClient.isReady(appContext)) {
-                    deliver(callback, failure((persian
-                            ? "این برنامه فقط کتابخانهٔ ۳۲ بیتی ARM دارد، اما موتور همراه ۳۲ بیتی نصب یا آماده نیست. "
-                            : "This app is ARMv7-only, but the signed 32-bit companion Engine is not installed and ready. ")
-                            + "[" + preflight.getDiagnosticCode() + "]", false,
-                            FailureReason.NEEDS_RUNTIME32));
-                    return;
-                }
-                selectedEngineAbi = "armeabi-v7a";
+                EngineOperationQueue.submit(
+                        () -> Runtime32EngineClient.isReady(appContext),
+                        (runtime32Ready, readinessFailure) -> {
+                            if (readinessFailure != null || !Boolean.TRUE.equals(runtime32Ready)) {
+                                deliver(callback, failure((persian
+                                        ? "این برنامه فقط کتابخانهٔ ۳۲ بیتی ARM دارد، اما موتور همراه ۳۲ بیتی نصب یا آماده نیست. "
+                                        : "This app is ARMv7-only, but the signed 32-bit companion Engine is not installed and ready. ")
+                                        + "[" + preflight.getDiagnosticCode() + "]", false,
+                                        FailureReason.NEEDS_RUNTIME32));
+                                return;
+                            }
+                            reserveAndInstall(packageName, displayName, persian, callback,
+                                    preflight, "armeabi-v7a");
+                        });
+                return;
             } else {
                 deliver(callback, failure(preflight.getUserMessage(persian)
                         + " [" + preflight.getDiagnosticCode() + "]", false));
                 return;
             }
 
-            // The reservation is durable and token-bound before Engine installation begins.
-            persistence.reserveNextUserId(packageName, selectedEngineAbi, allocation -> {
-                if (!allocation.isSuccess() || allocation.getValue() == null) {
-                    deliver(callback, failure((persian
-                            ? "رزرو امن شناسه انجام نشد؛ نصب آغاز نشد. "
-                            : "A safe Clone ID could not be reserved; installation did not start. ")
-                            + allocation.getMessage(), false));
-                    return;
-                }
-
-                final CloneStore.CloneReservation reservation = allocation.getValue();
-                final CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
-                entry.packageName = packageName;
-                entry.userId = reservation.getUserId();
-                entry.engineAbi = selectedEngineAbi;
-                entry.displayName = displayName == null || displayName.trim().isEmpty()
-                        ? packageName : displayName;
-
-                try {
-                    EngineOperationQueue.submit(() -> {
-                        // A pending-reservation screen may release an ID while this task waits.
-                        // Revalidate the exact token inside the shared FIFO before Engine install.
-                        CloneStore.requirePendingReservationForEngineOperation(appContext, reservation);
-                        if ("armeabi-v7a".equals(entry.engineAbi)) {
-                            Runtime32EngineClient.InstallReply reply =
-                                    Runtime32EngineClient.installReservedClone(appContext, entry, reservation);
-                            return new InstallAttempt(reply.installed,
-                                    !reply.installed && reply.state == Engine.CloneInstallState.ABSENT,
-                                    reply.diagnostic, reply.state);
-                        }
-                        boolean installed = Engine.installPackageAsUser(
-                                appContext, entry.packageName, entry.userId, preflight);
-                        String diagnostic = Engine.getLastInstallDiagnostic();
-                        Engine.CloneInstallState state = installed
-                                ? Engine.CloneInstallState.INSTALLED
-                                : Engine.getCloneInstallState(entry.packageName, entry.userId);
-                        return new InstallAttempt(installed,
-                                !installed && state == Engine.CloneInstallState.ABSENT,
-                                diagnostic, state);
-                    }, (attempt, engineFailure) -> {
-                        if (engineFailure != null || attempt == null) {
-                            deliver(callback, failure((persian
-                                    ? "نتیجهٔ موتور قابل تأیید نیست؛ رزرو شناسه برای جلوگیری از تداخل حفظ شد. "
-                                    : "The Engine result could not be confirmed; the ID reservation remains blocked. ")
-                                    + safeError(engineFailure), true));
-                            return;
-                        }
-
-                        if (!attempt.installed) {
-                            String message = (persian ? "نصب کلون ناموفق بود: " : "Clone installation failed: ")
-                                    + attempt.diagnostic + " [" + attempt.state + "]";
-                            if (attempt.confirmedAbsent) {
-                                releaseAfterConfirmedAbsence(reservation, message, persian, callback);
-                            } else {
-                                deliver(callback, failure(message + (persian
-                                        ? "؛ نبودن بسته تأیید نشد و رزرو حفظ شد."
-                                        : "; package absence was not confirmed and the reservation remains blocked."),
-                                        true));
-                            }
-                            return;
-                        }
-
-                        // The registry row and this exact reservation are committed atomically.
-                        persistence.commitReservedClone(entry, reservation, save -> {
-                            if (save.isSuccess()) {
-                                deliver(callback, new Outcome(true, entry,
-                                        persian ? "کلون با موفقیت به فهرست فضاها اضافه شد."
-                                                : "Clone was added to the Spaces registry.", false,
-                                        FailureReason.NONE));
-                                return;
-                            }
-
-                            // Registry failure must not leave an untracked Engine package.
-                            try {
-                                EngineOperationQueue.submit(
-                                        () -> {
-                                            // Registry commit may have failed or an external/manual
-                                            // recovery may have changed the reservation while this
-                                            // rollback waited in the Engine FIFO. Never uninstall
-                                            // unless this exact unconsumed token still owns the
-                                            // package/user identity and no Clone row has committed.
-                                            CloneStore.requirePendingReservationForEngineOperation(
-                                                    appContext, reservation);
-                                            if ("armeabi-v7a".equals(entry.engineAbi)) {
-                                                return Runtime32EngineClient.rollbackPendingClone(
-                                                        appContext, entry.packageName, entry.userId);
-                                            }
-                                            return Engine.uninstallClone(entry.packageName, entry.userId);
-                                        },
-                                        (cleanupConfirmed, cleanupFailure) -> {
-                                            String message = (persian
-                                                    ? "ثبت کلون در فهرست ناموفق بود. "
-                                                    : "The Clone registry commit failed. ")
-                                                    + save.getMessage();
-                                            if (cleanupFailure == null && Boolean.TRUE.equals(cleanupConfirmed)) {
-                                                releaseAfterConfirmedAbsence(reservation, message, persian, callback);
-                                            } else {
-                                                deliver(callback, failure(message + (persian
-                                                        ? "؛ حذف نصب تأیید نشد و رزرو برای بررسی بعدی حفظ شد."
-                                                        : "; uninstall was not confirmed and the reservation remains blocked for recovery."),
-                                                        true));
-                                            }
-                                        });
-                            } catch (RuntimeException rejected) {
-                                deliver(callback, failure((persian
-                                        ? "ثبت فهرست ناموفق بود و پاکسازی موتور اجرا نشد؛ رزرو حفظ شد. "
-                                        : "Registry commit failed and Engine cleanup could not be queued; the reservation remains blocked. ")
-                                        + safeError(rejected), true));
-                            }
-                        });
-                    });
-                } catch (RuntimeException rejected) {
-                    deliver(callback, failure((persian
-                            ? "صف عملیات موتور در دسترس نیست؛ رزرو شناسه حفظ شد. "
-                            : "The Engine operation queue is unavailable; the ID reservation remains blocked. ")
-                            + safeError(rejected), true));
-                }
+            reserveAndInstall(packageName, displayName, persian, callback,
+                    preflight, selectedEngineAbi);
             });
+        });
+    }
+
+
+    private void reserveAndInstall(String packageName, String displayName, boolean persian,
+            Callback callback, NativeAbiPreflight.Result preflight, String selectedEngineAbi) {
+        // The reservation is durable and token-bound before Engine installation begins.
+        persistence.reserveNextUserId(packageName, selectedEngineAbi, allocation -> {
+            if (!allocation.isSuccess() || allocation.getValue() == null) {
+                deliver(callback, failure((persian
+                        ? "رزرو امن شناسه انجام نشد؛ نصب آغاز نشد. "
+                        : "A safe Clone ID could not be reserved; installation did not start. ")
+                        + allocation.getMessage(), false));
+                return;
+            }
+
+            final CloneStore.CloneReservation reservation = allocation.getValue();
+            final CloneStore.CloneEntry entry = new CloneStore.CloneEntry();
+            entry.packageName = packageName;
+            entry.userId = reservation.getUserId();
+            entry.engineAbi = selectedEngineAbi;
+            entry.displayName = displayName == null || displayName.trim().isEmpty()
+                    ? packageName : displayName;
+
+            try {
+                EngineOperationQueue.submit(() -> {
+                    // A pending-reservation screen may release an ID while this task waits.
+                    // Revalidate the exact token inside the shared FIFO before Engine install.
+                    CloneStore.requirePendingReservationForEngineOperation(appContext, reservation);
+                    if ("armeabi-v7a".equals(entry.engineAbi)) {
+                        Runtime32EngineClient.InstallReply reply =
+                                Runtime32EngineClient.installReservedClone(appContext, entry, reservation);
+                        return new InstallAttempt(reply.installed,
+                                !reply.installed && reply.state == Engine.CloneInstallState.ABSENT,
+                                reply.diagnostic, reply.state);
+                    }
+                    boolean installed = Engine.installPackageAsUser(
+                            appContext, entry.packageName, entry.userId, preflight);
+                    String diagnostic = Engine.getLastInstallDiagnostic();
+                    Engine.CloneInstallState state = installed
+                            ? Engine.CloneInstallState.INSTALLED
+                            : Engine.getCloneInstallState(entry.packageName, entry.userId);
+                    return new InstallAttempt(installed,
+                            !installed && state == Engine.CloneInstallState.ABSENT,
+                            diagnostic, state);
+                }, (attempt, engineFailure) -> {
+                    if (engineFailure != null || attempt == null) {
+                        deliver(callback, failure((persian
+                                ? "نتیجهٔ موتور قابل تأیید نیست؛ رزرو شناسه برای جلوگیری از تداخل حفظ شد. "
+                                : "The Engine result could not be confirmed; the ID reservation remains blocked. ")
+                                + safeError(engineFailure), true));
+                        return;
+                    }
+
+                    if (!attempt.installed) {
+                        String message = (persian ? "نصب کلون ناموفق بود: " : "Clone installation failed: ")
+                                + attempt.diagnostic + " [" + attempt.state + "]";
+                        if (attempt.confirmedAbsent) {
+                            releaseAfterConfirmedAbsence(reservation, message, persian, callback);
+                        } else {
+                            deliver(callback, failure(message + (persian
+                                    ? "؛ نبودن بسته تأیید نشد و رزرو حفظ شد."
+                                    : "; package absence was not confirmed and the reservation remains blocked."),
+                                    true));
+                        }
+                        return;
+                    }
+
+                    // The registry row and this exact reservation are committed atomically.
+                    persistence.commitReservedClone(entry, reservation, save -> {
+                        if (save.isSuccess()) {
+                            deliver(callback, new Outcome(true, entry,
+                                    persian ? "کلون با موفقیت به فهرست فضاها اضافه شد."
+                                            : "Clone was added to the Spaces registry.", false,
+                                    FailureReason.NONE));
+                            return;
+                        }
+
+                        // Registry failure must not leave an untracked Engine package.
+                        try {
+                            EngineOperationQueue.submit(
+                                    () -> {
+                                        // Registry commit may have failed or an external/manual
+                                        // recovery may have changed the reservation while this
+                                        // rollback waited in the Engine FIFO. Never uninstall
+                                        // unless this exact unconsumed token still owns the
+                                        // package/user identity and no Clone row has committed.
+                                        CloneStore.requirePendingReservationForEngineOperation(
+                                                appContext, reservation);
+                                        if ("armeabi-v7a".equals(entry.engineAbi)) {
+                                            return Runtime32EngineClient.rollbackPendingClone(
+                                                    appContext, entry.packageName, entry.userId);
+                                        }
+                                        return Engine.uninstallClone(entry.packageName, entry.userId);
+                                    },
+                                    (cleanupConfirmed, cleanupFailure) -> {
+                                        String message = (persian
+                                                ? "ثبت کلون در فهرست ناموفق بود. "
+                                                : "The Clone registry commit failed. ")
+                                                + save.getMessage();
+                                        if (cleanupFailure == null && Boolean.TRUE.equals(cleanupConfirmed)) {
+                                            releaseAfterConfirmedAbsence(reservation, message, persian, callback);
+                                        } else {
+                                            deliver(callback, failure(message + (persian
+                                                    ? "؛ حذف نصب تأیید نشد و رزرو برای بررسی بعدی حفظ شد."
+                                                    : "; uninstall was not confirmed and the reservation remains blocked for recovery."),
+                                                    true));
+                                        }
+                                    });
+                        } catch (RuntimeException rejected) {
+                            deliver(callback, failure((persian
+                                    ? "ثبت فهرست ناموفق بود و پاکسازی موتور اجرا نشد؛ رزرو حفظ شد. "
+                                    : "Registry commit failed and Engine cleanup could not be queued; the reservation remains blocked. ")
+                                    + safeError(rejected), true));
+                        }
+                    });
+                });
+            } catch (RuntimeException rejected) {
+                deliver(callback, failure((persian
+                        ? "صف عملیات موتور در دسترس نیست؛ رزرو شناسه حفظ شد. "
+                        : "The Engine operation queue is unavailable; the ID reservation remains blocked. ")
+                        + safeError(rejected), true));
+            }
         });
     }
 
