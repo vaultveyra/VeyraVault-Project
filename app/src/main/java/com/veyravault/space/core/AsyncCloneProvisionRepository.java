@@ -120,7 +120,6 @@ public final class AsyncCloneProvisionRepository {
 
             reserveAndInstall(packageName, displayName, persian, callback,
                     preflight, selectedEngineAbi);
-            });
         });
     }
 
