@@ -21,6 +21,7 @@ on:
       - 'app/src/androidTest/java/com/veyravault/space/core/SplitApkEngineEndToEndInstrumentationTest.java'
       - 'app/src/androidTest/java/com/veyravault/space/core/NativeNeonPolicyInstrumentationTest.java'
       - 'app/src/androidTest/java/com/veyravault/space/core/Runtime32CompanionInstrumentationTest.java'
+      - 'app/src/androidTest/java/com/veyravault/space/core/CloneStoreSafetyInstrumentationTest.java'
       - 'app/src/main/java/com/veyravault/space/core/Runtime32*.java'
       - 'app/src/main/java/com/veyravault/space/core/CloneStore.java'
       - 'app/src/main/java/com/veyravault/space/core/ProfileStore.java'
