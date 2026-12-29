@@ -117,25 +117,29 @@ assert "NOT_RUN: API 30 ARM64 image reports no armeabi-v7a 32-bit process ABI" i
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
-# E2E runs on an Apple Silicon ARM64 host with a native API-29 ARM64
-# AOSP image. Software TCG is explicit because hosted macOS does not expose
-# nested HVF; the smaller guest is a controlled lower-API fallback trial.
+# E2E runs on an Apple Silicon ARM64 host with a native API-30 ARM64
+# AOSP image. Both jobs must positively verify Hypervisor.Framework and force
+# hardware acceleration; software TCG fallback is forbidden.
 assert 'runs-on: macos-15' in e2e_runtime32
 assert e2e_runtime32.count('NativeNeonPolicyInstrumentationTest.java') >= 2
 assert 'test "$(uname -m)" = "arm64"' in e2e_runtime32
 assert '"system-images;android-30;default;arm64-v8a"' in e2e_runtime32
 assert '"system-images;android-30;google_apis;arm64-v8a"' not in e2e_runtime32
 assert '"$SDK_ROOT/emulator/emulator" -version' in e2e_runtime32
-assert 'guest_acceleration=software_tcg' in e2e_runtime32
-assert 'export ANDROID_I_WANT_MY_TCG=yes' in e2e_runtime32
-assert '-accel off -feature -HVF' in e2e_runtime32
+assert e2e_runtime32.count('-accel-check') == 2
+assert e2e_runtime32.count('-accel on') == 2
+assert e2e_runtime32.count("grep -Fxq '0'") == 2
+assert e2e_runtime32.count("grep -Fq 'Hypervisor.Framework'") == 2
+assert 'guest_acceleration=hardware_hvf_forced' in e2e_runtime32
+assert 'host_accelerator_requirement=Hypervisor.Framework' in e2e_runtime32
+assert 'ANDROID_I_WANT_MY_TCG' not in e2e_runtime32
+assert '-accel off' not in e2e_runtime32
+assert '-feature -HVF' not in e2e_runtime32
 assert 'timeout-minutes: 300' in e2e_runtime32
 assert 'timeout-minutes: 80' in e2e_runtime32
 assert 'timeout-minutes: 180' in e2e_runtime32
 assert 'DEADLINE=$((SECONDS + 3600))' in e2e_runtime32
 assert 'DEADLINE=$((SECONDS + 1800))' not in e2e_runtime32
-assert 'export ANDROID_I_WANT_MY_TCG=yes' in e2e_runtime32
-assert 'does not expose nested HVF' in e2e_runtime32
 assert 'export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"' in e2e_runtime32
 assert 'printf \'no\\n\' | "$AVDMANAGER" create avd --force \\' in e2e_runtime32 and '\n            --name runtime32-abi32-sdk-api30 \\' in e2e_runtime32
 assert '"$AVDMANAGER" list device > "$RUNNER_TEMP/avdmanager-device-list.txt" 2>&1 || true' in e2e_runtime32
