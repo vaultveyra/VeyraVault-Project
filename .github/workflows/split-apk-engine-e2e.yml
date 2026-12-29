@@ -636,10 +636,8 @@ jobs:
           ADB_ROOT_STATUS=0
           adb root > output_artifacts/split-apk-e2e/dexopt-prime-adb-root.txt 2>&1 || ADB_ROOT_STATUS=$?
           if [[ "$ADB_ROOT_STATUS" -ne 0 ]]; then
-            echo "adb root failed on the disposable AOSP guest; refusing local.prop mutation." >&2
+            echo "adb root returned client exit code $ADB_ROOT_STATUS; waiting for reconnect and verifying actual root UID before deciding." >&2
             cat output_artifacts/split-apk-e2e/dexopt-prime-adb-root.txt >&2 || true
-            capture_boot_failure_diagnostics 1 || true
-            exit 1
           fi
           ROOT_ADB_RECONNECTED=""
           for attempt in $(seq 1 30); do
