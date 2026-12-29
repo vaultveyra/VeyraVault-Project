@@ -1848,7 +1848,7 @@ jobs:
           retention-days: 14
 
   runtime32-abi32-e2e:
-    name: Runtime32 E2E on dual-ABI ARM64 GSI (native ARMv7, no bridge)
+    name: Runtime32 E2E on official dual-ABI ARM64 SDK image (native ARMv7, no bridge)
     needs: split-engine-e2e
     # Run independently after the producer completes; artifact preflight below fails closed if outputs are incomplete.
     if: ${{ always() && (needs.split-engine-e2e.result == 'success' || needs.split-engine-e2e.result == 'failure') }}
@@ -1986,9 +1986,9 @@ jobs:
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           mkdir -p "$ANDROID_AVD_HOME" runtime32-evidence
           printf 'no\n' | "$AVDMANAGER" create avd --force \
-            --name runtime32-abi32-gsi-api30 \
+            --name runtime32-abi32-sdk-api30 \
             --package "system-images;android-30;default;arm64-v8a"
-          AVD_CONFIG="$ANDROID_AVD_HOME/runtime32-abi32-gsi-api30.avd/config.ini"
+          AVD_CONFIG="$ANDROID_AVD_HOME/runtime32-abi32-sdk-api30.avd/config.ini"
           test -s "$AVD_CONFIG"
           python3 - "$AVD_CONFIG" <<'PY'
           import sys
@@ -2008,12 +2008,6 @@ jobs:
               "hw.audioInput": "no",
               "hw.audioOutput": "no",
               "hw.gsmModem": "no",
-              # The disposable API-30 AVD boots a separately supplied Android 11 GSI.
-              # That GSI does not ship the Emulator's host-side encryptionkey.img
-              # seed. Disable only the Emulator EncryptUserData feature for this
-              # throwaway ABI qualification guest; this does not change VeyraVault,
-              # the app APKs, or the Clone runtime implementation.
-              "hw.featureflags": "-EncryptUserData",
           }
           for key, value in values.items():
               prefix = key + "="
@@ -2028,352 +2022,39 @@ jobs:
           PY
           cp "$AVD_CONFIG" runtime32-evidence/avd-config.ini
 
-      - name: Download and verify official Android 11 dual-ABI GSI source
-        shell: bash
-        env:
-          # Optional Google Android Build API credentials. Never print these values.
-          ANDROID_BUILD_ACCESS_TOKEN: ${{ secrets.ANDROID_BUILD_ACCESS_TOKEN }}
-          ANDROID_BUILD_PROJECT_ID: ${{ secrets.ANDROID_BUILD_PROJECT_ID }}
-        run: |
-          set -euo pipefail
-          GSI_BRANCH="android11-gsi"
-          GSI_TARGET="aosp_arm64_ab-userdebug"
-          GSI_TARGET_ID="${GSI_BRANCH}.${GSI_TARGET}"
-          GSI_PUBLIC_STATUS_URL="https://ci.android.com/builds/branches/${GSI_BRANCH}/status.json"
-          GSI_BUILDS_API="https://androidbuild-pa.googleapis.com/v4/builds?branches=${GSI_BRANCH}&buildAttemptStatus=COMPLETE&buildType=SUBMITTED&pageSize=1&successful=true&targets=${GSI_TARGET}"
-          GSI_TARGET_URL="https://androidbuild-pa.googleapis.com/v4/builds"
-          GSI_ZIP="$RUNNER_TEMP/runtime32-gsi/aosp_arm64_ab.zip"
-          GSI_DIAG="$RUNNER_TEMP/runtime32-gsi"
-          mkdir -p "$GSI_DIAG" runtime32-evidence
-          GSI_CURL_HEADERS=(-H 'Accept: application/json')
-          if [[ -n "${ANDROID_BUILD_PROJECT_ID:-}" ]]; then
-            GSI_CURL_HEADERS+=(-H "X-Goog-User-Project: ${ANDROID_BUILD_PROJECT_ID}")
-          fi
-          if [[ -n "${ANDROID_BUILD_ACCESS_TOKEN:-}" ]]; then
-            GSI_CURL_HEADERS+=(-H "Authorization: Bearer ${ANDROID_BUILD_ACCESS_TOKEN}")
-            GSI_AUTH_MODE="bearer"
-          else
-            GSI_AUTH_MODE="anonymous"
-          fi
-          {
-            printf 'branch=%s\ntarget=%s\ntarget_id=%s\nauth_mode=%s\nproject_id_configured=%s\n' \
-              "$GSI_BRANCH" "$GSI_TARGET" "$GSI_TARGET_ID" "$GSI_AUTH_MODE" \
-              "$([[ -n "${ANDROID_BUILD_PROJECT_ID:-}" ]] && echo true || echo false)"
-          } | tee runtime32-evidence/gsi-source.txt
-
-          # Prefer the documented public Android CI dashboard. Its status.json
-          # identifies the last-known-good build; the submitted-build raw route
-          # serves the matching official target artifact without the restricted
-          # androidbuild-pa.googleapis.com API.
-          GSI_DOWNLOAD_SOURCE=""
-          GSI_PUBLIC_STATUS_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
-            --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \
-            --dump-header "$GSI_DIAG/public-status-headers.txt" \
-            --output "$GSI_DIAG/public-status.json" \
-            --write-out '%{http_code}' "$GSI_PUBLIC_STATUS_URL")"
-          printf 'public_status_http_status=%s\n' "$GSI_PUBLIC_STATUS_HTTP_STATUS" \
-            | tee -a runtime32-evidence/gsi-source.txt
-          grep -Ei '^(HTTP/|content-type:|date:|server:|location:)' \
-            "$GSI_DIAG/public-status-headers.txt" \
-            > runtime32-evidence/gsi-public-status-headers-sanitized.txt || true
-
-          if [[ "$GSI_PUBLIC_STATUS_HTTP_STATUS" == "200" ]]; then
-            GSI_BUILD_ID="$(jq -er --arg target "$GSI_TARGET_ID" \
-              '.targets[] | select(.ID == $target) | .last_known_good_build | tostring | select(test("^[0-9]+$"))' \
-              "$GSI_DIAG/public-status.json" 2>/dev/null)" || GSI_BUILD_ID=""
-            if [[ -n "$GSI_BUILD_ID" ]]; then
-              GSI_ARTIFACT="aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
-              GSI_PUBLIC_ARTIFACT_URL="https://ci.android.com/builds/submitted/${GSI_BUILD_ID}/${GSI_TARGET}/latest/raw/${GSI_ARTIFACT}"
-              printf 'public_build_id=%s\npublic_artifact=%s\npublic_artifact_url=%s\n' \
-                "$GSI_BUILD_ID" "$GSI_ARTIFACT" "$GSI_PUBLIC_ARTIFACT_URL" \
-                | tee -a runtime32-evidence/gsi-source.txt
-              GSI_PUBLIC_ARTIFACT_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
-                --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 90 \
-                --dump-header "$GSI_DIAG/public-artifact-headers.txt" \
-                --output "$GSI_ZIP" --write-out '%{http_code}' "$GSI_PUBLIC_ARTIFACT_URL")"
-              printf 'public_artifact_http_status=%s\n' "$GSI_PUBLIC_ARTIFACT_HTTP_STATUS" \
-                | tee -a runtime32-evidence/gsi-source.txt
-              grep -Ei '^(HTTP/|content-type:|date:|server:|location:)' \
-                "$GSI_DIAG/public-artifact-headers.txt" \
-                > runtime32-evidence/gsi-public-artifact-headers-sanitized.txt || true
-              if [[ "$GSI_PUBLIC_ARTIFACT_HTTP_STATUS" == "200" ]] && unzip -tq "$GSI_ZIP" >/dev/null 2>&1; then
-                GSI_DOWNLOAD_SOURCE="public_ci_dashboard"
-              else
-                head -c 8192 "$GSI_ZIP" \
-                  > runtime32-evidence/gsi-public-artifact-error-body.txt 2>/dev/null || true
-                rm -f "$GSI_ZIP"
-              fi
-            else
-              cp "$GSI_DIAG/public-status.json" runtime32-evidence/gsi-public-status-no-target.json
-            fi
-          else
-            head -c 8192 "$GSI_DIAG/public-status.json" \
-              > runtime32-evidence/gsi-public-status-error-body.txt 2>/dev/null || true
-          fi
-
-          # If the Android 11 CI index no longer publishes this target, fall
-          # back to Google's checksum-published Android 11 ARM64 GSI release.
-          # The guest's runtime ABI properties below remain the acceptance gate;
-          # the release filename alone is never treated as ABI32 proof.
-          if [[ "$GSI_DOWNLOAD_SOURCE" != "public_ci_dashboard" ]]; then
-            GSI_RELEASE_FILE="aosp_arm64-exp-RP1A.200720.009-6720564-019b517d.zip"
-            GSI_RELEASE_URL="https://dl.google.com/developers/android/rvc/images/gsi/${GSI_RELEASE_FILE}"
-            GSI_RELEASE_SHA256="019b517dad4c3ee475302b4e8e96fe35934968a083c4edfe387611f08e2f71bc"
-            rm -f "$GSI_ZIP"
-            printf 'official_release_file=%s\nofficial_release_expected_sha256=%s\n' \
-              "$GSI_RELEASE_FILE" "$GSI_RELEASE_SHA256" \
-              | tee -a runtime32-evidence/gsi-source.txt
-            GSI_RELEASE_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
-              --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 90 \
-              --dump-header "$GSI_DIAG/official-release-headers.txt" \
-              --output "$GSI_ZIP" --write-out '%{http_code}' "$GSI_RELEASE_URL")"
-            printf 'official_release_http_status=%s\n' "$GSI_RELEASE_HTTP_STATUS" \
-              | tee -a runtime32-evidence/gsi-source.txt
-            grep -Ei '^(HTTP/|content-type:|date:|server:|location:)' \
-              "$GSI_DIAG/official-release-headers.txt" \
-              > runtime32-evidence/gsi-official-release-headers-sanitized.txt || true
-            if [[ "$GSI_RELEASE_HTTP_STATUS" == "200" ]] && unzip -tq "$GSI_ZIP" >/dev/null 2>&1; then
-              GSI_RELEASE_ACTUAL_SHA256="$(shasum -a 256 "$GSI_ZIP" | awk '{print $1}')"
-              printf 'official_release_actual_sha256=%s\n' "$GSI_RELEASE_ACTUAL_SHA256" \
-                | tee -a runtime32-evidence/gsi-source.txt
-              if [[ "$GSI_RELEASE_ACTUAL_SHA256" == "$GSI_RELEASE_SHA256" ]]; then
-                GSI_DOWNLOAD_SOURCE="official_google_gsi_release"
-                echo "official_release_build=RP1A.200720.009" \
-                  | tee -a runtime32-evidence/gsi-source.txt
-              else
-                head -c 8192 "$GSI_ZIP" \
-                  > runtime32-evidence/gsi-official-release-checksum-error.txt 2>/dev/null || true
-                rm -f "$GSI_ZIP"
-              fi
-            else
-              head -c 8192 "$GSI_ZIP" \
-                > runtime32-evidence/gsi-official-release-error-body.txt 2>/dev/null || true
-              rm -f "$GSI_ZIP"
-            fi
-          fi
-
-          # Retain the authenticated Build API path only as a final explicit
-          # fallback when the two public official Google routes are unavailable
-          # and repository secrets have been configured by the owner.
-          if [[ "$GSI_DOWNLOAD_SOURCE" != "public_ci_dashboard" && "$GSI_DOWNLOAD_SOURCE" != "official_google_gsi_release" ]]; then
-            if [[ -n "${ANDROID_BUILD_ACCESS_TOKEN:-}" || -n "${ANDROID_BUILD_PROJECT_ID:-}" ]]; then
-              GSI_HTTP_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
-                --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 45 \
-                "${GSI_CURL_HEADERS[@]}" \
-                --dump-header "$GSI_DIAG/builds-response-headers.txt" \
-                --output "$GSI_DIAG/builds-response-body.txt" \
-                --write-out '%{http_code}' "$GSI_BUILDS_API")"
-              printf 'builds_http_status=%s\n' "$GSI_HTTP_STATUS" \
-                | tee -a runtime32-evidence/gsi-source.txt
-              grep -Ei '^(HTTP/|content-type:|date:|server:|www-authenticate:|x-guploader-uploadid:|x-goog-request-id:)' \
-                "$GSI_DIAG/builds-response-headers.txt" \
-                > runtime32-evidence/gsi-response-headers-sanitized.txt || true
-              if [[ "$GSI_HTTP_STATUS" != "200" ]]; then
-                head -c 8192 "$GSI_DIAG/builds-response-body.txt" \
-                  > runtime32-evidence/gsi-response-error-body.txt
-                printf 'AOSP Android Build API returned HTTP %s after the public CI route was unavailable.\n' "$GSI_HTTP_STATUS" >&2
-                exit 22
-              fi
-              cp "$GSI_DIAG/builds-response-body.txt" "$GSI_DIAG/builds.json"
-              GSI_BUILD_ID="$(jq -er '.builds[0].buildId' "$GSI_DIAG/builds.json")"
-              GSI_ARTIFACT="aosp_arm64_ab-img-${GSI_BUILD_ID}.zip"
-              GSI_API_URL="${GSI_TARGET_URL}/${GSI_BUILD_ID}/${GSI_TARGET}/attempts/latest/artifacts/${GSI_ARTIFACT}/url"
-              printf 'api_build_id=%s\napi_artifact=%s\napi_url=%s\n' \
-                "$GSI_BUILD_ID" "$GSI_ARTIFACT" "$GSI_API_URL" \
-                | tee -a runtime32-evidence/gsi-source.txt
-              GSI_ARTIFACT_STATUS="$(curl --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 \
-                --retry 3 --retry-connrefused --retry-delay 2 --retry-max-time 90 \
-                "${GSI_CURL_HEADERS[@]}" \
-                --dump-header "$GSI_DIAG/artifact-response-headers.txt" \
-                --output "$GSI_ZIP" --write-out '%{http_code}' "$GSI_API_URL")"
-              printf 'artifact_url_http_status=%s\n' "$GSI_ARTIFACT_STATUS" \
-                | tee -a runtime32-evidence/gsi-source.txt
-              if [[ "$GSI_ARTIFACT_STATUS" != "200" ]] || ! unzip -tq "$GSI_ZIP" >/dev/null 2>&1; then
-                head -c 8192 "$GSI_ZIP" \
-                  > runtime32-evidence/gsi-artifact-error-body.txt 2>/dev/null || true
-                printf 'AOSP Build API artifact retrieval failed or returned a non-ZIP payload.\n' >&2
-                exit 23
-              fi
-              GSI_DOWNLOAD_SOURCE="androidbuild_api"
-            else
-              {
-                echo "public_status_http_status=$GSI_PUBLIC_STATUS_HTTP_STATUS"
-                echo "public_target_id=$GSI_TARGET_ID"
-                echo "public_route_unavailable=true"
-                echo "build_api_credentials_configured=false"
-              } > runtime32-evidence/gsi-retrieval-blocked.txt
-              echo "No verified artifact was available through the public AOSP CI route, and no Build API credentials are configured. Runtime32 remains blocked before flashing." >&2
-              exit 22
-            fi
-          fi
-          printf 'download_source=%s\n' "$GSI_DOWNLOAD_SOURCE" \
-            | tee -a runtime32-evidence/gsi-source.txt
-          GSI_SIZE="$(stat -f%z "$GSI_ZIP")"
-          printf 'download_bytes=%s\n' "$GSI_SIZE" \
-            | tee -a runtime32-evidence/gsi-source.txt
-          test "$GSI_SIZE" -gt 10485760
-          shasum -a 256 "$GSI_ZIP" | tee runtime32-evidence/gsi-archive-sha256.txt
-          file "$GSI_ZIP" | tee runtime32-evidence/gsi-file-type.txt
-          unzip -tq "$GSI_ZIP"
-          unzip -l "$GSI_ZIP" | tee runtime32-evidence/gsi-archive-list.txt
-          unzip -q "$GSI_ZIP" -d "$GSI_DIAG/extracted"
-          SYSTEM_IMAGE="$(find "$GSI_DIAG/extracted" -type f -name system.img -print -quit)"
-          test -n "$SYSTEM_IMAGE"
-          test -s "$SYSTEM_IMAGE"
-          cp "$SYSTEM_IMAGE" "$RUNNER_TEMP/runtime32-gsi/system.img"
-          if [[ -f "$GSI_DIAG/extracted/vbmeta.img" ]]; then
-            cp "$GSI_DIAG/extracted/vbmeta.img" "$RUNNER_TEMP/runtime32-gsi/vbmeta.img"
-          fi
-          shasum -a 256 "$RUNNER_TEMP/runtime32-gsi/system.img" \
-            | tee runtime32-evidence/gsi-system-sha256.txt
-
-      - name: Boot ARM64 AVD directly with the official Android 11 GSI system image
+      - name: Boot official Android 11 ARM64 SDK image and verify native dual-ABI support
         timeout-minutes: 100
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
-          EMULATOR="$SDK_ROOT/emulator/emulator"
           ADB="$SDK_ROOT/platform-tools/adb"
-          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
-          GSI_SYSTEM_IMAGE="$RUNNER_TEMP/runtime32-gsi/system.img"
-          SYSTEM_IMAGE_RUNTIME="$GSI_SYSTEM_IMAGE"
-          test -s "$GSI_SYSTEM_IMAGE"
-          mkdir -p runtime32-evidence
-
-          # AVDs boot directly through the Android Emulator; they do not expose
-          # a separate hardware bootloader/fastboot transport. The Emulator's
-          # documented -system option replaces the initial system partition
-          # while preserving the API 30 AVD kernel, ramdisk and vendor image.
-          # Convert Android sparse GSI files to raw ext4 first when required.
-          python3 - "$GSI_SYSTEM_IMAGE" "$RUNNER_TEMP/runtime32-gsi/system-raw.img" <<'PY'
-          import os
-          import shutil
-          import struct
-          import sys
-
-          source, destination = sys.argv[1:3]
-          with open(source, "rb") as stream:
-              magic_bytes = stream.read(4)
-          if len(magic_bytes) != 4:
-              raise SystemExit("GSI system.img is truncated")
-          magic = struct.unpack("<I", magic_bytes)[0]
-          if magic != 0xED26FF3A:
-              print("format=raw")
-              raise SystemExit(0)
-
-          with open(source, "rb") as src:
-              header = src.read(28)
-              if len(header) != 28:
-                  raise SystemExit("Sparse GSI header is truncated")
-              (magic, major, minor, file_header_size, chunk_header_size,
-               block_size, total_blocks, total_chunks, image_checksum) = struct.unpack(
-                  "<IHHHHIIII", header
-              )
-              if magic != 0xED26FF3A or major != 1:
-                  raise SystemExit("Unsupported Android sparse image format")
-              if file_header_size < 28 or chunk_header_size < 12 or block_size == 0:
-                  raise SystemExit("Invalid Android sparse image header")
-              src.seek(file_header_size)
-              total_bytes = block_size * total_blocks
-              produced_blocks = 0
-              with open(destination, "wb") as dst:
-                  for index in range(total_chunks):
-                      raw_header = src.read(chunk_header_size)
-                      if len(raw_header) != chunk_header_size:
-                          raise SystemExit(f"Sparse image chunk {index} header is truncated")
-                      chunk_type, reserved, chunk_blocks, total_size = struct.unpack(
-                          "<HHII", raw_header[:12]
-                      )
-                      payload_size = total_size - chunk_header_size
-                      if payload_size < 0:
-                          raise SystemExit(f"Sparse image chunk {index} has invalid size")
-                      chunk_bytes = block_size * chunk_blocks
-
-                      if chunk_type == 0xCAC1:  # RAW
-                          if payload_size != chunk_bytes:
-                              raise SystemExit(f"Sparse RAW chunk {index} size mismatch")
-                          remaining = payload_size
-                          while remaining:
-                              data = src.read(min(4 * 1024 * 1024, remaining))
-                              if not data:
-                                  raise SystemExit(f"Sparse RAW chunk {index} is truncated")
-                              dst.write(data)
-                              remaining -= len(data)
-                      elif chunk_type == 0xCAC2:  # FILL
-                          if payload_size != 4:
-                              raise SystemExit(f"Sparse FILL chunk {index} size mismatch")
-                          pattern = src.read(4)
-                          if len(pattern) != 4:
-                              raise SystemExit(f"Sparse FILL chunk {index} is truncated")
-                          unit = pattern * (1024 * 1024)
-                          remaining = chunk_bytes
-                          while remaining:
-                              take = min(len(unit), remaining)
-                              dst.write(unit[:take])
-                              remaining -= take
-                      elif chunk_type == 0xCAC3:  # DONT_CARE
-                          if payload_size != 0:
-                              raise SystemExit(f"Sparse DONT_CARE chunk {index} has payload")
-                          dst.seek(chunk_bytes, os.SEEK_CUR)
-                      elif chunk_type == 0xCAC4:  # CRC32
-                          if chunk_blocks != 0 or payload_size != 4:
-                              raise SystemExit(f"Sparse CRC chunk {index} is invalid")
-                          if len(src.read(4)) != 4:
-                              raise SystemExit(f"Sparse CRC chunk {index} is truncated")
-                      else:
-                          raise SystemExit(
-                              f"Unsupported Android sparse chunk type 0x{chunk_type:04x}"
-                          )
-                      produced_blocks += chunk_blocks
-
-                  if produced_blocks != total_blocks:
-                      raise SystemExit(
-                          f"Sparse block count mismatch: {produced_blocks} != {total_blocks}"
-                      )
-                  dst.truncate(total_bytes)
-                  dst.flush()
-                  os.fsync(dst.fileno())
-          print("format=android_sparse_converted_to_raw")
-          print(f"expanded_bytes={total_bytes}")
-          PY
-
-          IMAGE_FORMAT="$(python3 - "$GSI_SYSTEM_IMAGE" <<'PY'
-          import struct, sys
-          with open(sys.argv[1], "rb") as f:
-              b = f.read(4)
-          print("android_sparse" if len(b) == 4 and struct.unpack("<I", b)[0] == 0xED26FF3A else "raw")
-          PY
-          )"
-          if [[ "$IMAGE_FORMAT" == "android_sparse" ]]; then
-            SYSTEM_IMAGE_RUNTIME="$RUNNER_TEMP/runtime32-gsi/system-raw.img"
-            test -s "$SYSTEM_IMAGE_RUNTIME"
-          fi
-          {
-            echo "gsi_system_image_format=$IMAGE_FORMAT"
-            echo "emulator_system_image_path=$SYSTEM_IMAGE_RUNTIME"
-            shasum -a 256 "$SYSTEM_IMAGE_RUNTIME"
-            file "$SYSTEM_IMAGE_RUNTIME"
-          } | tee runtime32-evidence/gsi-emulator-system-image.txt
-
+          EMULATOR="$SDK_ROOT/emulator/emulator"
           SYSTEM_DIR="$SDK_ROOT/system-images/android-30/default/arm64-v8a"
+          AVD_CONFIG="$ANDROID_AVD_HOME/runtime32-abi32-sdk-api30.avd/config.ini"
+          test -x "$ADB"
+          test -x "$EMULATOR"
+          test -s "$SYSTEM_DIR/system.img"
           test -s "$SYSTEM_DIR/kernel-ranchu"
           test -s "$SYSTEM_DIR/ramdisk.img"
-          cp "$SYSTEM_DIR/kernel-ranchu" runtime32-evidence/avd-kernel-ranchu.info
-          cp "$SYSTEM_DIR/ramdisk.img" runtime32-evidence/avd-ramdisk.info
+          test -s "$SYSTEM_DIR/source.properties"
+          {
+            echo "system_image_package=system-images;android-30;default;arm64-v8a"
+            echo "system_image_source_properties:"
+            cat "$SYSTEM_DIR/source.properties"
+            echo "avd_config:"
+            cat "$AVD_CONFIG"
+          } | tee runtime32-evidence/sdk-image-provenance.txt
 
-          # GitHub-hosted macOS ARM64 does not expose nested HVF to guest QEMU.
-          # Record the capability, then explicitly select software TCG. This avoids
-          # the observed HV_UNSUPPORTED fatal path from -accel auto. The guest ABI,
-          # native-bridge prohibition, and Runtime32 instrumentation gates stay strict.
+          # Boot the complete stock SDK image as one matched package. Do not
+          # replace its system partition with a GSI or mix image components.
           "$EMULATOR" -accel-check > runtime32-evidence/emulator-accel-check.txt 2>&1 || true
           export ANDROID_I_WANT_MY_TCG=yes
-          nohup "$EMULATOR" -avd runtime32-abi32-gsi-api30 \
-            -system "$SYSTEM_IMAGE_RUNTIME" \
+          nohup "$EMULATOR" -avd runtime32-abi32-sdk-api30 \
             -no-window -gpu off -no-snapshot -no-audio \
             -no-boot-anim -no-metrics -accel off -feature -HVF \
             -cores 3 -memory 3072 \
-            > "$RUNNER_TEMP/runtime32-gsi-emulator.log" 2>&1 &
+            > "$RUNNER_TEMP/runtime32-sdk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > runtime32-evidence/emulator.pid
           {
@@ -2404,8 +2085,8 @@ jobs:
             fi
             PROCESS_STATE="$(ps -p "$EMULATOR_PID" -o stat= 2>/dev/null | awk '{print $1}' || true)"
             if [[ -z "$PROCESS_STATE" || "$PROCESS_STATE" == Z* ]]; then
-              echo "Android Emulator process exited (state=${PROCESS_STATE:-missing}) before GSI boot completed." >&2
-              cat "$RUNNER_TEMP/runtime32-gsi-emulator.log" >&2 || true
+              echo "Android Emulator process exited (state=${PROCESS_STATE:-missing}) before SDK image boot completed." >&2
+              cat "$RUNNER_TEMP/runtime32-sdk-emulator.log" >&2 || true
               break
             fi
             sleep 5
@@ -2413,35 +2094,44 @@ jobs:
 
           if [[ "$BOOTED" != "true" ]]; then
             {
-              echo "runtime32_gsi_boot=FAILED"
+              echo "runtime32_sdk_boot=FAILED"
               date -u
               "$ADB" devices -l || true
               "$ADB" -s "${SERIAL:-emulator-5554}" shell getprop 2>/dev/null || true
-            } > runtime32-evidence/gsi-boot-failure-summary.txt
-            "$ADB" logcat -b all -d -v threadtime > runtime32-evidence/gsi-boot-failure-logcat.txt 2>&1 || true
-            cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/gsi-boot-failure-emulator.log || true
+            } > runtime32-evidence/sdk-boot-failure-summary.txt
+            "$ADB" logcat -b all -d -v threadtime > runtime32-evidence/sdk-boot-failure-logcat.txt 2>&1 || true
+            cp "$RUNNER_TEMP/runtime32-sdk-emulator.log" runtime32-evidence/sdk-boot-failure-emulator.log || true
             exit 1
           fi
 
           SDK_VERSION="$("$ADB" -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
           BUILD_FINGERPRINT="$("$ADB" -s "$SERIAL" shell getprop ro.build.fingerprint | tr -d '\r')"
+          PRIMARY_ABI="$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')"
+          ABILIST="$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abilist | tr -d '\r')"
+          ABILIST32="$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
+          ABILIST64="$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
+          ZYGOTE="$("$ADB" -s "$SERIAL" shell getprop ro.zygote | tr -d '\r')"
+          NATIVE_BRIDGE="$("$ADB" -s "$SERIAL" shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
           {
             echo "emulator_serial=$SERIAL"
             echo "sdk=$SDK_VERSION"
             echo "build_fingerprint=$BUILD_FINGERPRINT"
-            echo "abilist=$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abilist | tr -d '\r')"
-            echo "abilist32=$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
-            echo "abilist64=$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
-            echo "zygote=$("$ADB" -s "$SERIAL" shell getprop ro.zygote | tr -d '\r')"
-            echo "native_bridge=$("$ADB" -s "$SERIAL" shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
-          } | tee runtime32-evidence/gsi-boot-properties.txt
+            echo "primary_abi=$PRIMARY_ABI"
+            echo "abilist=$ABILIST"
+            echo "abilist32=$ABILIST32"
+            echo "abilist64=$ABILIST64"
+            echo "zygote=$ZYGOTE"
+            echo "native_bridge=$NATIVE_BRIDGE"
+          } | tee runtime32-evidence/sdk-boot-properties.txt
           test "$SDK_VERSION" = "30"
-          if [[ "$BUILD_FINGERPRINT" == *"sdk_phone_arm64"* ]]; then
-            echo "The AVD booted its stock SDK system image instead of the selected GSI." >&2
-            exit 1
-          fi
-          "$ADB" -s "$SERIAL" logcat -b all -d -v threadtime > runtime32-evidence/gsi-boot-logcat.txt
-          cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/gsi-emulator-host.log
+          test "$PRIMARY_ABI" = "arm64-v8a"
+          [[ ",$ABILIST," == *",arm64-v8a,"* ]]
+          [[ ",$ABILIST64," == *",arm64-v8a,"* ]]
+          [[ ",$ABILIST32," == *",armeabi-v7a,"* ]]
+          [[ "$ZYGOTE" == "zygote64_32" || "$ZYGOTE" == "zygote32_64" ]]
+          [[ -z "$NATIVE_BRIDGE" || "$NATIVE_BRIDGE" == "0" ]]
+          "$ADB" -s "$SERIAL" logcat -b all -d -v threadtime > runtime32-evidence/sdk-boot-logcat.txt
+          cp "$RUNNER_TEMP/runtime32-sdk-emulator.log" runtime32-evidence/sdk-emulator-host.log
           echo "emulator_serial=$SERIAL" >> "$GITHUB_ENV"
 
       - name: Prove native dual-ABI guest and run real Runtime32 Clone E2E
@@ -2506,8 +2196,8 @@ jobs:
           "$ADB" -s "$SERIAL" install -r -t $E2E_DIR/instrumentation-debug.apk \
             | tee runtime32-evidence/install-instrumentation.txt
 
-          # Rebuild the ARMv7 fixture APK set for the API 30 GSI guest.
-          AVD_CONFIG="$ANDROID_AVD_HOME/runtime32-abi32-gsi-api30.avd/config.ini"
+          # Rebuild the ARMv7 fixture APK set for the API 30 stock SDK guest.
+          AVD_CONFIG="$ANDROID_AVD_HOME/runtime32-abi32-sdk-api30.avd/config.ini"
           DEVICE_SPEC="$RUNNER_TEMP/runtime32-device-spec-api30.json"
           python3 - "$AVD_CONFIG" "$DEVICE_SPEC" <<'PY'
           import json
@@ -2569,7 +2259,7 @@ jobs:
           echo "PASSED: native ARM64 host + native ARMv7 companion + real Clone create/launch/readback/stop/relaunch/cleanup." \
             | tee runtime32-evidence/runtime32-e2e-status.txt
 
-      - name: Capture Runtime32 GSI diagnostics
+      - name: Capture Runtime32 SDK diagnostics
         if: always()
         shell: bash
         run: |
@@ -2602,8 +2292,8 @@ jobs:
             echo "No responsive emulator serial was available for guest diagnostics." \
               > runtime32-evidence/guest-diagnostics-status.txt
           fi
-          if [[ -f "$RUNNER_TEMP/runtime32-gsi-emulator.log" ]]; then
-            cp "$RUNNER_TEMP/runtime32-gsi-emulator.log" runtime32-evidence/emulator.log || true
+          if [[ -f "$RUNNER_TEMP/runtime32-sdk-emulator.log" ]]; then
+            cp "$RUNNER_TEMP/runtime32-sdk-emulator.log" runtime32-evidence/emulator.log || true
           fi
 
       - name: Upload native ABI32 qualification and Runtime32 E2E evidence
