@@ -450,7 +450,7 @@ jobs:
           fi
           rm -rf "$PARSER_FIXTURE_DIR"
 
-          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT}}"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           ACCEL_CHECK_LOG="$RUNNER_TEMP/split-apk-emulator-accel-check.txt"
           if ! "$SDK_ROOT/emulator/emulator" -accel-check > "$ACCEL_CHECK_LOG" 2>&1; then
             cat "$ACCEL_CHECK_LOG" >&2 || true
@@ -467,6 +467,7 @@ jobs:
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-api30-aosp-atd-e2e \
             -accel on -gpu off -no-window -no-snapshot \
             -netfast -no-boot-anim -no-audio -no-metrics -cores 3 -memory 3072 \
+            > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
 
@@ -2070,6 +2071,7 @@ jobs:
             -no-window -gpu off -no-snapshot -no-audio \
             -no-boot-anim -no-metrics -accel on \
             -cores 3 -memory 3072 \
+            > "$RUNNER_TEMP/runtime32-sdk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > runtime32-evidence/emulator.pid
           {
