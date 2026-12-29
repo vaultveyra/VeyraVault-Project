@@ -25,8 +25,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "Disk capacity before cleanup:"
-          df -h "$RUNNER_TEMP"
+          report_runner_disk_profile() {
+            local label="$1"
+            echo "Disk profile ($label):"
+            df -h "$RUNNER_TEMP"
+            df -i "$RUNNER_TEMP"
+            for path in /usr/local /usr/share /opt /home/runner; do
+              if [[ -d "$path" ]]; then
+                echo "Largest immediate directories under $path:"
+                sudo du -x -h -d1 "$path" 2>/dev/null | sort -h | tail -n 12 || true
+              fi
+            done
+          }
+          report_runner_disk_profile "before cleanup"
           # This job builds the Linux emulator from source and does not use the
           # preinstalled Android SDK, .NET, Haskell, PowerShell, or CodeQL tools.
           # The hosted runner is disposable; remove only these unused toolchains.
@@ -46,8 +57,7 @@ jobs:
           if command -v docker >/dev/null 2>&1; then
             sudo docker system prune --all --force --volumes || true
           fi
-          echo "Disk capacity after cleanup:"
-          df -h "$RUNNER_TEMP"
+          report_runner_disk_profile "after cleanup"
           AVAILABLE_BYTES="$(df -PB1 "$RUNNER_TEMP" | awk 'NR==2 {print $4}')"
           MIN_REQUIRED_BYTES=$((30 * 1024 * 1024 * 1024))
           if [[ -z "$AVAILABLE_BYTES" || "$AVAILABLE_BYTES" -lt "$MIN_REQUIRED_BYTES" ]]; then
@@ -102,9 +112,19 @@ jobs:
 
           : > "$GITHUB_WORKSPACE/emu-repo-sync.log"
           echo "[$(date -u +%FT%TZ)] Starting repo sync (parallelism=4, retries=3, hard limit=90 minutes)."
-          echo "[$(date -u +%FT%TZ)] Disk and inode capacity before sync:"
-          df -h "$RUNNER_TEMP"
-          df -i "$RUNNER_TEMP"
+          report_sync_disk_profile() {
+            local label="$1"
+            echo "[$(date -u +%FT%TZ)] Disk profile ($label):"
+            df -h "$RUNNER_TEMP"
+            df -i "$RUNNER_TEMP"
+            for path in "$RUNNER_TEMP/emu-main-dev" "$RUNNER_TEMP/emu-main-dev/.repo"; do
+              if [[ -d "$path" ]]; then
+                echo "Largest immediate directories under $path:"
+                sudo du -x -h -d1 "$path" 2>/dev/null | sort -h | tail -n 20 || true
+              fi
+            done
+          }
+          report_sync_disk_profile "before sync"
           set +e
           timeout --verbose --signal=TERM --kill-after=30s 90m \
             repo sync -c -j4 --force-sync --retry-fetches=3 2>&1 \
@@ -114,9 +134,7 @@ jobs:
           SYNC_EXIT="${SYNC_STATUS[0]}"
           TEE_EXIT="${SYNC_STATUS[1]}"
           echo "[$(date -u +%FT%TZ)] repo sync exit code: $SYNC_EXIT; tee exit code: $TEE_EXIT."
-          echo "[$(date -u +%FT%TZ)] Disk and inode capacity after sync:"
-          df -h "$RUNNER_TEMP"
-          df -i "$RUNNER_TEMP"
+          report_sync_disk_profile "after sync"
           if [[ "$SYNC_EXIT" -ne 0 ]]; then
             echo "AOSP repo sync failed or reached its 150-minute hard limit (exit $SYNC_EXIT)." >&2
             exit "$SYNC_EXIT"
