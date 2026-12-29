@@ -378,7 +378,7 @@ native_abi_test = Path(
 assert "mismatchedNativeAbisAcrossBaseAndFeatureAreRejected" in native_abi_test
 assert "alternateRuntimeIsSelectedOnlyWhenEveryNativePartSupportsIt" in native_abi_test
 # The AVD config is the pre-boot source for the bundletool density; the
-# device spec is not created by querying a busy software-TCG emulator.
+# device spec is not created by querying an emulator before boot.
 assert 'density = int(config.get("hw.lcd.density", "0"))' in workflow
 assert "if density <= 0:" in workflow
 assert '"screenDensity": density' in workflow
@@ -493,9 +493,9 @@ assert "SELECTED_APKS=()" in workflow
 assert 'SELECTED_APKS+=("$APK_PATH")' in workflow
 assert 'adb install-multiple --no-streaming -r "${SELECTED_APKS[@]}"' in workflow
 assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
-# The API-30 ARM64 AOSP ATD guest uses explicit software TCG because the
-# hosted macOS runner does not expose nested HVF to the guest. Keep the
-# reduced-service AOSP ATD image as the primary Split APK test environment.
+# Both ARM64 E2E paths require the runner's verified Hypervisor.Framework
+# acceleration. Software TCG fallback is prohibited so an unstable guest cannot
+# be mistaken for a valid ABI or Clone lifecycle test environment.
 assert '"system-images;android-30;default;arm64-v8a"' in workflow
 assert '"system-images;android-30;google_apis;arm64-v8a"' not in workflow
 assert '--channel=3 --install' in workflow
@@ -507,19 +507,29 @@ assert '"hw.cpu.ncore": "3"' in workflow
 assert '"hw.gps": "yes"' in workflow
 assert '"hw.gsmModem": "no"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
-assert '-accel off -feature -HVF -gpu off' in workflow
 assert '"$SDK_ROOT/emulator/emulator" -version' in workflow
-assert "export ANDROID_I_WANT_MY_TCG=yes" in workflow
-assert 'guest_acceleration=software_tcg' in workflow
-assert '-accel on' not in workflow
+assert workflow.count('"$SDK_ROOT/emulator/emulator" -accel-check') == 1
+assert workflow.count('"$EMULATOR" -accel-check') == 1
+assert workflow.count("Hypervisor.Framework") >= 4
+assert workflow.count("grep -Fxq '0'") >= 2
+assert workflow.count("guest_acceleration=hardware_hvf_forced") == 2
+assert "host_accelerator_requirement=Hypervisor.Framework" in workflow
+assert "ANDROID_I_WANT_MY_TCG" not in workflow
+assert "-accel off" not in workflow
+assert "-feature -HVF" not in workflow
+assert workflow.count("-accel on") == 2
 assert '-no-boot-anim -no-audio -no-metrics -cores 3 -memory 3072' in workflow
 primary_boot = workflow.split(
-    "- name: Boot API 30 native ARM64 AOSP emulator with software TCG",
+    "- name: Boot API 30 native ARM64 AOSP emulator with Hypervisor.Framework",
     1,
 )[1].split("\n      - name:", 1)[0]
-assert "-accel off -feature -HVF -gpu off" in primary_boot
-assert "-accel on" not in primary_boot
-assert "export ANDROID_I_WANT_MY_TCG=yes" in primary_boot
+assert '"$SDK_ROOT/emulator/emulator" -accel-check' in primary_boot
+assert "grep -Fxq '0'" in primary_boot
+assert "grep -Fq 'Hypervisor.Framework'" in primary_boot
+assert "-accel on" in primary_boot
+assert "guest_acceleration=hardware_hvf_forced" in primary_boot
+assert "ANDROID_I_WANT_MY_TCG" not in primary_boot
+assert "-accel off" not in primary_boot
 assert 'GNSS_SERVICE="vendor.gnss_service"' not in primary_boot
 assert 'adb shell stop ' not in primary_boot
 assert "gnss-service-control.txt" not in primary_boot
@@ -553,7 +563,7 @@ assert "--no-streaming" in workflow
 assert "ARMv7 process ABI optional" in workflow
 assert "on dual-ABI guest" not in workflow
 prepare_step = workflow.index("      - name: Prepare signed Split APK sets from the real AAB before emulator boot")
-boot_step = workflow.index("      - name: Boot API 30 native ARM64 AOSP emulator with software TCG")
+boot_step = workflow.index("      - name: Boot API 30 native ARM64 AOSP emulator with Hypervisor.Framework")
 install_step = workflow.index("      - name: Verify native ARM64 guest and install prebuilt signed Split APKs")
 assert prepare_step < boot_step < install_step
 assert workflow.index('java -jar "$BUNDLETOOL" build-apks', prepare_step) < boot_step
