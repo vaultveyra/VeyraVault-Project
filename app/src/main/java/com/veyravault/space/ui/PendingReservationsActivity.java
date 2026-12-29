@@ -17,6 +17,7 @@ import com.veyravault.space.core.CloneStore;
 import com.veyravault.space.core.Engine;
 import com.veyravault.space.core.EngineOperationQueue;
 import com.veyravault.space.core.LocaleHelper;
+import com.veyravault.space.core.Runtime32EngineClient;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -279,9 +280,52 @@ public class PendingReservationsActivity extends BaseActivity {
                                 return;
                             }
 
-                            // Commit the reservation release before this FIFO task ends.
-                            // A queued install cannot slip between the fresh ABSENT check and
-                            // release of the exact token.
+                            // Runtime32 may still contain a partial profile mirror from a failed
+                            // pre-install synchronization. Clean that exact helper identity first.
+                            // Unknown ABI assignment or failed helper cleanup keeps the reservation blocked.
+                            Boolean runtime32 = Runtime32EngineClient.isRuntime32Reservation(
+                                    getApplicationContext(), reservation);
+                            if (runtime32 == null) {
+                                runOnUiThread(() -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    Toast.makeText(PendingReservationsActivity.this,
+                                            fa ? "موتور رزرو قابل‌اعتماد تشخیص داده نشد؛ رزرو حفظ شد."
+                                                    : "Reservation Engine assignment is unconfirmed; reservation retained.",
+                                            Toast.LENGTH_LONG).show();
+                                    refreshReservations();
+                                });
+                                return;
+                            }
+                            if (runtime32.booleanValue()
+                                    && !Runtime32EngineClient.rollbackPendingClone(
+                                            getApplicationContext(),
+                                            reservation.getPackageName(), reservation.getUserId())) {
+                                runOnUiThread(() -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    Toast.makeText(PendingReservationsActivity.this,
+                                            fa ? "پاک‌سازی Runtime32 تأیید نشد؛ رزرو حفظ شد."
+                                                    : "Runtime32 cleanup was not confirmed; reservation retained.",
+                                            Toast.LENGTH_LONG).show();
+                                    refreshReservations();
+                                });
+                                return;
+                            }
+
+                            // Recheck after helper cleanup, then release the exact host token
+                            // before this Engine FIFO task ends. A queued install cannot race it.
+                            if (Engine.getCloneInstallState(
+                                    reservation.getPackageName(), reservation.getUserId())
+                                    != Engine.CloneInstallState.ABSENT) {
+                                runOnUiThread(() -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    Toast.makeText(PendingReservationsActivity.this,
+                                            fa ? "نبودن بسته پس از پاک‌سازی تأیید نشد؛ رزرو حفظ شد."
+                                                    : "Package absence was not reconfirmed after cleanup; reservation retained.",
+                                            Toast.LENGTH_LONG).show();
+                                    refreshReservations();
+                                });
+                                return;
+                            }
                             try {
                                 boolean released = repository.releaseReservationAfterEngineAbsenceOnEngineQueue(
                                         reservation, true);
