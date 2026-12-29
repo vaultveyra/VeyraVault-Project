@@ -65,9 +65,9 @@ jobs:
     name: Build AAB and test native ARM64 Engine (plus ARMv7 when supported)
     # Run the ARM64 Engine in its native ABI. The previous x86_64 guest translated
     # ARM64 instrumentation through libndk_translation and crashed before JUnit.
-    # GitHub-hosted macOS runners do not expose nested Hypervisor.Framework to
-    # guest QEMU. Keep native ARM64 guest code and explicitly use Android Emulator
-    # software TCG as the documented fallback; this is slower but avoids ARM translation.
+    # The macOS ARM64 runner probe confirms Hypervisor.Framework is available to
+    # the Emulator. Keep native ARM64 guest code and explicitly require hardware
+    # acceleration; fail closed rather than silently falling back to software TCG.
     runs-on: macos-15
     timeout-minutes: 300
     steps:
@@ -120,7 +120,7 @@ jobs:
           "$SDKMANAGER" --channel=3 --install \
             "system-images;android-30;aosp_atd;arm64-v8a"
 
-      - name: Record native ARM64 software-emulation test environment
+      - name: Record native ARM64 hardware-acceleration test environment
         shell: bash
         run: |
           set -euo pipefail
@@ -128,7 +128,7 @@ jobs:
           mkdir -p output_artifacts/split-apk-e2e
           "$SDK_ROOT/emulator/emulator" -version \
             | tee output_artifacts/split-apk-e2e/emulator-version.txt
-          printf 'guest_acceleration=software_tcg\n' \
+          printf 'host_accelerator_requirement=Hypervisor.Framework\n' \
             | tee output_artifacts/split-apk-e2e/host-acceleration.txt
 
       - name: Prepare the exact pinned BlackBox Engine workspace
@@ -252,7 +252,7 @@ jobs:
             exit 1
           }
 
-          # Keep guest resources bounded so software TCG leaves memory for the macOS host.
+          # Keep guest resources bounded and reproducible on the macOS host.
           # Set explicit, reproducible guest resources before starting QEMU.
           python3 - "$AVD_CONFIG" <<'PY'
           import sys
@@ -275,7 +275,7 @@ jobs:
               "hw.audioInput": "no",
               "hw.audioOutput": "no",
               # This install fixture does not need telephony; disabling the emulated
-              # GSM modem avoids RIL polling/wakelock contention under software TCG.
+              # GSM modem avoids unnecessary RIL polling and wakelock contention.
               "hw.gsmModem": "no",
           }
           lines = config.read_text(encoding="utf-8").splitlines()
@@ -351,7 +351,7 @@ jobs:
             --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab
 
           # Build both APK sets while the Android emulator is still stopped.
-          # Bundletool/JVM work must not compete with software-TCG guest boot or
+          # Bundletool/JVM work must not compete with guest boot or
           # system_server/package-manager threads on this three-vCPU macOS runner.
           java -jar "$BUNDLETOOL" build-apks \
             --bundle=tests/split-apk-fixture/app/build/outputs/bundle/release/app-release.aab \
@@ -390,7 +390,7 @@ jobs:
           echo "bundletool_apk_set_preparation=completed_before_emulator_boot" \
             | tee output_artifacts/split-apk-e2e/apk-set-preparation-status.txt
 
-      - name: Boot API 30 native ARM64 AOSP emulator with software TCG
+      - name: Boot API 30 native ARM64 AOSP emulator with Hypervisor.Framework
         timeout-minutes: 80
         shell: bash
         run: |
@@ -450,20 +450,27 @@ jobs:
           fi
           rm -rf "$PARSER_FIXTURE_DIR"
 
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
-          # Emulator requires this opt-in to run TCG software CPU emulation
-          # when no usable nested host accelerator is exposed.
-          export ANDROID_I_WANT_MY_TCG=yes
-          # Hosted macOS does not expose nested HVF to the guest. Use explicit software
-          # TCG with the API-30 AOSP ATD image; never claim hardware acceleration.
+          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT}}"
+          ACCEL_CHECK_LOG="$RUNNER_TEMP/split-apk-emulator-accel-check.txt"
+          if ! "$SDK_ROOT/emulator/emulator" -accel-check > "$ACCEL_CHECK_LOG" 2>&1; then
+            cat "$ACCEL_CHECK_LOG" >&2 || true
+            echo "Android Emulator accelerator check failed; refusing software fallback." >&2
+            exit 1
+          fi
+          cat "$ACCEL_CHECK_LOG" | tee output_artifacts/split-apk-e2e/emulator-accel-check.txt
+          if ! grep -Fxq '0' "$ACCEL_CHECK_LOG" || ! grep -Fq 'Hypervisor.Framework' "$ACCEL_CHECK_LOG"; then
+            echo "Hypervisor.Framework was not positively confirmed; refusing software fallback." >&2
+            exit 1
+          fi
+          printf 'guest_acceleration=hardware_hvf_forced\n' \
+            | tee output_artifacts/split-apk-e2e/host-acceleration.txt
           "$SDK_ROOT/emulator/emulator" -avd split-apk-dualabi-api30-aosp-atd-e2e \
-            -accel off -feature -HVF -gpu off -no-window -no-snapshot \
+            -accel on -gpu off -no-window -no-snapshot \
             -netfast -no-boot-anim -no-audio -no-metrics -cores 3 -memory 3072 \
-            > "$RUNNER_TEMP/split-apk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > "$RUNNER_TEMP/split-apk-emulator.pid"
 
-          # Capture host pressure continuously while the ARM64 guest is translated by TCG.
+          # Capture host pressure continuously while the hardware-accelerated ARM64 guest runs.
           # The sampler is read-only and does not compete with Android framework services.
           mkdir -p output_artifacts/split-apk-e2e
           {
@@ -584,7 +591,7 @@ jobs:
           trap cleanup_boot_monitors EXIT
           trap 'status=$?; trap - ERR; capture_boot_failure_diagnostics "$status"; exit "$status"' ERR
 
-          # Software TCG is slower; retain the explicit framework readiness gate below.
+          # Hardware acceleration does not replace the explicit framework readiness gate below.
           # Never call adb wait-for-device before checking the emulator PID.
           DEADLINE=$((SECONDS + 3600))
           DEVICE_READY=""
@@ -670,7 +677,7 @@ jobs:
 
           # Preserve unrelated local.prop entries and replace only these three
           # test-only DexOpt controls. API 30's default boot filter is "quicken";
-          # under software TCG, boot-time dex2oat starves PackageManager and can
+          # prior constrained-guest runs showed boot-time dex2oat can starve PackageManager and
           # trigger system_server Watchdog. "verify" keeps framework/install
           # behavior under test without expensive AOT compilation on this guest.
           # Apply restrictive ownership/mode, then restore the SELinux label.
@@ -949,7 +956,7 @@ jobs:
 
           # Android 10 (API 30) schedules the two PackageManager dexopt jobs:
           # 801 is the one-off post-boot update; 800 is the idle/charging job.
-          # Under software TCG, dex2oat competes with PackageManager and can cause
+          # dex2oat competes with PackageManager and can cause
           # framework ANRs during split transfer. Unplug this test-only AVD and
           # cancel both jobs. Job 801 does not reschedule when explicitly stopped;
           # job 800 remains pending but cannot run while the AVD is unplugged.
@@ -978,8 +985,8 @@ jobs:
             exit 1
           fi
 
-          # SwiftShader previously crashed system_server RenderThread with SIGSEGV
-          # on software TCG. Keep GPU emulation disabled and require a sustained
+          # SwiftShader previously crashed system_server RenderThread with SIGSEGV.
+          # Keep GPU emulation disabled and require a sustained
           # framework-health window before pushing the signed split set.
           # The prior run showed NetworkStack ANR followed by system_server
           # crashing with "Lost network stack". Package/Activity readiness alone
@@ -991,7 +998,7 @@ jobs:
           : > output_artifacts/split-apk-e2e/framework-stability.txt
           for attempt in $(seq 1 36); do
             # One ADB round-trip per sample avoids repeatedly spawning five shell
-            # commands against an already stressed software-TCG guest. Binder
+            # commands against an already stressed emulator guest. Binder
             # service presence and both process identities remain mandatory.
             FRAMEWORK_SAMPLE="$(adb shell '
               printf "package_service="; service check package 2>&1
@@ -1176,8 +1183,8 @@ jobs:
           fi
 
           # Boot already verified PackageManager and ActivityManager once. Do not
-          # poll Binder services/package lists for five minutes on the software-TCG
-          # ARM64 guest: repeated queries can starve system_server and trigger its
+          # poll Binder services/package lists repeatedly on the ARM64 guest:
+          # repeated queries can starve system_server and trigger its
           # Watchdog before the real install test. Use one lightweight readiness
           # snapshot, then let install-multiple itself be the authoritative check.
           PACKAGE_SERVICE_NOW="$(adb shell service check package 2>&1 | tr -d '\r' || true)"
@@ -1522,12 +1529,12 @@ jobs:
           print(metadata)
 
           # Unified Test Platform's installer has a fixed 360s ADB install timeout.
-          # Android ARM64 under software TCG can take longer while dexopt runs.
+          # Android ARM64 can take longer during first-install dexopt work.
           # Install both generated APKs directly with a bounded 30-minute host timeout.
           # Do not gate instrumentation APK installation on repeated "pm list/path"
           # probes. The preceding AAB step already proved PackageManager can atomically
           # install the base + feature set and return both installed paths. On the ARM64
-          # TCG guest, repeated package queries caused severe system_server monitor
+          # guest, repeated package queries caused severe system_server monitor
           # contention and timed out before the actual Engine test could start.
           # Treat the bounded adb install operation itself as the PackageManager check.
           def install_with_recovery(label, apk):
@@ -2046,13 +2053,23 @@ jobs:
 
           # Boot the complete stock SDK image as one matched package. Do not
           # replace its system partition with a GSI or mix image components.
-          "$EMULATOR" -accel-check > runtime32-evidence/emulator-accel-check.txt 2>&1 || true
-          export ANDROID_I_WANT_MY_TCG=yes
+          ACCEL_CHECK_LOG="$RUNNER_TEMP/runtime32-emulator-accel-check.txt"
+          if ! "$EMULATOR" -accel-check > "$ACCEL_CHECK_LOG" 2>&1; then
+            cat "$ACCEL_CHECK_LOG" >&2 || true
+            echo "Runtime32 emulator accelerator check failed; refusing software fallback." >&2
+            exit 1
+          fi
+          cat "$ACCEL_CHECK_LOG" | tee runtime32-evidence/emulator-accel-check.txt
+          if ! grep -Fxq '0' "$ACCEL_CHECK_LOG" || ! grep -Fq 'Hypervisor.Framework' "$ACCEL_CHECK_LOG"; then
+            echo "Runtime32 Hypervisor.Framework was not positively confirmed; refusing software fallback." >&2
+            exit 1
+          fi
+          printf 'guest_acceleration=hardware_hvf_forced\n' \
+            | tee runtime32-evidence/guest-acceleration.txt
           nohup "$EMULATOR" -avd runtime32-abi32-sdk-api30 \
             -no-window -gpu off -no-snapshot -no-audio \
-            -no-boot-anim -no-metrics -accel off -feature -HVF \
+            -no-boot-anim -no-metrics -accel on \
             -cores 3 -memory 3072 \
-            > "$RUNNER_TEMP/runtime32-sdk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > runtime32-evidence/emulator.pid
           {
