@@ -112,6 +112,31 @@ public class CloneStoreSafetyInstrumentationTest {
         assertNull(CloneStore.getClone(context, "com.example.packagea", 7));
     }
 
+    @Test public void runtime32ReservationAssignmentAndAbsenceGateAreFailClosed() throws Exception {
+        CloneStore.CloneReservation runtime32 =
+                CloneStore.reserveNextUserId(context, "com.example.runtime32-reserved", "armeabi-v7a");
+        assertEquals("armeabi-v7a", runtime32.getEngineAbi());
+        assertEquals(Boolean.TRUE,
+                Runtime32EngineClient.isRuntime32Reservation(context, runtime32));
+
+        assertFalse("Unconfirmed Engine absence must never release the exact reservation",
+                CloneStore.releaseReservationAfterEngineAbsence(context, runtime32, false));
+        assertEquals("The reservation must remain durable after an unconfirmed absence",
+                1, CloneStore.readPendingReservationsStrict(context).size());
+
+        assertTrue("A positively confirmed absence may release the exact token",
+                CloneStore.releaseReservationAfterEngineAbsence(context, runtime32, true));
+        assertTrue("Only the released reservation should disappear",
+                CloneStore.readPendingReservationsStrict(context).isEmpty());
+
+        CloneStore.CloneReservation host =
+                CloneStore.reserveNextUserId(context, "com.example.host-reserved", "host");
+        assertEquals(Boolean.FALSE,
+                Runtime32EngineClient.isRuntime32Reservation(context, host));
+        assertFalse("Host reservation also remains blocked without absence proof",
+                CloneStore.releaseReservationAfterEngineAbsence(context, host, false));
+    }
+
     @Test public void staleCreationReservationCannotCommitAfterIdentityIsRetired() throws Exception {
         CloneStore.CloneReservation reservation =
                 CloneStore.reserveNextUserId(context, "com.example.reserved");
