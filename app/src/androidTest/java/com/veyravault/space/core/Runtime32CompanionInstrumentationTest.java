@@ -150,6 +150,37 @@ public final class Runtime32CompanionInstrumentationTest {
         }
     }
 
+    @Test
+    public void failedTypedSnapshotIsRolledBackBeforePendingIdentityCanBeReused() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        assertTrue("Runtime32 companion must be ready for rollback qualification",
+                Runtime32EngineClient.isReady(context));
+
+        final int userId = 2147483000;
+        Bundle request = new Bundle();
+        request.putString("packageName", PACKAGE);
+        request.putInt("userId", userId);
+        request.putString("legacyProfileSnapshot",
+                ProfileStore.exportRuntimeSnapshot(context, PACKAGE, userId));
+        // Deliberately fail the second mirror write after the legacy snapshot has been accepted.
+        request.putString("typedProfileSnapshot", "{invalid-json");
+
+        Uri bridge = Uri.parse("content://"
+                + Runtime32EngineClient.COMPANION_PACKAGE + ".runtime-bridge");
+        Bundle sync = context.getContentResolver().call(
+                bridge, Runtime32BridgeProvider.METHOD_SYNC_CLONE, null, request);
+        assertNotNull("Companion must return the typed-snapshot failure", sync);
+        assertFalse("Malformed typed snapshot must not be accepted", sync.getBoolean("ok", false));
+        assertEquals("RUNTIME32_TYPED_PROFILE_SYNC_FAILED", sync.getString("error"));
+
+        assertTrue("Rollback must confirm Engine absence and remove the partial helper mirror",
+                Runtime32EngineClient.rollbackPendingClone(context, PACKAGE, userId));
+        Context companion = context.createPackageContext(
+                Runtime32EngineClient.COMPANION_PACKAGE, 0);
+        assertNull("A failed pre-commit mirror must not leave a helper Clone row",
+                CloneStore.getClone(companion, PACKAGE, userId));
+    }
+
     private static Runtime32EngineClient.RuntimeStatus launchAndWaitForProfile(
             Context context, int userId, int previousPid) throws Exception {
         final AtomicReference<AsyncCloneLaunchRepository.Outcome> launch =
