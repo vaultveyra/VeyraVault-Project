@@ -126,7 +126,8 @@ assert 'test "$(uname -m)" = "arm64"' in e2e_runtime32
 assert '"system-images;android-30;default;arm64-v8a"' in e2e_runtime32
 assert '"system-images;android-30;google_apis;arm64-v8a"' not in e2e_runtime32
 assert '"$SDK_ROOT/emulator/emulator" -version' in e2e_runtime32
-assert e2e_runtime32.count('-accel-check') == 2
+assert e2e_runtime32.count('"$SDK_ROOT/emulator/emulator" -accel-check') == 1
+assert e2e_runtime32.count('"$EMULATOR" -accel-check') == 1
 assert e2e_runtime32.count('-accel on') == 2
 assert e2e_runtime32.count("grep -Fxq '0'") == 2
 assert e2e_runtime32.count("grep -Fq 'Hypervisor.Framework'") == 2
