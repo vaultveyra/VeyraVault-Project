@@ -121,8 +121,13 @@ public final class Runtime32EngineClient {
                     "RUNTIME32_COMPANION_NOT_READY_OR_NOT_INSTALLED");
         }
         if (!synchronizePendingClone(context, entry, reservation)) {
-            return new InstallReply(false, Engine.CloneInstallState.UNKNOWN,
-                    "RUNTIME32_CLONE_SNAPSHOT_SYNC_FAILED");
+            // Snapshot synchronization can fail after the legacy mirror was already written.
+            // Roll back the exact pending identity before allowing the host reservation to release.
+            boolean rolledBack = rollbackPendingClone(context, entry.packageName, entry.userId);
+            return new InstallReply(false,
+                    rolledBack ? Engine.CloneInstallState.ABSENT : Engine.CloneInstallState.UNKNOWN,
+                    rolledBack ? "RUNTIME32_CLONE_SNAPSHOT_SYNC_FAILED_ROLLED_BACK"
+                            : "RUNTIME32_SNAPSHOT_SYNC_ROLLBACK_NOT_CONFIRMED");
         }
         Bundle request = identity(entry.packageName, entry.userId);
         Bundle reply = call(context, Runtime32BridgeProvider.METHOD_INSTALL, request);
@@ -206,6 +211,22 @@ public final class Runtime32EngineClient {
         // Engine resolves committed Clone rows AND durable pending reservations. A missing,
         // malformed or ambiguous route returns UNKNOWN instead of querying the wrong 64-bit Core.
         return Engine.getCloneInstallState(packageName, userId) == Engine.CloneInstallState.ABSENT;
+    }
+
+    /**
+     * Resolves the Engine assigned to an exact pending reservation.
+     * Null means the reservation journal is unreadable or ambiguous and must remain blocked.
+     */
+    public static Boolean isRuntime32Reservation(
+            Context context, CloneStore.CloneReservation reservation) {
+        if (context == null || reservation == null) return null;
+        try {
+            String abi = CloneStore.readEngineAbiForIdentityOrReservationStrict(
+                    context, reservation.getPackageName(), reservation.getUserId());
+            return "armeabi-v7a".equals(abi);
+        } catch (Exception unreadableOrAmbiguousReservation) {
+            return null;
+        }
     }
 
     public static boolean isRuntime32Clone(CloneStore.CloneEntry entry) {
