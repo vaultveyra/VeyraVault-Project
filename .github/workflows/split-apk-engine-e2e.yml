@@ -62,6 +62,76 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  diagnose-arm64-linux-kvm:
+    name: Diagnose free Linux ARM64 KVM availability (not an Android E2E test)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - name: Probe ARM64 host and KVM kernel interface
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p arm64-kvm-diagnostic
+          REPORT="arm64-kvm-diagnostic/kvm-capability.txt"
+          {
+            echo "timestamp_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "runner_arch=$(uname -m)"
+            echo "kernel=$(uname -sr)"
+            echo "cpu_summary:"
+            lscpu 2>&1 || true
+            echo "kvm_device:"
+            ls -l /dev/kvm 2>&1 || true
+            echo "kvm_modules:"
+            lsmod 2>&1 | grep -E '(^| )(kvm|kvm_)( |$)' || true
+          } > "$REPORT"
+          python3 - "$REPORT" <<'PY'
+          import fcntl
+          import os
+          import sys
+
+          report = sys.argv[1]
+          lines = []
+          supported = False
+          detail = ""
+          if os.uname().machine not in ("aarch64", "arm64"):
+              detail = f"unexpected_host_arch={os.uname().machine}"
+          elif not os.path.exists("/dev/kvm"):
+              detail = "kvm_device_missing"
+          else:
+              try:
+                  fd = os.open("/dev/kvm", os.O_RDWR | os.O_CLOEXEC)
+                  try:
+                      api = fcntl.ioctl(fd, 0xAE00, 0)  # KVM_GET_API_VERSION
+                      detail = f"kvm_api_version={api}"
+                      supported = api == 12
+                  finally:
+                      os.close(fd)
+              except OSError as exc:
+                  detail = f"kvm_open_or_ioctl_failed={exc.__class__.__name__}:{exc}"
+          lines.extend([
+              "",
+              f"kvm_kernel_api_supported={'true' if supported else 'false'}",
+              detail,
+              "android_emulator_accel_check=NOT_RUN",
+              "qualification_note=This job verifies the host KVM kernel API only; it does not prove Android Emulator compatibility or Runtime32 E2E.",
+          ])
+          with open(report, "a", encoding="utf-8") as stream:
+              stream.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          if not supported:
+              raise SystemExit("Linux ARM64 KVM is unavailable or inaccessible; Android E2E migration is not authorized.")
+          PY
+
+      - name: Upload ARM64 KVM capability evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arm64-linux-kvm-capability
+          path: arm64-kvm-diagnostic/
+          if-no-files-found: error
+          retention-days: 14
+
+  split-engine-e2e:
   split-engine-e2e:
     name: Build AAB and test native ARM64 Engine (plus ARMv7 when supported)
     # Run the ARM64 Engine in its native ABI. The previous x86_64 guest translated
