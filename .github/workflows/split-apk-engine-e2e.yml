@@ -761,6 +761,11 @@ jobs:
 
           BOOTED=""
           while (( SECONDS < DEADLINE )); do
+            if grep -Eq 'HVF error: HV_UNSUPPORTED|failed to initialize HVF' "$RUNNER_TEMP/split-apk-emulator.log"; then
+              echo "ARM64 emulator boot probe classified host_hvf_unavailable; refusing a long boot wait or software fallback." >&2
+              capture_boot_failure_diagnostics 1 || true
+              exit 1
+            fi
             if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
               echo "Dual-ABI emulator exited before Android completed boot" >&2
               cat "$RUNNER_TEMP/split-apk-emulator.log"
@@ -2101,6 +2106,10 @@ jobs:
                 break
               fi
             fi
+            if grep -Eq 'HVF error: HV_UNSUPPORTED|failed to initialize HVF' "$RUNNER_TEMP/runtime32-sdk-emulator.log"; then
+              echo "Runtime32 emulator boot probe classified host_hvf_unavailable; refusing a 15-minute wait or software fallback." >&2
+              break
+            fi
             PROCESS_STATE="$(ps -p "$EMULATOR_PID" -o stat= 2>/dev/null | awk '{print $1}' || true)"
             if [[ -z "$PROCESS_STATE" || "$PROCESS_STATE" == Z* ]]; then
               echo "Android Emulator process exited (state=${PROCESS_STATE:-missing}) before SDK image boot completed." >&2
@@ -2111,8 +2120,14 @@ jobs:
           done
 
           if [[ "$BOOTED" != "true" ]]; then
+            FAILURE_CLASS=emulator_boot_timeout_or_exit
+            if grep -Eq 'HVF error: HV_UNSUPPORTED|failed to initialize HVF' "$RUNNER_TEMP/runtime32-sdk-emulator.log"; then
+              FAILURE_CLASS=host_hvf_unavailable
+            fi
             {
               echo "runtime32_sdk_boot=FAILED"
+              echo "emulator_boot_failure_class=$FAILURE_CLASS"
+              echo "emulator_process_state=$(ps -p "$EMULATOR_PID" -o stat= 2>/dev/null | awk '{print $1}' || echo missing)"
               date -u
               "$ADB" devices -l || true
               "$ADB" -s "${SERIAL:-emulator-5554}" shell getprop 2>/dev/null || true
