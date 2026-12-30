@@ -132,7 +132,6 @@ jobs:
           retention-days: 14
 
   split-engine-e2e:
-  split-engine-e2e:
     name: Build AAB and test native ARM64 Engine (plus ARMv7 when supported)
     # Run the ARM64 Engine in its native ABI. The previous x86_64 guest translated
     # ARM64 instrumentation through libndk_translation and crashed before JUnit.
