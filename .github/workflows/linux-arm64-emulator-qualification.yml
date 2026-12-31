@@ -502,6 +502,8 @@ jobs:
           adb version | tee "$OUT/adb-version.txt"
 
       - name: Boot Android 11 ARM64 guest explicitly with TCG
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         shell: bash
         run: |
           set -euo pipefail

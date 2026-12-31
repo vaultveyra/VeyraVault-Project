@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PREPARE = (ROOT / "scripts/prepare_workspace.py").read_text(encoding="utf-8")
 EMBED = (ROOT / "scripts/embed_runtime32_companion.py").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github/workflows/build-and-audit.yml").read_text(encoding="utf-8")
+QUALIFICATION_WORKFLOW = (ROOT / ".github/workflows/linux-arm64-emulator-qualification.yml").read_text(encoding="utf-8")
 INSTALLER = (ROOT / "app/src/main/java/com/veyravault/space/core/Runtime32Installer.java").read_text(encoding="utf-8")
 CLIENT = (ROOT / "app/src/main/java/com/veyravault/space/core/Runtime32EngineClient.java").read_text(encoding="utf-8")
 MANIFEST = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
@@ -117,25 +118,42 @@ assert "NOT_RUN: API 30 ARM64 image reports no armeabi-v7a 32-bit process ABI" i
 assert e2e_runtime32.index("install-runtime32-companion.txt") < e2e_runtime32.index(
     "com.veyravault.space.core.Runtime32CompanionInstrumentationTest"
 )
-# E2E runs on an Apple Silicon ARM64 host with a native API-30 ARM64
-# AOSP image. Both jobs must positively verify Hypervisor.Framework and force
-# hardware acceleration; software TCG fallback is forbidden.
-assert 'runs-on: macos-15' in e2e_runtime32
-assert e2e_runtime32.count('NativeNeonPolicyInstrumentationTest.java') >= 2
-assert 'test "$(uname -m)" = "arm64"' in e2e_runtime32
-assert '"system-images;android-30;default;arm64-v8a"' in e2e_runtime32
-assert '"system-images;android-30;google_apis;arm64-v8a"' not in e2e_runtime32
-assert '"$SDK_ROOT/emulator/emulator" -version' in e2e_runtime32
-assert e2e_runtime32.count('"$SDK_ROOT/emulator/emulator" -accel-check') == 1
-assert e2e_runtime32.count('"$EMULATOR" -accel-check') == 1
-assert e2e_runtime32.count('-accel on') == 2
-assert e2e_runtime32.count("grep -Fxq '0'") == 2
-assert e2e_runtime32.count("grep -Fq 'Hypervisor.Framework'") == 2
-assert 'guest_acceleration=hardware_hvf_forced' in e2e_runtime32
-assert 'host_accelerator_requirement=Hypervisor.Framework' in e2e_runtime32
-assert 'ANDROID_I_WANT_MY_TCG' not in e2e_runtime32
-assert '-accel off' not in e2e_runtime32
-assert '-feature -HVF' not in e2e_runtime32
+# The primary Split APK Engine job remains native ARM64 and fail-closed on
+# Hypervisor.Framework; it is not silently downgraded to software acceleration.
+split_engine_job = e2e_runtime32[
+    e2e_runtime32.index("  split-engine-e2e:"):
+    e2e_runtime32.index("  runtime32-abi32-e2e:")
+]
+assert '"$SDK_ROOT/emulator/emulator" -accel-check' in split_engine_job
+assert "grep -Fq 'Hypervisor.Framework'" in split_engine_job
+assert "-accel on" in split_engine_job
+assert "guest_acceleration=hardware_hvf_forced" in split_engine_job
+assert "-accel off" not in split_engine_job
+
+# Runtime32's dedicated integration job opts into TCG because actual hosted
+# macOS QEMU logs prove that HVF initialization fails on this ARM64 runner.
+runtime32_job = e2e_runtime32[e2e_runtime32.index("  runtime32-abi32-e2e:"):]
+assert "runs-on: macos-15" in runtime32_job
+assert 'ANDROID_I_WANT_MY_TCG: "yes"' in runtime32_job
+assert "guest_acceleration=software_tcg_forced" in runtime32_job
+assert "-accel off" in runtime32_job
+assert "-accel on" not in runtime32_job
+assert "Hypervisor.Framework" not in runtime32_job
+assert "timeout-minutes: 300" in runtime32_job
+
+# The separate macOS ARM64 ABI qualification must pass the same TCG opt-in
+# to the Emulator process, rather than only supplying -accel off.
+macos_tcg_job = QUALIFICATION_WORKFLOW[
+    QUALIFICATION_WORKFLOW.index("  qualify-macos-arm64-tcg-runtime32:")
+]
+macos_tcg_boot = macos_tcg_job[
+    macos_tcg_job.index("Boot Android 11 ARM64 guest explicitly with TCG"):
+    macos_tcg_job.index("Build and execute a real Android ARMv7 ELF inside the guest")
+]
+assert 'ANDROID_I_WANT_MY_TCG: "yes"' in macos_tcg_boot
+assert "-accel off" in macos_tcg_boot
+assert "runtime32_armv7_native_smoke=PASS" in macos_tcg_job
+
 assert 'timeout-minutes: 300' in e2e_runtime32
 assert 'timeout-minutes: 80' in e2e_runtime32
 assert 'timeout-minutes: 180' in e2e_runtime32
