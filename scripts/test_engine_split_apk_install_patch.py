@@ -515,8 +515,13 @@ assert workflow.count("grep -Fxq '0'") >= 1
 assert workflow.count("guest_acceleration=hardware_hvf_forced") == 1
 assert workflow.count("guest_acceleration=software_tcg_forced") == 1
 assert "host_accelerator_requirement=Hypervisor.Framework" in workflow
-assert "ANDROID_I_WANT_MY_TCG" not in workflow
-assert "-accel off" not in workflow
+runtime32_boot = workflow.split(
+    "- name: Boot official Android 11 ARM64 SDK image and verify native dual-ABI support",
+    1,
+)[1].split("\n      - name:", 1)[0]
+assert workflow.count('ANDROID_I_WANT_MY_TCG: "yes"') == 1
+assert 'ANDROID_I_WANT_MY_TCG: "yes"' in runtime32_boot
+assert "-accel off" in runtime32_boot
 assert "-feature -HVF" not in workflow
 assert workflow.count("-accel on") == 2
 assert '-no-boot-anim -no-audio -no-metrics -cores 3 -memory 3072' in workflow
