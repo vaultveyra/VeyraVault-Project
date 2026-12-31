@@ -493,9 +493,9 @@ assert "SELECTED_APKS=()" in workflow
 assert 'SELECTED_APKS+=("$APK_PATH")' in workflow
 assert 'adb install-multiple --no-streaming -r "${SELECTED_APKS[@]}"' in workflow
 assert "PATH_COUNT" in workflow and "grep -qi 'arm64'" in workflow
-# Both ARM64 E2E paths require the runner's verified Hypervisor.Framework
-# acceleration. Software TCG fallback is prohibited so an unstable guest cannot
-# be mistaken for a valid ABI or Clone lifecycle test environment.
+# The primary Split E2E path must force verified Hypervisor.Framework
+# acceleration. The independent Runtime32 qualification uses explicit software
+# TCG on hosted macOS, then separately verifies the guest's real ARMv7 ABI.
 assert '"system-images;android-30;default;arm64-v8a"' in workflow
 assert '"system-images;android-30;google_apis;arm64-v8a"' not in workflow
 assert '--channel=3 --install' in workflow
@@ -512,7 +512,8 @@ assert workflow.count('"$SDK_ROOT/emulator/emulator" -accel-check') == 1
 assert '"$EMULATOR" -accel-check' not in workflow
 assert workflow.count("Hypervisor.Framework") >= 4
 assert workflow.count("grep -Fxq '0'") >= 1
-assert workflow.count("guest_acceleration=hardware_hvf_forced") == 2
+assert workflow.count("guest_acceleration=hardware_hvf_forced") == 1
+assert workflow.count("guest_acceleration=software_tcg_forced") == 1
 assert "host_accelerator_requirement=Hypervisor.Framework" in workflow
 assert "ANDROID_I_WANT_MY_TCG" not in workflow
 assert "-accel off" not in workflow
