@@ -509,7 +509,7 @@ assert '"hw.gsmModem": "no"' in workflow
 assert 'config.write_text("\\n".join(lines) + "\\n"' in workflow
 assert '"$SDK_ROOT/emulator/emulator" -version' in workflow
 assert workflow.count('"$SDK_ROOT/emulator/emulator" -accel-check') == 1
-assert workflow.count('"$EMULATOR" -accel-check') == 1
+assert '"$EMULATOR" -accel-check' not in workflow
 assert workflow.count("Hypervisor.Framework") >= 4
 assert workflow.count("grep -Fxq '0'") >= 2
 assert workflow.count("guest_acceleration=hardware_hvf_forced") == 2
