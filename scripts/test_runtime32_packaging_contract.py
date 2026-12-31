@@ -136,8 +136,8 @@ runtime32_job = e2e_runtime32[e2e_runtime32.index("  runtime32-abi32-e2e:"):]
 assert "runs-on: macos-15" in runtime32_job
 assert 'ANDROID_I_WANT_MY_TCG: "yes"' in runtime32_job
 assert "guest_acceleration=software_tcg_forced" in runtime32_job
-assert "printf 'guest_acceleration=software_tcg_forced\\\\n' \\\\n" not in runtime32_job
-assert "printf 'guest_acceleration=software_tcg_forced\\\\\\\\n' \\\\\\\\n" not in runtime32_job
+assert "software_tcg_forced" + chr(92) + "n" in runtime32_job
+assert "software_tcg_forced" + chr(92) + chr(92) + "n" not in runtime32_job
 assert "-accel off" in runtime32_job
 assert "-accel on" not in runtime32_job
 assert "Hypervisor.Framework" not in runtime32_job
