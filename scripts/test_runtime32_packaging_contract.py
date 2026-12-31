@@ -144,15 +144,20 @@ assert "Hypervisor.Framework" not in runtime32_job
 assert "timeout-minutes: 300" in runtime32_job
 
 # The separate macOS ARM64 ABI qualification must pass the same TCG opt-in
-# to the Emulator process, rather than only supplying -accel off.
+# to the Emulator process, rather than only supplying -accel off. Locate the
+# boot step by its technical opt-in, not its human-readable display name.
 macos_tcg_job = QUALIFICATION_WORKFLOW[
     QUALIFICATION_WORKFLOW.index("  qualify-macos-arm64-tcg-runtime32:")
 ]
-macos_tcg_boot = macos_tcg_job[
-    macos_tcg_job.index("Boot Android 11 ARM64 guest explicitly with TCG"):
-    macos_tcg_job.index("Build and execute a real Android ARMv7 ELF inside the guest")
+macos_tcg_boot_steps = [
+    step
+    for step in macos_tcg_job.split("      - name: ")
+    if 'ANDROID_I_WANT_MY_TCG: "yes"' in step
 ]
-assert 'ANDROID_I_WANT_MY_TCG: "yes"' in macos_tcg_boot
+assert len(macos_tcg_boot_steps) == 1, (
+    "macOS Runtime32 qualification must contain exactly one step-level TCG opt-in"
+)
+macos_tcg_boot = macos_tcg_boot_steps[0]
 assert "-accel off" in macos_tcg_boot
 assert "runtime32_armv7_native_smoke=PASS" in macos_tcg_job
 
