@@ -522,8 +522,9 @@ runtime32_boot = workflow.split(
 assert workflow.count('ANDROID_I_WANT_MY_TCG: "yes"') == 1
 assert 'ANDROID_I_WANT_MY_TCG: "yes"' in runtime32_boot
 assert "-accel off" in runtime32_boot
+assert "-accel on" not in runtime32_boot
 assert "-feature -HVF" not in workflow
-assert workflow.count("-accel on") == 2
+assert workflow.count("-accel on") == 1
 assert '-no-boot-anim -no-audio -no-metrics -cores 3 -memory 3072' in workflow
 primary_boot = workflow.split(
     "- name: Boot API 30 native ARM64 AOSP emulator with Hypervisor.Framework",
