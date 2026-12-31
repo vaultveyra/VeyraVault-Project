@@ -135,6 +135,16 @@ assert "-accel off" not in split_engine_job
 runtime32_job = e2e_runtime32[e2e_runtime32.index("  runtime32-abi32-e2e:"):]
 assert "runs-on: macos-15" in runtime32_job
 assert 'ANDROID_I_WANT_MY_TCG: "yes"' in runtime32_job
+runtime32_tcg_boot_steps = [
+    step
+    for step in runtime32_job.split("      - name: ")
+    if 'ANDROID_I_WANT_MY_TCG: "yes"' in step
+]
+assert len(runtime32_tcg_boot_steps) == 1, (
+    "Runtime32 E2E must contain exactly one step-level TCG opt-in"
+)
+runtime32_tcg_boot = runtime32_tcg_boot_steps[0]
+assert 'ANDROID_EMULATOR_FEATURES: "-HVF"' in runtime32_tcg_boot
 assert "guest_acceleration=software_tcg_forced" in runtime32_job
 assert "software_tcg_forced" + chr(92) + "n" in runtime32_job
 assert "software_tcg_forced" + chr(92) + chr(92) + "n" not in runtime32_job
@@ -158,6 +168,7 @@ assert len(macos_tcg_boot_steps) == 1, (
     "macOS Runtime32 qualification must contain exactly one step-level TCG opt-in"
 )
 macos_tcg_boot = macos_tcg_boot_steps[0]
+assert 'ANDROID_EMULATOR_FEATURES: "-HVF"' in macos_tcg_boot
 assert "-accel off" in macos_tcg_boot
 assert "runtime32_armv7_native_smoke=PASS" in macos_tcg_job
 

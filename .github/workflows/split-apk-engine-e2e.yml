@@ -2126,6 +2126,7 @@ jobs:
         timeout-minutes: 100
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          ANDROID_EMULATOR_FEATURES: "-HVF"
         shell: bash
         run: |
           set -euo pipefail
