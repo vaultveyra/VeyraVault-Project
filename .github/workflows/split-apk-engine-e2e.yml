@@ -2154,12 +2154,12 @@ jobs:
           # fails to initialize HVF on this ARM64 guest. Explicitly opt into
           # supported software TCG; the guest remains native ARM64 and must
           # independently expose a real ARMv7 process ABI below.
-          printf 'guest_acceleration=software_tcg_forced\\n' \\
+          printf 'guest_acceleration=software_tcg_forced\n' \
             | tee runtime32-evidence/guest-acceleration.txt
-          nohup "$EMULATOR" -avd runtime32-abi32-sdk-api30 \\
-            -no-window -gpu off -no-snapshot -no-audio \\
-            -no-boot-anim -no-metrics -accel off \\
-            -cores 3 -memory 3072 \\
+          nohup "$EMULATOR" -avd runtime32-abi32-sdk-api30 \
+            -no-window -gpu off -no-snapshot -no-audio \
+            -no-boot-anim -no-metrics -accel off \
+            -cores 3 -memory 3072 \
             > "$RUNNER_TEMP/runtime32-sdk-emulator.log" 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > runtime32-evidence/emulator.pid
