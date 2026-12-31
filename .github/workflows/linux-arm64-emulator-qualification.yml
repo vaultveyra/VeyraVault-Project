@@ -444,3 +444,178 @@ jobs:
             emulator-input/emu-source-manifest.xml
           if-no-files-found: warn
           retention-days: 14
+
+  qualify-macos-arm64-tcg-runtime32:
+    name: Qualify Android ARM64 guest and native ARMv7 execution on macOS TCG
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK and API 30 ARM64 guest image
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: |
+            platform-tools
+            platforms;android-30
+            build-tools;30.0.3
+            ndk;27.2.12479018
+            system-images;android-30;aosp_atd;arm64-v8a
+
+      - name: Verify native ARM64 emulator and create isolated AVD
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="output_artifacts/macos-arm64-tcg-runtime32"
+          mkdir -p "$OUT" "$HOME/.android/avd"
+          test -x "$ANDROID_HOME/emulator/emulator"
+          file "$ANDROID_HOME/emulator/emulator" | tee "$OUT/emulator-binary.txt"
+          grep -qi 'arm64' "$OUT/emulator-binary.txt"
+          "$ANDROID_HOME/emulator/emulator" -version | tee "$OUT/emulator-version.txt"
+          "$ANDROID_HOME/emulator/emulator" -accel-check > "$OUT/emulator-accel-check.txt" 2>&1 || true
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force \
+            --name macos-arm64-api30-runtime32-tcg \
+            --package 'system-images;android-30;aosp_atd;arm64-v8a'
+          AVD_CONFIG="$HOME/.android/avd/macos-arm64-api30-runtime32-tcg.avd/config.ini"
+          python3 - "$AVD_CONFIG" <<'PY'
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          values = {
+              "hw.cpu.arch": "arm64",
+              "hw.cpu.ncore": "4",
+              "hw.ramSize": "4096M",
+              "hw.gpu.enabled": "no",
+              "hw.gpu.mode": "off",
+              "hw.audioInput": "no",
+              "hw.audioOutput": "no",
+              "showDeviceFrame": "no",
+              "fastboot.forceColdBoot": "yes",
+              "fastboot.forceFastBoot": "no",
+          }
+          lines = path.read_text(encoding="utf-8").splitlines()
+          for key, value in values.items():
+              lines = [line for line in lines if not line.startswith(key + "=")]
+              lines.append(f"{key}={value}")
+          path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+          cp "$AVD_CONFIG" "$OUT/avd-config.ini"
+          adb version | tee "$OUT/adb-version.txt"
+
+      - name: Boot Android 11 ARM64 guest explicitly with TCG
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="output_artifacts/macos-arm64-tcg-runtime32"
+          mkdir -p "$OUT"
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" \
+            -avd macos-arm64-api30-runtime32-tcg \
+            -accel off -gpu off -no-window -no-snapshot -wipe-data \
+            -no-boot-anim -no-audio -no-metrics -cores 4 -memory 4096 \
+            > "$RUNNER_TEMP/macos-arm64-tcg-emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          echo "$EMULATOR_PID" > "$OUT/emulator.pid"
+          cleanup() {
+            set +e
+            adb logcat -b all -d -v threadtime > "$OUT/final-logcat.txt" 2>&1 || true
+            adb shell getprop > "$OUT/final-getprop.txt" 2>&1 || true
+            cp "$RUNNER_TEMP/macos-arm64-tcg-emulator.log" "$OUT/emulator.log" 2>/dev/null || true
+            kill "$EMULATOR_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          DEADLINE=$((SECONDS + 5400))
+          SERIAL=""
+          while (( SECONDS < DEADLINE )); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Android Emulator exited before ADB became ready." >&2
+              exit 1
+            fi
+            SERIAL="$(adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
+            [[ -n "$SERIAL" ]] && break
+            sleep 5
+          done
+          if [[ -z "$SERIAL" ]]; then
+            echo "No ADB device appeared within the 90-minute boot deadline." >&2
+            exit 1
+          fi
+          echo "serial=$SERIAL" | tee "$OUT/adb-device.txt"
+
+          BOOT_COMPLETED=""
+          for attempt in $(seq 1 720); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Android Emulator exited during guest boot." >&2
+              exit 1
+            fi
+            BOOT_COMPLETED="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            [[ "$BOOT_COMPLETED" == "1" ]] && break
+            sleep 5
+          done
+          if [[ "$BOOT_COMPLETED" != "1" ]]; then
+            echo "Android guest did not reach sys.boot_completed=1." >&2
+            exit 1
+          fi
+
+          SDK="$(adb -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
+          PRIMARY_ABI="$(adb -s "$SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')"
+          ABI64="$(adb -s "$SERIAL" shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
+          ABI32="$(adb -s "$SERIAL" shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
+          NATIVE_BRIDGE="$(adb -s "$SERIAL" shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
+          printf 'sdk=%s\nprimaryAbi=%s\nabilist64=%s\nabilist32=%s\nnativeBridge=%s\n' \
+            "$SDK" "$PRIMARY_ABI" "$ABI64" "$ABI32" "$NATIVE_BRIDGE" \
+            | tee "$OUT/guest-abi-result.txt"
+          if [[ "$SDK" != "30" || "$PRIMARY_ABI" != "arm64-v8a" \
+            || ",$ABI64," != *",arm64-v8a,"* \
+            || ",$ABI32," != *",armeabi-v7a,"* \
+            || ( -n "$NATIVE_BRIDGE" && "$NATIVE_BRIDGE" != "0" ) ]]; then
+            echo "Guest is not a native Android 11 ARM64 image exposing ARMv7 ABI without a native bridge." >&2
+            exit 1
+          fi
+
+      - name: Build and execute a real Android ARMv7 ELF inside the guest
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="output_artifacts/macos-arm64-tcg-runtime32"
+          NDK_TOOLCHAIN="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/darwin-x86_64/bin"
+          if [[ ! -d "$NDK_TOOLCHAIN" ]]; then
+            NDK_TOOLCHAIN="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/darwin-arm64/bin"
+          fi
+          test -x "$NDK_TOOLCHAIN/clang"
+          cat > "$RUNNER_TEMP/runtime32-android-smoke.c" <<'C'
+          #include <stdio.h>
+          int main(void) {
+              puts("runtime32_armv7_native_smoke=PASS");
+              return 0;
+          }
+          C
+          "$NDK_TOOLCHAIN/clang" --target=armv7a-linux-androideabi30 \
+            -march=armv7-a -fPIE -pie -Wl,--build-id=none \
+            "$RUNNER_TEMP/runtime32-android-smoke.c" \
+            -o "$RUNNER_TEMP/runtime32-android-smoke"
+          file "$RUNNER_TEMP/runtime32-android-smoke" | tee "$OUT/runtime32-binary.txt"
+          readelf -h "$RUNNER_TEMP/runtime32-android-smoke" | tee -a "$OUT/runtime32-binary.txt"
+          grep -q 'ELF 32-bit' "$OUT/runtime32-binary.txt"
+          grep -q 'Machine:.*ARM' "$OUT/runtime32-binary.txt"
+          adb push "$RUNNER_TEMP/runtime32-android-smoke" /data/local/tmp/runtime32-android-smoke
+          adb shell chmod 0755 /data/local/tmp/runtime32-android-smoke
+          adb shell /data/local/tmp/runtime32-android-smoke | tee "$OUT/runtime32-execution.txt"
+          grep -Fxq 'runtime32_armv7_native_smoke=PASS' "$OUT/runtime32-execution.txt"
+          echo 'runtime32_armv7_native_execution=PASS' | tee -a "$OUT/guest-abi-result.txt"
+          echo 'qualification=PASS' | tee -a "$OUT/guest-abi-result.txt"
+
+      - name: Upload macOS ARM64 TCG qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64-tcg-runtime32-qualification
+          path: output_artifacts/macos-arm64-tcg-runtime32/
+          if-no-files-found: warn
+          retention-days: 14
+
