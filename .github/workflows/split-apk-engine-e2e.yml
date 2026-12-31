@@ -560,6 +560,23 @@ jobs:
           ) > output_artifacts/split-apk-e2e/host-emulator-resource-samples.txt 2>&1 &
           HOST_MONITOR_PID=$!
 
+          bounded_adb() {
+            local seconds="$1"
+            shift
+            perl -e 'alarm shift; exec @ARGV' "$seconds" adb "$@"
+          }
+          capture_bounded_adb() {
+            local seconds="$1" output="$2"
+            shift 2
+            if bounded_adb "$seconds" "$@" > "$output" 2>&1; then
+              BOUNDED_ADB_STATUS=0
+            else
+              BOUNDED_ADB_STATUS=$?
+              printf '\nBOUNDED_ADB_CAPTURE_FAILURE=1\nadb_exit_code=%s\ntimeout_seconds=%s\n' \
+                "$BOUNDED_ADB_STATUS" "$seconds" >> "$output"
+            fi
+          }
+
           capture_boot_failure_diagnostics() {
             local status="$1"
             set +e
@@ -574,27 +591,27 @@ jobs:
             } > "$diagnostics_dir/boot-failure-summary.txt"
             ps -Ao pid,ppid,%cpu,%mem,etime,rss,vsz,command \
               > "$diagnostics_dir/host-processes-at-failure.txt" 2>&1
-            adb shell getprop > "$diagnostics_dir/failure-getprop.txt" 2>&1
-            adb shell service list > "$diagnostics_dir/failure-services.txt" 2>&1
-            adb shell ps -A -T > "$diagnostics_dir/failure-process-threads.txt" 2>&1
-            adb shell top -b -n 1 -H -m 40 > "$diagnostics_dir/failure-guest-top.txt" 2>&1
-            adb shell dumpsys cpuinfo > "$diagnostics_dir/failure-cpuinfo.txt" 2>&1
-            adb shell dumpsys meminfo system_server > "$diagnostics_dir/failure-system-server-meminfo.txt" 2>&1
+            capture_bounded_adb 10 "$diagnostics_dir/failure-getprop.txt" shell getprop
+            capture_bounded_adb 10 "$diagnostics_dir/failure-services.txt" shell service list
+            capture_bounded_adb 10 "$diagnostics_dir/failure-process-threads.txt" shell ps -A -T
+            capture_bounded_adb 15 "$diagnostics_dir/failure-guest-top.txt" shell top -b -n 1 -H -m 40
+            capture_bounded_adb 15 "$diagnostics_dir/failure-cpuinfo.txt" shell dumpsys cpuinfo
+            capture_bounded_adb 15 "$diagnostics_dir/failure-system-server-meminfo.txt" shell dumpsys meminfo system_server
 
             # This is a disposable AOSP test emulator, not a physical/user device.
             # Request adbd root only for diagnostic collection; never weaken the
             # framework-health gate or alter the application/runtime under test.
-            adb root > "$diagnostics_dir/failure-adb-root-request.txt" 2>&1
-            root_request_status=$?
+            capture_bounded_adb 10 "$diagnostics_dir/failure-adb-root-request.txt" root
+            root_request_status=$BOUNDED_ADB_STATUS
             for attempt in $(seq 1 20); do
-              if adb get-state > /dev/null 2>&1; then
+              if bounded_adb 5 get-state > /dev/null 2>&1; then
                 adb_ready=true
                 break
               fi
               sleep 1
             done
             if [[ "$adb_ready" == "true" ]]; then
-              root_uid="$(adb shell id -u 2>/dev/null | tr -d '\r' | tail -n 1)"
+              root_uid="$(bounded_adb 8 shell id -u 2>/dev/null | tr -d '\r' | tail -n 1 || true)"
             fi
             {
               echo "adb_root_request_exit_code=$root_request_status"
@@ -603,8 +620,8 @@ jobs:
             } >> "$diagnostics_dir/boot-failure-summary.txt"
 
             local system_server_pid networkstack_pid
-            system_server_pid="$(adb shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}')"
-            networkstack_pid="$(adb shell pidof com.android.networkstack.process 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+            system_server_pid="$(bounded_adb 8 shell pidof system_server 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
+            networkstack_pid="$(bounded_adb 8 shell pidof com.android.networkstack.process 2>/dev/null | tr -d '\r' | awk '{print $1}' || true)"
             {
               echo "system_server_pid_at_capture=${system_server_pid:-unavailable}"
               echo "networkstack_pid_at_capture=${networkstack_pid:-unavailable}"
@@ -614,24 +631,31 @@ jobs:
               if [[ -n "$networkstack_pid" ]]; then
                 {
                   echo "networkstack_kill3:"
-                  adb shell kill -3 "$networkstack_pid"
-                  echo "networkstack_kill3_exit_code=$?"
+                  if bounded_adb 10 shell kill -3 "$networkstack_pid"; then
+                    echo "networkstack_kill3_exit_code=0"
+                  else
+                    echo "networkstack_kill3_exit_code=$? (failed or timed out)"
+                  fi
                 } >> "$diagnostics_dir/failure-stack-request-summary.txt" 2>&1
               fi
               if [[ -n "$system_server_pid" ]]; then
                 {
                   echo "system_server_kill3:"
-                  adb shell kill -3 "$system_server_pid"
-                  echo "system_server_kill3_exit_code=$?"
+                  if bounded_adb 10 shell kill -3 "$system_server_pid"; then
+                    echo "system_server_kill3_exit_code=0"
+                  else
+                    echo "system_server_kill3_exit_code=$? (failed or timed out)"
+                  fi
                 } >> "$diagnostics_dir/failure-stack-request-summary.txt" 2>&1
               fi
               sleep 3
-              adb shell ls -l /data/anr/traces.txt \
-                > "$diagnostics_dir/failure-anr-traces-stat.txt" 2>&1
-              adb pull /data/anr/traces.txt "$diagnostics_dir/failure-system-server-traces.txt" \
-                >> "$diagnostics_dir/failure-stack-request-summary.txt" 2>&1
-              echo "anr_traces_pull_exit_code=$?" \
-                >> "$diagnostics_dir/failure-stack-request-summary.txt"
+              capture_bounded_adb 10 "$diagnostics_dir/failure-anr-traces-stat.txt" shell ls -l /data/anr/traces.txt
+              if bounded_adb 20 pull /data/anr/traces.txt "$diagnostics_dir/failure-system-server-traces.txt" \
+                >> "$diagnostics_dir/failure-stack-request-summary.txt" 2>&1; then
+                echo "anr_traces_pull_exit_code=0" >> "$diagnostics_dir/failure-stack-request-summary.txt"
+              else
+                echo "anr_traces_pull_exit_code=$? (failed or timed out)" >> "$diagnostics_dir/failure-stack-request-summary.txt"
+              fi
             else
               echo "Stack signal and /data/anr pull skipped: guest adbd root unavailable; non-root diagnostics retained." \
                 >> "$diagnostics_dir/failure-stack-request-summary.txt"
@@ -639,16 +663,11 @@ jobs:
 
             # DropBox provides a permission-respecting fallback when adbd root
             # is unavailable, and remains useful alongside a successful traces pull.
-            adb shell dumpsys dropbox --print system_server_watchdog \
-              > "$diagnostics_dir/failure-dropbox-system-server-watchdog.txt" 2>&1
-            adb shell dumpsys dropbox --print system_server_crash \
-              > "$diagnostics_dir/failure-dropbox-system-server-crash.txt" 2>&1
-            adb shell dumpsys dropbox --print system_server_anr \
-              > "$diagnostics_dir/failure-dropbox-system-server-anr.txt" 2>&1
-            adb shell dumpsys activity lastanr \
-              > "$diagnostics_dir/failure-last-anr.txt" 2>&1
-            adb logcat -b all -d -v threadtime \
-              > "$diagnostics_dir/failure-logcat.txt" 2>&1
+            capture_bounded_adb 15 "$diagnostics_dir/failure-dropbox-system-server-watchdog.txt" shell dumpsys dropbox --print system_server_watchdog
+            capture_bounded_adb 15 "$diagnostics_dir/failure-dropbox-system-server-crash.txt" shell dumpsys dropbox --print system_server_crash
+            capture_bounded_adb 15 "$diagnostics_dir/failure-dropbox-system-server-anr.txt" shell dumpsys dropbox --print system_server_anr
+            capture_bounded_adb 15 "$diagnostics_dir/failure-last-anr.txt" shell dumpsys activity lastanr
+            capture_bounded_adb 15 "$diagnostics_dir/failure-logcat.txt" logcat -b all -d -v threadtime
             cp "$RUNNER_TEMP/split-apk-emulator.log" \
               "$diagnostics_dir/failure-emulator-host.log" 2>/dev/null
             echo "diagnostics_finished_at=$(date -u '+%Y-%m-%dT%H:%M:%SZ')" \
@@ -673,7 +692,7 @@ jobs:
               capture_boot_failure_diagnostics 1 || true
               exit 1
             fi
-            if adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" { found=1 } END { exit !found }'; then
+            if bounded_adb 8 devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" { found=1 } END { exit !found }'; then
               DEVICE_READY=1
               break
             fi

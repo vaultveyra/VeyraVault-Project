@@ -508,7 +508,23 @@ jobs:
           OUT="output_artifacts/macos-arm64-tcg-runtime32"
           mkdir -p "$OUT"
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          adb start-server
+          bounded_adb() {
+            local seconds="$1"
+            shift
+            perl -e 'alarm shift; exec @ARGV' "$seconds" adb "$@"
+          }
+          capture_bounded_adb() {
+            local seconds="$1" output="$2"
+            shift 2
+            if bounded_adb "$seconds" "$@" > "$output" 2>&1; then
+              BOUNDED_ADB_STATUS=0
+            else
+              BOUNDED_ADB_STATUS=$?
+              printf '\nBOUNDED_ADB_CAPTURE_FAILURE=1\nadb_exit_code=%s\ntimeout_seconds=%s\n' \
+                "$BOUNDED_ADB_STATUS" "$seconds" >> "$output"
+            fi
+          }
+          bounded_adb 20 start-server
           "$ANDROID_HOME/emulator/emulator" \
             -avd macos-arm64-api30-runtime32-tcg \
             -accel off -gpu off -no-window -no-snapshot -wipe-data \
@@ -518,8 +534,8 @@ jobs:
           echo "$EMULATOR_PID" > "$OUT/emulator.pid"
           cleanup() {
             set +e
-            adb logcat -b all -d -v threadtime > "$OUT/final-logcat.txt" 2>&1 || true
-            adb shell getprop > "$OUT/final-getprop.txt" 2>&1 || true
+            capture_bounded_adb 15 "$OUT/final-logcat.txt" logcat -b all -d -v threadtime
+            capture_bounded_adb 10 "$OUT/final-getprop.txt" shell getprop
             cp "$RUNNER_TEMP/macos-arm64-tcg-emulator.log" "$OUT/emulator.log" 2>/dev/null || true
             kill "$EMULATOR_PID" 2>/dev/null || true
           }
@@ -532,7 +548,7 @@ jobs:
               echo "Android Emulator exited before ADB became ready." >&2
               exit 1
             fi
-            SERIAL="$(adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
+            SERIAL="$(bounded_adb 8 devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}' || true)"
             [[ -n "$SERIAL" ]] && break
             sleep 5
           done
@@ -548,7 +564,7 @@ jobs:
               echo "Android Emulator exited during guest boot." >&2
               exit 1
             fi
-            BOOT_COMPLETED="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            BOOT_COMPLETED="$(bounded_adb 8 -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             [[ "$BOOT_COMPLETED" == "1" ]] && break
             sleep 5
           done
@@ -557,11 +573,11 @@ jobs:
             exit 1
           fi
 
-          SDK="$(adb -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
-          PRIMARY_ABI="$(adb -s "$SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')"
-          ABI64="$(adb -s "$SERIAL" shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
-          ABI32="$(adb -s "$SERIAL" shell getprop ro.product.cpu.abilist32 | tr -d '\r')"
-          NATIVE_BRIDGE="$(adb -s "$SERIAL" shell getprop ro.dalvik.vm.native.bridge | tr -d '\r')"
+          SDK="$(bounded_adb 10 -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r' || true)"
+          PRIMARY_ABI="$(bounded_adb 10 -s "$SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r' || true)"
+          ABI64="$(bounded_adb 10 -s "$SERIAL" shell getprop ro.product.cpu.abilist64 | tr -d '\r' || true)"
+          ABI32="$(bounded_adb 10 -s "$SERIAL" shell getprop ro.product.cpu.abilist32 | tr -d '\r' || true)"
+          NATIVE_BRIDGE="$(bounded_adb 10 -s "$SERIAL" shell getprop ro.dalvik.vm.native.bridge | tr -d '\r' || true)"
           printf 'sdk=%s\nprimaryAbi=%s\nabilist64=%s\nabilist32=%s\nnativeBridge=%s\n' \
             "$SDK" "$PRIMARY_ABI" "$ABI64" "$ABI32" "$NATIVE_BRIDGE" \
             | tee "$OUT/guest-abi-result.txt"
@@ -598,9 +614,9 @@ jobs:
           "$NDK_TOOLCHAIN/llvm-readelf" -h "$RUNNER_TEMP/runtime32-android-smoke" | tee -a "$OUT/runtime32-binary.txt"
           grep -q 'ELF 32-bit' "$OUT/runtime32-binary.txt"
           grep -q 'Machine:.*ARM' "$OUT/runtime32-binary.txt"
-          adb push "$RUNNER_TEMP/runtime32-android-smoke" /data/local/tmp/runtime32-android-smoke
-          adb shell chmod 0755 /data/local/tmp/runtime32-android-smoke
-          adb shell /data/local/tmp/runtime32-android-smoke | tee "$OUT/runtime32-execution.txt"
+          bounded_adb 20 push "$RUNNER_TEMP/runtime32-android-smoke" /data/local/tmp/runtime32-android-smoke
+          bounded_adb 10 shell chmod 0755 /data/local/tmp/runtime32-android-smoke
+          bounded_adb 20 shell /data/local/tmp/runtime32-android-smoke | tee "$OUT/runtime32-execution.txt"
           grep -Fxq 'runtime32_armv7_native_smoke=PASS' "$OUT/runtime32-execution.txt"
           echo 'runtime32_armv7_native_execution=PASS' | tee -a "$OUT/guest-abi-result.txt"
           echo 'qualification=PASS' | tee -a "$OUT/guest-abi-result.txt"
