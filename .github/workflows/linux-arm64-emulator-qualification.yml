@@ -600,7 +600,7 @@ jobs:
             "$RUNNER_TEMP/runtime32-android-smoke.c" \
             -o "$RUNNER_TEMP/runtime32-android-smoke"
           file "$RUNNER_TEMP/runtime32-android-smoke" | tee "$OUT/runtime32-binary.txt"
-          readelf -h "$RUNNER_TEMP/runtime32-android-smoke" | tee -a "$OUT/runtime32-binary.txt"
+          "$NDK_TOOLCHAIN/llvm-readelf" -h "$RUNNER_TEMP/runtime32-android-smoke" | tee -a "$OUT/runtime32-binary.txt"
           grep -q 'ELF 32-bit' "$OUT/runtime32-binary.txt"
           grep -q 'Machine:.*ARM' "$OUT/runtime32-binary.txt"
           adb push "$RUNNER_TEMP/runtime32-android-smoke" /data/local/tmp/runtime32-android-smoke
