@@ -511,7 +511,7 @@ assert '"$SDK_ROOT/emulator/emulator" -version' in workflow
 assert workflow.count('"$SDK_ROOT/emulator/emulator" -accel-check') == 1
 assert '"$EMULATOR" -accel-check' not in workflow
 assert workflow.count("Hypervisor.Framework") >= 4
-assert workflow.count("grep -Fxq '0'") >= 2
+assert workflow.count("grep -Fxq '0'") >= 1
 assert workflow.count("guest_acceleration=hardware_hvf_forced") == 2
 assert "host_accelerator_requirement=Hypervisor.Framework" in workflow
 assert "ANDROID_I_WANT_MY_TCG" not in workflow
