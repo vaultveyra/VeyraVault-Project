@@ -2,6 +2,7 @@
 """Source contract for the separately signed ARMv7 companion installer package."""
 
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 PREPARE = (ROOT / "scripts/prepare_workspace.py").read_text(encoding="utf-8")
@@ -156,9 +157,19 @@ assert "timeout-minutes: 300" in runtime32_job
 # The separate macOS ARM64 ABI qualification must pass the same TCG opt-in
 # to the Emulator process, rather than only supplying -accel off. Locate the
 # boot step by its technical opt-in, not its human-readable display name.
-macos_tcg_job = QUALIFICATION_WORKFLOW[
-    QUALIFICATION_WORKFLOW.index("  qualify-macos-arm64-tcg-runtime32:")
-]
+macos_tcg_job_start = QUALIFICATION_WORKFLOW.index(
+    "  qualify-macos-arm64-tcg-runtime32:"
+)
+macos_tcg_next_job = re.search(
+    r"(?m)^  [a-z0-9_-]+:\\s*$",
+    QUALIFICATION_WORKFLOW[macos_tcg_job_start + 1:],
+)
+macos_tcg_job_end = (
+    macos_tcg_job_start + 1 + macos_tcg_next_job.start()
+    if macos_tcg_next_job
+    else len(QUALIFICATION_WORKFLOW)
+)
+macos_tcg_job = QUALIFICATION_WORKFLOW[macos_tcg_job_start:macos_tcg_job_end]
 assert "system-images;android-30;default;arm64-v8a" in macos_tcg_job
 assert "system-images;android-30;aosp_atd;arm64-v8a" not in macos_tcg_job
 macos_tcg_opt_in = '          ANDROID_I_WANT_MY_TCG: "yes"'
