@@ -186,7 +186,10 @@ run_engine = runtime_provider[
     runtime_provider.index("private static <T> Bundle runEngine("):
     runtime_provider.index("@Override public Cursor query(")
 ]
-assert "EngineOperationQueue.submit(operation" in run_engine
+assert "EngineOperationQueue.execute(() -> {" in run_engine
+assert "EngineOperationQueue.submit(operation" not in run_engine
+assert "latch.countDown()" in run_engine
+assert "RUNTIME32_ENGINE_QUEUE_REJECTED" in run_engine
 assert "latch.await(180, TimeUnit.SECONDS)" in run_engine
 assert "RUNTIME32_ENGINE_TIMEOUT" in run_engine
 assert "RUNTIME32_ENGINE_OPERATION_FAILED" in run_engine
