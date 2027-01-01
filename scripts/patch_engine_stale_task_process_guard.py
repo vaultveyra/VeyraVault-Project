@@ -51,7 +51,18 @@ HELPER = """    private boolean hasLiveVirtualProcess(TaskRecord taskRecord, int
         // Do not nest the Activity list lock with the Process Manager map lock.
         List<ProcessRecord> current = BProcessManagerService.get().getPackageProcessAsUser(packageName, userId);
         for (ProcessRecord recorded : recordedProcesses) {
-            if (recorded.pid <= 0) continue;
+            if (recorded == null || recorded.pid <= 0
+                    || recorded.appThread == null || recorded.bActivityThread == null) {
+                continue;
+            }
+            // The ProcessRecord may still be present while its Binder death callback
+            // is waiting to run. PID/map membership alone is not a live Worker proof.
+            android.os.IBinder appThreadBinder = recorded.appThread.asBinder();
+            android.os.IBinder activityThreadBinder = recorded.bActivityThread.asBinder();
+            if (appThreadBinder == null || !appThreadBinder.isBinderAlive()
+                    || activityThreadBinder == null || !activityThreadBinder.isBinderAlive()) {
+                continue;
+            }
             for (ProcessRecord live : current) {
                 if (live == recorded && live.pid > 0 && live.userId == userId) {
                     return true;
