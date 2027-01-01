@@ -352,11 +352,24 @@ public final class Runtime32BridgeProvider extends ContentProvider {
         final CountDownLatch latch = new CountDownLatch(1);
         final AtomicReference<T> value = new AtomicReference<>();
         final AtomicReference<Throwable> failure = new AtomicReference<>();
-        EngineOperationQueue.submit(operation, (result, error) -> {
-            value.set(result);
-            failure.set(error);
-            latch.countDown();
-        });
+        // This Provider call runs on a Binder thread. Do not route its completion
+        // through EngineOperationQueue's main-thread callback: the Binder caller is
+        // waiting here, and a busy companion main looper must not turn a completed
+        // Engine operation into a false 180-second timeout.
+        try {
+            EngineOperationQueue.execute(() -> {
+                try {
+                    value.set(operation.call());
+                } catch (Throwable error) {
+                    failure.set(error);
+                } finally {
+                    latch.countDown();
+                }
+            });
+        } catch (RuntimeException rejected) {
+            return failure("RUNTIME32_ENGINE_QUEUE_REJECTED:"
+                    + rejected.getClass().getSimpleName());
+        }
         try {
             if (!latch.await(180, TimeUnit.SECONDS)) return failure("RUNTIME32_ENGINE_TIMEOUT");
             if (failure.get() != null)
