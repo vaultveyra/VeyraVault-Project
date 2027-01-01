@@ -209,7 +209,7 @@ jobs:
         with:
           packages: |
             platforms;android-30
-            system-images;android-30;aosp_atd;arm64-v8a
+            system-images;android-30;default;arm64-v8a
 
       - name: Install native ARM64 ADB and emulator runtime dependencies
         shell: bash
