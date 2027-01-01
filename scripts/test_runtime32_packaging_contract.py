@@ -161,7 +161,7 @@ macos_tcg_job_start = QUALIFICATION_WORKFLOW.index(
     "  qualify-macos-arm64-tcg-runtime32:"
 )
 macos_tcg_next_job = re.search(
-    r"(?m)^  [a-z0-9_-]+:\\s*$",
+    r"(?m)^  [a-z0-9_-]+:\s*$",
     QUALIFICATION_WORKFLOW[macos_tcg_job_start + 1:],
 )
 macos_tcg_job_end = (
