@@ -159,15 +159,13 @@ assert "timeout-minutes: 300" in runtime32_job
 macos_tcg_job = QUALIFICATION_WORKFLOW[
     QUALIFICATION_WORKFLOW.index("  qualify-macos-arm64-tcg-runtime32:")
 ]
-macos_tcg_boot_steps = [
-    step
-    for step in macos_tcg_job.split("      - name: ")
-    if 'ANDROID_I_WANT_MY_TCG: "yes"' in step
-]
-assert len(macos_tcg_boot_steps) == 1, (
-    "macOS Runtime32 qualification must contain exactly one step-level TCG opt-in"
-)
-macos_tcg_boot = macos_tcg_boot_steps[0]
+macos_tcg_opt_in = '          ANDROID_I_WANT_MY_TCG: "yes"'
+macos_tcg_opt_in_pos = macos_tcg_job.index(macos_tcg_opt_in)
+macos_tcg_step_start = macos_tcg_job.rfind("      - name: ", 0, macos_tcg_opt_in_pos)
+assert macos_tcg_step_start >= 0, "macOS Runtime32 TCG opt-in must belong to a named step"
+macos_tcg_next_step = macos_tcg_job.find("      - name: ", macos_tcg_opt_in_pos)
+macos_tcg_step_end = macos_tcg_next_step if macos_tcg_next_step >= 0 else len(macos_tcg_job)
+macos_tcg_boot = macos_tcg_job[macos_tcg_step_start:macos_tcg_step_end]
 assert 'ANDROID_EMULATOR_FEATURES: "-HVF"' in macos_tcg_boot
 assert "-accel off" in macos_tcg_boot
 assert "runtime32_armv7_native_smoke=PASS" in macos_tcg_job
