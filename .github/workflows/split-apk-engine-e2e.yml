@@ -2283,11 +2283,15 @@ jobs:
             echo "zygote=$ZYGOTE"
             echo "nativeBridge=$NATIVE_BRIDGE"
           } | tee runtime32-evidence/guest-abi-properties.txt
-          [[ "$SDK_VERSION" == "30" ]]
-          [[ ",$ABI64," == *",arm64-v8a,"* ]]
-          [[ ",$ABI32," == *",armeabi-v7a,"* ]]
-          [[ "$ZYGOTE" == "zygote64_32" || "$ZYGOTE" == "zygote32_64" ]]
-          [[ -z "$NATIVE_BRIDGE" || "$NATIVE_BRIDGE" == "0" ]]
+          if [[ "$SDK_VERSION" != "30" \
+            || ",$ABI64," != *",arm64-v8a,"* \
+            || ",$ABI32," != *",armeabi-v7a,"* \
+            || ( "$ZYGOTE" != "zygote64_32" && "$ZYGOTE" != "zygote32_64" ) \
+            || ( -n "$NATIVE_BRIDGE" && "$NATIVE_BRIDGE" != "0" ) ]]; then
+            echo "native_dual_abi_guest=FAIL" | tee runtime32-evidence/environment-status.txt
+            echo "Guest is not a native dual-ABI ARM64/ARMv7 Android 11 environment; refusing Runtime32 E2E." >&2
+            exit 1
+          fi
           echo "native_dual_abi_guest=PASS" | tee runtime32-evidence/environment-status.txt
 
           test -s "$E2E_DIR/host-debug.apk"

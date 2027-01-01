@@ -474,7 +474,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -accel-check > "$OUT/emulator-accel-check.txt" 2>&1 || true
           printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force \
             --name macos-arm64-api30-runtime32-tcg \
-            --package 'system-images;android-30;aosp_atd;arm64-v8a'
+            --package 'system-images;android-30;default;arm64-v8a'
           AVD_CONFIG="$HOME/.android/avd/macos-arm64-api30-runtime32-tcg.avd/config.ini"
           python3 - "$AVD_CONFIG" <<'PY'
           import sys
