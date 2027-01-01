@@ -56,7 +56,10 @@ assert 'hostSnapshot.processBitness' in provider
 assert 'hostSnapshot.primaryAbi' in provider
 assert "Engine.installPackageAsUser(context, packageName, userId, preflight)" in provider
 assert "Engine.launchCloneDetailed(context, entry)" in provider
-assert "EngineOperationQueue.submit(operation" in provider
+assert "EngineOperationQueue.execute(() -> {" in provider
+assert "EngineOperationQueue.submit(operation" not in provider
+assert "latch.countDown()" in provider
+assert "RUNTIME32_ENGINE_QUEUE_REJECTED" in provider
 assert "exportRuntimeCloneSnapshotForReservation" in client
 assert "ProfileStore.exportRuntimeSnapshot" in client
 assert "ProfileDocumentStore.exportRuntimeSnapshot" in client
