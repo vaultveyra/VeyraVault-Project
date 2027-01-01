@@ -159,6 +159,8 @@ assert "timeout-minutes: 300" in runtime32_job
 macos_tcg_job = QUALIFICATION_WORKFLOW[
     QUALIFICATION_WORKFLOW.index("  qualify-macos-arm64-tcg-runtime32:")
 ]
+assert "system-images;android-30;default;arm64-v8a" in macos_tcg_job
+assert "aosp_atd" not in macos_tcg_job
 macos_tcg_opt_in = '          ANDROID_I_WANT_MY_TCG: "yes"'
 macos_tcg_opt_in_pos = macos_tcg_job.index(macos_tcg_opt_in)
 macos_tcg_step_start = macos_tcg_job.rfind("      - name: ", 0, macos_tcg_opt_in_pos)
