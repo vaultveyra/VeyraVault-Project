@@ -350,6 +350,9 @@ jobs:
       - name: Prepare build workspace
         run: python3 scripts/prepare_workspace.py
 
+      - name: Test generated BlackBox stale-task Binder liveness guard
+        run: python3 scripts/test_engine_stale_task_process_guard.py --workspace build_workspace
+
       - name: Test generated BlackBox bootstrap diagnostics
         run: python3 scripts/test_engine_bootstrap_diagnostics_patch.py --workspace build_workspace
 
